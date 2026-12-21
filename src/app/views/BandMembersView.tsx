@@ -264,11 +264,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [removalGigs, setRemovalGigs] = useState<{ state: 'loading' | 'ok' | 'failed'; gigs: MemberGig[] }>({ state: 'loading', gigs: [] });
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removed, setRemoved] = useState<{ name: string; gigs: MemberGig[] } | null>(null);
+  // L8 (review of #736): only the latest read lands (a late answer about
+  // another member, or an older read of the same one, is dropped).
+  const removalRead = useRef(0);
   const loadRemovalGigs = async (member: BandMember) => {
+    const read = ++removalRead.current;
     setRemovalGigs({ state: 'loading', gigs: [] });
     if (!selectedBand?.id || !member.user_id) return setRemovalGigs({ state: 'ok', gigs: [] });
     const { data, error } = await listMemberGigsToCome(String(selectedBand.id), member.user_id);
-    if (!alive.current) return;
+    if (!alive.current || read !== removalRead.current) return;
     setRemovalGigs(error ? { state: 'failed', gigs: [] } : { state: 'ok', gigs: data });
   };
   const gigDay = (day: string | null) => {

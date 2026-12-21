@@ -19,7 +19,9 @@ export interface MemberGig {
 const isoDay = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const LIVE_ANSWER = new Set(['confirmed', 'pending', 'maybe']);
+// Every answer the server frees (292): all but "declined" (accepted,
+// tentative, invited, available and the rest too: review of #736, M1).
+const FREED = (status: unknown) => String(status ?? 'pending').trim().toLowerCase() !== 'declined';
 const ENDED = new Set(['cancelled', 'canceled', 'completed']);
 
 /** The band's gigs still to come (rehearsals left out) that count this member, soonest first. */
@@ -28,14 +30,14 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
     const { data, error } = await supabase
       .from('event_members')
       .select('event_id, role, status, events!inner(id, title, event_date, status, event_type, band_id)')
-      // The band is checked below, not with a filter on the embedded events
-      // (the demo client reads a dotted column as the row's own).
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      // Only this band's events are read (review of #736, L2).
+      .eq('events.band_id', bandId);
     if (error) return { data: [], error };
     const today = isoDay();
     const gigs = ((data || []) as any[])
       .filter((r) => r.events && String(r.events.band_id) === String(bandId))
-      .filter((r) => LIVE_ANSWER.has(String(r.status || 'pending')))
+      .filter((r) => FREED(r.status))
       .filter((r) => !ENDED.has(String(r.events.status || '').toLowerCase()))
       .filter((r) => String(r.events.event_type || 'gig').toLowerCase() !== 'rehearsal')
       .map((r) => ({

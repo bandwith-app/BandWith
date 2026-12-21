@@ -54,7 +54,8 @@ type Mode = 'request' | 'recap' | 'update';
 /** What the deputy said, in the admin's words. */
 export const DEPUTY_STATUS_LABEL: Record<DeputyRequestStatus, string> = {
   pending: 'Asked · no answer yet',
-  available: 'Available',
+  // As drawn for case 197: a yes reads "Accepted", then the fee agreed.
+  available: 'Accepted',
   maybe: 'Will confirm later',
   unavailable: "Can't make it",
   cancelled: 'Request cancelled',
@@ -353,12 +354,12 @@ export const AskDeputySheet: React.FC<{
     return !e;
   };
 
-  /** Case 195: a booked sub asks first; a request not answered yet goes in one tap. */
+  /** Case 195: a booked sub (or "will confirm later", L3) asks first; a request not answered yet goes in one tap. */
   const cancel = async (r: DeputyRequest) => {
     if (busy) return;
     setError(null);
     setTellAfter(null);
-    if (r.status === 'available') {
+    if (r.status === 'available' || r.status === 'maybe') {
       setConfirmCancel(r);
       return;
     }
@@ -633,7 +634,7 @@ export const AskDeputySheet: React.FC<{
         open={!!confirmCancel}
         onClose={() => !busy && setConfirmCancel(null)}
         overline={`${ctx.eventTitle} · ${ctx.dateLabel}`}
-        title={t('Cancel {name}’s booking?', { name: cancellingName })}
+        title={confirmCancel?.status === 'maybe' ? t('Cancel {name}’s request?', { name: cancellingName }) : t('Cancel {name}’s booking?', { name: cancellingName })}
         zIndex={125}
         footer={
           // Long labels ("Cancel and write to …"): one per row, the cancel above Keep.
@@ -642,16 +643,22 @@ export const AskDeputySheet: React.FC<{
               {t('Keep {name}', { name: cancellingName })}
             </PillButton>
             <PillButton variant="danger" loading={!!busy} onClick={() => void confirmedCancel()}>
-              {writeAfter ? t('Cancel and write to {name}', { name: cancellingName }) : t('Cancel booking')}
+              {writeAfter
+                ? t('Cancel and write to {name}', { name: cancellingName })
+                : confirmCancel?.status === 'maybe'
+                  ? t('Cancel request')
+                  : t('Cancel booking')}
             </PillButton>
           </div>
         }
       >
         <div className="flex flex-col gap-2 bw-body-md text-sheet-foreground/80">
           <p>
-            {confirmCancel?.fee_offered != null
-              ? t('{name} said yes to play for {fee}.', { name: cancellingName, fee: money(confirmCancel.fee_offered, confirmCancel.currency) })
-              : t('{name} said yes to play.', { name: cancellingName })}
+            {confirmCancel?.status === 'maybe'
+              ? t('{name} said they’ll confirm later.', { name: cancellingName })
+              : confirmCancel?.fee_offered != null
+                ? t('{name} said yes to play for {fee}.', { name: cancellingName, fee: money(confirmCancel.fee_offered, confirmCancel.currency) })
+                : t('{name} said yes to play.', { name: cancellingName })}
           </p>
           <p>{cancelNote}</p>
         </div>

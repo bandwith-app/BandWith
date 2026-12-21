@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             'Toque no substituto na lista.',
             'Mude os campos e toque em **Salvar**.',
-            'Para excluir, toque em **Excluir substituto**. A janela lista os shows em que ele está confirmado ou foi chamado e quem o avisa: o app para um substituto no BandWith, nosso e-mail para quem só tem e-mail; para quem só tem telefone, o BandWith prepara a mensagem. Toque em **Excluir e avisar …** (ou **Manter**).',
+            'Para excluir, toque em **Excluir substituto**. A janela lista os shows em que ele está confirmado ou foi chamado e quem o avisa: o app para um substituto no BandWith, nosso e-mail para quem só tem e-mail e já respondeu; para quem só tem telefone, o BandWith prepara a mensagem. Toque em **Excluir e avisar …** (ou **Manter**).',
           ],
         },
         {
@@ -426,7 +426,7 @@ const people: AreaText = {
             'Ao lado do membro que recusou, toque em **Achar substituto**. A janela mostra “No lugar de {name}” e os substitutos da banda, primeiro os que tocam o mesmo instrumento. Digite o **Cachê oferecido**, ou deixe vazio para oferecer a cada substituto o cachê habitual dele.',
             'Para um substituto que está no BandWith, toque em **Pedir no app**. Ele recebe uma notificação.',
             'Senão, toque em **WhatsApp**, **SMS** ou **E-mail**. O seu app de mensagens abre com os detalhes do show e o link de resposta preenchidos. Envie pelo seu celular.',
-            'Volte ao BandWith. A resposta do substituto aparece embaixo do nome dele: **Pedido enviado · sem resposta ainda**, **Disponível**, **Confirma depois** ou **Não posso ir**, com a nota dele.',
+            'Volte ao BandWith. A resposta do substituto aparece embaixo do nome dele: **Pedido enviado · sem resposta ainda**, **Aceito**, **Confirma depois** ou **Não posso ir**, com a nota dele.',
           ],
         },
         {
@@ -436,7 +436,7 @@ const people: AreaText = {
             'O primeiro substituto que disser sim fica com a vaga. Os outros chamados para a mesma vaga leem “Já está coberto, obrigado.” e aparecem aqui como **Coberto por outro substituto**.',
             'Depois de um sim, os botões enviam o resumo (**Enviar resumo**, **Resumo no app**) com o endereço completo e o link do calendário.',
             'Se você mudar a data, os horários ou o local depois da resposta, o substituto fica marcado com “O show mudou depois da resposta: envie a atualização.” Os botões enviam a atualização (**Enviar atualização**, **Atualização no app**).',
-            '**Copiar link** copia o link de resposta. **Cancelar pedido** o retira: um substituto vinculado recebe uma notificação, quem só tem e-mail recebe nosso e-mail e, para quem só tem telefone, a mensagem fica pronta. Para um substituto que disse sim, o BandWith pergunta antes (**Cancelar a contratação de …?**), e o cachê combinado continua como estava.',
+            '**Copiar link** copia o link de resposta. **Cancelar pedido** o retira: um substituto vinculado recebe uma notificação, e quem só tem e-mail e já respondeu recebe nosso e-mail. Para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes (**Cancelar a contratação de …?**); para quem só tem telefone, depois a mensagem fica pronta. O cachê combinado continua como estava até você cancelar.',
             'A janela da formação lista todos os pedidos abertos em **Substitutos contatados**.',
           ],
         },

@@ -167,7 +167,47 @@ REVOKE ALL ON FUNCTION public.bw_deputy_request_move(uuid, uuid, text, numeric) 
 GRANT EXECUTE ON FUNCTION public.bw_deputy_request_move(uuid, uuid, text, numeric) TO authenticated;
 
 -- 3 ---------------------------------------------------------------------------
--- The admins' notice, in the reader's language.
+-- The instrument as the reader says it (review of #736, L7): the usual
+-- English names in the reader's language; anything else as written. In
+-- English it is lowercased inside a sentence ("2 gigs need bass"), except a
+-- name in capitals (DJ).
+CREATE OR REPLACE FUNCTION public.bw_instrument_text(p_instr text, p_lang text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  WITH i AS (SELECT nullif(btrim(coalesce(p_instr, '')), '') AS raw)
+  SELECT CASE
+    WHEN i.raw IS NULL THEN NULL
+    WHEN coalesce(p_lang, 'en') NOT IN ('it', 'es', 'fr', 'de', 'pt') THEN
+      CASE WHEN i.raw = upper(i.raw) THEN i.raw ELSE lower(i.raw) END
+    ELSE coalesce(('{
+      "vocals": {"it": "Voci", "es": "Voces", "fr": "Voix", "de": "Gesang", "pt": "Vozes"},
+      "voice": {"it": "Voci", "es": "Voces", "fr": "Voix", "de": "Gesang", "pt": "Vozes"},
+      "guitar": {"it": "Chitarra", "es": "Guitarra", "fr": "Guitare", "de": "Gitarre", "pt": "Guitarra"},
+      "bass": {"it": "Basso", "es": "Bajo", "fr": "Basse", "de": "Bass", "pt": "Baixo"},
+      "drums": {"it": "Batteria", "es": "Batería", "fr": "Batterie", "de": "Schlagzeug", "pt": "Bateria"},
+      "keys": {"it": "Tastiere", "es": "Teclados", "fr": "Claviers", "de": "Keys", "pt": "Teclado"},
+      "keyboards": {"it": "Tastiere", "es": "Teclados", "fr": "Claviers", "de": "Keys", "pt": "Teclado"},
+      "sax": {"it": "Sax", "es": "Saxo", "fr": "Saxo", "de": "Sax", "pt": "Sax"},
+      "saxophone": {"it": "Sax", "es": "Saxo", "fr": "Saxo", "de": "Sax", "pt": "Sax"},
+      "piano": {"it": "Piano", "es": "Piano", "fr": "Piano", "de": "Klavier", "pt": "Piano"},
+      "trumpet": {"it": "Tromba", "es": "Trompeta", "fr": "Trompette", "de": "Trompete", "pt": "Trompete"},
+      "violin": {"it": "Violino", "es": "Violín", "fr": "Violon", "de": "Geige", "pt": "Violino"},
+      "cello": {"it": "Violoncello", "es": "Violonchelo", "fr": "Violoncelle", "de": "Cello", "pt": "Violoncelo"},
+      "dj": {"it": "DJ", "es": "DJ", "fr": "DJ", "de": "DJ", "pt": "DJ"},
+      "producer": {"it": "Produttore", "es": "Productor", "fr": "Producteur", "de": "Produzent", "pt": "Produtor"},
+      "percussion": {"it": "Percussioni", "es": "Percusión", "fr": "Percussions", "de": "Percussion", "pt": "Percussão"},
+      "trombone": {"it": "Trombone", "es": "Trombón", "fr": "Trombone", "de": "Posaune", "pt": "Trombone"},
+      "double bass": {"it": "Contrabbasso", "es": "Contrabajo", "fr": "Contrebasse", "de": "Kontrabass", "pt": "Contrabaixo"}
+    }'::jsonb -> lower(i.raw) ->> p_lang), i.raw)
+  END
+  FROM i
+$$;
+REVOKE ALL ON FUNCTION public.bw_instrument_text(text, text) FROM PUBLIC, anon, authenticated;
+
+-- The admins' notice, in the reader's language (p_instr: bw_instrument_text).
 CREATE OR REPLACE FUNCTION public.bw_left_band_text(p_key text, p_lang text, p_name text, p_n int, p_instr text, p_list text)
 RETURNS text
 LANGUAGE sql
@@ -201,7 +241,7 @@ AS $$
       WHEN 'pt' THEN CASE WHEN p_n = 1 THEN '1 show para cobrir' ELSE p_n || ' shows para cobrir' END
                      || coalesce(' (' || p_instr || ')', '') || ': ' || p_list || '.'
       ELSE CASE WHEN p_n = 1 THEN '1 gig needs ' ELSE p_n || ' gigs need ' END
-           || coalesce(lower(p_instr), 'a sub') || ': ' || p_list || '.' END
+           || coalesce(p_instr, 'a sub') || ': ' || p_list || '.' END
   END
 $$;
 REVOKE ALL ON FUNCTION public.bw_left_band_text(text, text, text, int, text, text) FROM PUBLIC, anon, authenticated;
@@ -300,12 +340,18 @@ BEGIN
         FROM jsonb_array_elements(v_gigs) WITH ORDINALITY AS x(g, o) WHERE o <= 3;
       PERFORM public.bw_notify(
         ARRAY[v_to], r.band_id, 'member_dropped_out',
-        public.bw_left_band_text(CASE WHEN v_removed THEN 'removed' ELSE 'left' END, v_lang, v_name, v_n, v_instr, v_list),
-        public.bw_left_band_text('gigs', v_lang, v_name, v_n, v_instr, v_list),
+        public.bw_left_band_text(CASE WHEN v_removed THEN 'removed' ELSE 'left' END, v_lang, v_name, v_n, public.bw_instrument_text(v_instr, v_lang), v_list),
+        public.bw_left_band_text('gigs', v_lang, v_name, v_n, public.bw_instrument_text(v_instr, v_lang), v_list),
         jsonb_build_object('kind', 'left_band', 'member_name', v_name, 'band_name', v_band, 'instrument', v_instr,
                            'count', v_n, 'event_ids', (SELECT jsonb_agg(g -> 'id') FROM jsonb_array_elements(v_gigs) g),
                            'event_id', v_gigs -> 0 ->> 'id', 'event_title', v_gigs -> 0 ->> 'title', 'removed', v_removed),
         (v_gigs -> 0 ->> 'id')::uuid, 'event');
+      -- One notice per admin per departure (review of #736, L1): this one
+      -- names the gigs, so 046/180's "left the band" (same transaction,
+      -- inbox only) goes for them. The members keep theirs.
+      DELETE FROM public.notifications n
+       WHERE n.user_id = v_to AND n.band_id = r.band_id AND n.type = 'member_left'
+         AND n.data ->> 'member_user_id' = r.user_id::text AND n.created_at = now();
     END LOOP;
   EXCEPTION WHEN others THEN
     RAISE WARNING 'bw_trg_band_member_left_spots notice: %', SQLERRM;
@@ -334,12 +380,100 @@ CREATE TABLE IF NOT EXISTS public.sub_email_outbox (
   event_title text,
   event_date date,
   venue text,
+  -- L6: the other gigs of the same withdrawal (one email per sub):
+  -- [{request_id, title, date, venue}].
+  more_gigs jsonb NOT NULL DEFAULT '[]'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   sent_at timestamptz,
   UNIQUE (request_id, kind)
 );
+ALTER TABLE public.sub_email_outbox ADD COLUMN IF NOT EXISTS more_gigs jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE public.sub_email_outbox ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.sub_email_outbox FROM PUBLIC, anon, authenticated;
+-- The caps (per address an hour, per band a day) and the clean-up read these.
+CREATE INDEX IF NOT EXISTS sub_email_outbox_email_created ON public.sub_email_outbox (email, created_at);
+CREATE INDEX IF NOT EXISTS sub_email_outbox_band_created ON public.sub_email_outbox (band_id, created_at);
+CREATE INDEX IF NOT EXISTS sub_email_outbox_created ON public.sub_email_outbox (created_at);
+
+-- Queue "no longer needed" for one request of a sub with no account.
+-- Review of #736:
+--   H1 the email goes only to a sub who answered (p_answered: yes, "will
+--      confirm later", or an answer on record); a request never answered was
+--      only ever sent by the admin's own message. At most 3 emails to one
+--      address an hour and 20 a band a day: the outbox is not a relay.
+--   L6 the requests of one sub withdrawn together (a sub deleted from Subs)
+--      make one email naming every gig.
+--   L10 rows older than 30 days are cleared as new ones come.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_queue(p_request_id uuid, p_answered boolean)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_req record;
+  v_dep record;
+  v_ev record;
+  v_band text;
+  v_email text;
+  v_today date;
+  v_id uuid;
+  v_gig jsonb;
+BEGIN
+  IF NOT coalesce(p_answered, false) THEN RETURN; END IF;
+  SELECT q.id, q.band_id, q.event_id, q.deputy_id, q.deputy_name, q.closed_reason INTO v_req
+    FROM public.deputy_requests q WHERE q.id = p_request_id;
+  IF v_req.id IS NULL OR v_req.closed_reason IS NOT NULL THEN RETURN; END IF;
+  -- The band itself is being deleted: nobody to write for.
+  SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v_req.band_id;
+  IF v_band IS NULL THEN RETURN; END IF;
+  -- On BandWith: 086's push. No address: the app offers the message.
+  SELECT d.user_id, lower(btrim(coalesce(d.email, ''))) AS email INTO v_dep FROM public.band_deputies d WHERE d.id = v_req.deputy_id;
+  IF v_dep IS NULL OR v_dep.user_id IS NOT NULL OR v_dep.email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' THEN RETURN; END IF;
+  v_email := left(v_dep.email, 200);
+  SELECT e.title, coalesce(e.event_date, e.date) AS day,
+         nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, '')), ''), nullif(btrim(coalesce(e.venue_city, '')), '')), '') AS venue
+    INTO v_ev FROM public.events e WHERE e.id = v_req.event_id;
+  IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NOT NULL THEN
+    v_today := (now() AT TIME ZONE public.bw_band_time_zone(v_req.band_id))::date;
+  ELSE
+    v_today := current_date;
+  END IF;
+  -- A gig already played: nothing to call off.
+  IF v_ev.day IS NOT NULL AND v_ev.day < v_today THEN RETURN; END IF;
+
+  DELETE FROM public.sub_email_outbox WHERE created_at < now() - interval '30 days';
+  -- Once per request.
+  IF EXISTS (SELECT 1 FROM public.sub_email_outbox o
+              WHERE o.request_id = v_req.id OR o.more_gigs @> jsonb_build_array(jsonb_build_object('request_id', v_req.id))) THEN
+    RETURN;
+  END IF;
+  v_gig := jsonb_build_object('request_id', v_req.id, 'title', v_ev.title, 'date', v_ev.day, 'venue', left(v_ev.venue, 200));
+  -- Withdrawn together (same transaction), not sent yet: added to that email.
+  UPDATE public.sub_email_outbox o
+     SET more_gigs = o.more_gigs || jsonb_build_array(v_gig)
+   WHERE o.id = (SELECT o2.id FROM public.sub_email_outbox o2
+                  WHERE o2.band_id = v_req.band_id AND o2.email = v_email AND o2.kind = 'withdrawn'
+                    AND o2.created_at = now() AND o2.sent_at IS NULL
+                  ORDER BY o2.id LIMIT 1)
+     AND jsonb_array_length(o.more_gigs) < 20
+  RETURNING o.id INTO v_id;
+  IF v_id IS NOT NULL THEN RETURN; END IF;
+  -- The caps.
+  IF (SELECT count(*) FROM public.sub_email_outbox o WHERE o.email = v_email AND o.created_at > now() - interval '1 hour') >= 3
+     OR (SELECT count(*) FROM public.sub_email_outbox o WHERE o.band_id = v_req.band_id AND o.created_at > now() - interval '1 day') >= 20 THEN
+    RETURN;
+  END IF;
+  INSERT INTO public.sub_email_outbox (request_id, band_id, kind, email, deputy_name, band_name, event_title, event_date, venue)
+  VALUES (v_req.id, v_req.band_id, 'withdrawn', v_email, v_req.deputy_name, v_band, v_ev.title, v_ev.day, left(v_ev.venue, 200))
+  ON CONFLICT (request_id, kind) DO NOTHING
+  RETURNING id INTO v_id;
+  IF v_id IS NOT NULL AND to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NOT NULL THEN
+    PERFORM public.bw_dispatch_email('sub_notice', jsonb_build_object('outboxId', v_id));
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_queue(uuid, boolean) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_trg_deputy_withdrawn_email()
 RETURNS trigger
@@ -347,12 +481,6 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-  v_dep record;
-  v_ev record;
-  v_band text;
-  v_today date;
-  v_id uuid;
 BEGIN
   IF NOT (NEW.status = 'cancelled' AND OLD.status IN ('pending', 'maybe', 'available')) THEN RETURN NULL; END IF;
   -- "Already covered" (the sub sees it on their page) and a move (the new
@@ -362,27 +490,7 @@ BEGIN
   BEGIN
     -- Read while the sub is still there: a delete from Subs (270) withdraws
     -- their requests in its BEFORE DELETE trigger.
-    SELECT d.user_id, btrim(coalesce(d.email, '')) AS email INTO v_dep FROM public.band_deputies d WHERE d.id = NEW.deputy_id;
-    -- On BandWith: 086's push. No address: the app offers the message.
-    IF v_dep IS NULL OR v_dep.user_id IS NOT NULL OR v_dep.email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' THEN RETURN NULL; END IF;
-    SELECT e.title, coalesce(e.event_date, e.date) AS day,
-           nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, '')), ''), nullif(btrim(coalesce(e.venue_city, '')), '')), '') AS venue
-      INTO v_ev FROM public.events e WHERE e.id = NEW.event_id;
-    IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NOT NULL THEN
-      v_today := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;
-    ELSE
-      v_today := current_date;
-    END IF;
-    -- A gig already played: nothing to call off.
-    IF v_ev.day IS NOT NULL AND v_ev.day < v_today THEN RETURN NULL; END IF;
-    SELECT b.name INTO v_band FROM public.bands b WHERE b.id = NEW.band_id;
-    INSERT INTO public.sub_email_outbox (request_id, band_id, kind, email, deputy_name, band_name, event_title, event_date, venue)
-    VALUES (NEW.id, NEW.band_id, 'withdrawn', left(v_dep.email, 200), NEW.deputy_name, v_band, v_ev.title, v_ev.day, left(v_ev.venue, 200))
-    ON CONFLICT (request_id, kind) DO NOTHING
-    RETURNING id INTO v_id;
-    IF v_id IS NOT NULL AND to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NOT NULL THEN
-      PERFORM public.bw_dispatch_email('sub_notice', jsonb_build_object('outboxId', v_id));
-    END IF;
+    PERFORM public.bw_sub_email_queue(NEW.id, OLD.status IN ('maybe', 'available') OR OLD.responded_at IS NOT NULL);
   EXCEPTION WHEN others THEN
     -- An email that can't be queued never blocks the withdrawal.
     RAISE WARNING 'bw_trg_deputy_withdrawn_email: %', SQLERRM;
@@ -396,6 +504,49 @@ DROP TRIGGER IF EXISTS bw_deputy_withdrawn_email ON public.deputy_requests;
 CREATE TRIGGER bw_deputy_withdrawn_email
   AFTER UPDATE OF status ON public.deputy_requests
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_withdrawn_email();
+
+-- Review of #736, M2 (case 194): a gig deleted or called off tells its subs
+-- with no account who answered (subs on BandWith: 086's push). Deleted: read
+-- before the requests go with it.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_off_sub_email()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  r record;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF lower(coalesce(OLD.status::text, '')) IN ('draft', 'cancelled', 'canceled') THEN RETURN OLD; END IF;
+  ELSIF NOT (lower(coalesce(NEW.status::text, '')) IN ('cancelled', 'canceled')
+             AND lower(coalesce(OLD.status::text, '')) NOT IN ('cancelled', 'canceled', 'draft')) THEN
+    RETURN NULL;
+  END IF;
+  BEGIN
+    FOR r IN SELECT q.id, q.status, q.responded_at FROM public.deputy_requests q
+              WHERE q.event_id = OLD.id AND q.status IN ('pending', 'maybe', 'available') AND q.closed_reason IS NULL
+              ORDER BY q.created_at LOOP
+      PERFORM public.bw_sub_email_queue(r.id, r.status IN ('maybe', 'available') OR r.responded_at IS NOT NULL);
+    END LOOP;
+  EXCEPTION WHEN others THEN
+    -- Never block the calendar because of an email.
+    RAISE WARNING 'bw_trg_event_off_sub_email: %', SQLERRM;
+  END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_off_sub_email() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_deleted_sub_email ON public.events;
+CREATE TRIGGER bw_event_deleted_sub_email
+  BEFORE DELETE ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_off_sub_email();
+DROP TRIGGER IF EXISTS bw_event_called_off_sub_email ON public.events;
+CREATE TRIGGER bw_event_called_off_sub_email
+  AFTER UPDATE OF status ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_off_sub_email();
 
 -- send-email (service role) reads a queued row and marks it sent, once.
 CREATE OR REPLACE FUNCTION public.bw_sub_email_claim(p_id uuid)

@@ -117,9 +117,13 @@ export const DeputiesSection: React.FC<{
     void load();
   };
 
+  // L8 (review of #736): only the latest read lands; an older one coming late is dropped.
+  const liveRead = React.useRef(0);
   const loadLiveGigs = React.useCallback(async (deputyId: string) => {
+    const read = ++liveRead.current;
     setLiveGigs({ state: 'loading', gigs: [] });
     const { data, error: e } = await listDeputyLiveGigs(deputyId);
+    if (read !== liveRead.current) return;
     setLiveGigs(e ? { state: 'failed', gigs: [] } : { state: 'ok', gigs: data });
   }, []);
   const askDelete = () => {
@@ -413,7 +417,10 @@ export const DeputiesSection: React.FC<{
                   {deleting?.user_id
                     ? t('We tell {name} in the app. The spots open again.', { name: deletingName })
                     : deleting?.email
-                      ? t('We email {name} that they’re no longer needed. The spots open again.', { name: deletingName })
+                      ? liveGigs.gigs.some((g) => g.status === 'available' || g.status === 'maybe')
+                        ? t('We email {name} that they’re no longer needed. The spots open again.', { name: deletingName })
+                        : // H1 (review of #736): our email goes only to a sub who answered.
+                          t('{name} hasn’t answered yet: their reply link closes. The spots open again.', { name: deletingName })
                       : deleting?.phone
                         ? t('{name} has no account: after deleting, send them the message below. The spots open again.', { name: deletingName })
                         : t('{name} has no account and no phone or email: tell them yourself. The spots open again.', { name: deletingName })}

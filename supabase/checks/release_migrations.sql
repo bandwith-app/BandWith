@@ -365,6 +365,8 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
   ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
   ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
+  ('292', 'bw_sub_email_queue', 'SET more_gigs = o.more_gigs || jsonb_build_array(v_gig)'),
+  ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_queue(r.id, r.status IN (''maybe'', ''available'') OR r.responded_at IS NOT NULL);'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -896,10 +898,12 @@ FROM (VALUES
   -- and 178's request open with its line, markers above).
   ('292', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_left_spots' AND tg.tgrelid = to_regclass('public.band_members'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))
           AND to_regclass('public.sub_email_outbox') IS NOT NULL
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
-          'triggers bw_band_member_left_spots on band_members and bw_deputy_withdrawn_email on deputy_requests; table sub_email_outbox; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee')
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events; table sub_email_outbox; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

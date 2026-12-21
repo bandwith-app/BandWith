@@ -74,7 +74,7 @@ import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
-import { TellSubsSheet, gigChangeForSubs, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { TellSubsSheet, gigChangeForSubs, peopleToldCount, savedToldMessage, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -461,6 +461,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
   const [tellSubs, setTellSubs] = useState<SubToTell[] | null>(null);
+  // Review of #736, M2: deleting a gig with booked subs the server can't
+  // reach (no account, no email): tell them first, then delete.
+  const [tellOff, setTellOff] = useState<SubToTell[] | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
@@ -640,20 +643,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
     onFieldsSaved: (patch) => {
-      if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return;
+      if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return false;
       const bandId = event.band_id;
+      // Who hears of it in the app now: the lineup (as loaded) and the subs on BandWith.
+      const lineup = dbMembers;
       void (async () => {
         const reqs = await listDeputyRequests(event.eventId!);
-        const subs = reqs.error ? reqs : await subsToTell(bandId, reqs.data);
+        const subs = reqs.error ? { data: [] as SubToTell[], linked: 0, error: reqs.error } : await subsToTell(bandId, reqs.data);
         if (subs.error) {
           // Never "nobody to tell" when the subs could not be read.
           onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
           return;
         }
+        // Case 194 as drawn: "Saved. 4 people told".
+        onToast?.(savedToldMessage(peopleToldCount(lineup, currentUserId, subs.linked), t), 'success');
         if (!reqs.error) setDeputyRequests(reqs.data);
-        const list = (subs as { data: SubToTell[] }).data;
-        if (list.length > 0) setTellSubs(list);
+        if (subs.data.length > 0) setTellSubs(subs.data);
       })();
+      return true;
     },
     onToast,
     reloadMembers,
@@ -1334,8 +1341,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       onSelect: () => setAsk('drop'),
     });
   }
+  const askDelete = async () => {
+    if (!canFindDeputy || !event.eventId || !event.band_id) return setAsk('delete');
+    const reqs = await listDeputyRequests(event.eventId);
+    const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+    if (subs && !subs.error && subs.data.length > 0) setTellOff(subs.data);
+    else setAsk('delete');
+  };
   if (canManage && onDelete) {
-    optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => setAsk('delete') });
+    optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => void askDelete() });
   }
   const openOptions = () => {
     haptic.tap();
@@ -3709,6 +3723,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       )}
       {canFindDeputy && (
         <TellSubsSheet open={!!tellSubs && tellSubs.length > 0} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs ?? []} />
+      )}
+      {canFindDeputy && (
+        <TellSubsSheet
+          open={!!tellOff && tellOff.length > 0}
+          onClose={() => setTellOff(null)}
+          ctx={deputyCtx}
+          subs={tellOff ?? []}
+          reason="called_off"
+          action={{
+            label: t('Confirm delete'),
+            danger: true,
+            onClick: () => {
+              setTellOff(null);
+              onDelete?.();
+            },
+          }}
+        />
       )}
 
       <QuoteShareModal

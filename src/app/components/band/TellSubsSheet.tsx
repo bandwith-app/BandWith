@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyReplyUrl, deputyUpdateText, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -20,35 +20,74 @@ const CHANGE_KEY = /date|time|venue|address|city|location/i;
 export const gigChangeForSubs = (patch: Record<string, unknown> | null | undefined): boolean =>
   !!patch && Object.keys(patch).some((k) => CHANGE_KEY.test(k));
 
+/** Why the subs are told: the gig changed (date, times, place) or is called off (deleted or cancelled). */
+export type TellReason = 'changed' | 'called_off';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /**
  * Case 194: the subs booked for a gig (a yes, or "will confirm") that have no
- * account. Subs on BandWith hear of a change in the app; these do not. An
+ * account. Subs on BandWith hear of a change in the app (`linked` counts
+ * them for "Saved. N people told"); these do not. Called off: the server
+ * emails the ones with an email (292), so only the others are listed. An
  * unreadable subs list is an error, never "nobody to tell".
  */
-export async function subsToTell(bandId: string, requests: DeputyRequest[]): Promise<{ data: SubToTell[]; error: unknown }> {
+export async function subsToTell(
+  bandId: string,
+  requests: DeputyRequest[],
+  reason: TellReason = 'changed',
+): Promise<{ data: SubToTell[]; linked: number; error: unknown }> {
   const booked = requests.filter((r) => r.status === 'available' || r.status === 'maybe');
-  if (booked.length === 0) return { data: [], error: null };
+  if (booked.length === 0) return { data: [], linked: 0, error: null };
   const { data, error } = await listDeputies(bandId);
-  if (error) return { data: [], error };
+  if (error) return { data: [], linked: 0, error };
   const out: SubToTell[] = [];
+  let linked = 0;
   for (const request of booked) {
     const deputy = data.find((d) => d.id === request.deputy_id);
-    if (deputy && !deputy.user_id) out.push({ deputy, request });
+    if (!deputy) continue;
+    if (deputy.user_id) linked += 1;
+    else if (reason === 'changed' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
   }
-  return { data: out, error: null };
+  return { data: out, linked, error: null };
 }
+
+/**
+ * Who hears of a change in the app: the lineup but the one saving, those
+ * who said no and those no longer in the band, plus the subs on BandWith.
+ */
+export const peopleToldCount = (
+  members: ReadonlyArray<{ userId?: string | null; status: string; leftBand?: boolean }> | null | undefined,
+  currentUserId: string | null | undefined,
+  linkedSubs: number,
+): number =>
+  (members ?? []).filter((m) => !!m.userId && m.userId !== currentUserId && m.status !== 'declined' && !m.leftBand).length + linkedSubs;
+
+/** "Saved. 4 people told" (case 194, as drawn); nobody told: "Event updated!". */
+export const savedToldMessage = (count: number, tr: (key: string, vars?: Record<string, string | number>) => string): string =>
+  count <= 0 ? tr('Event updated!') : count === 1 ? tr('Saved. 1 person told') : tr('Saved. {count} people told', { count });
 
 /**
  * After the gig's date, times or place changed: "Sam has no account. Send
  * them the change." with the message ready (Email, WhatsApp, Text message).
+ * reason 'called_off' (the gig deleted or cancelled): "Tell them the gig is
+ * off.", with the next step (Confirm delete) as `action`.
+ *
+ * Any screen can open it with a gig's context and its booked subs:
+ *   const { data } = await subsToTell(bandId, (await listDeputyRequests(eventId)).data, 'called_off');
+ *   <TellSubsSheet open onClose={...} ctx={deputyCtx} subs={data} reason="called_off" action={{ label, danger: true, onClick }} />
  */
 export const TellSubsSheet: React.FC<{
   open: boolean;
   onClose: () => void;
   ctx: DeputyRequestContext;
   subs: SubToTell[];
-}> = ({ open, onClose, ctx, subs }) => {
+  reason?: TellReason;
+  /** The step after telling them (deleting the gig): its button, under the list; Cancel closes. */
+  action?: { label: string; onClick: () => void; danger?: boolean; busy?: boolean };
+}> = ({ open, onClose, ctx, subs, reason = 'changed', action }) => {
   const t = useT();
+  const off = reason === 'called_off';
   // As "Find a sub" writes it: the request's own currency, with cents when there are any.
   const money = (n: number, currency?: string | null) => moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
   return (
@@ -59,34 +98,56 @@ export const TellSubsSheet: React.FC<{
       title={subs.length === 1 ? t('Tell {name}', { name: subs[0].deputy.name }) : t('Tell the booked subs')}
       zIndex={120}
       footer={
-        <PillButton variant="white" onClick={onClose}>
-          {t('Done')}
-        </PillButton>
+        action ? (
+          // A long label gets the whole width (phone), above Cancel.
+          <div className="flex flex-col-reverse gap-2">
+            <PillButton variant="white" onClick={onClose} disabled={action.busy}>
+              {t('Cancel')}
+            </PillButton>
+            <PillButton variant={action.danger ? 'danger' : 'primary'} loading={action.busy} onClick={action.onClick}>
+              {action.label}
+            </PillButton>
+          </div>
+        ) : (
+          <PillButton variant="white" onClick={onClose}>
+            {t('Done')}
+          </PillButton>
+        )
       }
     >
       <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
         {subs.map(({ deputy, request }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
-              {t('{name} has no account. Send them the change.', { name: deputy.name })}
+              {off
+                ? t('{name} has no account. Tell them the gig is off.', { name: deputy.name })
+                : t('{name} has no account. Send them the change.', { name: deputy.name })}
             </p>
             <TellSubButtons
               name={deputy.name}
               phone={deputy.phone}
               email={deputy.email}
-              subject={t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })}
-              text={deputyUpdateText({
-                deputyName: deputy.name,
-                bandName: ctx.bandName,
-                eventTitle: ctx.eventTitle,
-                dateLabel: ctx.dateLabel,
-                timeLabel: ctx.timeLabel,
-                loadInLabel: ctx.loadInLabel,
-                venue: ctx.venueFull || ctx.venue,
-                role: request.role,
-                fee: request.fee_offered != null ? money(request.fee_offered, request.currency) : null,
-                link: request.token ? deputyReplyUrl(request.token) : null,
-              })}
+              subject={
+                off
+                  ? t('{band}: {event} is off', { band: ctx.bandName, event: ctx.eventTitle })
+                  : t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
+              }
+              text={
+                off
+                  ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
+                  : deputyUpdateText({
+                      deputyName: deputy.name,
+                      bandName: ctx.bandName,
+                      eventTitle: ctx.eventTitle,
+                      dateLabel: ctx.dateLabel,
+                      timeLabel: ctx.timeLabel,
+                      loadInLabel: ctx.loadInLabel,
+                      venue: ctx.venueFull || ctx.venue,
+                      role: request.role,
+                      fee: request.fee_offered != null ? money(request.fee_offered, request.currency) : null,
+                      link: request.token ? deputyReplyUrl(request.token) : null,
+                    })
+              }
             />
           </li>
         ))}

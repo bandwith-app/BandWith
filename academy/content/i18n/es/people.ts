@@ -389,7 +389,7 @@ const people: AreaText = {
           items: [
             "Toca el sustituto en la lista.",
             "Cambia los campos y toca **Guardar**.",
-            "Para eliminarlo, toca **Eliminar sustituto**. La hoja muestra los conciertos en los que está confirmado o pedido y quién le avisa: la app para un sustituto en BandWith, nuestro email para quien solo tiene email; para quien solo tiene teléfono, BandWith prepara el mensaje. Toca **Eliminar y avisar a …** (o **Mantener**).",
+            "Para eliminarlo, toca **Eliminar sustituto**. La hoja muestra los conciertos en los que está confirmado o pedido y quién le avisa: la app para un sustituto en BandWith, nuestro email para quien solo tiene email y respondió; para quien solo tiene teléfono, BandWith prepara el mensaje. Toca **Eliminar y avisar a …** (o **Mantener**).",
           ],
         },
         {
@@ -423,7 +423,7 @@ const people: AreaText = {
             "Junto al miembro que ha rechazado, toca **Buscar sustituto**. La hoja muestra «En lugar de …» y los sustitutos de la banda, primero los que tocan el mismo instrumento. Escribe el **Caché ofrecido**, o déjalo vacío para ofrecer a cada sustituto su caché habitual.",
             "Para un sustituto que está en BandWith, toca **Pedir en la app**. Recibe una notificación.",
             "Si no, toca **WhatsApp**, **SMS** o **Email**. Tu app de mensajes se abre con los detalles del concierto y el enlace de respuesta ya escritos. Envíalo desde tu teléfono.",
-            "Vuelve a BandWith. La respuesta del sustituto aparece debajo de su nombre: **Preguntado · sin respuesta aún**, **Disponible**, **Confirmará después** o **No puedo ir**, con su nota.",
+            "Vuelve a BandWith. La respuesta del sustituto aparece debajo de su nombre: **Preguntado · sin respuesta aún**, **Aceptado**, **Confirmará después** o **No puedo ir**, con su nota.",
           ],
         },
         {
@@ -433,7 +433,7 @@ const people: AreaText = {
             "El primer sustituto que dice que sí queda contratado. Los demás a los que pediste el mismo puesto leen «Ya está cubierto, gracias.» y aquí muestran **Cubierto por otro sustituto**.",
             "Después de un sí, los botones envían en su lugar el resumen (**Enviar resumen**, **Resumen en la app**) con la dirección completa y el enlace del calendario.",
             "Si cambias la fecha, los horarios o la sala después de que haya respondido, el sustituto aparece marcado con «La actuación cambió después de su respuesta: envíale la actualización.» Los botones envían la actualización (**Enviar actualización**, **Actualización en la app**).",
-            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira: un sustituto vinculado recibe una notificación, quien solo tiene email recibe nuestro email y para quien solo tiene teléfono el mensaje está listo. Con un sustituto que dijo que sí, BandWith pregunta antes (**¿Cancelar la reserva de …?**), y la tarifa acordada se mantiene.",
+            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira: un sustituto vinculado recibe una notificación, y quien solo tiene email y respondió recibe nuestro email. Con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes (**¿Cancelar la reserva de …?**); para quien solo tiene teléfono, luego el mensaje está listo. La tarifa acordada se mantiene hasta que canceles.",
             "La hoja de la formación muestra todas las solicitudes abiertas en **Sustitutos contactados**.",
           ],
         },
