@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
-import { eventDetail, isWide, openCreate, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, systemBack } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 
 /**
@@ -438,10 +438,10 @@ test.describe('navigation model', () => {
   test('18/1: a gig opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => gigFromInbox(app));
 
   test('16/1: a gig from a notification is in front of an item open in Gear; Back returns to the item', async ({ app }) => {
-    test.skip(!(await isWide(app)), 'the item is a pane only beside the list');
     await openHubPage(app, 'Gear');
     await app.page.getByRole('button', { name: /XR18 mixer/ }).filter({ visible: true }).first().click();
-    const item = app.page.getByTestId('gear-item-detail').or(app.page.getByTestId('gear-item-view'));
+    // A pane beside the list, a sheet on a phone.
+    const item = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true });
     await expect(item).toBeVisible();
     await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
     await app.settle();

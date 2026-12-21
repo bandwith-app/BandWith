@@ -82,3 +82,27 @@ test('183: a gig from a notification over Pricing keeps the balance sheet away u
   await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();
   await expect(balanceSheet(app)).toBeVisible();
 });
+
+test('183: the same from a quote: the quote opens again with its balance sheet', async ({ app }) => {
+  await noBank(app);
+  const db = (await app.readDb()) as { events: Array<{ id: string; title: string }>; quotes: Array<{ id: string; event_name: string }> };
+  const other = db.events.find((e) => e.title === 'Rooftop Session')!.id;
+  const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first().click();
+  await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
+  await expect(pricing(app)).toBeVisible();
+
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
+  await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
+  // The Quotes page has left the screen: Back draws it anew.
+  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(0);
+  await systemBack(app);
+  await expect(pricing(app)).toBeVisible();
+  await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();
+  await expect(balanceSheet(app)).toBeVisible();
+  // The quote is under it: closing the sheet leaves the quote, not the list.
+  await systemBack(app);
+  await expect(balanceSheet(app)).toBeHidden();
+  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first()).toBeVisible();
+});

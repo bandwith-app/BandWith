@@ -265,8 +265,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Duo, where a kit is always shown beside the list).
   useSystemBack(!!openKitId && !detailInFront && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
-  useSystemBack(!!hubShell && !!editing, () => closeSheet());
-  useSystemBack(!!hubShell && !!viewing, () => setViewing(null));
+  useSystemBack(!!hubShell && !!editing && !detailInFront, () => closeSheet());
+  useSystemBack(!!hubShell && !!viewing && !detailInFront, () => setViewing(null));
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
@@ -1043,7 +1043,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Add / edit item (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!hubShell && !!editing}
+        open={!hubShell && !!editing && !detailInFront}
         onClose={closeSheet}
         overline={t('Gear & inventory')}
         title={isNew ? t('Add equipment') : t('Edit equipment')}
@@ -1074,7 +1074,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
       <BwSheet
-        open={!hubShell && !!viewing}
+        open={!hubShell && !!viewing && !detailInFront}
         onClose={() => setViewing(null)}
         overline={t('Gear & inventory')}
         title={viewing?.name ?? ''}

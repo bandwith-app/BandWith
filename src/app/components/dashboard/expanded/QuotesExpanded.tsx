@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -208,6 +209,20 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
     onFocusConsumed?.();
   }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id]);
+
+  // 183: back from Pricing to the quote that opened it. A gig from a notification over
+  // Pricing takes this page off screen, and Back draws it anew with no quote open: the
+  // quote opens again first, then what it brings back (its balance sheet).
+  const [afterReturn, setAfterReturn] = useState<(() => void) | null>(null);
+  const returnToQuote = useWayBack<{ quote: Quote; then?: () => void }>(`quotes:${currentBandId ?? bandId}`, ({ quote, then }) => {
+    setSelectedQuote((open) => (open?.id === quote.id ? open : (quotes.find((q) => q.id === quote.id) ?? quote)));
+    setAfterReturn(() => then ?? null);
+  });
+  useEffect(() => {
+    if (!afterReturn || !selectedQuote) return;
+    setAfterReturn(null);
+    afterReturn();
+  }, [afterReturn, selectedQuote]);
 
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
@@ -798,7 +813,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onDuplicate={handleDuplicateQuote}
                 onDelete={handleDeleteQuote}
                 onSetOutcome={handleSetOutcome}
-                onOpenBandSettings={onOpenBandSettings}
+                onOpenBandSettings={onOpenBandSettings ? (then) => onOpenBandSettings(() => returnToQuote({ quote: selectedQuote, then })) : undefined}
                 onClientStatus={(q, status) => {
                   // The client opened, answered or wrote: the list follows.
                   const next = (status === 'discussing' ? 'NEGOTIATING' : status.toUpperCase()) as QuoteStatus;
