@@ -95,12 +95,19 @@ describe('#126: holdQuoteDate', () => {
 
   it('a quote that already holds a date: the new event is taken back', async () => {
     mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
-    const quotes = quotesTable([]);
+    const none = { limit: () => Promise.resolve({ data: [], error: null }) };
+    const stored = quotesTable([]);
+    // (No quote points at the new event, nobody is on it, no to-dos: quoteSaveSteps' sweepHolds.)
+    const quotes = { ...stored, select: () => ({ eq: (c: string) => (c === 'id' ? stored.select().eq() : none) }) };
+    const empty = { select: () => ({ eq: () => ({ ...none, then: (res: (v: unknown) => void) => res({ data: [], error: null }) }) }) };
     const events = {
-      delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
-      select: () => ({ eq: () => ({ neq: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) }),
+      delete: vi.fn().mockReturnValue({ eq: () => ({ eq: vi.fn().mockResolvedValue({ error: null }) }) }),
+      select: () => ({ eq: () => ({
+        neq: () => none,
+        maybeSingle: () => Promise.resolve({ data: { id: EVENT, status: 'tentative', setlist_id: null, created_at: 'x', updated_at: 'x' }, error: null }),
+      }) }),
     };
-    mockFrom.mockImplementation((t: string) => (t === 'events' ? events : quotes));
+    mockFrom.mockImplementation((t: string) => (t === 'events' ? events : t === 'quotes' ? quotes : empty));
     const { data } = await holdQuoteDate(QUOTE, BAND, { eventDate: '2027-02-14' });
     expect(data).toBeNull();
     expect(events.delete).toHaveBeenCalled();

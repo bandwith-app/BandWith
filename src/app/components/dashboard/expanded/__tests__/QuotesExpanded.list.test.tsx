@@ -99,7 +99,7 @@ globalThis.ResizeObserver = class {
 
 import { QuotesExpanded } from '../QuotesExpanded';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
-import { lineupOwed, markLineupOwed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { quoteHoldFailed } from '@/lib/quoteHoldFailed';
 
 const quote = (n: number, extra: Record<string, unknown>) =>
   ({
@@ -556,63 +556,34 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     expect(mocks.putQuoteLineupOnGig).not.toHaveBeenCalled();
   });
 
-  // Confirming the gig adds nobody (261), and an accepted quote can't be saved again: the lineup
-  // still owed goes on before each step that confirms it.
-  describe('second review (9): a lineup still owed to the gig', () => {
-    const SENT_DATED = quote(5, { status: 'sent', client_name: 'Dana Ruiz', event_name: 'Harbor gala', event_date: `${Y + 1}-02-14`, total: 1000, converted_to_event_id: HELD });
-    const dated = { ...COPY, event_date: `${Y + 1}-02-14`, musicians: [{ user_id: '44444444-4444-4444-8444-444444444444', name: 'Leo Park', instrument: 'Bass', fee: 200 }] };
-    const show = async (button: string) => {
-      await clickAndSettle(card('Year-End Gala (copy)'));
+  // The lineup still owed goes on before the step that confirms the gig (quoteAnswerSteps.test.ts);
+  // refused again, the person is told.
+  describe('second review (9): the gig is confirmed without its lineup', () => {
+    const SENT = quote(5, { status: 'sent', client_name: 'Dana Ruiz', event_name: 'Harbor gala', event_date: `${Y + 1}-02-14`, total: 1000, converted_to_event_id: HELD });
+    const accepted = { ...SENT, status: 'accepted' };
+    const without = 'The gig is confirmed, but its lineup was not added. Add the musicians in the gig.';
+    const press = async (button: string) => {
+      await clickAndSettle(card('Harbor gala'));
       await clickAndSettle(await screen.findByText(button));
-    };
-    const answer = async (confirmed: boolean) => {
-      const onShowToast = vi.fn();
-      mocks.updateQuote.mockResolvedValue({ data: dated, error: null });
-      mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
-      mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
-      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...dated, status: 'accepted', converted_to_event_id: HELD }, gig: { eventId: HELD, confirmed }, undo: null }, error: null });
-      mocks.wizardPayload = { eventDate: `${Y + 1}-02-14` };
-      await duplicate({ onCreateNew: vi.fn(), onShowToast });
-      await act(async () => { fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 })); });
-      await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
-      await show('detail accept');
-      return onShowToast;
     };
     const said = (toast: ReturnType<typeof vi.fn>) => toast.mock.calls.map(([m]) => m);
 
-    it('goes on before the answer confirms the gig', async () => {
-      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(null);
-      const toast = await answer(true);
-      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
-      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[0]).toBeLessThan(mocks.markQuoteOutcome.mock.invocationCallOrder[0]);
-      expect(said(toast)).toContain('Quote accepted. The gig is confirmed.');
+    it.each([[true, without], [undefined, 'Quote accepted. The gig is confirmed.']])('the answer (lineup missing: %s)', async (lineupError, words) => {
+      const onShowToast = vi.fn();
+      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: accepted, gig: { eventId: HELD, confirmed: true }, undo: null, lineupError }, error: null });
+      renderList([SENT], { onShowToast });
+      await press('detail accept');
+      expect(said(onShowToast)).toContain(words);
     });
 
-    it('third review L4: still owed after Quotes was closed and opened, and for a new quote’s first save', async () => {
-      markLineupOwed(SENT_DATED.id);
-      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(null);
-      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...SENT_DATED, status: 'accepted' }, gig: { eventId: HELD, confirmed: true }, undo: null }, error: null });
-      renderList([SENT_DATED], {});
-      await clickAndSettle(card('Harbor gala'));
-      await clickAndSettle(await screen.findByText('detail accept'));
-      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
-      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[0]).toBeLessThan(mocks.markQuoteOutcome.mock.invocationCallOrder[0]);
-      expect(lineupOwed(SENT_DATED.id)).toBe(false);
-    });
-
-    it('refused again, the gig confirmed: it says the musicians are missing', async () => {
-      mocks.putQuoteLineupOnGig.mockResolvedValue(new Error('refused'));
-      expect(said(await answer(true))).toContain('The gig is confirmed, but its lineup was not added. Add the musicians in the gig.');
-    });
-
-    it('the gig not confirmed: Try again puts it on, then confirms', async () => {
-      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(new Error('refused')).mockResolvedValueOnce(null);
-      mocks.gigFromAcceptedQuote.mockResolvedValue({ data: { eventId: HELD, created: false, confirmed: true }, error: null });
-      const toast = await answer(false);
-      await show('detail retry gig');
-      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledTimes(2);
-      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[1]).toBeLessThan(mocks.gigFromAcceptedQuote.mock.invocationCallOrder[0]);
-      expect(said(toast)).toContain('Gig confirmed');
+    it.each([[true, without], [undefined, 'Gig confirmed']])('Try again (lineup missing: %s)', async (lineupError, words) => {
+      const onShowToast = vi.fn();
+      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: accepted, gig: { eventId: HELD, confirmed: false }, undo: null }, error: null });
+      mocks.gigFromAcceptedQuote.mockResolvedValue({ data: { eventId: HELD, created: false, confirmed: true, lineupError }, error: null });
+      renderList([SENT], { onShowToast });
+      await press('detail accept');
+      await press('detail retry gig');
+      expect(said(onShowToast)).toContain(words);
     });
   });
 });

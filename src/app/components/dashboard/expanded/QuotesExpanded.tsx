@@ -291,19 +291,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // Review 12-20 H2: a Duplicate is inserted before its editor opens; one closed without a save
   // is no quote (it would stay a draft in the list and the pipeline), so it is taken back.
   const unsavedCopyRef = useRef<string | null>(null);
-  // Review 12-20 H1: quotes whose date is held but whose gig has no lineup yet (a failed try):
-  // the next save, or the answer, puts it on (kept on this device, lib/quoteHoldFailed: also after
-  // Quotes was closed, and for a new quote's first save).
-  /** Before the gig is confirmed: confirming doesn't add anyone, and an accepted quote can't be saved again. True: still owed. */
-  const payLineup = async (quote: Quote): Promise<boolean> => {
-    if (!lineupOwed(quote.id)) return false;
-    const gigId = (quote as MockQuote).convertedToEventId || quote.eventId;
-    if (!gigId) return true;
-    const failed = await putQuoteLineupOnGig(gigId, appMusiciansToDb(quote.musicians));
-    if (failed) console.warn('[quotes] lineup not added to the gig:', failed);
-    else clearLineupOwed(quote.id);
-    return !!failed;
-  };
   // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the hold,
   // or before it, when the sync that comes first failed) are remembered per quote in this device (lib/quoteHoldFailed), so the next
   // save tries again even after Quotes was closed and opened (session-only, not durable).
@@ -811,14 +798,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
   };
 
-  const gigWithoutLineup = () => t('The gig is confirmed, but its lineup was not added. Add the musicians in the gig.');
+  const gigWithoutLineup = (created = false) =>
+    created
+      ? t('Gig created, but its lineup was not added. Add the musicians in the gig.')
+      : t('The gig is confirmed, but its lineup was not added. Add the musicians in the gig.');
 
   const handleSetOutcome = async (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => {
     if (answering) return;
     const previous = quotes;
     replaceQuote(quote.id, q => ({ ...q, status: outcome as QuoteStatus }));
     setAnswering(true);
-    const owed = outcome === 'ACCEPTED' && (await payLineup(quote));
     const { data, error } = await markQuoteOutcome(quote.id, outcome === 'ACCEPTED' ? 'accepted' : 'declined');
     setAnswering(false);
     if (error || !data) {
@@ -840,7 +829,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     const saved = { ...quote, ...dbQuoteToAppQuote(data.quote), musicians: quote.musicians } as MockQuote;
     replaceQuote(quote.id, () => saved);
-    const msg = owed && data.gig?.confirmed ? { message: gigWithoutLineup(), type: 'error' as const } : outcomeMessage(outcome, data.gig, t);
+    const msg = data.lineupError ? { message: gigWithoutLineup(), type: 'error' as const } : outcomeMessage(outcome, data.gig, t);
     const undo = data.undo;
     const toast = undo ? showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) }) : undefined;
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, undoUntil: Date.now() + 10 * 60 * 1000, ...(toast ? { toast } : {}) } }));
@@ -875,7 +864,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const handleRetryGig = async (quote: Quote) => {
     if (retryingGig) return;
     setRetryingGig(true);
-    const owed = await payLineup(quote);
     const { data, error } = await gigFromAcceptedQuote(quote.id);
     setRetryingGig(false);
     if (error || !data || data.confirmed !== true || data.reason) {
@@ -896,8 +884,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     dismissAppToast(answerStepsRef.current[quote.id]?.toast);
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: null } }));
     // A gig made just now comes with the quote's lineup.
-    if (owed && !data.created) notify(gigWithoutLineup(), 'error');
-    else if (data.lineupError) notify(t('Gig created, but its lineup was not added. Add the musicians in the gig.'), 'error');
+    if (data.lineupError) notify(gigWithoutLineup(data.created), 'error');
     else notify(t('Gig confirmed'), 'success');
     onGigChanged?.(data.eventId);
     onQuotesChanged?.();
@@ -1011,7 +998,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onGigChanged?.(data.eventId);
     notify(
       data.lineupError
-        ? t('Gig created, but its lineup was not added. Add the musicians in the gig.')
+        ? gigWithoutLineup(data.created)
         : data.created
           ? t('Gig created from the quote')
           : t('Gig confirmed'),
@@ -1213,10 +1200,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 size="md"
                 fullWidth={false}
                 className="self-start"
-                onClick={() => {
-                  checkedFocus.current = null;
-                  setMissingFocus(null);
-                }}
+                onClick={() => setMissingFocus(null)}
               >
                 {t('See all quotes')}
               </PillButton>

@@ -140,6 +140,11 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   const cancelled = (gig?.status || '').toLowerCase() === 'cancelled';
   const value = parseAmount(amount);
 
+  const withoutLineup = (created: boolean) =>
+    created
+      ? t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.')
+      : t('Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.');
+
   const save = async (on: boolean) => {
     if (busy) return;
     setBusy(on ? 'save' : 'undo');
@@ -174,7 +179,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       return;
     }
     if (data.lineupError) {
-      setFlash({ text: t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.'), tone: 'error' });
+      if (data.confirmed === true) clearQuoteConfirmFailed(quote.id);
+      setFlash({ text: withoutLineup(data.created), tone: 'error' });
       return;
     }
     // 142: "confirmed" only when the server says the gig is. M-1: a gig already played
@@ -216,7 +222,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     onChanged?.({ eventId: res.data.eventId, received: true, confirmed: true, created: res.data.created, lineupError: res.data.lineupError, amount: gig?.deposit_amount ?? value });
     setFlash(
       res.data.lineupError
-        ? { text: t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.'), tone: 'error' }
+        ? { text: withoutLineup(res.data.created), tone: 'error' }
         : { text: t('Deposit recorded. The gig is confirmed.'), tone: 'ok' },
     );
   };

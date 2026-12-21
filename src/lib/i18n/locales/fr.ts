@@ -5448,6 +5448,7 @@ const dict: Dictionary = {
   "The gig is cancelled: there is no deposit to record.": "Le concert est annulé : il n’y a pas d’acompte à enregistrer.",
   "Deposit marked as not received.": "Acompte marqué comme non reçu.",
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Acompte enregistré. Le concert a été créé, mais sans la formation : ajoutez les musiciens dans le concert.",
+  "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Acompte enregistré. Le concert est confirmé, mais sans la formation : ajoute les musiciens dans le concert.",
   "Deposit recorded. The gig was created from the quote and is confirmed.": "Acompte enregistré. Le concert a été créé depuis le devis et il est confirmé.",
   "Deposit recorded. The gig is confirmed.": "Acompte enregistré. Le concert est confirmé.",
   "Received": "Reçu",

@@ -153,6 +153,9 @@ describe('Review L2 · a second tap on the same notification still says so', () 
     const view = render(<QuotesExpanded {...props} focusQuoteId={GONE} />);
     expect(await screen.findByText('This quote was deleted.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'See all quotes' }));
+    // The list read again before the notification is let go: what was dismissed stays dismissed.
+    await act(async () => view.rerender(<QuotesExpanded {...props} realQuotes={[{ ...row }]} focusQuoteId={GONE} />));
+    expect(screen.queryByText('This quote was deleted.')).toBeNull();
     view.rerender(<QuotesExpanded {...props} focusQuoteId={null} />);
     view.rerender(<QuotesExpanded {...props} focusQuoteId={GONE} />);
     expect(await screen.findByText('This quote was deleted.')).toBeTruthy();

@@ -15,8 +15,8 @@ import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type Pip
 import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
-import { clearLineupOwed, clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
-import { dropHoldEvent, linkHoldEvent, makeHoldEvent } from '@/lib/quoteSaveSteps';
+import { clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
+import { holdSavedQuote, sweepHolds } from '@/lib/quoteSaveSteps';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -650,11 +650,11 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
 
     let eventError: Error | null = null;
     // A gig on hold made for it whose reply was lost: nothing points at it, only its id kept here.
-    if (!(await dropHoldEvent(quoteId, heldId))) eventError = new Error('The gig on hold was not reached');
+    await sweepHolds();
     const byId = heldId
       ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative')
       : { error: null };
-    if (byId.error && !eventError) eventError = new Error(byId.error.message);
+    if (byId.error) eventError = new Error(byId.error.message);
     const byQuote = await supabase.from('events').delete().eq('quote_id', quoteId).eq('status', 'tentative');
     if (byQuote.error && !eventError) eventError = new Error(byQuote.error.message);
     if (eventError) console.warn('[quotes] quote deleted, but its tentative event was not:', eventError);
@@ -844,6 +844,8 @@ export interface QuoteOutcomeResult {
   quote: Quote;
   /** The quote's gig after the answer (null: no gig yet). A yes confirms it, or says it could not (and why, when it never can). */
   gig: { eventId: string; confirmed: boolean; reason?: GigNotConfirmedReason } | null;
+  /** The gig is confirmed, but the lineup it was still owed could not be added. */
+  lineupError?: boolean;
   /** For its Undo (null: a database before 294, no Undo). */
   undo: QuoteOutcomeUndo | null;
   /** The client's page did not take the answer (#143; only a database before 294: there it is one step). */
@@ -869,19 +871,21 @@ export const markQuoteOutcome = async (
   reason?: string,
 ): Promise<{ data: QuoteOutcomeResult | null; error: Error | null }> => {
   try {
+    // Confirming adds nobody (261), and an accepted quote can't be saved again.
+    const owed = outcome === 'accepted' && (await payOwedLineup(quoteId));
     const { data, error } = await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null });
     if (error && rpcMissing(error)) {
       // A database before 294: the old writes, the gig's result read, no Undo.
       const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null; pageError?: Error | null } =
         outcome === 'accepted' ? await acceptQuote(quoteId) : await declineQuote(quoteId, reason);
       if (old.error || !old.data) throw old.error || new Error('The answer was not recorded');
-      return { data: { quote: old.data, gig: old.gig ?? null, undo: null, ...(old.pageError ? { pageError: old.pageError } : {}) }, error: null };
+      return { data: { quote: old.data, gig: old.gig ?? null, undo: null, ...(owed && old.gig?.confirmed ? { lineupError: true } : {}), ...(old.pageError ? { pageError: old.pageError } : {}) }, error: null };
     }
     if (error) throw error;
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
     // Answered: a gig that an earlier try left on hold with no reply goes, whether the quote has its gig or not.
-    await dropHoldEvent(quoteId, r.gig?.event_id ?? undefined).catch(() => false);
+    await sweepHolds();
     return {
       data: {
         quote: (await namedRow(r.quote)) as Quote,
@@ -889,6 +893,7 @@ export const markQuoteOutcome = async (
           ? { eventId: r.gig.event_id, confirmed: r.gig.confirmed === true, ...(knownGigReason(r.gig.reason) ? { reason: knownGigReason(r.gig.reason) } : {}) }
           : null,
         undo: r.undo && typeof r.undo === 'object' ? r.undo : null,
+        ...(owed && r.gig?.confirmed === true ? { lineupError: true } : {}),
       },
       error: null,
     };
@@ -1095,7 +1100,6 @@ export const syncQuoteHoldEvent = async (
       if (lineupErr) throw lineupErr;
     }
     clearQuoteHoldFailed(quoteId);
-    await dropHoldEvent(quoteId, eventId);
     return { data: eventId, error: null };
   } catch (error: any) {
     // Review (4) M2: a failed sync of an event that exists does NOT set the hold flag: the date is
@@ -1132,7 +1136,6 @@ export const holdQuoteDate = async (
   try {
     if (!q.eventDate || !isUuid(quoteId)) {
       clearQuoteHoldFailed(quoteId);
-      await dropHoldEvent(quoteId);
       return { data: null, error: null };
     }
     // The stored quote decides: a draft (or one still open, dated only now), no event linked yet.
@@ -1147,7 +1150,6 @@ export const holdQuoteDate = async (
     if (!row || row.converted_to_event_id || !holdable.includes(String(row.status || '').toLowerCase())) {
       // Nothing to hold (held, sent, or gone): nothing is owed.
       clearQuoteHoldFailed(quoteId);
-      await dropHoldEvent(quoteId, row?.converted_to_event_id);
       return { data: null, error: null };
     }
     // Review 6 M1: an old gig linked only by events.quote_id (confirmed too) already has the date.
@@ -1155,11 +1157,10 @@ export const holdQuoteDate = async (
     if (byQuoteErr) throw byQuoteErr;
     if (Array.isArray(byQuote) && byQuote.length > 0) {
       clearQuoteHoldFailed(quoteId);
-      await dropHoldEvent(quoteId, (byQuote[0] as { id: string }).id);
       return { data: null, error: null };
     }
     const currency = String(q.currency || '');
-    const { id: heldBy, error: evErr } = await makeHoldEvent(quoteId, {
+    const { eventId, mine, error: holdErr } = await holdSavedQuote(quoteId, {
       band_id: bandId,
       title: q.eventName || q.clientName || t('Quote Event'),
       event_type: (q.eventType || 'other') as Event['event_type'],
@@ -1176,12 +1177,9 @@ export const holdQuoteDate = async (
       ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
       client_name: q.clientName || null,
     } as Partial<Event>, Array.isArray(musicians) ? lineupFromQuoteMusicians(musicians) : undefined);
-    if (!heldBy) throw evErr;
-    const { eventId, error: linkErr } = await linkHoldEvent(quoteId, heldBy);
-    if (eventId) await dropHoldEvent(quoteId, eventId);
-    if (eventId !== heldBy) {
-      // Not linked (someone held it meanwhile, or refused): no date held without its quote.
-      if (linkErr) throw linkErr;
+    if (!eventId || !mine) {
+      // Not made or not linked (someone held it meanwhile, or refused): no date held without its quote.
+      if (holdErr) throw holdErr;
       clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };
     }
@@ -1227,6 +1225,19 @@ export const putQuoteLineupOnGig = async (
   }
 };
 
+/** Before a step that confirms the quote's gig: a lineup still owed to it goes on. True: it is still missing. */
+export const payOwedLineup = async (quoteId: string): Promise<boolean> => {
+  if (!lineupOwed(quoteId)) return false;
+  const { data: quote, error } = await getQuote(quoteId);
+  if (error || !quote) return true;
+  // No gig yet: the one made from the quote comes with its lineup.
+  if (!quote.converted_to_event_id) return false;
+  const failed = await putQuoteLineupOnGig(quote.converted_to_event_id, quote.musicians);
+  if (failed) console.warn('[quotes] lineup not added to the gig:', failed);
+  else clearLineupOwed(quoteId);
+  return !!failed;
+};
+
 export interface QuoteGigResult {
   eventId: string;
   /** A new gig was made (not the quote's tentative one, nor one made before). */
@@ -1238,7 +1249,7 @@ export interface QuoteGigResult {
   confirmed: boolean;
   /** Why it can never be confirmed, or 'played' (then it counts as confirmed). None: trying again may work. */
   reason?: GigNotConfirmedReason;
-  /** The gig was made, but its lineup could not be saved. */
+  /** The gig was made (or confirmed, `created` false), but its lineup could not be saved. */
   lineupError?: boolean;
 }
 
@@ -1382,13 +1393,13 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
     try {
       // 168: the shared step (also behind "Deposit received"): the quote's
       // gig, tentative → confirmed. No gig yet: made here with its lineup.
+      const owed = await payOwedLineup(quoteId);
       const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
       if (error) throw error;
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
       const eventId = res.event_id;
       if (eventId) {
-        await dropHoldEvent(quoteId, eventId);
-        if (res.confirmed === true) return { data: { eventId, created: false, confirmed: true }, error: null };
+        if (res.confirmed === true) return { data: { eventId, created: false, confirmed: true, ...(owed ? { lineupError: true } : {}) }, error: null };
         // 12-20 #142: a gig that stays on hold is no "Gig confirmed", and one that never can be
         // (cancelled, no longer a hold) comes with its reason. 261 answers confirmed = (status =
         // 'confirmed'): a gig already played is as good as confirmed, so it simply opens.
@@ -1397,7 +1408,8 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       }
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
-      await dropHoldEvent(quoteId, made.data.eventId);
+      // Made just now, with the quote's lineup.
+      if (made.data.created && !made.data.lineupError) clearLineupOwed(quoteId);
       return { data: made.data, error: null };
     } catch (error: any) {
       return { data: null, error };
@@ -1426,13 +1438,20 @@ export type GigConfirmUndo = Record<string, unknown>;
 
 export const confirmQuoteEventAsGig = async (
   ev: { eventId: string },
-): Promise<{ eventType: string; changed: boolean; undo: GigConfirmUndo | null }> => {
+): Promise<{ eventType: string; changed: boolean; undo: GigConfirmUndo | null; lineupError?: boolean }> => {
+  let owed = false;
+  const owing = quotesOwingLineup();
+  if (owing.length > 0) {
+    const { data: ours } = await supabase.from('quotes').select('id').eq('converted_to_event_id', ev.eventId).in('id', owing).limit(1);
+    const quoteId = Array.isArray(ours) ? (ours[0] as { id?: string } | undefined)?.id : undefined;
+    if (quoteId) owed = await payOwedLineup(quoteId);
+  }
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
   const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
   if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
   // Codex loop r3 #6: false = already a gig (another device): this call did nothing, so nothing to undo.
-  return { eventType: res.event_type || 'gig', changed: res.changed !== false, undo: res.undo && typeof res.undo === 'object' ? res.undo : null };
+  return { eventType: res.event_type || 'gig', changed: res.changed !== false, undo: res.undo && typeof res.undo === 'object' ? res.undo : null, ...(owed ? { lineupError: true } : {}) };
 };
 
 /**
@@ -1479,10 +1498,10 @@ export const recordQuoteDeposit = async (
     });
   type Row = { event_id?: string | null; received?: boolean; confirmed?: boolean; needs_gig?: boolean };
   try {
+    let lineupError = opts.received !== false && (await payOwedLineup(quoteId));
     let { data, error } = await call();
     if (error) throw error;
     let created = false;
-    let lineupError = false;
     if ((data as Row | null)?.needs_gig) {
       const made = await gigFromAcceptedQuote(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
@@ -1498,7 +1517,7 @@ export const recordQuoteDeposit = async (
         received: !!row.received,
         confirmed: !!row.confirmed,
         created,
-        ...(lineupError ? { lineupError } : {}),
+        ...(lineupError && (created || row.confirmed) ? { lineupError } : {}),
       },
       error: null,
     };

@@ -99,16 +99,15 @@ describe('review 3 M3: the failed hold is remembered', () => {
     expect(quoteHoldFailed(ID)).toBe(false);
   });
 
-  it('review M6: the reply of the gig’s insert is lost: the next save makes the same gig, not a second one', async () => {
+  it('review M6: the reply of the gig’s insert is lost: the next save holds the date (the one left behind goes: quoteSaveSteps.test.ts)', async () => {
     vi.mocked(createEvent).mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') } as any);
     expect((await holdQuoteDate(ID, 'band', { eventDate: '2027-02-14' } as any)).error).toBeTruthy();
-    vi.mocked(createEvent).mockResolvedValueOnce({ data: null, error: Object.assign(new Error('duplicate key'), { code: '23505' }) } as any);
-    h.found = [{ id: 'found' }];
+    expect(quoteHoldFailed(ID)).toBe(true);
     const again = await holdQuoteDate(ID, 'band', { eventDate: '2027-02-14' } as any);
     const [first, second] = vi.mocked(createEvent).mock.calls.map(([e]) => (e as any).id);
     expect(first).toBeTruthy();
-    expect(second).toBe(first);
-    expect(again).toMatchObject({ data: first, error: null });
+    expect(second).not.toBe(first);
+    expect(again.error).toBeNull();
     expect(quoteHoldFailed(ID)).toBe(false);
   });
 

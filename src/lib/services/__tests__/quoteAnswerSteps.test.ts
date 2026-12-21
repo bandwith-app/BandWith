@@ -15,8 +15,8 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { keptHoldEventId, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
-import { acceptQuote, putQuoteLineupOnGig, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
+import { holdTries, keepHoldTry, lineupOwed, markLineupOwed } from '@/lib/quoteHoldFailed';
+import { acceptQuote, confirmQuoteEventAsGig, putQuoteLineupOnGig, recordQuoteDeposit, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
 import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
@@ -172,22 +172,20 @@ describe('#308: a gig confirmed from the quotes screen is on the calendar at onc
 
 describe('third review (L3, L5)', () => {
   it('L3: declined with no gig: the one an earlier try left on hold with no reply goes', async () => {
-    markQuoteHoldFailed('q1', 'ghost');
+    keepHoldTry('ghost', []);
     rpc.mockResolvedValue({ data: { quote: { id: 'q1', status: 'declined' }, gig: null, undo: null }, error: null });
     const removed = vi.fn();
-    const gig = { id: 'ghost', status: 'tentative', setlist_id: null, created_at: 'x', updated_at: 'x' };
-    from.mockImplementation((table: string) => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: table === 'events' ? gig : { converted_to_event_id: null }, error: null }),
-          limit: async () => ({ data: [], error: null }),
-        }),
-      }),
-      delete: () => ({ eq: (_c: string, id: string) => ({ eq: async () => (removed(table, id), { error: null }) }) }),
-    }));
+    const gig = { id: 'ghost', status: 'tentative', setlist_id: null, created_by: 'me', created_at: 'x', updated_at: 'x' };
+    from.mockImplementation((table: string) => {
+      const none: any = { limit: async () => ({ data: [], error: null }), maybeSingle: async () => ({ data: gig, error: null }), then: (res: (v: unknown) => void) => res({ data: [], error: null }) };
+      return {
+        select: () => ({ eq: () => none }),
+        delete: () => ({ eq: (_c: string, id: string) => ({ eq: async () => (removed(table, id), { error: null }) }) }),
+      };
+    });
     expect((await markQuoteOutcome('q1', 'declined')).error).toBeNull();
     expect(removed).toHaveBeenCalledWith('events', 'ghost');
-    expect(keptHoldEventId('q1')).toBeNull();
+    expect(holdTries()).toEqual([]);
   });
 
   it('L5: an owed lineup adds only who is missing: a fee typed in the gig stays', async () => {
@@ -205,5 +203,55 @@ describe('third review (L3, L5)', () => {
     rpc.mockClear();
     expect(await putQuoteLineupOnGig('e1', [leo])).toBeNull();
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+// Confirming the gig adds nobody (261), and an accepted quote can't be saved again: the lineup
+// still owed goes on before each step that confirms it, and one that can't is said.
+describe('fourth review N4: every way to confirm the gig puts the owed lineup on first', () => {
+  const LEO = '44444444-4444-4444-8444-444444444444';
+  let lineupRefused = false;
+  beforeEach(() => {
+    localStorage.clear();
+    lineupRefused = false;
+    markLineupOwed('q1');
+    const quote = { id: 'q1', status: 'accepted', converted_to_event_id: 'e1', event_date: '2027-02-14' };
+    from.mockImplementation((table: string) => {
+      const rows = table === 'quote_musicians' ? [{ user_id: LEO, instrument: 'Bass', fee: 200 }] : table === 'quotes' ? [{ id: 'q1' }] : [];
+      const chain: any = {
+        select: () => chain, eq: () => chain, in: () => chain, order: () => chain, limit: () => chain,
+        single: async () => ({ data: quote, error: null }),
+        maybeSingle: async () => ({ data: quote, error: null }),
+        then: (res: (v: unknown) => void) => res({ data: rows, error: null }),
+      };
+      return chain;
+    });
+    rpc.mockImplementation(async (fn: string) => {
+      if (fn === 'bw_save_event_lineup') return lineupRefused ? { data: null, error: { message: 'refused' } } : { data: null, error: null };
+      if (fn === 'bw_quote_mark_outcome') return { data: { quote, gig: { event_id: 'e1', confirmed: true }, undo: null }, error: null };
+      return { data: { event_id: 'e1', confirmed: true, received: true }, error: null };
+    });
+  });
+
+  it.each<[string, string, () => Promise<{ lineupError?: boolean } | null>]>([
+    ['the answer', 'bw_quote_mark_outcome', async () => (await markQuoteOutcome('q1', 'accepted')).data],
+    ['Confirm gig, Try again', 'bw_quote_confirm_gig', async () => (await gigFromAcceptedQuote('q1')).data],
+    ['Deposit received', 'bw_quote_deposit_received', async () => (await recordQuoteDeposit('q1', { method: 'cash' })).data],
+    ['Confirm as Gig in the calendar', 'bw_event_confirm_as_gig', () => confirmQuoteEventAsGig({ eventId: 'e1' })],
+  ])('%s', async (_what, step, confirm) => {
+    lineupRefused = true;
+    expect((await confirm())?.lineupError).toBe(true);
+    expect(lineupOwed('q1')).toBe(true);
+    lineupRefused = false;
+    rpc.mockClear();
+    expect((await confirm())?.lineupError).toBeUndefined();
+    const calls = rpc.mock.calls.map(([fn]) => fn);
+    expect(calls.indexOf('bw_save_event_lineup')).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf('bw_save_event_lineup')).toBeLessThan(calls.indexOf(step));
+    expect(lineupOwed('q1')).toBe(false);
+    // Nothing owed: nothing more is written.
+    rpc.mockClear();
+    await confirm();
+    expect(rpc.mock.calls.map(([fn]) => fn)).not.toContain('bw_save_event_lineup');
   });
 });
