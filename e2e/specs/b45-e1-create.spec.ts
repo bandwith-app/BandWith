@@ -160,12 +160,45 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   await expect(card).toBeHidden();
   const after = await app.readDb();
   expect(after.event_members.filter((m) => m.event_id === fresh.id).length).toBeGreaterThan(0);
-  expect(after.notifications.slice(before).filter((n) => n.type === 'event_invite' && (n.data as { event_id?: string } | null)?.event_id === fresh.id).length).toBeGreaterThan(0);
+  expectOneInviteEach(after, before, fresh.id);
   if (typedTask) expect(after.rehearsal_tasks.filter((r) => r.event_id === fresh.id).map((r) => r.title)).toContain('Print the setlists');
   // The page has the lineup it just saved.
   await expect(eventDetail(app)).toContainText(/Lineup · \d+ of \d+ confirmed/);
   await expect(eventDetail(app)).not.toContainText('No musicians on the lineup yet');
   await shot(app, '78-saved');
+});
+
+/** Each musician on the lineup but the admin was invited, and only once. */
+function expectOneInviteEach(db: Awaited<ReturnType<App['readDb']>>, before: number, eventId: string) {
+  const invites = db.notifications.slice(before).filter((n) => n.type === 'event_invite' && (n.data as { event_id?: string } | null)?.event_id === eventId);
+  const due = db.event_members.filter((m) => m.event_id === eventId && m.status === 'pending').map((m) => String(m.user_id));
+  expect(due.length).toBeGreaterThan(0);
+  expect(invites.map((n) => String(n.user_id)).sort()).toEqual([...due].sort());
+}
+
+test('@smoke 78 the lineup saves but its invites are refused: said, and sent again', async ({ app }) => {
+  test.skip(app.locale !== 'en', 'English copy');
+  const before = (await app.readDb()).notifications.length;
+  await openCreate(app, 'New gig');
+  await pickGigDate(app);
+  await createGig(app, async () => {
+    await app.page.evaluate(() => {
+      (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { notifications: 'fail' };
+    });
+  });
+  const card = app.page.getByTestId('ed-unsaved-parts').filter({ visible: true }).first();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toContainText('Lineup saved, but the invites were not sent.');
+  await app.settle();
+  await shot(app, '78-invites-unsent');
+  const db = await app.readDb();
+  const fresh = db.events[db.events.length - 1] as { id: string };
+  await app.page.evaluate(() => {
+    (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {};
+  });
+  await card.getByRole('button', { name: app.t('Try again'), exact: true }).click();
+  await expect(card).toBeHidden();
+  expectOneInviteEach(await app.readDb(), before, fresh.id);
 });
 
 test('@smoke 82 a day with a gig opens the day: the gig on top, add and busy under it', async ({ app }) => {
@@ -225,6 +258,13 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   await app.tab('Calendar');
   const card = app.page.locator('[id^="bw-ev-card-"]').filter({ hasText: 'Hudson Valley Wedding' }).filter({ visible: true }).first();
   await card.scrollIntoViewIfNeeded();
+  // Two panes: the gig is already open beside the list when the chip is tapped.
+  if (await isWide(app)) {
+    // The card's own button lies over its text (aria-labelledby: the whole card).
+    await card.locator(':scope > button[aria-labelledby]').click();
+    await expect(eventDetail(app)).toBeVisible();
+    await app.settle();
+  }
   // The chip, not the card's own button (named by the card's text, chip included).
   await card.getByRole('button', { name: /^\d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
