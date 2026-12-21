@@ -519,26 +519,33 @@ await db.exec(readFileSync(MIG, 'utf8'));
 // Review 12-21 r5 (M1): a gig already played, deleted or cancelled later: Sam
 // (no account, said yes) gets no "cancelled" email; Emma (admin) nothing.
 {
-  for (const how of ['delete', 'cancel']) {
+  for (const [how, over] of [['delete', 'past'], ['cancel', 'past'], ['delete', 'completed'], ['cancel', 'completed']]) {
     const ev = await gig();
-    await db.query(`UPDATE events SET event_date = '2020-01-10' WHERE id = $1`, [ev]);
-    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+    await db.query(over === 'past' ? `UPDATE events SET event_date = '2020-01-10' WHERE id = $1`
+                                   : `UPDATE events SET status = 'completed' WHERE id = $1`, [ev]);
+    const ninaReq = await req(ev, NINA_D);
+    await db.query(`DELETE FROM notifications WHERE reference_id IN ($1, $2)`, [ev, ninaReq]);
     await db.query(`DELETE FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
     const r = how === 'delete' ? await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev])
                                : await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
-    ok(!r.error, `a played gig, ${how} (${r.error ?? 'ok'})`);
+    ok(!r.error, `a gig ${over}, ${how} (${r.error ?? 'ok'})`);
     const mail = await q(`SELECT * FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
-    ok(mail.length === 0, `${how}: no email to Sam (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
-    ok((await notices(EMMA, ev)).length === 0, `${how}: nothing to Emma`);
+    ok(mail.length === 0, `${over}, ${how}: no email to Sam (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
+    ok((await notices(EMMA, ev)).length === 0, `${over}, ${how}: nothing to Emma`);
+    ok((await q(`SELECT 1 FROM notifications WHERE reference_id = $1`, [ninaReq])).length === 0, `${over}, ${how}: no push to Nina (sub)`);
   }
 }
 
 // Review 12-21 r5 (L3): a sub email sent a month ago is not kept.
 {
-  await q(`INSERT INTO bw_sub_email_queue (band_id, kind, to_email, lang, sent_at, send_after)
-           VALUES ('${BAND}', 'changed', 'old@example.com', 'en', now() - interval '31 days', now() - interval '31 days')`);
+  await q(`INSERT INTO bw_sub_email_queue (band_id, kind, to_email, lang, sent_at, send_after) VALUES
+           ('${BAND}', 'changed', 'old@example.com', 'en', now() - interval '31 days', now() - interval '31 days'),
+           ('${BAND}', 'changed', 'recent@example.com', 'en', now() - interval '29 days', now() - interval '29 days'),
+           ('${BAND}', 'changed', 'waiting@example.com', 'en', NULL, now() + interval '2 minutes')`);
   await q('SELECT public.bw_sub_email_flush()');
-  ok((await q(`SELECT 1 FROM bw_sub_email_queue WHERE to_email = 'old@example.com'`)).length === 0, 'an email sent 31 days ago is gone');
+  const left = (await q(`SELECT to_email FROM bw_sub_email_queue WHERE to_email LIKE '%@example.com' AND band_id = '${BAND}'`)).map((x) => x.to_email);
+  ok(!left.includes('old@example.com'), 'an email sent 31 days ago is gone');
+  ok(left.includes('recent@example.com') && left.includes('waiting@example.com'), `one sent 29 days ago and one still waiting stay (${left.join(', ')})`);
 }
 
 console.log(fails ? `\n${fails} FAIL` : '\nall ok');
