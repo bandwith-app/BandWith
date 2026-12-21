@@ -26,6 +26,7 @@ import {
   CalendarPlus,
   Repeat,
   ChevronRight,
+  Clock,
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
@@ -47,6 +48,7 @@ import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Scr
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
+import { UnsavedPartsCard } from '@/app/components/event/UnsavedPartsCard';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
@@ -155,7 +157,8 @@ import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
-import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
+import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
+import { takeEventEdit } from '@/lib/pendingEventEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
 
@@ -646,6 +649,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (editCard && editCard !== card) setSwitchTo(card);
     else setEditCard(card);
   };
+  // "Missing info" on the calendar card (Dec 20 feedback 91): the field's
+  // editor opens with the event, once what it edits has loaded.
+  const [askedEdit, setAskedEdit] = useState<EditCard | null>(() => takeEventEdit(event.eventId));
+  useEffect(() => {
+    const card = takeEventEdit(event.eventId);
+    if (card) setAskedEdit(card);
+  }, [event.eventId]);
+  useEffect(() => {
+    if (!askedEdit) return;
+    if (editKind && !EDIT_CARDS[editKind].includes(askedEdit)) {
+      setAskedEdit(null);
+      return;
+    }
+    // Waits for the role and, for lineup and fee, the lineup (no editor for who can't edit).
+    if (!canEditOverview || ((askedEdit === 'lineup' || askedEdit === 'fee') && !lineupReady)) return;
+    setAskedEdit(null);
+    setEditCard(askedEdit);
+  }, [askedEdit, canEditOverview, editKind, lineupReady]);
   const onEditSwitch = useCallback(
     (go: boolean) => {
       if (go && switchTo) setEditCard(switchTo);
@@ -1644,7 +1665,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Date and time are kept whole: on a narrow phone the chip breaks
   // between them, never inside "11:30 PM".
   const heroDatePart = hasHeroDate ? formatEventDateFull(event.date) : t('DATE TBD');
-  const heroTimePart = showTime !== 'TBD' ? `${showTime}${endTimeFormatted ? `–${endTimeFormatted}` : ''}` : '';
+  // No start time yet: the hero says so (Dec 20 feedback 72), never a made-up hour.
+  const heroTimePart = showTime !== 'TBD' ? `${showTime}${endTimeFormatted ? `–${endTimeFormatted}` : ''}` : hasHeroDate ? t('Time TBD') : '';
 
   // ─── Money ───
   const bandFeeNum = parseAmount(event.price);
@@ -2221,6 +2243,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         : null}
                     {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
                     {!isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
+                    {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
+                    {eventType === 'gig' && !isPersonalGig && !isPast && !event.indoorOutdoor && canEditOverview && (
+                      <button
+                        type="button"
+                        onClick={() => openEdit('venue')}
+                        data-testid="ed-setting-ask"
+                        className="relative h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:-inset-3 after:content-['']"
+                      >
+                        <Plus className="w-2.5 h-2.5" aria-hidden />
+                        {t('Indoor or outdoor?')}
+                      </button>
+                    )}
                   </div>
 
                   <FitText as="h1" text={event.title} sizes={FIT.stage} maxLines={3} expandable className="bw-display-lg" />
@@ -2338,6 +2372,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
+              {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
+              <UnsavedPartsCard eventId={event.eventId} className={spanAll} />
+
               {/* ─── A DATE DELETED FROM THE SERIES (Claude #297 r5 minors 5, 6) ─── */}
               {cancelledDate && (
                 <section
@@ -2376,6 +2413,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── TIME TILES ─── */}
               {timeTiles && <div className={cn('bw-ed-times-sheet', spanAll)}>{timeTiles}</div>}
+              {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
+              {!isQuote && !isPast && !event.time && editTimes && (
+                <PillButton
+                  size="sm"
+                  fullWidth={false}
+                  variant="outline"
+                  className={cn('self-start', spanAll)}
+                  icon={<Clock className="w-3.5 h-3.5" />}
+                  onClick={editTimes}
+                  data-testid="ed-set-time"
+                >
+                  {t('Set the time')}
+                </PillButton>
+              )}
 
 
               {/* ─── iPad: gig workspace tabs ─── */}
@@ -3678,7 +3729,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             dateLabel: heroDate
               ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
               : t('date to be confirmed'),
-            timeLabel: event.time ? formatEventTime(event.time) : null,
+            // No start time yet: the request says "Time TBD" (72).
+            timeLabel: event.time ? formatEventTime(event.time) : t('Time TBD'),
             loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
             venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
             venueFull: fullLocationQuery || null,

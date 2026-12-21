@@ -111,7 +111,13 @@ export async function saveLineupEdit(
   }
 
   // Told as on the Edit page: not the admin who edits, not who had declined.
-  const added = rows.map((r) => r.user_id).filter((id) => !statusOf.has(id) && id !== ctx.actorId);
+  // Someone this editor added who is already on the lineup with an unanswered
+  // invite was written by an earlier try of this same save that then failed
+  // (the fee, say) before anyone was told: they are told now (Dec 20 feedback 78).
+  const loaded = ctx.loadedIds ? new Set(ctx.loadedIds) : null;
+  const added = rows
+    .map((r) => r.user_id)
+    .filter((id) => id !== ctx.actorId && (!statusOf.has(id) || (!!loaded && !loaded.has(id) && statusOf.get(id) === 'pending')));
   const removedTold = removed.filter((id) => id !== ctx.actorId && statusOf.get(id) !== 'declined');
   try {
     if (added.length > 0) {

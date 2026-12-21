@@ -109,12 +109,20 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     }
   };
 
+  // Saved with the gig even before it has a public link (Dec 20 feedback 108):
+  // the row is made private, and the title is there when the sheet opens again.
   const setVenue = (on: boolean) => {
     setShowVenue(on);
-    if (link) void save({ showVenue: on }).then((r) => r ?? setShowVenue(!on));
+    if (linkable) void save({ showVenue: on }).then((r) => r ?? setShowVenue(!on));
   };
+  const titleChanged = linkable && (link?.title ?? '') !== title.trim();
   const saveTitle = () => {
-    if (link && (link.title ?? '') !== title.trim()) void save({ title });
+    if (titleChanged) void save({ title });
+  };
+  // Closed with the title still in the field (X, swipe, Back): it is saved too.
+  const close = () => {
+    if (isAdmin && titleChanged && busy !== 'save') void save({ title });
+    onClose();
   };
   // Public gig just turned on here: its link line comes into view, with the switch above it.
   // "Copy link" joins the buttons at that moment, and on a phone the switch went under them (12-06).
@@ -265,7 +273,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     <>
       <BwSheet
         open={open}
-        onClose={onClose}
+        onClose={close}
         closeLabel={t('Close')}
         zIndex={zIndex}
         overline={source.title}

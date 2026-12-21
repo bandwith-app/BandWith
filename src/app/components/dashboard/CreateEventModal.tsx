@@ -673,7 +673,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     outdoor: t('outdoor'),
   };
   const rawWord = (v: string) => rawWordLabels[v] ?? v;
-  const settingCap = (v: string) => (v === 'indoor' ? t('Indoor') : v === 'outdoor' ? t('Outdoor') : capitalize(v));
+  const settingCap = (v: string | null) =>
+    v === 'indoor' ? t('Indoor') : v === 'outdoor' ? t('Outdoor') : v ? capitalize(v) : t('Indoor or outdoor?');
   const musiciansText = (n: number) =>
     n === 1 ? t('{count} musician', { count: n }) : t('{count} musicians', { count: n });
   const setsText = (n: number) => (n === 1 ? t('{count} set', { count: n }) : t('{count} sets', { count: n }));
@@ -697,8 +698,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       cloudy: t('cloudy'),
     }) as Record<string, string>)[sky] ?? sky;
   const [performanceType, setPerformanceType] = useState<PerformanceType>(() => ds?.performanceType ?? 'full_band');
-  const [setting, setSettingState] = useState<SettingType>(
-    () => ds?.setting ?? (editingEvent?.indoorOutdoor === 'outdoor' ? 'outdoor' : 'indoor')
+  // No choice made: none (Dec 20 feedback 92), never "indoor" by itself.
+  const [setting, setSettingState] = useState<SettingType | null>(() =>
+    ds?.setting !== undefined
+      ? ds.setting
+      : editingEvent?.indoorOutdoor === 'outdoor' || editingEvent?.indoorOutdoor === 'indoor'
+        ? editingEvent.indoorOutdoor
+        : null,
   );
   // Editing: an untouched choice keeps the saved value (also "hybrid" or none,
   // which this form cannot show) instead of resetting it to indoor.
@@ -2305,7 +2311,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <Tag variant="solid">{modalCategory === 'quote' ? t('Quote') : t('Gig')}</Tag>
           {eventType !== modalCategory && <span className="bw-label-xs">{eventType ? rawWord(eventType) : t('Event')}</span>}
-          <span className="bw-label-xs opacity-85">{rawWord(setting)}</span>
+          {setting && <span className="bw-label-xs opacity-85">{rawWord(setting)}</span>}
         </div>
         <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
 

@@ -8,7 +8,8 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
-import { ArrowLeft, ArrowRight, X } from '@/app/components/icons';
+import { ArrowLeft, ArrowRight, Plus, X } from '@/app/components/icons';
+import { PillButton, Selector } from '@/app/components/bw/Form';
 import { EventMark } from '@/app/components/bw';
 import { t, dateName } from '@/lib/i18n';
 import { personFirstName, personInitials } from '@/lib/personName';
@@ -36,6 +37,11 @@ export interface WhoIsFreeSheetProps {
   /** Today (YYYY-MM-DD): the column is marked. */
   today: string;
   currentUserId?: string;
+  /** Bands the user can look at (2+ members): chips to switch (Dec 20 feedback 110). */
+  bandChoices?: Array<{ id: string; name: string }>;
+  onPickBand?: (bandId: string) => void;
+  /** Admins of the band shown: a day tapped offers a new rehearsal or gig on it. */
+  onCreate?: (type: 'gig' | 'rehearsal', date: string, bandId: string) => void;
 }
 
 const day = (ymd: string) => new Date(`${ymd}T12:00:00`);
@@ -63,8 +69,13 @@ const Cell: React.FC<{ kind: FreeCell }> = ({ kind }) => {
   return <span className="w-2.5 h-2.5 rounded-full bg-sheet-foreground" aria-hidden="true" />;
 };
 
-export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, bandId, bandName, members, events, startDay, today, currentUserId }) => {
+export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, bandId, bandName, members, events, startDay, today, currentUserId, bandChoices, onPickBand, onCreate }) => {
   const [anchor, setAnchor] = useState(startDay);
+  // A day tapped (its column or its count): what can be done on it (Dec 20 feedback 110).
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) setPicked(null);
+  }, [open]);
   const [busy, setBusy] = useState<BusyDay[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -98,13 +109,19 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
     [members, grid, currentUserId],
   );
   const range = `${dateName(day(days[0]), { month: 'short', day: 'numeric' })} – ${dateName(day(days[6]), { month: 'short', day: 'numeric' })}`;
+  // "Thu, Nov 19 · 5 free"
+  const dayFreeLabel = (d: string) => {
+    const n = totals[days.indexOf(d)];
+    const when = dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' });
+    return n ? t('{day} · {free} free', { day: when, free: n.free }) : when;
+  };
 
   return (
     <BwSheet open={open} onClose={onClose} overline={bandName} title={t("Who's free")}>
       <div className="flex flex-col gap-4" data-testid="who-is-free">
         <div className="flex items-center gap-2">
-          <IconButton label={t('Previous week')} size="sm" variant="sheet" icon={<ArrowLeft />} onClick={() => setAnchor((a) => shiftWeek(a, -1))} />
-          <IconButton label={t('Next week')} size="sm" variant="sheet" icon={<ArrowRight />} onClick={() => setAnchor((a) => shiftWeek(a, 1))} />
+          <IconButton label={t('Previous week')} size="sm" variant="sheet" icon={<ArrowLeft />} onClick={() => { setPicked(null); setAnchor((a) => shiftWeek(a, -1)); }} />
+          <IconButton label={t('Next week')} size="sm" variant="sheet" icon={<ArrowRight />} onClick={() => { setPicked(null); setAnchor((a) => shiftWeek(a, 1)); }} />
           <span className="bw-label-md" aria-live="polite">{range}</span>
         </div>
         <div className="overflow-x-auto -mx-1 px-1">
@@ -126,10 +143,24 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                     abbr={dateName(day(d), { weekday: 'long', month: 'long', day: 'numeric' })}
                     className={cn('pb-2 text-center font-normal', d === today && 'text-sheet-foreground')}
                   >
-                    <span className="block bw-label-sm text-sheet-foreground/70">{dateName(day(d), { weekday: 'narrow' })}</span>
-                    <span className={cn('mt-1 mx-auto w-7 h-7 rounded-full flex items-center justify-center bw-label-md', d === today && 'bg-sheet-foreground text-sheet')}>
-                      {day(d).getDate()}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPicked((p) => (p === d ? null : d))}
+                      aria-pressed={picked === d}
+                      aria-label={dayFreeLabel(d)}
+                      className="w-full flex flex-col items-center cursor-pointer active:scale-95 transition-transform"
+                    >
+                      <span className="block bw-label-sm text-sheet-foreground/70">{dateName(day(d), { weekday: 'narrow' })}</span>
+                      <span
+                        className={cn(
+                          'mt-1 mx-auto w-7 h-7 rounded-full flex items-center justify-center bw-label-md',
+                          d === today && 'bg-sheet-foreground text-sheet',
+                          picked === d && 'ring-2 ring-sheet-foreground ring-offset-1 ring-offset-sheet',
+                        )}
+                      >
+                        {day(d).getDate()}
+                      </span>
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -165,7 +196,15 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                 <th scope="row" className="pt-2 text-left font-normal bw-label-sm text-sheet-foreground/70">{t('Free', { context: 'day' })}</th>
                 {totals.map((n, i) => (
                   <td key={days[i]} className="pt-2 text-center bw-label-sm" data-testid="who-is-free-count">
-                    {n.free}/{n.total}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      onClick={() => setPicked((p) => (p === days[i] ? null : days[i]))}
+                      className="w-full cursor-pointer"
+                    >
+                      {n.free}/{n.total}
+                    </button>
                   </td>
                 ))}
               </tr>
@@ -173,6 +212,30 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
           </table>
         </div>
         {failed && <p className="bw-body-sm text-destructive">{t("Couldn't load the busy days. Try again.")}</p>}
+        {picked && days.includes(picked) && (
+          <div className="rounded-[16px] bg-sheet-foreground/[0.08] p-4 flex flex-col gap-3" data-testid="who-is-free-day">
+            <h3 className="bw-h3">{dayFreeLabel(picked)}</h3>
+            {bandChoices && bandChoices.length > 1 && onPickBand && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('Band')}>
+                {bandChoices.map((b) => (
+                  <Selector key={b.id} size="sm" selected={b.id === bandId} onClick={() => onPickBand(b.id)}>
+                    {b.name}
+                  </Selector>
+                ))}
+              </div>
+            )}
+            {onCreate && picked >= today && (
+              <div className="grid grid-cols-2 gap-2">
+                <PillButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('rehearsal', picked, bandId); }}>
+                  {t('New rehearsal')}
+                </PillButton>
+                <PillButton variant="outline" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onClose(); onCreate('gig', picked, bandId); }}>
+                  {t('New gig')}
+                </PillButton>
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex items-center gap-4 flex-wrap">
           <span className="flex items-center gap-2">
             <Cell kind="free" />

@@ -258,11 +258,12 @@ describe('Venue sheet', () => {
     expect((within(dialog).getByLabelText('City') as HTMLInputElement).value).toBe('');
   });
 
-  it('a gig with no setting saved shows Indoor, as the calendar does, and saves nothing until tapped', async () => {
+  // Dec 20 feedback 92: no setting saved is not "Indoor": nothing is picked.
+  it('a gig with no setting saved picks neither Indoor nor Outdoor, and saves nothing until tapped', async () => {
     renderAdminGig();
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit venue' })[0]);
     const dialog = await sheet('Venue & location');
-    expect(within(dialog).getByRole('button', { name: 'Indoor' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByRole('button', { name: 'Indoor' }).getAttribute('aria-pressed')).toBe('false');
     expect(within(dialog).getByRole('button', { name: 'Outdoor' }).getAttribute('aria-pressed')).toBe('false');
     // Untouched: closing does not ask (nothing to save).
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));

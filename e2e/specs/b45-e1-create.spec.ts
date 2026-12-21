@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, pickGigDate } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate } from '../support/flows';
 import { EVENT_IDS, editSheet, sectionEdit } from '../support/event';
 
 /**
@@ -246,12 +246,11 @@ test('@smoke 110 Who is free with every band shown: tap a day, pick the band, cr
 
 test('@smoke 108 the public title typed with no public link is there on reopening', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English copy');
-  test.skip(project() === 'duo-laptop', 'Laptop pose: the event page has no Options button to open Share this gig from');
   await openEvent(app, 'Hudson Valley Wedding');
   const openShare = async () => {
-    const options = eventDetail(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Options'))}`) }).filter({ visible: true }).first();
-    await options.click();
-    await app.page.getByRole('button', { name: app.t('Share this gig'), exact: true }).filter({ visible: true }).last().click();
+    // Options: the event page's top bar, or the Duo rail's toolbar.
+    const options = await openEventOptions(app);
+    await options.getByRole('button', { name: app.t('Share this gig'), exact: true }).click();
     const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Share this gig')), 'i') }).last();
     await expect(sheet).toBeVisible();
     await app.settle();

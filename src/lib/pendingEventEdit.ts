@@ -1,0 +1,21 @@
+/**
+ * "Missing info" on a calendar card (Dec 20 feedback 91): a tap on what is
+ * missing opens the event with that field's editor already up. The calendar
+ * leaves the editor to open here; the event page takes it once it is on
+ * screen for that event.
+ */
+import type { EditCard } from './eventOverviewEdit';
+
+let pending: { eventId: string; card: EditCard; at: number } | null = null;
+
+export function requestEventEdit(eventId: string, card: EditCard): void {
+  pending = { eventId, card, at: Date.now() };
+}
+
+/** The editor asked for this event, once (it is cleared). A request older than 10 s is dropped. */
+export function takeEventEdit(eventId: string | null | undefined): EditCard | null {
+  if (!pending || !eventId || pending.eventId !== eventId) return null;
+  const { card, at } = pending;
+  pending = null;
+  return Date.now() - at < 10_000 ? card : null;
+}
