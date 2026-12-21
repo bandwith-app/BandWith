@@ -51,9 +51,11 @@ test.describe('leaving a form asks', () => {
     await expect(name).toHaveCount(0);
   });
 
-  test('21: the profile beside the hub (two panes): a hub page asks first; My money and pricing, over it, keep the text', async ({ app }) => {
+  test('@smoke 21: the profile beside the hub (two panes): a hub page asks first; My money and pricing, over it, keep the text', async ({ app }) => {
     await openHub(app);
-    const name = app.page.getByLabel(app.t('Full name'));
+    // Exact: pricing's own "Signer full name" is still there while it slides out.
+    const name = app.page.getByLabel(app.t('Full name'), { exact: true });
+    await app.settle();
     test.skip(!(await name.count()), 'One pane: the profile covers the hub.');
     await app.settle();
     await name.fill('Leo Marino');

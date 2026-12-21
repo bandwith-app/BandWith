@@ -733,6 +733,13 @@
 }
 
 /* FoldSplit (src/app/components/duo/FoldSplit.tsx). */
+/* The invite and join-request cards sit on the tab's page (z 65): in Laptop
+   pose that page is the split (70), which hid them (Dec 20 feedback 203).
+   Still under a hub, a detail (72+) and the tab bar (80). */
+:root[data-bw-posture="tabletop"]:not(:has(.bw-pane-hub)) .bw-tab-float {
+  z-index: 71;
+}
+
 .bw-fold-split {
   position: fixed;
   top: 0;

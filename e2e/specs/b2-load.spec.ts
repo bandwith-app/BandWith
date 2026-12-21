@@ -95,11 +95,15 @@ test.describe('a read fails when the page opens', () => {
     await shot(app, '212-members-load-failed');
   });
 
-  test('203: an invitation push whose invite is gone says so, instead of a plain Home', async ({ app }) => {
+  test('@smoke 203: an invitation push whose invite is gone says so, instead of a plain Home', async ({ app }) => {
     await app.page.evaluate(() =>
       window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'invites', bandId: 'e2e00000-0000-4000-8000-00000000dead' } })),
     );
-    await expect(app.page.getByRole('dialog', { name: app.t('This invite expired') })).toBeVisible();
+    const card = app.page.getByRole('dialog', { name: app.t('This invite expired') });
+    await expect(card).toBeVisible();
     await shot(app, '203-invite-push-expired');
+    // Pressed for real: on the Duo's Laptop pose Home's split covered the card.
+    await card.getByRole('button', { name: app.t('OK'), exact: true }).click({ timeout: 5000 });
+    await expect(card).toHaveCount(0);
   });
 });
