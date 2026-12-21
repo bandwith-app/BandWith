@@ -8,6 +8,7 @@
  * the fee column).
  */
 import { supabase } from '@/lib/supabase';
+import { readInChunks } from '@/lib/services/allPages';
 
 export interface EventMemberMoney {
   event_id: string;
@@ -40,11 +41,11 @@ export async function getEventMemberMoney(
   eventIds?: string[],
 ): Promise<{ data: EventMemberMoney[]; error: Error | null }> {
   if (eventIds && eventIds.length === 0) return { data: [], error: null };
-  const { data, error } = await supabase.rpc(
-    'bw_event_member_money',
-    eventIds ? { p_event_ids: eventIds } : {},
-  );
-  if (error && isMissingRpc(error)) {
+  // The server cuts a table answer at 1,000 rows: read the ids in chunks (halved while a chunk fills the cap).
+  const { data, error } = eventIds
+    ? await readInChunks<any>([...new Set(eventIds)], (chunk) => supabase.rpc('bw_event_member_money', { p_event_ids: chunk }) as any, 200)
+    : ((await supabase.rpc('bw_event_member_money', {})) as { data: any; error: any });
+  if (error && isMissingRpc(error as any)) {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
     let q = supabase.from('event_members').select('event_id, user_id, fee, paid_at');
@@ -53,7 +54,7 @@ export async function getEventMemberMoney(
     if (legacy.error) return { data: [], error: new Error(legacy.error.message) };
     return { data: (legacy.data || []).map((r: any) => ({ event_id: r.event_id, user_id: r.user_id, fee: r.fee == null ? null : Number(r.fee), paid_at: r.paid_at ?? null })), error: null };
   }
-  if (error) return { data: [], error: new Error(error.message) };
+  if (error) return { data: [], error: new Error((error as { message?: string }).message) };
   const rows = (Array.isArray(data) ? data : []).map((r: any) => ({
     event_id: r.event_id,
     user_id: r.user_id,

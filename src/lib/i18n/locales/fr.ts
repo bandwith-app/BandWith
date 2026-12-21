@@ -6645,6 +6645,14 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Mise à jour impossible. C’est une copie enregistrée.",
   "The expense was not saved": "La dépense n’a pas été enregistrée",
   "Not saved. Try again.": "Non enregistré. Réessaie.",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Jusqu’à {time}",
+  "1 song not saved yet": "1 morceau pas encore enregistré",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Répétition confirmée, mais son morceau n’a pas été enregistré. Ouvre-la pour réessayer.",
+  "{count} songs not saved yet": "{count} morceaux pas encore enregistrés",
+  "The songs weren’t saved. Try again.": "Les morceaux n’ont pas été enregistrés. Réessaie.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Répétition confirmée, mais ses {count} morceaux n’ont pas été enregistrés. Ouvre-la pour réessayer.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Répétition confirmée, mais le sondage n’a pas pu y être lié.",
 };
 
 export default dict;
