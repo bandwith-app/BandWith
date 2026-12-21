@@ -110,6 +110,19 @@ describe('a move during the sheet\'s own Save (shared pieces: busy)', () => {
     await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
     expect(screen.getByText('sheet closed')).toBeTruthy();
   });
+
+  it('review: X during the Save does not close the sheet; a failed save keeps it open with the edits', async () => {
+    let finish: (v: string | null) => void = () => {};
+    const api = { ...mkApi(), saveLineup: vi.fn(() => new Promise<string | null>((r) => { finish = r; })) };
+    render(<Host card="lineup" api={api} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0]); });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(screen.queryByText('sheet closed')).toBeNull();
+    await act(async () => { finish('Not saved'); });
+    expect(screen.queryByText('sheet closed')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Marta C.' })).toBeTruthy();
+  });
 });
 
 describe('Save off says why (93)', () => {

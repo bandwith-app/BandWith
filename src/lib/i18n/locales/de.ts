@@ -6717,6 +6717,7 @@ const dict: Dictionary = {
   "Draft: {text}": "Entwurf: {text}",
   "Couldn’t load your gigs": "Deine Gigs konnten nicht geladen werden",
   "Quote not saved": "Angebot nicht gespeichert",
+  "Quote saved, but the lineup was not. Open the quote to add it again.": "Angebot gespeichert, aber die Besetzung nicht. Öffne das Angebot, um sie erneut hinzuzufügen.",
 };
 
 export default dict;

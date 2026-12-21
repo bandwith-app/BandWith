@@ -111,3 +111,23 @@ describe('EventDetail answer bar', () => {
     expect(bar()).toBeNull();
   });
 });
+
+// Dec 20 feedback 271: a refused answer keeps the gig open, with its error.
+describe('answer not saved (271)', () => {
+  it('Accept that resolves false (refused, or still sending) does not close the gig', async () => {
+    const onClose = vi.fn();
+    const onAccept = vi.fn(async () => false);
+    render(<EventDetail {...base} onClose={onClose} onAccept={onAccept} event={ev()} userResponse="pending" />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    await waitFor(() => expect(onAccept).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Accept that was saved still closes it', async () => {
+    const onClose = vi.fn();
+    render(<EventDetail {...base} onClose={onClose} onAccept={vi.fn(async () => true)} event={ev()} userResponse="pending" />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+});

@@ -142,6 +142,8 @@ interface EditingEvent {
 
 interface Props {
   onClose: () => void;
+  /** Closes the wizard without going anywhere (a navigation move goes on after it). */
+  onDismiss?: () => void;
   /** Resolves false when nothing was saved: the wizard stays open. */
   onCreate: (data: any) => Promise<boolean | void> | boolean | void;
   editingEvent?: EditingEvent | null;
@@ -356,7 +358,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
   const t = useT();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
@@ -614,9 +616,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       // Not saved: keep the wizard open, and a new rehearsal in Drafts too.
       setIsSubmitting(false);
       if (draftsEnabled) persistDraft();
-      return;
+      return false;
     }
     deleteEventDraft(draftIdRef.current);
+    return true;
   };
 
   // ── Drafts ──────────────────────────────────────────────────
@@ -711,7 +714,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   });
   // Dec 20 feedback 94/302: the tab bar, the menu or a notification asks
   // first too (runGuarded); while it saves, the move waits.
-  const editNavGuard = useLeaveGuard({ dirty: editDirty, busy: isSubmitting, onLeave: onClose });
+  // Review: the same question as Close (with Save); Discard closes the wizard
+  // without reopening the rehearsal, and the move goes on.
+  const editNavGuard = useLeaveGuard({
+    dirty: editDirty,
+    busy: isSubmitting,
+    onSave: async () => (await handleSubmit()) === true,
+    title: t('Save your changes?'),
+    onLeave: onDismiss ?? onClose,
+  });
 
   const handleNext = () => {
     if (step < STEPS.length - 1) setStep(step + 1);

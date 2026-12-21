@@ -19,4 +19,10 @@ describe('AuthenticatedApp: no raw server text on screen (316)', () => {
     expect(source).not.toMatch(/t\('(Save|Create) failed: \{error\}'/);
     expect(source).not.toMatch(/Could not load the quote: \{error\}/);
   });
+
+  // Review: a toast's text may sit a line below its call, or pass the server
+  // text as {error}; neither is allowed.
+  it('no {error} placeholder is filled with a server message, on any line', () => {
+    expect(source).not.toMatch(/\{\s*error:\s*[\w?.]*\.message/);
+  });
 });

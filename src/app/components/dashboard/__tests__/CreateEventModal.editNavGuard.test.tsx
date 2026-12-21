@@ -88,15 +88,18 @@ describe('Edit gig and navigation (94, 302)', () => {
 
   it('changed: runGuarded asks; Discard closes and goes on', async () => {
     const onClose = vi.fn();
-    render(<CreateEventModal onClose={onClose} onCreate={vi.fn()} editingEvent={gig} currentUserId="me" bandMembers={roster} />);
+    const onDismiss = vi.fn();
+    render(<CreateEventModal onClose={onClose} onDismiss={onDismiss} onCreate={vi.fn()} editingEvent={gig} currentUserId="me" bandMembers={roster} />);
     fireEvent.click(screen.getByText('Band & compensation'));
     fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '90' } });
     const go = vi.fn();
     rtlAct(() => runGuarded(go));
-    const q = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
     expect(go).not.toHaveBeenCalled();
     fireEvent.click(rtlWithin(q).getByRole('button', { name: 'Discard' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // Discard closes without going back to the event; the move goes on.
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
     expect(go).toHaveBeenCalledTimes(1);
   });
 });

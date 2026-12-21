@@ -3514,7 +3514,7 @@ export default function AuthenticatedApp() {
       if (lineupEdit) {
         if (lineupError || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
-          setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
+          setSaveToast({ message: t('Quote saved, but the lineup was not. Open the quote to add it again.'), type: 'error' });
           return;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
@@ -3702,7 +3702,7 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: isOfflineError(err)
           ? t('No connection. Try again when you are online.')
-          : t('Could not delete the event: {error}', { error: err?.message || t('unknown error') }),
+          : userMessage(err, t('Not deleted')),
         type: 'error',
       });
       return; // keep the detail open
@@ -4114,9 +4114,9 @@ export default function AuthenticatedApp() {
     });
   };
 
-  const handleEventAccept = async () => {
-    if (!selectedEvent || !user?.id) return;
-    if (!selectedEventMembership?.id) return rsvpNotLoaded();
+  const handleEventAccept = async (): Promise<boolean> => {
+    if (!selectedEvent || !user?.id) return false;
+    if (!selectedEventMembership?.id) { rsvpNotLoaded(); return false; }
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
 
@@ -4127,7 +4127,7 @@ export default function AuthenticatedApp() {
     // Dec 20 feedback 271: one answer at a time, and the gig closes only once
     // the answer is saved (or kept on this phone). A refused answer leaves the
     // user on the gig, with the error and its Accept / Decline to try again.
-    if (rsvpSendingRef.current) return;
+    if (rsvpSendingRef.current) return false;
     rsvpSendingRef.current = true;
     const closeAnswered = () => {
       if (!isOpenEvent(eventId ?? null)) return;
@@ -4153,13 +4153,13 @@ export default function AuthenticatedApp() {
     if (outcome.kind === 'queued') {
       closeAnswered();
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
-      return;
+      return true;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
       closeAnswered();
       setMembersRefreshKey((k) => k + 1);
-      return;
+      return true;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventAccept] Failed to update membership:', outcome.error);
@@ -4172,7 +4172,7 @@ export default function AuthenticatedApp() {
         type: 'error',
       });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      return;
+      return false;
     }
     const updated = outcome.data;
 
@@ -4191,6 +4191,7 @@ export default function AuthenticatedApp() {
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
     if (refetchDashboard) await refetchDashboard();
+    return true;
   };
 
   /** Personal-gig conflict: tell the band's admins the user is booked that evening. */
@@ -4218,15 +4219,15 @@ export default function AuthenticatedApp() {
     if (failed?.error) throw new Error(failed.error.message);
   };
 
-  const handleEventDecline = async () => {
-    if (!selectedEvent || !user?.id) return;
-    if (!selectedEventMembership?.id) return rsvpNotLoaded();
+  const handleEventDecline = async (): Promise<boolean> => {
+    if (!selectedEvent || !user?.id) return false;
+    if (!selectedEventMembership?.id) { rsvpNotLoaded(); return false; }
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
     // Dec 20 feedback 271: one answer at a time; the gig closes (and its card
     // hides) only once the answer is saved or kept on this phone. A refused
     // answer leaves the user on the gig with the error.
-    if (rsvpSendingRef.current) return;
+    if (rsvpSendingRef.current) return false;
     rsvpSendingRef.current = true;
     haptic.delete();
 
@@ -4257,19 +4258,19 @@ export default function AuthenticatedApp() {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
       closeAnswered();
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
-      return;
+      return true;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
       closeAnswered();
       setMembersRefreshKey((k) => k + 1);
-      return;
+      return true;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventDecline] Failed to update membership:', outcome.error);
       setSaveToast({ message: rsvpMovedText(outcome, ev.title) ?? t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      return;
+      return false;
     }
     closeAnswered();
     const updated = outcome.data;
@@ -4288,6 +4289,7 @@ export default function AuthenticatedApp() {
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
     if (refetchDashboard) await refetchDashboard();
+    return true;
   };
 
   /**
@@ -5609,6 +5611,8 @@ export default function AuthenticatedApp() {
                 initialDate={createEventInitialDate || undefined}
                 layoutId={`create-button-${createEventType}`}
                 onClose={() => closeCreateEventRef.current()}
+                // A move from the tab bar or a notification: close, don't go back to the event.
+                onDismiss={() => { setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); }}
                 onCreate={handleEventCreate}
                 draft={editingEventData ? null : activeEventDraft}
                 existingEvents={events}

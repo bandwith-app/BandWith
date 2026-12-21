@@ -4,7 +4,7 @@
  * changes gone. Now they ask too; untouched, they go at once.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen, within, act } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, within, act, waitFor } from '@testing-library/react';
 
 // Urgent 12-20, case 233 (L-A4): the old Edit rehearsal page starts from no
 // songs and never reads the rehearsal's setlist. Its save now says so: the
@@ -113,18 +113,33 @@ describe('Edit rehearsal and navigation (94, 302)', () => {
 
   it('changed: runGuarded asks; Keep editing stays, Discard closes and goes on', async () => {
     const onClose = vi.fn();
-    render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn(async () => true)} editingEvent={editing} />);
+    const onDismiss = vi.fn();
+    render(<RehearsalCreationWizard onClose={onClose} onDismiss={onDismiss} onCreate={vi.fn(async () => true)} editingEvent={editing} />);
     fireEvent.change((await screen.findAllByLabelText('Location / studio'))[0], { target: { value: 'Rivington Studios' } });
     const go = vi.fn();
     const cancel = vi.fn();
     act(() => runGuarded(go, cancel));
-    const q = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
     fireEvent.click(within(q).getByRole('button', { name: 'Keep editing' }));
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
     act(() => runGuarded(go));
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Discard' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Discard' }));
+    // Discard closes without going back to the event; the move goes on.
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
     expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('changed: the question offers Save; Save saves the rehearsal, then the move goes on', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onDismiss={vi.fn()} onCreate={onCreate} editingEvent={editing} />);
+    fireEvent.change((await screen.findAllByLabelText('Location / studio'))[0], { target: { value: 'Rivington Studios' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(q).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
   });
 });

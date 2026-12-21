@@ -148,7 +148,10 @@ const EditSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, switchRequest?.pending]);
   const requestClose = () => {
-    if (dirty && !saving) setLeaveFor('close');
+    // Review: while Save runs, X / tap outside / Back wait for it (the sheet
+    // closes itself when saved; an error keeps it open with the edits).
+    if (saving) return;
+    if (dirty) setLeaveFor('close');
     else onClose();
   };
   const stay = () => {

@@ -139,6 +139,8 @@ export const formatDurationOption = (m: number): string => {
 
 interface CreateEventModalProps {
   onClose: () => void;
+  /** Closes the form without going anywhere (a navigation move goes on after it). */
+  onDismiss?: () => void;
   /** 250: a residency was created from the wizard (every night at once). */
   onResidencyCreated?: (created: CreatedResidency) => void;
   /**
@@ -423,6 +425,7 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
+  onDismiss,
   onCreate,
   onResidencyCreated,
   initialType,
@@ -1226,12 +1229,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (saved === false) {
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
-      return;
+      return false;
     }
     doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
     // The next gig starts from this lineup.
     if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
+    return true;
   };
 
   // ── Drafts ──────────────────────────────────────────────────
@@ -1298,7 +1302,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   // Dec 20 feedback 94/302: the tab bar, the menu or a notification asks
   // first too (runGuarded); while it saves, the move waits.
-  const editNavGuard = useLeaveGuard({ dirty: editDirty, busy: isSaving, onLeave: onClose });
+  // Review: the same question as Close (with Save); Discard closes the form
+  // without reopening the event, and the move goes on.
+  const editNavGuard = useLeaveGuard({
+    dirty: editDirty,
+    busy: isSaving,
+    onSave: async () => (await handleCreate()) === true,
+    title: t('Save your changes?'),
+    onLeave: onDismiss ?? onClose,
+  });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
 
@@ -1500,6 +1512,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return (
       <RehearsalCreationWizard
         onClose={onClose}
+        onDismiss={onDismiss}
         onCreate={onCreate}
         editingEvent={editingEvent}
         onOpenPollBuilder={onOpenPollBuilder}
@@ -2160,6 +2173,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
           );
           onResidencyCreated?.(c);
+          // Review: created, so its autosaved draft goes (no "Draft" left on Home).
+          doneRef.current = true;
+          deleteEventDraft(draftIdRef.current);
           onClose();
         }}
       />

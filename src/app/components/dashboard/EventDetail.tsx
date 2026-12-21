@@ -164,13 +164,14 @@ interface EventDetailProps {
   onClose: () => void;
   /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
-  onAccept?: () => Promise<void>;
-  onDecline?: () => Promise<void>;
+  /** Resolves `false` when the answer was not saved: the page stays open. */
+  onAccept?: () => Promise<boolean | void>;
+  onDecline?: () => Promise<boolean | void>;
   /**
    * One handler for GOING / CAN'T (rehearsal RSVP card). When set it is used
    * instead of onAccept / onDecline there.
    */
-  onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
+  onRespond?: (status: RsvpStatus, note?: string) => Promise<boolean | void>;
   /** The viewer has an event_members row (shows the rehearsal RSVP card). Defaults to !isAdmin. */
   canRespond?: boolean;
   /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
@@ -1441,8 +1442,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setIsSubmitting(true);
       try {
         const closedBefore = closedCount.current;
-        await onAccept();
-        if (closedCount.current === closedBefore) onCloseProp();
+        // Dec 20 feedback 271: `false` = not saved (refused, still sending):
+        // the gig stays open with its error.
+        const done = await onAccept();
+        if (done !== false && closedCount.current === closedBefore) onCloseProp();
       } catch (err) {
         console.error('Action failed, keeping modal open', err);
       } finally {
@@ -1457,8 +1460,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setIsSubmitting(true);
       try {
         const closedBefore = closedCount.current;
-        await onDecline();
-        if (closedCount.current === closedBefore) onCloseProp();
+        // Dec 20 feedback 271: `false` = not saved (refused, still sending):
+        // the gig stays open with its error.
+        const done = await onDecline();
+        if (done !== false && closedCount.current === closedBefore) onCloseProp();
       } catch {
         /* handled */
       } finally {
