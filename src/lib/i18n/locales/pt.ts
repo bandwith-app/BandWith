@@ -6648,6 +6648,8 @@ const dict: Dictionary = {
   "Give the list a name and at least one task.": "Dê um nome à lista e pelo menos uma tarefa.",
   "The list was not saved": "A lista não foi salva",
   "Save this list?": "Salvar esta lista?",
+  "Your profile was not saved. Try again.": "Seu perfil não foi salvo. Tente de novo.",
+  "Your profile was not saved": "Seu perfil não foi salvo",
 };
 
 export default dict;

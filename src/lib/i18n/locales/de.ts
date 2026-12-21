@@ -6648,6 +6648,8 @@ const dict: Dictionary = {
   "Give the list a name and at least one task.": "Gib der Liste einen Namen und mindestens eine Aufgabe.",
   "The list was not saved": "Die Liste wurde nicht gespeichert",
   "Save this list?": "Diese Liste speichern?",
+  "Your profile was not saved. Try again.": "Dein Profil wurde nicht gespeichert. Versuch es noch einmal.",
+  "Your profile was not saved": "Dein Profil wurde nicht gespeichert",
 };
 
 export default dict;
