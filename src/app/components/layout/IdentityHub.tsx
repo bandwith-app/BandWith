@@ -52,7 +52,14 @@ import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/Member
 import { notificationStatusText } from '@/lib/notificationStatus';
 import { usePlan } from '@/lib/usePlan';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
-import { uploadBandBrandingAsset, saveBandPricingChanges, PricesNotReadError, type BandPricingSettings } from '@/lib/services/pricing';
+import {
+  uploadBandBrandingAsset,
+  saveBandPricingChanges,
+  clearBandPricingIfUnchanged,
+  isNeverSavedPricing,
+  PricesNotReadError,
+  type BandPricingSettings,
+} from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
@@ -275,14 +282,30 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
               }
             : {}),
         };
+        // A band with no price list yet (made in onboarding): the one written now also gets the
+        // band's other detail, unchanged here, so its quotes have both the logo and the home base.
+        // The service fills only on that first setup and only where still empty.
+        const fillIfEmpty: Partial<BandPricingSettings> = {
+          ...(!logoChanged && activeBandDetails.logo_url ? { band_logo_url: activeBandDetails.logo_url } : {}),
+          ...(!cityChanged && activeBandDetails.home_base_address
+            ? {
+                band_origin_address: activeBandDetails.home_base_address,
+                ...(typeof activeBandDetails.home_base_latitude === 'number' && typeof activeBandDetails.home_base_longitude === 'number'
+                  ? { band_origin_lat: activeBandDetails.home_base_latitude, band_origin_lng: activeBandDetails.home_base_longitude }
+                  : {}),
+              }
+            : {}),
+        };
         // The price list first: when its save can't go through, the band is not half-saved.
         let pricesBefore: BandPricingSettings | null = null;
+        let pricesWritten: BandPricingSettings | null = null;
         if (Object.keys(pricingChanges).length > 0) {
           try {
-            await saveBandPricingChanges(activeBandDetails.id, pricingChanges, {
+            pricesWritten = await saveBandPricingChanges(activeBandDetails.id, pricingChanges, {
               onRead: (read) => {
                 pricesBefore = read;
               },
+              fillIfEmpty,
             });
           } catch (err) {
             if (err instanceof PricesNotReadError) {
@@ -308,7 +331,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         } catch (err) {
           // The band didn't take it: its quotes get back what they had, so both still agree.
           const before = pricesBefore as BandPricingSettings | null;
-          if (before) {
+          if (before && pricesWritten && isNeverSavedPricing(before)) {
+            // It had no price list: take the one just written back (only if still unchanged),
+            // never a list of defaults written as the undo.
+            await clearBandPricingIfUnchanged(activeBandDetails.id, pricesWritten).catch((undoErr) =>
+              console.error('Failed to put the quotes back:', undoErr),
+            );
+          } else if (before) {
             const undo = Object.fromEntries(
               Object.keys(pricingChanges).map((key) => [key, before[key as keyof BandPricingSettings]]),
             ) as Partial<BandPricingSettings>;

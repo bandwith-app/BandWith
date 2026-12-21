@@ -837,8 +837,6 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
   // The band's row was read: with no settings in it, the defaults are the band's own.
   let readBand = effectiveId === 'default';
-  // The band's row was read and has no price list saved yet.
-  let neverSaved = false;
 
   try {
     if (effectiveId !== 'default') {
@@ -854,7 +852,14 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       }
 
       const settings = data[0]?.private?.pricing_settings;
-      if (!error && !settings) neverSaved = true;
+      if (!error && !settings) {
+        // No price list saved yet: a copy left on this device is from before (another band
+        // state, or a list taken back) and must not be written back as the band's.
+        try { localStorage.removeItem(localKey); } catch { /* storage unavailable */ }
+        const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+        neverSavedAnswers.add(defaults);
+        return defaults;
+      }
       if (!error && settings) {
         const normalized = normalizeBandPricingSettings(settings as BandPricingSettings, effectiveId);
         // A full storage must not throw the band's settings away for the defaults.
@@ -873,7 +878,6 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       const normalized = normalizeBandPricingSettings(JSON.parse(cached), effectiveId);
       setActiveCurrency(normalized.currency, effectiveId);
       if (!readBand) cachedAnswers.add(normalized);
-      if (neverSaved) neverSavedAnswers.add(normalized);
       return normalized;
     }
   } catch {
@@ -882,7 +886,6 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
 
   const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
   if (!readBand) fallbackAnswers.add(defaults);
-  if (neverSaved) neverSavedAnswers.add(defaults);
   return defaults;
 }
 
@@ -969,6 +972,29 @@ export async function saveBandPricingChanges(
       ) as Partial<BandPricingSettings>)
     : {};
   return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
+}
+
+/** The same JSON whatever the key order (the database keeps object keys in its own order). */
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v,
+  );
+
+/**
+ * Takes back a price list written on a first setup (the band had none) when what was just
+ * written is still there: the row goes back to no price list, so the band stays in its first
+ * setup. Changed meanwhile, or the prices can't be read: nothing is written. True when cleared.
+ */
+export async function clearBandPricingIfUnchanged(bandId: string, written: BandPricingSettings): Promise<boolean> {
+  if (!bandId || bandId === 'default') return false;
+  const current = await getBandPricing(bandId);
+  if (isFallbackPricing(current) || isCachedPricing(current) || isNeverSavedPricing(current)) return false;
+  if (stableJson(current) !== stableJson(normalizeBandPricingSettings(written, bandId))) return false;
+  const { data, error } = await supabase.from('bands').update({ pricing_settings: null }).eq('id', bandId).select('id');
+  if (error) throw new Error(error.message || 'Pricing not cleared');
+  if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not cleared');
+  try { localStorage.removeItem(`${STORAGE_KEY_PREFIX}${bandId}`); } catch { /* storage unavailable */ }
+  return true;
 }
 
 const BRANDING_MAX_EDGE = 1200;

@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   home: null as string | null,
   // The band's own save fails after its quotes took the change (review 2 of 130).
   bandSaveFails: false,
+  // No price list saved yet: the band was made in onboarding (review 6 of 130).
+  pricesNeverSaved: false,
 }));
 const getBandPricing = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -30,6 +32,7 @@ const getBandPricing = vi.hoisted(() =>
     bank_account_number: '000123456789',
     fallback: state.pricesFail,
     cached: state.pricesCached,
+    neverSaved: state.pricesNeverSaved,
   })),
 );
 const pricing = vi.hoisted(() => {
@@ -41,6 +44,7 @@ const saveBandPricing = vi.hoisted(() =>
     if (state.pricingSaveFails) throw new Error('Failed to fetch');
   }),
 );
+const clearBandPricingIfUnchanged = vi.hoisted(() => vi.fn(async (_bandId: string, _written: Record<string, unknown>) => true));
 const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => {
     // As in bands.ts: a failed save is answered, not thrown.
@@ -74,18 +78,25 @@ vi.mock('@/lib/services/pricing', () => ({
   getBandPricing,
   isFallbackPricing: (s: { fallback?: boolean }) => !!s.fallback,
   isCachedPricing: (s: { cached?: boolean }) => !!s.cached,
+  isNeverSavedPricing: (s: { neverSaved?: boolean }) => !!s.neverSaved,
+  clearBandPricingIfUnchanged,
   PricesNotReadError: pricing.PricesNotReadError,
   // As in pricing.ts: the band's prices read again, only the changes on top (its own tests: pricing.saveChanges).
   saveBandPricingChanges: async (
     _bandId: string,
     changes: Record<string, unknown>,
-    opts?: { onRead?: (read: Record<string, unknown>) => void },
+    opts?: { onRead?: (read: Record<string, unknown>) => void; fillIfEmpty?: Record<string, unknown> },
   ) => {
-    const current = await getBandPricing();
+    const current: Record<string, unknown> = await getBandPricing();
     if (current.fallback || current.cached) throw new pricing.PricesNotReadError();
     opts?.onRead?.(current);
-    await saveBandPricing({ ...current, ...changes });
-    return { ...current, ...changes };
+    // Filled only on a first setup, where still empty.
+    const fills = current.neverSaved
+      ? Object.fromEntries(Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key]))
+      : {};
+    const { neverSaved: _n, ...list } = { ...current, ...fills, ...changes };
+    await saveBandPricing(list);
+    return list;
   },
   saveBandPricing,
 }));
@@ -117,6 +128,8 @@ beforeEach(() => {
   state.pricingSaveFails = false;
   state.home = null;
   state.bandSaveFails = false;
+  state.pricesNeverSaved = false;
+  clearBandPricingIfUnchanged.mockClear();
   getBandPricing.mockClear();
   updateBand.mockClear();
   saveBandPricing.mockClear();
@@ -309,5 +322,49 @@ describe('Band details: review 2 of 130', () => {
     await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
     expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC', home_base_address: undefined });
     expect(saveBandPricing).not.toHaveBeenCalled();
+  });
+});
+
+describe('Band details: a band whose price list was never saved (review 6 of 130)', () => {
+  it('only the logo changes: the written list also gets the band\'s home base', async () => {
+    state.pricesNeverSaved = true;
+    state.quoteLogo = '';
+    state.home = '48 Ingraham St, Brooklyn, NY';
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+    expect(saveBandPricing).toHaveBeenCalledTimes(1);
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: '', band_origin_address: '48 Ingraham St, Brooklyn, NY' });
+  });
+
+  it('only the home base changes: the written list also gets the band\'s logo', async () => {
+    state.pricesNeverSaved = true;
+    state.quoteLogo = '';
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Queens' }));
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({
+      band_origin_address: 'Queens, US',
+      band_logo_url: 'https://cdn.example.com/hudson.png',
+    });
+  });
+
+  it('the band\'s save fails: the list just written is taken back, no default list is written as the undo', async () => {
+    state.pricesNeverSaved = true;
+    state.quoteLogo = '';
+    state.bandSaveFails = true;
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    await waitFor(() => expect(clearBandPricingIfUnchanged).toHaveBeenCalledTimes(1));
+    expect(clearBandPricingIfUnchanged.mock.calls[0][0]).toBe('b1');
+    expect(clearBandPricingIfUnchanged.mock.calls[0][1]).toMatchObject({ band_logo_url: '' });
+    expect(saveBandPricing).toHaveBeenCalledTimes(1);
   });
 });

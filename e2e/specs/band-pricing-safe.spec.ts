@@ -312,6 +312,8 @@ test('@smoke a saved price list with no home base shows the band\'s as a hint an
   const hint = sheet(app).getByText(app.t("Band's home base: {address}", { address: '48 Ingraham St, Brooklyn, NY' }));
   await expect(hint).toBeVisible();
   await expect(field).toHaveValue('');
+  // The tab as it opens, with the page-wide fold check (no other test covers this tab in Laptop pose).
+  await app.check('Pricing: Travel & sound');
   // The home base card (the hint's parent) holds both and leads.
   const region = hint.locator('xpath=..');
   await restOffTheFold(app, duo, 'Pricing, home base hint', 'urg130-home-base-hint', [region, field, hint]);

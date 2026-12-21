@@ -21,7 +21,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
 
-import { changedPricingKeys, getBandPricing, isCachedPricing, isFallbackPricing, isNeverSavedPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
+import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, isNeverSavedPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
 
 const KEY = 'bandwith_pricing_settings_b1';
 // The band's row read, with no price list saved yet (first setup).
@@ -55,6 +55,17 @@ describe('isNeverSavedPricing', () => {
   it('the band\'s row has no price list yet: marked', async () => {
     neverSaved();
     expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(true);
+  });
+
+  it('no price list saved yet but an old copy on this device: the copy is dropped, the defaults are marked (review 6)', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ band_id: 'b1', currency: 'USD', bank_account_number: 'OLD' }));
+    neverSaved();
+    const s = await getBandPricing('b1');
+    expect(isNeverSavedPricing(s)).toBe(true);
+    expect(s.bank_account_number).not.toBe('OLD');
+    expect(localStorage.getItem(KEY)).toBeNull();
+    await saveBandPricingChanges('b1', { base_musician_rate: 400 });
+    expect((update.mock.calls[0][0] as { pricing_settings: Record<string, unknown> }).pricing_settings.bank_account_number).not.toBe('OLD');
   });
 
   it('a saved price list, a failed read or this device\'s copy: not marked', async () => {
@@ -135,5 +146,33 @@ describe('saveBandPricingChanges', () => {
     neverSaved();
     await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' }, { fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png' } });
     expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: 'https://cdn.example.com/new.png' } });
+  });
+});
+
+describe('clearBandPricingIfUnchanged (review 6: undo on a first setup)', () => {
+  it('the list just written is still there: the row goes back to no price list', async () => {
+    neverSaved();
+    const written = await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' });
+    update.mockClear();
+    // Read back as written (the database may order keys differently).
+    server(Object.fromEntries(Object.entries(written).reverse()));
+    expect(await clearBandPricingIfUnchanged('b1', written)).toBe(true);
+    expect(update).toHaveBeenCalledWith({ pricing_settings: null });
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('changed meanwhile (another device saved): left as it is', async () => {
+    neverSaved();
+    const written = await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' });
+    update.mockClear();
+    server({ ...written, base_musician_rate: 999 });
+    expect(await clearBandPricingIfUnchanged('b1', written)).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('the read fails: nothing is written', async () => {
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    expect(await clearBandPricingIfUnchanged('b1', { band_id: 'b1' } as never)).toBe(false);
+    expect(update).not.toHaveBeenCalled();
   });
 });
