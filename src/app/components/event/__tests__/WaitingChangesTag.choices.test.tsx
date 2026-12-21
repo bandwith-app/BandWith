@@ -14,7 +14,10 @@ const api = vi.hoisted(() => ({
   noteDelete: vi.fn(async () => ({ error: null as unknown })),
   suggestion: vi.fn(async () => ({ error: null as unknown })),
   order: vi.fn(async () => ({ error: null as unknown })),
-  applyMyOrder: vi.fn(async () => ({ error: null as unknown })),
+  applyMyOrder: vi.fn(async (_u: string, _op: unknown, onQueued?: () => void) => {
+    onQueued?.();
+    return { error: null as unknown };
+  }),
 }));
 vi.mock('@/lib/services/liveOutboxApi', () => ({
   liveOutboxApi: { note: api.note, noteDelete: api.noteDelete, suggestion: api.suggestion, order: api.order },
@@ -96,7 +99,7 @@ describe('A new song order someone else changed meanwhile (case 244)', () => {
     keepRefused('u-1', order, 'refused', 'changed');
     const sheet = openSheet();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Use my order' }));
-    await waitFor(() => expect(api.applyMyOrder).toHaveBeenCalledWith('u-1', expect.objectContaining({ kind: 'order', setlistId: 'list-1' })));
+    await waitFor(() => expect(api.applyMyOrder).toHaveBeenCalledWith('u-1', expect.objectContaining({ kind: 'order', setlistId: 'list-1' }), expect.any(Function)));
     await waitFor(() => expect(readRefusedLiveOps('u-1')).toEqual([]));
   });
 

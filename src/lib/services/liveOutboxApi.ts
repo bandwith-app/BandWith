@@ -132,7 +132,11 @@ export async function keepOrderOffline(
  * meanwhile is refused again, never written over. No signal: it waits like
  * any Live order.
  */
-export async function applyMyOrder(userId: string, op: Extract<LiveOp, { kind: 'order' }>): Promise<{ error: unknown }> {
+export async function applyMyOrder(
+  userId: string,
+  op: Extract<LiveOp, { kind: 'order' }>,
+  onQueued?: () => void,
+): Promise<{ error: unknown }> {
   const { data, error } = await supabase
     .from('setlist_songs')
     .select('id, song_id, set_number, position')
@@ -155,6 +159,8 @@ export async function applyMyOrder(userId: string, op: Extract<LiveOp, { kind: '
   if (!queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before })) {
     return { error: new Error('not kept on this device') };
   }
+  // Queued: the caller lets the refused copy go now, before the send (a new refusal then stays).
+  onQueued?.();
   await flushLiveOutbox(userId, liveOutboxApi, { force: true });
   return { error: null };
 }

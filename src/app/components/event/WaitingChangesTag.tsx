@@ -134,10 +134,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     setBusy(rid);
     setUndo(null);
     // It leaves this list only once the new order is queued (applyMyOrder says so).
-    const { error } = await applyMyOrder(userId, op);
+    const { error } = await applyMyOrder(userId, op, () => removeRefusedLiveOp(userId, rid));
     setBusy(null);
-    if (!error) removeRefusedLiveOp(userId, rid);
-    else {
+    if (error) {
       setSaid({ rid, text: userMessage(error, t('Couldn’t save your order. Try again.')) });
     }
   };

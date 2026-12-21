@@ -26,14 +26,18 @@ import { supabase } from '@/lib/supabase';
  * The line timing stored now (another admin may have tapped it again since the
  * editor opened: review 12-21 M1). Best effort, 1.5 s; otherwise the one opened.
  */
-async function storedLineTiming(song: Song): Promise<unknown> {
+async function storedLineTiming(song: Song): Promise<{ timing: unknown; lyrics?: string | null }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const read = Promise.resolve(supabase.from('songs').select('line_timing').eq('id', song.id).maybeSingle());
-    const late = new Promise<null>((r) => setTimeout(() => r(null), 1500));
-    const res = (await Promise.race([read, late])) as { data?: { line_timing?: unknown } | null; error?: unknown } | null;
-    return res && !res.error && res.data ? res.data.line_timing : song.line_timing;
+    const read = Promise.resolve(supabase.from('songs').select('lyrics, line_timing').eq('id', song.id).maybeSingle());
+    const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), 1500)));
+    const res = (await Promise.race([read, late])) as { data?: { line_timing?: unknown; lyrics?: string | null } | null; error?: unknown } | null;
+    // Timed against the words stored with it (another admin may have changed both).
+    return res && !res.error && res.data ? { timing: res.data.line_timing, lyrics: res.data.lyrics ?? null } : { timing: song.line_timing };
   } catch {
-    return song.line_timing;
+    return { timing: song.line_timing };
+  } finally {
+    clearTimeout(timer);
   }
 }
 import { t as translate } from '@/lib/i18n';
@@ -140,10 +144,10 @@ export async function saveSongEdit(
   if (Object.keys(changes).length === 0) return { saved: song };
   // Case 40: new words keep the line timing of the lines still there (a word
   // changed keeps them all); the lines that are new are named to tap again.
-  const timingNow = 'lyrics' in changes && song.line_timing ? await storedLineTiming(song) : null;
+  const now = 'lyrics' in changes && song.line_timing ? await storedLineTiming(song) : null;
   const carried =
-    'lyrics' in changes && timingNow
-      ? carryLineTiming(opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, timingNow)
+    'lyrics' in changes && now?.timing
+      ? carryLineTiming(now.lyrics !== undefined ? now.lyrics : opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, now.timing)
       : null;
   if (carried) changes.line_timing = carried.timing;
   try {
