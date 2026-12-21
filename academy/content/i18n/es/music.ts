@@ -1434,7 +1434,7 @@ const music: AreaText = {
             "**Pausa** detiene el reloj (un descanso no cuenta) y **Reanudar** sigue. **Terminar** pregunta antes: **Seguir** o **Terminar ahora**.",
             "Al final todos ven el **Resumen del ensayo**: el tiempo ensayado sin descansos y las canciones tocadas (cada canción en pantalla mientras corría el reloj cuenta una vez). El admin aún puede **Reanudar el ensayo**.",
             "La sesión se guarda: cerrar el Live o reiniciar la app la mantiene, y la página del ensayo la muestra en **SESIÓN DE ENSAYO**. Un ensayo recurrente tiene una sesión por fecha.",
-            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausa** / **Reanudar**.",
+            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausa** / **Reanudar** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Con la letra en la pantalla, dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
           ],
         },
         {

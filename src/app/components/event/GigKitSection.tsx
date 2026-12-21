@@ -85,9 +85,9 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     const linked = await addKitToGig(made.data.id, eventId);
     setMakeSaving(false);
     if (linked.error) {
+      // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
+      // reloads as it closes (then Pick a kit can put it on the gig).
       setMakeError(linked.error.message);
-      // The kit exists: show it, so Pick a kit can put it on the gig.
-      void load();
       return;
     }
     setMaking(false);
@@ -100,6 +100,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     void load();
   };
 
+  // Members and past gigs that can't change the kit keep saying nothing (as before).
+  if (loadError && !canEdit) return null;
   if (loadError)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
@@ -120,10 +122,16 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
         <SectionTitle title={t('GEAR KIT')} />
         <div className="rounded-[16px] border-[1.5px] border-dashed border-border p-4 flex items-center gap-3 flex-wrap">
           <Box className="w-5 h-5 shrink-0 text-muted-foreground" />
-          <span className="bw-body-sm text-muted-foreground flex-1 min-w-[10rem]">{t('No kit yet')}</span>
-          <PillButton size="md" variant="dark" fullWidth={false} onClick={() => setMaking(true)}>
-            {t('Make a gear kit')}
-          </PillButton>
+          <span className="flex-1 min-w-[10rem] flex flex-col gap-1">
+            <span className="bw-body-sm text-muted-foreground">{t('No kit yet')}</span>
+            {/* No gear in the band yet: a kit would be empty, so it says where to add gear first. */}
+            {data.inventory.length === 0 && <span className="bw-body-sm text-muted-foreground">{t('Add your gear in Gear & inventory first, then make a kit here.')}</span>}
+          </span>
+          {data.inventory.length > 0 && (
+            <PillButton size="md" variant="dark" fullWidth={false} onClick={() => setMaking(true)}>
+              {t('Make a gear kit')}
+            </PillButton>
+          )}
         </div>
         <KitEditorSheet
           open={making}
@@ -135,6 +143,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           zIndex={120}
           onClose={() => {
             setMaking(false);
+            if (makeError) void load();
             setMakeError(null);
           }}
           onSave={makeKit}

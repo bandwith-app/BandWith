@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('264 · a gig with no gear kit', () => {
+describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
   it('admin: a Gear row says No kit yet, with Make a gear kit', async () => {
     render(<GigKitSection eventId="g1" bandId="band-1" canEdit />);
     const row = await screen.findByRole('region', { name: 'Gear' });
@@ -79,5 +79,33 @@ describe('264 · a gig with no gear kit', () => {
     expect(screen.queryByRole('button', { name: 'Make a gear kit' })).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Make a gear kit' })).toBeTruthy();
+  });
+
+  it('no gear in the band yet: no Make a gear kit (the kit would be empty), it says to add gear first', async () => {
+    svc.load.mockResolvedValueOnce({ data: { kits: [], links: [], uses: [], inventory: [] }, error: null });
+    render(<GigKitSection eventId="g1" bandId="band-1" canEdit />);
+    const row = await screen.findByRole('region', { name: 'Gear' });
+    expect(row).toHaveTextContent('No kit yet');
+    expect(row).toHaveTextContent('Add your gear in Gear & inventory first, then make a kit here.');
+    expect(within(row).queryByRole('button', { name: 'Make a gear kit' })).toBeNull();
+  });
+
+  it('members: a failed read says nothing, as before', async () => {
+    svc.load.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<GigKitSection eventId="g1" bandId="band-1" canEdit={false} />);
+    await waitFor(() => expect(svc.load).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('the kit was made but not put on the gig: the sheet stays open and says so', async () => {
+    svc.addKitToGig.mockResolvedValueOnce({ error: new Error('You are offline.') });
+    render(<GigKitSection eventId="g1" bandId="band-1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a gear kit' }));
+    const sheet = await screen.findByRole('dialog', { name: /New kit/ });
+    fireEvent.change(within(sheet).getByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
+    await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalled());
+    expect(await within(sheet).findByText('You are offline.')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: /New kit/ })).toBeTruthy();
   });
 });

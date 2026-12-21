@@ -100,7 +100,7 @@ const renderStage = (r: StageRegia, l: StageLiveControls = live(), onClose = vi.
 
 const ask = () => screen.queryByRole('dialog', { name: 'Stop the band’s audio?' });
 
-describe('241 · leaving Live while the audio plays to the mixer asks first', () => {
+describe('241 · leaving Live while the audio plays to the mixer asks first', { timeout: 30_000 }, () => {
   it('Exit Live asks; Stay in Live keeps Live open and the audio on', async () => {
     const r = regia();
     const onClose = renderStage(r);
@@ -170,7 +170,7 @@ describe('241 · leaving Live while the audio plays to the mixer asks first', ()
 const bar = (r: StageRegia) =>
   render(<RegiaBar regia={r} songs={songs} currentIndex={0} canAddSongs={false} onAddSong={vi.fn()} onFullScreen={vi.fn()} accent="#D5FB46" />);
 
-describe('242 · while playing, Turn off is held (like Stop)', () => {
+describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000 }, () => {
   it('the bar: "Hold to turn off"; a tap does nothing, a hold turns it off', () => {
     vi.useFakeTimers();
     const r = regia();

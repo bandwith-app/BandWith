@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pause** hält die Zeit an (eine Pause zählt nicht) und **Fortsetzen** macht weiter. **Beenden** fragt zuerst: **Weitermachen** oder **Jetzt beenden**.",
             "Am Ende sehen alle die **Probenübersicht**: die geprobte Zeit ohne Pausen und die gespielten Songs (jeder Song, der lief, während die Zeit lief, zählt einmal). Der Admin kann noch **Probe fortsetzen**.",
             "Die Session wird gespeichert: Live schließen oder die App neu starten behält sie, und die Seite der Probe zeigt sie unter **PROBENSESSION**. Eine wiederkehrende Probe hat eine Session pro Datum.",
-            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Pause** / **Fortsetzen**.",
+            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Pause** / **Fortsetzen** und **Probe beenden** (mit Rückfrage: **Probe beenden?**, **Weitermachen** oder **Jetzt beenden**). Mit dem Text auf dem Bildschirm nennt er den nächsten Song. Nach der Probe öffnet **Übersicht** die Zusammenfassung wieder, die immer über Live erscheint.",
           ],
         },
         {

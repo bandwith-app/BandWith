@@ -107,7 +107,12 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
   const cls = 'min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0';
   if (regia.status === 'playing')
     return (
-      <HoldButton label={t('Turn off')} hint={t('Hold to turn off')} onHold={() => regia.turnOff()} className={cls}>
+      <HoldButton
+        label={t('Turn off')}
+        hint={t('Hold to turn off')}
+        onHold={() => regia.turnOff()}
+        className="min-h-11 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs whitespace-nowrap shrink-0"
+      >
         {t('Hold to turn off')}
       </HoldButton>
     );

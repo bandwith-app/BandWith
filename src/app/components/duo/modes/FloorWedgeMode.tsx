@@ -135,8 +135,8 @@ export interface FloorWedgeModeProps {
   exitLabel?: string;
   /**
    * Rehearsal session (plan A1b): the wedge shows its clock instead of the
-   * time since the mode opened, and the admin can pause / resume it here
-   * (starting and ending stay in Live mode, unfolded).
+   * time since the mode opened; the admin can pause, resume and end it here (case 245;
+   * starting stays in Live mode, unfolded).
    */
   session?: RehearsalSessionControls;
   /**

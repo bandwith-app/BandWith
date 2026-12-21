@@ -3910,6 +3910,7 @@ const dict: Dictionary = {
   "Add items": "Añadir artículos",
   "No kit yet": "Aún no hay kit",
   "Make a gear kit": "Crear un kit de equipo",
+  "Add your gear in Gear & inventory first, then make a kit here.": "Primero añade tu equipo en Equipo e inventario y luego crea aquí un kit.",
   "Couldn’t load the gear kit": "No se pudo cargar el kit de equipo",
   "Keep": "Conservar",
   "These upcoming gigs use it. They lose the kit; their gear stays in the list.": "Estos próximos conciertos lo usan. Pierden el kit; su equipo sigue en la lista.",

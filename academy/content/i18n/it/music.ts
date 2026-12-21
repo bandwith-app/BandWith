@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pausa** ferma il tempo (una pausa non conta) e **Riprendi** lo fa ripartire. **Termina** chiede prima: **Continua** o **Termina ora**.",
             "Alla fine tutti vedono il **Riepilogo della prova**: il tempo provato senza pause e i brani suonati (ogni brano a schermo mentre il tempo scorreva conta una volta). L’admin può ancora **Riprendi la prova**.",
             "La sessione viene salvata: chiudere Live o riavviare l’app la mantiene, e la pagina della prova la mostra sotto **SESSIONE DI PROVA**. Una prova ricorrente ha una sessione per data.",
-            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa** / **Riprendi**.",
+            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa** / **Riprendi** e **Termina la prova** (chiede: **Terminare la prova?**, **Continua** o **Termina ora**). Con il testo sullo schermo, dice il brano successivo. Finita la prova, **Riepilogo** riapre il riepilogo, che compare sempre sopra Live.",
           ],
         },
         {

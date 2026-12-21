@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pausar** para o tempo (um intervalo não conta) e **Retomar** continua. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
             "No fim, todos veem o **Resumo do ensaio**: o tempo ensaiado sem intervalos e as músicas tocadas (cada música na tela enquanto o tempo corria conta uma vez). O admin ainda pode **Retomar o ensaio**.",
             "A sessão é salva: fechar o Live ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
-            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar**.",
+            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Com a letra na tela, mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
           ],
         },
         {

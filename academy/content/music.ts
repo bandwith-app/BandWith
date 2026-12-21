@@ -1495,7 +1495,7 @@ const music: AreaModule = {
             "**Pause** stops the clock (a break doesn't count) and **Resume** goes on. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
             "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
-            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume**.",
+            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
           ],
         },
         {

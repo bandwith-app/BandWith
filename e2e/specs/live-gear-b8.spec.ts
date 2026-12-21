@@ -217,7 +217,9 @@ async function askToDeleteClubKit(app: App) {
   await openHubPage(app, 'Gear & inventory');
   await visible(app.button('Kits')).click();
   await visible(app.page.getByRole('button', { name: /Club · full PA/ })).click();
-  await visible(app.button('Edit', { exact: true })).click();
+  // The kit's own Edit (the list behind has others).
+  const detail = visible(app.page.getByRole('dialog', { name: 'Club · full PA' }));
+  await detail.getByRole('button', { name: app.t('Edit'), exact: true }).first().click();
   const editor = app.page.getByRole('dialog', { name: new RegExp(app.t('Edit kit')) });
   await editor.getByRole('button', { name: app.t('Delete kit'), exact: true }).click();
   const ask = app.page.getByRole('alertdialog', { name: app.t('Delete {name}?', { name: 'Club · full PA' }) });

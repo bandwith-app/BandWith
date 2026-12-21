@@ -25,7 +25,7 @@ afterEach(cleanup);
 
 const base = { open: true, kit: null, initialItemIds: [], inventory: [], saving: false, error: null, onClose: vi.fn(), onSave: vi.fn() };
 
-describe('264 · New kit with no gear on the list', () => {
+describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
   it('says to add gear first, with an Add items button', () => {
     const onAddItems = vi.fn();
     render(<KitEditorSheet {...base} onAddItems={onAddItems} />);

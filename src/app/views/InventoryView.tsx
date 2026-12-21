@@ -25,6 +25,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
+import { addDaysLocal } from '@/lib/assetStatus';
 import { summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
 import { KitCard, kitGigDate } from '@/app/components/gear/KitParts';
@@ -260,6 +261,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
   useSystemBack(!!hubShell && !!editing, () => closeSheet());
+  useSystemBack(!!hubShell && !!viewing, () => setViewing(null));
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
@@ -345,6 +347,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     // Members add their own gear; an admin adds the band's unless they pick "Mine".
     // Case 265: the sheet starts on the category the list is filtered by.
     const category = selectedCategory !== 'All' ? selectedCategory : EMPTY_FORM.category;
+    setViewing(null);
     setForm({ ...EMPTY_FORM, category, ownerId: canEdit ? null : myId });
     setCustomCategory(false);
     setFormError(null);
@@ -354,6 +357,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const openEdit = (item: InventoryItem) => {
     if (!mayEdit(item)) return;
     setJustAdded(null);
+    setViewing(null);
     setForm(formFromItem(item));
     setCustomCategory(false);
     setFormError(null);
@@ -721,6 +725,58 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </AnimatePresence>,
       document.body,
     );
+  /** Case 266: what an item the user can't change says, to read (sheet: dark; pane: light). */
+  const readOnlyBody = (item: InventoryItem, light: boolean) => (
+    <div className="flex flex-col gap-5">
+      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10')}>
+        {(
+          [
+            [t('Where'), item.location?.trim() || '—'],
+            [t('Notes'), item.notes?.trim() || '—'],
+            [t('Quantity'), String(item.quantity)],
+            [t('Status'), statusLabel[item.status] ?? item.status],
+            [t('Belongs to'), item.owner_id ? ownerName(item.owner_id) : t('The band')],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-1 py-3">
+            <dt className={cn('bw-label-xs', light ? 'text-muted-foreground' : 'text-sheet-foreground/60')}>{label}</dt>
+            <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={cn('flex gap-2 bw-body-sm', light ? 'text-muted-foreground' : 'text-sheet-foreground/70')}>
+        <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+        {item.owner_id
+          ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
+          : t('Band gear: only the admins can change it.')}
+      </p>
+    </div>
+  );
+  // On a tablet the item to read opens in the detail pane, like an item to edit.
+  const viewDetail =
+    hubShell &&
+    createPortal(
+      <AnimatePresence>
+        {viewing && (
+          <motion.div
+            key={`view-${viewing.id}`}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            role="dialog"
+            aria-label={viewing.name}
+            data-testid="gear-item-view"
+          >
+            <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear & inventory')} title={viewing.name} titleSize="h1" />
+            <div className="flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing, true)}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
   const gearBody = (
     <>
         {showKits ? (
@@ -819,7 +875,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               ].filter(Boolean).join(' · ');
               // On a tablet the item open in the detail pane is inverse with a check; the item
               // just added too (case 265), until another is opened.
-              const selected = (!!hubShell && !!editing && editing !== 'new' && editing.id === item.id) || (!editing && justAdded === item.id);
+              const selected =
+                (!!hubShell && ((!!editing && editing !== 'new' && editing.id === item.id) || viewing?.id === item.id)) ||
+                (!editing && justAdded === item.id);
               return (
                 <li
                   key={item.id}
@@ -850,6 +908,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       type="button"
                       onClick={() => {
                         setJustAdded(null);
+                        setEditing(null);
                         setViewing(item);
                       }}
                       aria-label={t('Open {name}', { name: item.name })}
@@ -880,7 +939,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                     // Read only: the band's gear (admins) or another member's.
                     <span
                       role="img"
-                      className="relative z-10 w-9 h-9 flex items-center justify-center shrink-0 text-muted-foreground"
+                      className={cn('w-9 h-9 flex items-center justify-center shrink-0', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}
                       aria-label={
                         item.owner_id
                           ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
@@ -1009,7 +1068,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
       <BwSheet
-        open={!!viewing}
+        open={!hubShell && !!viewing}
         onClose={() => setViewing(null)}
         overline={t('Gear & inventory')}
         title={viewing?.name ?? ''}
@@ -1020,32 +1079,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </PillButton>
         }
       >
-        {viewing && (
-          <div className="flex flex-col gap-5">
-            <dl className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
-              {(
-                [
-                  [t('Where'), viewing.location?.trim() || '—'],
-                  [t('Notes'), viewing.notes?.trim() || '—'],
-                  [t('Quantity'), String(viewing.quantity)],
-                  [t('Status'), statusLabel[viewing.status] ?? viewing.status],
-                  [t('Belongs to'), viewing.owner_id ? ownerName(viewing.owner_id) : t('The band')],
-                ] as const
-              ).map(([label, value]) => (
-                <div key={label} className="flex flex-col gap-1 py-3">
-                  <dt className="bw-label-xs text-sheet-foreground/60">{label}</dt>
-                  <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="flex gap-2 bw-body-sm text-sheet-foreground/70">
-              <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-              {viewing.owner_id
-                ? t('Only {name} and the admins can change this item.', { name: ownerName(viewing.owner_id) })
-                : t('Band gear: only the admins can change it.')}
-            </p>
-          </div>
-        )}
+        {viewing && readOnlyBody(viewing, false)}
       </BwSheet>
 
       {/* Case 268: a kit upcoming gigs use: "Delete?" naming them, Delete / Keep, then Undo. */}
@@ -1068,7 +1102,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             {pendingKitDelete.gigs.map((g) => (
               <li key={g.id} className="flex items-center gap-3 py-2.5 min-w-0">
                 <span className="bw-body-md font-semibold flex-1 min-w-0 truncate">{g.title}</span>
-                <span className="bw-label-xs text-sheet-foreground/70 shrink-0">{kitGigDate(g.date)}</span>
+                <span className="bw-label-xs text-sheet-foreground/70 shrink-0">
+                  {g.date === today ? t('Today') : g.date === addDaysLocal(today, 1) ? t('Tomorrow') : kitGigDate(g.date)}
+                </span>
               </li>
             ))}
           </ul>
@@ -1140,9 +1176,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               )
             ) : undefined
           }
-          detailOpen={!!openKit || !!editing}
+          detailOpen={!!openKit || !!editing || !!viewing}
           onCloseDetail={() => {
             closeSheet();
+            setViewing(null);
             setOpenKitId(null);
           }}
           emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
@@ -1150,6 +1187,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           {gearBody}
         </HubLayout>
         {itemDetail}
+        {viewDetail}
         {gearOverlays}
       </>
     );

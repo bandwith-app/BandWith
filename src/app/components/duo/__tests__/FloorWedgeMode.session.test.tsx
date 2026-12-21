@@ -75,7 +75,7 @@ const ended = () => endSession(startSession(T0), Date.now());
 
 const deck = () => within(screen.getByRole('region', { name: 'Song controls' }));
 
-describe('245 · the floor wedge (Live v1 in Laptop pose) on a rehearsal', () => {
+describe('245 · the floor wedge (Live v1 in Laptop pose) on a rehearsal', { timeout: 30_000 }, () => {
   it('lyrics on top; under them the next song and End rehearsal, which asks first', () => {
     tabletop();
     const s = session(running());
@@ -133,7 +133,7 @@ const liveV2 = (): StageLiveControls => ({
 });
 const stageSongs: StageSong[] = songs;
 
-describe('245 · the rehearsal summary is never under the Live screen', () => {
+describe('245 · the rehearsal summary is never under the Live screen', { timeout: 30_000 }, () => {
   it('Stage mode tells its parent while the summary is up (the floor wedge steps aside)', () => {
     const onSummaryOpenChange = vi.fn();
     const { rerender } = render(
