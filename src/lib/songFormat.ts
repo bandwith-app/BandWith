@@ -789,7 +789,7 @@ export function resolveView(want: SongView, song: SongContent): SongView | null 
     lyrics: ['chords', 'structure', 'score'],
     chords: ['structure', 'lyrics', 'score'],
     structure: ['chords', 'lyrics', 'score'],
-    score: ['structure', 'chords', 'lyrics'],
+    score: ['lyrics', 'chords', 'structure'],
   };
   return order[want].find((v) => views.includes(v)) ?? null;
 }

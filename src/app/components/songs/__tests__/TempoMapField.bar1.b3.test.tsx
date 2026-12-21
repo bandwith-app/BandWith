@@ -58,6 +58,14 @@ describe('67 a new recording: bar 1 is tapped again', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
+  it('review H4: bar 1 saved before files were marked (no marker) is asked again too', async () => {
+    svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 8000, bar1On: null, error: null });
+    field();
+    const row = await screen.findByRole('group', { name: 'Bar 1' });
+    await waitFor(() => expect(row).toHaveTextContent('Tap it again for this file'));
+    expect(row).not.toHaveTextContent('0:08');
+  });
+
   it('bar 1 tapped on this very file: where it is, as before', async () => {
     svc.load.mockResolvedValue({ tempoMap: null, firstDownbeatMs: 2500, bar1On: audioKey(NEW), error: null });
     field();

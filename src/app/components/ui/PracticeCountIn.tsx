@@ -30,7 +30,8 @@ const Chip: React.FC<{ on: boolean; onPress: () => void; children: React.ReactNo
  * its first line already lit (LyricsViewer).
  */
 export const PracticeCountInStrip: React.FC<{
-  state: CountInState;
+  /** null: no count running (count-in off: only the choices, so it can be switched back on). */
+  state: CountInState | null;
   /** The tempo it counts at (bar 1's: case 68). */
   bpm: number;
   bars: 0 | 1 | 2;
@@ -40,13 +41,14 @@ export const PracticeCountInStrip: React.FC<{
 }> = ({ state, bpm, bars, onBars, onStop, accent }) => {
   const t = useT();
   const prefs = usePracticeCountIn();
-  const plan = React.useMemo(() => countInPlan(state), [state]);
-  const [pos, setPos] = React.useState(() => countInAt(plan, state, wallNow()));
+  const idle = !state?.on;
+  const plan = React.useMemo(() => (state ? countInPlan(state) : null), [state]);
+  const [pos, setPos] = React.useState(() => (state && plan ? countInAt(plan, state, wallNow()) : { stage: 'done' as const, event: -1 }));
   const last = React.useRef(-2);
   const vibrate = React.useRef(prefs.vibrate);
   vibrate.current = prefs.vibrate;
   React.useEffect(() => {
-    if (!state.on) return;
+    if (!state?.on || !plan) return;
     last.current = -2;
     const tick = () => {
       const p = countInAt(plan, state, wallNow());
@@ -63,14 +65,14 @@ export const PracticeCountInStrip: React.FC<{
   }, [plan, state]);
   // The count out loud (on by default in Practice), on this device's speaker or headphones.
   React.useEffect(() => {
-    if (!state.on || !prefs.sound) return;
+    if (!state?.on || !plan || !prefs.sound) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
     return startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
   }, [plan, state, prefs.sound]);
 
-  if (!state.on || pos.stage === 'done') return null;
-  const e = pos.event >= 0 ? plan.events[pos.event] : null;
-  const total = Math.round(plan.endAt / plan.barMs);
+  if (!idle && pos.stage === 'done') return null;
+  const e = !idle && plan && pos.event >= 0 ? plan.events[pos.event] : null;
+  const total = !idle && plan ? Math.round(plan.endAt / plan.barMs) : 0;
   const number = e ? (e.go ? t('GO') : e.label) : '';
   return (
     <div
@@ -80,22 +82,26 @@ export const PracticeCountInStrip: React.FC<{
       className="shrink-0 mx-4 mb-2 rounded-[20px] bg-card text-card-foreground px-3 py-2 flex flex-col gap-2"
       style={{ boxShadow: `inset 4px 0 0 0 ${accent}` }}
     >
-      <div className="flex items-center gap-3">
-        <span
-          data-testid="practice-countin-number"
-          aria-live="off"
-          className="bw-num font-semibold leading-none tabular-nums text-[32px] min-w-[2ch] text-center"
-        >
-          {number}
-        </span>
-        <span className="flex-1 min-w-0 flex flex-col">
-          <span className="bw-label-sm truncate">{t('Count-in · {bpm} BPM', { bpm: Math.round(bpm) })}</span>
-          <span className="bw-label-xs text-muted-foreground truncate">
-            {total > 1 ? t('Bar {n} of {total}', { n: Math.min(total, (e?.bar ?? 0) + 1), total }) : e ? '' : t('Get ready')}
+      {idle ? (
+        <span className="bw-label-sm">{t('Count-in · {bpm} BPM', { bpm: Math.round(bpm) })}</span>
+      ) : (
+        <div className="flex items-center gap-3">
+          <span
+            data-testid="practice-countin-number"
+            aria-live="off"
+            className="bw-num font-semibold leading-none tabular-nums text-[32px] min-w-[2ch] text-center"
+          >
+            {number}
           </span>
-        </span>
-        <IconButton label={t('Stop the count-in')} size="sm" icon={<Square />} onClick={onStop} />
-      </div>
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-label-sm truncate">{t('Count-in · {bpm} BPM', { bpm: Math.round(bpm) })}</span>
+            <span className="bw-label-xs text-muted-foreground truncate">
+              {total > 1 ? t('Bar {n} of {total}', { n: Math.min(total, (e?.bar ?? 0) + 1), total }) : e ? '' : t('Get ready')}
+            </span>
+          </span>
+          <IconButton label={t('Stop the count-in')} size="sm" icon={<Square />} onClick={onStop} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t('Count-in')} className="flex items-center gap-1">
           <Chip on={bars === 0} onPress={() => onBars(0)}>
@@ -108,7 +114,7 @@ export const PracticeCountInStrip: React.FC<{
             {t('2 bars')}
           </Chip>
         </div>
-        <div role="group" aria-label={t('On this phone')} className="flex items-center gap-1">
+        <div role="group" aria-label={t('On this device')} className="flex items-center gap-1">
           <Chip
             on={prefs.sound}
             onPress={() => {

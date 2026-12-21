@@ -73,12 +73,18 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
       ) : url && kind === 'image' ? (
         <img src={url} alt={label} className="w-full h-auto rounded-[12px] bg-white" />
       ) : url && inlinePdf() ? (
-        <iframe src={url} title={label} className="w-full rounded-[12px] bg-white border-0" style={{ height: 'max(70vh, 480px)' }} />
+        <>
+          <iframe src={url} title={label} className="w-full rounded-[12px] bg-white border-0" style={{ height: 'max(70vh, 480px)' }} />
+          {/* A phone's browser may show only page 1 of a PDF, or none: its own viewer is always one tap away. */}
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => void open()}>
+            {t('Open the score')}
+          </PillButton>
+        </>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-[20px] bg-card text-card-foreground p-4">
           <FileText className="w-6 h-6" aria-hidden />
           <p className="bw-body-md">
-            {url ? t('This phone shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
+            {url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
           </p>
           <PillButton size="md" fullWidth={false} onClick={() => void open()}>
             {t('Open the score')}

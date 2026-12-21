@@ -6805,7 +6805,6 @@ const dict: Dictionary = {
   "Score": "Partitura",
   "Score · {title}": "Partitura · {title}",
   "Open the score": "Abrir a partitura",
-  "This phone shows PDF scores in its own viewer.": "Este telefone mostra as partituras em PDF no próprio visualizador.",
   "Count-in off": "Sem contagem",
   "Vibration": "Vibração",
   "My part": "Minha parte",
@@ -6833,9 +6832,14 @@ const dict: Dictionary = {
   "Tap it again for this file": "Toque de novo para este arquivo",
   "Play and tap": "Tocar e marcar",
   "Offline copy": "Cópia offline",
-  "This song isn’t saved on this phone yet. Connect to the internet to open it.": "Esta música ainda não está salva neste celular. Conecte-se à internet para abri-la.",
+  "This song isn’t saved on this device yet. Connect to the internet to open it.": "Esta música ainda não está salva neste dispositivo. Conecte-se à internet para abri-la.",
   "Couldn’t open this song. Check your connection and try again.": "Não foi possível abrir esta música. Verifique a conexão e tente de novo.",
   "This song isn’t in the band’s repertoire any more.": "Esta música não está mais no repertório da banda.",
+  "Too many singers and lines for one song. Take some lines back and save again.": "Cantores e linhas demais para uma só música. Tire algumas linhas e salve de novo.",
+  "Couldn’t load who sings what, so saving could replace it. Check your connection.": "Não foi possível carregar quem canta o quê, e salvar poderia substituí-lo. Verifique sua conexão.",
+  "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Não é possível reproduzir este arquivo do OneDrive. No OneDrive, compartilhe-o como “Qualquer pessoa com o link” ou envie a gravação (MP3, M4A…) para a música.",
+  "Tap a name above first, then their lines": "Toque primeiro em um nome acima e depois nas linhas dele",
+  "This device shows PDF scores in its own viewer.": "Este dispositivo mostra partituras em PDF no seu próprio visualizador.",
 };
 
 export default dict;

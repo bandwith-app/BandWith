@@ -57,7 +57,9 @@ export const TempoMapField: React.FC<{
 
   const own = stored ? tempoMapFor(stored.tempoMap, audio) : null;
   // Bar 1 was set on the recording before this one (case 67): it is tapped again, not kept.
-  const bar1Stale = !!stored && stored.firstDownbeatMs != null && !!stored.bar1On && stored.bar1On !== audioKey(audio);
+  // Bar 1 with no marker for this file (saved before files were marked, or set on another one) was not
+  // checked against this recording: it is tapped again (review H4).
+  const bar1Stale = !!stored && !!audio && stored.firstDownbeatMs != null && stored.bar1On !== audioKey(audio);
   const bar1 = bar1Stale ? null : (stored?.firstDownbeatMs ?? null);
   const fileName = decodeURIComponent(audio.split(/[?#]/)[0].split('/').pop() || '');
   const status = pendingAudio

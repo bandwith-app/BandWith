@@ -417,10 +417,29 @@ export function parseVocalParts(raw: unknown): VocalParts | null {
   return Object.keys(out).length ? out : null;
 }
 
+/**
+ * The part lists are authoritative (an older app edits only them, leaving
+ * `singers` behind): a singer sits on the parts whose list has them, one
+ * only in the lists is added after the others, and one the lists dropped
+ * goes unless they have a voice of their own (a label).
+ */
+function reconcile(parts: VocalParts, singers: Singer[]): Singer[] {
+  const inLists = (id: string) => ASSIGNABLE_PARTS.filter((p) => parts[p]?.includes(id));
+  const listed = new Set(ASSIGNABLE_PARTS.flatMap((p) => parts[p] ?? []));
+  const out: Singer[] = [];
+  for (const s of singers) {
+    const own = inLists(s.id);
+    if (!own.length && !s.label && s.parts.length) continue;
+    out.push(own.length || !s.label ? { ...s, parts: own } : s);
+  }
+  for (const id of listed) if (!out.some((s) => s.id === id)) out.push({ id, parts: inLists(id) });
+  return out;
+}
+
 /** The song's singers in order: as saved, else (older data) from the parts, a person once, in part order. */
 export function singersOf(parts: VocalParts | null | undefined): Singer[] {
   if (!parts) return [];
-  if (parts.singers?.length) return parts.singers;
+  if (parts.singers?.length) return reconcile(parts, parts.singers);
   const out: Singer[] = [];
   for (const p of ASSIGNABLE_PARTS)
     for (const id of parts[p] ?? []) {
@@ -451,6 +470,10 @@ export function withSingers(base: VocalParts | null | undefined, singers: Singer
   if (kept.length) out.lines = Object.fromEntries(kept);
   return out;
 }
+
+/** songs.vocal_parts is checked at 16 KB in the database (172): a margin under it. */
+export const VOCAL_PARTS_MAX_BYTES = 15_000;
+export const vocalPartsFit = (v: VocalParts | null): boolean => !v || JSON.stringify(v).length <= VOCAL_PARTS_MAX_BYTES;
 
 /** A line's words, to find it again: no chords, no part markers, no punctuation, any case. */
 export const lineKey = (line: string): string =>
