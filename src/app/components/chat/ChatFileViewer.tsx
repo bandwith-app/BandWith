@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { Download, FileText, Loader2, Share2, X } from '@/app/components/icons';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { IconButton, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { chatFileKind, formatFileSize } from '@/lib/chatFiles';
+import { chatFileKind, chatFileSaveName, formatFileSize } from '@/lib/chatFiles';
 import { chatFileBlob, chatFileUrl } from '@/lib/services/chatFileStorage';
 import { downloadBlobOnWeb, openFile, shareFile } from '@/lib/nativeFiles';
 
@@ -109,9 +110,10 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
     try {
       const blob = await chatFileBlob(url, file.mime);
       if (!blob) throw new Error('not loaded');
-      if (how === 'download' || !native) downloadBlobOnWeb(blob, file.name);
-      else if (how === 'share') await shareFile(blob, file.name, { dialogTitle: file.name });
-      else await openFile(blob, file.name, { dialogTitle: file.name });
+      const saveAs = chatFileSaveName(file.name, file.mime);
+      if (how === 'download' || !native) downloadBlobOnWeb(blob, saveAs);
+      else if (how === 'share') await shareFile(blob, saveAs, { dialogTitle: file.name });
+      else await openFile(blob, saveAs, { dialogTitle: file.name });
     } catch {
       setActionError(t('Couldn’t open the file. Try again.'));
     } finally {
@@ -155,12 +157,10 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
 
         <div className="flex-1 min-h-0 flex flex-col px-4 pb-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {failed ? (
-            <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
-              <h4 className="bw-h3">{t('Couldn’t open the file')}</h4>
-              <p className="bw-label-sm text-muted-foreground">{t('Check your connection and try again.')}</p>
-              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => void load()}>
-                {t('Try again')}
-              </PillButton>
+            // The shared "couldn't load" (block 2): not only the connection —
+            // the file may be gone (deleted for everyone, or you left the chat).
+            <div className="flex-1 flex items-center justify-center">
+              <LoadFailed message={t('Couldn’t open the file')} onRetry={() => void load()} className="w-full max-w-[420px]" />
             </div>
           ) : !url ? (
             <div className="flex-1 flex items-center justify-center">

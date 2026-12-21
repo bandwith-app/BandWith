@@ -97,6 +97,21 @@ export function chatFileName(name: string): string {
   return chars.slice(0, CHAT_FILE_NAME_MAX - tail.length - 1).join('') + '…' + tail;
 }
 
+/**
+ * The name a received file is saved or opened under: the sender's name, with
+ * an extension that matches what the file really is (its stored type), so
+ * "Rider.exe" or "Setlist.html" can't come out of a PDF or a text file.
+ */
+export function chatFileSaveName(name: string, mime: string | null | undefined): string {
+  const kind = chatFileKind(mime, name);
+  const ext = fileExtension(name);
+  const fits = !!kind && BY_EXT[ext]?.kind === kind && (!mime || chatFileKind(mime, `x.${ext}`) === kind);
+  if (fits) return name;
+  const own = mime ? Object.entries(BY_EXT).find(([, v]) => v.mime === mime)?.[0] : undefined;
+  const base = ext ? name.slice(0, -(ext.length + 1)) : name;
+  return own ? `${base || 'file'}.${own}` : `${base || 'file'}`;
+}
+
 export const isMediaKind = (kind: ChatFileKind | null | undefined) => kind === 'audio' || kind === 'video';
 
 export const chatFileLimit = (kind: ChatFileKind) => (isMediaKind(kind) ? MEDIA_LIMIT : DOCUMENT_LIMIT);

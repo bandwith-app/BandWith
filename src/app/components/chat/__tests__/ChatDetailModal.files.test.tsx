@@ -303,7 +303,7 @@ describe('ChatDetailModal: files and links', () => {
     pick(sized('Rider.pdf', 1200, 'application/pdf'));
     await settle();
     expect(store.remove).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(store.remove).toHaveBeenCalledWith(store.upload.mock.calls[0][0]);
   });
 

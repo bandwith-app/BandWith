@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chatFileSaveName,
   chatFileName,
   CHAT_FILE_ACCEPT,
   DOCUMENT_LIMIT,
@@ -142,5 +143,17 @@ describe('formatOverLimit', () => {
   it('a size just over the limit reads over it', () => {
     expect(formatOverLimit(5 * 1024 * 1024 + 1, 5 * 1024 * 1024, 'en-US')).toBe('5.1 MB');
     expect(formatOverLimit(8 * 1024 * 1024, 5 * 1024 * 1024, 'en-US')).toBe('8 MB');
+  });
+});
+
+describe('chatFileSaveName (review of #726)', () => {
+  it('keeps a name that matches what the file is', () => {
+    expect(chatFileSaveName('Rider.pdf', 'application/pdf')).toBe('Rider.pdf');
+    expect(chatFileSaveName('Take 2.WAV', 'audio/wav')).toBe('Take 2.WAV');
+  });
+  it('never saves a file under an extension it is not', () => {
+    expect(chatFileSaveName('Setlist.html', 'text/plain')).toBe('Setlist.txt');
+    expect(chatFileSaveName('Rider.exe', 'application/pdf')).toBe('Rider.pdf');
+    expect(chatFileSaveName('Rider', 'application/pdf')).toBe('Rider.pdf');
   });
 });

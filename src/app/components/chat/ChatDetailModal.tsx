@@ -25,6 +25,7 @@ import {
   Image as ImageIcon,
   File as FileIcon,
 } from '@/app/components/icons';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
@@ -1982,18 +1983,15 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
             {/* An upload that failed: next to the button, with Try again. */}
             {fileError && (
-              <div role="alert" className="px-5 pt-2 flex flex-wrap items-center gap-x-2">
-                <span className="bw-label-xs text-destructive">{fileError.text}</span>
-                {fileError.retry && (
-                  <button
-                    type="button"
-                    onClick={() => fileError.retry && void sendFile(fileError.retry.file, fileError.retry)}
-                    disabled={uploading}
-                    className="inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-foreground underline underline-offset-2 disabled:opacity-50 cursor-pointer"
-                  >
-                    {t('Try again')}
-                  </button>
-                )}
+              // The shared "not done" (block 2): the reason and Try again, plus
+              // Dismiss to give up on this file.
+              <div className="px-4 pt-2 flex flex-col gap-1">
+                <ActionError
+                  message={fileError.text}
+                  onRetry={fileError.retry ? () => fileError.retry && void sendFile(fileError.retry.file, fileError.retry) : undefined}
+                  retrying={uploading}
+                  className="p-3"
+                />
                 <button
                   type="button"
                   onClick={() => {
@@ -2002,7 +2000,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     if (fileError.retry?.uploaded) void removeChatFile(fileError.retry.path);
                     setFileError(null);
                   }}
-                  className="inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
+                  className="self-start inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
                 >
                   {t('Dismiss')}
                 </button>
