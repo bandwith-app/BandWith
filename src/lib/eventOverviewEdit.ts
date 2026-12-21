@@ -47,6 +47,12 @@ export const EDIT_PAGE_FIELDS: {
   { field: 'city', kinds: ['gig'], card: 'venue', columns: ['venue_city'] },
   { field: 'setting', kinds: ['gig'], card: 'venue', columns: ['indoor_outdoor'] },
   { field: 'clientName', kinds: ['gig'], card: 'notes', columns: ['client_name'] },
+  // Shown on the gig page after it is made, and corrected here (case 81).
+  { field: 'guests', kinds: ['gig'], card: 'notes', columns: ['estimated_guests'] },
+  { field: 'duration', kinds: ['gig'], card: 'notes', columns: ['performance_minutes'] },
+  { field: 'dressCode', kinds: ['gig'], card: 'notes', columns: ['dress_code'] },
+  { field: 'clientPhone', kinds: ['gig'], card: 'notes', columns: ['client_phone'] },
+  { field: 'clientEmail', kinds: ['gig'], card: 'notes', columns: ['client_email'] },
   // A rehearsal's note was set only by the iPad composer (new events): now editable too.
   { field: 'notes', kinds: ['gig', 'rehearsal'], card: 'notes', columns: ['notes'] },
   { field: 'lineup', kinds: ['gig', 'rehearsal'], card: 'lineup' },
@@ -61,8 +67,6 @@ export const EDIT_PAGE_FIELDS: {
   { field: 'setlistTemplate', kinds: ['gig', 'rehearsal'], card: 'setlist' },
   { field: 'taskTemplate', kinds: ['gig', 'rehearsal'], card: 'tasks' },
   // Shown by the Edit page, never saved by it.
-  { field: 'guests', kinds: ['gig'], card: null },
-  { field: 'duration', kinds: ['gig'], card: null },
   { field: 'sessionType', kinds: ['rehearsal'], card: null },
   { field: 'gearChecklist', kinds: ['rehearsal'], card: null },
 ];
@@ -87,6 +91,13 @@ export interface EditableEvent {
   clientName?: string;
   internalNotes?: string;
   notes?: string;
+  /** events.estimated_guests (247). */
+  guests?: number;
+  /** events.performance_minutes (247): unset = start to end. */
+  performanceMinutes?: number;
+  dressCode?: string;
+  clientPhone?: string;
+  clientEmail?: string;
   price?: string;
   paymentStatus?: string;
   is_recurring?: boolean;
@@ -299,9 +310,36 @@ export function venueCardPatch(kind: EditKind, v: VenueCardValues): Record<strin
 
 /* ─── "Client & notes" / "Notes" card ─── */
 
-export function notesCardPatch(kind: EditKind, v: { clientName: string; notes: string }): Record<string, unknown> {
+export interface NotesCardValues {
+  clientName: string;
+  notes: string;
+  /** Case 81: the gig's details shown on its page. A field left out is not written. */
+  guests?: string;
+  /** Performance length in minutes; empty = follows the start and end times again. */
+  minutes?: string;
+  dressCode?: string;
+  clientPhone?: string;
+  clientEmail?: string;
+}
+
+const wholeNumber = (v: string, min: number): number | null => {
+  const n = parseInt(v.trim(), 10);
+  return Number.isFinite(n) && n >= min ? n : null;
+};
+
+export function notesCardPatch(kind: EditKind, v: NotesCardValues): Record<string, unknown> {
   const notes = v.notes.trim() ? v.notes : null;
-  return kind === 'gig' ? { client_name: v.clientName.trim() || null, notes } : { notes };
+  if (kind !== 'gig') return { notes };
+  const text = (x: string) => x.trim() || null;
+  return {
+    client_name: v.clientName.trim() || null,
+    notes,
+    ...(v.guests !== undefined ? { estimated_guests: wholeNumber(v.guests, 1) } : {}),
+    ...(v.minutes !== undefined ? { performance_minutes: wholeNumber(v.minutes, 0) } : {}),
+    ...(v.dressCode !== undefined ? { dress_code: text(v.dressCode) } : {}),
+    ...(v.clientPhone !== undefined ? { client_phone: text(v.clientPhone) } : {}),
+    ...(v.clientEmail !== undefined ? { client_email: text(v.clientEmail) } : {}),
+  };
 }
 
 /* ─── Money ─── */
@@ -386,6 +424,16 @@ export function savedValue(ev: EditableEvent, column: string): unknown {
       return ev.internalNotes;
     case 'notes':
       return ev.notes;
+    case 'estimated_guests':
+      return ev.guests ?? null;
+    case 'performance_minutes':
+      return ev.performanceMinutes ?? null;
+    case 'dress_code':
+      return ev.dressCode ?? null;
+    case 'client_phone':
+      return ev.clientPhone ?? null;
+    case 'client_email':
+      return ev.clientEmail ?? null;
     case 'fee':
       return amountOf(ev.price);
     case 'payment_status':
@@ -482,6 +530,21 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
         break;
       case 'notes':
         out.notes = str(value);
+        break;
+      case 'estimated_guests':
+        out.guests = value == null ? undefined : Number(value);
+        break;
+      case 'performance_minutes':
+        out.performanceMinutes = value == null ? undefined : Number(value);
+        break;
+      case 'dress_code':
+        out.dressCode = str(value);
+        break;
+      case 'client_phone':
+        out.clientPhone = str(value);
+        break;
+      case 'client_email':
+        out.clientEmail = str(value);
         break;
       case 'fee':
         out.price = String(amountOf(value));

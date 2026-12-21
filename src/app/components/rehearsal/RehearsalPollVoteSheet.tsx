@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -172,7 +173,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll) return;
     setIsFinalizing(true);
 
-    const { error, unsent } = await finalizePollIntoRehearsal({
+    const { error, unsent, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -189,8 +190,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
       if (closed) onPollUpdated?.();
     } else {
-      // Saved, nobody told: never "confirmed!" alone (Dec 20 feedback 272).
-      if (unsent) offerToTellAgain(unsent, t('Rehearsal scheduled. The band wasn’t told.'));
+      // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
+      // saved but nobody told: Send it again (Dec 20 feedback 272).
+      if (unsaved && (unsaved.songs > 0 || unsaved.link)) {
+        const said = lockedInMessage(unsaved);
+        onShowToast?.(said.text, said.type);
+      } else if (unsent) offerToTellAgain(unsent, t('Rehearsal scheduled. The band wasn’t told.'));
       else onShowToast?.(t('Rehearsal scheduled and confirmed!'), 'success');
       if (notification?.id) {
         markAsRead(notification.id).catch(() => {});

@@ -6720,6 +6720,14 @@ const dict: Dictionary = {
   "Quote saved, but the lineup was not. Open the quote to add it again.": "Orçamento salvo, mas a formação não. Abra o orçamento para adicioná-la de novo.",
   "Ask an admin": "Peça a um admin",
   "Add a place": "Adicione um local",
+  // Block 4 E4 (cases 85, 119).
+  "Until {time}": "Até {time}",
+  "1 song not saved yet": "1 música ainda não salva",
+  "Rehearsal confirmed, but its song wasn’t saved. Open it to try again.": "Ensaio confirmado, mas sua música não foi salva. Abra-o para tentar de novo.",
+  "{count} songs not saved yet": "{count} músicas ainda não salvas",
+  "The songs weren’t saved. Try again.": "As músicas não foram salvas. Tente de novo.",
+  "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Ensaio confirmado, mas suas {count} músicas não foram salvas. Abra-o para tentar de novo.",
+  "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Ensaio confirmado, mas não foi possível vincular a enquete a ele.",
 };
 
 export default dict;

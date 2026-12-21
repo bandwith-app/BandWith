@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
-import { parseLocalDate } from '../dates';
+import { englishWhen } from '@/lib/noticeText';
+import { keepPollSongs } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
 import { createSetlist, deleteSetlist } from './songs';
 import { createBulkNotifications } from './notifications';
@@ -976,13 +977,9 @@ export const markPollUnavailable = async (
  * date ("Tue, Nov 24") instead of the stored ISO one. The database rewrites it
  * in the reader's language (090) from the row's data.
  */
-export const pollLockedInBody = (date: string, time: string | null | undefined, venue: string): string => {
-  const day = parseLocalDate(date);
-  const when = isNaN(day.getTime())
-    ? date
-    : day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  return `Rehearsal locked in for ${when} at ${(time || '').slice(0, 5)} (${venue}).`;
-};
+export const pollLockedInBody = (date: string, time: string | null | undefined, venue: string): string =>
+  // The English clock ("at 8 PM", 309), the day alone without a time.
+  `Rehearsal locked in for ${englishWhen(date, time)} (${venue}).`;
 
 /** The poll was locked in (or cancelled) meanwhile, e.g. by another admin. */
 export const POLL_CLOSED = 'poll_closed';
@@ -1008,7 +1005,7 @@ export const finalizePollIntoRehearsal = async ({
   location?: string;
   notes?: string;
   adminId: string;
-}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices }> => {
+}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean } }> => {
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1098,12 +1095,18 @@ export const finalizePollIntoRehearsal = async ({
     const roomCost = (await getPollCosts([poll])).get(poll.id)?.room_cost ?? 0;
     const focusIds: string[] = Array.isArray(poll.focus_song_ids) ? poll.focus_song_ids.filter(Boolean) : [];
     let setlistId: string | null = null;
+    const setlistName = poll.title?.trim() ? t('{title} setlist', { title: poll.title.trim() }) : t('Rehearsal setlist');
+    // 119: songs the server refused are said and kept for Try again, never "confirmed!" alone.
+    let songsNotSaved = 0;
     if (focusIds.length > 0) {
       const { data: sl, error: slErr } = await createSetlist(
-        { band_id: bandId, name: poll.title?.trim() ? t('{title} setlist', { title: poll.title.trim() }) : t('Rehearsal setlist') },
+        { band_id: bandId, name: setlistName },
         focusIds.map((song_id, position) => ({ song_id, position, set_number: 1 }))
       );
-      if (slErr) console.warn('Failed to create the poll setlist:', slErr);
+      if (slErr || !sl?.id) {
+        console.warn('Failed to create the poll setlist:', slErr);
+        songsNotSaved = focusIds.length;
+      }
       setlistId = sl?.id || null;
     }
     // No filler note: the rehearsal's notes are the band's own or none.
@@ -1133,16 +1136,19 @@ export const finalizePollIntoRehearsal = async ({
       throw eventError || new Error('Failed to create rehearsal event');
     }
 
-    // 6. Link the rehearsal to the (already confirmed) poll
-    const { error: updatePollError } = await supabase
+    if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds });
+
+    // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).
+    const { data: linked, error: updatePollError } = await supabase
       .from('rehearsal_polls')
       .update({
         confirmed_event_id: newEvent.id,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', pollId);
-
-    if (updatePollError) {
+      .eq('id', pollId)
+      .select('id');
+    const linkFailed = !!updatePollError || !Array.isArray(linked) || linked.length === 0;
+    if (linkFailed) {
       console.warn('Failed to link the poll to its rehearsal:', updatePollError);
     }
 
@@ -1172,7 +1178,7 @@ export const finalizePollIntoRehearsal = async ({
       console.warn('Failed to send finalization notifications:', notifErr);
     }
 
-    return { data: newEvent, error: null, ...(unsent ? { unsent } : {}) };
+    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed }, ...(unsent ? { unsent } : {}) };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
     return { data: null, error };

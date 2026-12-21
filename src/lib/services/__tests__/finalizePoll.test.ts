@@ -153,7 +153,8 @@ describe('finalizePollIntoRehearsal (notification)', () => {
     await finalizePollIntoRehearsal(args);
     const calls = vi.mocked(createBulkNotifications).mock.calls;
     const rows = calls[calls.length - 1][0] as unknown as { body: string }[];
-    expect(rows[0].body).toBe('Rehearsal locked in for Tue, Dec 1 at 20:00 (Studio).');
+    // 309: the English clock, as the app says it.
+    expect(rows[0].body).toBe('Rehearsal locked in for Tue, Dec 1 at 8 PM (Studio).');
   });
 });
 
