@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Einen Song zum Repertoire hinzufügen",
-      summary: "Füge einen Song in einem kurzen Fenster hinzu; nur der Titel ist Pflicht. Vorbereiten kannst du ihn später, auf seiner eigenen Seite.",
+      summary: "Schreib einen Song, hol ihn aus iReal Pro oder starte mit einer Datei; nur der Titel ist Pflicht. Vorbereiten kannst du ihn später, auf seiner eigenen Seite.",
       roles: ["admin"],
       kind: "task",
       keywords: ["neuer Song", "Song anlegen", "Titel hinzufügen", "Songformular"],
@@ -85,11 +85,30 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen**. Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen.",
-            "Gib den **Songtitel \\*** ein. Während du tippst, erscheinen Songs aus unserer Liste unter dem Feld: Tippe einen an, um Interpret, Genre und Länge einzutragen. Füge den **Originalinterpret** hinzu, wenn du ihn kennst.",
-            "Wenn du sie kennst, trag in der Zeile darunter **Tonart**, **BPM** und **Dauer** ein. Tippe im Takt des Songs auf **Tap**, um das BPM zu finden. Gib die Länge als 3:30 oder 330 ein.",
-            "Um gleich Akkorde oder Songtext mitzubringen, tippe auf **Text und Akkorde hinzufügen**: iReal Pro, eine Datei oder Einfügen (siehe [[import-chords-and-lyrics]]). Für die Aufnahme tippe auf **Aufnahme hinzufügen**, dann auf **Datei auswählen**, oder füge einen Link in **Oder einen Link einfügen** ein.",
-            "Wähle unter **Status** **Bereit** oder **Wird geübt** und tippe auf **Song hinzufügen**. Die Seite des Songs öffnet sich: Bereite ihn dort vor, wann immer du willst (siehe [[song-menu-actions]]).",
+            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen**. Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen. Das Fenster fragt, wie du anfangen willst: **Selbst schreiben**, **Aus iReal Pro** oder **Aus einer Datei**.",
+            "Tippe auf **Selbst schreiben** und gib den **Songtitel \\*** ein. Während du tippst, erscheinen Songs aus unserer Liste unter dem Feld: Tippe einen an, um Interpret, Genre und Länge einzutragen. Füge den **Originalinterpret** hinzu, wenn du ihn kennst.",
+            "Wenn du den Text hast, tipp ihn in **Songtext** ein oder füg ihn dort ein. Das ist freiwillig, und Akkorde in [eckigen Klammern] bleiben bei ihren Wörtern (siehe [[lyrics-and-chords-format]]).",
+            "Tippe auf **Weitere Optionen** für **Tonart**, **BPM** und **Dauer** (tippe im Takt des Songs auf **Tap**, um das BPM zu finden; gib die Länge als 3:30 oder 330 ein), **Text und Akkorde hinzufügen** (iReal Pro, eine Datei oder Einfügen: siehe [[import-chords-and-lyrics]]) und **Aufnahme hinzufügen** (**Datei auswählen** oder ein Link in **Oder einen Link einfügen**).",
+            "**Status** steht auf **Bereit**, außer du wählst **Wird geübt**. Tippe auf **Song hinzufügen**. Die Seite des Songs öffnet sich: Bereite ihn dort vor, wann immer du willst (siehe [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Songs aus iReal Pro hinzufügen",
+          items: [
+            "Tippe auf **Aus iReal Pro** und gib den Titel in **Im Forum suchen** ein.",
+            "Tippe auf **Im iReal-Pro-Forum suchen**: Das Forum öffnet sich mit dieser Suche. Tippe auf einen Song oder eine Playlist, oder füg einen irealb://-Link in **iReal-Pro-Link** ein (siehe [[import-from-ireal-pro]]).",
+            "Die ganze Liste erscheint, und die Songs, die wie deine Suche heißen, sind schon angehakt. Hak weitere an, die du willst, und tippe dann auf **2 Songs importieren** (die Zahl folgt deinen Haken).",
+            "Sie werden alle auf einmal hinzugefügt, mit Akkorden, Tonart und Tempo, und die Liste sagt es, zum Beispiel „2 Songs hinzugefügt.“ Ein Song, der schon in deiner Bibliothek ist, wird ausgelassen und gezählt: „1 war schon in deiner Bibliothek.“",
+          ],
+        },
+        {
+          type: "list",
+          title: "Die anderen Wege zu starten",
+          items: [
+            "**Aus einer Datei**: Wähle eine Datei. Eine Aufnahme oder ein PDF-Chart wird angehängt und gibt dem Song seinen Namen, wenn kein Titel eingetippt ist. Eine Text- oder Akkorddatei (ChordPro, MusicXML, Text) füllt Text und Akkorde aus. Danach öffnet sich das Formular damit.",
+            "**Weitere Optionen**, unter den drei Möglichkeiten, öffnet das ganze Formular auf einmal.",
+            "**Andere Wege zu starten**, oben in **Selbst schreiben** und **Aus iReal Pro**, führt zurück zu den drei Möglichkeiten.",
           ],
         },
         {
@@ -150,7 +169,7 @@ const music: AreaText = {
             ["**Dauer**", "**Song hinzufügen**, **Song-Infos**", "Minuten und Sekunden, eingegeben als 3:30 oder 330. Wird für die Summen der Setlists verwendet."],
             ["**Genre**", "**Song-Infos**", "Tags aus den Genres der Band oder neue, die du ins Feld darunter tippst, etwa „Funk, Soul“. Genres filtern die Bibliothek, wenn du eine Setlist zusammenstellst."],
             ["**Status**", "**Song hinzufügen**, **Song-Infos**", "**Bereit** oder **Wird geübt**. Der Song eines Mitglieds beginnt als **Vorschlag**."],
-            ["**Songtext**", "**Text & Akkorde**", "Der Songtext, auf Wunsch mit Akkorden in der Zeile: Akkorde stehen in eckigen Klammern direkt vor dem Wort, etwa [Am]Hello. Siehe [[lyrics-and-chords-format]]. Ein Songtext mit mehr als 20.000 Zeichen lässt sich nicht speichern: Das Fenster sagt das und behält deinen Text, bis du ihn kürzt. Hat jemand anderes den Songtext geändert, während du ihn bearbeitet hast, fragt es: **Neueste Version laden** (deine Änderungen gehen verloren) oder **Meine speichern**."],
+            ["**Songtext**", "**Song hinzufügen**, **Text & Akkorde**", "Der Songtext, auf Wunsch mit Akkorden in der Zeile: Akkorde stehen in eckigen Klammern direkt vor dem Wort, etwa [Am]Hello. Siehe [[lyrics-and-chords-format]]. Ein Songtext mit mehr als 20.000 Zeichen lässt sich nicht speichern: Das Fenster sagt das und behält deinen Text, bis du ihn kürzt. Hat jemand anderes den Songtext geändert, während du ihn bearbeitet hast, fragt es: **Neueste Version laden** (deine Änderungen gehen verloren) oder **Meine speichern**."],
             ["**Akkorde und Songtexte importieren**", "**Song hinzufügen** (**Text und Akkorde hinzufügen**), **Text & Akkorde**", "Holt ein Akkordchart und einen Songtext aus dem iReal Pro Forum, einer Datei oder der Zwischenablage. Ist ein Chart zugeordnet, zeigt eine Karte **Akkordchart** Tonart, Stil, Tempo, Takte und Teile, mit **Akkorde ansehen**, **Ersetzen** und einem X zum Entfernen."],
             ["**Für die Band transponieren**", "**Text & Akkorde**", "Verschiebt Tonart, Akkordchart und die Akkorde im Songtext für alle. Erscheint nur, wenn es etwas zu transponieren gibt."],
             ["**Aufnahme**", "**Song hinzufügen** (**Aufnahme hinzufügen**), **Audio & Dateien**", "Eine Audiodatei (MP3, M4A, WAV, max. 50 MB) oder ein Link darauf."],
@@ -225,6 +244,7 @@ const music: AreaText = {
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
             ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar, außerhalb der App.", "Alle"],
+            ["**In meine Bands kopieren**", "Listet die anderen Bands, in denen du Admin bist; eine Band, die den Song schon hat, zeigt **Hat diesen Song schon** und lässt sich nicht wählen. Hak die Bands an und tippe auf **In 2 Bands kopieren**. Text, Akkorde, Struktur, Dateien und die Notizen der Band werden kopiert; deine eigenen Notizen bleiben bei dir, am ursprünglichen Song. Klappt es bei einer Band nicht, nennt das Fenster sie mit **Erneut versuchen**, und die schon erledigten Bands zeigen **Kopiert**.", "Admins, die auch Admin einer anderen Band sind"],
             ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
           ],
         },
@@ -721,7 +741,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen**. Auf der Seite eines Songs tippst du auf den Stift **Text & Akkorde bearbeiten**, dann auf **Akkorde und Songtexte importieren**.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen**. Auf der Seite eines Songs tippst du auf den Stift **Text & Akkorde bearbeiten**, dann auf **Akkorde und Songtexte importieren**.",
             "Wähle einen Tab: **Aus dem Forum**, **Aus einer Datei** oder **Songtext**.",
             "**Aus einer Datei**: Tippe auf **Datei auswählen** und wähle eine MusicXML- (.musicxml, .mxl), ChordPro- (.cho, .chordpro, .pro) oder Textdatei (.txt).",
             "**Songtext**: Kopier den Songtext woanders und tippe dann auf **Aus der Zwischenablage einfügen**, oder füg ihn ins Feld ein und tippe auf **Vorschau**.",
@@ -757,7 +777,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Ein Akkordchart aus iReal Pro importieren",
-      summary: "Tippe im iReal Pro Forum auf einen Song- oder Playlist-Link, um Akkorde, Form, Tonart und Tempo in einen Song zu holen.",
+      summary: "Such deinen Song im iReal Pro Forum und hol Akkorde, Form, Tonart und Tempo eines Songs oder einer Playlist in BandWith.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["iReal", "iReal Pro", "irealb", "Akkordchart", "Playlist", "Forum"],
@@ -767,9 +787,9 @@ const music: AreaText = {
           type: "steps",
           title: "In den Apps für Handy und Tablet",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**.",
-            "Tippe auf **iReal Pro Forum durchsuchen**. Das Forum öffnet sich in der App.",
-            "Tippe auf einen Song- oder Playlist-Link. Seine Akkorde kommen direkt in den Song.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**. Um neue Songs direkt aus dem Forum hinzuzufügen, tippe stattdessen in **Song hinzufügen** auf **Aus iReal Pro**.",
+            "Prüf den Titel in **Im Forum suchen** und tippe auf **Im iReal-Pro-Forum suchen** (ohne Titel heißt der Button **iReal Pro Forum durchsuchen**). Das Forum öffnet sich in der App, schon mit seiner eigenen Suche nach dem Song.",
+            "Tippe auf einen Song- oder Playlist-Link. Seine Akkorde kommen direkt zurück.",
             "Oder füg einen irealb://-Link in **iReal-Pro-Link** ein.",
           ],
         },
@@ -777,15 +797,15 @@ const music: AreaText = {
           type: "steps",
           title: "Im Web",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**.",
-            "Tippe auf **iReal Pro Forum öffnen**. Das Forum öffnet sich in einem eigenen Fenster.",
-            "Klick mit der rechten Maustaste auf einen Song- oder Playlist-Link und wähle Link kopieren.",
-            "Tippe zurück in BandWith auf **Link einfügen**, füg ihn in **iReal-Pro-Link** ein oder zieh den Link auf das Feld (es zeigt **Link hier ablegen**). Das Forumsfenster schließt sich, sobald der Link drin ist.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**. Um neue Songs direkt aus dem Forum hinzuzufügen, tippe stattdessen in **Song hinzufügen** auf **Aus iReal Pro**.",
+            "Prüf den Titel in **Im Forum suchen** und tippe auf **Im iReal-Pro-Forum suchen** (ohne Titel heißt der Button **iReal Pro Forum öffnen**). Das Forum öffnet sich in einem Fenster neben der App, schon mit seiner eigenen Suche nach dem Song.",
+            "Zieh einen Song- oder Playlist-Link aus dem Forumsfenster auf das Feld (es zeigt **Link hier ablegen**).",
+            "Oder kopier den Link und tippe auf **Link einfügen**, oder füg ihn in **iReal-Pro-Link** ein. Das Forumsfenster schließt sich, sobald der Link drin ist.",
           ],
         },
         {
           type: "p",
-          text: "Ein Playlist-Link zeigt seine Songs („… · 12 Songs“). Songs, die zu deinem Titel passen, stehen oben; tippe in **Song suchen**, um die Liste einzugrenzen, und tippe auf einen Song, um ihn zu verwenden. **Ändern** führt zurück zum Link.",
+          text: "Ein Playlist-Link öffnet die ganze Liste („… · 12 Songs“), nie auf deinen Titel eingegrenzt; tippe in **Song suchen**, um eine lange Liste einzugrenzen. Beim Import für einen einzelnen Song tippst du auf den Song, den du verwenden willst. In **Song hinzufügen** › **Aus iReal Pro** sind die Songs, die wie deine Suche heißen, schon angehakt: Hak weitere an, und **2 Songs importieren** holt die angehakten zusammen herein. **Ändern** führt zurück zum Link.",
         },
         {
           type: "list",
@@ -804,7 +824,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Das Forum kann sich nicht in der Seite öffnen, daher öffnet es sich in einem eigenen Fenster, und du holst den Link mit **Link einfügen**, Einfügen oder Ziehen zurück." },
+            { devices: ["web"], text: "Das Forum kann sich nicht in der Seite öffnen, daher öffnet es sich in einem Fenster neben der App, mit seiner Suche. Den Link holst du zurück, indem du ihn auf das Feld ziehst, mit **Link einfügen** oder durch Einfügen." },
           ],
         },
       ],
@@ -833,6 +853,7 @@ const music: AreaText = {
             "Für einen neuen Song legst du zuerst den Song an: Die Datei wartet in **Akkorde und Songtexte importieren** › **Aus einer Datei** › **Empfangene Datei**, wo **Verwenden** sie zuordnet.",
             "Tippe auf **Datei verwerfen**, wenn du sie nicht willst.",
             "Eine Partitur mit Text, aber ohne Akkordsymbole ergibt kein Chart; um ihren Text zu nutzen, öffne beim Song das Fenster **Text & Akkorde** › **Akkorde und Songtexte importieren** › **Aus einer Datei**.",
+            "Wenn deine Songs nicht laden, zeigt das Fenster „Deine Songs konnten nicht geladen werden“ mit **Erneut versuchen**. Es sagt nie, dass das Repertoire leer ist, wenn es ihn nur nicht lesen konnte.",
           ],
         },
         {
@@ -864,7 +885,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an.",
             "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
@@ -885,7 +906,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aus unserer Songliste wählen",
           items: [
-            "Tippe in **Song hinzufügen** ein paar Buchstaben des Titels oder des Künstlers: Unter dem Feld erscheinen Songs aus unserer Liste.",
+            "Tippe in **Song hinzufügen** auf **Selbst schreiben** und gib dann ein paar Buchstaben des Titels oder des Künstlers ein: Unter dem Feld erscheinen Songs aus unserer Liste.",
             "Tippe auf einen, um Titel, Künstler, Genre und Dauer auszufüllen. In deine Bibliothek kommt nichts, bis du den Song hinzufügst.",
           ],
         },
@@ -1039,18 +1060,22 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire auf den Song, dann neben seinen Chips auf **Änderung vorschlagen** (es steht auch in **Optionen** (•••)).",
-            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**.",
+            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**. Du kannst mehr als eins ausfüllen: Jeder ausgefüllte Tab zeigt eine Zahl auf seinem Button, etwa **Notiz für die Band · 1**.",
             "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
             "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
             "Eine Notiz schreibst du in **Notiz für die ganze Band**.",
-            "Tippe auf **Vorschlag senden**. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
+            "Tippe auf **Vorschlag senden**. Hast du mehr als einen Tab ausgefüllt, heißt der Button **2 Änderungen senden** und schickt sie zusammen; jede kommt als eigener Vorschlag an. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "Der Song der Band bleibt für alle gleich, bis der Admin deinen Vorschlag annimmt.",
+        },
+        {
+          type: "p",
+          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst.",
         },
         {
           type: "p",
@@ -1111,7 +1136,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** auf **Vorschläge der Mitglieder** (dort steht „… zu prüfen“). Du kannst auch auf die Push-Mitteilung tippen, die du bekommen hast.",
             "Tippe bei **Offen** auf einen Vorschlag. Er zeigt, wer ihn wann gemacht hat, mit der Nachricht.",
-            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song listet eine Übersicht, was er enthält.",
+            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
             "Schreib, wenn du magst, einen **Grund (optional, … sieht ihn)**.",
             "Tippe auf **Annehmen**, **Mit Änderungen annehmen** oder **Ablehnen**.",
           ],
@@ -1121,7 +1146,7 @@ const music: AreaText = {
           head: ["Button", "Was passiert"],
           rows: [
             ["**Annehmen**", "Die Änderung wird auf den Song der Band angewendet. Ein neuer Song wechselt auf Wird geübt."],
-            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
+            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**; tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
             ["**Ablehnen**", "Es ändert sich nichts. Ein vorgeschlagener neuer Song wird mit seinen Dateien gelöscht."],
           ],
         },
@@ -1133,6 +1158,7 @@ const music: AreaText = {
             "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
+            "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",
           ],
         },
         {

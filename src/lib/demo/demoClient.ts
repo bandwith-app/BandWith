@@ -19,6 +19,7 @@ import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
+import { demoCopySong } from './demoCopySong';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -1617,6 +1618,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       error = r.error;
       break;
     }
+    // 284: Copy to my bands (case 55).
+    case 'bw_copy_song_to_band':
+      ({ data, error } = demoCopySong(args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) }));
+      break;
     // 246: a quote accepted, Home's cards (admins: create the gig; members: Date confirmed).
     case 'bw_my_quote_reminders':
       data = demoQuoteReminders();

@@ -24,6 +24,7 @@ import {
 } from '@/app/components/icons';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import { useCopyToBands } from './CopyToBandsSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -298,6 +299,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const tellAdmin = (note: string) =>
     openSuggestChange({ id: song.id, band_id: song.band_id, title: current.title, artist: current.artist, lyrics: current.lyrics, notes: current.notes, key: current.key, bpm: current.bpm, duration_seconds: current.duration_seconds, start: 'note', note });
 
+  // Copy to my bands (case 55): an admin of another band too.
+  const copyTo = useCopyToBands(current, isAdmin);
   // Options: the status, the outside link and Delete. Editing sits on each section (pencils).
   const actions: SheetAction[] = [
     ...(!isAdmin ? [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => onSuggestChange(current) }] : []),
@@ -308,6 +311,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       ? [{ key: 'learning', label: current.status === 'suggested' ? t('Approve · learning') : t('Back to learning'), icon: <Music2 />, onSelect: () => onSetStatus(current, 'learning') }]
       : []),
     { key: 'ug', label: t('Open in Ultimate Guitar'), icon: <Guitar />, onSelect: () => onOpenExternal(current) },
+    ...copyTo.actions,
     ...(isAdmin
       ? [{ key: 'delete', label: t('Delete'), hint: t('You can undo for 10 seconds'), icon: <Trash2 />, danger: true, onSelect: () => onDelete(current) }]
       : []),
@@ -546,6 +550,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         actions={actions}
         zIndex={110}
       />
+      {copyTo.sheet}
       {isAdmin && (
         <>
           <SongInfoSheet song={current} open={editing === 'info'} onClose={closeSheet('info')} onSaved={saved} onSetStatus={onSetStatus} />

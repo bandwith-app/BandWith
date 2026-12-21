@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Check, FileMusic, Link as LinkIcon, Mic, Plus, Upload, X } from '@/app/components/icons';
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
@@ -12,9 +12,10 @@ import type { Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
 import { keyLabel, type SongChart } from '@/lib/ireal';
-import type { ImportedSong } from '@/lib/songImport';
+import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
+import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { CatalogSuggestions, useCatalogSearch } from './CatalogSuggestions';
 import { KeyField } from './KeyField';
 import { BpmField } from './BpmField';
@@ -22,13 +23,16 @@ import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
 
 /*
- * Adding a song takes ten seconds (song editor redesign, 12-15): one short
- * form, the song prepared calmly on its own page afterwards.
- *   title (built-in list suggestions) · artist · Key · BPM · Duration
- *   two optional buttons: Add lyrics & chords (iReal Pro / forum, a file,
- *   a paste) and Add a recording (a file or a link); a file picked before
- *   the title names the song
- *   admins: Ready or Learning
+ * Adding a song takes ten seconds (song editor redesign, 12-15), and starts
+ * with how (Dec 20 feedback, case 43):
+ *   Write it        title (built-in list suggestions) · artist · lyrics
+ *   From iReal Pro  the forum on its search, one or more songs of a playlist
+ *                   added together with their chords, key and tempo (case 44)
+ *   From a file     a recording, a PDF or a lyrics / chords file; the file
+ *                   names the song
+ *   More options    the rest: Key · BPM · Duration, lyrics & chords import,
+ *                   a recording (a file or a link), Ready or Learning
+ * The song is prepared calmly on its own page afterwards.
  * A member's "Suggest a song" asks only the title, the artist and a link.
  * The same form is the repertoire's Add song sheet and the song picker's
  * "New song" (useQuickAddSong + QuickAddSongFields), saved by quickAddSong.
@@ -43,9 +47,15 @@ export interface QuickAddOptions {
   initialTitle?: string;
   /** Layers opened from the form (the import sheet) sit above this. */
   zIndex?: number;
+  /** Several songs added at once (From iReal Pro): without it, onSaved runs for each. */
+  onSavedMany?: (songs: Song[], info: { alreadyThere: number }) => void;
 }
 
-export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
+/** Text files with lyrics or chords (read here), as opposed to a recording or a PDF (uploaded). */
+const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt)$/i;
+type Step = 'choose' | 'write' | 'ireal';
+
+export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
   const t = useT();
   const { user, profile } = useAuth();
   const [title, setTitle] = React.useState(initialTitle);
@@ -71,6 +81,14 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
   const [duplicateOf, setDuplicateOf] = React.useState<string | null>(null);
   const savingRef = React.useRef(false);
   const fileInput = React.useRef<HTMLInputElement>(null);
+  // Admins first choose how to start (case 43); a title given (the song
+  // picker's search) starts writing it.
+  const firstStep = (from: string): Step => (isAdmin && !from.trim() ? 'choose' : 'write');
+  const [step, setStep] = React.useState<Step>(() => firstStep(initialTitle));
+  const [more, setMore] = React.useState(false);
+  const [search, setSearch] = React.useState(initialTitle);
+  const [importing, setImporting] = React.useState(false);
+  const sectionNames = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
   // Another title or artist: check for a duplicate again.
   React.useEffect(() => setDuplicateOf(null), [title, artist]);
@@ -111,7 +129,24 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
     // the sheet names the ones left out.
     const took = { audio: false, chart: false };
     const left: { audio: string[]; chart: string[] } = { audio: [], chart: [] };
+    let attached = false;
     for (const f of raw) {
+      // Lyrics or chords in a text file: read into the form, not uploaded.
+      if (LYRICS_FILE.test(f.name)) {
+        if (songFileTooLarge(f.name, f.size)) {
+          setError(t('This file is too large.'));
+          continue;
+        }
+        try {
+          const song = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
+          setError(null);
+          handleImport(song);
+          setTitle((prev) => (prev.trim() ? prev : song.title || titleFromFileName(f.name)));
+        } catch {
+          setError(t('This file has no chords or lyrics.'));
+        }
+        continue;
+      }
       const p = await prepareSongFile(f);
       if (p.error !== null) {
         setError(p.error);
@@ -124,6 +159,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
         continue;
       }
       took[kind] = true;
+      attached = true;
       if (kind === 'audio') setRecording(p.file);
       else setChartFile(p.file);
       // The Academy's promise: a file picked first names the song.
@@ -137,6 +173,52 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
         .filter(Boolean)
         .join(' '),
     );
+    // Picked from "From a file": the form, with the file in sight.
+    setStep('write');
+    if (attached) setMore(true);
+  };
+
+  /** From iReal Pro: the ticked songs, one after the other; one already in the library is left out. */
+  const importMany = async (charts: SongChart[]) => {
+    if (savingRef.current || !charts.length) return;
+    savingRef.current = true;
+    setImporting(true);
+    setError(null);
+    const added: Song[] = [];
+    let alreadyThere = 0;
+    let failed: unknown = null;
+    for (const c of charts) {
+      const res = await quickAddSong({
+        bandId,
+        isAdmin,
+        userId: user?.id,
+        byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
+        title: c.title,
+        artist: c.composer || '',
+        key: keyLabel(c.key) || '',
+        bpm: c.bpm ? String(c.bpm).slice(0, 3) : '',
+        status,
+        chordChart: c,
+      });
+      if (res.duplicateOf) alreadyThere++;
+      else if (res.error || !res.song) {
+        failed = res.error ?? new Error('not saved');
+        break;
+      } else added.push(res.song);
+    }
+    savingRef.current = false;
+    setImporting(false);
+    if (failed) {
+      // The songs added so far stay; Try again leaves them out as already there.
+      setError(userMessage(failed, t('Could not add the songs.')));
+      return;
+    }
+    if (!added.length) {
+      setError(alreadyThere === 1 ? t('This song is already in your library.') : t('These songs are already in your library.'));
+      return;
+    }
+    if (onSavedMany) onSavedMany(added, { alreadyThere });
+    else added.forEach((x) => onSaved(x));
   };
 
   const canSave = title.trim().length > 0 && !saving;
@@ -178,6 +260,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
 
   const reset = (from = initialTitle) => {
     startTitle.current = from;
+    setStep(firstStep(from));
+    setMore(false);
+    setSearch(from);
+    setImporting(false);
     setTitle(from);
     setArtist('');
     setTypedIn(null);
@@ -206,8 +292,71 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
     .filter(Boolean)
     .join(' · ');
 
-  const fields = (
-    <div className="flex flex-col gap-4" data-quick-add>
+  const fileAccept = songFileAccept();
+  const fileInputEl = (
+    <input
+      ref={fileInput}
+      type="file"
+      multiple
+      // iOS greys out types it doesn't know: no filter there, each file is checked once read.
+      accept={fileAccept === undefined ? undefined : `${fileAccept},${SONG_FILE_ACCEPT}`}
+      onChange={handleFiles}
+      className="hidden"
+      aria-hidden
+      tabIndex={-1}
+      data-quick-add-file
+    />
+  );
+  const errorLine = error && <FormError>{error}</FormError>;
+  const backToChoose = (
+    <button
+      type="button"
+      onClick={() => {
+        setError(null);
+        setStep('choose');
+      }}
+      className="self-start -ml-1 min-h-11 pr-3 flex items-center gap-1 bw-label-md rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
+    >
+      <ChevronLeft className="w-5 h-5" aria-hidden />
+      {t('Other ways to start')}
+    </button>
+  );
+
+  // Case 43: how to start; the rest is in More options.
+  const chooseStep = (
+    <div className="flex flex-col gap-2" data-quick-add data-quick-add-step="choose">
+      <StartOption icon={<Edit3 className="w-5 h-5" />} label={t('Write it')} hint={t('Title, artist, lyrics')} onClick={() => setStep('write')} />
+      <StartOption icon={<Music2 className="w-5 h-5" />} label={t('From iReal Pro')} hint={t('Chords, key and tempo')} onClick={() => setStep('ireal')} />
+      <StartOption icon={<Upload className="w-5 h-5" />} label={t('From a file')} hint={t('Recording, PDF, lyrics')} onClick={() => fileInput.current?.click()} />
+      <PillButton
+        variant="ghost"
+        size="md"
+        fullWidth={false}
+        className="self-start"
+        onClick={() => {
+          setStep('write');
+          setMore(true);
+        }}
+      >
+        {t('More options')}
+      </PillButton>
+      {fileInputEl}
+      {errorLine}
+    </div>
+  );
+
+  // Case 44: the forum on its search, one or more songs of a playlist together.
+  const irealStep = (
+    <div className="flex flex-col gap-4" data-quick-add data-quick-add-step="ireal">
+      {backToChoose}
+      <IrealForumImport tone="light" query={search} onQuery={setSearch} editableQuery onPickMany={(charts) => void importMany(charts)} busy={importing} />
+      {errorLine}
+    </div>
+  );
+
+  const fields = step === 'choose' ? chooseStep : step === 'ireal' ? irealStep : (
+    <div className="flex flex-col gap-4" data-quick-add data-quick-add-step="write">
+      {isAdmin && !startTitle.current.trim() && backToChoose}
       <PillField
         label={t('Song title *')}
         value={title}
@@ -233,6 +382,33 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
       {typedIn === 'artist' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
 
       {isAdmin && (
+        <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
+          <span className="bw-label-sm text-muted-foreground">{t('Lyrics')}</span>
+          <textarea
+            value={lyrics}
+            onChange={(e) => setLyrics(e.target.value)}
+            aria-label={t('Lyrics')}
+            placeholder={[`${t('Verse')} 1`, t('First line…'), '', t('Chorus'), '…'].join('\n')}
+            rows={5}
+            className="w-full bg-transparent outline-none text-foreground placeholder:text-muted-foreground/60 min-h-[120px] resize-y text-[16px] leading-snug"
+          />
+          <span className="bw-body-sm text-muted-foreground">{t('Optional. Chords in [brackets] stay with their words.')}</span>
+        </label>
+      )}
+
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setMore((v) => !v)}
+          aria-expanded={more}
+          className="self-start min-h-11 flex items-center gap-1 bw-label-md underline-offset-2 hover:underline"
+        >
+          {t('More options')}
+          <ChevronDown className={cn('w-4 h-4 transition-transform', more && 'rotate-180')} aria-hidden />
+        </button>
+      )}
+
+      {isAdmin && more && (
         <div className="grid grid-cols-3 gap-2 items-start">
           <KeyField label={t('Key')} value={key} onChange={setKey} />
           <BpmField value={bpm} onChange={setBpm} />
@@ -240,14 +416,14 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
         </div>
       )}
       {/* A recording picked for a song with no BPM: the one in it is proposed (live-ready songs §6). */}
-      {isAdmin && recording && (
+      {isAdmin && more && recording && (
         <TempoKeyTools tapless bpm={bpm} onBpm={(v) => setBpm(v.slice(0, 3))} audioFile={recording} canTranspose={false} moved={0} onTranspose={() => {}} />
       )}
 
-      {isAdmin && (
+      {isAdmin && more && (
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
-          {/* Lyrics & chords */}
-          {lyrics || chart ? (
+          {/* Chords (and lyrics) from iReal Pro, a file or a paste */}
+          {chart ? (
             <AttachedRow
               icon={<BookOpen className="w-5 h-5" />}
               title={t('Lyrics & chords added')}
@@ -290,7 +466,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
           {leftOut}
         </p>
       )}
-      {(linkOpen || link.trim()) && !recording && (
+      {(isAdmin ? more : true) && (linkOpen || link.trim()) && !recording && (
         <div className="flex flex-col gap-2">
           {isAdmin && (
             <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Upload className="w-4 h-4" />} onClick={() => fileInput.current?.click()}>
@@ -308,20 +484,22 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
           />
         </div>
       )}
-      <input ref={fileInput} type="file" multiple accept={songFileAccept()} onChange={handleFiles} className="hidden" aria-hidden tabIndex={-1} data-quick-add-file />
+      {fileInputEl}
 
       {isAdmin ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
-          <div className="flex flex-wrap gap-2">
-            <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')} icon={status === 'ready' ? <Check className="w-3.5 h-3.5" /> : undefined}>
-              {t('Ready')}
-            </Selector>
-            <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')} icon={status === 'learning' ? <Check className="w-3.5 h-3.5" /> : undefined}>
-              {t('Learning')}
-            </Selector>
-          </div>
-        </fieldset>
+        more && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
+            <div className="flex flex-wrap gap-2">
+              <Selector size="md" selected={status === 'ready'} onClick={() => setStatus('ready')} icon={status === 'ready' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+                {t('Ready')}
+              </Selector>
+              <Selector size="md" selected={status === 'learning'} onClick={() => setStatus('learning')} icon={status === 'learning' ? <Check className="w-3.5 h-3.5" /> : undefined}>
+                {t('Learning')}
+              </Selector>
+            </div>
+          </fieldset>
+        )
       ) : (
         <p className="bw-body-sm text-muted-foreground">{t('An admin sees your suggestion and adds it to the band’s songs.')}</p>
       )}
@@ -331,12 +509,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, initialTitle = '', z
           {t('“{title}” is already in your library. Save again to add a second copy.', { title: duplicateOf })}
         </p>
       )}
-      {error && <FormError>{error}</FormError>}
+      {errorLine}
       <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
     </div>
   );
 
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title };
+  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, step, importing };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -357,6 +535,22 @@ const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; 
       </span>
       <span className="bw-body-sm text-muted-foreground">{hint}</span>
     </span>
+  </button>
+);
+
+/** One way to start a song (case 43): icon, label, what it brings, a chevron. */
+const StartOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void }> = ({ icon, label, hint, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="min-h-16 w-full flex items-center gap-3 px-4 py-3 rounded-[20px] bg-card text-card-foreground text-left active:scale-[0.98] transition-transform"
+  >
+    <span className="shrink-0 flex">{icon}</span>
+    <span className="flex-1 min-w-0 flex flex-col">
+      <span className="bw-label-md">{label}</span>{' '}
+      <span className="bw-body-sm text-muted-foreground">{hint}</span>
+    </span>
+    <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
   </button>
 );
 
@@ -389,13 +583,16 @@ export const AddSongSheet: React.FC<{
   zIndex?: number;
   /** A title to start from (the song picker's search). */
   initialTitle?: string;
-}> = ({ open, onClose, bandId, isAdmin, onSaved, zIndex = 110, initialTitle = '' }) => {
+  /** Several songs added at once (From iReal Pro). */
+  onSavedMany?: (songs: Song[], info: { alreadyThere: number }) => void;
+}> = ({ open, onClose, bandId, isAdmin, onSaved, onSavedMany, zIndex = 110, initialTitle = '' }) => {
   const t = useT();
   const form = useQuickAddSong({
     bandId,
     isAdmin,
     zIndex,
     onSaved,
+    onSavedMany,
   });
   // Each opening starts afresh, from the title given.
   React.useEffect(() => {
@@ -405,7 +602,7 @@ export const AddSongSheet: React.FC<{
   // The backdrop, a swipe, the X or Android Back with work in the sheet: ask first.
   const [asking, setAsking] = React.useState(false);
   const close = () => {
-    if (form.saving) return;
+    if (form.saving || form.importing) return;
     if (form.dirty) setAsking(true);
     else onClose();
   };
@@ -418,9 +615,12 @@ export const AddSongSheet: React.FC<{
       zIndex={zIndex}
       title={isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
       footer={
-        <PillButton onClick={() => void form.save()} disabled={!form.canSave} loading={form.saving} icon={<Check className="w-[18px] h-[18px]" />}>
-          {form.duplicateOf ? t('Add a second copy') : isAdmin ? t('Add song') : t('Suggest a song')}
-        </PillButton>
+        // Choosing how to start, or ticking songs of a playlist: their own buttons.
+        form.step === 'write' ? (
+          <PillButton onClick={() => void form.save()} disabled={!form.canSave} loading={form.saving} icon={<Check className="w-[18px] h-[18px]" />}>
+            {form.duplicateOf ? t('Add a second copy') : isAdmin ? t('Add song') : t('Suggest a song')}
+          </PillButton>
+        ) : undefined
       }
     >
       <div data-testid="add-song-sheet">{form.fields}</div>
