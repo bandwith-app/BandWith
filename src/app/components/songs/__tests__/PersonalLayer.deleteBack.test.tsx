@@ -106,7 +106,7 @@ describe('Deleting my note: it goes, with Undo (case 62)', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     const q = await screen.findByRole('dialog', { name: /Save your changes\?/ });
     expect(screen.getByRole('dialog', { name: /Ferry Lights/ })).toBeTruthy();
-    fireEvent.click(within(q).getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(within(q).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(svc.savePersonalNote).toHaveBeenCalledWith('s1', { type: 'song' }, 'Breathe before the bridge', 'n1', null));
   });
 

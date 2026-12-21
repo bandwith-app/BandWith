@@ -144,7 +144,8 @@ export async function saveSongEdit(
   if (Object.keys(changes).length === 0) return { saved: song };
   // Case 40: new words keep the line timing of the lines still there (a word
   // changed keeps them all); the lines that are new are named to tap again.
-  const now = 'lyrics' in changes && song.line_timing ? await storedLineTiming(song) : null;
+  // Read also when the song opened with no timing: someone may have tapped it since.
+  const now = 'lyrics' in changes ? await storedLineTiming(song) : null;
   const carried =
     'lyrics' in changes && now?.timing
       ? carryLineTiming(now.lyrics !== undefined ? now.lyrics : opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, now.timing)

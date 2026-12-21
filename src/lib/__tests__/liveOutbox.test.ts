@@ -14,7 +14,6 @@ import {
   type LiveOp,
   type LiveOutboxApi,
 } from '../liveOutbox';
-import { queueLiveOp as queueLiveOpKept, readLiveOutbox as readKept } from '../liveOutbox';
 import { queueNoteOp } from '../rehearsalNotesOutbox';
 
 const me = 'u-1';
@@ -488,12 +487,16 @@ describe('#271: a change the server never takes', () => {
 describe('queueLiveOp says when the device refused to keep it (review 12-21 M3)', () => {
   it('true when stored, false when storage is full', () => {
     const op = { kind: 'order', setlistId: 'list-9', rows: [], before: [] } as never;
-    expect(queueLiveOpKept('u-kept', op)).toBe(true);
-    expect(readKept('u-kept')).toHaveLength(1);
+    expect(queueLiveOp('u-kept', op)).toBe(true);
+    expect(readLiveOutbox('u-kept')).toHaveLength(1);
     const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');
     });
-    expect(queueLiveOpKept('u-kept', { kind: 'order', setlistId: 'list-10', rows: [], before: [] } as never)).toBe(false);
-    spy.mockRestore();
+    try {
+      expect(queueLiveOp('u-kept', { kind: 'order', setlistId: 'list-10', rows: [], before: [] } as never)).toBe(false);
+    } finally {
+      spy.mockRestore();
+      localStorage.clear();
+    }
   });
 });
