@@ -143,7 +143,7 @@ import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
-import { newUuid } from "@/lib/uuid";
+import { newOfflineId, newUuid } from "@/lib/uuid";
 import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
@@ -4920,7 +4920,7 @@ export default function AuthenticatedApp() {
             });
           }
         } else {
-          const tempId = `offline_ev_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+          const tempId = newOfflineId('offline_ev_');
           const offlineEv: any = {
             ...eventData,
             id: tempId,

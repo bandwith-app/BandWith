@@ -12,7 +12,7 @@ import { createPersonalGig, updatePersonalGig, type Event } from '@/lib/services
 import { enqueueMutation, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { todayLocal } from '../../../lib/dates';
-import { newUuid } from '@/lib/uuid';
+import { newOfflineId, newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -202,7 +202,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           });
         }
       } else {
-        const tempId = `offline_ev_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+        const tempId = newOfflineId('offline_ev_');
         const offlineEv: Event = {
           id: tempId,
           band_id: null,
