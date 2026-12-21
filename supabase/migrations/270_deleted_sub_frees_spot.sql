@@ -186,14 +186,14 @@ BEGIN
     WHEN 'es' THEN v_band || ' ya no te necesita'
     WHEN 'fr' THEN v_band || ' n''a plus besoin de toi'
     WHEN 'de' THEN v_band || ' braucht dich nicht mehr'
-    WHEN 'pt' THEN v_band || ' já não precisa de ti'
+    WHEN 'pt' THEN v_band || ' não precisa mais de você'
     ELSE v_band || ' no longer needs you' END, 255);
   NEW.body := CASE v_lang
     WHEN 'it' THEN 'Le tue richieste per ' || v_n || ' date sono state ritirate.'
     WHEN 'es' THEN 'Tus solicitudes para ' || v_n || ' fechas se han retirado.'
     WHEN 'fr' THEN 'Tes demandes pour ' || v_n || ' dates ont été retirées.'
     WHEN 'de' THEN 'Deine Anfragen für ' || v_n || ' Termine wurden zurückgezogen.'
-    WHEN 'pt' THEN 'Os teus pedidos para ' || v_n || ' datas foram retirados.'
+    WHEN 'pt' THEN 'Seus pedidos para ' || v_n || ' datas foram retirados.'
     ELSE 'Your requests for ' || v_n || ' gigs were withdrawn.' END;
   RETURN NEW;
 END;

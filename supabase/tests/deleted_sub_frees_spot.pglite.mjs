@@ -216,6 +216,17 @@ await db.exec(`DELETE FROM band_deputies WHERE id = '${PIA}'`);
 const toPia = (await db.query(`SELECT title, body, data FROM notifications WHERE user_id = $1`, [USER_PIA])).rows;
 ok(toPia.length === 1 && /non ha più bisogno di te/.test(toPia[0].title) && /2 date/.test(toPia[0].body), `in the sub's language (${JSON.stringify(toPia.map((n) => [n.title, n.body]))})`);
 
+// Final audit 12-20, LOW: pt is Brazilian Portuguese (você), not European (ti/teus).
+const [BIA, USER_BIA] = [40, 41].map(id);
+await db.exec(`INSERT INTO profiles VALUES ('${USER_BIA}', 'pt');
+INSERT INTO band_deputies VALUES ('${BIA}', '${BAND}', 'Bia Santos', 'Keys', '${USER_BIA}');
+INSERT INTO deputy_requests (token, band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered)
+  VALUES ('tok-bia', '${BAND}', '${GIG5}', '${BIA}', 'Bia Santos', null, 'Keys', 100), ('tok-bia-2', '${BAND}', '${GIG4}', '${BIA}', 'Bia Santos', null, 'Keys', 100);
+DELETE FROM band_deputies WHERE id = '${BIA}';`);
+const toBia = (await db.query(`SELECT title, body FROM notifications WHERE user_id = $1`, [USER_BIA])).rows;
+ok(toBia.length === 1 && toBia[0].title === 'The Hudson Line não precisa mais de você' && toBia[0].body === 'Seus pedidos para 2 datas foram retirados.',
+  `in Brazilian Portuguese (${JSON.stringify(toBia.map((n) => [n.title, n.body]))})`);
+
 // Second review, MEDIUM: 182's rotate trigger row-locks the sub's requests.
 // 270's must fire first (BEFORE triggers fire by name), so the delete takes
 // the spot locks before any row, in the reply's order: no deadlock.
