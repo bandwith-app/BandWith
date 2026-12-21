@@ -734,12 +734,12 @@ const basics: AreaModule = {
       summary: "What reaches your phone, the urgent pop-up, and how to control them.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["push", "alerts", "badge", "urgent", "pop-up", "notification permission"],
+      keywords: ["push", "alerts", "badge", "urgent", "pop-up", "notification permission", "reminder", "phone off"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes and, when a rehearsal ends, the songs you have to practice. Tapping a push opens the same screen as the matching inbox item. The app icon shows a badge with your unread count." },
+        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes, a reminder the day before a gig or rehearsal and, when a rehearsal ends, the songs you have to practice. Tapping a push opens the same screen as the matching inbox item. The app icon shows a badge with your unread count." },
         { type: "p", text: "Urgent items (a gig invitation, a rehearsal poll or proposal) also show a lime pop-up at the top of the screen with the band that asks, the date and venue, and a button: **Answer**, **VOTE NOW** or **VIEW**. The **Urgent** tag shows only for a gig within the next 7 days. Until you answer, the invitation comes back in the pop-up the next time you open the app. Tap the dimmed screen or the close button (**Dismiss alert**) to put it away. The pop-up shows even when push is off." },
-        { type: "p", text: "Pushes and server emails arrive in your app language ([[change-language]]). Duplicate invites to the same event replace each other; chat messages and alerts each stay visible." },
+        { type: "p", text: "Pushes and server emails arrive in your app language ([[change-language]]). Duplicate invites to the same event replace each other, and so do two changes to the same gig within two minutes; chat messages and alerts each stay visible. A phone that is off or without signal still gets its pushes when it is back: up to three days later, or 12 hours for a reminder about tomorrow." },
         { type: "p", text: "The first time, your phone asks whether BandWith may send notifications. If you said no, the **Notifications** settings show **Notifications are off on this device** ([[notification-settings]]): tap it to open the phone's settings for BandWith and turn them on." },
         { type: "p", text: "When you come back to the app after a while in the background, the chat list, the bell and the badge catch up right away with whatever arrived meanwhile." },
         {
