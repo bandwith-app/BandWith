@@ -83,8 +83,9 @@ const LANDS_WITHIN_MS = 10 * 60_000;
 /**
  * Takes one off the calendar. 'done': nothing left to do (gone, a quote's date, or someone started using it: confirmed or
  * canceled, edited, a setlist, a to-do, a musician added: then it is theirs). 'later': not reached, or not there yet.
+ * `limit.over`: it took too long, and what was read may no longer be so: nothing is deleted.
  */
-async function takeBack(id: string, kept: HoldTry): Promise<'gone' | 'done' | 'later'> {
+async function takeBack(id: string, kept: HoldTry, limit: { over: boolean }): Promise<'gone' | 'done' | 'later'> {
   // Any quote: the one it was made for (saved with its reply lost), or one made from the calendar since.
   const quotes = await supabase.from('quotes').select('id').eq('converted_to_event_id', id).limit(1);
   if (quotes.error) return 'later';
@@ -101,6 +102,7 @@ async function takeBack(id: string, kept: HoldTry): Promise<'gone' | 'done' | 'l
   if (members.error) return 'later';
   const ours = new Set([...kept.who, gig.created_by]);
   if (((members.data || []) as { user_id: string }[]).some((m) => !ours.has(m.user_id))) return 'done';
+  if (limit.over) return 'later';
   const { error: delErr } = await supabase.from('events').delete().eq('id', id).eq('status', 'tentative');
   return delErr ? 'later' : 'gone';
 }
@@ -121,7 +123,9 @@ async function sweepNow(): Promise<boolean> {
     holdTries().map(async ([id, kept]) => {
       if (busy.has(id)) return 'later';
       const one = async () => {
-        const end = await within(takeBack(id, kept).catch(() => 'later' as const), SWEEP_LIMIT_MS, 'later' as const);
+        const limit = { over: false };
+        const end = await within(takeBack(id, kept, limit).catch(() => 'later' as const), SWEEP_LIMIT_MS, 'later' as const);
+        limit.over = true;
         if (end !== 'later') forgetHoldTry(id);
         return end;
       };

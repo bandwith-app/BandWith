@@ -99,7 +99,7 @@ globalThis.ResizeObserver = class {
 
 import { QuotesExpanded } from '../QuotesExpanded';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
-import { quoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { LINEUP_BY_HAND, lineupOwed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 
 const quote = (n: number, extra: Record<string, unknown>) =>
   ({
@@ -544,6 +544,11 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     // As stored now: the quote points at its gig.
     mocks.updateQuote.mockResolvedValue({ data: { ...COPY, event_date: `${Y + 1}-02-14`, converted_to_event_id: HELD }, error: null });
     mocks.syncQuoteHoldEvent.mockResolvedValue({ data: HELD, error: null });
+    // Sixth review Q2: a lineup done by hand in the gig stays, and is said at the step that confirms it: still owed.
+    mocks.putQuoteLineupOnGig.mockResolvedValueOnce(LINEUP_BY_HAND);
+    await edit();
+    expect(lineupOwed(COPY.id)).toBe(true);
+    mocks.putQuoteLineupOnGig.mockClear();
     mocks.putQuoteLineupOnGig.mockResolvedValue(null);
     await edit();
     expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));

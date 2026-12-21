@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { holdTries, keepHoldTry, lineupOwed, markLineupOwed } from '@/lib/quoteHoldFailed';
+import { LINEUP_BY_HAND, holdTries, keepHoldTry, lineupOwed, markLineupOwed } from '@/lib/quoteHoldFailed';
 import { acceptQuote, confirmQuoteEventAsGig, putQuoteLineupOnGig, recordQuoteDeposit, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
 import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
 
@@ -203,13 +203,14 @@ describe('third review (L3, L5)', () => {
     }));
 
   it.each([
-    ['somebody the quote doesn’t have, before it is confirmed', 'tentative', 'sam'],
-    ['somebody else, once it is confirmed', 'confirmed', 'sam'],
-    ['only one of the quote’s, once it is confirmed', 'confirmed', '55555555-5555-4555-8555-555555555555'],
-  ])('fifth review P2: a lineup done by hand (%s) is the gig’s: nobody is added', async (_what, status, id) => {
+    // Sixth review Q2: before it is confirmed, said (the step that confirms it does).
+    ['somebody the quote doesn’t have, before it is confirmed', 'tentative', 'sam', LINEUP_BY_HAND],
+    ['somebody else, once it is confirmed', 'confirmed', 'sam', null],
+    ['only one of the quote’s, once it is confirmed', 'confirmed', '55555555-5555-4555-8555-555555555555', null],
+  ])('fifth review P2: a lineup done by hand (%s) is the gig’s: nobody is added', async (_what, status, id, said) => {
     onTheGig(status, id);
     const lineup = ['44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'].map((user_id) => ({ user_id, instrument: 'Bass', fee: 200 }));
-    expect(await putQuoteLineupOnGig('e1', lineup)).toBeNull();
+    expect(await putQuoteLineupOnGig('e1', lineup)).toBe(said);
     expect(rpc).not.toHaveBeenCalled();
     // Only its author on it: nothing was done by hand.
     onTheGig(status);

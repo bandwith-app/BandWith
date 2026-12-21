@@ -100,3 +100,6 @@ export const forgetHoldTry = (eventId: string): void =>
   change((kept) => {
     delete kept.tries[eventId];
   });
+
+/** An owed lineup not added because the gig, still on hold, has one done by hand: some of the quote's musicians are not on it. */
+export const LINEUP_BY_HAND = new Error('The gig has a lineup done by hand, without some of the quote’s musicians');

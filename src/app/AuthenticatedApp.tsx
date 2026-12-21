@@ -1705,7 +1705,7 @@ export default function AuthenticatedApp() {
   // Viewing works from any band; changing something of another band asks to
   // switch to it first, so an edit never lands in the wrong band.
   // The gigs on hold that no quote came for (a reply was lost, the app was closed): taken off the
-  // calendar at launch and on reconnect.
+  // calendar at launch, on reconnect and back in the app (a phone keeps it open for days).
   useEffect(() => {
     if (!user?.id) return;
     setQuoteHoldOwner(user.id);
@@ -1713,8 +1713,13 @@ export default function AuthenticatedApp() {
       void sweepHolds().then((gone) => { if (gone) refetchEvents().catch(() => {}); });
     };
     takeBack();
+    const back = () => { if (document.visibilityState === 'visible') takeBack(); };
     window.addEventListener('online', takeBack);
-    return () => window.removeEventListener('online', takeBack);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('online', takeBack);
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [user?.id, refetchEvents]);
   const realBandRef = useRef(realBand);
   realBandRef.current = realBand;

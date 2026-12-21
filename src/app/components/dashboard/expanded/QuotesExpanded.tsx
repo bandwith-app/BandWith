@@ -62,7 +62,7 @@ import {
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
-import { clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import { quoteContractTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import type { ContractPrefill } from '@/app/views/ContractsView';
@@ -556,7 +556,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
         if (lineupOwed(existing.id) && !hold.error) {
           const failed = hold.data && !lineupEdit ? await putQuoteLineupOnGig(hold.data, appMusiciansToDb(saved.musicians)) : null;
-          if (failed) hold = { ...hold, lineupError: failed };
+          // (A lineup done by hand in the gig stays as it is; said when the gig is confirmed.)
+          if (failed) hold = failed === LINEUP_BY_HAND ? hold : { ...hold, lineupError: failed };
           else if (hold.data || hold.confirmed) clearLineupOwed(existing.id);
         }
         // 12-20 #126: a quote that has a date and no gig on hold (a copy, whose date is picked

@@ -15,7 +15,7 @@ import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type Pip
 import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
-import { clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
+import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
 import { holdSavedQuote, sweepHoldsBriefly } from '@/lib/quoteSaveSteps';
 
 // Types
@@ -1211,6 +1211,7 @@ export const holdQuoteDate = async (
  * The quote's musicians on its gig, when the step that puts them there failed (it puts all of them, or none). Who was put
  * on it by hand meanwhile stays as they are, fee included; a lineup done by hand (somebody the quote doesn't have, or
  * anybody once the gig is confirmed: "Add the musicians in the gig" was said) is the gig's lineup: nobody is added to it.
+ * Before it is confirmed that is LINEUP_BY_HAND when some of the quote's are missing: the step that confirms it says so.
  */
 export const putQuoteLineupOnGig = async (
   eventId: string,
@@ -1226,9 +1227,10 @@ export const putQuoteLineupOnGig = async (
     const lineup = lineupFromQuoteMusicians(musicians, user?.id);
     const { status, created_by: author } = (gig || {}) as { status?: string | null; created_by?: string | null };
     const byHand = [...there].filter((id) => id !== author);
-    if (status === 'tentative' ? byHand.some((id) => !lineup.some((r) => r.user_id === id)) : byHand.length > 0) return null;
     const rows = lineup.filter((r) => !there.has(r.user_id));
     if (rows.length === 0) return null;
+    if (status !== 'tentative' && byHand.length > 0) return null;
+    if (byHand.some((id) => !lineup.some((r) => r.user_id === id))) return LINEUP_BY_HAND;
     return (await saveEventLineup(eventId, rows)).error ?? null;
   } catch (error: any) {
     return error instanceof Error ? error : new Error(error?.message || String(error));

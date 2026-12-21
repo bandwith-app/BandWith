@@ -387,6 +387,31 @@ describe('fifth review P1: the clean-up never keeps a save waiting', () => {
     }
   });
 
+  it('sixth review Q1: an answer after the limit deletes nothing: somebody may use the gig by now', async () => {
+    vi.useFakeTimers();
+    try {
+      keepHoldTry('ghost', []);
+      vi.setSystemTime(Date.now() + 61_000);
+      db.events = [{ id: 'ghost', status: 'tentative', setlist_id: null, created_at: 'x', updated_at: 'x' }];
+      db.slow = 3_000;
+      const sweep = sweepHolds();
+      await vi.advanceTimersByTimeAsync(8_100);
+      expect(await sweep).toBe(false);
+      db.quotes = [{ id: 'bobs', converted_to_event_id: 'ghost' }];
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(db.events).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sixth review Q3: the app sweeps at launch, on reconnect and when it comes back to the front', () => {
+    const effect = appSource.slice(appSource.indexOf('setQuoteHoldOwner(user.id)'), appSource.indexOf('const realBandRef'));
+    expect(effect).toMatch(/takeBack\(\);\s/);
+    expect(effect).toContain("window.addEventListener('online', takeBack)");
+    expect(effect).toContain("document.addEventListener('visibilitychange', back)");
+  });
+
   it('several tries that never landed and a slow network: the save still goes through', async () => {
     vi.useFakeTimers();
     try {
