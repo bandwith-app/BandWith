@@ -87,7 +87,7 @@ import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { audioAutoFor, inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { RehearsalSessionCard } from './RehearsalSession';
-import { useAnswerBarHeight } from './useAnswerBarHeight';
+import { measureAnswerBar, useAnswerBarHeight } from './useAnswerBarHeight';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
@@ -2149,6 +2149,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 32 }}
         transition={springs.smooth}
+        onAnimationComplete={measureAnswerBar}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}

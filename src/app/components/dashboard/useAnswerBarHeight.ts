@@ -5,7 +5,8 @@ const VAR = '--bw-answer-bar-h';
 /** The bars on screen, oldest first: from one gig to another, the old one leaves after the new one is there. */
 const bars: HTMLElement[] = [];
 
-const measure = () => {
+/** Also called once the page has slid in: a transform ending resizes nothing. */
+export const measureAnswerBar = () => {
   const root = document.documentElement.style;
   const top = bars[bars.length - 1];
   if (top) root.setProperty(VAR, `${Math.ceil(window.innerHeight - top.getBoundingClientRect().top)}px`);
@@ -26,17 +27,17 @@ export function useAnswerBarHeight(): (el: HTMLElement | null) => void {
       shown.current.observer?.disconnect();
       bars.splice(bars.indexOf(shown.current.el), 1);
       shown.current = null;
-      if (!bars.length) window.removeEventListener('resize', measure);
+      if (!bars.length) window.removeEventListener('resize', measureAnswerBar);
     }
     if (el) {
-      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureAnswerBar);
       observer?.observe(el);
       // The page under it growing moves the bar down to the edge.
       if (el.parentElement) observer?.observe(el.parentElement);
-      if (!bars.length) window.addEventListener('resize', measure);
+      if (!bars.length) window.addEventListener('resize', measureAnswerBar);
       shown.current = { el, observer };
       bars.push(el);
     }
-    measure();
+    measureAnswerBar();
   }, []);
 }

@@ -99,6 +99,20 @@ describe('EventDetail answer bar', () => {
     rect.mockRestore();
   });
 
+  it('measured again once the page has slid in, 32px lower at first (271)', async () => {
+    let slid = 32;
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.dataset.testid === 'ed-answer-bar' ? window.innerHeight - 140 + slid : 0;
+      return { height: 0, width: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(h()).toBe('108px');
+    slid = 0;
+    await waitFor(() => expect(h()).toBe('140px'), { timeout: 5000 });
+    rect.mockRestore();
+  });
+
   it('from one gig to another: the old bar leaving keeps the new one’s height (271)', () => {
     const heights: Record<string, number> = { a: 90, b: 180 };
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
