@@ -74,7 +74,7 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(del).not.toHaveBeenCalled();
   });
 
-  it('M3: a sub we did not email: after deleting, the message with the booked gig only', async () => {
+  it('M3: a sub we did not email: after deleting, the message with the booked and the asked gig', async () => {
     list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
     render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
     fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
@@ -82,15 +82,15 @@ describe('193: deleting a sub with gigs to come', () => {
     await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
     const write = await screen.findByRole('group', { name: 'Message Nina Alvarez' });
-    expect(emailed).toHaveBeenCalledWith(['r1']);
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2']);
     fireEvent.click(within(write).getByRole('button', { name: 'Email' }));
     const sent = decodeURIComponent(opened.urls[0]);
     expect(sent).toContain('"Club night" (');
-    expect(sent).not.toContain('Rooftop Session');
+    expect(sent).toContain('"Rooftop Session" (');
   });
 
   it('M3: a sub we emailed: the sheet just closes', async () => {
-    emailed.mockResolvedValue(new Set(['r1']));
+    emailed.mockResolvedValue(new Set(['r1', 'r2']));
     list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
     render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
     fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));

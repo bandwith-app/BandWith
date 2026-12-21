@@ -31,6 +31,7 @@ import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
+import { SubNotEmailedActions, isSubNotEmailed } from './SubNotEmailedActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
@@ -932,6 +933,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {detailNotif?.type === 'rehearsal_poll' ? t('Vote on dates') : t('View proposal')}
                   </PillButton>
                 </div>
+              ) : detailNotif && isSubNotEmailed(detailNotif) ? (
+                <SubNotEmailedActions
+                  notification={detailNotif}
+                  laterLabel={viewingIndex !== null && !split ? t('Back to list') : t('Close')}
+                  onLater={viewingIndex !== null && !split ? backToList : handleClose}
+                />
               ) : detailNotif && inviteNoticeKind(detailNotif) ? (
                 // Dec 20 feedback 206 / 202 / 291: a request to join is answered here, and
                 // a declined invite offers the next step.

@@ -186,6 +186,16 @@ describe('L3: "Will confirm later" asks first too', () => {
     await waitFor(() => expect(cancelReq).toHaveBeenCalledWith('r1'));
     expect(screen.queryByRole('dialog', { name: /Cancel Sam Okafor’s/ })).toBeNull();
   });
+
+  it('M3: an asked sub with no account (a moved one is asked again) not emailed by us: the message is ready', async () => {
+    listRequests.mockResolvedValue({ data: [request({ status: 'pending', responded_at: null })], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
+    const cancelButton = await screen.findByRole('button', { name: 'Cancel request' });
+    await act(async () => {
+      fireEvent.click(cancelButton);
+    });
+    expect(await screen.findByRole('group', { name: 'Message Sam Okafor' })).toBeTruthy();
+  });
 });
 
 describe('197: the agreed fee stays', () => {

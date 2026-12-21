@@ -5527,6 +5527,7 @@ export default function AuthenticatedApp() {
               key={`residency-${openResidency.seriesId}`}
               seriesId={openResidency.seriesId}
               isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
+              bandName={realBands?.find((b) => b.id === openResidency.bandId)?.name ?? realBand?.name}
               currentUserId={user?.id}
               names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}
               onClose={() => setOpenResidency(null)}

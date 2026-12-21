@@ -364,24 +364,28 @@ export const AskDeputySheet: React.FC<{
       setConfirmCancel(r);
       return;
     }
-    await doCancel(r);
+    // M3: an asked sub (a moved one is asked again) is told too, unless ours went.
+    if (await doCancel(r)) await offerMessage(r);
+  };
+
+  /** A request withdrawn for a sub with no account whom we did not email: the message is ready. */
+  const offerMessage = async (r: DeputyRequest) => {
+    const d = (deputies || []).find((x) => x.id === r.deputy_id);
+    if (!d || d.user_id || !(d.email || d.phone)) return;
+    // With an email, ask the server whether ours goes to them.
+    if (d.email && (await emailedRequests([r.id])).has(r.id)) return;
+    setTellAfter({
+      deputy: d,
+      text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
+    });
   };
 
   const confirmedCancel = async () => {
     const r = confirmCancel;
     if (!r) return;
-    const d = (deputies || []).find((x) => x.id === r.deputy_id);
     const ok = await doCancel(r);
-    // M3: with an email, ask the server whether ours goes to them.
-    const told = ok && d && !d.user_id && d.email ? (await emailedRequests([r.id])).has(r.id) : false;
+    if (ok) await offerMessage(r);
     setConfirmCancel(null);
-    // No account and not emailed by us: the band tells them.
-    if (ok && d && !d.user_id && !told && (d.email || d.phone)) {
-      setTellAfter({
-        deputy: d,
-        text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
-      });
-    }
   };
   const cancelling = confirmCancel ? (deputies || []).find((x) => x.id === confirmCancel.deputy_id) ?? null : null;
   const cancellingName = cancelling?.name || confirmCancel?.deputy_name || t('This sub');

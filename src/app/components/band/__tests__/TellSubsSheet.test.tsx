@@ -41,14 +41,18 @@ describe('194: booked subs with no account are told of a change', () => {
     expect(gigChangeForSubs(null)).toBe(false);
   });
 
-  it('lists booked subs without an account; asked-only and on-BandWith subs are not listed', async () => {
+  it('lists booked and asked subs without an account; on-BandWith subs are not listed (M3: a pending sub counts)', async () => {
     const { data, error } = await subsToTell('b1', [
       req({}),
       req({ id: 'r2', deputy_id: 'd2', deputy_name: 'Luca T.' }),
       req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'pending' }),
     ]);
     expect(error).toBeNull();
-    expect(data.map((s) => s.deputy.name)).toEqual(['Sam Okafor']);
+    expect(data.map((s) => s.deputy.name)).toEqual(['Sam Okafor', 'Ivo M.']);
+    // Called off: our email goes only to a sub who answered, so an asked one is listed at once.
+    const off = await subsToTell('b1', [req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'pending' })], 'called_off');
+    expect(off.data.map((s) => s.deputy.name)).toEqual(['Ivo M.']);
+    expect(off.byEmail).toEqual([]);
   });
 
   it('a subs list that cannot be read is an error, never "nobody to tell"', async () => {
@@ -77,7 +81,7 @@ describe('194 / M2: "Saved. N people told", and a gig called off', () => {
       req({ id: 'r2', deputy_id: 'd2', deputy_name: 'Luca T.' }),
       req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'pending' }),
     ]);
-    expect(data).toHaveLength(1);
+    expect(data).toHaveLength(2);
     expect(linked).toBe(1);
   });
 

@@ -42,6 +42,9 @@ import {
   type ResidencyChanges,
   type ResidencyNightRow,
 } from '@/lib/services/residency';
+import { emailedRequests, listDeputyRequests } from '@/lib/services/deputies';
+import { TellSubsSheet, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { todayLocal } from '@/lib/dates';
 import { useSystemBack } from '@/lib/backStack';
 import { useRequestId } from '@/lib/useRequestId';
@@ -60,11 +63,13 @@ export interface ResidencyScreenProps {
   onChanged?: () => void;
   /** Overrides today (tests). */
   today?: string;
+  /** For the message to a sub our email did not reach. */
+  bandName?: string;
 }
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp }) => {
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp, bandName }) => {
   const t = useT();
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
@@ -73,6 +78,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
+  // Security review of #736, M3: the subs of a night just called off whom our email did not reach.
+  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[] } | null>(null);
 
   // System Back closes an open sheet first, then the page.
   useSystemBack(true, () => {
@@ -339,10 +346,30 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
               loading={busy}
               onClick={async () => {
                 setBusy(true);
-                const { error } = await cancelNight(sheet.cancel.id);
+                const night = sheet.cancel;
+                const bandId = data!.series.band_id;
+                // Read before the night is off.
+                const requests = await listDeputyRequests(night.id);
+                const subs = requests.error ? null : await subsToTell(bandId, requests.data, 'called_off');
+                const { error } = await cancelNight(night.id);
                 setBusy(false);
                 if (error) return onNotify?.(t('Something went wrong. Please try again.'));
                 setSheet(null);
+                if (!subs || subs.error) onNotify?.(t('Couldn’t check the booked subs: tell them about the change yourself.'));
+                else {
+                  const byEmail = subs.byEmail ?? [];
+                  const told = byEmail.length > 0 ? await emailedRequests(byEmail.map((s) => s.request.id)) : new Set<string>();
+                  const list = [...subs.data, ...byEmail.filter((s) => !told.has(s.request.id))];
+                  if (list.length > 0) {
+                    setTell({
+                      subs: list,
+                      ctx: {
+                        bandId, bandName: bandName || '', eventId: night.id, eventTitle: night.title || data!.series.title,
+                        dateLabel: dateName(day(night.date), { weekday: 'short', month: 'short', day: 'numeric' }),
+                      },
+                    });
+                  }
+                }
                 // Calendar search listed the night until a reload (final simulator pass 12-18).
                 onChanged?.();
                 await reload();
@@ -353,6 +380,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           </div>
         </BwSheet>
       )}
+      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason="called_off" notEmailed />}
     </Shell>
   );
 };

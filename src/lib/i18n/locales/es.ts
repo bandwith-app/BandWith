@@ -762,6 +762,8 @@ const dict: Dictionary = {
   "No phone or email saved for {name}: tell them yourself.": "No hay teléfono ni email guardado para {name}: avísale tú.",
   "Tell {name}": "Avisar a {name}",
   "Tell the booked subs": "Avisar a los sustitutos contratados",
+  "Tell the subs": "Avisar a los sustitutos",
+  "Hi {name}, it's {band}: a reminder about \"{event}\" ({date}).": "Hola {name}, somos {band}: un recordatorio de \"{event}\" ({date}).",
   "Subs to tell": "Sustitutos a avisar",
   "{name} has no account. Send them the change.": "{name} no tiene cuenta. Envíale el cambio.",
   "Cancel {name}’s request?": "¿Cancelar la solicitud a {name}?",

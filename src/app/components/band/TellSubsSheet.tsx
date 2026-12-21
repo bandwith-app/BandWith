@@ -37,7 +37,9 @@ export async function subsToTell(
   requests: DeputyRequest[],
   reason: TellReason = 'changed',
 ): Promise<{ data: SubToTell[]; linked: number; error: unknown; byEmail?: SubToTell[] }> {
-  const booked = requests.filter((r) => r.status === 'available' || r.status === 'maybe');
+  // An asked sub counts too (security review of #736, M3): a moved "will
+  // confirm later" is asked again.
+  const booked = requests.filter((r) => r.status === 'available' || r.status === 'maybe' || (r.status === 'pending' && !r.closed_reason));
   if (booked.length === 0) return { data: [], linked: 0, error: null };
   const { data, error } = await listDeputies(bandId);
   if (error) return { data: [], linked: 0, error };
@@ -49,7 +51,8 @@ export async function subsToTell(
     const deputy = data.find((d) => d.id === request.deputy_id);
     if (!deputy) continue;
     if (deputy.user_id) linked += 1;
-    else if (reason === 'changed' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
+    // Our email about a called-off gig goes only to a sub who answered.
+    else if (reason === 'changed' || request.status === 'pending' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
     else byEmail.push({ deputy, request });
   }
   return { data: out, linked, error: null, byEmail };
@@ -115,7 +118,7 @@ export const TellSubsSheet: React.FC<{
       open={open}
       onClose={onClose}
       overline={`${ctx.eventTitle} · ${ctx.dateLabel}`}
-      title={subs.length === 1 ? t('Tell {name}', { name: subs[0].deputy.name }) : t('Tell the booked subs')}
+      title={subs.length === 1 ? t('Tell {name}', { name: subs[0].deputy.name }) : subs.some((s) => s.request.status === 'pending') ? t('Tell the subs') : t('Tell the booked subs')}
       zIndex={120}
       footer={
         action ? (

@@ -157,9 +157,9 @@ export const DeputiesSection: React.FC<{
     // back (M3): then, as with only a phone, the admin writes to them.
     let unsent = hasGigs && phoneOnly ? liveGigs.gigs : [];
     if (hasGigs && !editing.user_id && editing.email) {
-      const answered = liveGigs.gigs.filter((g) => g.status === 'available' || g.status === 'maybe');
-      const told = await emailedRequests(answered.map((g) => g.requestId));
-      unsent = answered.filter((g) => !told.has(g.requestId));
+      // Asked gigs too (security review of #736, M3).
+      const told = await emailedRequests(liveGigs.gigs.map((g) => g.requestId));
+      unsent = liveGigs.gigs.filter((g) => !told.has(g.requestId));
     }
     setSaving(false);
     if (unsent.length > 0) {
