@@ -64,6 +64,6 @@ describe('Get ready for Live: a saved step is done at once (case 39)', () => {
     await waitFor(() => expect(svc.save).toHaveBeenCalled());
     await waitFor(() => expect(within(step('timing')).getByLabelText('Done')).toBeTruthy());
     expect(onSaved).toHaveBeenCalled();
-    expect(validLineTiming(onSaved.mock.calls.at(-1)![0].line_timing, LYRICS)).not.toBeNull();
+    expect(validLineTiming(onSaved.mock.calls[onSaved.mock.calls.length - 1][0].line_timing, LYRICS)).not.toBeNull();
   });
 });

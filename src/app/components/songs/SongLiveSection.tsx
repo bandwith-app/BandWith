@@ -187,7 +187,7 @@ export const SongLiveSection: React.FC<{
             meter={meter}
             onBpm={(v) => void save('tempo', { bpm: String(v).slice(0, 3) })}
             // Case 39: the step (and Ready for Live) shows done at once, not after a reload.
-            onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs })}
+            onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs } as Song)}
           />
         </>
       ) : (
