@@ -227,9 +227,6 @@ test('73: the full Edit page keeps a gig with no start or end time without them 
 });
 
 test('73: a quote edited while another admin confirmed its gig: the gig keeps its day and time, and says so @smoke', async ({ app }) => {
-  // Found here, not this fix: on a tablet in portrait the docked nav covers
-  // the quote editor's Cancel / Save / Save & share (reported to the hub).
-  test.skip(test.info().project.name === 'ipad-portrait', 'quote editor actions under the docked nav on tablet portrait (separate bug)');
   const W = EVENT_IDS.wedding;
   await app.editDb((db) => {
     db.events.find((e) => e.id === W)!.status = 'tentative';

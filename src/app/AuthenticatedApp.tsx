@@ -5365,9 +5365,10 @@ export default function AuthenticatedApp() {
               ? // Tablet (docked nav, Part U · U1.5): hubs, details and Settings
                 // screens are laid out beside / above the nav and keep it, in
                 // portrait too (a/13, a/18, a/21); composers and full-screen
-                // layers hide it.
-                !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
-              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || showEditProfile || showNewChat
+                // layers hide it. The quote editor opened from a gig's options
+                // is one: in portrait the tab bar covered its Save (urgent 12-20).
+                !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || !!editingLinkedQuote || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
+              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
         }
         isAdmin={isAdmin}
         isSolo={isSolo}
