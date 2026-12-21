@@ -81,7 +81,7 @@ describe('PendingInvitesSection', () => {
 
   it('an account invited from the search: their name and the masked address; sent again by the invite id, never the masked text (232)', async () => {
     list.mockResolvedValue({ invites: [hidden], unavailable: false });
-    invite.mockResolvedValue({ kind: 'existing_user' });
+    invite.mockResolvedValue({ kind: 'existing_user', token: 'tok-3', inviteUrl: null, emailSent: true });
     render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
     await screen.findByText('Nina New');
     expect(screen.getByText('ni•••@example.com')).toBeTruthy();
@@ -92,6 +92,38 @@ describe('PendingInvitesSection', () => {
     );
     expect(JSON.stringify(invite.mock.calls)).not.toContain('•••');
     await screen.findByText('Invite sent again to Nina New.');
+  });
+
+  // Dec 20 feedback 199: "sent again" only when the email went.
+  it('Send again whose email did not go says so, with Share the link and Try again (199)', async () => {
+    list.mockResolvedValue({ invites: [waiting], unavailable: false });
+    invite.mockResolvedValue({ kind: 'invited', token: 'tok-1', inviteUrl: null, emailSent: false });
+    render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    expect(await screen.findByText('Email not sent to salvo@example.com')).toBeTruthy();
+    expect(screen.queryByText('Invite sent again to salvo@example.com.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Share the link' })).toBeTruthy();
+    // Try again sends it again; this time it goes.
+    invite.mockResolvedValue({ kind: 'invited', token: 'tok-1', inviteUrl: null, emailSent: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Invite sent again to salvo@example.com.');
+    expect(screen.queryByText('Email not sent to salvo@example.com')).toBeNull();
+  });
+
+  it('a waiting invite whose email never went is tagged Email not sent (199)', async () => {
+    list.mockResolvedValue({ invites: [{ ...waiting, emailSent: false }], unavailable: false });
+    render(<PendingInvitesSection bandId="b1" />);
+    const item = await screen.findByRole('listitem');
+    expect(within(item).getByText('Email not sent')).toBeTruthy();
+  });
+
+  it('an account told by email too reads In the app and by email (201)', async () => {
+    list.mockResolvedValue({ invites: [{ ...hidden, emailSent: true }], unavailable: false });
+    render(<PendingInvitesSection bandId="b1" />);
+    const item = await screen.findByRole('listitem');
+    expect(within(item).getByText(/In the app and by email/)).toBeTruthy();
   });
 
   it('copies the invite link', async () => {
