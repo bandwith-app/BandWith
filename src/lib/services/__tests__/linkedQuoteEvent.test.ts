@@ -67,6 +67,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { updateLinkedQuoteEvent } from '../linkedQuoteEvent';
+import { gigScheduleConflict } from '../quoteLinks';
 
 const ev = (status: string | null): Row => ({
   id: 'evt-1', status, title: 'Gala', event_date: '2099-06-12', start_time: '20:00:00', end_time: '23:00:00', fee: 2000,
@@ -127,6 +128,24 @@ describe('a quote edited from its event', () => {
     db.events = [ev('confirmed')];
     expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: null, end_time: '23:00' })).heldBack).toBe(false);
     expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: null, end_time: '23:30' })).heldBack).toBe(true);
+  });
+  // Final audit 12-20 (LOW): the gig's side too. A confirmed gig with no start
+  // or end time is no difference, as gigScheduleConflict says (the client page
+  // publishes), so "its day and time stay" is not said.
+  it('a confirmed gig with no start or end time: nothing held back', async () => {
+    db.events = [{ ...ev('confirmed'), start_time: null, end_time: null }];
+    const r = await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '20:30', end_time: '23:30' });
+    expect(r).toEqual({ error: null, moved: false, heldBack: false });
+    expect(gigScheduleConflict({ eventDate: '2099-06-12', eventTimeStart: '20:30', eventTimeEnd: '23:30' }, { date: '2099-06-12', start: null, end: null })).toBe(false);
+  });
+  it('a confirmed gig with a start but no end: only its start is compared', async () => {
+    db.events = [{ ...ev('confirmed'), end_time: null }];
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '20:00', end_time: '23:30' })).heldBack).toBe(false);
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '21:00', end_time: '23:30' })).heldBack).toBe(true);
+  });
+  it('a confirmed gig with no date: the day is no difference', async () => {
+    db.events = [{ ...ev('confirmed'), event_date: null }];
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-13', start_time: '20:00', end_time: '23:00' })).heldBack).toBe(false);
   });
 });
 

@@ -25,9 +25,9 @@ const hhmm = (v: unknown) => (v ? String(v).slice(0, 5) : '');
  *
  * moved: the gig took the quote's day and times. heldBack: it kept a day or
  * time other than one the quote sets (the user is told; the client page will
- * not publish until they match). A day, start or end the quote leaves empty
- * is no difference, the same rule as gigScheduleConflict (quoteLinks.ts),
- * which decides whether the client page publishes.
+ * not publish until they match). A day, start or end that the quote or the
+ * gig leaves empty is no difference, the same rule as gigScheduleConflict
+ * (quoteLinks.ts), which decides whether the client page publishes.
  */
 export async function updateLinkedQuoteEvent(
   eventId: string,
@@ -47,11 +47,14 @@ export async function updateLinkedQuoteEvent(
   // Confirmed meanwhile: the rest follows the quote, the day and times stay.
   const { data: gig, error } = await updateEvent(eventId, fields as never);
   if (error) return { error, moved: false, heldBack: false };
-  const g = (gig ?? {}) as { event_date?: string | null; start_time?: string | null; end_time?: string | null };
+  const g = (gig ?? {}) as { event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null };
+  // Read as getQuoteGigSchedule (quoteLinks.ts) reads it; an empty value on either side is no difference.
+  const gigDate = g.event_date || g.date || '';
+  const gigStart = g.start_time || g.time || '';
   const heldBack =
-    (!!when.event_date && String(g.event_date ?? '').slice(0, 10) !== when.event_date.slice(0, 10)) ||
-    (!!when.start_time && hhmm(g.start_time) !== hhmm(when.start_time)) ||
-    (!!when.end_time && hhmm(g.end_time) !== hhmm(when.end_time));
+    (!!when.event_date && !!gigDate && String(gigDate).slice(0, 10) !== when.event_date.slice(0, 10)) ||
+    (!!when.start_time && !!gigStart && hhmm(gigStart) !== hhmm(when.start_time)) ||
+    (!!when.end_time && !!g.end_time && hhmm(g.end_time) !== hhmm(when.end_time));
   return { error: null, moved: false, heldBack };
 }
 
