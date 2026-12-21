@@ -57,7 +57,7 @@ describe('sub email unsubscribe', () => {
     const serve = sendEmail.slice(sendEmail.indexOf('\nserve('));
     const at = serve.indexOf('answerSubStop(');
     expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(serve.indexOf('x-dispatch-secret'));
+    expect(at).toBeLessThan(serve.indexOf('x-bw-dispatch-secret'));
     expect(at).toBeLessThan(serve.indexOf('req.json()'));
   });
 });

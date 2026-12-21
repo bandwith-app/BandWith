@@ -505,12 +505,73 @@ await clearMail();
 const yday = await sub('yday@example.com');
 const ydayRow = await reserve(yday.req, 'reminder');
 await trySql(`UPDATE sub_email_outbox SET event_day = current_date - 1`);
-ok((await claim(ydayRow.id)).length === 0 && (await results([yday.req]))[0]?.emailed === false, 'claim: a gig day already past is not sent');
+ok((await claim(ydayRow.id)).length === 0 && (await outboxOf(yday.req))[0]?.reason === 'obsolete' && (await results([yday.req])).length === 0,
+  'claim: a gig day already past is not sent, and nobody missed anything');
 await trySql(`UPDATE sub_email_outbox SET created_at = now() - interval '31 days', send_after = now() - interval '31 days'`);
 await flush();
 ok((await rows(`SELECT 1 FROM sub_email_outbox`)).length === 0, 'L5: the flush prunes rows older than 30 days, with nothing new queued');
 const cron = await rows(`SELECT schedule, command FROM cron.job WHERE jobname = 'bw-sub-email-flush'`);
 ok(cron.length === 1 && cron[0].schedule === '* * * * *' && /bw_sub_email_flush\(\)/.test(cron[0].command), `flush: one cron job, every minute (${JSON.stringify(cron)})`);
+
+// ── at claim the email must still make sense (gate, 8) ──
+await clearMail();
+const v = async (email, kind) => { const s = await sub(email); const r = await reserve(s.req, kind); return { ...s, id: r.id }; };
+const set = (rid, status) => db.exec(`UPDATE deputy_requests SET status = '${status}' WHERE id = '${rid}'`);
+const settled = [
+  [await v('v1@example.com', 'changed'), 'cancelled'],
+  [await v('v2@example.com', 'changed'), 'unavailable'],
+  [await v('v3@example.com', 'reminder'), 'maybe'],
+  [await v('v4@example.com', 'rehearsal'), 'unavailable'],
+];
+for (const [s, status] of settled) await set(s.req, status);
+const refusedAt = [];
+for (const [s] of settled) refusedAt.push((await claim(s.id)).length);
+const after = await rows(`SELECT reason, attempts FROM sub_email_outbox WHERE id = ANY($1::uuid[])`, [`{${settled.map(([s]) => s.id).join(',')}}`]);
+ok(refusedAt.join() === '0,0,0,0' && after.length === 4 && after.every((r) => r.reason === 'obsolete' && r.attempts === 0),
+  `claim: a 'changed' taken off or refused, a 'reminder' no longer booked, a 'rehearsal' refused: obsolete (${JSON.stringify(after)})`);
+await db.exec(`DELETE FROM test_dispatch`);
+await rest(); await flush();
+// (v1, taken off, has its own 'withdrawn' from the trigger: that one is sent.)
+const offered = await rows(`SELECT 1 FROM test_dispatch WHERE type <> 'sub_withdrawn'`);
+const listed = (await results(settled.map(([s]) => s.req))).filter((r) => r.kind !== 'withdrawn');
+ok(offered.length === 0 && listed.length === 0, `obsolete: never offered again, not in the results (${offered.length}; ${JSON.stringify(listed)})`);
+const still = [await v('v5@example.com', 'rehearsal'), await v('v6@example.com', 'changed'), await v('v7@example.com', 'withdrawn'), await v('v8@example.com', 'cancelled')];
+await set(still[0].req, 'maybe'); await set(still[1].req, 'maybe'); await set(still[2].req, 'cancelled'); await set(still[3].req, 'unavailable');
+const sends = [];
+for (const s of still) sends.push((await claim(s.id)).length);
+ok(sends.join() === '1,1,1,1', `claim: still booked or asked, or 'withdrawn' / 'cancelled' whatever the request says: sent (${sends})`);
+
+// reserve from a BEFORE DELETE on events (298): the row survives, claimable after.
+await clearMail();
+const GE11 = id(83);
+await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, status) VALUES ('${GE11}', '${GB}', 'Deleted', '2027-04-11', '2027-04-11', 'confirmed')`);
+const bd = await sub('bd@example.com', { event: GE11, answered: false });
+await trySql(`CREATE FUNCTION bw_test_cancel() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN
+  PERFORM bw_sub_email_reserve(q.id, 'cancelled') FROM deputy_requests q WHERE q.event_id = OLD.id; RETURN OLD; END $f$;
+  CREATE TRIGGER bw_test_cancel BEFORE DELETE ON events FOR EACH ROW EXECUTE FUNCTION bw_test_cancel();`);
+await db.exec(`DELETE FROM events WHERE id = '${GE11}'`);
+await trySql(`DROP TRIGGER bw_test_cancel ON events`);
+const bdRow = (await sentFor(bd.req, 'cancelled'))[0];
+ok(!!bdRow && (await claim(bdRow.id)).length === 1, "reserve in BEFORE DELETE: the 'cancelled' survives the gig and is claimable");
+
+// update / drop: only a row still waiting.
+await clearMail();
+const st = {};
+for (const [i, k] of ['claimed', 'sent', 'released', 'refused', 'replaced', 'obsolete', 'failed'].entries()) st[k] = await v(`state${i}@example.com`, 'changed');
+await claim(st.claimed.id);
+await claim(st.sent.id); await tryOne(`SELECT bw_sub_email_sent($1)`, [st.sent.id]);
+await claim(st.released.id); await tryOne(`SELECT bw_sub_email_release($1)`, [st.released.id]);
+await trySql(`UPDATE sub_email_outbox SET reason = 'stopped' WHERE id = '${st.refused.id}'`);
+await tryOne(`SELECT bw_sub_email_drop($1)`, [st.replaced.id]);
+await set(st.obsolete.req, 'cancelled'); await claim(st.obsolete.id);
+await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours' WHERE id = '${st.failed.id}'`);
+const notWaiting = [];
+for (const [k, s] of [...Object.entries(st), ['unknown', { id: id(998) }]]) {
+  const u = (await tryOne(`SELECT bw_sub_email_update($1, '{}') AS v`, [s.id])).row?.v;
+  const d = (await tryOne(`SELECT bw_sub_email_drop($1) AS v`, [s.id])).row?.v;
+  if (u !== false || d !== false) notWaiting.push(`${k}:${u}/${d}`);
+}
+ok(notWaiting.length === 0, `update / drop: false unless still waiting (${notWaiting})`);
 
 // ── what the admin sees ──
 await clearMail();

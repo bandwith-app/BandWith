@@ -12,7 +12,7 @@ const sendEmail = Object.values(RAW)[0];
 
 const TOKEN = '22222222-2222-4222-8222-222222222222';
 const gig = (over: Record<string, unknown> = {}) => ({ request_id: 'r1', title: 'Rooftop Session', date: '2027-01-23', venue: 'Westlight, Brooklyn', ...over });
-const row = (over: Record<string, unknown> = {}, gigs: unknown[] = [gig()]) => ({
+const row = (over: Record<string, unknown> = {}, gigs: ReturnType<typeof gig>[] = [gig()]) => ({
   id: '11111111-1111-4111-8111-111111111111',
   kind: 'withdrawn',
   email: ' Sam@Example.com ',
