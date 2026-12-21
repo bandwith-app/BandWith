@@ -831,18 +831,22 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 
   const memberFee = (id: string) => (tbd ? 0 : amountOf(id in fees ? fees[id] : initial.fees[id]));
   const feesChanged = members.some((m) => memberFee(m.userId) !== amountOf(initial.fees[m.userId]));
-  // Nothing touched: the gig keeps the fee it has. The lineup may cost more
-  // than it (Edit lineup keeps the client's price, #70), and the musicians
-  // plus the extra would then raise it by itself (review of 15f6cebd9).
-  const untouched = !tbd && !wasTbd && !feesChanged && amountOf(extra) === amountOf(initial.extra);
-  const feePatch = untouched
-    ? { fee: amountOf(event.price) }
-    : gigFeePatch({
-        memberFees: members.map((m) => memberFee(m.userId)),
-        extra: tbd ? 0 : amountOf(extra),
-        tbd,
-        wasTbd,
-      });
+  // The lineup may cost more than the gig's fee (Edit lineup keeps the
+  // client's price, #70). That shortfall stays as it is, out of sight: each
+  // change moves the price only by what changed (second review of 25417754a:
+  // musicians + extra reset it, $1,250 for Leo $50 lower on a $1,000 gig).
+  const offset = wasTbd
+    ? 0
+    : Math.min(0, Math.round((amountOf(event.price) - members.reduce((n, m) => n + amountOf(initial.fees[m.userId]), 0)) * 100) / 100);
+  const musicians = members.reduce((n, m) => n + memberFee(m.userId), 0);
+  // Never below nothing: fees lowered past the shortfall bring the gig to 0.
+  const bandShare = tbd ? 0 : Math.max(amountOf(extra) + offset, -musicians);
+  const feePatch = gigFeePatch({
+    memberFees: members.map((m) => memberFee(m.userId)),
+    extra: bandShare,
+    tbd,
+    wasTbd,
+  });
   const newFee = amountOf(feePatch.fee);
   const offAgreed = !!agreed && !tbd && differsFromAgreed(newFee, agreed);
   const missingReason = offAgreed && !reason.trim();
@@ -853,8 +857,9 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   });
   const dirty = feesChanged || !!eventPatch;
   const services = (pricing.custom_services || []).filter((s) => s.is_active);
-  const total = untouched ? amountOf(event.price) : members.reduce((n, m) => n + memberFee(m.userId), 0) + (tbd ? 0 : amountOf(extra));
-  const match = agreed ? extraToMatch(members.map((m) => memberFee(m.userId)), agreed.total) : null;
+  const total = musicians + bandShare;
+  // The extra that brings the gig to the quote, the shortfall counted.
+  const match = agreed ? extraToMatch([...members.map((m) => memberFee(m.userId)), offset], agreed.total) : null;
 
   const save = () =>
     run(() =>
@@ -938,6 +943,11 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
         <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
         <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(total)}</span>
       </div>
+      {!tbd && bandShare < 0 && (
+        <p role="note" className="bw-body-sm text-muted-foreground">
+          {t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.')}
+        </p>
+      )}
       {agreed && !tbd && (
         <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
           <div className="flex items-center justify-between gap-3">

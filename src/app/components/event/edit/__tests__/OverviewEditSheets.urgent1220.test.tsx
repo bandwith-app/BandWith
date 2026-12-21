@@ -147,12 +147,38 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     expect(a.saveLineup).not.toHaveBeenCalled();
   });
 
-  it('a fee changed by hand is an explicit new price', () => {
+  // Second review of 25417754a (MEDIUM 1): an edit moves the price only by
+  // what changed; the shortfall the lineup already had stays (it was reset to
+  // musicians + extra: $1,250 for Leo $50 lower).
+  it('Leo $50 lower: the gig goes from $1,000 to $950', () => {
     const a = open('fee', { ...gig, price: '1000' }, { lineup: over });
     fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '600' } });
-    expect(row('Total estimate')).toMatch(/1,250/);
+    expect(row('Total estimate')).toMatch(/950/);
     fireEvent.click(save());
-    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 1250 });
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 950 });
+  });
+
+  it('$200 of extra: the gig goes from $1,000 to $1,200', () => {
+    const a = open('fee', { ...gig, price: '1000' }, { lineup: over });
+    fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '200' } });
+    expect(row('Total estimate')).toMatch(/1,200/);
+    fireEvent.click(save());
+    expect(a.saveFields).toHaveBeenCalledWith({ fee: 1200 });
+  });
+
+  it('says the musicians cost more than the gig fee, and stops saying it once they don’t', () => {
+    open('fee', { ...gig, price: '1000' }, { lineup: over });
+    const line = 'The musicians cost more than the gig fee. To change what the client pays, use Edit fee.';
+    expect(screen.getByText(line)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '300' } });
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
+  it('a gig whose musicians fit keeps the old sum: Leo $50 lower, $50 less', () => {
+    const a = open('fee', { ...gig, price: '1600' }, { lineup: over });
+    fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '600' } });
+    fireEvent.click(save());
+    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 1550 });
   });
 });
 

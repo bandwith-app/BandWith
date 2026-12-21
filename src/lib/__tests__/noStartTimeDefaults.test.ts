@@ -13,6 +13,18 @@ describe('AuthenticatedApp: no start time stays no start time', () => {
     expect(app).toMatch(/start_time:\s*q\.eventTimeStart \|\| null/);
     expect(app).toMatch(/start_time:\s*merged\.eventTimeStart \|\| null/);
   });
+  // Second review of 25417754a (LOW): a gig confirmed meanwhile keeps the
+  // time it has (an older build saved 20:00; null would ask everyone again).
+  it('a quote edit leaves a confirmed gig’s start time alone', () => {
+    expect(app).toMatch(/\.\.\.\(gigConfirmed \? \{\} : \{ start_time: merged\.eventTimeStart \|\| null \}\)/);
+  });
+  // Second review of 25417754a (MEDIUM 2): the full Edit page saved 20:00
+  // for a gig with no start time, and 258 asked everyone again.
+  it('the event wizard saves no start time as null', () => {
+    expect(app).not.toMatch(/const timeFinal = time \|\| ["']20:00["']/);
+    expect(app).toMatch(/const timeFinal = time \|\| null;/);
+    expect(app).toMatch(/start_time: timeFinal,/);
+  });
   it('the invitations pass no time', () => {
     expect(app).not.toMatch(/notifyEventMembersCreated\([^)]*time \|\| ["']20:00["']/);
   });

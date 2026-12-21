@@ -59,7 +59,7 @@ vi.mock('@/app/components/ui/TimePicker', () => ({
   ),
 }));
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { CreateEventModal } from '../CreateEventModal';
 
 const gig = {
@@ -91,5 +91,32 @@ describe('editing a gig: a new date asks the lineup again', () => {
     expect(note()).toBeNull();
     fireEvent.change(screen.getAllByTestId('cem-start-time')[0]!, { target: { value: '20:30' } });
     expect(note()?.textContent).toBe('Everyone who said yes will be asked again for the new time.');
+  });
+});
+
+// Second review of 25417754a (MEDIUM 2, #73): a gig with no start time
+// opened at 19:00 (the app's placeholder) and saved it, so 258 asked everyone
+// again for a time nobody set.
+describe('editing a gig with no start time', () => {
+  const timeless = { ...gig, time: '19:00', timeSet: false };
+  it('opens with no start time and no line', () => {
+    open(timeless);
+    expect((screen.getAllByTestId('cem-start-time')[0] as HTMLInputElement).value).toBe('');
+    expect(note()).toBeNull();
+  });
+
+  it('saved as it is: still no start time', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={timeless as never} currentUserId="me" />);
+    fireEvent.click(screen.getByText('Save changes'));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const sent = (onCreate.mock.calls[0] as unknown[])[0] as { details: { time: string; startTime: string } };
+    expect(sent.details.time).toBe('');
+    expect(sent.details.startTime).toBe('');
+  });
+
+  it('a gig with a time opens on it, as before', () => {
+    open();
+    expect((screen.getAllByTestId('cem-start-time')[0] as HTMLInputElement).value).toBe('21:00');
   });
 });

@@ -3504,7 +3504,9 @@ export default function AuthenticatedApp() {
       const { error: eventErr } = await updateEvent(editing.eventId, {
         title: merged.eventName || merged.clientName || t('Quote Event'),
         event_date: merged.eventDate,
-        start_time: merged.eventTimeStart || null,
+        // Second review (LOW): a gig confirmed meanwhile keeps its start time
+        // (an older build saved 20:00 there; null would ask everyone again, 258).
+        ...(gigConfirmed ? {} : { start_time: merged.eventTimeStart || null }),
         end_time: merged.eventTimeEnd || null,
         venue_name: merged.venueName || null,
         venue: merged.venueName || null,
@@ -4308,7 +4310,9 @@ export default function AuthenticatedApp() {
       // No venue yet: stored empty (the app shows a translated "TBD"), so
       // calendar feeds and other languages never get the English word.
       const venueFinal = location || null;
-      const timeFinal = time || "20:00";
+      // Urgent 12-20 #73 (second review): a gig with no start time keeps
+      // none; 20:00 here asked its lineup's yes again (258).
+      const timeFinal = time || null;
       const eventData: Record<string, any> = {
         band_id: realBand.id,
         title: title || t('Untitled Event'),
@@ -4393,7 +4397,7 @@ export default function AuthenticatedApp() {
         }
         const moved = await moveRehearsalDateOnly(
           { eventId: data._editingEventId, band_id: realBand.id, date: editingEventData?.date ?? null, seriesDate: editingEventData?.seriesDate ?? null },
-          { title: title || '', date, startTime: timeFinal, endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
+          { title: title || '', date, startTime: timeFinal || '', endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
         );
         if (moved.error || !moved.eventId) {
           setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
