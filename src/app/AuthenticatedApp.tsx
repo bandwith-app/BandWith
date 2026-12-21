@@ -132,7 +132,7 @@ import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/off
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { openedMembership, pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
-import { answersLeftCount } from "@/lib/offline/syncQueue";
+import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
@@ -2173,6 +2173,25 @@ export default function AuthenticatedApp() {
   // can show "No notifications yet" instead of not opening at all.
   const [inboxOpen, setInboxOpen] = useState(false);
   const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
+  // Case 298 (Dec 20 feedback): answers kept on this phone, by event: the inbox shows them as
+  // sending, not as still to answer (read again whenever the queue changes).
+  const [waitingInviteAnswers, setWaitingInviteAnswers] = useState<Record<string, 'confirmed' | 'declined'>>({});
+  useEffect(() => {
+    if (!isNotificationsOpen) return;
+    let alive = true;
+    const off = subscribeToSyncQueue(() => {
+      void pendingRsvps().catch(() => [] as QueuedRsvp[]).then((waiting) => {
+        if (!alive) return;
+        const next: Record<string, 'confirmed' | 'declined'> = {};
+        for (const r of waiting) if (r.status === 'confirmed' || r.status === 'declined') next[r.eventId] = r.status;
+        setWaitingInviteAnswers(next);
+      });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [isNotificationsOpen]);
   // The inbox as of the latest tap, not the latest render: a bell tapped while
   // Home is loading lands between a render and its effects, and Home's
   // next-gig effect (still seeing the inbox closed) opened the gig behind it
@@ -4092,7 +4111,7 @@ export default function AuthenticatedApp() {
   };
 
   /** An inbox answer kept on this phone (no signal, or no reply): shown now, sent on reconnect. */
-  const showInviteAnswerKept = (eventId: string, status: 'confirmed' | 'declined') => {
+  const showInviteAnswerKept = (eventId: string, status: 'confirmed' | 'declined', withNote = false) => {
     forgetUntoldFor(user?.id, eventId); // a newer answer: the older one's untold notice goes (#288)
     showOwnAnswer(eventId, status);
     if (status === 'declined') setOptimisticallyHiddenEventIds((prev) => [...prev, eventId]);
@@ -4100,7 +4119,10 @@ export default function AuthenticatedApp() {
     setRsvpNotification(null);
     setRsvpPreset(undefined);
     setSaveToast({
-      message: status === 'confirmed'
+      // Case 116: a note written with it waits too, and goes with it.
+      message: withNote
+        ? t("Saved on this phone with your note. Both are sent when you're back online.")
+        : status === 'confirmed'
         ? t("Saved on this phone. Your yes will be sent when you're back online.")
         : t("Saved on this phone. Your answer will be sent when you're back online."),
       type: 'info',
@@ -4113,7 +4135,7 @@ export default function AuthenticatedApp() {
    * this phone by event and sent on reconnect, as the sheet says (its row is found then). False
    * when online: the caller sends it now. Throws (the sheet shows why) when it couldn't be kept.
    */
-  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen): Promise<boolean> => {
+  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen, note?: string): Promise<boolean> => {
     if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
     // A residency is one answer for all its nights: it needs signal (Codex rev3 of #703 #1, delta 12-17 H11).
     const residencyRefusal = residencyOfflineRefusal(n.data);
@@ -4126,9 +4148,10 @@ export default function AuthenticatedApp() {
     const { mine, meta } = inviteAnswerMeta(n, at);
     // For the account signed in now, kept in its queue only (rev4 #2).
     // Kept, it is checked against the row as this phone has it (none: never answered).
-    const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null } });
+    // Case 116: the note waits with the answer and goes with it.
+    const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null, ...(note ? { note } : {}) } });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
-    showInviteAnswerKept(eventId, status);
+    showInviteAnswerKept(eventId, status, !!note);
     return true;
   };
 
@@ -4143,6 +4166,93 @@ export default function AuthenticatedApp() {
     // Another account signed in while it was being sent (Codex rev4 of #703 #2): nothing was.
     if (code === 'BW_RSVP_OTHER_ACCOUNT') return t('Could not send your RSVP. Please try again.');
     return undefined;
+  };
+
+  /**
+   * An inbox answer to an invitation, saved (the RSVP sheet's Send, and one tap on Going: case 115;
+   * "I can play" on a new-date notice: case 76). `kept`: no signal, kept on this phone and said so;
+   * `overtaken`: a newer answer given on this phone stands. Throws InviteResponseError (translated)
+   * when nothing was saved. Closing the sheet and opening the event are the caller's.
+   */
+  const answerInvite = async (
+    n: import('@/lib/services/notifications').Notification,
+    status: 'confirmed' | 'declined',
+    note: string | undefined,
+    shown: InviteWhen | undefined,
+  ): Promise<{ kind: 'sent' | 'kept' | 'overtaken'; noticeFailed: NoticeFailed | null }> => {
+    // The admins' notice, when it didn't go (#288): the caller says it, with Try again.
+    let noticeFailed: NoticeFailed | null = null;
+    const eventId = n.data?.event_id as string;
+    if (!eventId || !user?.id) return { kind: 'sent', noticeFailed };
+    if (await answerInviteOffline(n, status, shown, note)) return { kind: 'kept', noticeFailed };
+    // Saved first: on failure the sheet shows why and stays open,
+    // and the admins are not told about an answer that isn't there.
+    // A residency is one answer for the invite's nights (263), which tells the admins itself.
+    // Only for dates read from the event, as any answer (Codex rev4 of #703 #3).
+    const series = residencyInviteAnswer(n.data, status);
+    if (series && shown?.source !== 'event') throw new InviteResponseError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
+    // Case 103: the night shown is sent with the answer; moved since, nothing is written.
+    if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), n.id, shown?.date ? { [eventId]: shown.date } : undefined);
+    const answer = series
+      ? { kind: 'sent' as const, changed: false, previous: null, requestId: undefined }
+      : await respondToOwnInvite(eventId, user.id, status, shown, inviteAnswerMeta(n, shown ?? { source: 'none' }).meta);
+    // No reply: kept on this phone and sent again as itself (rev4 #6), the admins hear then.
+    if (answer.kind === 'queued') {
+      showInviteAnswerKept(eventId, status);
+      return { kind: 'kept', noticeFailed };
+    }
+    // A newer answer given since on this phone stands: nothing more here.
+    if (answer.kind === 'overtaken') return { kind: 'overtaken', noticeFailed };
+    const { changed, previous, requestId } = answer;
+    if (status === 'confirmed') {
+      // Update eventMembersMap so the event card is immediately confirmed. Not for a
+      // residency: its nights declined before stay declined (263), so the members are
+      // read again below instead of guessed (final total audit 12-18 #5).
+      if (!series) showOwnAnswer(eventId, 'confirmed');
+      setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
+    } else {
+      setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
+      showOwnAnswer(eventId, 'declined');
+    }
+    // Only a new answer is told (a second GOING sends nothing), to the band's
+    // admins (Codex audit 12-17: was the creator only, a former admin after a handover).
+    if (changed) {
+      const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
+      // The date answered for, as the sheet showed it (rev2 #11), not the invitation's copy.
+      // UX audit B-13: a no is a calm "can't make it" (with the note) unless they had said Going.
+      noticeFailed = await tellInboxAnswer({
+        bandId: n.band_id || "", eventId, title: (n.data?.event_title as string) || "Event", eventType: (n.data?.event_type as string) || 'gig',
+        date: answeredDate(shown, n.data), memberName, memberUserId: user.id, status, requestId,
+        ...(status === 'declined' ? { previousStatus: previous, note } : {}),
+      });
+    }
+    markRowsRead([n.id]);
+    setMembersRefreshKey(prev => prev + 1);
+    refetchNotifications?.();
+    refetchEvents();
+    return { kind: 'sent', noticeFailed };
+  };
+
+  /**
+   * Case 115 (Dec 20 feedback): Going in the inbox answers with one tap, the inbox stays on the
+   * invitation. Case 76: "I can play" on a new-date notice the same way. False: it needs the sheet
+   * (a residency's nights, a day not read from the event yet), and the caller opens it.
+   */
+  const quickAnswerInvite = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined'): Promise<boolean> => {
+    const eventId = n.data?.event_id as string | undefined;
+    if (!eventId || !user?.id || isResidencyInvite(n.data)) return false;
+    const shown = inviteWhen(n.data, inviteEventsRef.current.find((e) => e.eventId === eventId));
+    if (shown.source !== 'event') return false;
+    try {
+      const { kind, noticeFailed } = await answerInvite(n, status, undefined, shown);
+      const done = status === 'confirmed' ? t("You're going") : t('You dropped out of this event.');
+      if (noticeFailed) sayAnswerDone([noticeFailed.outcome], done, noticeFailed.bandId, noticeFailed.retry);
+      else if (kind === 'sent') setSaveToast({ message: done, type: 'success' });
+      return true;
+    } catch (err) {
+      setSaveToast({ message: err instanceof InviteResponseError ? err.message : t('Could not send your RSVP. Please try again.'), type: 'error' });
+      throw err;
+    }
   };
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
@@ -4164,11 +4274,11 @@ export default function AuthenticatedApp() {
     const eventId = ev.eventId || ev.id?.toString();
     const previousStatus = selectedEventMembership.status;
     const membershipId = selectedEventMembership.id;
+    const before = selectedEventMembership;
 
-    // UI Dismissal: Snap modal closed
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-    markOpenEvent(null);
+    // Case 77 (Dec 20 feedback): the page stays open on the answer, to read the details. It used
+    // to close right after ACCEPT / GOING. The answer shows at once on the page.
+    setSelectedEventMembership({ ...before, status: 'confirmed' });
 
     // Optimistically mark membership confirmed in eventMembersMap so the event stays visible
     showOwnAnswer(eventId, 'confirmed');
@@ -4196,8 +4306,9 @@ export default function AuthenticatedApp() {
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventAccept] Failed to update membership:', outcome.error);
-      // Nothing was saved: the old answer is shown again.
+      // Nothing was saved: the old answer is shown again, on the page too.
       showOwnAnswer(eventId, previousStatus);
+      if (isOpenEvent(eventId)) setSelectedEventMembership(before);
       setSaveToast({
         message: rsvpMovedText(outcome, ev.title) ?? (outcome.kind === 'refused'
           ? t("Your yes wasn't saved: you may no longer be on this event.")
@@ -4210,9 +4321,10 @@ export default function AuthenticatedApp() {
     const updated = outcome.data;
 
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
+    // The page stays open (case 77).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], t("You're confirmed!"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5256,7 +5368,7 @@ export default function AuthenticatedApp() {
               }
             }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : () => handleCreateEvent('rehearsal')} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })}
               rehearsalPolls={rehearsalPolls}
-              onConvertProposal={handleConvertProposal}
+              onConvertProposal={handleConvertProposal} onOpenPoll={(poll: { id: string }) => setVotePollId(poll.id)}
               onPollUpdated={() => {
                 refetchRehearsalPolls();
                 refetchEvents();
@@ -5807,6 +5919,9 @@ export default function AuthenticatedApp() {
               setRsvpPreset(preset);
               setRsvpNotification(notif as any);
             }}
+            // Case 115 / 76: answered in one tap, the inbox stays on it.
+            onQuickAnswer={(notif, status) => quickAnswerInvite(notif as any, status)}
+            waitingAnswers={waitingInviteAnswers}
             onOpenPoll={(notif) => {
               setSelectedNotification(null);
               setSelectedNotifications([]); setInboxOpen(false);
@@ -6067,51 +6182,10 @@ export default function AuthenticatedApp() {
             inviteEvents={inviteEvents}
             currentUserId={user?.id}
             initialStatus={rsvpPreset}
-            onAccept={async (_note, shown) => {
-              const eventId = rsvpNotification.data?.event_id as string;
-              // The admins' notice, when it didn't go (#288): said once the sheet closes.
-              let noticeFailed: NoticeFailed | null = null;
-              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'confirmed', shown)) return;
-              if (eventId && user?.id) {
-                // Saved first: on failure the sheet shows why and stays open,
-                // and the admins are not told about an answer that isn't there.
-                // A residency is one answer for the invite's nights (263), which tells the admins itself.
-                // Only for dates read from the event, as any answer (Codex rev4 of #703 #3).
-                const series = residencyInviteAnswer(rsvpNotification.data, 'confirmed');
-                if (series && shown?.source !== 'event') throw new InviteResponseError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
-                const answer = series
-                  ? { kind: 'sent' as const, changed: false, previous: null, requestId: undefined }
-                  : await respondToOwnInvite(eventId, user.id, 'confirmed', shown, inviteAnswerMeta(rsvpNotification, shown ?? { source: 'none' }).meta);
-                // No reply: kept on this phone and sent again as itself (rev4 #6), the admins hear then.
-                if (answer.kind === 'queued') return showInviteAnswerKept(eventId, 'confirmed');
-                // A newer answer given since on this phone stands: nothing more here.
-                if (answer.kind === 'overtaken') return setRsvpNotification(null);
-                const { changed, requestId } = answer;
-                // Update eventMembersMap so the event card is immediately confirmed. Not for a
-                // residency: its nights declined before stay declined (263), so the members are
-                // read again below instead of guessed (final total audit 12-18 #5).
-                if (!series) setEventMembersMap(prev => {
-                  const list = prev[eventId] || [];
-                  return {
-                    ...prev,
-                    [eventId]: list.map(m => m.userId === user.id ? { ...m, status: 'confirmed' } : m)
-                  };
-                });
-                setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
-
-                // Only a new answer is told (a second GOING sends nothing), to the band's
-                // admins (Codex audit 12-17: was the creator only, a former admin after a handover).
-                if (changed) {
-                  const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
-                  const eventType = (rsvpNotification.data?.event_type as string) || 'gig';
-                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: (rsvpNotification.data?.event_title as string) || "Event", eventType, date: answeredDate(shown, rsvpNotification.data), memberName, memberUserId: user.id, status: 'confirmed', requestId });
-                }
-                markRowsRead([rsvpNotification.id]);
-                setMembersRefreshKey(prev => prev + 1);
-                refetchNotifications?.();
-                refetchEvents();
-              }
+            onAccept={async (note, shown) => {
+              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'confirmed', note, shown);
+              if (kind === 'kept') return;
+              if (kind === 'overtaken') return setRsvpNotification(null);
               const navId = rsvpNotification.data?.event_id as string;
               // An availability check (still a quote) isn't on the member's
               // calendar yet: say where it will be instead of opening it.
@@ -6123,60 +6197,23 @@ export default function AuthenticatedApp() {
               const seriesBand = rsvpNotification.band_id || undefined;
               setRsvpNotification(null);
               const thanks = quoteCheck ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.") : null;
-              const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('confirmed'), failed.bandId, failed.retry);
+              if (noticeFailed) sayAnswerDone([noticeFailed.outcome], thanks ?? answerDoneText('confirmed'), noticeFailed.bandId, noticeFailed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
               if (quoteCheck) return;
               if (openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
               else if (navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
             onDecline={async (note, shown) => {
-              const eventId = rsvpNotification.data?.event_id as string;
-              // The admins' notice, when it didn't go (#288): said once the sheet closes.
-              let noticeFailed: NoticeFailed | null = null;
-              if (eventId && user?.id && await answerInviteOffline(rsvpNotification, 'declined', shown)) return;
-              if (eventId && user?.id) {
-                // Saved first (see onAccept), then hide the declined event.
-                // A residency: out for the invite's nights in one answer (263), which tells the admins itself.
-                const series = residencyInviteAnswer(rsvpNotification.data, 'declined');
-                if (series && shown?.source !== 'event') throw new InviteResponseError(t('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.'));
-                if (series) await respondToOwnResidencyInvite(series.seriesId, series.eventIds, series.cant, todayLocal(), rsvpNotification.id);
-                const answer = series
-                  ? { kind: 'sent' as const, changed: false, previous: null, requestId: undefined }
-                  : await respondToOwnInvite(eventId, user.id, 'declined', shown, inviteAnswerMeta(rsvpNotification, shown ?? { source: 'none' }).meta);
-                if (answer.kind === 'queued') return showInviteAnswerKept(eventId, 'declined');
-                if (answer.kind === 'overtaken') return setRsvpNotification(null);
-                const { changed, previous, requestId } = answer;
-                setOptimisticallyHiddenEventIds(prev => [...prev, ...(series ? series.cant : [eventId])]);
-                setEventMembersMap(prev => {
-                  const list = prev[eventId] || [];
-                  return {
-                    ...prev,
-                    [eventId]: list.map(m => m.userId === user.id ? { ...m, status: 'declined' } : m)
-                  };
-                });
-
-                const memberName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Member");
-                const eventTitle = (rsvpNotification.data?.event_title as string) || "Event";
-                // The date answered for, as the sheet showed it (rev2 #11), not the invitation's copy.
-                const eventDate = answeredDate(shown, rsvpNotification.data);
-                // UX audit B-13: a calm "can't make it" (with the note) unless they had said Going.
-                if (changed) {
-                  noticeFailed = await tellInboxAnswer({ bandId: rsvpNotification.band_id || "", eventId, title: eventTitle, eventType: (rsvpNotification.data?.event_type as string) || 'gig', date: eventDate, memberName, memberUserId: user.id, status: 'declined', previousStatus: previous, requestId, note });
-                }
-                markRowsRead([rsvpNotification.id]);
-                setMembersRefreshKey(prev => prev + 1);
-                refetchNotifications?.();
-                refetchEvents();
-              }
+              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'declined', note, shown);
+              if (kind === 'kept') return;
+              if (kind === 'overtaken') return setRsvpNotification(null);
               const navId = rsvpNotification.data?.event_id as string;
               // An availability check (still a quote) isn't on the member's
               // calendar yet: say where it will be instead of opening it.
               const quoteCheck = !!rsvpNotification.data?.tentative && !isAdminOfBand(rsvpNotification.band_id || undefined);
               setRsvpNotification(null);
               const thanks = quoteCheck ? t("Thanks, you're not available. The admins can see your answer.") : null;
-              const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('declined', failed.previous), failed.bandId, failed.retry);
+              if (noticeFailed) sayAnswerDone([noticeFailed.outcome], thanks ?? answerDoneText('declined', noticeFailed.previous), noticeFailed.bandId, noticeFailed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
               if (!quoteCheck && navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
@@ -6192,6 +6229,7 @@ export default function AuthenticatedApp() {
             notification={pollNotification}
             currentUserId={user?.id || ''}
             isAdmin={isAdmin}
+            isAdminOfBand={isAdminOfBand}
             onClose={() => setPollNotification(null)}
             onPollUpdated={() => {
               // Voted (or closed): the poll no longer needs an answer.
@@ -6212,6 +6250,7 @@ export default function AuthenticatedApp() {
             pollId={votePollId}
             currentUserId={user?.id || ''}
             isAdmin={isAdmin}
+            isAdminOfBand={isAdminOfBand}
             onClose={() => setVotePollId(null)}
             onPollUpdated={() => {
               // Voted from Home: the notification that asked for it is answered too (Codex audit 12-17 #9).

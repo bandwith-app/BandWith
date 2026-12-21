@@ -86,6 +86,15 @@ interface NotificationDetailModalProps {
   /** preset: the answer already chosen in the sheet ("Can't make it" here). */
   /** The answer to open the sheet with: the one tapped, or the current one (sim gate 12-18 #4). */
   onOpenRSVP?: (notification: NotificationData, preset?: 'confirmed' | 'declined') => void;
+  /**
+   * Case 115 (Dec 20 feedback): Going answers in one tap, here (the inbox stays on the invite).
+   * Case 76: "I can play" on a new-date notice after a no. Resolves false when the answer needs
+   * the sheet (a residency, a day not read from the event): the sheet opens instead. Rejects when
+   * nothing was saved (the app says why).
+   */
+  onQuickAnswer?: (notification: NotificationData, status: 'confirmed' | 'declined') => Promise<boolean>;
+  /** Case 298: answers kept on this phone, by event id: shown as sending, not as still to answer. */
+  waitingAnswers?: Record<string, 'confirmed' | 'declined'>;
   onOpenPoll?: (notification: NotificationData) => void;
   /**
    * Opens the screen the notification is about (event, chat, quotes…). When
@@ -138,6 +147,19 @@ const formatEventDate = (dateStr: string): string => {
     day: 'numeric',
     year: 'numeric',
   });
+};
+
+/** Case 76 (Dec 20 feedback): a gig I said no to moved (258): its notice is answered here. */
+const isDateReask = (n: NotificationData): boolean =>
+  n.type === 'event_update' && n.data?.kind === 'date_changed_declined' && !!n.data?.event_id;
+
+/** The notice's new day and time, and the day it was ("Sat, Jan 23 · 9 PM", "Fri, Jan 22"). */
+const reaskDates = (n: NotificationData): { now: string; was: string | null } => {
+  const day = (d: unknown) =>
+    typeof d === 'string' && d ? parseLocalDate(d.slice(0, 10)).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+  const time = typeof n.data?.event_time === 'string' && n.data.event_time ? clockLabel(String(n.data.event_time)) : '';
+  const now = [day(n.data?.event_date) || t('Date TBD'), time].filter(Boolean).join(' · ');
+  return { now, was: day(n.data?.old_date) || null };
 };
 
 const cleanNotificationTitle = (title?: string): string => {
@@ -239,6 +261,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   onDelete,
   onAction,
   onOpenRSVP,
+  onQuickAnswer,
+  waitingAnswers,
   onOpenPoll,
   onNavigate,
   calendarEvents,
@@ -335,10 +359,15 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   // UX audit B-16: unanswered invites and polls stay unread until answered,
   // pinned on top under "Needs your answer". "Mark all read" and "Clear all" (#229) leave them.
-  const needsAnswer = (n: NotificationData) => needsYourAnswer(n);
-  const clearSplit = clearAllSplit(allNotifications);
+  // Case 298: an invite whose answer waits on this phone is sending, not still to answer:
+  // "Clear all" leaves it too, and doesn't count it as one to answer.
+  const waitingOf = (n: NotificationData): 'confirmed' | 'declined' | undefined =>
+    n.type === 'event_invite' && n.data?.event_id ? waitingAnswers?.[String(n.data.event_id)] : undefined;
+  const needsAnswer = (n: NotificationData) => needsYourAnswer(n) && !waitingOf(n);
+  const clearSplit = clearAllSplit(allNotifications.filter((n) => !waitingOf(n)));
   const pinned = displayedNotifications.filter(needsAnswer);
-  const others = displayedNotifications.filter((n) => !needsAnswer(n));
+  const sending = displayedNotifications.filter((n) => !needsAnswer(n) && !!waitingOf(n));
+  const others = displayedNotifications.filter((n) => !needsAnswer(n) && !waitingOf(n));
   const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
   const firstDetail = displayedNotifications.find((n) => !(isPollNotif(n) && onOpenPoll));
   const autoIndex = split && viewingIndex === null && firstDetail ? allNotifications.indexOf(firstDetail) : null;
@@ -416,6 +445,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
 
   const backToList = () => setViewingId(null);
+  /** Back to the list when it is beside or under the detail, else the inbox closes. */
+  const backToListOrClose = () => {
+    if (viewingIndex !== null) backToList();
+    else if (!split) handleClose();
+  };
   // Android Back and Escape from an opened item return to the list, like its
   // Back button (two pages show both, so there it closes the inbox).
   useSystemBack(isOpen && viewingIndex !== null && !split, backToList);
@@ -584,13 +618,15 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     </div>
                   ) : (
                     <ul className="flex flex-col gap-3">
-                      {[...pinned, ...others].map((notif, i) => {
-                        // Section titles: only when something needs an answer.
+                      {[...pinned, ...sending, ...others].map((notif, i) => {
+                        // Section titles: only when something needs an answer or is sending.
                         const section =
-                          pinned.length === 0 ? null
-                            : i === 0 ? t('Needs your answer')
-                              : i === pinned.length && others.length > 0 ? t('Other notifications')
-                                : null;
+                          pinned.length === 0 && sending.length === 0 ? null
+                            : i === 0 && pinned.length > 0 ? t('Needs your answer')
+                              : i === pinned.length && sending.length > 0 ? t('Sending')
+                                : i === pinned.length + sending.length && others.length > 0 ? t('Other notifications')
+                                  : null;
+                        const waiting = waitingOf(notif);
                         const isRead = notif.read;
                         const meta = getNotificationMeta(notif.type, notif.data);
                         const IconComponent = meta.icon;
@@ -610,7 +646,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 }
                                 // Everything else that belongs to a screen opens it
                                 // directly; the rest shows its detail page.
-                                if (notif.type !== 'event_invite' && onNavigate && notificationTarget(notif.type, notif.data)) {
+                                // Case 76: a new date after a no is answered here ("I can play").
+                                if (notif.type !== 'event_invite' && !isDateReask(notif) && onNavigate && notificationTarget(notif.type, notif.data)) {
                                   onNavigate(notif);
                                   return;
                                 }
@@ -630,7 +667,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                   <span className="bw-label-xs text-muted-foreground shrink-0">{formatTime(notif.created_at)}</span>
                                 </span>
                                 <span className="bw-label-md text-foreground truncate">{shownTitle(notif)}</span>
-                                {shownBody(notif) && <span className="bw-body-sm text-muted-foreground line-clamp-2">{shownBody(notif)}</span>}
+                                {waiting ? (
+                                  <span className="bw-body-sm text-foreground" data-testid="inbox-answer-sending">
+                                    {t('Your answer: {answer}', { answer: waiting === 'confirmed' ? t('Going') : t("Can't make it") })}
+                                  </span>
+                                ) : (
+                                  shownBody(notif) && <span className="bw-body-sm text-muted-foreground line-clamp-2">{shownBody(notif)}</span>
+                                )}
                               </span>
                               {!isRead && (
                                 <span className="w-2 h-2 mt-1 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />
@@ -671,8 +714,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     const meta = getNotificationMeta(detailNotif.type, detailNotif.data);
                     return (
                       <div
-                        className={cn('p-5 rounded-[24px] flex flex-col gap-3', meta.fill, detailTarget && onNavigate && detailNotif.type !== 'event_invite' && 'cursor-pointer active:scale-[0.99] transition-transform')}
-                        {...(detailTarget && onNavigate && detailNotif.type !== 'event_invite'
+                        className={cn('p-5 rounded-[24px] flex flex-col gap-3', meta.fill, detailTarget && onNavigate && detailNotif.type !== 'event_invite' && !isDateReask(detailNotif) && 'cursor-pointer active:scale-[0.99] transition-transform')}
+                        {...(detailTarget && onNavigate && detailNotif.type !== 'event_invite' && !isDateReask(detailNotif)
                           ? {
                               role: 'button',
                               tabIndex: 0,
@@ -873,10 +916,80 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     ) : null;
   // Already answered (here, in the RSVP sheet or on the gig): say what, and
   // offer to change it instead of asking again.
-  const myInviteAnswer = inviteLineup?.people.find((p) => p.isViewer)?.status;
+  // Case 115: a one-tap Going shows at once (the lineup is read again behind it).
+  const [quick, setQuick] = useState<{ id: string; status: 'in' | 'out' } | null>(null);
+  const [quickBusy, setQuickBusy] = useState(false);
+  const detailWaiting = detailNotif ? waitingOf(detailNotif) : undefined;
+  const myInviteAnswer =
+    (detailNotif && quick?.id === detailNotif.id ? quick.status : undefined) ?? inviteLineup?.people.find((p) => p.isViewer)?.status;
   const answeredInvite = myInviteAnswer === 'in' || myInviteAnswer === 'maybe' || myInviteAnswer === 'out';
+  // The sheet only when it has something to add (115 D): another date on the same day.
+  const detailConflicts =
+    detailNotif && (detailNotif.type === 'event_invite' || isDateReask(detailNotif)) && detailNotif.data?.event_date && Array.isArray(calendarEvents)
+      ? findEventConflicts(calendarEvents, { eventId: String(detailNotif.data.event_id ?? ''), date: String(detailNotif.data.event_date) })
+      : [];
+  /** One tap: answered here when it can be, else the sheet with the answer picked. */
+  const answerNow = async (n: NotificationData, status: 'confirmed' | 'declined') => {
+    if (quickBusy) return;
+    if (!onQuickAnswer || detailConflicts.length > 0) {
+      onOpenRSVP?.(n, status);
+      return;
+    }
+    setQuickBusy(true);
+    try {
+      const done = await onQuickAnswer(n, status);
+      if (!done) onOpenRSVP?.(n, status);
+      else setQuick({ id: n.id, status: status === 'confirmed' ? 'in' : 'out' });
+    } catch {
+      // Not saved: the app said why; the buttons stay.
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+  const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
+  const reaskWhen = detailNotif && isDateReask(detailNotif) ? reaskDates(detailNotif) : null;
   const renderDetailCta = () =>
-    detailNotif?.type === 'event_invite' && answeredInvite && onOpenRSVP ? (
+    detailNotif?.type === 'event_invite' && detailWaiting ? (
+                // Case 298: kept on this phone, sent when the signal is back.
+                <div className="flex flex-col gap-3" data-testid="inbox-answer-waiting">
+                  <div className="flex items-baseline justify-between gap-3 min-w-0">
+                    <span className="bw-label-sm text-muted-foreground shrink-0">{t('Your answer')}</span>
+                    <span className="bw-body-sm text-foreground text-right min-w-0">
+                      {t('{answer} · sends when you’re online', { answer: answerWord(detailWaiting) })}
+                    </span>
+                  </div>
+                  {onOpenRSVP && (
+                    <PillButton variant="outline" onClick={() => onOpenRSVP(detailNotif, detailWaiting)}>
+                      {t('Change your answer')}
+                    </PillButton>
+                  )}
+                </div>
+    ) : reaskWhen && detailNotif ? (
+                // Case 76: the new date of a gig I said no to, answered from the notice.
+                <div className="flex flex-col gap-3" data-testid="reask-answer">
+                  {quick?.id === detailNotif.id ? (
+                    <span className="inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm bg-success text-success-foreground" aria-label={t('Your RSVP')}>
+                      <Check className="w-4 h-4 shrink-0" aria-hidden />
+                      <span className="truncate">{t('Going')}</span>
+                    </span>
+                  ) : (
+                    <>
+                      <div className="flex items-baseline justify-between gap-3 min-w-0">
+                        <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
+                        {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <PillButton variant="outline" className="flex-[0_0_40%]" onClick={() => { onMarkAsRead?.(detailNotif.id); backToListOrClose(); }}>
+                          {t('Still can’t')}
+                        </PillButton>
+                        <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} loading={quickBusy} onClick={() => void answerNow(detailNotif, 'confirmed')}>
+                          {t('I can play')}
+                        </PillButton>
+                      </div>
+                    </>
+                  )}
+                </div>
+    ) : detailNotif?.type === 'event_invite' && answeredInvite && onOpenRSVP ? (
                 // Side by side when they fit, stacked when they don't: "Change your answer" never
                 // runs past the edge (final total audit 12-18 proof round, phone portrait).
                 <div className="flex flex-wrap items-center gap-3">
@@ -892,6 +1005,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {myInviteAnswer === 'in' && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                     <span className="truncate">{myInviteAnswer === 'in' ? t('Going') : myInviteAnswer === 'maybe' ? t('Maybe') : t("Can't make it")}</span>
                   </span>
+                  {/* Case 115: answered in one tap, a note is one more (the sheet, with the answer kept). */}
+                  {myInviteAnswer !== 'maybe' && (
+                    <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
+                      {t('Add a note')}
+                    </PillButton>
+                  )}
                   <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
                     {t('Change your answer')}
                   </PillButton>
@@ -909,10 +1028,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   <PillButton
                     className="flex-1"
                     icon={<Check className="w-[18px] h-[18px]" />}
+                    loading={quickBusy}
                     onClick={() => {
-                      // Primary CTA hands off to the RSVP sheet (accept/decline + conflicts);
-                      // falls back to the direct action when no sheet is wired.
-                      if (onOpenRSVP && detailNotif) onOpenRSVP(detailNotif, 'confirmed');
+                      // Case 115: one tap answers here; the sheet only for a same-day conflict (or
+                      // when the answer needs it). No sheet wired: the direct action.
+                      if (onOpenRSVP && detailNotif) void answerNow(detailNotif, 'confirmed');
                       else handleAction('accept_event');
                     }}
                   >

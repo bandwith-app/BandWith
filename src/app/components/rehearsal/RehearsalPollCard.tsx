@@ -40,6 +40,11 @@ interface RehearsalPollCardProps {
   currentUserId: string;
   isAdmin: boolean;
   onConvertProposal?: (poll: RehearsalPoll) => void;
+  /**
+   * Case 84: "Vote now" opens the vote sheet ("When can you play?"), as Home's Vote does. Without
+   * it, it moves to the first date as before.
+   */
+  onOpenVote?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   defaultExpanded?: boolean;
@@ -50,6 +55,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   currentUserId,
   isAdmin,
   onConvertProposal,
+  onOpenVote,
   onPollUpdated,
   onShowToast,
   defaultExpanded = false,
@@ -60,12 +66,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   // Taps show at once; the writes follow, and a failure undoes them.
   const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
     onSaved: () => onPollUpdated?.(),
-    onFailed: (step, error) => {
+    onFailed: (step) => {
       clearAutoCloseRef.current();
+      // 274: "None work" not saved leaves the votes as they were; never the raw error text.
       onShowToast?.(
-        step.kind === 'vote'
-          ? t('Failed to register vote. Please try again.')
-          : t("Couldn't clear your votes: {reason}", { reason: (error as Error)?.message || t('please try again.') }),
+        step.kind === 'vote' ? t('Failed to register vote. Please try again.') : t('Not sent. Your votes are still here.'),
         'error'
       );
       onPollUpdated?.();
@@ -245,7 +250,9 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     setShowDeleteConfirm(false);
 
     if (error) {
-      onShowToast?.(t('Failed to delete poll. Please try again.'), 'error');
+      // 273: all or nothing, so the poll is as it was.
+      onShowToast?.(t('Not deleted. Votes are safe.'), 'error');
+      onPollUpdated?.();
     } else {
       onShowToast?.(t('Rehearsal poll deleted.'), 'info');
       onPollUpdated?.();
@@ -399,10 +406,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
             {t('Poll · Active')}
           </span>
           {canVote && !votingClosed && !hasUserVotedAny && !poll.declined_all ? (
-            // Part U (U1.6): "Vote now" is a real 44 px control: it takes you to the first date.
+            // Part U (U1.6): "Vote now" is a real 44 px control. Case 84: it opens the vote sheet.
             <button
               type="button"
               onClick={() => {
+                if (onOpenVote) return onOpenVote(poll);
                 const pad = padsRef.current?.querySelector<HTMLElement>('button:not(:disabled)');
                 pad?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
                 pad?.focus();

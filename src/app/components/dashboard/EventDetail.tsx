@@ -1444,9 +1444,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       haptic.confirm();
       setIsSubmitting(true);
       try {
-        const closedBefore = closedCount.current;
+        // Case 77: the page stays open on the answer (it closed right after ACCEPT).
         await onAccept();
-        if (closedCount.current === closedBefore) onCloseProp();
       } catch (err) {
         console.error('Action failed, keeping modal open', err);
       } finally {
@@ -1885,6 +1884,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  // Case 77: a band gig I said yes to shows my answer, with Change (the page stays open on it).
+  const showGigAnswered =
+    eventType === 'gig' &&
+    !isPast &&
+    !isPersonalGig &&
+    !isAdmin &&
+    !isQuote &&
+    !event.seriesId &&
+    userResponse === 'accepted' &&
+    canRespond !== false;
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
@@ -2364,6 +2373,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
+              {/* ─── RSVP (gig, once said yes: one line with Change; case 77) ─── */}
+              {showGigAnswered && (
+                // Dropping out stays in the options (it asks first): this line only says the answer.
+                <section
+                  data-testid="ed-gig-answered"
+                  aria-label={t('Your RSVP')}
+                  className="dark bg-sheet text-sheet-foreground rounded-[16px] px-5 py-3 flex items-center gap-3"
+                >
+                  <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
+                  <span className="flex-1" />
+                  <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
+                    <Check className="w-4 h-4" aria-hidden />
+                    {t('Going')}
+                  </span>
+                </section>
+              )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
               {showRehearsalRsvp && !rehearsalPending && (
                 <RsvpChoiceCard
@@ -3137,6 +3162,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <ResidencyAnswerBar
                       seriesId={event.seriesId}
                       currentUserId={currentUserId}
+                      // Case 103: the night on this page goes with the answer (moved since: asked again).
+                      shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
+                      onMoved={() => onEventUpdated?.()}
                       onAnswered={({ cant }) => {
                         setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
                         onEventUpdated?.();
@@ -3946,6 +3974,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           allEvents={allEvents}
           currentUserId={currentUserId}
           agreed={agreed}
+          // Case 80: opened over the lineup sheet, which stays beneath (b2-nav: never close the page beneath).
+          onFindSub={canFindDeputy ? setDeputyFor : undefined}
         />
       )}
       {!isPersonalGig && !isQuote && !!event.band_id && (

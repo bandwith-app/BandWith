@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
-import { openPollDetails, pollCard, toPollCards } from '../models/poll.steps';
+import { openPollDetails, toPollCards } from '../models/poll.steps';
 
 /**
  * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
@@ -87,7 +87,7 @@ test.describe('member', () => {
 
   test('84: Vote now opens the vote @smoke', async ({ app }) => {
     await toPollCards(app);
-    await pollCard(app, SEED.poll).getByRole('button', { name: app.t('Vote now'), exact: true }).click();
+    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
     await shot(app, '84');
   });
@@ -102,7 +102,7 @@ test.describe('member', () => {
     await app.settle();
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_poll_unavailable.upsert': 'fail' }; });
     await toPollCards(app);
-    await pollCard(app, SEED.poll).getByRole('button', { name: app.t('Vote now'), exact: true }).click();
+    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();

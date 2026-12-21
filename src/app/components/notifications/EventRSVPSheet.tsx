@@ -357,7 +357,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     const trimmed = note.trim();
     try {
       // Save the note first: the parent closes the sheet once it has the answer.
-      // Offline the answer waits on the phone (C-14); a note can't, so it isn't sent (C-15).
+      // Offline the answer waits on the phone (C-14) and the note waits with it (case 116).
       if (trimmed && online) {
         const err = await saveOwnRow({ notes: trimmed });
         if (err) {
@@ -617,11 +617,12 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           value={note}
           maxLength={280}
           onChange={(e) => setNote(e.target.value)}
-          disabled={isSubmitting || !online}
+          disabled={isSubmitting || !!offlineRefusal}
         />
+        {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
         {!online && !offlineRefusal && (
           <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
-            {t('Notes need internet: you’re offline. Your answer is still sent when you’re back online.')}
+            {t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.')}
           </p>
         )}
         </div>

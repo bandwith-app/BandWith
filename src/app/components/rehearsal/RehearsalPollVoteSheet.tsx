@@ -45,7 +45,13 @@ interface RehearsalPollVoteSheetProps {
   notification?: Notification | null;
   pollId?: string;
   currentUserId: string;
+  /** Admin of the active band: only a fallback until the poll's own band is known. */
   isAdmin: boolean;
+  /**
+   * Case 217: the viewer's role in the POLL's band (they may be admin in one band and a member
+   * in another). When given, it decides Lock in / Delete once the poll is loaded.
+   */
+  isAdminOfBand?: (bandId: string) => boolean;
   onClose: () => void;
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
@@ -56,7 +62,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   notification,
   pollId,
   currentUserId,
-  isAdmin,
+  isAdmin: isAdminOfActive,
+  isAdminOfBand,
   onClose,
   onPollUpdated,
   onShowToast,
@@ -85,6 +92,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Case 217: what I may do here is decided by my role in the poll's band, never the active one.
+  const pollBand = fetchedPoll?.band_id || ((notification?.data as { band_id?: string } | undefined)?.band_id) || notification?.band_id || null;
+  const isAdmin = pollBand && isAdminOfBand ? isAdminOfBand(pollBand) : isAdminOfActive;
+  // Cases 273 / 274: a write that failed says what is safe and offers Try again (no raw error text).
+  const [failure, setFailure] = useState<'none' | 'delete' | null>(null);
   // "None work": stored since migration 102 (rehearsal_poll_unavailable);
   // before it, only the votes are cleared and the answer lasts this session.
   const [declinedAll, setDeclinedAll] = useState(false);
@@ -125,14 +137,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       onPollUpdated?.();
       void loadPoll({ silent: true });
     },
-    onFailed: (step, error) => {
+    onFailed: (step) => {
       setDeclinedAll(!!fetchedPollRef.current?.declined_all);
-      onShowToast?.(
-        step.kind === 'vote'
-          ? t('Failed to update vote. Please try again.')
-          : t("Couldn't clear your votes: {reason}", { reason: (error as Error)?.message || t('please try again.') }),
-        'error'
-      );
+      // "None work" not saved: the votes are as they were (274), said here with Try again.
+      if (step.kind === 'none') setFailure('none');
+      else onShowToast?.(t('Failed to update vote. Please try again.'), 'error');
       void loadPoll({ silent: true });
     },
   });
@@ -160,6 +169,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const handleNoneWork = () => {
     if (!poll || votingClosed || !canVoteInPoll(poll, currentUserId)) return;
     haptic.selection();
+    setFailure(null);
     setDeclinedAll(true);
     markNoneWork();
     onShowToast?.(t('Marked unavailable for all dates.'), 'info');
@@ -202,12 +212,15 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const handleDeletePoll = async () => {
     if (!poll) return;
     setIsDeleting(true);
+    setFailure(null);
     const { error } = await deletePoll(poll.id);
     setIsDeleting(false);
     setShowDeleteConfirm(false);
 
     if (error) {
-      onShowToast?.(t('Failed to delete poll. Please try again.'), 'error');
+      // 273: one request, all or nothing: the poll, its dates and votes are as they were.
+      setFailure('delete');
+      void loadPoll({ silent: true });
     } else {
       onShowToast?.(t('Rehearsal poll deleted.'), 'info');
       if (notification?.id) {
@@ -508,6 +521,25 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           ) : (
             /* ACTIVE AVAILABILITY POLL OPTIONS */
             <div className="flex flex-col gap-4">
+              {failure && (
+                <div role="alert" data-testid="poll-write-failed" className="flex flex-col gap-3 p-4 rounded-[16px] border-2 border-destructive">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-destructive shrink-0" aria-hidden />
+                    <p className="bw-body-md">
+                      {failure === 'none' ? t('Not sent. Your votes are still here.') : t('Not deleted. Votes are safe.')}
+                    </p>
+                  </div>
+                  <PillButton
+                    size="sm"
+                    fullWidth={false}
+                    className="self-start"
+                    loading={failure === 'delete' && isDeleting}
+                    onClick={() => (failure === 'none' ? handleNoneWork() : void handleDeletePoll())}
+                  >
+                    {t('Try again')}
+                  </PillButton>
+                </div>
+              )}
               {/* Status & Summary */}
               <div className="flex items-center gap-2 flex-wrap">
                 <Tag variant="accent">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : declinedAll ? t('None work') : t('Active')}</Tag>

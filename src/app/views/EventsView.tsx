@@ -79,6 +79,8 @@ interface EventsViewProps {
   onBandPillClick?: (bandId: string) => void;
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
+  /** Case 84: a poll card's "Vote now" opens the vote sheet. */
+  onOpenPoll?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   currentUserId?: string;
@@ -284,6 +286,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   isAdminOfBand,
   rehearsalPolls = [],
   onConvertProposal,
+  onOpenPoll,
   onPollUpdated,
   onShowToast,
   currentUserId,
@@ -315,11 +318,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
       if (!matchesBandFilter(p.band_id, selectedBandPill)) return false;
       if (p.status === 'polling') return true;
       if (p.status === 'proposed') {
-        return isAdmin || p.created_by === currentUserId;
+        // Case 217: admin of the proposal's band, not of the active one.
+        return (p.band_id && isAdminOfBand ? isAdminOfBand(p.band_id) : isAdmin) || p.created_by === currentUserId;
       }
       return false;
     });
-  }, [rehearsalPolls, isAdmin, currentUserId, selectedBandPill]);
+  }, [rehearsalPolls, isAdmin, isAdminOfBand, currentUserId, selectedBandPill]);
 
   const baseDateRef = useRef(new Date());
   const [monthOffset, setMonthOffset] = useState(0);
@@ -1265,8 +1269,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     key={poll.id}
                     poll={poll}
                     currentUserId={currentUserId || ''}
-                    isAdmin={!!isAdmin}
+                    // Case 217: my role in the poll's band, not the active one's.
+                    isAdmin={poll.band_id ? adminOfBand(poll.band_id) : !!isAdmin}
                     onConvertProposal={onConvertProposal}
+                    onOpenVote={onOpenPoll}
                     onPollUpdated={onPollUpdated}
                     onShowToast={onShowToast}
                   />

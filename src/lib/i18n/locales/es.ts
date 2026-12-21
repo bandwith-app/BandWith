@@ -6479,7 +6479,7 @@ const dict: Dictionary = {
   "Couldn't save {count} offline change. It's kept in {place}.": "No se pudo guardar {count} cambio sin conexión. Se guarda en {place}.",
   "{field}: {value}": "{field}: {value}",
   "Needs internet: you’re offline. Received works again when you’re back online.": "Necesita internet: estás sin conexión. «Recibido» vuelve a funcionar cuando tengas conexión.",
-  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Las notas necesitan internet: estás sin conexión. Tu respuesta se envía igual cuando tengas conexión.",
+  "You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.": "Estás sin conexión: tu respuesta y tu nota se guardan en este teléfono y se envían juntas cuando vuelvas a tener conexión.",
   "Couldn’t save this setting. Try again.": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
   "Couldn’t save: you’re offline. Try again when you’re back online.": "No se pudo guardar: estás sin conexión. Inténtalo de nuevo cuando tengas conexión.",
   "Everyone who said yes will be asked again for the new date.": "A quien dijo que sí se le volverá a preguntar por la nueva fecha.",
@@ -6742,6 +6742,18 @@ const dict: Dictionary = {
   "Keep the band": "Mantener la banda",
   "Your name · from your invite": "Tu nombre · de tu invitación",
   "Your instrument * · from your invite": "Tu instrumento * · de tu invitación",
+  // Block 4 E2 (Dec 20 feedback): answer and vote.
+  "You're in": "Estás dentro",
+  "You're going": "Vas a ir",
+  "Not sent. Your votes are still here.": "No enviado. Tus votos siguen aquí.",
+  "Not deleted. Votes are safe.": "No eliminada. Los votos están a salvo.",
+  "Saved on this phone with your note. Both are sent when you're back online.": "Guardada en este teléfono con tu nota. Se envían juntas cuando vuelvas a tener conexión.",
+  "Was {date}": "Era el {date}",
+  "Your answer: {answer}": "Tu respuesta: {answer}",
+  "{answer} · sends when you’re online": "{answer} · se envía cuando tengas conexión",
+  "Still can’t": "Sigo sin poder",
+  "I can play": "Puedo tocar",
+  "Add a note": "Añadir una nota",
 };
 
 export default dict;

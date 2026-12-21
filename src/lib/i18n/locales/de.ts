@@ -6479,7 +6479,7 @@ const dict: Dictionary = {
   "Couldn't save {count} offline change. It's kept in {place}.": "{count} Offline-Änderung konnte nicht gespeichert werden. Sie ist in {place} aufbewahrt.",
   "{field}: {value}": "{field}: {value}",
   "Needs internet: you’re offline. Received works again when you’re back online.": "Braucht Internet: Du bist offline. „Erhalten“ geht wieder, sobald du online bist.",
-  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Notizen brauchen Internet: Du bist offline. Deine Antwort wird trotzdem gesendet, sobald du online bist.",
+  "You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.": "Du bist offline: Antwort und Notiz bleiben auf diesem Telefon und werden zusammen gesendet, sobald du wieder online bist.",
   "Couldn’t save this setting. Try again.": "Diese Einstellung konnte nicht gespeichert werden. Versuch es noch einmal.",
   "Couldn’t save: you’re offline. Try again when you’re back online.": "Speichern nicht möglich: Du bist offline. Versuch es wieder, sobald du online bist.",
   "Everyone who said yes will be asked again for the new date.": "Alle, die zugesagt haben, werden für den neuen Termin erneut gefragt.",
@@ -6742,6 +6742,18 @@ const dict: Dictionary = {
   "Keep the band": "Band behalten",
   "Your name · from your invite": "Dein Name · aus deiner Einladung",
   "Your instrument * · from your invite": "Dein Instrument * · aus deiner Einladung",
+  // Block 4 E2 (Dec 20 feedback): answer and vote.
+  "You're in": "Du bist dabei",
+  "You're going": "Du kommst",
+  "Not sent. Your votes are still here.": "Nicht gesendet. Deine Stimmen sind noch da.",
+  "Not deleted. Votes are safe.": "Nicht gelöscht. Die Stimmen sind sicher.",
+  "Saved on this phone with your note. Both are sent when you're back online.": "Mit deiner Notiz auf diesem Telefon gespeichert. Beides wird gesendet, sobald du wieder online bist.",
+  "Was {date}": "Vorher {date}",
+  "Your answer: {answer}": "Deine Antwort: {answer}",
+  "{answer} · sends when you’re online": "{answer} · wird gesendet, sobald du online bist",
+  "Still can’t": "Immer noch nicht",
+  "I can play": "Ich kann spielen",
+  "Add a note": "Notiz hinzufügen",
 };
 
 export default dict;

@@ -49,6 +49,8 @@ export interface RsvpMeta {
   invitedAt?: string;
   /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
   series?: SeriesSeen;
+  /** Case 116: a note written with an answer kept on this phone; sent with it. */
+  note?: string;
 }
 
 /** A new id for one answer (265's p_request). */

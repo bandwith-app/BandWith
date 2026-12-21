@@ -79,8 +79,11 @@ export const respondToOwnResidencyInvite = async (
   cant: string[],
   today: string,
   notificationId?: string,
+  /** Case 103: the day each night had on screen; one moved since: nothing is written. */
+  seen?: Record<string, string>,
 ): Promise<{ nights: number; in: number; out: number }> => {
-  const r = await answerResidencyInvite(seriesId, eventIds, cant, today);
+  const r = await answerResidencyInvite(seriesId, eventIds, cant, today, seen);
+  if (r.data?.moved?.length) throw new InviteResponseError(t('The date changed. Check it and answer again.'));
   if (r.error || !r.data) {
     // Codex round 4 (#701): nothing left to answer (its nights were cancelled
     // or changed) is final: the invite is closed, or the launch pop-up asks

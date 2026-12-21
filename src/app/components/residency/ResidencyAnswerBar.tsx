@@ -11,19 +11,26 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { dateName, useT } from '@/lib/i18n';
 import { todayLocal } from '@/lib/dates';
 import { bandToday, residencyErrorText } from '@/lib/residency';
-import { answerResidency, loadResidency, type ResidencyNightRow } from '@/lib/services/residency';
+import { answerResidency, loadResidency, type ResidencyMovedNight, type ResidencyNightRow } from '@/lib/services/residency';
 
 export interface ResidencyAnswerBarProps {
   seriesId: string;
   currentUserId?: string | null;
   onAnswered: (r: { in: number; out: number; cant: string[] }) => void;
+  /**
+   * Case 103: the night on screen (the gig page's). Sent with the answer: moved since, nothing is
+   * saved, the new day shows and the member answers again.
+   */
+  shownNight?: { id: string; date: string } | null;
+  /** A night moved meanwhile: the page reads the event again. */
+  onMoved?: () => void;
   /** Overrides today (tests). */
   today?: string;
 }
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId, currentUserId, onAnswered, today: todayProp }) => {
+export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId, currentUserId, onAnswered, shownNight, onMoved, today: todayProp }) => {
   const t = useT();
   const today = todayProp ?? todayLocal();
   const [busy, setBusy] = useState(false);
@@ -31,16 +38,47 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
   const [picking, setPicking] = useState(false);
   const [nights, setNights] = useState<ResidencyNightRow[] | null>(null);
   const [cant, setCant] = useState<Set<string>>(() => new Set());
+  // Case 103: nights found on another day when answering, as they are now.
+  const [moved, setMoved] = useState<ResidencyMovedNight[]>([]);
+
+  /** The day of every night on screen: the gig page's night, the picker's list, a moved night's new day. */
+  const seenNow = (): Record<string, string> => {
+    const seen: Record<string, string> = {};
+    if (shownNight?.id && shownNight.date) seen[shownNight.id] = shownNight.date.slice(0, 10);
+    if (picking) for (const n of nights ?? []) seen[n.id] = n.date;
+    for (const m of moved) seen[m.id] = m.date;
+    return seen;
+  };
 
   const send = async (ids: string[]) => {
     setBusy(true);
     setError(null);
-    const r = await answerResidency(seriesId, ids, today);
+    const seen = seenNow();
+    const r = Object.keys(seen).length > 0 ? await answerResidency(seriesId, ids, today, seen) : await answerResidency(seriesId, ids, today);
     setBusy(false);
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
+    if (r.data.moved?.length) {
+      // Nothing was saved: the new day shows, and the member answers again for it.
+      setMoved(r.data.moved);
+      setNights((list) => list?.map((n) => ({ ...n, date: r.data!.moved!.find((m) => m.id === n.id)?.date ?? n.date })) ?? list);
+      onMoved?.();
+      return;
+    }
+    setMoved([]);
     setPicking(false);
     onAnswered({ in: r.data.in, out: r.data.out, cant: ids });
   };
+  const nightName = (d: string) => dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' });
+  const movedNote = moved.length > 0 && (
+    <div role="alert" data-testid="residency-moved" className="flex flex-col gap-1.5">
+      {moved.map((m) => (
+        <p key={m.id} className="bw-label-md">
+          {nightName(m.date)} <span className="bw-body-sm opacity-80">· {t('Was {date}', { date: nightName(m.was) })}</span>
+        </p>
+      ))}
+      <p className="bw-body-sm">{t('The date changed. Check it and answer again.')}</p>
+    </div>
+  );
 
   const openPicker = async () => {
     setPicking(true);
@@ -67,6 +105,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
     <div className="flex flex-col gap-2.5" data-testid="residency-answer">
       <h2 className="bw-label-md">{t('Are you in for the residency?')}</h2>
       <p className="bw-body-sm opacity-80">{t('Answer once for every night. You can still change a single night later.')}</p>
+      {!picking && movedNote}
       <div className="grid grid-cols-2 gap-2">
         <PillButton variant="primary" size="md" onClick={() => send([])} disabled={busy}>
           <Check className="w-4 h-4" />
@@ -104,6 +143,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
                 {error}
               </p>
             )}
+            {movedNote}
             <PillButton loading={busy} disabled={!nights} onClick={() => send([...cant])}>
               {cant.size === 0
                 ? t("I'm in for all nights")

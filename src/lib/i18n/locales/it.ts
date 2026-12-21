@@ -6479,7 +6479,7 @@ const dict: Dictionary = {
   "Couldn't save {count} offline change. It's kept in {place}.": "Non è stato possibile salvare {count} modifica offline. È conservata in {place}.",
   "{field}: {value}": "{field}: {value}",
   "Needs internet: you’re offline. Received works again when you’re back online.": "Serve internet: sei offline. «Ricevuto» funziona di nuovo quando torni online.",
-  "Notes need internet: you’re offline. Your answer is still sent when you’re back online.": "Le note richiedono internet: sei offline. La tua risposta parte comunque quando torni online.",
+  "You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.": "Sei offline: risposta e nota restano su questo telefono e partono insieme quando torni online.",
   "Couldn’t save this setting. Try again.": "Impossibile salvare questa impostazione. Riprova.",
   "Couldn’t save: you’re offline. Try again when you’re back online.": "Impossibile salvare: sei offline. Riprova quando torni online.",
   "Everyone who said yes will be asked again for the new date.": "Chi ha detto sì riceverà di nuovo la richiesta per la nuova data.",
@@ -6742,6 +6742,18 @@ const dict: Dictionary = {
   "Keep the band": "Tieni la band",
   "Your name · from your invite": "Il tuo nome · dal tuo invito",
   "Your instrument * · from your invite": "Il tuo strumento * · dal tuo invito",
+  // Block 4 E2 (Dec 20 feedback): answer and vote.
+  "You're in": "Ci sei",
+  "You're going": "Ci sarai",
+  "Not sent. Your votes are still here.": "Non inviato. I tuoi voti sono ancora qui.",
+  "Not deleted. Votes are safe.": "Non eliminato. I voti sono al sicuro.",
+  "Saved on this phone with your note. Both are sent when you're back online.": "Salvata su questo telefono con la tua nota. Partono insieme quando torni online.",
+  "Was {date}": "Era {date}",
+  "Your answer: {answer}": "La tua risposta: {answer}",
+  "{answer} · sends when you’re online": "{answer} · parte quando torni online",
+  "Still can’t": "Ancora no",
+  "I can play": "Posso suonare",
+  "Add a note": "Aggiungi una nota",
 };
 
 export default dict;

@@ -73,6 +73,8 @@ export interface QueuedRsvp {
   invitedAt?: string;
   /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
   series?: SeriesSeen;
+  /** Case 116: the note written with the answer offline, saved on the row once the answer is. */
+  note?: string;
 }
 
 export interface SyncResult {
@@ -684,6 +686,12 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
         const newerHere = async () =>
           (await ownAnswerRequests(eventId, owner)).some((id) => id !== p.requestId && !(p.own || []).includes(id));
         const newerOther = () => newerOtherAnswer(eventId, p.own || [], p.requestId!, status, owner);
+        // Case 116: the note given with the answer goes with it. Not written (no signal): the answer
+        // is sent again as itself (same reply) and the note with it, never one without the other.
+        if ((result === 'saved' || result === 'unchanged') && p.note && owner) {
+          const w = await eventsService.saveOwnAnswerNote(eventId, owner, p.note);
+          if (w.error && isTransientSyncError(w.error)) return { ok: false, error: w.error };
+        }
         // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
         if (result === 'saved') return (await newerOther()) ? { ok: true, quiet: true, row } : { ok: true, previous: r.data?.previous ?? null, row };
         // Already the answer: nothing to tell.
@@ -721,7 +729,14 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       rowId = row.data.id;
     }
     const { data, error } = await eventsService.respondToEventInvite(rowId, status);
-    if (!error && data) return { ok: true };
+    if (!error && data) {
+      // Case 116: the note goes with the answer (on a network failure both go again).
+      if (p.note && eventId && owner) {
+        const w = await eventsService.saveOwnAnswerNote(eventId, owner, p.note);
+        if (w.error && isTransientSyncError(w.error)) return { ok: false, error: w.error };
+      }
+      return { ok: true };
+    }
     // No row came back: the member is no longer on the event (or it was deleted).
     return { ok: false, error: error || new Error('BW_RSVP_REFUSED'), refused: !error || !isTransientSyncError(error) };
   }
