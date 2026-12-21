@@ -1,11 +1,15 @@
 /** The lineup of a gig being edited: read for the form, and what its save writes. */
 import { getEventMembers } from '@/lib/services/events';
 import { getEventMemberMoney, type LineupRow } from '@/lib/services/eventMemberMoney';
+import { lineupDiff } from '@/lib/offline/eventExtras';
 
 export interface EditLineup {
   memberUserIds: string[];
   memberFeeMap: Record<string, string>;
-  /** Review L5: false when every read of the lineup failed (then nobody is "kept meanwhile"). */
+  /**
+   * false: the lineup or its fees could not be read (#118). The form then
+   * keeps the lineup closed and the save writes nothing on it.
+   */
   lineupKnown: boolean;
 }
 
@@ -14,17 +18,16 @@ const lineupOf = (rows: { user_id: string; fee?: number | null }[]) => ({
   memberFeeMap: Object.fromEntries(rows.map((m) => [m.user_id, m.fee?.toString() || '0'])),
 });
 
-export async function readEditLineup(eventId: string, cached?: { userId: string; fee?: number }[]): Promise<EditLineup> {
-  // Try getEventMembers (has profile join)
-  const { data: members, error: membersErr } = await getEventMembers(eventId);
-  let lineupKnown = !membersErr;
-  if (members?.length) return { ...lineupOf(members), lineupKnown };
-  // Fallback 1: simple query without profile join
-  const { data: rawMembers, error: rawErr } = await getEventMemberMoney([eventId]);
-  if (!rawErr) lineupKnown = true;
-  if (rawMembers?.length) return { ...lineupOf(rawMembers), lineupKnown };
-  // Fallback 2: the cached lineup
-  return { ...lineupOf((cached ?? []).map((m) => ({ user_id: m.userId, fee: m.fee }))), lineupKnown };
+/** Never a cached or half-read lineup: saved back, it would overwrite fees. */
+export async function readEditLineup(eventId: string): Promise<EditLineup> {
+  const { data: members, error, moneyError } = await getEventMembers(eventId);
+  if (!error && !moneyError) return { ...lineupOf(members ?? []), lineupKnown: true };
+  // The profile join failed: the money function alone has everyone and their fee.
+  if (error) {
+    const money = await getEventMemberMoney([eventId]);
+    if (!money.error) return { ...lineupOf(money.data), lineupKnown: true };
+  }
+  return { memberUserIds: [], memberFeeMap: {}, lineupKnown: false };
 }
 
 /**
@@ -39,14 +42,22 @@ export function onlineLineup(
   base: readonly string[] | null,
   meId?: string,
 ): { rows: (LineupRow & { event_id: string })[]; added: string[]; gone: string[] } {
-  const gone: string[] = [];
-  const rows = members.map((m) => ({
-    event_id: eventId,
-    user_id: m.id,
-    role: m.role || null,
-    fee: parseFloat(String(m.fee)) || 0,
-    status: existing.get(m.id) || (m.id === meId ? 'confirmed' : 'pending'),
-  }));
-  const added = members.map((m) => m.id).filter((id) => !existing.has(id) && id !== meId);
-  return { rows, added, gone };
+  // As offline (lineupDiff): who another admin removed meanwhile is not put back.
+  const { rows: kept } = lineupDiff(
+    [...existing].map(([user_id, status]) => ({ user_id, status })),
+    members.map((m) => ({
+      user_id: m.id,
+      role: m.role || null,
+      fee: parseFloat(String(m.fee)) || 0,
+      status: m.id === meId ? 'confirmed' : 'pending',
+    })),
+    base,
+  );
+  const rows = kept.map((r) => ({ ...r, event_id: eventId }));
+  const written = new Set(rows.map((r) => r.user_id));
+  return {
+    rows,
+    added: rows.map((r) => r.user_id).filter((id) => !existing.has(id) && id !== meId),
+    gone: members.map((m) => m.id).filter((id) => !written.has(id)),
+  };
 }

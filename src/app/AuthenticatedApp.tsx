@@ -262,7 +262,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-import { mapEventStatus, isQuoteRow, isCancelledGig } from '@/lib/eventStatus';
+import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
 
 const eventToEventItem = (event: Event): EventItem => {
   const status = mapEventStatus(event);
@@ -306,7 +306,7 @@ const eventToEventItem = (event: Event): EventItem => {
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
     parentEventId: (event as any).parent_event_id || undefined,
-    cancelled: ['cancelled', 'canceled'].includes(String(event.status ?? '').trim().toLowerCase()) || undefined,
+    cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
@@ -1216,7 +1216,7 @@ export default function AuthenticatedApp() {
   const templateTargetEvents = useMemo(() => {
     const today = todayLocal();
     return (events || [])
-      .filter((e: any) => (!realBand?.id || e.band_id === realBand.id) && !e._isPendingSync)
+      .filter((e: any) => (!realBand?.id || e.band_id === realBand.id) && !e._isPendingSync && !isCancelledGig(e))
       .map((e: any) => {
         const id = String(e.eventId || e.id || '');
         const date = String(e.date || '').slice(0, 10);
@@ -3310,7 +3310,7 @@ export default function AuthenticatedApp() {
     }
 
     const lineup = selectedEvent.eventId
-      ? await readEditLineup(selectedEvent.eventId, eventMembersMap[selectedEvent.eventId])
+      ? await readEditLineup(selectedEvent.eventId)
       : { memberUserIds: [], memberFeeMap: {}, lineupKnown: true };
 
     setEditingEventData({ ...selectedEvent, ...lineup } as typeof selectedEvent);
@@ -3718,6 +3718,14 @@ export default function AuthenticatedApp() {
   const setGigStatus = async (eventId: string, to: 'confirmed' | 'cancelled') => {
     const outcome = await changeGigStatus(eventId, to);
     if (outcome === 'done') return;
+    if (outcome === 'changed') {
+      // The row is something else now (a quote again): the open page is stale.
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      refetchEvents();
+      refetchDashboard?.();
+      throw new UserError(t('This gig changed meanwhile. Open it again.'));
+    }
     if (outcome === 'already') {
       showGigAs(eventId, to === 'cancelled');
       throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already cancelled.'));
@@ -4560,6 +4568,7 @@ export default function AuthenticatedApp() {
       const lineupBase: string[] | null = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
       let keptMeanwhile = 0;
       let keptIds: string[] = [];
+      let goneMeanwhile: string[] = [];
       const takeOutFirst = async (eventId: string): Promise<void> => {
         const plan = lineupToSave(true);
         if ('skip' in plan) return;
@@ -4612,10 +4621,11 @@ export default function AuthenticatedApp() {
         }
 
         const errors: string[] = [];
-        const { rows, added } = onlineLineup(eventId, membersToInvite, existingStatus, isEdit ? lineupBase : null, user?.id);
+        const { rows, added, gone } = onlineLineup(eventId, membersToInvite, existingStatus, isEdit ? lineupBase : null, user?.id);
         const { error: upErr } = await saveEventLineup(eventId, rows);
         if (upErr) errors.push(upErr.message);
         if (isEdit) addedOnEdit = added;
+        goneMeanwhile = gone;
 
         if (errors.length > 0) return `insert errors: ${errors.join('; ')}`;
 
@@ -4841,7 +4851,7 @@ export default function AuthenticatedApp() {
           const memberResult = await persistMembers(data._editingEventId, true);
           const tasksSaved = await persistTasks(data._editingEventId);
           if (optimisticMembers.length > 0) {
-            setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers }));
+            setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers.filter((m: any) => !goneMeanwhile.includes(m.userId)) }));
           }
           if ((addedOnEdit.length > 0 || removedOnEdit.length > 0) && user?.id) {
             try {

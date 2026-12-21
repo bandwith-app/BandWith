@@ -74,6 +74,8 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
+import { readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
@@ -458,7 +460,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (type !== 'rehearsal' && (!editingEvent.price || editingEvent.price === '0')) w.push('fee');
     const hasMembers =
       (editingEvent.memberUserIds?.length ?? 0) > 0 || (editingEvent.members?.length ?? 0) > 0;
-    if (!hasMembers) w.push('members');
+    // A lineup that could not be read is not a missing one (#118).
+    if (!hasMembers && editingEvent.lineupKnown !== false) w.push('members');
     return w;
   }, [editingEvent]);
 
@@ -492,7 +495,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       team_pay: false,
       setlist_tasks: false,
     };
-    if (editingWarnings.some(w => ['fee', 'members'].includes(w))) {
+    if (editingEvent?.lineupKnown === false || editingWarnings.some(w => ['fee', 'members'].includes(w))) {
       initial.team_pay = true;
     } else if (editingWarnings.some(w => ['venue', 'date', 'time'].includes(w))) {
       initial.date_venue = true;
@@ -964,13 +967,37 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // "Fee TBD": confirm the date before the money is agreed (events.payment_status = 'tbd').
   const wasFeeTbd = editingEvent?.paymentStatus === 'tbd';
   const [feeTbd, setFeeTbd] = useState<boolean>(() => wasFeeTbd || !!ds?.feeTbd);
-  const [extraBandFee, setExtraBandFee] = useState<string>(() => {
-    if (!editingEvent) return ds?.extraBandFee ?? '';
-    const total = parseFloat(String(editingEvent.price || '').replace(/[^0-9.]/g, '')) || 0;
-    const members = Object.values(editingEvent.memberFeeMap || {}).reduce((acc, f) => acc + (parseFloat(f) || 0), 0);
-    const extra = Math.round((total - members) * 100) / 100;
+  const savedPrice = parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0;
+  const extraBeyond = (feeMap: Record<string, string> | undefined) => {
+    const members = Object.values(feeMap || {}).reduce((acc, f) => acc + (parseFloat(f) || 0), 0);
+    const extra = Math.round((savedPrice - members) * 100) / 100;
     return extra > 0 ? String(extra) : '';
-  });
+  };
+  const [extraBandFee, setExtraBandFee] = useState<string>(() =>
+    editingEvent ? extraBeyond(editingEvent.memberFeeMap) : ds?.extraBandFee ?? '',
+  );
+
+  // #118: the lineup or its fees could not be read as the form opened. It stays
+  // closed, and the save writes nothing on it, until "Try again" reads it.
+  const [reread, setReread] = useState<EditLineup | null>(null);
+  const [rereading, setRereading] = useState(false);
+  const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
+  const openedMemberIds = reread?.memberUserIds ?? editingEvent?.memberUserIds;
+  const retryLineup = async () => {
+    if (!editingEvent?.eventId) return;
+    setRereading(true);
+    const next = await readEditLineup(editingEvent.eventId);
+    setRereading(false);
+    if (!next.lineupKnown) return;
+    const idOf = (uid: string) => MEMBERS.find(m => m.user_id === uid)?.id || uid;
+    setSelectedMembers(next.memberUserIds.map(idOf));
+    setMemberFees(Object.fromEntries(next.memberUserIds.map(uid => [idOf(uid), next.memberFeeMap[uid] || '0'])));
+    setExtraBandFee(extraBeyond(next.memberFeeMap));
+    // What was just read is not a change of the user's.
+    rebaseEdit();
+    setReread(next);
+  };
+  const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
 
   const activeAccentColor = useMemo(
     () => getEventAccentColor(eventType, modalCategory),
@@ -1138,7 +1165,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
     const fallbackTitle = getEffectiveTitle();
 
-    const membersWithUserIds = selectedMembers.map(id => {
+    const membersWithUserIds = (lineupUnread ? [] : selectedMembers).map(id => {
       const member = MEMBERS.find(m => m.id === id || m.user_id === id);
       return {
         id: member?.user_id || id,
@@ -1158,10 +1185,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         time: details.startTime,
         // Final total audit #2: the money left alone keeps the saved fee (a
         // residency night's venue fee is not the musicians' total).
-        pay: feeTbd
+        pay: lineupUnread
+          ? String(savedPrice)
+          : feeTbd
           ? '0'
           : isEditing && !moneyTouchedRef.current && !wasFeeTbd
-            ? String(parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0)
+            ? String(savedPrice)
             : // Urgent 12-20 #71: an edit brought to $0 saves 0, not the old fee.
               String(isEditing ? grandTotalFee : grandTotalFee || details.pay || '0'),
       },
@@ -1171,15 +1200,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       // is replayed (Codex review 12-13 A3).
       // Always, also when the lineup could not be read (re-review M1): without it
       // the save removes everyone not in the form.
-      ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
-      // Unread: who stays was not added "meanwhile", so the save does not say so (L5).
-      ...(isEditing && editingEvent?.lineupKnown === false ? { _lineupKnown: false } : {}),
+      ...(isEditing && openedMemberIds ? { _loadedMemberIds: [...openedMemberIds] } : {}),
+      // Unread: no lineup is sent at all, and nobody is "kept meanwhile" (L5).
+      ...(lineupUnread ? { _lineupKnown: false } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,
       audienceIds: membersWithUserIds.map(m => m.id),
       // Everyone taken off on purpose (an empty lineup alone means "unchanged").
-      _lineupCleared: lineupCleared(isEditing, initialLineupCount, membersWithUserIds.length),
+      _lineupCleared: !lineupUnread && lineupCleared(isEditing, reread?.memberUserIds.length ?? initialLineupCount, membersWithUserIds.length),
       setlist,
       // Every song removed from a saved setlist: empty it (no songs alone means "unchanged").
       // A setlist that never loaded is never "emptied": no songs leaves it as it is.
@@ -2442,13 +2471,20 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onToggle={() => toggleEditSection('team_pay')}
         stepNumber="03"
         title={t('Band & compensation')}
-        summary={t('{count} of {musicians} · Total {amount}', {
+        summary={lineupUnread ? couldNotLoadLineup : t('{count} of {musicians} · Total {amount}', {
           count: selectedMembers.length,
           musicians: musiciansText(MEMBERS.length),
           amount: `${currencySymbol}${grandTotalFee}`,
         })}
-        hasWarning={warnField('members') || warnField('fee')}
+        hasWarning={lineupUnread || warnField('members') || warnField('fee')}
       >
+        {lineupUnread ? (
+          <>
+            <LoadFailed compact message={couldNotLoadLineup} onRetry={retryLineup} retrying={rereading} />
+            {renderDurationField(t('Duration'))}
+          </>
+        ) : (
+        <>
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
@@ -2460,6 +2496,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             {grandTotalFee}
           </span>
         </div>
+        </>
+        )}
       </EditAccordionCard>
 
       {/* Section 4: Setlist, tasks & notes */}

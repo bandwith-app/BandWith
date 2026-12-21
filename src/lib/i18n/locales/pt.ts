@@ -6840,6 +6840,8 @@ const dict: Dictionary = {
   "“{title}” added.": "“{title}” adicionada.",
   "“{title}” wasn’t added: it’s already in your library.": "“{title}” não foi adicionada: já está na sua biblioteca.",
   "Could not restore the setlist": "Não foi possível restaurar a setlist",
+  "Couldn’t load the lineup. Saving leaves it as it is.": "Não foi possível carregar a formação. Ao salvar, ela fica como está.",
+  "This gig changed meanwhile. Open it again.": "Este show mudou nesse meio-tempo. Abra-o de novo.",
 };
 
 export default dict;

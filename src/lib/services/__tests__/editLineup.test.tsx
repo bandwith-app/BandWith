@@ -79,9 +79,9 @@ const gig = {
   date: '2099-11-13', time: '21:00', location: 'Terrazza Aurora', price: '1200',
 };
 const roster = [
-  { id: 'm1', user_id: 'me', name: 'Ada Admin', role: 'admin' },
-  { id: 'm2', user_id: 'u2', name: 'Bo Bass', role: 'member' },
-  { id: 'm3', user_id: 'u3', name: 'Cy Keys', role: 'member' },
+  { id: 'm1', user_id: 'me', name: 'Ada Admin', role: 'admin', fee: '', initials: 'AA' },
+  { id: 'm2', user_id: 'u2', name: 'Bo Bass', role: 'member', fee: '', initials: 'BB' },
+  { id: 'm3', user_id: 'u3', name: 'Cy Keys', role: 'member', fee: '', initials: 'CK' },
 ];
 const older = [{ userId: 'me', fee: 300 }, { userId: 'u2', fee: 250 }];
 const read = readEditLineup as (id: string, cached?: unknown) => ReturnType<typeof readEditLineup>;
@@ -99,7 +99,7 @@ async function openForm(cached?: unknown, event: Record<string, unknown> = gig) 
 }
 const box = (name: RegExp) => screen.queryAllByRole('checkbox').find((el) => name.test(el.textContent || ''));
 const openLineup = () => {
-  if (!box(/Ada Admin/) && !screen.queryByText(COULD_NOT)) fireEvent.click(screen.getByText('Band & compensation'));
+  if (!box(/Ada Admin/) && screen.queryAllByText(COULD_NOT).length === 0) fireEvent.click(screen.getByText('Band & compensation'));
 };
 
 /** Save, then the lineup the online save would write over what is on the server. */
@@ -176,7 +176,7 @@ describe('M1: a failed lineup or money read overwrites nothing', () => {
   it('a rehearsal whose lineup was not read writes nothing on it (an empty pick would mean everyone)', async () => {
     h.membersFail = h.moneyFails = true;
     const onCreate = await openForm(undefined, { ...gig, eventType: 'rehearsal', status: 'REHEARSAL', price: '0' });
-    fireEvent.click(screen.getAllByRole('button', { name: /Save rehearsal|Save changes/i }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: /Save rehearsal|Save changes/i }).slice(-1)[0]);
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(sent.members).toEqual([]);
