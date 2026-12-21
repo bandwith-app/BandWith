@@ -719,7 +719,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const editNavGuard = useLeaveGuard({
     dirty: editDirty,
     busy: isSubmitting,
-    onSave: async () => (await handleSubmit()) === true,
+    // A repeating date that moved first asks which dates (re-review): no Save
+    // here then, the wizard's own Save asks it; Keep editing / Discard only.
+    onSave: askMoveScope ? undefined : async () => (await handleSubmit()) === true,
     title: t('Save your changes?'),
     onLeave: onDismiss ?? onClose,
   });

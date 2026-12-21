@@ -70,7 +70,7 @@ afterEach(() => {
 });
 
 describe('publish poll: errors by the button', () => {
-  it('a refused publish is said in words next to Publish, with Try again', async () => {
+  it('a refused publish is said in words next to Publish, with Ask an admin (a permission refusal)', async () => {
     publish.mockReset();
     publish.mockResolvedValueOnce({ data: null, error: { message: 'new row violates row-level security policy for table "rehearsal_polls"', code: '42501' } });
     const btn = await fillAndPublish();
@@ -80,7 +80,8 @@ describe('publish poll: errors by the button', () => {
     expect(screen.queryByText(/row-level/)).toBeNull();
     // Right above the button, in the same bar.
     expect(alert.parentElement?.parentElement?.contains(btn) || alert.parentElement?.contains(btn)).toBe(true);
-    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    // Hub review of 316: retrying a permission refusal never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
   });
 
   it('saved but nobody told: no "published to band!", the band wasn’t told, Send it again', async () => {
@@ -107,4 +108,14 @@ describe('publish poll: the error follows the form (Dec 21 review)', () => {
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Remove slot' })[0]); });
     expect(screen.queryAllByRole('alert').some((a) => /Failed to publish poll/.test(a.textContent ?? ''))).toBe(false);
   });
+
+  it('re-review: "The band wasn’t told" stays when a slot changes (Send it again is the only way)', async () => {
+    const saved = { id: '0b9a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d', band_id: 'bA', title: 'Extra rehearsal' };
+    publish.mockReset();
+    publish.mockResolvedValueOnce({ data: saved, error: Object.assign(new Error('x'), { code: 'poll_notify_failed' }) });
+    await fillAndPublish();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Remove slot' })[0]); });
+    expect(screen.getAllByRole('alert').some((a) => /wasn’t told/.test(a.textContent ?? ''))).toBe(true);
+  });
 });
+

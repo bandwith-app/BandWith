@@ -2562,12 +2562,14 @@ export default function AuthenticatedApp() {
 
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
-  const closeIdentity = () => {
-    const close = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
-    // Dec 20 feedback 21 (review): on open Duo the profile pane closes with
-    // the hub, so its typed changes ask first.
-    if (twoPane && showEditProfile) runGuarded(close);
-    else close();
+  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
+  // Dec 20 feedback 21 (review): on open Duo the profile pane closes with the
+  // hub, so the hub's own ways out ask its typed changes first. Callers that
+  // are already inside runGuarded (rail, notifications) use closeIdentity.
+  const closeIdentityAsking = (then?: () => void) => {
+    const go = () => { closeIdentity(); then?.(); };
+    if (twoPane && showEditProfile) runGuarded(go);
+    else go();
   };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   useEffect(() => {
@@ -5258,7 +5260,7 @@ export default function AuthenticatedApp() {
 
         <IdentityHub
           isOpen={isIdentityOpen}
-          onClose={closeIdentity}
+          onClose={() => closeIdentityAsking()}
           startEditingBand={identityEditBand}
           showCloseButton
           onBandUpdated={() => {
@@ -5305,12 +5307,11 @@ export default function AuthenticatedApp() {
             setPricingReturnTo('identity_hub');
             setShowPricingModal(true);
           })}
-          onOpenSettings={(section) => {
-            closeIdentity();
-            handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
-          }}
+          onOpenSettings={(section) =>
+            closeIdentityAsking(() => handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings'))
+          }
           deputyBandCount={deputyBandCount}
-          onOpenMyMoney={isSolo ? undefined : () => { closeIdentity(); openMyMoney(); }}
+          onOpenMyMoney={isSolo ? undefined : () => closeIdentityAsking(openMyMoney)}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();

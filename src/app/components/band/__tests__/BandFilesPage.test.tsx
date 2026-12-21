@@ -561,7 +561,7 @@ describe('Band files (D-20)', () => {
 
   // Dec 20 feedback 254: a refused rename says so inside the rename sheet,
   // by its Save, in words, with Try again; the typed name stays.
-  it('a failed rename says "Not renamed" in the sheet, with Try again (254)', async () => {
+  it('a failed rename says "Not renamed" in the sheet, with Ask an admin (254)', async () => {
     who.role = 'admin';
     render(<FilesScreen bandId="b1" />);
     await screen.findByText('The Loft load-in.pdf');
@@ -576,9 +576,9 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByText(/The new name wasn’t saved/)).toBeNull();
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Rider 2027.pdf');
     svc.renameError = null;
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Rider 2027.pdf')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rename file' })).toBeNull());
+    // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('the rename sheet asks before losing a typed name; untouched it closes at once', async () => {

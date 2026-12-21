@@ -96,7 +96,7 @@ describe('To-do list form: leaving (237)', () => {
 });
 
 describe('To-do list form: saving (271, 316)', () => {
-  it('a refused save stays by the button in words, with Try again; nothing typed is lost', async () => {
+  it('a refused save stays by the button in words, with Ask an admin; nothing typed is lost', async () => {
     insertResult.mockResolvedValueOnce({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });
     await openNewList();
     typeList();
@@ -109,7 +109,8 @@ describe('To-do list form: saving (271, 316)', () => {
       data: { id: 'tt-2', band_id: 'band-1', name: 'Festival', description: null, category: 'other', tasks: [{ id: 'x', title: 'Pack the truck', required: true }], is_default: false, created_at: '' },
       error: null,
     });
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+    // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });

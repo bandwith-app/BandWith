@@ -64,11 +64,11 @@ describe('gear kit sheet: leaving (23)', () => {
     expect(save).toHaveBeenCalledWith({ name: 'Club PA', notes: '', itemIds: [] });
   });
 
-  it('a refused save stays by the button with Try again', async () => {
+  it('a failed save stays by the button with Try again', async () => {
     const save = vi.fn(async () => false);
-    render(<Host save={save} error="Not saved. Only band admins can do this." />);
+    render(<Host save={save} error="Not saved. Check your connection and try again." />);
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Not saved. Only band admins can do this.');
+    expect(alert.textContent).toContain('Not saved. Check your connection and try again.');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(save).toHaveBeenCalledTimes(1);
   });

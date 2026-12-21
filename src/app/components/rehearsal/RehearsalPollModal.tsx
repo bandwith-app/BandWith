@@ -181,8 +181,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   // saved but the band wasn't told, and the button sends the notices again.
   const [publishError, setPublishError] = useState<{ message: string; unsent: boolean; retry: boolean } | null>(null);
   // A changed slot list or vote-by day: an old "can't publish" no longer applies to it.
+  // Re-review: "Poll saved. The band wasn't told." stays: its Send it again is the only way to tell them.
   useEffect(() => {
-    setPublishError(null);
+    setPublishError((e) => (e?.unsent ? e : null));
   }, [timeSlots, voteBy, voteByTime]);
 
   // Leaving with something typed asks first (polls have no drafts).

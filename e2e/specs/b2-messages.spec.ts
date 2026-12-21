@@ -117,7 +117,9 @@ test('@smoke 316: a gear save refused says it in words, with no database text', 
   await setWriteFaults(app, { inventory: 'refuse' });
   await form.getByRole('button', { name: app.t('Save changes'), exact: true }).click();
   await expect(actionError(app, app.t('Not saved. Only band admins can do this.'), form)).toBeVisible();
-  await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toBeVisible();
+  // A permission refusal: the way forward is an admin, not Try again.
+  await expect(form.getByRole('button', { name: app.t('Ask an admin'), exact: true })).toBeVisible();
+  await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toHaveCount(0);
   await expect(app.page.getByText(/row-level security/i)).toHaveCount(0);
   await expectNoRawServerText(app);
   await expect(toast(app, /^Saved$/)).toHaveCount(0);

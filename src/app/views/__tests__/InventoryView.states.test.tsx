@@ -112,7 +112,7 @@ describe('gear item save (270, 316)', () => {
     expect(toast).toHaveBeenCalledWith('Saved', 'success');
   });
 
-  it('refused: words by the button with Try again, no server text, no "Saved", the text stays', async () => {
+  it('refused: words by the button with Ask an admin, no server text, no "Saved", the text stays', async () => {
     svc.update.mockResolvedValueOnce({ data: null, error: RLS });
     const where = await openPa();
     fireEvent.change(where, { target: { value: 'Room 2' } });
@@ -123,9 +123,9 @@ describe('gear item save (270, 316)', () => {
     expect(toast).not.toHaveBeenCalled();
     expect(sheetOpen()).toBe(true);
     expect((screen.getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(sheetOpen()).toBe(false));
-    expect(toast).toHaveBeenCalledWith('Saved', 'success');
+    // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it("a load that fails shows no server text", async () => {
@@ -220,7 +220,7 @@ describe('review: saves that are already running', () => {
 
   it('a new kit whose items failed: Try again updates that kit, no second kit', async () => {
     const kit = { id: 'kit-1', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' };
-    svc.createKit.mockResolvedValueOnce({ data: kit, error: RLS });
+    svc.createKit.mockResolvedValueOnce({ data: kit, error: new Error('Failed to fetch') });
     svc.updateKit.mockResolvedValueOnce({ data: kit, error: null });
     renderGear();
     fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
