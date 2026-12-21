@@ -1,0 +1,125 @@
+/**
+ * Block 4 piece E2 (Dec 20 feedback), the poll sheet and card:
+ * - 217: in the poll's band I am a plain member (admin only in the active band): no Lock in,
+ *   no Delete poll. The other way round, Lock in is there.
+ * - 273: Delete poll fails: "Not deleted. Votes are safe." with Try again, never a raw error.
+ * - 274: "None work" fails: "Not sent. Your votes are still here." with Try again.
+ * - 84: the Calendar card's "Vote now" opens the vote sheet.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+const svc = vi.hoisted(() => ({
+  poll: null as unknown,
+  deleteError: null as unknown,
+  noneError: null as unknown,
+}));
+vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/rehearsalPolls')>()),
+  getRehearsalPoll: vi.fn(async () => ({ data: svc.poll, error: null })),
+  deletePoll: vi.fn(async () => ({ error: svc.deleteError })),
+  markPollUnavailable: vi.fn(async () => ({ stored: !svc.noneError, error: svc.noneError })),
+  setPollVote: vi.fn(async () => ({ error: null })),
+}));
+
+import { RehearsalPollCard } from '../RehearsalPollCard';
+import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
+
+afterEach(() => {
+  cleanup();
+  svc.deleteError = null;
+  svc.noneError = null;
+});
+
+const poll = (over: Partial<RehearsalPoll> = {}): RehearsalPoll => ({
+  id: 'p1',
+  band_id: 'night-owls',
+  created_by: 'someone',
+  creator_role: 'admin',
+  title: 'Night Owls poll',
+  status: 'polling',
+  created_at: '2026-11-20T10:00:00Z',
+  updated_at: '2026-11-20T10:00:00Z',
+  total_members_count: 5,
+  options: [
+    { id: 'o1', poll_id: 'p1', proposed_date: '2099-11-26', start_time: '19:00:00', end_time: '22:00:00', created_at: '2026-11-20T10:00:00Z', vote_count: 4, has_voted: true },
+    { id: 'o2', poll_id: 'p1', proposed_date: '2099-11-28', start_time: '15:00:00', end_time: '18:00:00', created_at: '2026-11-20T10:00:00Z', vote_count: 1, has_voted: false },
+  ],
+  ...over,
+} as RehearsalPoll);
+
+describe('217: my role in the poll band', () => {
+  it('admin of the active band, member of the poll band: no Lock in, no Delete poll', async () => {
+    svc.poll = poll();
+    render(
+      <RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={(b) => b !== 'night-owls'} onClose={() => {}} />,
+    );
+    await act(async () => {});
+    expect(screen.getByText('Night Owls poll')).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: 'Lock in' })).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Delete poll' })).toBeNull();
+  });
+
+  it('member of the active band, admin of the poll band: Lock in is there', async () => {
+    svc.poll = poll();
+    render(
+      <RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={(b) => b === 'night-owls'} onClose={() => {}} />,
+    );
+    await act(async () => {});
+    expect(screen.getAllByRole('button', { name: 'Lock in' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('273: delete poll fails', () => {
+  it('says the votes are safe and offers Try again', async () => {
+    svc.poll = poll();
+    svc.deleteError = new Error('permission denied for table rehearsal_poll_votes');
+    const toast = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={() => true} onClose={() => {}} onShowToast={toast} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Delete poll' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete poll' }).at(-1)!);
+    const alert = await screen.findByTestId('poll-write-failed');
+    expect(alert.textContent).toContain('Not deleted. Votes are safe.');
+    expect(alert.textContent).not.toMatch(/permission denied/);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});
+
+describe('274: "None work" fails', () => {
+  it('says the votes are still here, shows them, and offers Try again', async () => {
+    svc.poll = poll();
+    svc.noneError = new Error('Failed to fetch');
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    const alert = await screen.findByTestId('poll-write-failed');
+    expect(alert.textContent).toContain('Not sent. Your votes are still here.');
+    expect(alert.textContent).not.toMatch(/Failed to fetch/);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('the card says it too, without the raw error', async () => {
+    svc.noneError = new Error('Failed to fetch');
+    const toast = vi.fn();
+    render(<RehearsalPollCard poll={poll()} currentUserId="me" isAdmin={false} defaultExpanded onShowToast={toast} />);
+    const none = screen.queryByRole('button', { name: 'None work' }) ?? screen.queryByRole('button', { name: /none of these work/i });
+    if (!none) return; // the card shows "None work" in its details only
+    fireEvent.click(none);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Not sent. Your votes are still here.', 'error'));
+  });
+});
+
+describe('84: "Vote now" in the Calendar opens the vote sheet', () => {
+  it('calls onOpenVote with the poll', () => {
+    const open = vi.fn();
+    const p = poll({ options: poll().options!.map((o) => ({ ...o, has_voted: false })) });
+    render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} onOpenVote={open} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vote now' }));
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+  });
+});

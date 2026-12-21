@@ -1,0 +1,248 @@
+import { test, expect, type App } from '../fixtures';
+import { escapeRe, eventDetail, isWide, openEvent, SEED } from '../support/flows';
+import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
+import { openPollDetails, pollCard, toPollCards } from '../models/poll.steps';
+
+/**
+ * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
+ * tap, can change their mind, and votes and notes are never lost. One test per case, each saving
+ * its after-screen to e2e/.results/shots/<case>-<project>.png.
+ */
+
+async function shot(app: App, name: string) {
+  await app.settle();
+  await app.page.screenshot({ path: `e2e/.results/shots/${name}-${test.info().project.name}.png` });
+}
+
+const openInbox = async (app: App) => {
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
+  await app.settle();
+};
+const inboxItem = (app: App, title: string) => app.page.getByText(title, { exact: true }).filter({ visible: true }).first();
+
+const EV = 'e2e00000-0000-4000-8000-0000000b4e20';
+const NOTICE = 'e2e00000-0000-4000-8000-0000000b4e21';
+const TITLE = 'Harbor Lights';
+
+/** A gig on Jan 16 for the member, with their answer and a notification about it. */
+async function seedGig(app: App, status: string, notice: 'invite' | 'reask') {
+  await app.editDb((db, { me }) => {
+    const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
+    const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
+    const now = new Date().toISOString();
+    db.events.push({
+      id: EV, band_id: band, title: TITLE, event_type: 'gig', status: 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
+      start_time: '21:00', end_time: null, venue: 'Harbor Lights Bar', venue_name: 'Harbor Lights Bar', venue_city: 'Brooklyn',
+      fee: 0, price: 0, currency: 'USD', notes: null, created_by: admin, created_at: now, updated_at: now, payment_status: 'pending',
+    });
+    db.event_members.push({ id: 'e2e00000-0000-4000-8000-0000000b4e22', created_at: now, event_id: EV, user_id: me, role: null, fee: 150, status, responded_at: status === 'pending' ? null : now });
+    db.notifications = db.notifications.filter((n) => n.priority !== 'high');
+    db.notifications.push(
+      notice === 'invite'
+        ? {
+            id: NOTICE, user_id: me, band_id: band, type: 'event_invite', title: `Gig invitation: ${TITLE}`, body: 'Are you in?',
+            data: { event_id: EV, event_title: TITLE, event_date: '2027-01-16', event_time: '21:00', event_type: 'gig', requires_rsvp: true },
+            read: false, priority: 'normal', reference_id: EV, reference_type: 'event', created_at: now,
+          }
+        : {
+            // 258: a gig the member said no to moved; they may want it now.
+            id: NOTICE, user_id: me, band_id: band, type: 'event_update', title: `New date: ${TITLE}`,
+            body: `${TITLE} moved to Sat, Jan 16 at 9 PM. You said you can't make it: if the new date works for you, tell the band.`,
+            data: { kind: 'date_changed_declined', event_id: EV, event_title: TITLE, event_type: 'gig', event_date: '2027-01-16', event_time: '21:00', old_date: '2027-01-15', old_time: '21:00' },
+            read: false, priority: 'normal', reference_id: EV, reference_type: 'event', created_at: now,
+          },
+    );
+  });
+  await app.page.reload();
+  await app.settle();
+}
+
+test.describe('member', () => {
+  test.use({ role: 'member' });
+
+  test('77: ACCEPT keeps the gig open, with the answer @smoke', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      const ev = db.events.find((e) => e.title === SEED.wedding)!;
+      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
+      db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
+    });
+    await app.page.reload();
+    await app.settle();
+    await openEvent(app, SEED.wedding);
+    await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+    await expect(app.page.getByText(app.t("You're in")).first()).toBeVisible();
+    await expect(eventDetail(app)).toBeVisible();
+    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toContainText(app.t('Going'));
+    await app.page.waitForTimeout(3000);
+    await expect(eventDetail(app), 'still open once saved').toBeVisible();
+    await shot(app, '77');
+  });
+
+  test('90: Home names the band of a possible gig @smoke', async ({ app }) => {
+    await app.tab('Home');
+    const hold = app.page.locator('[data-turn="hold"]').filter({ visible: true }).first();
+    await expect(hold).toContainText(`${app.t('Possible gig')} · Velvet Static`);
+    await shot(app, '90');
+  });
+
+  test('84: Vote now opens the vote @smoke', async ({ app }) => {
+    await toPollCards(app);
+    await pollCard(app, SEED.poll).getByRole('button', { name: app.t('Vote now'), exact: true }).click();
+    await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
+    await shot(app, '84');
+  });
+
+  test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      const poll = db.rehearsal_polls.find((p) => p.title === SEED.poll)!;
+      const opt = db.rehearsal_poll_options.filter((o) => o.poll_id === poll.id)[0];
+      db.rehearsal_poll_votes.push({ id: 'e2e00000-0000-4000-8000-0000000b4e30', poll_id: poll.id, option_id: opt.id, user_id: me, created_at: new Date().toISOString() });
+    });
+    await app.page.reload();
+    await app.settle();
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_poll_unavailable.upsert': 'fail' }; });
+    await toPollCards(app);
+    await pollCard(app, SEED.poll).getByRole('button', { name: app.t('Vote now'), exact: true }).click();
+    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
+    await expect(sheet.getByTestId('poll-write-failed')).toContainText(app.t('Not sent. Your votes are still here.'));
+    // The vote given before is still there.
+    expect((await app.readDb()).rehearsal_poll_votes.filter((v) => v.id === 'e2e00000-0000-4000-8000-0000000b4e30')).toHaveLength(1);
+    await shot(app, '274');
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
+  });
+
+  test('115: Going in the inbox answers in one tap; the invite stays open @smoke', async ({ app }) => {
+    await seedGig(app, 'pending', 'invite');
+    await openInbox(app);
+    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
+    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    await expect(app.page.getByText(app.t("You're going")).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Add a note'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
+    await shot(app, '115');
+  });
+
+  test('76: a new date after a no is answered from its notice @smoke', async ({ app }) => {
+    await seedGig(app, 'declined', 'reask');
+    await openInbox(app);
+    await inboxItem(app, `New date: ${TITLE}`).click();
+    const box = app.page.getByTestId('reask-answer').filter({ visible: true }).first();
+    await expect(box).toContainText(app.t('Was {date}', { date: 'Fri, Jan 15' }));
+    await expect(box.getByRole('button', { name: app.t('Still can’t'), exact: true })).toBeVisible();
+    await shot(app, '76');
+    await box.getByRole('button', { name: app.t('I can play'), exact: true }).click();
+    await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
+    await expect(app.page.getByText(app.t("You're going")).first()).toBeVisible();
+    await shot(app, '76-after');
+  });
+
+  test('298 + 116: an answer and its note kept offline show as sending, and go together @smoke', async ({ app }) => {
+    await seedGig(app, 'pending', 'invite');
+    await openInbox(app);
+    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
+    await app.page.context().setOffline(true);
+    await app.page.getByRole('button', { name: app.t("Can't make it"), exact: true }).filter({ visible: true }).first().click();
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
+    await expect(sheet).toBeVisible();
+    // 116: the note is open offline, and goes with the answer.
+    await sheet.getByLabel(app.t('Note for the band (optional)')).fill('Out of town that weekend');
+    await expect(sheet.getByTestId('rsvp-note-offline')).toHaveText(app.t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.'));
+    await shot(app, '116');
+    await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
+    await expect(sheet).toBeHidden();
+    // 298: the inbox shows it as sending, not as still to answer.
+    await openInbox(app);
+    await expect(app.page.getByText(app.t('Sending'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByTestId('inbox-answer-sending').filter({ visible: true }).first()).toHaveText(app.t('Your answer: {answer}', { answer: app.t("Can't make it") }));
+    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
+    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("Can't make it") }));
+    await shot(app, '298');
+    // Back online: the answer and the note are saved together.
+    await app.page.context().setOffline(false);
+    await expect
+      .poll(async () => {
+        const row = (await app.readDb()).event_members.find((m) => m.event_id === EV);
+        return `${row?.status}|${row?.notes ?? ''}`;
+      }, { timeout: 20_000 })
+      .toBe('declined|Out of town that weekend');
+  });
+});
+
+test.describe('admin', () => {
+  test('80: Edit lineup shows who can’t make it, with Find a sub @smoke', async ({ app }) => {
+    await app.editDb((db) => {
+      const marta = db.profiles.find((p) => p.full_name === 'Marta C.')!.id;
+      for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === marta) m.status = 'declined';
+    });
+    await app.page.reload();
+    await app.settle();
+    await openEvent(app, SEED.wedding);
+    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const row = sheet.locator('[data-answer]').filter({ has: app.page.getByRole('checkbox', { name: 'Marta C.', exact: true }) }).first();
+    await expect(row).toContainText(app.t("Can't make it"));
+    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t('Going'));
+    await shot(app, '80');
+    const dialogs = await app.page.getByRole('dialog').count();
+    await row.getByRole('button', { name: app.t('Find a sub', { context: 'button' }), exact: true }).click();
+    await expect(app.page.getByRole('dialog')).toHaveCount(dialogs + 1);
+    await shot(app, '80-find-a-sub');
+  });
+
+  test('217: a poll of a band where I am a member offers no Lock in @smoke', async ({ app }) => {
+    const OTHER = 'e2e00000-0000-4000-8000-0000000b4e40';
+    await app.editDb((db, { me }) => {
+      db.bands.push({ id: OTHER, name: 'Hudson Horns', created_by: me, created_at: '2026-01-10T12:00:00.000Z' });
+      db.band_members.push({ id: 'e2e00000-0000-4000-8000-0000000b4e41', band_id: OTHER, user_id: me, role: 'member', is_active: true });
+      const poll = db.rehearsal_polls.find((p) => p.title === SEED.poll)!;
+      poll.band_id = OTHER;
+      for (const n of db.notifications) if (n.type === 'rehearsal_poll') n.band_id = OTHER;
+      db.notifications = db.notifications.filter((n) => n.priority !== 'high' || n.type === 'rehearsal_poll');
+    });
+    await app.page.reload();
+    await app.settle();
+    await openInbox(app);
+    await inboxItem(app, 'Vote on rehearsal dates').click();
+    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Lock in'))}$`) })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: app.t('Delete poll'), exact: true })).toHaveCount(0);
+    await shot(app, '217');
+  });
+
+  test('273: Delete poll not done: dates and votes stay @smoke', async ({ app }) => {
+    const before = await app.readDb();
+    const poll = before.rehearsal_polls.find((p) => p.title === SEED.poll)!;
+    const votes = before.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id).length;
+    const options = before.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).length;
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_polls.delete': 'fail', 'rehearsal_polls.update': 'fail' }; });
+    await toPollCards(app);
+    await openPollDetails(app, SEED.poll);
+    await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
+    await expect(app.page.getByText(app.t('Delete rehearsal poll?'))).toBeVisible();
+    await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).last().click();
+    await expect(app.page.getByText(app.t('Not deleted. Votes are safe.')).first()).toBeVisible();
+    const after = await app.readDb();
+    expect(after.rehearsal_polls.find((p) => p.id === poll.id)).toBeTruthy();
+    expect(after.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id)).toHaveLength(votes);
+    expect(after.rehearsal_poll_options.filter((o) => o.poll_id === poll.id)).toHaveLength(options);
+    await shot(app, '273');
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
+  });
+
+  test('310: the rehearsal preview offers the answers the band has (no Maybe) @smoke', async ({ app }) => {
+    test.skip(!(await isWide(app)), 'the live preview is on tablets and computers');
+    await app.tab('Create');
+    const menu = app.page.getByRole('dialog').last();
+    await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Rehearsal'))}`, 'i') }).first().click();
+    await app.settle();
+    const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
+    await expect(answers).toBeVisible();
+    await expect(answers).toContainText(app.t('Going'));
+    await expect(answers).toContainText(app.t("Can't make it"));
+    await expect(answers).not.toContainText(app.t('Maybe'));
+    await shot(app, '310');
+  });
+});

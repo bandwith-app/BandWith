@@ -1,0 +1,92 @@
+/**
+ * Dec 20 feedback, block 4 E2 (answer and vote), in the inbox:
+ * 115: Going on an invitation took three taps (the invite, Going, a sheet, Send). One tap answers
+ *      now; the sheet opens only for another date the same day, or to add a note.
+ * 76:  a gig I said no to moved: the notice said "tell the band" with no way to. It shows the
+ *      new date and "I can play" / "Still can't".
+ * 298: an answer kept on this phone showed the invite as still to answer. It shows as sending.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+
+const lineup = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => lineup.value }));
+
+import { NotificationDetailModal } from '../NotificationDetailModal';
+
+const invite = {
+  id: 'n1', type: 'event_invite', title: 'Gig invitation: Jazz Club Night', body: 'Are you in?',
+  data: { event_id: 'e1', event_title: 'Jazz Club Night', event_date: '2027-01-15', requires_rsvp: true },
+  created_at: new Date().toISOString(), read: false,
+};
+const reask = {
+  id: 'n2', type: 'event_update', title: 'New date: Rooftop Session',
+  body: 'Rooftop Session moved to Sat, Jan 23. You said you can’t make it: if the new date works for you, tell the band.',
+  data: { kind: 'date_changed_declined', event_id: 'e2', event_title: 'Rooftop Session', event_type: 'gig', event_date: '2027-01-23', event_time: '21:00', old_date: '2027-01-22', old_time: '21:00' },
+  created_at: new Date().toISOString(), read: false,
+};
+
+afterEach(() => { cleanup(); lineup.value = null; });
+
+describe('115: Going answers in one tap', () => {
+  it('Going answers here; the inbox stays on the invite with the answer, Add a note and Change', async () => {
+    const onOpenRSVP = vi.fn();
+    const onQuickAnswer = vi.fn(async () => true);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} onQuickAnswer={onQuickAnswer} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    await waitFor(() => expect(onQuickAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed'));
+    expect(onOpenRSVP).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add a note' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
+    expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
+  });
+
+  it('another date the same day: the sheet opens instead (it shows the conflict)', () => {
+    const onOpenRSVP = vi.fn();
+    const onQuickAnswer = vi.fn(async () => true);
+    const busy = [{ id: 'x', eventId: 'e9', title: 'Wedding', date: '2027-01-15', time: '18:00', type: 'gig', status: 'confirmed' }];
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} calendarEvents={busy as never} onOpenRSVP={onOpenRSVP} onQuickAnswer={onQuickAnswer} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    expect(onQuickAnswer).not.toHaveBeenCalled();
+    expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
+  });
+});
+
+describe('76: a new date after a no is answered from the notice', () => {
+  it('shows the new date with the old one, and "I can play" answers in one tap', async () => {
+    const onQuickAnswer = vi.fn(async () => true);
+    const onNavigate = vi.fn();
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={reask} notifications={[]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={onQuickAnswer} onNavigate={onNavigate} />);
+    const box = screen.getByTestId('reask-answer');
+    expect(box.textContent).toMatch(/Sat, Jan 23/);
+    expect(box.textContent).toMatch(/Was Fri, Jan 22/);
+    expect(screen.getByRole('button', { name: 'Still can’t' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'I can play' }));
+    await waitFor(() => expect(onQuickAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }), 'confirmed'));
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('in the list, the notice opens here, not the gig I left', () => {
+    const onNavigate = vi.fn();
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[reask]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByText('New date: Rooftop Session'));
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'I can play' })).toBeTruthy();
+  });
+});
+
+describe('298: an answer waiting on this phone shows as sending', () => {
+  it('the list puts it under Sending with the answer; its page says it sends when online', () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} waitingAnswers={{ e1: 'declined' }} />);
+    expect(screen.queryByText('Needs your answer')).toBeNull();
+    expect(screen.getByText('Sending')).toBeTruthy();
+    expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("Your answer: Can't make it");
+    fireEvent.click(screen.getByText('Gig invitation: Jazz Club Night'));
+    expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/Can't make it · sends when you’re online/);
+    expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Going' })).toBeNull();
+  });
+});

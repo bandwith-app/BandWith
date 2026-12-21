@@ -12,8 +12,9 @@ import { defineLifecycle } from './lifecycle.ts';
  * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
  *   "Your answer was Maybe. Choose GOING or CAN'T." (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
- * - Answering closes the event (AuthenticatedApp.tsx handleEventAccept /
- *   handleEventDecline): "You're confirmed!" or "You dropped out of this event.".
+ * - A yes keeps the event open on the answer (case 77, Dec 20 feedback): "You're in" (gig) or
+ *   "You're going" (rehearsal), "Your RSVP · Going" with Change. A no closes it: "You dropped
+ *   out of this event." (AuthenticatedApp.tsx handleEventAccept / handleEventDecline).
  * - A member who declined no longer sees the event (src/lib/eventVisibility.ts:
  *   "band events where the user is a member: only those they are on and
  *   haven't declined").
@@ -42,7 +43,7 @@ export const rsvpGig = defineLifecycle({
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The gig closes with "You\'re confirmed!", stays on the calendar, and the answer is saved as confirmed.',
+      see: 'The gig stays open with "You\'re in" and "Your RSVP · Going", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },
@@ -104,7 +105,7 @@ export const rsvpRehearsal = defineLifecycle({
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The rehearsal closes with "You\'re confirmed!", stays on the calendar, and the answer is saved as confirmed.',
+      see: 'The rehearsal stays open with "You\'re going" and "Your RSVP · Going", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },

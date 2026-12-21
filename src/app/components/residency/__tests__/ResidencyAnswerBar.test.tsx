@@ -66,7 +66,8 @@ describe('ResidencyAnswerBar', () => {
     fireEvent.click(options[1]);
     fireEvent.click(screen.getByRole('button', { name: "Save: I can't make 1 night" }));
     await waitFor(() => expect(onAnswered).toHaveBeenCalledWith({ in: 1, out: 1, cant: ['n3'] }));
-    expect(answerResidency).toHaveBeenCalledWith('s1', ['n3'], '2026-12-15');
+    // Case 103: with the day of each night on screen.
+    expect(answerResidency).toHaveBeenCalledWith('s1', ['n3'], '2026-12-15', expect.objectContaining({ n1: '2026-12-19', n3: '2026-12-26' }));
   });
 
   // Codex round 6 (#701): the server counts from the band's today, so the
@@ -112,5 +113,28 @@ describe('ResidencyAnswerBar', () => {
     fireEvent.click(screen.getByRole('button', { name: "I'm in for all nights" }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(onAnswered).not.toHaveBeenCalled();
+  });
+
+  // Case 103 (Dec 20 feedback): a night moved while the member was answering.
+  it('the night on screen goes with the answer; moved since, nothing is saved and the new day shows', async () => {
+    answerResidency.mockResolvedValueOnce({ data: { nights: 0, in: 0, out: 0, moved: [{ id: 'n1', date: '2027-01-16', was: '2027-01-15' }] }, error: null });
+    const onAnswered = vi.fn();
+    const onMoved = vi.fn();
+    render(
+      <ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={onAnswered} onMoved={onMoved} shownNight={{ id: 'n1', date: '2027-01-15' }} today="2026-12-15" />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: "I'm in for all nights" }));
+    await waitFor(() => expect(screen.getByTestId('residency-moved')).toBeTruthy());
+    expect(answerResidency).toHaveBeenCalledWith('s1', [], '2026-12-15', { n1: '2027-01-15' });
+    expect(onAnswered).not.toHaveBeenCalled();
+    expect(onMoved).toHaveBeenCalled();
+    expect(screen.getByTestId('residency-moved').textContent).toMatch(/Sat, Jan 16/);
+    expect(screen.getByTestId('residency-moved').textContent).toMatch(/Was Fri, Jan 15/);
+    expect(screen.getByText('The date changed. Check it and answer again.')).toBeTruthy();
+    // Again, for the new day: saved.
+    answerResidency.mockResolvedValueOnce({ data: { nights: 4, in: 4, out: 0 }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: "I'm in for all nights" }));
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledWith({ in: 4, out: 0, cant: [] }));
+    expect(answerResidency).toHaveBeenLastCalledWith('s1', [], '2026-12-15', { n1: '2027-01-16' });
   });
 });
