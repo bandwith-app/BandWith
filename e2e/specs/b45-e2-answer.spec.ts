@@ -82,6 +82,7 @@ test.describe('member', () => {
     await app.tab('Home');
     const hold = app.page.locator('[data-turn="hold"]').filter({ visible: true }).first();
     await expect(hold).toContainText(`${app.t('Possible gig')} · Velvet Static`);
+    await hold.scrollIntoViewIfNeeded();
     await shot(app, '90');
   });
 
@@ -151,6 +152,7 @@ test.describe('member', () => {
     // 116: the note is open offline, and goes with the answer.
     await sheet.getByLabel(app.t('Note for the band (optional)')).fill('Out of town that weekend');
     await expect(sheet.getByTestId('rsvp-note-offline')).toHaveText(app.t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.'));
+    await sheet.getByTestId('rsvp-note-offline').scrollIntoViewIfNeeded();
     await shot(app, '116');
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
@@ -199,6 +201,12 @@ test.describe('admin', () => {
       db.band_members.push({ id: 'e2e00000-0000-4000-8000-0000000b4e41', band_id: OTHER, user_id: me, role: 'member', is_active: true });
       const poll = db.rehearsal_polls.find((p) => p.title === SEED.poll)!;
       poll.band_id = OTHER;
+      // Those who voted play in the other band too (its admin is the poll's author), so the counts read true.
+      const voters = new Set(db.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id && v.user_id !== me).map((v) => String(v.user_id)));
+      voters.add(String(poll.created_by));
+      [...voters].filter((u) => u !== me).forEach((u, i) =>
+        db.band_members.push({ id: `e2e00000-0000-4000-8000-0000000b4e5${i}`, band_id: OTHER, user_id: u, role: u === poll.created_by ? 'admin' : 'member', is_active: true }),
+      );
       for (const n of db.notifications) if (n.type === 'rehearsal_poll') n.band_id = OTHER;
       db.notifications = db.notifications.filter((n) => n.priority !== 'high' || n.type === 'rehearsal_poll');
     });
