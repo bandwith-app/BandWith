@@ -115,6 +115,10 @@ export interface RehearsalState {
 
   // Audience
   audienceIds: string[]; // If empty/all members included by default
+  /** The gig this rehearsal prepares (events.for_event_id, migration 291). */
+  forEventId?: string;
+  /** The gig's subs to ask (band_deputies ids); unset = every sub booked for the gig. */
+  subIds?: string[];
 
   members: RehearsalMember[];
   
