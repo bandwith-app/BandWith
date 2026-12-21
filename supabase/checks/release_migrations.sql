@@ -132,6 +132,9 @@
 -- bw_undo_payout_received),
 -- 299 (feedback 12-20 #223, #225: files in the chat; a line of its new message trigger, with its
 -- columns, its bucket and the bucket's policies),
+-- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
+-- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
+-- re-creates; its two columns and two triggers),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -144,7 +147,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
@@ -383,6 +386,13 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('300', 'bw_trg_event_stage_revision', 'IF v_content AND OLD.venue_agreed AND NEW.venue_agreed THEN'),
+  ('300', 'bw_save_event_stage', 'IF v_row.revision IS DISTINCT FROM p_expected THEN'),
+  ('300', 'bw_trg_event_stage_revision', 'AND coalesce(current_setting(''bw.stage_save'', true), '''') <> ''1'' THEN'),
+  ('300', 'bw_save_event_stage', 'PERFORM set_config(''bw.stage_save'', ''1'', true);'),
+  ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
+  ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
+  ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -475,7 +485,8 @@ source(m, pr) AS (VALUES
   ('271', '#718'),
   ('280', '#720'),
   ('281', '#720'),
-  ('299', '#726')
+  ('299', '#726'),
+  ('300', '#726')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -936,7 +947,16 @@ FROM (VALUES
           AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL
           AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE')
           AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE'),
-          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only). The clean-up job itself: docs/release-checklist.md')
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only). The clean-up job itself: docs/release-checklist.md'),
+  -- 300 (block 8, 259 + 260): "venue agreed" holds for that version only, and a save goes through
+  -- only over the revision it read (the proof is its columns and triggers, markers above).
+  ('300', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'event_stage'
+                    AND c.column_name = 'revision')
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'event_stage'
+                        AND c.column_name = 'agreed_reset_at')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'event_stage_version' AND tg.tgrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_unmark' AND tg.tgrelid = to_regclass('public.contracts')),
+          'columns event_stage.revision and agreed_reset_at, trigger event_stage_version on event_stage, trigger bw_contracts_rider_version_unmark on contracts, function bw_save_event_stage')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

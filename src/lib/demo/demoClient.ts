@@ -18,6 +18,7 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 
 // v5: song suggestions (108) refer to seed songs added with them.
@@ -663,6 +664,8 @@ class DemoQuery implements PromiseLike<Result> {
               const before = { ...existing };
               Object.assign(existing, r, { updated_at: new Date().toISOString() });
               if (this.name === 'rehearsal_notes') guardNote(existing, before);
+              // 300: the stage's trigger (revision, venue agreed reset) on an old-style whole-row save.
+              if (this.name === 'event_stage') Object.assign(existing, demoStageVersion(before, { ...r, updated_by: demoUid() }));
               emitChange({ table: this.name, eventType: 'UPDATE', new: clone(existing), old: before });
             }
             out.push(existing);
@@ -688,6 +691,12 @@ class DemoQuery implements PromiseLike<Result> {
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
+          // 300: a rider's new version takes "changed after the venue agreed" off its gig's stage.
+          if (this.name === 'contracts' && r.type === 'rider' && r.version !== before.version) {
+            for (const st of table('event_stage')) if (st.event_id === r.event_id) st.agreed_reset_at = null;
+          }
+          // 300: the stage's trigger (revision, venue agreed reset) on a direct write.
+          if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again.
@@ -1630,6 +1639,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   });
   if (residency.handled) {
     const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // The gig's stage, saved over the revision the screen loaded (300).
+  const stage = demoStageRpc(fn, args, { table, persist, uid: demoUid(), managesEvent: demoManagesEvent });
+  if (stage.handled) {
+    const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   switch (fn) {

@@ -139,6 +139,12 @@ describe('computeReadiness', () => {
     expect(computeReadiness({ ...ready, contract: { signed: true } }).items.find((i) => i.key === 'contract')).toMatchObject({ done: true, state: 'signed' });
   });
 
+  it('259: a stage changed after the venue agreed puts the rider back on the list', () => {
+    const rider = riderReadinessInput({ version: 3, sentAt: '2026-11-20T15:00:00Z', answer: { answer: 'ok' } }, true);
+    const item = computeReadiness({ ...ready, rider }).items.find((i) => i.key === 'rider');
+    expect(item).toMatchObject({ done: false, state: 'changed', version: 3 });
+  });
+
   it('keeps the design order: setlist, lyrics, rider, contract, lineup, deposit', () => {
     const k = keys({ ...ready, lyricsCovered: 12, rider: null, contract: null, deposit: { amount: 720, paid: false } });
     expect(k).toEqual(['setlist', 'lyrics', 'rider', 'contract', 'lineup', 'deposit']);

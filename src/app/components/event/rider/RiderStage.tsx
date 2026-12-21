@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n';
 import { springs } from '@/styles/motion';
 import {
   duplicatePlot,
+  nextLayoutName,
   inputsFromLineup,
   keepInputs,
   lineupInputsOffer,
@@ -26,6 +27,8 @@ import { InputListEditor } from './InputListEditor';
 import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { BandRiderNote } from './BandRiderNote';
 import { MonitorMixesCard, MonitorMixesSheet } from './MonitorMixes';
+import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
+import { StageConflictSheet } from './StageConflict';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -109,6 +112,34 @@ interface FoldParts {
   controls: React.ReactNode;
 }
 
+type PlotAsk = { kind: 'leave'; go: () => void } | { kind: 'new' } | { kind: 'tab'; id: string };
+interface DeletedLayout {
+  plot: StagePlot;
+  index: number;
+  mixes?: MonitorMix[];
+}
+
+/** The stage and revision an editor saves over (260). */
+type Pin = { from: StageData | null; rev: number | null | undefined };
+
+/**
+ * The pin of one editor: taken when it opens, moved on by its own save (Save,
+ * then the next layout, inside one tap). Opening or closing it starts over.
+ */
+function useEditorPin(open: boolean, stage: StageData | null, storedRevision?: () => number | null) {
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setPin(open ? { from: stage ?? null, rev: storedRevision?.() } : null);
+  }
+  const saved = useRef<Pin | null>(null);
+  useEffect(() => {
+    saved.current = null;
+  }, [open]);
+  return { saved, current: (): Pin | null => saved.current ?? (open ? pin : null) };
+}
+
 export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | 'board'; fold?: FoldParts }> = ({
   state,
   isAdmin,
@@ -140,17 +171,29 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // gig ask first instead of throwing them away (iPad: Back closed the gig).
   const savedPlot = editingPlot ? plots.find((p) => p.id === editingPlot.id) : undefined;
   const plotDirty = !!editingPlot && (savedPlot ? JSON.stringify(savedPlot) !== JSON.stringify(editingPlot) : editingPlot.items.length > 0);
-  const [plotLeave, setPlotLeave] = useState<null | (() => void)>(null);
+  // Leaving, + New layout or another layout's tab with changes on screen
+  // ask first (261): nothing half-finished is saved, or lost, by itself.
+  const [plotAsk, setPlotAsk] = useState<PlotAsk | null>(null);
   const [plotSaveError, setPlotSaveError] = useState<string | null>(null);
+  // A deleted layout, while it can still be put back (261).
+  const [deleted, setDeleted] = useState<DeletedLayout | null>(null);
+  // The question whose "Use mine" did not save (said inside its sheet).
+  const [mineFailed, setMineFailed] = useState<object | null>(null);
+  // Back in the stored stage (Use mine wrote it, or someone else did): the
+  // offer to undo its delete goes.
+  if (deleted && plots.some((p) => p.id === deleted.plot.id)) setDeleted(null);
+  // Discard remounts the editor, so its size boxes show the saved layout again.
+  const [discards, setDiscards] = useState(0);
   useSystemBack(!!editingPlot, () => {
-    if (plotDirty) setPlotLeave(() => () => {});
+    if (plotDirty) setPlotAsk({ kind: 'leave', go: () => {} });
     else setEditingPlot(null);
     return true;
   });
-  useUnsavedGuard(plotDirty, (proceed) => setPlotLeave(() => proceed));
-  const savePlot = async (): Promise<boolean> => {
-    if (!editingPlot) return true;
-    let ok = false;
+  useUnsavedGuard(plotDirty, (proceed) => setPlotAsk({ kind: 'leave', go: proceed }));
+  /** Saves the layout being edited; the stage as saved, or null. */
+  const savePlot = async (): Promise<StageData | null> => {
+    if (!editingPlot) return base;
+    let saved = null as StageData | null;
     await run('plot', async () => {
       const next = plots.some((p) => p.id === editingPlot.id)
         ? plots.map((p) => (p.id === editingPlot.id ? editingPlot : p))
@@ -158,10 +201,65 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       // The input list follows the plot: channels for new instruments, none for removed ones.
       const inputs = syncInputs(plots.find((p) => p.id === editingPlot.id), editingPlot, base.inputs, t);
       // A wedge or IEM pack taken off the plot no longer carries its mix.
-      ok = !!(await save({ ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) }));
-      if (ok) setEditingPlot(null);
+      const stageNext: StageData = { ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) };
+      if (await save(stageNext, 'plot')) {
+        // As the server stored it: a change after the agreement turned it off (259).
+        saved = state.stored?.() ?? stageNext;
+        setEditingPlot(null);
+      }
     });
-    return ok;
+    return saved;
+  };
+  /** Edits another layout (its tab while editing). */
+  const openPlot = (id: string, list: StagePlot[]) => {
+    setPlotId(id);
+    setEditingPlot(list.find((p) => p.id === id) ?? null);
+  };
+  /**
+   * + New layout (261, 314): a copy of the layout as saved, with a name no
+   * other layout has ("Trio 2"), saved and opened to edit, name first.
+   */
+  const newLayout = (from: StageData, source: StagePlot | undefined) =>
+    run('plot', async () => {
+      setDeleted(null);
+      const name = nextLayoutName(from.plots.map((p) => p.name), t('Trio'));
+      const copy: StagePlot = source ? duplicatePlot(source, name) : { id: newId(), name, ...defaultStageSize(state.units), items: [] };
+      if (await save({ ...from, plots: [...from.plots, copy] }, 'plot')) {
+        setPlotId(copy.id);
+        setEditingPlot(copy);
+      }
+    });
+  const undoDelete = () =>
+    run('undo', async () => {
+      const d = deleted;
+      if (!d) return;
+      if (plots.some((p) => p.id === d.plot.id)) {
+        setDeleted(null);
+        return;
+      }
+      const back = [...plots];
+      back.splice(Math.min(d.index, back.length), 0, d.plot);
+      // The mixes the delete took away come back too.
+      const now = base.monitorMixes;
+      const mixes = d.mixes && now ? [...now, ...d.mixes.filter((m) => !now.some((x) => x.id === m.id))] : d.mixes;
+      const mixesBack = d.mixes && now && JSON.stringify(pruneMixes(d.mixes, plots)) === JSON.stringify(now) ? d.mixes : mixes;
+      if (await save({ ...base, plots: back, ...withMixes(mixesBack) }, 'plot')) {
+        setDeleted(null);
+        setPlotId(d.plot.id);
+      }
+    });
+  // After a conflict is settled (260): the editors and any "Save your changes?"
+  // close. The plot editor only when the conflict came from it: unsaved plot
+  // changes stay open under a sheet's conflict.
+  const closeEditors = () => {
+    setPlotAsk(null);
+    setPlotSaveError(null);
+    setEditingBrings(false);
+    setEditingDay(false);
+    setEditingMixes(false);
+    setEditingInputs(false);
+    if (saveSource.current === 'plot') setEditingPlot(null);
+    setConfirmRebuild(false);
   };
 
   useEffect(() => {
@@ -178,7 +276,37 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       setBusy(null);
     }
   };
-  const save = (next: StageData) => state.save(next);
+  // 260: the stage an editor opened with. If another admin saves first, only
+  // what changed since then is mine (a sheet filled before their change still
+  // carries their old values for what I didn't touch). The plot editor and the
+  // sheets each keep their own: a sheet opened over unsaved plot changes
+  // starts from the stage as it is now.
+  const sheetOpen = editingInputs || editingBrings || editingDay || editingMixes;
+  const editorOpen = !!editingPlot || sheetOpen;
+  const plotPin = useEditorPin(!!editingPlot, stage, state.storedRevision);
+  const sheetPin = useEditorPin(sheetOpen, stage, state.storedRevision);
+  // Which part saved last (a conflict closes only that editor), and a delete
+  // waiting on a conflict (its Undo comes after Use mine).
+  const saveSource = useRef<'plot' | 'other'>('other');
+  const pendingDelete = useRef<DeletedLayout | null>(null);
+  const save = async (next: StageData, source: 'plot' | 'delete' | 'other' = 'other') => {
+    saveSource.current = source === 'other' ? 'other' : 'plot';
+    if (source !== 'delete') pendingDelete.current = null;
+    const own = source === 'other' ? sheetPin : plotPin;
+    const pin = own.current();
+    const over = pin ? pin.rev : state.storedRevision?.();
+    const ok = await state.save(next, pin ? pin.from ?? stage ?? undefined : stage ?? undefined, pin?.rev);
+    if (ok) {
+      const now: Pin = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
+      own.saved.current = now;
+      // The plot editor left open had seen all there was before my sheet's
+      // save: what it saves next goes over that save, not into a question.
+      const plotNow = plotPin.current();
+      if (own === sheetPin && plotNow && plotNow.rev === over) plotPin.saved.current = now;
+      pendingDelete.current = null;
+    }
+    return ok;
+  };
   /** The mixes key only when they were loaded (a database before 209 has none to write). */
   const withMixes = (m: MonitorMix[] | undefined) => (m !== undefined ? { monitorMixes: m } : {});
   const base: StageData = stage ?? { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
@@ -214,6 +342,30 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       }}
     />
   );
+  // 259: the stage changed after the venue agreed (the server's mark), until the venue answers again.
+  const changed = !template && !draft && !!state.changedAfterAgreed;
+  const changedNote = changed && (
+    <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
+      <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
+      <span className="bw-body-sm text-muted-foreground">
+        {!isAdmin
+          ? t("The venue hasn't seen these changes yet.")
+          : !state.sendNewVersion
+            ? rider
+              ? t('Share the link again so the venue sees the stage as it is now.')
+              : t('Create the rider and share it so the venue sees the stage as it is now.')
+            : rider?.answer
+              ? t('The venue agreed to v{version}. Send the new version so they see the stage as it is now.', { version: rider.answer.version ?? rider.version })
+              : t('Send the new version so the venue sees the stage as it is now.')}
+      </span>
+      {isAdmin && state.sendNewVersion && (
+        <PillButton size="md" loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
+          <Share2 className="w-4 h-4" />
+          {t('Send the new version')}
+        </PillButton>
+      )}
+    </section>
+  );
   const riderCard = template ? (
     template.top ?? null
   ) : layout === 'board' ? (
@@ -226,7 +378,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>
           <span className="bw-label-xs text-muted-foreground">
-            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : riderMeta(rider, t)}
+            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : changed ? t('NOT CONFIRMED') : riderMeta(rider, t)}
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
@@ -273,6 +425,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       <RiderStatusCard
         rider={rider}
         eventTitle={eventTitle}
+        changed={changed}
         action={
           <div className="flex flex-col gap-2">
             {isAdmin &&
@@ -306,35 +459,72 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const riderBlock = (
     <>
       {riderCard}
+      {changedNote}
       {bandNote}
     </>
   );
 
   async function shareLinkNow() {
+    // 259: changed after the venue agreed, the old link would show their old
+    // answer: the new version goes out instead.
+    // Only once the venue has seen a version: a rider never sent goes out as v1.
+    if (changed && state.sendNewVersion && (rider?.sentAt || rider?.answer)) return sendNewVersionNow();
+    // A suggested stage is saved before its link goes out (258).
+    const wasSuggestion = isSuggestion;
     const res = await state.shareRiderLink();
-    if (res === 'copied') setNotice(t('Link copied. The venue sees the rider without an account.'));
+    if (wasSuggestion && res === 'shared') setNotice(t('Stage saved. Link shared'));
+    else if (wasSuggestion && res === 'copied') setNotice(t('Stage saved. Link copied. The venue sees the rider without an account.'));
+    else if (res === 'copied') setNotice(t('Link copied. The venue sees the rider without an account.'));
     else if (res === 'shared') setNotice(t('Link shared with the venue.'));
   }
+  async function sendNewVersionNow() {
+    const res = await state.sendNewVersion?.();
+    if (res === 'copied') setNotice(t('New version ready. Link copied. The venue sees the rider without an account.'));
+    else if (res === 'shared') setNotice(t('New version shared with the venue.'));
+  }
+
 
   const plotEditing = editingPlot && plot && editingPlot.id === plot.id;
   const plotCard = (
     <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {layout === 'board' && <h3 className="bw-h2">{t('STAGE PLOT')}</h3>}
-        <PlotTabs plots={plots} active={plot?.id} onPick={(id) => !editingPlot && setPlotId(id)} />
+        <PlotTabs
+          plots={plots}
+          active={plot?.id}
+          onPick={(id) => {
+            if (!editingPlot) return setPlotId(id);
+            if (id === editingPlot.id) return;
+            // While editing, a tab edits that layout; with changes on screen it asks first (261).
+            if (plotDirty) setPlotAsk({ kind: 'tab', id });
+            else openPlot(id, plots);
+          }}
+        />
         <span className="flex items-center gap-2 ml-auto">
           {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSizeIn(plot, state.units).toUpperCase()}</span>}
           {isAdmin && canEditPlot && !editingPlot && (
             <SectionEdit
               label={t('EDIT')}
               ariaLabel={t('Edit the stage plot')}
-              onClick={() => setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] })}
+              onClick={() => {
+                setDeleted(null);
+                setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] });
+              }}
             />
           )}
         </span>
       </div>
+      {deleted && (
+        <div role="status" className="flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] pl-4 pr-2 py-2">
+          <span className="flex-1 min-w-0 bw-body-sm font-medium">{t('Layout deleted')}</span>
+          <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'undo'} onClick={() => void undoDelete()}>
+            {t('Undo')}
+          </PillButton>
+        </div>
+      )}
       {plotEditing || (editingPlot && !plot) ? (
         <PlotEditor
+          key={`${editingPlot!.id}-${discards}`}
           units={state.units}
           // The channels as saving will make them: new instruments show theirs already.
           inputs={syncInputs(plots.find((p) => p.id === editingPlot!.id), editingPlot!, base.inputs, t)}
@@ -345,28 +535,26 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           onCancel={() => setEditingPlot(null)}
           busy={busy === 'plot'}
           onDelete={
-            plots.length > 1
+            plots.length > 1 && savedPlot
               ? () =>
                   run('plot', async () => {
-                    const left = plots.filter((p) => p.id !== editingPlot!.id);
-                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) })) {
+                    const index = plots.findIndex((p) => p.id === savedPlot.id);
+                    const left = plots.filter((p) => p.id !== savedPlot.id);
+                    // Kept for Undo if a conflict comes first and Use mine deletes it.
+                    pendingDelete.current = { plot: savedPlot, index, mixes: base.monitorMixes };
+                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) }, 'delete')) {
                       setEditingPlot(null);
                       setPlotId(undefined);
+                      // Undo puts it back where it was (261).
+                      setDeleted({ plot: savedPlot, index, mixes: base.monitorMixes });
                     }
                   })
               : undefined
           }
           onDuplicate={() => {
-            const copy = duplicatePlot(editingPlot!, t('Trio'));
-            run('plot', async () => {
-              const others = plots.some((p) => p.id === editingPlot!.id)
-                ? plots.map((p) => (p.id === editingPlot!.id ? editingPlot! : p))
-                : [...plots, editingPlot!];
-              if (await save({ ...base, plots: [...others, copy] })) {
-                setPlotId(copy.id);
-                setEditingPlot(copy);
-              }
-            });
+            // A half-finished edit is never saved by itself: ask first (261).
+            if (plotDirty) setPlotAsk({ kind: 'new' });
+            else void newLayout(base, savedPlot ?? editingPlot ?? undefined);
           }}
           onSave={() => void savePlot()}
         />
@@ -565,28 +753,99 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const editors = (
     <>
       <UnsavedChangesSheet
-        open={!!plotLeave}
+        open={!!plotAsk}
         title={t('Save your changes?')}
         saving={busy === 'plot'}
         error={plotSaveError}
         onKeepEditing={() => {
-          setPlotLeave(null);
+          setPlotAsk(null);
           setPlotSaveError(null);
         }}
         onDiscard={() => {
-          const go = plotLeave;
-          setPlotLeave(null);
+          const ask = plotAsk;
+          setPlotAsk(null);
           setPlotSaveError(null);
-          setEditingPlot(null);
-          go?.();
+          // The layout as saved, without the changes on screen.
+          setEditingPlot(savedPlot ?? null);
+          setDiscards((n) => n + 1);
+          if (!ask || ask.kind === 'leave') {
+            setEditingPlot(null);
+            ask?.go();
+          } else if (ask.kind === 'new') void newLayout(base, savedPlot ?? plots[0]);
+          else openPlot(ask.id, plots);
         }}
         onSave={async () => {
-          const go = plotLeave;
-          if (await savePlot()) {
-            setPlotLeave(null);
-            setPlotSaveError(null);
-            go?.();
-          } else setPlotSaveError(t('Could not save. Try again.'));
+          const ask = plotAsk;
+          const editingId = editingPlot?.id;
+          const saved = await savePlot();
+          if (!saved) {
+            // A conflict opens its own sheet above this one; settling it closes both.
+            setPlotSaveError(t('Could not save. Try again.'));
+            return;
+          }
+          setPlotAsk(null);
+          setPlotSaveError(null);
+          if (!ask || ask.kind === 'leave') ask?.go();
+          else if (ask.kind === 'new') void newLayout(saved, saved.plots.find((p) => p.id === editingId));
+          else openPlot(ask.id, saved.plots);
+        }}
+      />
+      <StageConflictSheet
+        conflict={state.conflict}
+        busy={busy === 'conflict'}
+        error={!!mineFailed && mineFailed === state.conflict ? `${t('Could not save the changes.')} ${t('Check your connection and try again.')}` : null}
+        onClose={() => {
+          state.closeConflict?.();
+          if (!editorOpen) {
+            plotPin.saved.current = null;
+            sheetPin.saved.current = null;
+          }
+          pendingDelete.current = null;
+        }}
+        onUseMine={() =>
+          void (async () => {
+            // A conflict met while leaving, switching layout or making a new one:
+            // once mine is saved, that step still happens.
+            const ask = plotAsk;
+            const editingId = editingPlot?.id;
+            const asked = state.conflict;
+            let ok = false;
+            setMineFailed(null);
+            await run('conflict', async () => {
+              ok = !!(await state.resolveConflict?.('mine'));
+            });
+            // Still the same question: nothing was saved, and the sheet says so.
+            // A newer change opens a new question, without this message.
+            if (!ok) return setMineFailed(asked ?? null);
+            // The plot editor left open under a sheet's conflict keeps its own
+            // start: its save still asks over what changed meanwhile.
+            const solved: Pin = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
+            if (saveSource.current === 'plot') plotPin.saved.current = solved;
+            else sheetPin.saved.current = solved;
+            const wasDelete = pendingDelete.current;
+            pendingDelete.current = null;
+            closeEditors();
+            if (wasDelete) {
+              setDeleted(wasDelete);
+              setPlotId(undefined);
+            }
+            setNotice(t('Your changes are saved.'));
+            const now = state.stored?.();
+            if (ask?.kind === 'leave') ask.go();
+            else if (ask?.kind === 'new' && now) void newLayout(now, now.plots.find((p) => p.id === editingId));
+            else if (ask?.kind === 'tab' && now) openPlot(ask.id, now.plots);
+          })()
+        }
+        onUseTheirs={() => {
+          const ask = plotAsk;
+          void state.resolveConflict?.('theirs');
+          closeEditors();
+          // The plot editor left open keeps its own start (its save asks).
+          sheetPin.saved.current = null;
+          if (saveSource.current === 'plot') plotPin.saved.current = null;
+          pendingDelete.current = null;
+          // Leaving still leaves; my edit is dropped either way.
+          if (ask?.kind === 'leave') ask.go();
         }}
       />
       {editingInputs && (
@@ -881,14 +1140,19 @@ const BringsEditorSheet: React.FC<{
   const [provides, setProvides] = useState('');
   const [mixer, setMixer] = useState('');
   const [agreed, setAgreed] = useState(false);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!open) return;
+  const sheet = useSheetSave(onSave);
+  // Filled when the sheet opens; a failed save keeps what was typed (257).
+  useOnOpen(open, () => {
+    sheet.reset();
     setBrings(stage.bandBrings.join('\n'));
     setProvides(stage.venueProvides.join('\n'));
     setMixer(stage.mixer);
     setAgreed(stage.venueAgreed);
-  }, [open, stage]);
+  });
+  const edit = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    sheet.edited();
+    set(e.target.value);
+  };
   const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
   const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y';
   return (
@@ -900,26 +1164,21 @@ const BringsEditorSheet: React.FC<{
       overline={t('Rider & stage')}
       title={t('Who brings what')}
       footer={
-        <PillButton
-          loading={saving}
-          onClick={async () => {
-            setSaving(true);
-            await onSave({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
-            setSaving(false);
-          }}
-        >
-          {t('SAVE')}
-        </PillButton>
+        <SheetSaveFooter
+          saving={sheet.saving}
+          failed={sheet.failed}
+          onSave={() => void sheet.save({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed })}
+        />
       }
     >
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-2">
           <span className="bw-label-sm text-sheet-foreground/70">{t('BAND BRINGS · one per line')}</span>
-          <textarea className={area} value={brings} onChange={(e) => setBrings(e.target.value)} />
+          <textarea className={area} value={brings} onChange={edit(setBrings)} />
         </label>
         <label className="flex flex-col gap-2">
           <span className="bw-label-sm text-sheet-foreground/70">{t('VENUE PROVIDES · one per line')}</span>
-          <textarea className={area} value={provides} onChange={(e) => setProvides(e.target.value)} />
+          <textarea className={area} value={provides} onChange={edit(setProvides)} />
         </label>
         <label className="flex flex-col gap-2">
           <span className="bw-label-sm text-sheet-foreground/70">{t('MIXER')}</span>
@@ -928,7 +1187,7 @@ const BringsEditorSheet: React.FC<{
             value={mixer}
             maxLength={60}
             placeholder="XR18"
-            onChange={(e) => setMixer(e.target.value)}
+            onChange={edit(setMixer)}
           />
         </label>
         {!template && <button
@@ -937,6 +1196,7 @@ const BringsEditorSheet: React.FC<{
           aria-checked={agreed}
           onClick={() => {
             haptic.tap();
+            sheet.edited();
             setAgreed((a) => !a);
           }}
           className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer"
@@ -978,7 +1238,9 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
   const share = async () => {
     setBusy(true);
     try {
-      if (isAdmin && state.rider) await state.shareRiderLink();
+      // 259: changed after the venue agreed, the new version goes out, not the old link.
+      if (isAdmin && state.rider && state.changedAfterAgreed && state.sendNewVersion && (state.rider.sentAt || state.rider.answer)) await state.sendNewVersion();
+      else if (isAdmin && state.rider) await state.shareRiderLink();
       else await state.shareRiderPdf();
     } finally {
       setBusy(false);

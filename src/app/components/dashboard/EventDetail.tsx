@@ -1816,7 +1816,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
-    rider: showRiderStage ? riderReadinessInput(riderStage.rider) : undefined,
+    rider: showRiderStage ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
@@ -2766,6 +2766,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
                   <RiderStageCard
                     rider={riderStage.rider}
+                    changed={!!riderStage.changedAfterAgreed}
                     stage={riderStage.stage}
                     thumb={rail}
                     onOpen={() => {
