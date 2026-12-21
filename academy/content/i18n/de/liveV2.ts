@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "„Prüf es nach Gehör.“ steht bei einem Vorschlag, den du prüfen solltest: der erste Schlag der Band nach Stille, Schläge, die nicht im Tempo des Songs sind, oder ein Song, der noch kein BPM hat.",
           "Takt 1 lässt sich auch ohne Tempowechsel speichern: Die Zeile zeigt dann **Takt 1 bei** und die Zeit.",
           "Mit markierten Songteilen auf einer gekürzten Aufnahme werden die Tempowechsel verwendet (siehe [[live-v2-track-sections]]).",
+            "Takt 1 gehört zu der Aufnahme, auf der du ihn angetippt hast. Wechselst du die Aufnahme, oder bei einem Song, dessen Takt 1 gespeichert wurde, bevor das festgehalten wurde, steht in der Zeile **Takt 1** und “Für diese Datei erneut antippen”: Tippe auf **Abspielen und tippen**, um ihn neu zu setzen.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Tempowechsel eines Tracks ohne Takt 1: wo die Band einsetzt, und Verwenden." },

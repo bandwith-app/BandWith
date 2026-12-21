@@ -371,10 +371,14 @@ const music: AreaText = {
           type: "list",
           title: "Le morceau vous suit pendant que vous travaillez",
           items: [
-            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue dans le mini-lecteur : la ligne chantée et l'accord joué s'allument, et le morceau défile pour les garder en vue, dans les trois vues. Pause et reprise avec le bouton du lecteur : la surbrillance suit l'enregistrement. Déplace l'enregistrement dans le mini-lecteur et la surbrillance se déplace avec lui (sur un téléphone, ferme le lecteur pour atteindre le mini-lecteur, puis touche à nouveau **Travailler**). Un autre morceau dans le lecteur l'arrête.",
+            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue : la ligne chantée et l’accord joué s’éclairent, et le morceau défile pour les garder en vue, dans les trois vues. Le lecteur de l’enregistrement est en bas du lecteur, avec pause et lecture, la position et **Arrêter**. Arrêter revient à 0:00 et le lecteur reste ; la croix (**Fermer le lecteur**) le ferme. Déplace l’enregistrement depuis là et la surbrillance suit. Un autre morceau dans le lecteur l’arrête.",
             "L'accord suivant reçoit un contour juste avant d'arriver, comme en Live.",
-            "Un morceau avec un BPM et sans enregistrement : touchez **Jouer à … BPM, après le décompte** en haut. Le décompte part, puis le morceau suit son tempo avec la lumière du temps autour de l'écran. **Arrêter** le termine.",
+            "Un morceau avec un BPM et sans enregistrement : touche **Jouer à … BPM, après le décompte** en haut. Une bande en haut te fait le décompte au tempo où démarre le morceau, avec le morceau lisible dessous et sa première ligne déjà allumée. Dans la bande, choisis **Sans décompte**, **1 mesure** ou **2 mesures** (la bande reste quand il est coupé, pour pouvoir le remettre), et **Son** et **Vibration** sur cet appareil ; ton choix est gardé. Ensuite le morceau suit son tempo avec la lumière du temps autour de l’écran. **Arrêter** l’arrête.",
             "**Surlignage mobile** sous le titre l'éteint et le rallume, le même choix qu'en Live. Un morceau sans BPM ne peut pas être suivi : l'interrupteur le dit. Rien n'est envoyé au groupe.",
+            "Si tu travailles une setlist, l’en-tête dit où tu en es, par exemple “2 sur 3 · Rooftop set”, avec **Morceau précédent** et **Morceau suivant**. Quand l’enregistrement d’un morceau se termine, le suivant démarre tout seul.",
+            "Un morceau avec une partition envoyée (PDF ou photo) a la vue **Partition** à côté des autres. Si ton appareil ne peut pas afficher le PDF dans la page, touche **Ouvrir la partition**.",
+            "Un morceau avec seulement un lien YouTube montre la vidéo en petit au-dessus des paroles (**Ouvrir dans YouTube** est dessous si elle ne se lit pas) ; un titre Spotify joue dans le lecteur de Spotify et les paroles ne le suivent pas.",
+            "Depuis **À travailler**, le lecteur s’ouvre tout de suite. Sans internet, il montre la copie gardée sur cet appareil, marquée **Copie hors ligne** ; si le morceau n’y est pas gardé, il le dit, avec **Réessayer**.",
           ],
         },
         {
@@ -928,8 +932,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio et fichiers**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** dans l’onglet **Audio et fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux.",
-            "Un lien Spotify ou YouTube s’ouvre hors de l’app.",
+            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** dans l’onglet **Audio et fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux. Arrêter revient au début et le lecteur reste ; la croix le ferme.",
+            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox ou Google Drive joue comme un fichier envoyé ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager.",
             "Pour voir la grille, touche le morceau, ouvre **Audio et fichiers** et touche **Ouvrir la grille** sur la ligne **Grille / partition**. Elle ouvre une grille envoyée ou un lien de partition.",
           ],
         },

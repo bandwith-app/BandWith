@@ -375,10 +375,14 @@ const music: AreaModule = {
           type: "list",
           title: "Following the song while you practice",
           items: [
-            "Opened with **Practice**, the reader follows the song while its recording plays in the mini player: the line being sung and the chord being played light up, and the song scrolls to keep them in view, in all three views. Pause and play with the reader's own button: the highlight goes with the recording. Move the recording along in the mini player and the highlight moves with it (on a phone, close the reader to reach the mini player, then tap **Practice** again). Another song in the player ends it.",
+            "Opened with **Practice**, the reader follows the song while its recording plays: the line being sung and the chord being played light up, and the song scrolls to keep them in view, in all three views. The recording's player sits at the bottom of the reader, with pause and play, the position and **Stop**. Stop goes back to 0:00 and the player stays; the X (**Close the player**) closes it. Move the recording along there and the highlight moves with it. Another song in the player ends it.",
             "The next chord gets an outline just before it comes, as in Live.",
-            "A song with a BPM and no recording: tap **Play at … BPM, after a count-in** at the top. You are counted in, then the song follows its tempo with the beat light around the screen. **Stop** ends it.",
+            "A song with a BPM and no recording: tap **Play at … BPM, after a count-in** at the top. A strip at the top counts you in at the tempo the song starts at, with the song readable under it and its first line already lit. In the strip choose **Count-in off**, **1 bar** or **2 bars** (the strip stays while it is off, so you can turn it back on), and **Sound** and **Vibration** on this device; your choice is kept. Then the song follows its tempo with the beat light around the screen. **Stop** ends it.",
             "**Moving highlight** under the title turns it off and on, the same choice as in Live. A song with no BPM can't follow: the switch says so. Nothing is sent to the band.",
+            "Practicing a setlist: the header says where you are, for example “2 of 3 · Rooftop set”, with **Previous song** and **Next song**. When a song's recording ends, the next song starts by itself.",
+            "A song with an uploaded chart (PDF or photo) has a **Score** view next to the others. If your device can't show the PDF in the page, tap **Open the score**.",
+            "A song with only a YouTube link shows the video small above the lyrics (**Open in YouTube** is under it if it won't play); a Spotify track plays in Spotify's own player and the lyrics don't follow it.",
+            "From **To practice**, the reader opens at once. With no internet it shows the copy kept on this device, marked **Offline copy**; if the song isn't kept there, it says so, with **Try again**.",
           ],
         },
         {
@@ -927,8 +931,8 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio & files** tab.",
-            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** on the **Audio & files** tab, or **Download audio** on a setlist for all its songs.",
-            "A Spotify or YouTube link opens outside the app.",
+            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** on the **Audio & files** tab, or **Download audio** on a setlist for all its songs. Stop goes back to the start and the player stays; the X closes it.",
+            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it.",
             "To see the chart, tap the song, open **Audio & files** and tap **Open chart** on the **Chart / sheet music** line. It opens an uploaded chart or a sheet music link.",
           ],
         },

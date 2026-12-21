@@ -452,6 +452,7 @@ export const liveV2Articles: Article[] = [
           "“Check it by ear.” follows a guess to check: the band's first hit after silence, hits that are not at the song's tempo, or a song with no BPM yet.",
           "Bar 1 can be saved without any tempo change: the row then says **Bar 1 at** and the time.",
           "With the song parts marked on a cut recording, the tempo changes are used (see [[live-v2-track-sections]]).",
+            "Bar 1 belongs to the recording it was tapped on. After you change the recording, or on a song whose bar 1 was saved before this was kept, the row says **Bar 1** and “Tap it again for this file”: tap **Play and tap** to set it again.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Tempo changes on a track with no bar 1 yet: where the band starts, and Use it." },

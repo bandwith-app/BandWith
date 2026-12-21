@@ -371,10 +371,14 @@ const music: AreaText = {
           type: "list",
           title: "A música acompanha você enquanto pratica",
           items: [
-            "Aberto com **Praticar**, o leitor acompanha a música enquanto a gravação toca no mini player: a linha cantada e o acorde tocado se acendem, e a música rola para mantê-los à vista, nas três visualizações. Pause e retome com o botão do leitor: o destaque segue a gravação. Mova a gravação no mini player e o destaque se move junto (no telefone, feche o leitor para chegar ao mini player e toque de novo em **Praticar**). Outra música no player o encerra.",
+            "Aberto com **Praticar**, o leitor acompanha a música enquanto a gravação toca: a linha cantada e o acorde tocado se iluminam, e a música rola para mantê-los à vista, nas três visualizações. O player da gravação fica embaixo no leitor, com pausa e play, a posição e **Parar**. Parar volta a 0:00 e o player fica; o X (**Fechar o player**) o fecha. Mova a gravação por ali e o destaque vai junto. Outra música no player a encerra.",
             "O próximo acorde ganha um contorno logo antes de chegar, como no Live.",
-            "Uma música com BPM e sem gravação: toque em **Tocar a … BPM, depois da contagem** no topo. Primeiro a contagem, depois a música segue o andamento com a luz da batida em volta da tela. **Parar** encerra.",
+            "Uma música com BPM e sem gravação: toque em **Tocar a … BPM, depois da contagem** no alto. Uma faixa no alto faz a contagem no andamento em que a música começa, com a música legível embaixo e a primeira linha já acesa. Na faixa, escolha **Sem contagem**, **1 compasso** ou **2 compassos** (a faixa fica enquanto está desligada, para você poder religar) e **Som** e **Vibração** neste dispositivo; a escolha fica guardada. Depois a música segue o andamento com a luz do tempo em volta da tela. **Parar** a encerra.",
             "**Destaque em movimento** abaixo do título desliga e liga, a mesma escolha do Live. Uma música sem BPM não pode ser acompanhada: o interruptor avisa. Nada é enviado para a banda.",
+            "Se você pratica uma setlist, o cabeçalho diz onde você está, por exemplo “2 de 3 · Rooftop set”, com **Música anterior** e **Próxima música**. Quando a gravação de uma música termina, a próxima começa sozinha.",
+            "Uma música com partitura enviada (PDF ou foto) tem a visualização **Partitura** ao lado das outras. Se o seu dispositivo não consegue mostrar o PDF na página, toque em **Abrir a partitura**.",
+            "Uma música só com link do YouTube mostra o vídeo pequeno acima da letra (embaixo está **Abrir no YouTube** se ele não tocar); uma faixa do Spotify toca no player do Spotify e a letra não a acompanha.",
+            "Em **Para praticar**, o leitor abre na hora. Sem internet, mostra a cópia guardada neste dispositivo, marcada como **Cópia offline**; se a música não estiver guardada lá, ele avisa, com **Tentar de novo**.",
           ],
         },
         {
@@ -928,8 +932,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e em **Ouvir a gravação** na aba **Áudio e arquivos**.",
-            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** na aba **Áudio e arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele.",
-            "Um link do Spotify ou do YouTube abre fora do app.",
+            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** na aba **Áudio e arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele. Parar volta ao início e o player fica; o X o fecha.",
+            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox ou do Google Drive toca como um arquivo enviado; um link do OneDrive pode não tocar, e o app diz como compartilhá-lo.",
             "Para ver a cifra, toque na música, abra **Áudio e arquivos** e toque em **Abrir cifra** na linha **Cifra / partitura**. Abre uma cifra enviada ou um link de partitura.",
           ],
         },

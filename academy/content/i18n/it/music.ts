@@ -371,10 +371,14 @@ const music: AreaText = {
           type: "list",
           title: "Il brano ti segue mentre ti eserciti",
           items: [
-            "Aperto con **Esercitati**, il lettore segue il brano mentre la registrazione suona nel mini player: la riga che si canta e l'accordo che si suona si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Pausa e riprendi con il pulsante del lettore: l'evidenziazione segue la registrazione. Sposta la registrazione nel mini player e l'evidenziazione si sposta con lei (sul telefono chiudi il lettore per raggiungere il mini player, poi tocca di nuovo **Esercitati**). Un altro brano nel player la ferma.",
+            "Aperto con **Esercitati**, il lettore segue il brano mentre la registrazione suona: la riga che si canta e l'accordo che si suona si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Il player della registrazione sta in basso nel lettore, con pausa e play, la posizione e **Stop**. Stop torna a 0:00 e il player resta; la X (**Chiudi il player**) lo chiude. Sposta la registrazione da lì e l'evidenziazione si sposta con lei. Un altro brano nel player la ferma.",
             "L'accordo successivo ha un contorno poco prima di arrivare, come in Live.",
-            "Un brano con il BPM e senza registrazione: tocca **Suona a … BPM, dopo il conteggio** in alto. Parte il conteggio, poi il brano segue il suo tempo con la luce del beat intorno allo schermo. **Stop** lo ferma.",
+            "Un brano con il BPM e senza registrazione: tocca **Suona a … BPM, dopo il conteggio** in alto. Una striscia in alto ti fa il conteggio al tempo da cui parte il brano, con il brano leggibile sotto e la prima riga già accesa. Nella striscia scegli **Senza conteggio**, **1 battuta** o **2 battute** (la striscia resta mentre è spento, così puoi riaccenderlo), e **Audio** e **Vibrazione** su questo dispositivo; la scelta resta. Poi il brano segue il suo tempo con la luce del beat intorno allo schermo. **Stop** lo ferma.",
             "**Evidenziazione mobile** sotto il titolo lo spegne e lo riaccende, la stessa scelta di Live. Un brano senza BPM non può essere seguito: lo dice l'interruttore. Alla band non arriva niente.",
+            "Se ti eserciti su una scaletta, l'intestazione dice dove sei, per esempio “2 di 3 · Rooftop set”, con **Brano precedente** e **Brano successivo**. Quando la registrazione di un brano finisce, parte da solo il successivo.",
+            "Un brano con uno spartito caricato (PDF o foto) ha la vista **Spartito** accanto alle altre. Se il tuo dispositivo non mostra il PDF nella pagina, tocca **Apri lo spartito**.",
+            "Un brano con solo un link YouTube mostra il video in piccolo sopra il testo (sotto c'è **Apri in YouTube** se non parte); una traccia Spotify suona nel player di Spotify e il testo non la segue.",
+            "Da **Da studiare** il lettore si apre subito. Senza internet mostra la copia tenuta su questo dispositivo, con l'etichetta **Copia offline**; se il brano non è salvato lì, lo dice, con **Riprova**.",
           ],
         },
         {
@@ -928,8 +932,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio e file**.",
-            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** nella scheda **Audio e file**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani.",
-            "Un link Spotify o YouTube si apre fuori dall’app.",
+            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** nella scheda **Audio e file**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani. Stop torna all’inizio e il player resta; la X lo chiude.",
+            "Un link YouTube suona in un video piccolo sopra il testo nel lettore del brano, e una traccia Spotify nel suo player (vedi [[read-a-song]]). Un link di condivisione Dropbox o Google Drive suona come un file caricato; un link OneDrive potrebbe non partire, e l’app dice come condividerlo.",
             "Per vedere lo spartito, tocca il brano, apri **Audio e file** e tocca **Apri spartito** sulla riga **Spartito / partitura**. Apre uno spartito caricato o un link allo spartito.",
           ],
         },
