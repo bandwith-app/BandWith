@@ -14,7 +14,7 @@ import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import type { CreatedResidency } from '@/lib/services/residency';
-import { ResidencyForm, type ResidencyFormProps, type ResidencyPreview } from './ResidencyForm';
+import { ResidencyForm, type ResidencyFormProps, type ResidencyFormValue, type ResidencyPreview } from './ResidencyForm';
 import { Segmented } from '@/app/components/composer/Composer';
 
 export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated' | 'onPreview'> {
@@ -25,11 +25,19 @@ export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated
   className?: string;
 }
 
-export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, ...form }) => {
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, ...form }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
+  // Dec 20 feedback 98: what was typed stays when the form closes ("One
+  // night", Back) and comes back when it opens again. The wizard may hold it
+  // (`initial` / `onChange`, kept in its draft); otherwise it is kept here.
+  const [kept, setKept] = useState<ResidencyFormValue | null>(initial ?? null);
+  const keep = (v: ResidencyFormValue | null) => {
+    setKept(v);
+    onChange?.(v);
+  };
   // Closed: the wizard's preview goes back to the one-night gig.
   useEffect(() => {
     if (!open) previewRef.current?.(null);
@@ -82,6 +90,8 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
                   <div className="max-w-[640px] mx-auto w-full">
                     <ResidencyForm
                       {...form}
+                      initial={kept}
+                      onChange={keep}
                       onPreview={(p) => previewRef.current?.(p)}
                       onCreated={(c, lineup) => {
                         setOpen(false);
