@@ -319,8 +319,11 @@ BEGIN
     PERFORM public.bw_client_send_lock(c.band_id);
     -- Review 4, M1: first sends of the band's other contracts still in flight (begun in the last 2 minutes, not yet
     -- marked Sent) count too, so parallel first sends at limit-1 cannot all pass.
-    SELECT count(*)::integer INTO v_inflight FROM public.contracts o
-     WHERE o.band_id = c.band_id AND o.id <> c.id AND o.type <> 'rider'
+    -- Review 5, L1: counted as the plan counts them (217): one per gig, or per contract without one, and none for
+    -- this contract's own gig.
+    SELECT count(DISTINCT COALESCE(o.event_id::text, 'contract:' || o.id::text))::integer INTO v_inflight FROM public.contracts o
+     WHERE o.band_id = c.band_id AND o.type <> 'rider'
+       AND COALESCE(o.event_id::text, 'contract:' || o.id::text) <> COALESCE(c.event_id::text, 'contract:' || c.id::text)
        AND o.sent_at IS NULL AND o.emailed_at > now() - interval '2 minutes'
        AND NOT public.bw_client_engagement_sent(o.band_id, COALESCE(o.event_id::text, 'contract:' || o.id::text));
     BEGIN

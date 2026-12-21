@@ -389,6 +389,41 @@ const pb2 = await begin(PB);
 ok(pb2.ok === true, 'a first send that began over 2 minutes ago is not counted as in flight');
 await db.exec(`DELETE FROM public.plan_usage; DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily; DELETE FROM public.contracts WHERE id IN ('${PA}', '${PB}')`);
 
+// Review 5 L1 · the plan counts engagements, not contracts (217's bw_plan_count): the in-flight count does too.
+const [G1, G2, C1A, C1B, CX, RD] = [50, 51, 52, 53, 54, 55].map(id);
+const gigCase = async (used) => {
+  await db.exec(`DELETE FROM public.plan_usage; DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily;
+    DELETE FROM public.contracts WHERE id IN ('${C1A}', '${C1B}', '${CX}', '${RD}')`);
+  await db.exec(`INSERT INTO public.plan_usage VALUES ('${BAND}', 'client_events_month', ${used});
+    INSERT INTO public.contracts (id, band_id, event_id, title, type, status, client_name, client_email)
+    VALUES ('${C1A}', '${BAND}', '${G1}', 'Gig one, fee', 'contract', 'draft', 'Maple Hill PTA', 'a@maplehill.example'),
+           ('${C1B}', '${BAND}', '${G1}', 'Gig one, extras', 'contract', 'draft', 'Maple Hill PTA', 'b@maplehill.example'),
+           ('${CX}', '${BAND}', '${G2}', 'Gig two', 'contract', 'draft', 'Hudson Loft', 'x@hudsonloft.example')`);
+};
+await db.exec(`INSERT INTO public.events VALUES ('${G1}', '${BAND}', '2027-05-01'), ('${G2}', '${BAND}', '2027-05-08')`);
+await gigCase(2);
+const s1 = await begin(C1A);
+const s2 = await begin(C1B);
+ok(s1.ok === true && s2.ok === true, `two contracts on one gig at limit-1 both pass (${s1.code ?? s1.ok}, ${s2.code ?? s2.ok})`);
+await gigCase(1);
+await begin(C1A);
+await begin(C1B);
+const s3 = await begin(CX);
+ok(s3.ok === true, `two contracts in flight on one gig count once: another gig still passes at limit-2 (${s3.code ?? s3.ok})`);
+await gigCase(2);
+const r1 = await begin(C1A);
+const r2 = await begin(CX);
+await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5, $6, $7)', [C1A, r1.at, r1.prev_emailed_at, r1.prev_token, r1.prev_token_email, r1.token, ADMIN]);
+const r3 = await begin(CX);
+ok(r2.code === 'plan_limit' && r3.ok === true, `a released send frees its slot (${r2.code ?? r2.ok}, then ${r3.code ?? r3.ok})`);
+await gigCase(2);
+await db.exec(`INSERT INTO public.contracts (id, band_id, title, type, status, emailed_at) VALUES ('${RD}', '${BAND}', 'Venue rider', 'rider', 'draft', now())`);
+const rd = await begin(CX);
+ok(rd.ok === true, `a rider in the last 2 minutes is not counted (${rd.code ?? rd.ok})`);
+await gigCase(0);
+await db.exec(`DELETE FROM public.plan_usage; DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily;
+  DELETE FROM public.contracts WHERE id IN ('${C1A}', '${C1B}', '${CX}')`);
+
 // Review 4 L3 · the core guard is 161's guard minus the role test (so the two cannot drift).
 // Note: the auth.role() stub here cannot be 'authenticated', so the signed-in path of 161's own guard is not exercised.
 const norm = (sql) => sql.replace(/\s+/g, ' ').replace(/bw_plan_guard_core|bw_plan_guard/g, 'GUARD').replace(/ OR COALESCE\(auth\.role\(\), ''\) <> 'authenticated'/g, '').trim();
