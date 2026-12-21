@@ -105,6 +105,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Xcode 27.3 (same build as the Mac, 27C47)
         run: |
+          sudo mdutil -a -i off >/dev/null 2>&1 || true
           # Load snapshots for the artifact (the runner is small: 3 cores).
           mkdir -p results/${{ matrix.device }}
           df -h / ; sysctl hw.memsize hw.ncpu vm.swapusage
@@ -120,6 +121,8 @@ jobs:
             > results/${{ matrix.device }}/load.log 2>&1 &
           sudo xcode-select -s /Applications/Xcode_27.3.app
           xcodebuild -version
+          # Warm the iOS runtime image in the background (see ios-prewarm).
+          nohup $CI_SCRIPT ios-prewarm "$RUNNER_TEMP/prewarm.done" > results/${{ matrix.device }}/prewarm.log 2>&1 &
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -163,6 +166,8 @@ jobs:
         id: sim
         timeout-minutes: 12
         run: |
+          while [ ! -f "$RUNNER_TEMP/prewarm.done" ]; do sleep 5; done
+          cat results/${{ matrix.device }}/prewarm.log
           udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           top -l 2 -o cpu -n 8 -stats pid,command,cpu,mem | tail -9

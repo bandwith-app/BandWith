@@ -75,6 +75,26 @@ case "$cmd" in
     git rev-parse HEAD >"$out/.bw-sha"
     ;;
 
+  ios-prewarm)
+    # The runner's disk is fetched block by block on first read: a simulator
+    # booting from a cold runtime image crawls (minutes per step, the whole
+    # runner stalls on diskimagesiod). One sequential read first, while the
+    # app builds, makes the boot a normal one.
+    done_file="${1:?done file}"
+    path="$(xcrun simctl runtime list -j | node -e '
+      const rt = process.argv[1]; const all = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      const x = Object.values(all).find((r) => r.runtimeIdentifier === rt);
+      if (x) console.log(x.path || "");' "$IOS_RUNTIME")"
+    start=$(date +%s)
+    if [ -n "$path" ] && [ -e "$path" ]; then
+      if [ -d "$path" ]; then find "$path" -type f -exec cat {} + >/dev/null 2>&1; else cat "$path" >/dev/null; fi
+      log "Read $(du -sh "$path" 2>/dev/null | cut -f1) of $IOS_RUNTIME ($path) in $(($(date +%s) - start)) s"
+    else
+      log "No image path for $IOS_RUNTIME"; xcrun simctl runtime list >&2 || true
+    fi
+    echo "$(($(date +%s) - start))" >"$done_file"
+    ;;
+
   ios-sim)
     case "${1:?iphone|ipad}" in
       iphone) name="BW Check iPhone"; type="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max" ;;
