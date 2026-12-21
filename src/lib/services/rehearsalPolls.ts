@@ -1017,12 +1017,21 @@ export const finalizePollIntoRehearsal = async ({
       return true;
     });
 
+    // Who voted for the date picked is going already (b8 12-20 #286): they
+    // said yes to it, so they are not asked again. The others answer as before.
+    const { data: winVotes } = await supabase
+      .from('rehearsal_poll_votes')
+      .select('user_id')
+      .eq('poll_id', pollId)
+      .eq('option_id', winningOptionId);
+    const votedForIt = new Set(((winVotes || []) as Array<{ user_id: string | null }>).map((v) => v.user_id).filter(Boolean));
+
     // Rehearsals have no member fee: the default gig fee is not copied (116).
     const roster = uniqueBandMembers.map((bm: any) => ({
       user_id: bm.user_id,
       role: bm.role || 'member',
       fee: 0,
-      status: bm.user_id === adminId ? 'confirmed' : 'pending',
+      status: bm.user_id === adminId || votedForIt.has(bm.user_id) ? 'confirmed' : 'pending',
     }));
 
     // 4. Claim the poll before creating anything: two admins (or two devices)
@@ -1113,8 +1122,11 @@ export const finalizePollIntoRehearsal = async ({
 
     // 7. Notify band members
     try {
-      if (uniqueBandMembers && uniqueBandMembers.length > 0) {
-        const notifPayload = uniqueBandMembers.map((m: any) => ({
+      // Not the admin who locked it in: it is pushed now (b8 12-20 #286), and
+      // nobody is told of their own action.
+      const toTell = (uniqueBandMembers || []).filter((m: any) => m.user_id !== adminId);
+      if (toTell.length > 0) {
+        const notifPayload = toTell.map((m: any) => ({
           user_id: m.user_id,
           band_id: bandId,
           type: 'rehearsal_poll_finalized' as const,
@@ -1184,15 +1196,13 @@ export const declineProposal = async (pollId: string): Promise<{ declined: boole
 };
 
 /**
- * Permanently delete or cancel a rehearsal poll.
+ * Permanently delete or cancel a rehearsal poll. Only the poll is deleted:
+ * its options and votes go with it (ON DELETE CASCADE, 038). Deleting the
+ * votes first hid who had voted from the server, which tells them the poll
+ * is cancelled (b8 12-20 #287, migration 301).
  */
 export const deletePoll = async (pollId: string): Promise<{ error: Error | null }> => {
   try {
-    // 1. Delete dependent votes and options
-    await supabase.from('rehearsal_poll_votes').delete().eq('poll_id', pollId);
-    await supabase.from('rehearsal_poll_options').delete().eq('poll_id', pollId);
-
-    // 2. Delete the poll itself
     const { error } = await supabase.from('rehearsal_polls').delete().eq('id', pollId);
     if (error) {
       // If hard delete is restricted, soft delete by setting status = 'cancelled'

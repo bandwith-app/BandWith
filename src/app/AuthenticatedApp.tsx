@@ -85,6 +85,7 @@ import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
 import { BandFilesPage } from "@/app/components/band/BandFilesPage";
+import { openBandFiles } from "@/lib/bandFilesPage";
 import { useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
@@ -1748,7 +1749,7 @@ export default function AuthenticatedApp() {
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
-      if (d.bandId && d.screen !== "invites" && d.screen !== "home") {
+      if (d.bandId && d.screen !== "invites" && d.screen !== "home" && d.screen !== "bandFiles") {
         const viewable = d.screen === "event" || d.screen === "chat" || d.screen === "poll";
         const choice = await askBandForRef.current(
           d.bandId,
@@ -1820,6 +1821,10 @@ export default function AuthenticatedApp() {
         setDeputyGigsFocus(d.requestId ?? null);
         setShowDeputyGigs(true);
         window.dispatchEvent(new CustomEvent("bw:refresh-deputy-gigs"));
+      } else if (d.screen === "bandFiles") {
+        // New band files (b8 12-20 #292): that band's files, no band switch.
+        closeLayersFor("view");
+        openBandFiles(d.bandId ? String(d.bandId) : null);
       } else if (d.screen === "home") {
         setActiveTab("Home");
         // A date on hold (178): that hold's sheet, over Home (on the Duo

@@ -31,6 +31,7 @@ import {
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
+import { isQueueId, subNoticeVars, type SubNoticeRow } from "../_shared/sub-notice.ts";
 import {
   type ClaimClient,
   claimQuoteEmailSlot,
@@ -65,7 +66,8 @@ type EmailType =
   | "invite_expired"
   | "welcome"
   | "product_update"
-  | "band_nudge";
+  | "band_nudge"
+  | "sub_notice";
 
 const TEMPLATE_FOR: Record<EmailType, EmailTemplateName> = {
   onboarding_invite: "band-invite",
@@ -75,6 +77,7 @@ const TEMPLATE_FOR: Record<EmailType, EmailTemplateName> = {
   welcome: "welcome",
   product_update: "product-update",
   band_nudge: "band-nudge",
+  sub_notice: "sub-notice",
 };
 
 interface EmailRequest {
@@ -314,6 +317,36 @@ async function sendBandNudges(admin: SupabaseClient, data: DispatchData) {
   if (emails.length) await resend("/emails/batch", emails);
   console.log(`Band nudge: sent ${emails.length}, skipped ${skipped}`);
   return { sent: emails.length, skipped };
+}
+
+// ── A sub without an account (298, block 8 of the 12-20 plan) ────────────────
+// Server only: bw_sub_email_flush() sends {queueId} once the row is due and
+// marked sent. The words were written by the database in the language of the
+// admin who asked the sub; the request is read again here, so a change goes
+// only while they are still asked and a reminder only while they are booked.
+async function sendSubNotice(admin: SupabaseClient, data: { queueId?: unknown }) {
+  if (!isQueueId(data?.queueId)) return { sent: 0, skipped: "bad id" };
+  const { data: row } = await admin
+    .from("bw_sub_email_queue")
+    .select("id, kind, to_email, request_id, sent_at, content")
+    .eq("id", data.queueId)
+    .maybeSingle();
+  let status: string | null = null;
+  const requestId = (row as SubNoticeRow | null)?.request_id;
+  if (requestId) {
+    const { data: req } = await admin.from("deputy_requests").select("status").eq("id", requestId).maybeSingle();
+    status = (req as { status: string } | null)?.status ?? null;
+  }
+  const built = subNoticeVars(row as SubNoticeRow | null, status, appUrl());
+  if ("skip" in built) {
+    console.log(`Skipped sub_notice email: ${built.skip}`);
+    return { sent: 0, skipped: built.skip };
+  }
+  const { subject, html } = renderEmail("sub-notice", built.vars);
+  // One email per queue row, a retry included.
+  const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [built.to], subject, html }, `sub-notice-${data.queueId}`);
+  console.log("Sub notice sent:", result.id);
+  return { sent: 1, id: result.id };
 }
 
 interface InvitationRow {
@@ -915,6 +948,16 @@ serve(async (req) => {
       if (!dispatchSecret) throw new HttpError(403, "Band reminders are sent by the server only");
       if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
       const result = await sendBandNudges(admin, requestData as unknown as DispatchData);
+      return new Response(
+        JSON.stringify({ success: true, ...result }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    if (type === "sub_notice") {
+      if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
+      if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+      const result = await sendSubNotice(admin, requestData as unknown as { queueId?: unknown });
       return new Response(
         JSON.stringify({ success: true, ...result }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },

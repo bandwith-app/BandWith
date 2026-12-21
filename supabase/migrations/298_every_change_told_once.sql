@@ -1,0 +1,1207 @@
+-- ============================================================================
+-- 298 · Every change reaches who must know, once (block 8 of the 12-20 plan,
+-- cases 278, 279, 280, 281, 299, 300).
+--
+-- 278  A gig's date / time / place moves: the subs who have not answered yet
+--      (with an account) are told too, and the subs without an account get an
+--      email (their band_deputies.email). Before: only the subs who said yes
+--      or maybe, and only with an account.
+-- 279  Two changes within two minutes (the time, then the place): one notice
+--      with both, for everyone. Before: bw_notify's two-minute throttle DROPPED
+--      the second "Gig updated" for whoever had one already (members who had
+--      not answered, the subs), and a member asked again ("New date… are you
+--      still in?") got a second push for the place. Now:
+--        · a second "Gig updated" (or a sub's "has changed") within two
+--          minutes REPLACES the first: one row, both changes (data.changes),
+--          data.replaces = the row it replaced (the app drops it at once);
+--        · a member asked again gets the question with what else changed
+--          ("Also new: venue."), never a second "Gig updated" for that save;
+--          a later change within two minutes re-sends the question with it.
+--      Emails to subs without an account wait two minutes and carry every
+--      change of that time (bw_sub_email_queue).
+-- 280  The title or the notes change (nothing else): a light notice in the
+--      inbox (no push) to the lineup, the band's admins and the subs who said
+--      yes or maybe; a sub without an account reads them on their link
+--      (253's bw_deputy_request_extras gives the notes to a sub who said yes
+--      or maybe).
+-- 281  A gig cancelled or deleted: subs without an account get an email.
+--      (iPhone off when the push fires: send-push now gives Apple time to
+--      deliver it later, apns-expiration; edge function, not here.)
+-- 299  Only the start time moves, same day: "New time: Rooftop Session ·
+--      Was 8 PM · now 9 PM" (and the question asked again says "the old
+--      time", not "the old date").
+-- 300  The band's admins who are not in the lineup are told when a gig moves,
+--      is cancelled or confirmed (bw_event_recipient_ids, not for a quote,
+--      which already goes to the admins only).
+--
+-- Texts in the reader's language (en, it, es, fr, de, pt): bw_b8_text.
+-- Additive: two tables (server only), new functions, three new triggers;
+-- redefines bw_event_recipient_ids (175), bw_notify (046),
+-- bw_trg_deputy_gig_changed (086) and bw_deputy_request_extras (253) with
+-- their old behaviour kept. Nothing past
+-- is touched. Safe to run more than once.
+-- Needs 046, 063 (bw_dispatch_email), 086, 175, 178, 250 (bw_series_lang,
+-- bw_series_date), 182 (bw_calendar_next_occurrence), 216 (bw_band_time_zone),
+-- 253, 258 (bw.reask mark, bw_reask_text), pg_cron.
+-- ============================================================================
+BEGIN;
+
+DO $g$
+BEGIN
+  IF to_regprocedure('public.bw_series_lang(uuid)') IS NULL OR to_regprocedure('public.bw_series_date(date, text)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 250 (bw_series_lang, bw_series_date)';
+  END IF;
+  IF to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 063 (bw_dispatch_email)';
+  END IF;
+  IF to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL THEN
+    RAISE EXCEPTION '298 needs 086 (bw_deputy_notify)';
+  END IF;
+  IF to_regprocedure('public.bw_deputy_request_extras(text)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 253 (bw_deputy_request_extras)';
+  END IF;
+  IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 216 (bw_band_time_zone)';
+  END IF;
+  IF to_regprocedure('public.bw_calendar_next_occurrence(jsonb, date, date)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 182 (bw_calendar_next_occurrence)';
+  END IF;
+  IF to_regprocedure('public.bw_reask_text(text, text, jsonb)') IS NULL THEN
+    RAISE EXCEPTION '298 needs 258 (bw_reask_text)';
+  END IF;
+END
+$g$;
+
+-- ── 1. Texts ────────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.bw_b8_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
+DECLARE
+  d constant jsonb := $j${
+  "en": {
+    "remind.gig.title": "Tomorrow: {title}", "remind.rehearsal.title": "Rehearsal tomorrow: {title}",
+    "remind.loadin": "Load-in {t}", "remind.start": "Start {t}",
+    "poll.cancelled.title": "Poll cancelled: {title}", "poll.cancelled.body": "{name} cancelled this poll. Nothing to vote on.",
+    "files.one.title": "New band file", "files.many.title": "{n} new band files",
+    "changed.new": "{title} · {when} — new {changes}.", "changed.new.sub": "{title} · {when} — new {changes}. Still OK?",
+    "c.date": "date", "c.time": "time", "c.load-in / soundcheck": "load-in / soundcheck", "c.venue": "venue",
+    "c.address": "address", "c.title": "name", "c.notes": "notes",
+    "also": "Also new: {changes}.",
+    "time.title": "New time: {title}",
+    "time.body": "Was {was} · now {now} · {when}",
+    "reask.time.body": "{creator} moved “{title}” from {was} to {now} on {when}. Your answer was for the old time: are you still in?",
+    "someone": "A bandmate",
+    "details.notes.title": "New notes: {title}",
+    "details.name.title": "New name: {title}",
+    "details.both.title": "New name and notes: {title}",
+    "details.name.body": "Was “{old}”.",
+    "mail.changed.subject": "{title} has changed",
+    "mail.changed.kicker": "Gig changed",
+    "mail.changed.headline": "New {changes}.",
+    "mail.changed.intro": "{band} changed {title} on {when}: new {changes}. Open your page to see it and tell them if it still works for you.",
+    "mail.cancelled.subject": "{title} is cancelled",
+    "mail.cancelled.kicker": "Gig cancelled",
+    "mail.cancelled.headline": "Cancelled.",
+    "mail.cancelled.intro": "{band} cancelled {title} on {when}. You don’t need to keep the date free.",
+    "mail.reminder.subject": "Tomorrow: {title}",
+    "mail.reminder.kicker": "Tomorrow",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Open your page",
+    "mail.when": "When", "mail.where": "Where",
+    "mail.why": "You’re getting this because {band} asked you to play {title}."
+  },
+  "it": {
+    "remind.gig.title": "Domani: {title}", "remind.rehearsal.title": "Prova domani: {title}",
+    "remind.loadin": "Carico {t}", "remind.start": "Inizio {t}",
+    "poll.cancelled.title": "Sondaggio annullato: {title}", "poll.cancelled.body": "{name} ha annullato questo sondaggio. Non c’è più niente da votare.",
+    "files.one.title": "Nuovo file della band", "files.many.title": "{n} nuovi file della band",
+    "c.date": "data", "c.time": "orario", "c.load-in / soundcheck": "carico / soundcheck", "c.venue": "locale",
+    "c.address": "indirizzo", "c.title": "nome", "c.notes": "note",
+    "also": "Cambia anche: {changes}.",
+    "time.title": "Nuovo orario: {title}",
+    "time.body": "Era alle {was} · ora alle {now} · {when}",
+    "reask.time.body": "{creator} ha spostato “{title}” dalle {was} alle {now} di {when}. La tua risposta era per l’orario precedente: ci sei ancora?",
+    "someone": "Un compagno di band",
+    "details.notes.title": "Nuove note: {title}",
+    "details.name.title": "Nuovo nome: {title}",
+    "details.both.title": "Nuovo nome e note: {title}",
+    "details.name.body": "Prima era “{old}”.",
+    "mail.changed.subject": "{title} è cambiato",
+    "mail.changed.kicker": "Gig cambiato",
+    "mail.changed.headline": "Cambia: {changes}.",
+    "mail.changed.intro": "{band} ha cambiato {title} di {when}: cambia {changes}. Apri la tua pagina per vederlo e dire se ti va ancora bene.",
+    "mail.cancelled.subject": "{title} è annullato",
+    "mail.cancelled.kicker": "Gig annullato",
+    "mail.cancelled.headline": "Annullato.",
+    "mail.cancelled.intro": "{band} ha annullato {title} di {when}. Non serve più tenere libera la data.",
+    "mail.reminder.subject": "Domani: {title}",
+    "mail.reminder.kicker": "Domani",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Apri la tua pagina",
+    "mail.when": "Quando", "mail.where": "Dove",
+    "mail.why": "Ricevi questa email perché {band} ti ha chiesto di suonare a {title}."
+  },
+  "es": {
+    "remind.gig.title": "Mañana: {title}", "remind.rehearsal.title": "Ensayo mañana: {title}",
+    "remind.loadin": "Carga {t}", "remind.start": "Inicio {t}",
+    "poll.cancelled.title": "Encuesta cancelada: {title}", "poll.cancelled.body": "{name} canceló esta encuesta. Ya no hay nada que votar.",
+    "files.one.title": "Nuevo archivo de la banda", "files.many.title": "{n} archivos nuevos de la banda",
+    "c.date": "fecha", "c.time": "hora", "c.load-in / soundcheck": "carga / prueba de sonido", "c.venue": "lugar",
+    "c.address": "dirección", "c.title": "nombre", "c.notes": "notas",
+    "also": "También cambia: {changes}.",
+    "time.title": "Nueva hora: {title}",
+    "time.body": "Era a las {was} · ahora a las {now} · {when}",
+    "reask.time.body": "{creator} movió “{title}” de las {was} a las {now} el {when}. Tu respuesta era para la hora anterior: ¿sigues disponible?",
+    "someone": "Un compañero de banda",
+    "details.notes.title": "Nuevas notas: {title}",
+    "details.name.title": "Nuevo nombre: {title}",
+    "details.both.title": "Nuevo nombre y notas: {title}",
+    "details.name.body": "Antes era “{old}”.",
+    "mail.changed.subject": "{title} ha cambiado",
+    "mail.changed.kicker": "Gig cambiado",
+    "mail.changed.headline": "Cambia: {changes}.",
+    "mail.changed.intro": "{band} cambió {title} del {when}: cambia {changes}. Abre tu página para verlo y decirles si te sigue yendo bien.",
+    "mail.cancelled.subject": "{title} se ha cancelado",
+    "mail.cancelled.kicker": "Gig cancelado",
+    "mail.cancelled.headline": "Cancelado.",
+    "mail.cancelled.intro": "{band} canceló {title} del {when}. Ya no hace falta reservar la fecha.",
+    "mail.reminder.subject": "Mañana: {title}",
+    "mail.reminder.kicker": "Mañana",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Abrir tu página",
+    "mail.when": "Cuándo", "mail.where": "Dónde",
+    "mail.why": "Recibes este email porque {band} te pidió tocar en {title}."
+  },
+  "fr": {
+    "remind.gig.title": "Demain : {title}", "remind.rehearsal.title": "Répétition demain : {title}",
+    "remind.loadin": "Installation {t}", "remind.start": "Début {t}",
+    "poll.cancelled.title": "Sondage annulé : {title}", "poll.cancelled.body": "{name} a annulé ce sondage. Plus rien à voter.",
+    "files.one.title": "Nouveau fichier du groupe", "files.many.title": "{n} nouveaux fichiers du groupe",
+    "c.date": "date", "c.time": "horaire", "c.load-in / soundcheck": "installation / balances", "c.venue": "lieu",
+    "c.address": "adresse", "c.title": "nom", "c.notes": "notes",
+    "also": "Change aussi : {changes}.",
+    "time.title": "Nouvel horaire : {title}",
+    "time.body": "C’était à {was} · maintenant à {now} · {when}",
+    "reask.time.body": "{creator} a déplacé « {title} » de {was} à {now} le {when}. Ta réponse valait pour l’ancien horaire : tu es toujours disponible ?",
+    "someone": "Un membre du groupe",
+    "details.notes.title": "Nouvelles notes : {title}",
+    "details.name.title": "Nouveau nom : {title}",
+    "details.both.title": "Nouveau nom et notes : {title}",
+    "details.name.body": "Avant : « {old} ».",
+    "mail.changed.subject": "{title} a changé",
+    "mail.changed.kicker": "Gig modifié",
+    "mail.changed.headline": "Changement : {changes}.",
+    "mail.changed.intro": "{band} a modifié {title} du {when} : changement de {changes}. Ouvre ta page pour le voir et leur dire si c’est toujours bon pour toi.",
+    "mail.cancelled.subject": "{title} est annulé",
+    "mail.cancelled.kicker": "Gig annulé",
+    "mail.cancelled.headline": "Annulé.",
+    "mail.cancelled.intro": "{band} a annulé {title} du {when}. Tu n’as plus besoin de garder la date libre.",
+    "mail.reminder.subject": "Demain : {title}",
+    "mail.reminder.kicker": "Demain",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Ouvrir ta page",
+    "mail.when": "Quand", "mail.where": "Où",
+    "mail.why": "Tu reçois cet email parce que {band} t’a demandé de jouer à {title}."
+  },
+  "de": {
+    "remind.gig.title": "Morgen: {title}", "remind.rehearsal.title": "Probe morgen: {title}",
+    "remind.loadin": "Aufbau {t}", "remind.start": "Beginn {t}",
+    "poll.cancelled.title": "Umfrage abgesagt: {title}", "poll.cancelled.body": "{name} hat diese Umfrage abgesagt. Es gibt nichts mehr abzustimmen.",
+    "files.one.title": "Neue Banddatei", "files.many.title": "{n} neue Banddateien",
+    "c.date": "Datum", "c.time": "Uhrzeit", "c.load-in / soundcheck": "Aufbau / Soundcheck", "c.venue": "Location",
+    "c.address": "Adresse", "c.title": "Name", "c.notes": "Notizen",
+    "also": "Auch neu: {changes}.",
+    "time.title": "Neue Uhrzeit: {title}",
+    "time.body": "War {was} · jetzt {now} · {when}",
+    "reask.time.body": "{creator} hat „{title}“ am {when} von {was} auf {now} verschoben. Deine Antwort galt für die alte Uhrzeit: Bist du noch dabei?",
+    "someone": "Ein Bandmitglied",
+    "details.notes.title": "Neue Notizen: {title}",
+    "details.name.title": "Neuer Name: {title}",
+    "details.both.title": "Neuer Name und Notizen: {title}",
+    "details.name.body": "Vorher: „{old}“.",
+    "mail.changed.subject": "{title} hat sich geändert",
+    "mail.changed.kicker": "Gig geändert",
+    "mail.changed.headline": "Neu: {changes}.",
+    "mail.changed.intro": "{band} hat {title} am {when} geändert, neu: {changes}. Öffne deine Seite, um es zu sehen und zu sagen, ob es noch passt.",
+    "mail.cancelled.subject": "{title} ist abgesagt",
+    "mail.cancelled.kicker": "Gig abgesagt",
+    "mail.cancelled.headline": "Abgesagt.",
+    "mail.cancelled.intro": "{band} hat {title} am {when} abgesagt. Du musst dir den Termin nicht mehr freihalten.",
+    "mail.reminder.subject": "Morgen: {title}",
+    "mail.reminder.kicker": "Morgen",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Deine Seite öffnen",
+    "mail.when": "Wann", "mail.where": "Wo",
+    "mail.why": "Du bekommst diese E-Mail, weil {band} dich gefragt hat, bei {title} zu spielen."
+  },
+  "pt": {
+    "remind.gig.title": "Amanhã: {title}", "remind.rehearsal.title": "Ensaio amanhã: {title}",
+    "remind.loadin": "Montagem {t}", "remind.start": "Início {t}",
+    "poll.cancelled.title": "Enquete cancelada: {title}", "poll.cancelled.body": "{name} cancelou esta enquete. Não há mais nada para votar.",
+    "files.one.title": "Novo arquivo da banda", "files.many.title": "{n} novos arquivos da banda",
+    "c.date": "data", "c.time": "horário", "c.load-in / soundcheck": "montagem / passagem de som", "c.venue": "local",
+    "c.address": "endereço", "c.title": "nome", "c.notes": "notas",
+    "also": "Também mudou: {changes}.",
+    "time.title": "Novo horário: {title}",
+    "time.body": "Era às {was} · agora às {now} · {when}",
+    "reask.time.body": "{creator} mudou “{title}” das {was} para as {now} em {when}. Sua resposta era para o horário anterior: você ainda está disponível?",
+    "someone": "Um colega de banda",
+    "details.notes.title": "Novas notas: {title}",
+    "details.name.title": "Novo nome: {title}",
+    "details.both.title": "Novo nome e notas: {title}",
+    "details.name.body": "Antes era “{old}”.",
+    "mail.changed.subject": "{title} mudou",
+    "mail.changed.kicker": "Gig alterado",
+    "mail.changed.headline": "Mudou: {changes}.",
+    "mail.changed.intro": "{band} alterou {title} de {when}: mudou {changes}. Abra sua página para ver e dizer se ainda dá para você.",
+    "mail.cancelled.subject": "{title} foi cancelado",
+    "mail.cancelled.kicker": "Gig cancelado",
+    "mail.cancelled.headline": "Cancelado.",
+    "mail.cancelled.intro": "{band} cancelou {title} de {when}. Você não precisa mais reservar a data.",
+    "mail.reminder.subject": "Amanhã: {title}",
+    "mail.reminder.kicker": "Amanhã",
+    "mail.reminder.headline": "{title}",
+    "mail.reminder.intro": "{details}",
+    "mail.button": "Abrir sua página",
+    "mail.when": "Quando", "mail.where": "Onde",
+    "mail.why": "Você recebeu este email porque {band} pediu para você tocar em {title}."
+  }
+}$j$;
+  v text;
+  k text;
+BEGIN
+  v := coalesce(d -> coalesce(nullif(p_lang, ''), 'en') ->> p_key, d -> 'en' ->> p_key, p_key);
+  FOR k IN SELECT jsonb_object_keys(coalesce(p_args, '{}'::jsonb)) LOOP
+    v := replace(v, '{' || k || '}', coalesce(p_args ->> k, ''));
+  END LOOP;
+  RETURN v;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- A time as people say it: "8 PM", "8:30 PM" in English, "20:00" elsewhere.
+CREATE OR REPLACE FUNCTION public.bw_b8_time(p_t time, p_lang text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
+  SELECT CASE WHEN p_t IS NULL THEN NULL
+              WHEN coalesce(nullif(p_lang, ''), 'en') = 'en' THEN replace(to_char(p_t, 'FMHH12:MI AM'), ':00 ', ' ')
+              ELSE to_char(p_t, 'HH24:MI') END
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_time(time, text) FROM PUBLIC, anon, authenticated;
+
+-- The order changes are named in, whatever order they came in.
+CREATE OR REPLACE FUNCTION public.bw_b8_change_union(p_a jsonb, p_b jsonb)
+RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
+  SELECT coalesce(jsonb_agg(c ORDER BY coalesce(array_position(
+           ARRAY['date', 'time', 'load-in / soundcheck', 'venue', 'address', 'title', 'notes'], c), 99), c), '[]'::jsonb)
+    FROM (SELECT DISTINCT x AS c
+            FROM jsonb_array_elements_text(
+                   CASE WHEN jsonb_typeof(p_a) = 'array' THEN p_a ELSE '[]'::jsonb END
+                || CASE WHEN jsonb_typeof(p_b) = 'array' THEN p_b ELSE '[]'::jsonb END) AS x) s
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_change_union(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_b8_change_words(p_changes jsonb, p_lang text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
+  SELECT string_agg(public.bw_b8_text('c.' || c, p_lang), ', ' ORDER BY o)
+    FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p_changes) = 'array' THEN p_changes ELSE '[]'::jsonb END)
+         WITH ORDINALITY AS x(c, o)
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_change_words(jsonb, text) FROM PUBLIC, anon, authenticated;
+
+-- ── 2. 300: the band's admins are told too ──────────────────────────────────
+-- 175's body, plus the band's active admins who are not on the lineup, for
+-- anything that is not a quote (a quote already goes to its admins only),
+-- and only while the event itself changes: moved, cancelled, confirmed,
+-- deleted, renamed (bw.b8_admins, set by the event triggers below). A
+-- setlist saved or a poll published still goes to who plays. An admin who
+-- declined or dropped out has a lineup row: 258 tells them of a new date,
+-- nothing more. The editor is left out by bw_notify.
+CREATE OR REPLACE FUNCTION public.bw_event_recipient_ids(p_event_id uuid, p_band_id uuid, p_private boolean)
+RETURNS uuid[]
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  -- b8 12-20 #300: the band's admins are told too.
+DECLARE
+  v_ids uuid[];
+BEGIN
+  SELECT coalesce(array_agg(DISTINCT user_id), '{}'::uuid[]) INTO v_ids
+  FROM public.event_members
+  WHERE event_id = p_event_id
+    AND lower(btrim(coalesce(status::text, 'invited'))) NOT IN ('declined', 'dropped_out', 'removed')
+    AND (p_band_id IS NULL OR public.bw_is_band_member(p_band_id, user_id));
+
+  IF p_band_id IS NOT NULL AND coalesce(array_length(v_ids, 1), 0) = 0 THEN
+    IF NOT EXISTS (SELECT 1 FROM public.event_members WHERE event_id = p_event_id) THEN
+      -- No lineup at all: the whole band (its admins for a quote).
+      v_ids := public.bw_active_band_member_ids(p_band_id, coalesce(p_private, false));
+    ELSE
+      -- A lineup with nobody left on it is still a lineup: its band's admins
+      -- and its creator.
+      SELECT coalesce(array_agg(DISTINCT u), '{}'::uuid[]) INTO v_ids
+        FROM unnest(public.bw_active_band_member_ids(p_band_id, true)
+                    || ARRAY(SELECT e.created_by FROM public.events e
+                              WHERE e.id = p_event_id AND e.created_by IS NOT NULL
+                                AND public.bw_is_band_member(p_band_id, e.created_by))) AS u
+       WHERE u IS NOT NULL;
+    END IF;
+  END IF;
+  -- 298 (case 300): an admin who doesn't play that night still runs the band.
+  IF p_band_id IS NOT NULL AND p_event_id IS NOT NULL AND NOT coalesce(p_private, false)
+     AND position(',' || p_event_id::text || ',' IN coalesce(current_setting('bw.b8_admins', true), '')) > 0 THEN
+    SELECT coalesce(array_agg(DISTINCT u), '{}'::uuid[]) INTO v_ids
+      FROM unnest(v_ids || ARRAY(
+             SELECT a FROM unnest(public.bw_active_band_member_ids(p_band_id, true)) AS a
+              WHERE NOT EXISTS (SELECT 1 FROM public.event_members m
+                                 WHERE m.event_id = p_event_id AND m.user_id = a))) AS u
+     WHERE u IS NOT NULL;
+  END IF;
+  RETURN v_ids;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_event_recipient_ids(uuid, uuid, boolean) FROM PUBLIC, anon, authenticated;
+-- 111's two-argument form, unchanged but for its tag: redefined_functions.sql
+-- reads every overload of the name.
+CREATE OR REPLACE FUNCTION public.bw_event_recipient_ids(p_event_id uuid, p_band_id uuid)
+RETURNS uuid[]
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  -- b8 12-20 #300: the band's admins are told too.
+  SELECT public.bw_event_recipient_ids(
+    p_event_id,
+    p_band_id,
+    coalesce((SELECT public.bw_event_is_quote(e.status, e.event_type, e.quote_id) FROM events e WHERE e.id = p_event_id), false)
+  );
+$$;
+REVOKE ALL ON FUNCTION public.bw_event_recipient_ids(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- ── 3. 279: a change notice is merged, not dropped ──────────────────────────
+-- 046's body; the throttle no longer drops "Gig updated" / a sub's "has
+-- changed" (they carry data.changes): the merge trigger below folds them.
+CREATE OR REPLACE FUNCTION public.bw_notify(
+  p_user_ids uuid[],
+  p_band_id uuid,
+  p_type text,
+  p_title text,
+  p_body text,
+  p_data jsonb DEFAULT '{}'::jsonb,
+  p_reference_id uuid DEFAULT NULL,
+  p_reference_type text DEFAULT NULL,
+  p_throttle interval DEFAULT NULL
+) RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  -- b8 12-20 #279: a change notice is merged, never dropped by the throttle.
+DECLARE
+  v_actor uuid := auth.uid();
+  v_count integer;
+  -- Merged instead of dropped only where the merge trigger runs: a notice a
+  -- trigger writes while an event changes. Called from an RPC (a sub pinged
+  -- twice), the throttle still holds.
+  v_merges boolean := p_type IN ('event_update', 'deputy_gig_changed') AND jsonb_typeof(p_data -> 'changes') = 'array'
+                      AND pg_trigger_depth() >= 1;
+BEGIN
+  INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+  SELECT DISTINCT u, p_band_id, p_type, left(p_title, 255), p_body,
+         coalesce(p_data, '{}'::jsonb) || jsonb_build_object('server', true),
+         false, p_reference_id, p_reference_type
+  FROM unnest(coalesce(p_user_ids, '{}'::uuid[])) AS u
+  WHERE u IS NOT NULL
+    AND (v_actor IS NULL OR u <> v_actor)
+    AND (
+      p_throttle IS NULL OR p_reference_id IS NULL OR v_merges OR NOT EXISTS (
+        SELECT 1 FROM public.notifications n
+        WHERE n.user_id = u
+          AND n.type = p_type
+          AND n.reference_id = p_reference_id
+          AND n.created_at > now() - p_throttle
+      )
+    );
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval) FROM PUBLIC, anon, authenticated;
+
+-- Is this day over where the band is? (A repeating event never is.)
+CREATE OR REPLACE FUNCTION public.bw_b8_event_past(p_band uuid, p_day date, p_recurring boolean)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT p_day IS NOT NULL AND NOT coalesce(p_recurring, false)
+     AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_event_past(uuid, date, boolean) FROM PUBLIC, anon, authenticated;
+
+-- 300: the events whose own notices, in this transaction, also go to the
+-- band's admins who don't play (read by bw_event_recipient_ids).
+CREATE OR REPLACE FUNCTION public.bw_b8_admins_mark(p_event uuid)
+RETURNS void LANGUAGE plpgsql SET search_path TO 'public' AS $f$
+DECLARE
+  v text := coalesce(nullif(current_setting('bw.b8_admins', true), ''), ',');
+BEGIN
+  IF p_event IS NULL OR position(',' || p_event::text || ',' IN v) > 0 THEN RETURN; END IF;
+  PERFORM set_config('bw.b8_admins', v || p_event::text || ',', true);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_admins_mark(uuid) FROM PUBLIC, anon, authenticated;
+
+-- What changed on an event in this transaction (set before 258's question and
+-- the "updated" notice, read by the notice triggers): changes, old and new
+-- day and start, per event.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_b8_mark()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  c text[] := '{}';
+  v_map jsonb;
+  v_next date;
+BEGIN
+  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN c := c || 'date'::text; END IF;
+  IF coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")
+     OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN c := c || 'time'::text; END IF;
+  IF NEW.load_in_time IS DISTINCT FROM OLD.load_in_time OR NEW.soundcheck_time IS DISTINCT FROM OLD.soundcheck_time THEN
+    c := c || 'load-in / soundcheck'::text;
+  END IF;
+  IF NEW.venue_name IS DISTINCT FROM OLD.venue_name OR NEW.venue_address IS DISTINCT FROM OLD.venue_address
+     OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN c := c || 'venue'::text; END IF;
+  -- 300: this event's own notices (moved, cancelled, confirmed, renamed) also
+  -- go to the admins who don't play.
+  IF cardinality(c) > 0 OR NEW.status IS DISTINCT FROM OLD.status
+     OR NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes THEN
+    PERFORM public.bw_b8_admins_mark(NEW.id);
+  END IF;
+  IF cardinality(c) = 0 THEN RETURN NULL; END IF;
+  -- A repeating event: the notices name its next date, not its first one.
+  v_next := coalesce(NEW.event_date, NEW.date);
+  IF coalesce(NEW.is_recurring, false) AND NEW.recurrence_rule IS NOT NULL AND v_next IS NOT NULL THEN
+    BEGIN
+      v_next := coalesce(public.bw_calendar_next_occurrence(NEW.recurrence_rule, v_next,
+                           (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date), v_next);
+    EXCEPTION WHEN others THEN NULL;
+    END;
+  END IF;
+  BEGIN
+    v_map := nullif(current_setting('bw.b8_changes', true), '')::jsonb;
+  EXCEPTION WHEN others THEN v_map := NULL;
+  END;
+  v_map := coalesce(v_map, '{}'::jsonb) || jsonb_build_object(NEW.id::text, jsonb_build_object(
+    'changes', to_jsonb(c),
+    'old_day', coalesce(OLD.event_date, OLD.date), 'new_day', coalesce(NEW.event_date, NEW.date), 'next_day', v_next,
+    'old_start', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI'),
+    'new_start', to_char(coalesce(NEW.start_time, NEW."time"), 'HH24:MI')));
+  PERFORM set_config('bw.b8_changes', v_map::text, true);
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_event_b8_mark: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_b8_mark() FROM PUBLIC, anon, authenticated;
+
+-- "000a": AFTER triggers fire in name order, so before 258's question
+-- ("00_reask") and before every notice ("changed_notify", "deputy_notify").
+DROP TRIGGER IF EXISTS bw_event_000a_b8_mark ON public.events;
+CREATE TRIGGER bw_event_000a_b8_mark
+  AFTER UPDATE ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_b8_mark();
+
+-- 300 on a delete: 178's "Gig cancelled" is a BEFORE DELETE trigger
+-- ("deleted_notify"); "000a" runs before it.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_b8_admins_deleted()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  PERFORM public.bw_b8_admins_mark(OLD.id);
+  RETURN OLD;
+EXCEPTION WHEN others THEN
+  RETURN OLD;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_b8_admins_deleted() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_event_000a_b8_admins_deleted ON public.events;
+CREATE TRIGGER bw_event_000a_b8_admins_deleted
+  BEFORE DELETE ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_b8_admins_deleted();
+
+CREATE OR REPLACE FUNCTION public.bw_b8_event_mark(p_event text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO 'public' AS $f$
+BEGIN
+  RETURN nullif(current_setting('bw.b8_changes', true), '')::jsonb -> p_event;
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_event_mark(text) FROM PUBLIC, anon, authenticated;
+
+-- The notice triggers. BEFORE INSERT on notifications fire in name order:
+-- 00_quote_guard, 0_gig_series_bulk, 0_merge (this one), 0_reask_quiet,
+-- app_text, …, deputy_text, …, server_text, zz_b8_text (the last word).
+CREATE OR REPLACE FUNCTION public.bw_trg_notification_merge()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- b8 12-20 #279: one notice per gig within two minutes, with every change.
+DECLARE
+  d jsonb := coalesce(NEW.data, '{}'::jsonb);
+  v_event text := coalesce(NEW.data ->> 'event_id', '');
+  v_mark jsonb;
+  v_reask text := btrim(coalesce(current_setting('bw.reask', true), ''));
+  n record;
+  v_lang text;
+  v_all jsonb;
+  v_extra jsonb;
+  v_also text;
+  v_base text;
+  v_was text;
+  v_day date;
+  v_start time;
+BEGIN
+  IF NEW.user_id IS NULL THEN RETURN NEW; END IF;
+  -- Only notices the server writes while an event changes (a trigger on
+  -- events inserts them): a row an app inserts is never merged into, nor
+  -- does it replace, a bandmate's notice.
+  IF pg_trigger_depth() < 2 THEN RETURN NEW; END IF;
+
+  -- (a) 258's question asked again: what else changed in the same save goes in it.
+  IF NEW.type = 'event_invite' AND d ->> 'reask' = 'true' THEN
+    v_mark := public.bw_b8_event_mark(v_event);
+    IF v_mark IS NULL THEN RETURN NEW; END IF;
+    v_lang := public.bw_series_lang(NEW.user_id);
+    -- 299: only the start time moved, same day.
+    IF (v_mark ->> 'old_day') IS NOT DISTINCT FROM (v_mark ->> 'new_day')
+       AND v_mark ->> 'old_start' IS NOT NULL AND v_mark ->> 'new_start' IS NOT NULL THEN
+      NEW.title := left(public.bw_b8_text('time.title', v_lang, jsonb_build_object('title', d ->> 'event_title')), 250);
+      NEW.body := public.bw_b8_text('reask.time.body', v_lang, jsonb_build_object(
+        'creator', coalesce(nullif(d ->> 'creator_name', ''), public.bw_b8_text('someone', v_lang)),
+        'title', d ->> 'event_title',
+        'was', public.bw_b8_time((v_mark ->> 'old_start')::time, v_lang),
+        'now', public.bw_b8_time((v_mark ->> 'new_start')::time, v_lang),
+        'when', public.bw_series_date(coalesce(nullif(d ->> 'event_date', ''), v_mark ->> 'next_day', v_mark ->> 'new_day')::date, v_lang)));
+      d := d || jsonb_build_object('time_only', true);
+    END IF;
+    -- Where this question started (a later move within two minutes is told from here).
+    d := d || jsonb_build_object('reask_day_was', v_mark -> 'old_day', 'reask_time_was', v_mark -> 'old_start');
+    v_extra := (SELECT coalesce(jsonb_agg(c), '[]'::jsonb) FROM jsonb_array_elements_text(v_mark -> 'changes') c
+                 WHERE c NOT IN ('date', 'time'));
+    IF jsonb_array_length(v_extra) > 0 THEN
+      v_also := public.bw_b8_text('also', v_lang, jsonb_build_object('changes', public.bw_b8_change_words(v_extra, v_lang)));
+      NEW.body := NEW.body || ' ' || v_also;
+      d := d || jsonb_build_object('also_changed', v_extra, 'also_text', v_also);
+    END IF;
+    NEW.data := d;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.reference_id IS NULL OR jsonb_typeof(d -> 'changes') IS DISTINCT FROM 'array' THEN RETURN NEW; END IF;
+  IF NEW.type = 'deputy_gig_changed' AND coalesce(d ->> 'kind', '') <> 'changed' THEN RETURN NEW; END IF;
+  IF NEW.type NOT IN ('event_update', 'deputy_gig_changed') THEN RETURN NEW; END IF;
+  IF coalesce(d ->> 'kind', '') = 'details' THEN RETURN NEW; END IF;
+
+  -- (b) Asked again in this same save: the question says it all.
+  IF NEW.type = 'event_update' AND v_reask <> '' AND v_event <> '' AND public.bw_b8_event_mark(v_event) IS NOT NULL AND EXISTS (
+       SELECT 1 FROM regexp_split_to_table(v_reask, '\s+') e
+        WHERE split_part(e, ':', 1) = v_event
+          AND NEW.user_id::text = ANY (string_to_array(split_part(e, ':', 2), ','))) THEN
+    RETURN NULL;
+  END IF;
+
+  -- 299: the start time, as it was and is (a later merge keeps the first "was").
+  v_mark := public.bw_b8_event_mark(CASE WHEN NEW.type = 'event_update' THEN v_event ELSE '' END);
+  IF v_mark IS NOT NULL THEN
+    d := d || jsonb_build_object('time_was', v_mark ->> 'old_start', 'time_now', v_mark ->> 'new_start',
+                                 'day_was', v_mark ->> 'old_day', 'day_now', v_mark ->> 'new_day',
+                                 'day_next', coalesce(v_mark ->> 'next_day', v_mark ->> 'new_day'));
+  END IF;
+
+  -- (c) The same notice within two minutes: one, with both changes.
+  SELECT x.id, x.type, x.title, x.body, x.data, x.priority, x.primary_action, x.secondary_action,
+         x.reference_type, x.band_id, x.created_at
+    INTO n
+    FROM public.notifications x
+   WHERE x.user_id = NEW.user_id AND x.reference_id = NEW.reference_id
+     AND x.created_at > now() - interval '2 minutes'
+     AND ((x.type = NEW.type AND jsonb_typeof(x.data -> 'changes') = 'array'
+           AND coalesce(x.data ->> 'kind', '') = coalesce(d ->> 'kind', ''))
+          OR (NEW.type = 'event_update' AND x.type = 'event_invite' AND x.data ->> 'reask' = 'true'
+              AND NOT coalesce(x.read, false)
+              AND EXISTS (SELECT 1 FROM public.event_members m
+                           WHERE m.event_id = NEW.reference_id AND m.user_id = NEW.user_id
+                             AND lower(coalesce(m.status::text, '')) = 'pending')))
+   ORDER BY x.created_at DESC, x.id
+   LIMIT 1;
+  IF NOT FOUND THEN
+    NEW.data := d;
+    RETURN NEW;
+  END IF;
+
+  IF n.type = 'event_invite' THEN
+    -- The question asked again a moment ago: send it again with this change too.
+    v_lang := public.bw_series_lang(NEW.user_id);
+    v_all := public.bw_b8_change_union(n.data -> 'also_changed', d -> 'changes');
+    v_extra := (SELECT coalesce(jsonb_agg(c), '[]'::jsonb) FROM jsonb_array_elements_text(v_all) c WHERE c NOT IN ('date', 'time'));
+    v_base := n.body;
+    IF n.data ->> 'also_text' IS NOT NULL AND right(v_base, length(n.data ->> 'also_text') + 1) = ' ' || (n.data ->> 'also_text') THEN
+      v_base := left(v_base, length(v_base) - length(n.data ->> 'also_text') - 1);
+    END IF;
+    v_also := CASE WHEN jsonb_array_length(v_extra) > 0
+                   THEN public.bw_b8_text('also', v_lang, jsonb_build_object('changes', public.bw_b8_change_words(v_extra, v_lang))) END;
+    NEW.type := 'event_invite';
+    NEW.title := n.title;
+    -- The date or the time moved again: the question says where it is now,
+    -- from where it was when first asked.
+    IF (d -> 'changes') ?| ARRAY['date', 'time'] AND v_mark IS NOT NULL THEN
+      v_day := coalesce(nullif(v_mark ->> 'next_day', ''), nullif(v_mark ->> 'new_day', ''))::date;
+      v_start := nullif(v_mark ->> 'new_start', '')::time;
+      IF (n.data ->> 'reask_day_was') IS NOT DISTINCT FROM (v_mark ->> 'new_day') AND v_start IS NOT NULL
+         AND nullif(n.data ->> 'reask_time_was', '') IS NOT NULL THEN
+        NEW.title := left(public.bw_b8_text('time.title', v_lang, jsonb_build_object('title', n.data ->> 'event_title')), 250);
+        v_base := public.bw_b8_text('reask.time.body', v_lang, jsonb_build_object(
+          'creator', coalesce(nullif(n.data ->> 'creator_name', ''), public.bw_b8_text('someone', v_lang)),
+          'title', n.data ->> 'event_title',
+          'was', public.bw_b8_time((n.data ->> 'reask_time_was')::time, v_lang),
+          'now', public.bw_b8_time(v_start, v_lang),
+          'when', public.bw_series_date(v_day, v_lang)));
+        n.data := n.data || jsonb_build_object('time_only', true);
+      ELSE
+        NEW.title := left(public.bw_reask_text(CASE WHEN n.data ->> 'event_type' = 'rehearsal' THEN 'rehearsal.title' ELSE 'gig.title' END,
+                                               v_lang, jsonb_build_object('title', n.data ->> 'event_title')), 250);
+        v_base := public.bw_reask_text(CASE WHEN v_start IS NULL THEN 'body.day' ELSE 'body' END, v_lang, jsonb_build_object(
+          'creator', coalesce(nullif(n.data ->> 'creator_name', ''), public.bw_reask_text('someone', v_lang)),
+          'title', n.data ->> 'event_title',
+          'when', public.bw_series_date(v_day, v_lang),
+          'time', CASE WHEN v_lang = 'en' THEN to_char(v_start, 'FMHH12:MI AM') ELSE to_char(v_start, 'HH24:MI') END));
+        n.data := n.data - 'time_only';
+      END IF;
+      n.data := n.data || jsonb_build_object('event_date', v_day, 'event_time', to_char(v_start, 'HH24:MI'));
+    END IF;
+    NEW.body := v_base || coalesce(' ' || v_also, '');
+    NEW.data := (n.data - 'replaces' - 'also_text') || jsonb_build_object('also_changed', v_extra, 'replaces', jsonb_build_array(n.id))
+                || CASE WHEN v_also IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('also_text', v_also) END;
+    NEW.priority := n.priority;
+    NEW.primary_action := n.primary_action;
+    NEW.secondary_action := n.secondary_action;
+    NEW.reference_type := n.reference_type;
+    NEW.band_id := n.band_id;
+    NEW.read := false;
+  ELSE
+    v_was := coalesce(n.data ->> 'time_was', d ->> 'time_was');
+    NEW.data := d || jsonb_build_object('changes', public.bw_b8_change_union(n.data -> 'changes', d -> 'changes'),
+                                        'replaces', jsonb_build_array(n.id))
+                  || CASE WHEN v_was IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('time_was', v_was) END
+                  || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END;
+  END IF;
+  DELETE FROM public.notifications WHERE id = n.id;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_notification_merge: %', SQLERRM;
+  RETURN NEW;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_notification_merge() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_notifications_0_merge ON public.notifications;
+CREATE TRIGGER bw_notifications_0_merge
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW WHEN (NEW.type IN ('event_update', 'deputy_gig_changed', 'event_invite'))
+  EXECUTE FUNCTION public.bw_trg_notification_merge();
+
+-- The last word on the text: after every text trigger (server_text renders
+-- "updated" from data.changes in the reader's language; this one only says
+-- "New time · Was 8 PM · now 9 PM" when the start time is all that moved,
+-- and puts back a text this migration wrote, data.b8_title / b8_body).
+CREATE OR REPLACE FUNCTION public.bw_trg_notification_b8_text()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- b8 12-20 #299: "New time" and merged changes in the reader's language.
+DECLARE
+  d jsonb := coalesce(NEW.data, '{}'::jsonb);
+  v_lang text;
+BEGIN
+  IF d ? 'b8_title' THEN
+    NEW.title := left(d ->> 'b8_title', 255);
+    NEW.body := d ->> 'b8_body';
+    RETURN NEW;
+  END IF;
+  v_lang := public.bw_series_lang(NEW.user_id);
+  IF NEW.type = 'event_update' AND d -> 'changes' = '["time"]'::jsonb
+     AND d ->> 'time_was' IS NOT NULL AND d ->> 'time_now' IS NOT NULL
+     AND (d ->> 'day_was') IS NOT DISTINCT FROM (d ->> 'day_now')
+     AND (d ->> 'time_was') <> (d ->> 'time_now') THEN
+    NEW.title := left(public.bw_b8_text('time.title', v_lang, jsonb_build_object('title', coalesce(d ->> 'event_title', d ->> 'subtitle', ''))), 255);
+    NEW.body := public.bw_b8_text('time.body', v_lang, jsonb_build_object(
+      'was', public.bw_b8_time((d ->> 'time_was')::time, v_lang),
+      'now', public.bw_b8_time((d ->> 'time_now')::time, v_lang),
+      'when', public.bw_series_date(coalesce(nullif(d ->> 'day_next', ''), d ->> 'day_now')::date, v_lang)));
+    RETURN NEW;
+  END IF;
+  -- A merged notice in English: the other languages are written from
+  -- data.changes by server_text / deputy_text; English kept the first text.
+  IF d ? 'replaces' AND coalesce(nullif(v_lang, ''), 'en') = 'en' AND jsonb_typeof(d -> 'changes') = 'array'
+     AND NEW.type IN ('event_update', 'deputy_gig_changed') THEN
+    NEW.body := public.bw_b8_text(CASE WHEN NEW.type = 'deputy_gig_changed' THEN 'changed.new.sub' ELSE 'changed.new' END, 'en',
+      jsonb_build_object('title', coalesce(d ->> 'event_title', d ->> 'subtitle', ''),
+                         'when', public.bw_series_date(coalesce(nullif(d ->> 'day_next', ''), nullif(d ->> 'day_now', ''), nullif(d ->> 'event_date', ''))::date, 'en'),
+                         'changes', public.bw_b8_change_words(d -> 'changes', 'en')));
+  END IF;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_notification_b8_text: %', SQLERRM;
+  RETURN NEW;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_notification_b8_text() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_notifications_zz_b8_text ON public.notifications;
+CREATE TRIGGER bw_notifications_zz_b8_text
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW WHEN (NEW.type IN ('event_update', 'deputy_gig_changed', 'event_reminder', 'rehearsal_reminder',
+                                  'rehearsal_poll_cancelled', 'band_files_added'))
+  EXECUTE FUNCTION public.bw_trg_notification_b8_text();
+
+-- ── 4. Emails to subs without an account (278, 279, 281, and 301's reminder) ─
+-- One row per sub and kind, sent by bw_sub_email_flush (every minute): a
+-- change waits two minutes, so a second one goes in the same email. The text
+-- is written here, in the language of the admin who asked the sub; the
+-- address is read from band_deputies when queued (send-email reads the row).
+CREATE TABLE IF NOT EXISTS public.bw_sub_email_queue (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  request_id uuid,
+  event_id uuid,
+  band_id uuid,
+  kind text NOT NULL CHECK (kind IN ('changed', 'cancelled', 'reminder')),
+  to_email text NOT NULL CHECK (length(to_email) <= 200),
+  lang text NOT NULL DEFAULT 'en',
+  changes jsonb NOT NULL DEFAULT '[]'::jsonb,
+  -- {subject, kicker, headline, intro, button, when, where, why, token}
+  content jsonb NOT NULL DEFAULT '{}'::jsonb,
+  send_after timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bw_sub_email_queue_due_idx ON public.bw_sub_email_queue (send_after) WHERE sent_at IS NULL;
+CREATE INDEX IF NOT EXISTS bw_sub_email_queue_req_idx ON public.bw_sub_email_queue (request_id, kind) WHERE sent_at IS NULL;
+ALTER TABLE public.bw_sub_email_queue ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.bw_sub_email_queue FROM PUBLIC, anon, authenticated;
+GRANT SELECT, UPDATE ON public.bw_sub_email_queue TO service_role;
+
+-- Queue one email for a sub without an account (no-op when they have an
+-- account, no address, or the request is closed).
+CREATE OR REPLACE FUNCTION public.bw_sub_email_enqueue(p_request uuid, p_kind text, p_changes text[] DEFAULT NULL,
+                                                        p_day date DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- b8 12-20 #278: a sub without an account gets an email.
+DECLARE
+  r record;
+  v_lang text;
+  v_when text;
+  v_place text;
+  v_vars jsonb;
+  v_q uuid;
+  v_changes jsonb := to_jsonb(coalesce(p_changes, '{}'::text[]));
+  v_details text;
+BEGIN
+  -- Two saves at once queue one email, with both changes.
+  PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email:' || p_request::text));
+  SELECT q.id, q.token, q.status, q.band_id, q.event_id, q.created_by, d.user_id AS deputy_user,
+         nullif(btrim(d.email), '') AS email, b.name AS band_name,
+         coalesce(nullif(btrim(e.title), ''), 'Gig') AS title, coalesce(p_day, e.event_date, e.date) AS day,
+         lower(coalesce(e.event_type::text, '')) AS event_type,
+         coalesce(e.start_time, e."time") AS start, e.load_in_time,
+         nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')), '') AS place
+    INTO r
+    FROM public.deputy_requests q
+    JOIN public.band_deputies d ON d.id = q.deputy_id
+    JOIN public.bands b ON b.id = q.band_id
+    LEFT JOIN public.events e ON e.id = q.event_id
+   WHERE q.id = p_request;
+  IF NOT FOUND OR r.deputy_user IS NOT NULL OR r.email IS NULL OR r.email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN RETURN; END IF;
+  -- A private quote is hidden from its subs (178).
+  IF r.event_id IS NOT NULL AND public.bw_event_deputy_hidden(r.event_id) THEN RETURN; END IF;
+  IF p_kind = 'changed' AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
+  IF p_kind = 'cancelled' AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
+  IF p_kind = 'reminder' AND r.status <> 'available' THEN RETURN; END IF;
+
+  v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE public.bw_series_lang(r.created_by) END;
+  v_when := public.bw_series_date(r.day, v_lang)
+            || coalesce(' · ' || public.bw_b8_time(r.start, v_lang), '');
+
+  IF p_kind = 'changed' THEN
+    -- Still waiting: this change joins it (one email for a burst of edits).
+    SELECT id INTO v_q FROM public.bw_sub_email_queue
+     WHERE request_id = p_request AND kind = 'changed' AND sent_at IS NULL
+     ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
+    IF v_q IS NOT NULL THEN
+      UPDATE public.bw_sub_email_queue SET changes = public.bw_b8_change_union(changes, v_changes) WHERE id = v_q;
+      v_changes := (SELECT changes FROM public.bw_sub_email_queue WHERE id = v_q);
+    END IF;
+  ELSIF p_kind = 'cancelled' THEN
+    -- A cancel says it all: a change still waiting is not sent.
+    DELETE FROM public.bw_sub_email_queue WHERE request_id = p_request AND sent_at IS NULL;
+  ELSIF EXISTS (SELECT 1 FROM public.bw_sub_email_queue WHERE request_id = p_request AND kind = 'reminder'
+                 AND event_id IS NOT DISTINCT FROM r.event_id AND content ->> 'day' = r.day::text) THEN
+    RETURN;
+  END IF;
+
+  v_vars := jsonb_build_object('band', r.band_name, 'title', r.title, 'when', v_when,
+                               'changes', public.bw_b8_change_words(v_changes, v_lang));
+  IF p_kind = 'reminder' THEN
+    v_details := concat_ws(' · ',
+      CASE WHEN r.load_in_time IS NOT NULL THEN public.bw_b8_text('remind.loadin', v_lang, jsonb_build_object('t', public.bw_b8_time(r.load_in_time, v_lang))) END,
+      CASE WHEN r.start IS NOT NULL THEN public.bw_b8_text('remind.start', v_lang, jsonb_build_object('t', public.bw_b8_time(r.start, v_lang))) END,
+      r.place);
+    v_vars := v_vars || jsonb_build_object('details', v_details);
+  END IF;
+
+  IF v_q IS NULL THEN
+    INSERT INTO public.bw_sub_email_queue (request_id, event_id, band_id, kind, to_email, lang, changes, send_after)
+    VALUES (p_request, r.event_id, r.band_id, p_kind, r.email, v_lang, v_changes,
+            CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END)
+    RETURNING id INTO v_q;
+  END IF;
+  UPDATE public.bw_sub_email_queue SET content = jsonb_build_object(
+      'subject', public.bw_b8_text('mail.' || p_kind || '.subject', v_lang, v_vars),
+      'kicker', public.bw_b8_text('mail.' || p_kind || '.kicker', v_lang, v_vars),
+      'headline', public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars),
+      'intro', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars),
+      'button', public.bw_b8_text('mail.button', v_lang),
+      'when_label', public.bw_b8_text('mail.when', v_lang), 'when', v_when,
+      'where_label', public.bw_b8_text('mail.where', v_lang), 'where', r.place,
+      'why', public.bw_b8_text('mail.why', v_lang, v_vars),
+      'band', r.band_name, 'day', r.day,
+      -- A deleted gig's link no longer opens: no button then.
+      'token', r.token)
+   WHERE id = v_q;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_sub_email_enqueue: %', SQLERRM;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date) FROM PUBLIC, anon, authenticated;
+
+-- Every minute: what is due goes to send-email ('sub_notice', by id). Marked
+-- sent first: an email is never sent twice.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_flush()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  r record;
+  v_n integer := 0;
+BEGIN
+  FOR r IN
+    UPDATE public.bw_sub_email_queue q SET sent_at = now()
+     WHERE q.id IN (SELECT id FROM public.bw_sub_email_queue
+                     WHERE sent_at IS NULL AND send_after <= now()
+                     ORDER BY send_after LIMIT 50 FOR UPDATE SKIP LOCKED)
+    RETURNING q.id
+  LOOP
+    PERFORM public.bw_dispatch_email('sub_notice', jsonb_build_object('queueId', r.id));
+    v_n := v_n + 1;
+  END LOOP;
+  RETURN v_n;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_flush() FROM PUBLIC, anon, authenticated;
+
+-- ── 5. Subs: who is told (278, 280, 281) ────────────────────────────────────
+-- 086's trigger, plus: a sub with an account who has not answered yet hears of
+-- a change too; a sub without an account gets an email (changes, cancel,
+-- delete); a new title or notes are a quiet inbox line to the subs who said
+-- yes or maybe.
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_gig_changed()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  -- b8 12-20 #278 #281: every sub asked is told, by email without an account.
+DECLARE
+  v_changes text[] := '{}';
+  v_address boolean := false;
+  v_details text[] := '{}';
+  v_old jsonb;
+  v_lang text;
+  v_key text;
+  r record;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    -- A private quote's subs were never shown it (178): nothing to tell.
+    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled')
+       AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+        IF r.user_id IS NOT NULL THEN
+          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+        ELSE
+          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
+          -- The request goes with the gig: the email can't link to it.
+          UPDATE public.bw_sub_email_queue SET content = content - 'token', request_id = NULL
+           WHERE request_id = r.id AND sent_at IS NULL;
+        END IF;
+      END LOOP;
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF coalesce(NEW.status, '') = 'draft' THEN RETURN NEW; END IF;
+  -- 178 hides a private quote from its subs (bw_event_deputy_hidden): no
+  -- name, notes, change or cancel reaches them, by push or by email.
+  IF public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id)
+     OR (coalesce(NEW.status, '') = 'cancelled'
+         AND public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id)) THEN
+    RETURN NEW;
+  END IF;
+
+  IF coalesce(NEW.status, '') = 'cancelled' THEN
+    IF coalesce(OLD.status, '') <> 'cancelled' THEN
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+        IF r.user_id IS NOT NULL THEN
+          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+        ELSE
+          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
+        END IF;
+      END LOOP;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Over (where the band is) or done: no change to tell.
+  IF coalesce(NEW.status, '') = 'completed'
+     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+    RETURN NEW;
+  END IF;
+
+  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
+    v_changes := array_append(v_changes, 'date'::text);
+  END IF;
+  IF coalesce(NEW.start_time, NEW.time) IS DISTINCT FROM coalesce(OLD.start_time, OLD.time)
+     OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN
+    v_changes := array_append(v_changes, 'time'::text);
+  END IF;
+  IF NEW.load_in_time IS DISTINCT FROM OLD.load_in_time OR NEW.soundcheck_time IS DISTINCT FROM OLD.soundcheck_time THEN
+    v_changes := array_append(v_changes, 'load-in / soundcheck'::text);
+  END IF;
+  IF coalesce(NEW.venue_name, NEW.venue) IS DISTINCT FROM coalesce(OLD.venue_name, OLD.venue)
+     OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN
+    v_changes := array_append(v_changes, 'venue'::text);
+  END IF;
+  v_address := NEW.venue_address IS DISTINCT FROM OLD.venue_address;
+  IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
+  IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
+    v_details := array_append(v_details, 'notes'::text);
+  END IF;
+
+  IF cardinality(v_changes) = 0 AND NOT v_address THEN
+    -- 280: only the name or the notes: a quiet line in the inbox of the subs
+    -- with an account who play (yes or maybe); the others read it on their link.
+    IF cardinality(v_details) > 0 AND NOT EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
+                                                   WHERE m.txid = txid_current() AND m.series_id = NEW.series_id)
+       AND lower(coalesce(NEW.status::text, '')) NOT IN ('cancelled', 'canceled', 'completed')
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring) THEN
+      v_key := CASE WHEN cardinality(v_details) = 2 THEN 'details.both.title'
+                    WHEN v_details[1] = 'title' THEN 'details.name.title' ELSE 'details.notes.title' END;
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('available', 'maybe') LOOP
+        v_lang := public.bw_series_lang(r.user_id);
+        WITH gone AS (
+          DELETE FROM public.notifications x
+           WHERE x.user_id = r.user_id AND x.reference_id = r.id AND x.type = 'deputy_gig_changed'
+             AND x.data ->> 'kind' = 'details' AND NOT coalesce(x.read, false)
+          RETURNING x.id)
+        SELECT jsonb_agg(id) INTO v_old FROM gone;
+        INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+        VALUES (r.user_id, NULL, 'deputy_gig_changed',
+          left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, 'Gig'))), 250),
+          NULL,
+          CASE WHEN v_old IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_old) END ||
+          jsonb_build_object('kind', 'details', 'deputy_request_id', r.id, 'event_title', NEW.title,
+                             'event_date', coalesce(NEW.event_date, NEW.date), 'details', to_jsonb(v_details),
+                             'skip_push', 'true',
+                             'b8_title', left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, 'Gig'))), 250),
+                             'b8_body', CASE WHEN 'notes' = ANY (v_details) THEN left(coalesce(NEW.notes, ''), 300)
+                                             ELSE public.bw_b8_text('details.name.body', v_lang, jsonb_build_object('old', OLD.title)) END),
+          false, r.id, 'deputy_request');
+      END LOOP;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- With an account: who said yes or maybe (as 086), and now who hasn't
+  -- answered yet (278: the address only counts for a yes).
+  FOR r IN SELECT q.id, q.status, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+            WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+    IF r.user_id IS NULL THEN
+      -- 278, 279: by email, every change of the next two minutes in one.
+      IF cardinality(v_changes) > 0 OR r.status = 'available' THEN
+        PERFORM public.bw_sub_email_enqueue(r.id, 'changed',
+          CASE WHEN cardinality(v_changes) = 0 THEN ARRAY['address']::text[] ELSE v_changes END);
+      END IF;
+    ELSIF cardinality(v_changes) > 0 THEN
+      PERFORM public.bw_deputy_notify(r.id, 'changed',
+        CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
+             THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
+    ELSIF r.status = 'available' THEN
+      PERFORM public.bw_deputy_notify(r.id, 'changed', ARRAY['address']::text[]);
+    END IF;
+  END LOOP;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  -- Never block the calendar because of a notification.
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_deputy_gig_changed: %', SQLERRM;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_gig_changed() FROM PUBLIC, anon, authenticated;
+
+-- ── 6. 280: a new name or notes, to the band (inbox only) ───────────────────
+-- Not when a date, time, load-in or place moved in the same save (that
+-- notice goes out), nor for drafts, quotes, personal gigs, cancelled or past
+-- events, or a residency's "all upcoming nights".
+CREATE OR REPLACE FUNCTION public.bw_trg_event_details_notice()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- b8 12-20 #280: a title or notes change is a quiet inbox line.
+DECLARE
+  v_details text[] := '{}';
+  v_key text;
+  v_lang text;
+  v_kind text;
+  u uuid;
+  v_actor uuid := auth.uid();
+  v_old jsonb;
+BEGIN
+  IF NEW.band_id IS NULL THEN RETURN NULL; END IF;
+  IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
+  -- Notes taken away: nothing to read, nothing to tell.
+  IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
+    v_details := array_append(v_details, 'notes'::text);
+  END IF;
+  IF cardinality(v_details) = 0 THEN RETURN NULL; END IF;
+  IF public.bw_b8_event_mark(NEW.id::text) IS NOT NULL THEN RETURN NULL; END IF;
+  -- A quote's name and notes are its admins' (178): not while it is one, nor
+  -- in the save that confirms it ("Was 'Smith Wedding (quote)'").
+  IF lower(coalesce(NEW.status::text, '')) IN ('draft', 'cancelled', 'canceled', 'completed')
+     OR lower(coalesce(OLD.status::text, '')) IN ('draft')
+     OR public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id)
+     OR public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+    RETURN NULL;
+  END IF;
+  -- Past where the band is (at 9 PM in New York tonight is still to come).
+  IF public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring) THEN
+    RETURN NULL;
+  END IF;
+  IF NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
+                                            WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN
+    RETURN NULL;
+  END IF;
+  v_key := CASE WHEN cardinality(v_details) = 2 THEN 'details.both.title'
+                WHEN v_details[1] = 'title' THEN 'details.name.title' ELSE 'details.notes.title' END;
+  v_kind := CASE WHEN lower(coalesce(NEW.event_type::text, '')) = 'rehearsal' THEN 'rehearsal' ELSE 'gig' END;
+  FOREACH u IN ARRAY public.bw_event_recipient_ids(NEW.id, NEW.band_id, false) LOOP
+    CONTINUE WHEN u IS NULL OR u IS NOT DISTINCT FROM v_actor;
+    v_lang := public.bw_series_lang(u);
+    -- One line per gig: a newer edit replaces an unread older one (the app
+    -- drops data.replaces from an open inbox).
+    WITH gone AS (
+      DELETE FROM public.notifications x
+       WHERE x.user_id = u AND x.reference_id = NEW.id AND x.type = 'event_update'
+         AND x.data ->> 'kind' = 'details' AND NOT coalesce(x.read, false)
+      RETURNING x.id)
+    SELECT jsonb_agg(id) INTO v_old FROM gone;
+    INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+    VALUES (u, NEW.band_id, 'event_update', left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, ''))), 250), NULL,
+      CASE WHEN v_old IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_old) END ||
+      jsonb_build_object('kind', 'details', 'event_id', NEW.id, 'event_title', NEW.title, 'event_type', v_kind,
+                         'event_date', coalesce(NEW.event_date, NEW.date), 'details', to_jsonb(v_details),
+                         'skip_push', 'true',
+                         'b8_title', left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, ''))), 250),
+                         'b8_body', CASE WHEN 'notes' = ANY (v_details) THEN left(coalesce(NEW.notes, ''), 300)
+                                         ELSE public.bw_b8_text('details.name.body', v_lang, jsonb_build_object('old', OLD.title)) END),
+      false, NEW.id, 'event');
+  END LOOP;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_event_details_notice: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_details_notice() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_details_notice ON public.events;
+CREATE TRIGGER bw_event_details_notice
+  AFTER UPDATE OF title, notes ON public.events
+  FOR EACH ROW WHEN (NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes)
+  EXECUTE FUNCTION public.bw_trg_event_details_notice();
+
+-- ── 7. 280: a sub reads the gig's notes on their link ───────────────────────
+-- 253's extras reader, plus the gig's notes for a sub who said yes or "not
+-- sure yet" while the request is open: a sub without an account sees new
+-- notes on their page (/deputy.html), a sub with one in their Sub gigs
+-- (bw_my_deputy_gigs reads it). Same signature and grants.
+CREATE OR REPLACE FUNCTION public.bw_deputy_request_extras(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  -- b8 12-20 #280: the gig's notes for a sub who said yes or maybe.
+DECLARE
+  v jsonb;
+  v_row public.deputy_requests;
+  v_list uuid;
+  v_out jsonb;
+BEGIN
+  v := public.bw_deputy_request_view(p_token);
+  IF v IS NULL THEN RETURN NULL; END IF;
+  SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token;
+  -- Closed because another sub took the spot.
+  v_out := jsonb_build_object('covered', v_row.status = 'cancelled' AND v_row.closed_reason = 'covered');
+  -- D-16: the booked sub sees that gig's setlist while the gig is on (182's
+  -- view closes a past, cancelled, hidden or orphaned request).
+  IF v_row.status = 'available' AND NOT coalesce((v->>'closed')::boolean, false) AND (v->>'status') = 'available' THEN
+    SELECT e.setlist_id INTO v_list FROM public.events e WHERE e.id = v_row.event_id;
+    v_out := v_out || jsonb_build_object('setlist', coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+               'title', s.title,
+               'artist', nullif(btrim(coalesce(s.artist, '')), ''),
+               'key', nullif(btrim(coalesce(s.key, '')), ''),
+               'bpm', s.bpm,
+               'set', ss.set_number
+             ) ORDER BY ss.set_number NULLS FIRST, ss.position)
+        FROM public.setlist_songs ss
+        JOIN public.songs s ON s.id = ss.song_id
+       WHERE v_list IS NOT NULL AND ss.setlist_id = v_list
+    ), '[]'::jsonb));
+  END IF;
+  -- 280: the band's notes for the gig (what to wear, where to park), to a sub
+  -- who said yes or "not sure yet", while the request is open.
+  IF v_row.status IN ('available', 'maybe') AND NOT coalesce((v->>'closed')::boolean, false) THEN
+    v_out := v_out || jsonb_build_object('notes', (
+      SELECT left(nullif(btrim(e.notes), ''), 2000) FROM public.events e WHERE e.id = v_row.event_id));
+  END IF;
+  RETURN v_out;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_deputy_request_extras(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_deputy_request_extras(text) TO anon, authenticated;
+
+-- ── 8. Every minute: the subs' emails ───────────────────────────────────────
+DO $c$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    PERFORM cron.unschedule('bw-sub-emails') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-sub-emails');
+    PERFORM cron.schedule('bw-sub-emails', '* * * * *', 'SELECT public.bw_sub_email_flush()');
+  ELSE
+    RAISE WARNING '298: pg_cron is missing, bw_sub_email_flush is not scheduled';
+  END IF;
+END
+$c$;
+
+COMMIT;
