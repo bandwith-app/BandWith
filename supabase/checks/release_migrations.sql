@@ -369,6 +369,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_window_open(v_band, v_at) THEN'),
   ('280', 'bw_bandleader_offer', 'b.id = ANY (COALESCE(v_listed, ''{}''))'),
   ('280', 'bw_billing_apply', 'v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR COALESCE(v_lapsed, false);'),
+  ('280', 'bw_billing_apply', 'WHEN v_end_reason = ''BILLING_ERROR'' THEN v_at > v_end_at + interval ''60 days'''),
   ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),

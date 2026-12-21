@@ -558,7 +558,8 @@ BEGIN
   --   a refund (CUSTOMER_SUPPORT): left, unless this is the refund reversed;
   --   a billing error: the same subscription only while the store retries (60 days);
   --   a pause: the same subscription only within its longest pause (95 days);
-  --   UNKNOWN, or no reason recorded (before this release): kept, the customer's way;
+  --   UNKNOWN, or no reason recorded (before this release, or the account's last end
+  --   carried none): kept, the customer's way;
   --   any other reason (UNSUBSCRIBE, PRICE_INCREASE, DEVELOPER_INITIATED…): left.
   -- An event that leaves it ended decides nothing.
   v_lapsed := false;
@@ -570,6 +571,8 @@ BEGIN
      ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
     v_lapsed := CASE
       WHEN v_end_reason IS NULL OR v_end_reason = 'UNKNOWN' THEN false
+      -- (an older end the account came back from: what ended it last carried no reason)
+      WHEN v_end_at < a.last_event_at THEN false
       WHEN v_end_reason = 'CUSTOMER_SUPPORT' THEN v_type IS DISTINCT FROM 'REFUND_REVERSED'
       WHEN v_end_reason = 'BILLING_ERROR' THEN v_at > v_end_at + interval '60 days'
       WHEN v_end_reason = 'SUBSCRIPTION_PAUSED' THEN v_at > v_end_at + interval '95 days'

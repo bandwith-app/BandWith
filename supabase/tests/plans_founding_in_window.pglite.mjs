@@ -421,7 +421,8 @@ const blOffer = async (h, u) => {
   const run = async (sub, endEvent, backEvent, label) => {
     const h = await fresh();
     await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
-    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month' }));
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
+    ok((await h.acct(sub)).founding === true, `${sub}: the founder Pro bought in the months has the founding price`);
     await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8), ...endEvent }));
     await windowOver(h, A);
     await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString(), ...backEvent }));
@@ -446,6 +447,26 @@ const blOffer = async (h, u) => {
   await gone('otx_bl', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error left for over 60 days, then back after the months: no founding price', -70);
   await gone('otx_pl', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of over 95 days, then back after the months: no founding price', -100);
   await gone('otx_pi', { type: 'EXPIRATION', end_reason: 'PRICE_INCREASE' }, { type: 'RENEWAL' }, 'a new price declined, then back after the months: no founding price');
+  // Review 12-21 (11): the limits are the edges (59 days kept, 61 not; 94 kept, 96 not), and
+  // the webhook's UNKNOWN keeps it.
+  await run('otx_b59', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR', occurred_at: iso(-59) }, { type: 'RENEWAL' }, 'a billing error recovered at 59 days keeps the founding price');
+  await gone('otx_b61', { type: 'EXPIRATION', end_reason: 'BILLING_ERROR' }, { type: 'RENEWAL' }, 'a billing error at 61 days: no founding price', -61);
+  await run('otx_p94', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED', occurred_at: iso(-94) }, { type: 'RENEWAL' }, 'a pause of 94 days keeps the founding price');
+  await gone('otx_p96', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of 96 days: no founding price', -96);
+  await run('otx_unk', { type: 'EXPIRATION', end_reason: 'UNKNOWN' }, { type: 'RENEWAL' }, 'an end the store gives no reason for keeps the founding price');
+  await gone('otx_dev', { type: 'EXPIRATION', end_reason: 'DEVELOPER_INITIATED' }, { type: 'RENEWAL' }, 'a subscription BandWith revoked, back after the months: no founding price');
+  // An older end the account came back from doesn't decide: the last end carried no reason.
+  {
+    const h = await fresh();
+    await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
+    await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'BILLING_ERROR', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-100) }));
+    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-90) }));
+    await h.apply('apple', ev({ type: 'TRANSFER', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.5) }));
+    await windowOver(h, A);
+    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+    ok((await h.acct('otx_old')).founding === true, 'an old billing error the account came back from does not decide a later end with no reason');
+  }
   // No reason recorded (events from before this release): kept.
   await run('otx_nr', { type: 'EXPIRATION' }, { type: 'RENEWAL' }, 'an end with no reason recorded keeps the founding price');
   // A later event that leaves it ended decides nothing.
