@@ -1,0 +1,97 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+
+// Dec 20 feedback, case 59: a suggested new song showed only "Includes:
+// Lyrics, Chord chart, Recording" and had to be accepted without opening any
+// of them. Case 61: edits made in "Accept with changes" were lost on Back,
+// with no question. Made-up songs (New York).
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }), useOptionalBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+const m = vi.hoisted(() => ({ review: vi.fn(async () => ({ error: null })), openLyrics: vi.fn(), playTrack: vi.fn(async () => {}), openResource: vi.fn(async () => true) }));
+vi.mock('@/lib/services/songSuggestions', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songSuggestions')>()), reviewSongSuggestion: m.review }));
+vi.mock('@/lib/lyrics', async (orig) => ({ ...(await orig<typeof import('@/lib/lyrics')>()), openLyrics: m.openLyrics }));
+vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<typeof import('@/lib/audioPlayer')>()), playTrack: m.playTrack }));
+vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songFiles')>()), openSongResource: m.openResource }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songs')>()), getBandGenres: vi.fn(async () => []) }));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { SuggestionDetail } from '../SongSuggestionsView';
+import type { SongSuggestion } from '@/lib/songSuggestions';
+import type { Song } from '@/lib/services/songs';
+
+const chart = { v: 1, source: 'ireal', title: 'Night Bus', key: 'D-', sections: [{ label: 'A', bars: [{ chords: ['D-7'] }] }] };
+const newSong = {
+  id: 'n1', band_id: 'b1', title: 'Night Bus', artist: 'The Ferry Lights', status: 'suggested', duration_seconds: 178,
+  lyrics: 'Last bus out of Flatbush\nHeadlights on the rain', chord_chart: chart, audio_url: 'sb://song-files/b1/suggestions/u2/audio/night-bus.mp3', chart_url: 'sb://song-files/b1/suggestions/u2/chart/night-bus.pdf',
+} as unknown as Song;
+const suggested = {
+  id: 'g1', band_id: 'b1', song_id: 'n1', song_title: 'Night Bus', kind: 'new_song', proposed: {}, original: {}, message: null, status: 'pending',
+  reason: null, applied: null, created_by: 'u2', created_at: '2026-12-10T15:00:00Z', reviewed_by: null, reviewed_at: null, author: { full_name: 'Marta C.' },
+} as unknown as SongSuggestion;
+
+const lyricSong = { id: 's1', band_id: 'b1', title: 'Ferry Lights', lyrics: 'Every horn a little louder\nOn the water', status: 'ready' } as unknown as Song;
+const correction = {
+  ...suggested, id: 'g2', song_id: 's1', song_title: 'Ferry Lights', kind: 'lyrics',
+  proposed: { lyrics: 'Every horn louder\nOn the water' }, original: { lyrics: lyricSong.lyrics },
+} as unknown as SongSuggestion;
+
+afterEach(() => {
+  cleanup();
+  Object.values(m).forEach((f) => f.mockClear());
+});
+
+describe('a suggested new song opens before Accept / Decline (59)', () => {
+  it('lyrics, chart and recording each open from the review', async () => {
+    render(<SuggestionDetail s={suggested} song={newSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    expect(screen.queryByText(/^Includes:/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Lyrics.*Open/ }));
+    expect(m.openLyrics).toHaveBeenCalledWith(expect.objectContaining({ title: 'Night Bus', lyrics: newSong.lyrics }));
+    fireEvent.click(screen.getByRole('button', { name: /^Chord chart.*Open/ }));
+    expect(m.openLyrics).toHaveBeenLastCalledWith(expect.objectContaining({ chart, view: 'structure' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Chart.*Open/ }));
+    expect(m.openResource).toHaveBeenCalledWith(newSong.chart_url);
+    const play = screen.getByRole('button', { name: /^Recording.*Play 2:58/ });
+    await act(async () => fireEvent.click(play));
+    expect(m.playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', title: 'Night Bus' }), newSong.audio_url);
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+
+  it('a chart that doesn’t open says so, under the rows', async () => {
+    m.openResource.mockResolvedValueOnce(false);
+    render(<SuggestionDetail s={suggested} song={newSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Chart.*Open/ })));
+    expect(screen.getByText('Chart didn’t open. Check your connection and try again.')).toBeTruthy();
+  });
+});
+
+describe('Accept with changes: Back asks before my edits go (61)', () => {
+  it('Keep stays with the edits; Discard leaves', () => {
+    const onBack = vi.fn();
+    render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={onBack} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    const box = screen.getByRole('textbox', { name: /Text after your changes/ }) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'Every horn louder\nOn the Hudson water' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.getByText('Keep your edits?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect((screen.getByRole('textbox', { name: /Text after your changes/ }) as HTMLTextAreaElement).value).toBe('Every horn louder\nOn the Hudson water');
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing edited: Back just goes back', () => {
+    const onBack = vi.fn();
+    render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={onBack} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

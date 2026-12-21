@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Ajouter un morceau au répertoire",
-      summary: "Ajoute un morceau dans une seule petite fiche ; seul le titre est obligatoire. Tu le prépares ensuite, sur sa propre page.",
+      summary: "Écris un morceau, importe-le depuis iReal Pro ou pars d’un fichier ; seul le titre est obligatoire. Tu le prépares ensuite, sur sa propre page.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nouveau morceau", "créer un morceau", "ajouter un titre", "formulaire du morceau"],
@@ -85,11 +85,30 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**.",
-            "Saisis le **Titre du morceau \\***. Pendant la saisie, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée. Ajoute l’**Artiste original** si tu le connais.",
-            "Si tu les connais, remplis **Tonalité**, **BPM** et **Durée** sur la ligne en dessous. Touche **Tap** en rythme avec le morceau pour trouver le BPM. Saisis la durée sous la forme 3:30 ou 330.",
-            "Pour importer tout de suite des accords ou des paroles, touche **Ajouter paroles et accords** : iReal Pro, un fichier ou un collage (voir [[import-chords-and-lyrics]]). Pour ajouter l’enregistrement, touche **Ajouter un enregistrement**, puis **Choisir un fichier** ou colle un lien dans **Ou colle un lien**.",
-            "Choisis **Prêt** ou **À l’étude** sous **Statut** et touche **Ajouter le morceau**. La page du morceau s’ouvre : prépare-le là quand tu veux (voir [[song-menu-actions]]).",
+            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**. La fiche demande comment commencer : **L’écrire**, **Depuis iReal Pro** ou **Depuis un fichier**.",
+            "Touche **L’écrire** et saisis le **Titre du morceau \\***. Pendant la saisie, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée. Ajoute l’**Artiste original** si tu le connais.",
+            "Si tu as les paroles, saisis-les ou colle-les dans **Paroles**. C’est facultatif, et les accords entre [crochets] restent avec leurs mots (voir [[lyrics-and-chords-format]]).",
+            "Touche **Plus d’options** pour **Tonalité**, **BPM** et **Durée** (touche **Tap** en rythme avec le morceau pour trouver le BPM ; saisis la durée sous la forme 3:30 ou 330), **Ajouter paroles et accords** (iReal Pro, un fichier ou un collage : voir [[import-chords-and-lyrics]]) et **Ajouter un enregistrement** (**Choisir un fichier**, ou un lien dans **Ou colle un lien**).",
+            "**Statut** est sur **Prêt**, sauf si tu choisis **À l’étude**. Touche **Ajouter le morceau**. La page du morceau s’ouvre : prépare-le là quand tu veux (voir [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ajouter des morceaux depuis iReal Pro",
+          items: [
+            "Touche **Depuis iReal Pro** et saisis le titre dans **Chercher dans le forum**.",
+            "Touche **Chercher dans le forum iReal Pro** : le forum s’ouvre sur cette recherche. Touche un morceau ou une playlist, ou colle un lien irealb:// dans **Lien iReal Pro** (voir [[import-from-ireal-pro]]).",
+            "Toute sa liste s’affiche, et les morceaux qui portent le nom cherché sont déjà cochés. Coche les autres que tu veux, puis touche **Importer 2 morceaux** (le nombre suit tes coches).",
+            "Ils sont ajoutés tous ensemble, avec leurs accords, leur tonalité et leur tempo, et la liste l’indique, par exemple « 2 morceaux ajoutés. » Un morceau déjà dans ta bibliothèque est laissé de côté et compté : « 1 était déjà dans ta bibliothèque. » Ils arrivent en **À l’étude**, à vérifier sur leur page avant de les jouer.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Les autres façons de commencer",
+          items: [
+            "**Depuis un fichier** : choisis un fichier. Un enregistrement ou une partition PDF est joint et, si aucun titre n’est saisi, donne son nom au morceau. Un fichier de paroles ou d’accords (ChordPro, MusicXML, texte) remplit les paroles et accords. Le formulaire s’ouvre ensuite avec ce fichier.",
+            "**Plus d’options**, sous les trois choix, ouvre tout le formulaire d’un coup.",
+            "**Autres façons de commencer**, en haut de **L’écrire** et de **Depuis iReal Pro**, revient aux trois choix.",
           ],
         },
         {
@@ -150,7 +169,7 @@ const music: AreaText = {
             ["**Durée**", "**Ajouter le morceau**, **Expert** › **Minutage** (**Durée**)", "Minutes et secondes, saisies sous la forme 3:30 ou 330. Sert aux totaux des setlists."],
             ["**Genre**", "**Expert** › **Paroles**", "Des étiquettes à choisir parmi les genres du groupe, ou de nouvelles saisies dans le champ en dessous, comme « Funk, Soul ». Les genres filtrent la bibliothèque quand tu prépares une setlist."],
             ["**Statut**", "**Ajouter le morceau**, **Expert** › **Paroles**", "**Prêt** ou **À l’étude**. Le morceau d’un membre commence en **Suggéré**. **Options**, sur la page du morceau, le change aussi."],
-            ["**Paroles**", "**Simple** (**Paroles et accords**), **Expert** › **Paroles**", "Les paroles du morceau, avec les accords dans le texte si tu veux : les accords se mettent entre crochets juste avant le mot, comme [Am]Hello. Voir [[lyrics-and-chords-format]]. Des paroles de plus de 20 000 caractères ne peuvent pas être enregistrées : l’éditeur le dit et garde ton texte jusqu’à ce que tu le raccourcisses."],
+            ["**Paroles**", "**Ajouter le morceau**, **Simple** (**Paroles et accords**), **Expert** › **Paroles**", "Les paroles du morceau, avec les accords dans le texte si tu veux : les accords se mettent entre crochets juste avant le mot, comme [Am]Hello. Voir [[lyrics-and-chords-format]]. Des paroles de plus de 20 000 caractères ne peuvent pas être enregistrées : l’éditeur le dit et garde ton texte jusqu’à ce que tu le raccourcisses."],
             ["**Importer accords et paroles**", "**Ajouter le morceau** (**Ajouter paroles et accords**), **Expert** › **Structure**", "Importe une grille d’accords et des paroles depuis le forum iReal Pro, un fichier ou le presse-papiers. Une fois une grille associée, une carte **Grille d’accords** affiche sa tonalité, son style, son tempo, ses mesures et ses sections, avec **Aperçu des accords**, **Remplacer** et un X pour la retirer."],
             ["**Transposer pour le groupe**", "**Expert** › **Accords**", "Change la tonalité, la grille d’accords et les accords des paroles pour tout le monde, une fois enregistré. N’apparaît que s’il y a quelque chose à transposer."],
             ["**Enregistrement**", "**Ajouter le morceau** (**Ajouter un enregistrement**), **Simple**, **Expert** › **Paroles** › **Fichiers**", "Un fichier audio (MP3, M4A, WAV, 50 Mo max) ou un lien vers un fichier audio."],
@@ -225,6 +244,7 @@ const music: AreaText = {
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
             ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar, hors de l’app.", "Tout le monde"],
+            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers et notes du groupe sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**.", "Admins qui sont aussi admin d’un autre groupe"],
             ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
@@ -732,7 +752,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords**. Sur la page d’un morceau, touche **Éditeur**, puis **Expert**, l’onglet **Structure** et **Importer accords et paroles**.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords**. Sur la page d’un morceau, touche **Éditeur**, puis **Expert**, l’onglet **Structure** et **Importer accords et paroles**.",
             "Choisis un onglet : **Depuis le forum**, **Depuis un fichier** ou **Paroles**.",
             "**Depuis un fichier** : touche **Choisir un fichier** et choisis un fichier MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) ou texte (.txt).",
             "**Paroles** : copie les paroles ailleurs, puis touche **Coller depuis le presse-papiers**, ou colle-les dans la zone et touche **Aperçu**.",
@@ -768,7 +788,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Importer une grille d’accords depuis iReal Pro",
-      summary: "Touche le lien d’un morceau ou d’une playlist sur le forum iReal Pro pour importer ses accords, sa forme, sa tonalité et son tempo.",
+      summary: "Cherche ton morceau sur le forum iReal Pro et importe dans BandWith les accords, la forme, la tonalité et le tempo d’un morceau ou d’une playlist.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["ireal", "ireal pro", "irealb", "grille d’accords", "playlist", "forum"],
@@ -778,9 +798,9 @@ const music: AreaText = {
           type: "steps",
           title: "Dans les apps pour téléphone et tablette",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**.",
-            "Touche **Parcourir le forum iReal Pro**. Le forum s’ouvre dans l’app.",
-            "Touche le lien d’un morceau ou d’une playlist. Ses accords reviennent directement dans le morceau.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**. Pour ajouter de nouveaux morceaux directement depuis le forum, touche plutôt **Depuis iReal Pro** dans **Ajouter le morceau**.",
+            "Vérifie le titre dans **Chercher dans le forum** et touche **Chercher dans le forum iReal Pro** (sans titre, le bouton affiche **Parcourir le forum iReal Pro**). Le forum s’ouvre dans l’app, déjà sur sa propre recherche du morceau.",
+            "Touche le lien d’un morceau ou d’une playlist. Ses accords reviennent directement.",
             "Ou colle un lien irealb:// dans **Lien iReal Pro**.",
           ],
         },
@@ -788,15 +808,15 @@ const music: AreaText = {
           type: "steps",
           title: "Sur le web",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**.",
-            "Touche **Ouvrir le forum iReal Pro**. Le forum s’ouvre dans sa propre fenêtre.",
-            "Fais un clic droit sur le lien d’un morceau ou d’une playlist et choisis Copier le lien.",
-            "De retour dans BandWith, touche **Coller le lien**, colle-le dans **Lien iReal Pro**, ou fais glisser le lien sur la zone (elle affiche **Dépose le lien ici**). La fenêtre du forum se ferme une fois le lien reçu.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**. Pour ajouter de nouveaux morceaux directement depuis le forum, touche plutôt **Depuis iReal Pro** dans **Ajouter le morceau**.",
+            "Vérifie le titre dans **Chercher dans le forum** et touche **Chercher dans le forum iReal Pro** (sans titre, le bouton affiche **Ouvrir le forum iReal Pro**). Le forum s’ouvre dans une fenêtre à côté de l’app, déjà sur sa propre recherche du morceau.",
+            "Fais glisser le lien d’un morceau ou d’une playlist depuis la fenêtre du forum sur la zone (elle affiche **Dépose le lien ici**).",
+            "Ou copie le lien et touche **Coller le lien**, ou colle-le dans **Lien iReal Pro**. La fenêtre du forum se ferme une fois le lien reçu.",
           ],
         },
         {
           type: "p",
-          text: "Un lien de playlist affiche ses morceaux (« … · 12 morceaux »). Les morceaux qui correspondent à ton titre sont listés en premier ; saisis du texte dans **Chercher un morceau** pour affiner, et touche un morceau pour l’utiliser. **Changer** revient au lien.",
+          text: "Un lien de playlist s’ouvre sur la liste entière (« … · 12 morceaux »), jamais réduite à ton titre ; saisis du texte dans **Chercher un morceau** pour affiner une longue liste. Dans l’import pour un seul morceau, touche le morceau à utiliser. Dans **Ajouter le morceau** › **Depuis iReal Pro**, les morceaux qui portent le nom cherché sont déjà cochés : coches-en d’autres, et **Importer 2 morceaux** importe ensemble ceux qui sont cochés. **Changer** revient au lien.",
         },
         {
           type: "list",
@@ -815,7 +835,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Le forum ne peut pas s’ouvrir dans la page : il s’ouvre dans une fenêtre à part et tu rapportes le lien avec **Coller le lien**, un collage ou un glisser-déposer." },
+            { devices: ["web"], text: "Le forum ne peut pas s’ouvrir dans la page : il s’ouvre dans une fenêtre à côté de l’app, sur sa recherche. Tu rapportes le lien en le faisant glisser sur la zone, avec **Coller le lien** ou par un collage." },
           ],
         },
       ],
@@ -844,6 +864,7 @@ const music: AreaText = {
             "Pour un nouveau morceau, ajoute d’abord le morceau : le fichier t’attend dans **Importer accords et paroles** › **Depuis un fichier** › **Fichier reçu**, où **L’utiliser** l’associe.",
             "Touche **Ignorer le fichier** si tu n’en veux pas.",
             "Une partition avec des paroles mais sans symboles d’accords ne donne pas de grille ; pour utiliser ses paroles, ouvre l’**Éditeur** du morceau › **Expert** › **Structure** › **Importer accords et paroles** › **Depuis un fichier**.",
+            "Si tes morceaux ne se chargent pas, la fiche affiche « Impossible de charger tes morceaux » avec **Réessayer**. Elle ne dit jamais que le répertoire est vide quand elle n’a simplement pas pu le lire.",
           ],
         },
         {
@@ -875,7 +896,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
-            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien.",
+            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**.",
             "Tu as changé d’avis ? Touche **Annuler** sur la ligne qui confirme l’import : les morceaux que tu viens d’ajouter sont retirés.",
           ],
         },
@@ -896,7 +917,7 @@ const music: AreaText = {
           type: "steps",
           title: "Choisir dans notre liste de morceaux",
           items: [
-            "Dans **Ajouter un morceau**, tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste s’affichent sous le champ.",
+            "Dans **Ajouter le morceau**, touche **L’écrire**, puis tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste s’affichent sous le champ.",
             "Touches-en un pour remplir le titre, l’artiste, le genre et la durée. Rien n’entre dans ta bibliothèque tant que tu n’ajoutes pas le morceau.",
           ],
         },
@@ -1050,18 +1071,22 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** en bas de sa page. Sur un écran étroit, c’est dans **Options** (•••).",
-            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**.",
+            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**. Tu peux en remplir plusieurs : chaque onglet rempli affiche un chiffre sur son bouton, comme **Note pour le groupe · 1**.",
             "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
             "Ajoute un **Message pour l’admin (facultatif)** si ça peut aider.",
             "Pour une note, écris-la dans **Note pour tout le groupe**.",
-            "Touche **Envoyer la suggestion**. La feuille affiche **Envoyée à l’admin** et se ferme.",
+            "Touche **Envoyer la suggestion**. Avec plusieurs onglets remplis, le bouton affiche **Envoyer 2 modifications** et les envoie ensemble ; chacune arrive comme une suggestion à part. La feuille affiche **Envoyée à l’admin** et se ferme.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "Le morceau du groupe reste le même pour tout le monde tant que l’admin n’a pas accepté ta suggestion.",
+        },
+        {
+          type: "p",
+          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau.",
         },
         {
           type: "p",
@@ -1122,7 +1147,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Suggestions des membres** (elle affiche « … à examiner »). Tu peux aussi toucher le push reçu.",
             "Sur **En attente**, touche une suggestion. Elle indique qui l’a faite et quand, avec son message.",
-            "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, un résumé liste ce qu’il contient.",
+            "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, une liste montre ce qu’il contient, à vérifier avant de décider : **Paroles**, **Grille d’accords** et **Partition** s’ouvrent avec **Ouvrir**, et **Enregistrement** se lit avec **Lire 2:58** (sa durée).",
             "Écris si tu veux un **Motif (facultatif, … le verra)**.",
             "Touche **Accepter**, **Accepter avec des modifications** ou **Refuser**.",
           ],
@@ -1132,7 +1157,7 @@ const music: AreaText = {
           head: ["Bouton", "Ce qui se passe"],
           rows: [
             ["**Accepter**", "La modification est appliquée au morceau du groupe. Un nouveau morceau passe À l’étude."],
-            ["**Accepter avec des modifications**", "Tu retouches d’abord le texte, puis tu touches **Accepter avec ces modifications**. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
+            ["**Accepter avec des modifications**", "Tu retouches d’abord le texte, puis tu touches **Accepter avec ces modifications** ; toucher **Retour** avec des modifications demande **Garder tes modifications ?**, avec **Garder** et **Abandonner**. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
             ["**Refuser**", "Rien ne change. Un nouveau morceau suggéré est supprimé, avec ses fichiers."],
           ],
         },
@@ -1144,6 +1169,7 @@ const music: AreaText = {
             "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
+            "Pendant le chargement, la liste l’indique. Si elle ne se charge pas, elle affiche « Impossible de charger les suggestions » avec **Réessayer**, jamais qu’il n’y a rien à examiner.",
           ],
         },
         {
@@ -2177,7 +2203,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
-            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans votre bibliothèque, et elle le dit.",
           ],
         },
         {

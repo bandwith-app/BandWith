@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Aggiungi un brano al repertorio",
-      summary: "Aggiungi un brano con un foglio breve; serve solo il titolo. Lo prepari dopo, con calma, nella sua pagina.",
+      summary: "Scrivi un brano, portalo da iReal Pro o parti da un file; serve solo il titolo. Lo prepari dopo, con calma, nella sua pagina.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuovo brano", "creare brano", "aggiungere pezzo", "modulo brano"],
@@ -85,11 +85,30 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Con la libreria vuota puoi anche toccare **Aggiungi il primo brano**.",
-            "Scrivi il **Titolo del brano \\***. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata. Aggiungi l’**Artista originale** se lo conosci.",
-            "Se li conosci, compila **Tonalità**, **BPM** e **Durata** nella riga sotto. Tocca **Tap** a tempo con il brano per trovare il BPM. Scrivi la durata come 3:30 o 330.",
-            "Per inserire subito accordi o testo, tocca **Aggiungi testo e accordi**: iReal Pro, un file o un testo incollato (vedi [[import-chords-and-lyrics]]). Per la registrazione, tocca **Aggiungi una registrazione**, poi **Scegli un file** o incolla un link in **Oppure incolla un link**.",
-            "Scegli **Pronto** o **In studio** sotto **Stato** e tocca **Aggiungi brano**. Si apre la pagina del brano: preparalo lì quando vuoi (vedi [[song-menu-actions]]).",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Con la libreria vuota puoi anche toccare **Aggiungi il primo brano**. Il foglio chiede come iniziare: **Scrivilo**, **Da iReal Pro** o **Da un file**.",
+            "Tocca **Scrivilo** e scrivi il **Titolo del brano \\***. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata. Aggiungi l’**Artista originale** se lo conosci.",
+            "Se hai le parole, scrivile o incollale in **Testo**. È facoltativo, e gli accordi tra [parentesi] restano con le loro parole (vedi [[lyrics-and-chords-format]]).",
+            "Tocca **Altre opzioni** per **Tonalità**, **BPM** e **Durata** (tocca **Tap** a tempo con il brano per trovare il BPM; scrivi la durata come 3:30 o 330), **Aggiungi testo e accordi** (iReal Pro, un file o un testo incollato: vedi [[import-chords-and-lyrics]]) e **Aggiungi una registrazione** (**Scegli un file**, oppure un link in **Oppure incolla un link**).",
+            "**Stato** è **Pronto**, a meno che tu non scelga **In studio**. Tocca **Aggiungi brano**. Si apre la pagina del brano: preparalo lì quando vuoi (vedi [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Aggiungi brani da iReal Pro",
+          items: [
+            "Tocca **Da iReal Pro** e scrivi il titolo in **Cerca nel forum**.",
+            "Tocca **Cerca nel forum di iReal Pro**: il forum si apre su quella ricerca. Tocca un brano o una playlist, oppure incolla un link irealb:// in **Link di iReal Pro** (vedi [[import-from-ireal-pro]]).",
+            "Compare tutto il suo elenco, e i brani con il nome che hai cercato sono già spuntati. Spunta gli altri che vuoi, poi tocca **Importa 2 brani** (il numero segue le spunte).",
+            "Vengono aggiunti tutti insieme, con accordi, tonalità e tempo, e l’elenco lo dice, per esempio “Aggiunti 2 brani.” Un brano già nella tua libreria viene escluso e contato: “1 era già nella tua libreria.” Entrano come **In studio**, da controllare nella loro pagina prima di suonarli.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Gli altri modi per iniziare",
+          items: [
+            "**Da un file**: scegli un file. Una registrazione o uno spartito PDF viene allegato e, se non hai scritto un titolo, dà il nome al brano. Un file di testo o di accordi (ChordPro, MusicXML, testo) compila testo e accordi. Poi si apre il modulo con il file.",
+            "**Altre opzioni**, sotto le tre scelte, apre subito tutto il modulo.",
+            "**Altri modi per iniziare**, in alto in **Scrivilo** e **Da iReal Pro**, torna alle tre scelte.",
           ],
         },
         {
@@ -150,7 +169,7 @@ const music: AreaText = {
             ["**Durata**", "**Aggiungi brano**, **Esperto** › **Tempi** (**Durata**)", "Minuti e secondi, scritti come 3:30 o 330. Serve per i totali delle scalette."],
             ["**Genere**", "**Esperto** › **Parole**", "Etichette da scegliere tra i generi della band, oppure nuove, scritte nel campo sotto, come “Funk, Soul”. I generi filtrano la libreria quando prepari una scaletta."],
             ["**Stato**", "**Aggiungi brano**, **Esperto** › **Parole**", "**Pronto** o **In studio**. Il brano di un membro parte come **Proposto**. Lo cambiano anche le **Opzioni** nella pagina del brano."],
-            ["**Testo**", "**Facile** (**Testo e accordi**), **Esperto** › **Parole**", "Le parole del brano, con gli accordi in linea se vuoi: gli accordi vanno tra parentesi quadre subito prima della parola, come [Am]Ciao. Vedi [[lyrics-and-chords-format]]. Un testo oltre i 20.000 caratteri non si può salvare: l’editor lo dice e tiene il tuo testo finché non lo accorci."],
+            ["**Testo**", "**Aggiungi brano**, **Facile** (**Testo e accordi**), **Esperto** › **Parole**", "Le parole del brano, con gli accordi in linea se vuoi: gli accordi vanno tra parentesi quadre subito prima della parola, come [Am]Ciao. Vedi [[lyrics-and-chords-format]]. Un testo oltre i 20.000 caratteri non si può salvare: l’editor lo dice e tiene il tuo testo finché non lo accorci."],
             ["**Importa accordi e testi**", "**Aggiungi brano** (**Aggiungi testo e accordi**), **Esperto** › **Struttura**", "Porta dentro una griglia accordi e il testo dal forum di iReal Pro, da un file o dagli appunti. Una volta collegata la griglia, una scheda **Griglia accordi** ne mostra tonalità, stile, tempo, battute e sezioni, con **Anteprima accordi**, **Sostituisci** e una X per toglierla."],
             ["**Trasponi per la band**", "**Esperto** › **Accordi**", "Sposta la tonalità, la griglia accordi e gli accordi del testo per tutti, quando salvi. Compare solo quando c’è qualcosa da trasporre."],
             ["**Registrazione**", "**Aggiungi brano** (**Aggiungi una registrazione**), **Facile**, **Esperto** › **Parole** › **File**", "Un file audio (MP3, M4A, WAV, massimo 50 MB) o un link a uno."],
@@ -225,6 +244,7 @@ const music: AreaText = {
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
             ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar, fuori dall’app.", "Tutti"],
+            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file e note della band vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**.", "Admin che sono admin anche di un’altra band"],
             ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
@@ -732,7 +752,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Aggiungi brano**, tocca **Aggiungi testo e accordi**. Nella pagina di un brano, tocca **Editor**, poi **Esperto**, la scheda **Struttura** e **Importa accordi e testi**.",
+            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi**. Nella pagina di un brano, tocca **Editor**, poi **Esperto**, la scheda **Struttura** e **Importa accordi e testi**.",
             "Scegli una scheda: **Dal forum**, **Da file** o **Testo**.",
             "**Da file**: tocca **Scegli un file** e scegli un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) o di testo (.txt).",
             "**Testo**: copia il testo da un’altra parte, poi tocca **Incolla dagli appunti**, oppure incollalo nella casella e tocca **Anteprima**.",
@@ -768,7 +788,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Importa una griglia accordi da iReal Pro",
-      summary: "Tocca il link di un brano o di una playlist sul forum di iReal Pro per portare accordi, forma, tonalità e tempo in un brano.",
+      summary: "Cerca il tuo brano sul forum di iReal Pro e porta in BandWith accordi, forma, tonalità e tempo di un brano o di una playlist.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["ireal", "ireal pro", "irealb", "griglia accordi", "playlist", "forum"],
@@ -778,9 +798,9 @@ const music: AreaText = {
           type: "steps",
           title: "Nelle app per telefono e tablet",
           items: [
-            "In **Aggiungi brano**, tocca **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**.",
-            "Tocca **Sfoglia il forum di iReal Pro**. Il forum si apre dentro l’app.",
-            "Tocca il link di un brano o di una playlist. Gli accordi tornano subito nel brano.",
+            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**. Per aggiungere brani nuovi direttamente dal forum, tocca invece **Da iReal Pro** in **Aggiungi brano**.",
+            "Controlla il titolo in **Cerca nel forum** e tocca **Cerca nel forum di iReal Pro** (senza titolo il pulsante dice **Sfoglia il forum di iReal Pro**). Il forum si apre dentro l’app, già sulla sua ricerca del brano.",
+            "Tocca il link di un brano o di una playlist. Gli accordi tornano subito.",
             "Oppure incolla un link irealb:// in **Link di iReal Pro**.",
           ],
         },
@@ -788,15 +808,15 @@ const music: AreaText = {
           type: "steps",
           title: "Sul web",
           items: [
-            "In **Aggiungi brano**, tocca **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**.",
-            "Tocca **Apri il forum di iReal Pro**. Il forum si apre in una finestra a parte.",
-            "Fai clic destro sul link di un brano o di una playlist e scegli Copia link.",
-            "Tornato in BandWith, tocca **Incolla link**, incolla in **Link di iReal Pro**, oppure trascina il link sulla casella (che dice **Rilascia qui il link**). La finestra del forum si chiude appena il link è dentro.",
+            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**. Per aggiungere brani nuovi direttamente dal forum, tocca invece **Da iReal Pro** in **Aggiungi brano**.",
+            "Controlla il titolo in **Cerca nel forum** e tocca **Cerca nel forum di iReal Pro** (senza titolo il pulsante dice **Apri il forum di iReal Pro**). Il forum si apre in una finestra accanto all’app, già sulla sua ricerca del brano.",
+            "Trascina il link di un brano o di una playlist dalla finestra del forum sulla casella (che dice **Rilascia qui il link**).",
+            "Oppure copia il link e tocca **Incolla link**, o incollalo in **Link di iReal Pro**. La finestra del forum si chiude appena il link è dentro.",
           ],
         },
         {
           type: "p",
-          text: "Il link di una playlist ne mostra i brani (“… · 12 brani”). I brani che corrispondono al tuo titolo vengono per primi; scrivi in **Cerca un brano** per restringere l’elenco e tocca un brano per usarlo. **Cambia** torna al link.",
+          text: "Il link di una playlist si apre con tutto l’elenco (“… · 12 brani”), mai ristretto al tuo titolo; scrivi in **Cerca un brano** per restringere un elenco lungo. Nell’importazione per un singolo brano, tocca il brano da usare. In **Aggiungi brano** › **Da iReal Pro**, i brani con il nome che hai cercato sono già spuntati: spuntane altri, e **Importa 2 brani** porta dentro insieme quelli spuntati. **Cambia** torna al link.",
         },
         {
           type: "list",
@@ -815,7 +835,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Il forum non si può aprire dentro la pagina, quindi si apre in una finestra separata e riporti il link con **Incolla link**, incollandolo o trascinandolo." },
+            { devices: ["web"], text: "Il forum non si può aprire dentro la pagina, quindi si apre in una finestra accanto all’app, sulla sua ricerca. Riporti il link trascinandolo sulla casella, con **Incolla link** o incollandolo." },
           ],
         },
       ],
@@ -844,6 +864,7 @@ const music: AreaText = {
             "Per un brano nuovo, aggiungi prima il brano: il file ti aspetta in **Importa accordi e testi** › **Da file** › **File ricevuto**, dove **Usalo** lo collega.",
             "Tocca **Scarta il file** se non ti serve.",
             "Una partitura con il testo ma senza sigle degli accordi non dà nessuna chart; per usarne il testo, apri l’**Editor** del brano › **Esperto** › **Struttura** › **Importa accordi e testi** › **Da file**.",
+            "Se i tuoi brani non si caricano, il foglio dice “Impossibile caricare i tuoi brani” con **Riprova**. Non ti dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.",
           ],
         },
         {
@@ -875,7 +896,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••) in alto, poi **Importa lista brani**. Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
             "Scegli un file .csv, .tsv o .txt, fino a 2 MB.",
-            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla.",
+            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla. Se l’aggiunta non va a buon fine, l’anteprima resta con le tue spunte, dice che non è riuscita a importare e offre **Riprova**.",
             "Ci hai ripensato? Tocca **Annulla** sulla riga che conferma l’importazione: toglie i brani appena aggiunti.",
           ],
         },
@@ -896,7 +917,7 @@ const music: AreaText = {
           type: "steps",
           title: "Scegliere dalla nostra lista di brani",
           items: [
-            "In **Aggiungi brano**, scrivi qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.",
+            "In **Aggiungi brano**, tocca **Scrivilo**, poi scrivi qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.",
             "Toccane uno per compilare titolo, artista, genere e durata. Nella libreria non entra nulla finché non aggiungi il brano.",
           ],
         },
@@ -1050,18 +1071,22 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** in fondo alla sua pagina. Su uno schermo stretto è in **Opzioni** (•••).",
-            "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**.",
+            "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**. Puoi compilarne più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come **Nota per la band · 1**.",
             "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
             "Aggiungi un **Messaggio per l’admin (facoltativo)** se può aiutare.",
             "Per una nota, scrivila in **Nota per tutta la band**.",
-            "Tocca **Invia suggerimento**. Il foglio dice **Inviato all’admin** e si chiude.",
+            "Tocca **Invia suggerimento**. Con più di una scheda compilata, il pulsante dice **Invia 2 modifiche** e le invia insieme; ognuna arriva come suggerimento a sé. Il foglio dice **Inviato all’admin** e si chiude.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "Il brano della band resta uguale per tutti finché l’admin non accetta il tuo suggerimento.",
+        },
+        {
+          type: "p",
+          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano.",
         },
         {
           type: "p",
@@ -1122,7 +1147,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Suggerimenti dei membri** (mostra “… da rivedere”). Puoi anche toccare la push che hai ricevuto.",
             "In **In attesa**, tocca un suggerimento. Mostra chi l’ha proposto e quando, con il suo messaggio.",
-            "Guarda **Modifiche** (righe aggiunte e tolte), **Prima** e **Dopo**. Per un nuovo brano, un riepilogo elenca cosa contiene.",
+            "Guarda **Modifiche** (righe aggiunte e tolte), **Prima** e **Dopo**. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
             "Se vuoi, scrivi un **Motivo (facoltativo, lo vedrà …)**.",
             "Tocca **Accetta**, **Accetta con modifiche** o **Rifiuta**.",
           ],
@@ -1132,7 +1157,7 @@ const music: AreaText = {
           head: ["Pulsante", "Cosa succede"],
           rows: [
             ["**Accetta**", "La modifica viene applicata al brano della band. Un nuovo brano passa a In studio."],
-            ["**Accetta con modifiche**", "Prima modifichi il testo, poi tocchi **Accetta con queste modifiche**. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
+            ["**Accetta con modifiche**", "Prima modifichi il testo, poi tocchi **Accetta con queste modifiche**; se tocchi **Indietro** con delle modifiche, ti chiede **Tenere le tue modifiche?**, con **Tieni** e **Scarta**. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
             ["**Rifiuta**", "Non cambia nulla. Un nuovo brano suggerito viene eliminato, con i suoi file."],
           ],
         },
@@ -1144,6 +1169,7 @@ const music: AreaText = {
             "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
             "Un suggerimento che contiene una griglia accordi sostituisce anche la chart del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
+            "Mentre l’elenco si carica, lo dice. Se non si carica, dice “Impossibile caricare i suggerimenti” con **Riprova**, mai che non c’è nulla da rivedere.",
           ],
         },
         {
@@ -2181,7 +2207,7 @@ const music: AreaText = {
             "Una **Nota per la band** e le modifiche suggerite a un brano.",
             "Le note e i segni della prova.",
             "Il nuovo ordine della scaletta del leader in Live.",
-            "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi senza il file** aggiunge ora il brano e il file più tardi.",
+            "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi senza il file** aggiunge ora il brano e il file più tardi. Senza segnale l’app non può controllare se un brano è già nella tua libreria, e te lo dice.",
           ],
         },
         {

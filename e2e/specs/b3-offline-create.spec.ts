@@ -42,6 +42,7 @@ test.describe('317: a song and a setlist made with no signal', () => {
     // Add song: the sheet closes as after a normal add, the song is in the list, waiting.
     await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true });
+    await sheet.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) }).click();
     await sheet.getByLabel(app.t('Song title *')).fill(SONG);
     await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
     await expect(sheet).toBeHidden();

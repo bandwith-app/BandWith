@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Adicionar uma música ao repertório",
-      summary: "Adicione uma música numa janela curta; só o título é obrigatório. Você prepara o resto depois, na página dela.",
+      summary: "Escreva uma música, traga do iReal Pro ou comece de um arquivo; só o título é obrigatório. Você prepara o resto depois, na página dela.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nova música", "criar música", "adicionar faixa", "formulário de música"],
@@ -85,11 +85,30 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, em **Músicas**, toque em **Adicionar música**. Com a biblioteca vazia, você também pode tocar em **Adicionar 1ª música**.",
-            "Digite o **Título da música \\***. Enquanto você digita, músicas da nossa lista aparecem embaixo do campo: toque em uma para preencher o artista, o gênero e a duração. Adicione o **Artista original** se souber.",
-            "Se souber, preencha **Tom**, **BPM** e **Duração** na linha de baixo. Toque em **Tap** no tempo da música para achar o BPM. Digite a duração como 3:30 ou 330.",
-            "Para trazer acordes ou letra agora, toque em **Adicionar letra e acordes**: iReal Pro, um arquivo ou um texto colado (veja [[import-chords-and-lyrics]]). Para adicionar a gravação, toque em **Adicionar uma gravação**, depois em **Escolher um arquivo** ou cole um link em **Ou cole um link**.",
-            "Escolha **Pronta** ou **Aprendendo** em **Status** e toque em **Adicionar música**. A página da música abre: prepare a música ali quando quiser (veja [[song-menu-actions]]).",
+            "No Repertório, em **Músicas**, toque em **Adicionar música**. Com a biblioteca vazia, você também pode tocar em **Adicionar 1ª música**. A janela pergunta como começar: **Escrever**, **Do iReal Pro** ou **De um arquivo**.",
+            "Toque em **Escrever** e digite o **Título da música \\***. Enquanto você digita, músicas da nossa lista aparecem embaixo do campo: toque em uma para preencher o artista, o gênero e a duração. Adicione o **Artista original** se souber.",
+            "Se tiver a letra, digite ou cole em **Letra**. É opcional, e os acordes entre [colchetes] ficam com as suas palavras (veja [[lyrics-and-chords-format]]).",
+            "Toque em **Mais opções** para **Tom**, **BPM** e **Duração** (toque em **Tap** no tempo da música para achar o BPM; digite a duração como 3:30 ou 330), **Adicionar letra e acordes** (iReal Pro, um arquivo ou um texto colado: veja [[import-chords-and-lyrics]]) e **Adicionar uma gravação** (**Escolher um arquivo**, ou um link em **Ou cole um link**).",
+            "**Status** fica em **Pronta**, a menos que você escolha **Aprendendo**. Toque em **Adicionar música**. A página da música abre: prepare a música ali quando quiser (veja [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Adicionar músicas do iReal Pro",
+          items: [
+            "Toque em **Do iReal Pro** e digite o título em **Buscar no fórum**.",
+            "Toque em **Buscar no fórum do iReal Pro**: o fórum abre nessa busca. Toque numa música ou playlist, ou cole um link irealb:// em **Link do iReal Pro** (veja [[import-from-ireal-pro]]).",
+            "A lista inteira aparece, e as músicas com o nome que você buscou já vêm marcadas. Marque as outras que quiser e toque em **Importar 2 músicas** (o número acompanha as marcas).",
+            "Elas são adicionadas todas de uma vez, com acordes, tom e andamento, e a lista avisa, por exemplo “2 músicas adicionadas.” Uma música que já está na sua biblioteca fica de fora e é contada: “1 já estava na sua biblioteca.” Elas entram como **Aprendendo**, para conferir na página delas antes de tocar.",
+          ],
+        },
+        {
+          type: "list",
+          title: "As outras formas de começar",
+          items: [
+            "**De um arquivo**: escolha um arquivo. Uma gravação ou uma partitura em PDF é anexada e, se nenhum título foi digitado, dá nome à música. Um arquivo de letra ou acordes (ChordPro, MusicXML, texto) preenche a letra e os acordes. Depois o formulário abre com ele.",
+            "**Mais opções**, abaixo das três escolhas, abre o formulário inteiro de uma vez.",
+            "**Outras formas de começar**, no topo de **Escrever** e **Do iReal Pro**, volta às três escolhas.",
           ],
         },
         {
@@ -150,7 +169,7 @@ const music: AreaText = {
             ["**Duração**", "**Adicionar música**, **Avançado** › **Tempos** (**Duração**)", "Minutos e segundos, digitados como 3:30 ou 330. Usada nos totais das setlists."],
             ["**Gênero**", "**Avançado** › **Palavras**", "Etiquetas para escolher entre os gêneros da banda, ou novas digitadas no campo embaixo delas, como “Funk, Soul”. Os gêneros filtram a biblioteca quando você monta uma setlist."],
             ["**Status**", "**Adicionar música**, **Avançado** › **Palavras**", "**Pronta** ou **Aprendendo**. A música de um membro começa como **Sugerida**. **Opções**, na página da música, também muda o status."],
-            ["**Letra**", "**Fácil** (**Letra e acordes**), **Avançado** › **Palavras**", "A letra da música, com acordes no meio se quiser: os acordes vão entre colchetes logo antes da palavra, como [Am]Hello. Veja [[lyrics-and-chords-format]]. Uma letra com mais de 20.000 caracteres não pode ser salva: o editor avisa e mantém o seu texto até você encurtá-lo."],
+            ["**Letra**", "**Adicionar música**, **Fácil** (**Letra e acordes**), **Avançado** › **Palavras**", "A letra da música, com acordes no meio se quiser: os acordes vão entre colchetes logo antes da palavra, como [Am]Hello. Veja [[lyrics-and-chords-format]]. Uma letra com mais de 20.000 caracteres não pode ser salva: o editor avisa e mantém o seu texto até você encurtá-lo."],
             ["**Importar acordes e letras**", "**Adicionar música** (**Adicionar letra e acordes**), **Avançado** › **Estrutura**", "Traz uma grade de acordes e a letra do fórum do iReal Pro, de um arquivo ou da área de transferência. Depois de anexada uma grade, um cartão **Grade de acordes** mostra o tom, o estilo, o andamento, os compassos e as seções, com **Ver acordes**, **Substituir** e um X para removê-la."],
             ["**Transpor para a banda**", "**Avançado** › **Acordes**", "Muda o tom, a grade de acordes e os acordes da letra para todos, quando você salva. Só aparece quando há algo para transpor."],
             ["**Gravação**", "**Adicionar música** (**Adicionar uma gravação**), **Fácil**, **Avançado** › **Palavras** › **Arquivos**", "Um arquivo de áudio (MP3, M4A, WAV, no máximo 50 MB) ou um link para ele."],
@@ -225,6 +244,7 @@ const music: AreaText = {
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
             ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar, fora do app.", "Todos"],
+            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos e as notas da banda são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**.", "Admins que também são admin de outra banda"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
@@ -732,7 +752,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Adicionar música**, toque em **Adicionar letra e acordes**. Na página de uma música, toque em **Editor**, depois em **Avançado**, na aba **Estrutura** e em **Importar acordes e letras**.",
+            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes**. Na página de uma música, toque em **Editor**, depois em **Avançado**, na aba **Estrutura** e em **Importar acordes e letras**.",
             "Escolha uma aba: **Do fórum**, **De um arquivo** ou **Letra**.",
             "**De um arquivo**: toque em **Escolher um arquivo** e escolha um arquivo MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) ou de texto (.txt).",
             "**Letra**: copie a letra em outro lugar e toque em **Colar da área de transferência**, ou cole-a na caixa e toque em **Prévia**.",
@@ -768,7 +788,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Importar uma grade de acordes do iReal Pro",
-      summary: "Toque no link de uma música ou playlist no fórum do iReal Pro para trazer os acordes, a forma, o tom e o andamento para uma música.",
+      summary: "Busque sua música no fórum do iReal Pro e traga para o BandWith os acordes, a forma, o tom e o andamento de uma música ou de uma playlist.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["ireal", "ireal pro", "irealb", "grade de acordes", "playlist", "fórum"],
@@ -778,9 +798,9 @@ const music: AreaText = {
           type: "steps",
           title: "Nos apps de celular e tablet",
           items: [
-            "Em **Adicionar música**, toque em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**.",
-            "Toque em **Explorar o fórum do iReal Pro**. O fórum abre dentro do app.",
-            "Toque no link de uma música ou playlist. Os acordes voltam direto para a música.",
+            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**. Para adicionar músicas novas direto do fórum, toque em vez disso em **Do iReal Pro** em **Adicionar música**.",
+            "Confira o título em **Buscar no fórum** e toque em **Buscar no fórum do iReal Pro** (sem título, o botão diz **Explorar o fórum do iReal Pro**). O fórum abre dentro do app, já na própria busca pela música.",
+            "Toque no link de uma música ou playlist. Os acordes voltam direto.",
             "Ou cole um link irealb:// em **Link do iReal Pro**.",
           ],
         },
@@ -788,15 +808,15 @@ const music: AreaText = {
           type: "steps",
           title: "Na web",
           items: [
-            "Em **Adicionar música**, toque em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**.",
-            "Toque em **Abrir o fórum do iReal Pro**. O fórum abre numa janela própria.",
-            "Clique com o botão direito no link de uma música ou playlist e escolha Copiar link.",
-            "De volta ao BandWith, toque em **Colar link**, cole em **Link do iReal Pro** ou arraste o link para a caixa (ela diz **Solte o link aqui**). A janela do fórum fecha assim que o link entra.",
+            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**. Para adicionar músicas novas direto do fórum, toque em vez disso em **Do iReal Pro** em **Adicionar música**.",
+            "Confira o título em **Buscar no fórum** e toque em **Buscar no fórum do iReal Pro** (sem título, o botão diz **Abrir o fórum do iReal Pro**). O fórum abre numa janela ao lado do app, já na própria busca pela música.",
+            "Arraste o link de uma música ou playlist da janela do fórum para a caixa (ela diz **Solte o link aqui**).",
+            "Ou copie o link e toque em **Colar link**, ou cole em **Link do iReal Pro**. A janela do fórum fecha assim que o link entra.",
           ],
         },
         {
           type: "p",
-          text: "O link de uma playlist mostra as músicas dela (“… · 12 músicas”). As músicas que batem com o seu título aparecem primeiro; digite em **Buscar uma música** para filtrar a lista e toque numa música para usá-la. **Trocar** volta ao link.",
+          text: "O link de uma playlist abre com a lista inteira (“… · 12 músicas”), nunca filtrada pelo seu título; digite em **Buscar uma música** para filtrar uma lista longa. Na importação para uma música só, toque na música que vai usar. Em **Adicionar música** › **Do iReal Pro**, as músicas com o nome que você buscou já vêm marcadas: marque outras também, e **Importar 2 músicas** traz as marcadas juntas. **Trocar** volta ao link.",
         },
         {
           type: "list",
@@ -815,7 +835,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "O fórum não pode abrir dentro da página, então abre numa janela separada e você traz o link de volta com **Colar link**, colando ou arrastando." },
+            { devices: ["web"], text: "O fórum não pode abrir dentro da página, então abre numa janela ao lado do app, na busca dele. Você traz o link de volta arrastando para a caixa, com **Colar link** ou colando." },
           ],
         },
       ],
@@ -844,6 +864,7 @@ const music: AreaText = {
             "Para uma música nova, adicione a música primeiro: o arquivo espera em **Importar acordes e letras** › **De um arquivo** › **Arquivo recebido**, onde **Usar** o anexa.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
             "Uma partitura com letra mas sem cifras não gera grade; para usar a letra, abra o **Editor** da música › **Avançado** › **Estrutura** › **Importar acordes e letras** › **De um arquivo**.",
+            "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
           ],
         },
         {
@@ -875,7 +896,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Opções** (•••) no alto e depois em **Importar lista de músicas**. Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
             "Escolha um arquivo .csv, .tsv ou .txt de até 2 MB.",
-            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada.",
+            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada. Se a adição falhar, a prévia continua com as suas marcas, diz que não foi possível importar e oferece **Tentar de novo**.",
             "Mudou de ideia? Toque em **Desfazer** na linha que confirma a importação: ela remove as músicas que você acabou de adicionar.",
           ],
         },
@@ -896,7 +917,7 @@ const music: AreaText = {
           type: "steps",
           title: "Escolher da nossa lista de músicas",
           items: [
-            "Em **Adicionar música**, digite algumas letras do título ou do artista: músicas da nossa lista aparecem abaixo do campo.",
+            "Em **Adicionar música**, toque em **Escrever** e digite algumas letras do título ou do artista: músicas da nossa lista aparecem abaixo do campo.",
             "Toque numa para preencher título, artista, gênero e duração. Nada entra na sua biblioteca até você adicionar a música.",
           ],
         },
@@ -1050,18 +1071,22 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque na música e depois em **Sugerir uma alteração**, embaixo na página dela. Em uma tela estreita, fica em **Opções** (•••).",
-            "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**.",
+            "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**. Você pode preencher mais de uma: cada aba preenchida mostra um número no botão, como **Nota para a banda · 1**.",
             "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
             "Adicione uma **Mensagem para o admin (opcional)** se ajudar.",
             "Para uma nota, digite-a em **Nota para toda a banda**.",
-            "Toque em **Enviar sugestão**. A janela diz **Enviada ao admin** e fecha.",
+            "Toque em **Enviar sugestão**. Com mais de uma aba preenchida, o botão diz **Enviar 2 alterações** e envia todas juntas; cada uma chega como uma sugestão separada. A janela diz **Enviada ao admin** e fecha.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "A música da banda continua igual para todos até o admin aceitar a sua sugestão.",
+        },
+        {
+          type: "p",
+          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música.",
         },
         {
           type: "p",
@@ -1122,7 +1147,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Sugestões dos membros** (mostra “… para revisar”). Você também pode tocar no push que recebeu.",
             "Em **Pendentes**, toque numa sugestão. Ela diz quem sugeriu e quando, com a mensagem da pessoa.",
-            "Veja **Alterações** (linhas adicionadas e removidas), **Antes** e **Depois**. Para uma música nova, um resumo lista o que ela traz.",
+            "Veja **Alterações** (linhas adicionadas e removidas), **Antes** e **Depois**. Para uma música nova, uma lista mostra o que ela traz, para conferir antes de decidir: **Letra**, **Grade de acordes** e **Partitura** abrem com **Abrir**, e **Gravação** toca com **Tocar 2:58** (a duração dela).",
             "Se quiser, escreva um **Motivo (opcional, … vai ver)**.",
             "Toque em **Aceitar**, **Aceitar com alterações** ou **Recusar**.",
           ],
@@ -1132,7 +1157,7 @@ const music: AreaText = {
           head: ["Botão", "O que acontece"],
           rows: [
             ["**Aceitar**", "A alteração é aplicada à música da banda. Uma música nova passa para Aprendendo."],
-            ["**Aceitar com alterações**", "Você edita o texto antes e toca em **Aceitar com estas alterações**. Para uma música nova, abre a janela **Informações da música**: mude o que precisar e toque em **Salvar**, e a música é aceita como você a editou."],
+            ["**Aceitar com alterações**", "Você edita o texto antes e toca em **Aceitar com estas alterações**; se tocar em **Voltar** com alterações, pergunta **Manter suas alterações?**, com **Manter** e **Descartar**. Para uma música nova, abre a janela **Informações da música**: mude o que precisar e toque em **Salvar**, e a música é aceita como você a editou."],
             ["**Recusar**", "Nada muda. Uma música nova sugerida é apagada, com os arquivos dela."],
           ],
         },
@@ -1144,6 +1169,7 @@ const music: AreaText = {
             "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
+            "Enquanto a lista carrega, ela avisa. Se não carregar, diz “Não foi possível carregar as sugestões” com **Tentar de novo**, nunca que não há nada para revisar.",
           ],
         },
         {
@@ -2177,7 +2203,7 @@ const music: AreaText = {
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
             "A nova ordem da setlist feita pelo líder no Live.",
-            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois.",
+            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois. Sem sinal, o app não consegue verificar se uma música já está na sua biblioteca, e avisa.",
           ],
         },
         {

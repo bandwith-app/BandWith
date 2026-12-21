@@ -18,6 +18,8 @@ test.describe('Add song suggests songs from our list', () => {
 
     await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
     await app.settle();
+    // Dec 20 feedback case 43: an admin first chooses how to start.
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) }).filter({ visible: true }).first().click();
     const title = app.page.getByLabel(new RegExp(app.t('Song title *').replace(/[*]/g, '\\*'), 'i')).filter({ visible: true }).first();
     await title.fill('brights');
     const list = app.page.getByTestId('catalog-suggestions').filter({ visible: true }).first();
@@ -33,6 +35,7 @@ test.describe('Add song suggests songs from our list', () => {
 
     // Song editor redesign (12-15): one short sheet; saving opens the new song's page.
     const sheet = app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true });
+    await sheet.getByRole('button', { name: app.t('More options'), exact: true }).click();
     await sheet.getByRole('button', { name: app.t('Learning'), exact: true }).click();
     await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
     await app.settle();

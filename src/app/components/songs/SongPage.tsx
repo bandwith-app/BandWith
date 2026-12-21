@@ -23,6 +23,7 @@ import {
 } from '@/app/components/icons';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import { useCopyToBands } from './CopyToBandsSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -329,6 +330,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       note,
     });
 
+  // Copy to my bands (case 55): an admin of another band too.
+  const copyTo = useCopyToBands(current, isAdmin);
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
     // Members: always here; the bar shows it too where it fits (case 33).
@@ -359,6 +362,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       icon: <Guitar />,
       onSelect: () => onOpenExternal(current),
     },
+    ...copyTo.actions,
     ...(extraActions ? extraActions(current) : []),
     ...(isAdmin
       ? [
@@ -644,6 +648,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" className="shrink-0" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
       </div>
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
+      {copyTo.sheet}
     </PersonalLayerScope>
   );
 };

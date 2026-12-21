@@ -533,6 +533,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
   const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  /** The import of the ticked songs failed: said in the preview, which stays (case 65). */
+  const [importError, setImportError] = useState<string | null>(null);
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
   const [importAsReady, setImportAsReady] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
@@ -561,6 +563,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       }
       setNotice(null);
       setImportAsReady(false);
+      setImportError(null);
       setImportPreview({ fileName: file.name, list });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
@@ -590,10 +593,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     );
     setBulkBusy(false);
     if (error) {
-      setImportPreview(null);
-      setImportStatus(errorText(error, t('Import failed')), true);
+      // The preview stays with the ticked songs, the error and Try again (case 65).
+      setImportError(userMessage(error, t('Couldn’t import.')));
       return;
     }
+    setImportError(null);
     setImportPreview(null);
     const created = (data ?? []).map((s) => s.id).filter(Boolean);
     const count = picked.length;
@@ -1531,6 +1535,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         warning={importPreview?.list.oneWordPerLine ? t('Most lines have only one word. Is each song on its own line? Check the list before adding it.') : null}
         actionLabel={(n) => (n === 1 ? t('Add 1 song') : t('Add {count} songs', { count: n }))}
         busy={bulkBusy}
+        error={importError}
         onConfirm={(ids) => void confirmImport(ids)}
       />
       <SongChecklistSheet
@@ -1619,6 +1624,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             }
             // Saved on the server (not waiting here): read the list again.
             if (!how?.queued) void fetchData();
+          }}
+          onSavedMany={(added, { alreadyThere, late }) => {
+            // Several songs from an iReal Pro playlist (case 44): the list, with what was added.
+            // Ones kept on the phone (317) are listed from the queue, "Waiting to send".
+            // Late (the sheet was closed meanwhile): a sheet opened since stays as it is.
+            if (!late) {
+              setShowAddSong(false);
+              setViewMode('songs');
+              const text = [
+                added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
+                alreadyThere ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
+              ].filter(Boolean).join(' ');
+              setNotice(text ? { text } : null);
+            }
+            if (!added.length) return;
+            setSongs((prev) => [...added.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
+            void fetchData();
           }}
         />
       )}
