@@ -200,6 +200,8 @@ interface EventDetailProps {
   onShareQuote?: (event: EventData) => void;
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
+  /** Opens another gig (the balance sheet's deposit step may have made a new one). */
+  onOpenEvent?: (eventId: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -411,6 +413,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRevertQuote,
   onShareQuote,
   onOpenBandSettings,
+  onOpenEvent,
   onOpenContract,
   allEvents,
   onNotifyConflict,
@@ -3751,6 +3754,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          onOpenGig={(id) => {
+            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig:
+            // the sheet stays until the unsaved-changes question lets the jump happen.
+            if (!id || id === event.eventId || !onOpenEvent) {
+              setIsBalanceOpen(false);
+              return;
+            }
+            guardUnsaved(() => {
+              setIsBalanceOpen(false);
+              onOpenEvent(id);
+            });
+          }}
           resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings

@@ -1,0 +1,307 @@
+/**
+ * Dec 20 feedback on the quote's "Client confirmation":
+ * 146 a link that couldn't be read is not "send the quote with a personal link";
+ * 147 the reply to the client stays as a draft on the device;
+ * 148 after the yes, each step with its state (deposit received and when, gig
+ *     confirmed) and the next one as the button;
+ * 156 an expired quote reads Expired here too, with "Send with a new date";
+ * 142 (client part) a gig not confirmed says so, with Try again.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({ state: vi.fn(), gig: vi.fn(), reply: vi.fn(), email: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'user-1' } }) }));
+vi.mock('@/lib/services/quoteLinks', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
+  getQuoteLinkState: mocks.state,
+  getBalanceGig: mocks.gig,
+  replyToQuoteClient: mocks.reply,
+  sendQuoteEmail: mocks.email,
+}));
+
+vi.setConfig({ testTimeout: 60_000 });
+
+import { QuoteClientLink } from '../QuoteClientLink';
+import { markQuoteConfirmFailed, clearQuoteConfirmFailed, isQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
+import { formDraftKey, readFormDraft } from '@/lib/formDraft';
+
+const QUOTE_ID = '00000000-0000-4000-8000-000000000146';
+const sent = { id: QUOTE_ID, quoteNumber: 'Q-2026-0012', clientName: 'Emma Parker', clientEmail: 'emma@example.com', status: 'SENT', validUntil: '2027-01-15' } as any;
+const accepted = { ...sent, status: 'ACCEPTED', total: 3200, depositRequired: true, depositPercentage: 30, convertedToEventId: 'evt-1' } as any;
+const linkSent = { id: 'link-1', quote_id: QUOTE_ID, token: 'a'.repeat(64), lang: 'en', status: 'sent', version: 1, revoked_at: null, recipient_name: 'Emma Parker', recipient_email: 'emma@example.com' };
+const linkAccepted = { ...linkSent, status: 'accepted', accepted_version: 1, accepted_name: 'Emma Parker', responded_at: '2026-12-10T17:00:00.000Z' };
+const gigRow = (over: Record<string, unknown> = {}) => ({
+  data: { id: 'evt-1', status: 'confirmed', currency: 'USD', event_date: '2026-12-31', fee: 3200, deposit_amount: 960, deposit_paid: true, payment_status: 'partial', ...over },
+  error: null,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  clearQuoteConfirmFailed(QUOTE_ID);
+  mocks.state.mockReset();
+  mocks.gig.mockReset();
+  mocks.reply.mockReset();
+  mocks.email.mockReset();
+  mocks.gig.mockResolvedValue(gigRow());
+});
+afterEach(cleanup);
+
+describe('146 · the link couldn’t be read', () => {
+  it('says so with Try again, never "Send the quote with a personal link"', async () => {
+    mocks.state.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<QuoteClientLink quote={sent} onSend={() => {}} />);
+    expect(await screen.findByText('Couldn’t load the link')).toBeTruthy();
+    expect(screen.queryByText(/Send the quote with a personal link/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send to client' })).toBeNull();
+    mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Send reply' })).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load the link')).toBeNull();
+  });
+});
+
+describe('147 · the reply stays as a draft', () => {
+  it('typed, quote closed and opened again: the text is back; sent: gone', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
+    const first = render(<QuoteClientLink quote={sent} onSend={() => {}} />);
+    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'Yes, we can play until midnight.' } });
+    first.unmount();
+    render(<QuoteClientLink quote={sent} onSend={() => {}} notify={vi.fn()} />);
+    const again = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    expect(again.value).toBe('Yes, we can play until midnight.');
+    mocks.reply.mockResolvedValueOnce({ error: null });
+    mocks.email.mockResolvedValueOnce({ ok: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await waitFor(() => expect(mocks.reply).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(again.value).toBe(''));
+    cleanup();
+    render(<QuoteClientLink quote={sent} onSend={() => {}} />);
+    expect(((await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement).value).toBe('');
+  });
+});
+
+describe('148 · after the yes, one step at a time', () => {
+  it('deposit received with its day, gig confirmed, then "Ask for the balance"', async () => {
+    mocks.state.mockResolvedValue({
+      data: {
+        link: linkAccepted,
+        activity: [{ id: 'a1', kind: 'deposit_received', body: 'transfer', channel: null, version: 1, created_at: '2026-12-18T16:00:00.000Z', link_id: 'link-1' }],
+      },
+      error: null,
+    });
+    const onBalance = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={onBalance} />);
+    expect(await screen.findByText('Received · Dec 18')).toBeTruthy();
+    expect(screen.getByText('Confirmed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm & open gig' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Deposit received' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    expect(onBalance).toHaveBeenCalledTimes(1);
+  });
+
+  it('no client link: the deposit recorded on the gig still reads Received', async () => {
+    mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Received')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Deposit received' })).toBeNull();
+  });
+
+  it('the gig couldn’t be read: says so, and offers nothing to mark', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Couldn’t check the gig and the deposit')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark deposit received' })).toBeNull();
+  });
+});
+
+describe('142 · a gig not confirmed says so', () => {
+  it('a confirm that failed in this session: red "Not confirmed yet" with Try again', async () => {
+    markQuoteConfirmFailed(QUOTE_ID);
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    const state = await screen.findByText('Not confirmed yet');
+    expect(state.className).toMatch(/text-destructive/);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Review H1 · an accepted quote is not a failure', () => {
+  it('tentative gig, nothing failed: neutral "Not confirmed yet", and "Confirm & open gig" comes before the balance', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative' }));
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    const state = await screen.findByText('Not confirmed yet');
+    expect(state.className).not.toMatch(/text-destructive/);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm & open gig' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+  });
+
+  it('a played gig (completed) reads Confirmed', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'completed' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Confirmed')).toBeTruthy();
+    expect(screen.queryByText('Not confirmed yet')).toBeNull();
+  });
+});
+
+describe('Review M2 · the link couldn’t be read: nothing about the balance', () => {
+  it('no "Not asked yet", no "Ask for the balance"', async () => {
+    mocks.state.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Couldn’t load the link')).toBeTruthy();
+    await screen.findByText('Confirmed');
+    expect(screen.queryByText('Not asked yet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+  });
+});
+
+describe('Review L3 · the balance and a recorded deposit always have their row', () => {
+  it('balance row has Open even before asking; a deposit recorded on a quote without one still shows', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    const onBalance = vi.fn();
+    render(<QuoteClientLink quote={{ ...accepted, depositRequired: false }} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={onBalance} />);
+    expect(await screen.findByText('Not asked yet')).toBeTruthy();
+    expect(screen.getByText('Received')).toBeTruthy();
+    const row = screen.getByText('Not asked yet').closest('li')!;
+    fireEvent.click(row.querySelector('button')!);
+    expect(onBalance).toHaveBeenCalledTimes(1);
+    expect(row.querySelector('button')!.textContent).toBe('Open');
+  });
+});
+
+describe('Review L6 · one "Next steps" heading', () => {
+  it('no client link: the heading appears once', async () => {
+    mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Received');
+    expect(screen.getAllByText('Next steps')).toHaveLength(1);
+  });
+});
+
+describe('Review L1 · an emptied reply leaves no draft', () => {
+  it('typed then erased: the stored draft is gone', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
+    render(<QuoteClientLink quote={sent} onSend={() => {}} />);
+    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'See you at 7.' } });
+    const key = formDraftKey('quote-reply', 'user-1', QUOTE_ID)!;
+    await waitFor(() => expect(readFormDraft(key)).not.toBeNull(), { timeout: 3000 });
+    fireEvent.change(box, { target: { value: '' } });
+    await waitFor(() => expect(readFormDraft(key)).toBeNull(), { timeout: 3000 });
+  });
+});
+
+describe('156 · expired here as in the list', () => {
+  it('reads Expired, no Remind client, "Send with a new date"', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
+    const onRenew = vi.fn();
+    render(<QuoteClientLink quote={{ ...sent, validUntil: '2026-11-30' }} onSend={() => {}} onRenew={onRenew} />);
+    await screen.findByRole('button', { name: 'Send reply' });
+    expect(screen.getAllByText('Expired').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Remind client' })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send with a new date' }));
+    });
+    expect(onRenew).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Round 2 · H-1 a gig that cannot be confirmed offers Open gig, not Try again', () => {
+  it('failure of kind "open": Open gig calls onOpenGig; no Try again', async () => {
+    markQuoteConfirmFailed(QUOTE_ID, 'open');
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
+    const onOpenGig = vi.fn();
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Not confirmed yet');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
+    expect(onOpenGig).toHaveBeenCalledTimes(1);
+    expect(onCreateGig).not.toHaveBeenCalled();
+  });
+});
+
+describe('Review 3 · M-A a cancelled gig after a failed confirm still offers Open gig', () => {
+  it('cancelled gig + failure of kind "open": Open gig is there and opens it', async () => {
+    markQuoteConfirmFailed(QUOTE_ID, 'open');
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'cancelled', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
+    const onOpenGig = vi.fn();
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Cancelled');
+    fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
+    expect(onOpenGig).toHaveBeenCalledTimes(1);
+    expect(onCreateGig).not.toHaveBeenCalled();
+  });
+});
+
+describe('Round 2 · L-2 an old failure ends when the gig reads confirmed', () => {
+  it('a gig read that shows it confirmed (another device did it) clears the mark', async () => {
+    markQuoteConfirmFailed(QUOTE_ID);
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'confirmed' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Confirmed');
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(false));
+  });
+
+  it('a played gig clears it too; a tentative one keeps it', async () => {
+    markQuoteConfirmFailed(QUOTE_ID);
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative' }));
+    const view = render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Not confirmed yet');
+    expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(true);
+    view.unmount();
+    mocks.gig.mockResolvedValue(gigRow({ status: 'completed' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(false));
+  });
+});
+
+describe('Round 2 · L-5 no "Open" on the balance of a cancelled or missing gig', () => {
+  it('cancelled: the balance row has no button', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'cancelled' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    const row = (await screen.findByText('Not asked yet')).closest('li')!;
+    expect(row.querySelector('button')).toBeNull();
+  });
+
+  it('no gig: the balance row has no button', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue({ data: null, error: null });
+    render(<QuoteClientLink quote={{ ...accepted, convertedToEventId: undefined }} onSend={() => {}} onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    const row = (await screen.findByText('Not asked yet')).closest('li')!;
+    expect(row.querySelector('button')).toBeNull();
+  });
+});
+
+describe('Review 4 · L2 a stale "open" failure does not outrank a confirmed gig', () => {
+  it('failure marked while the gig reads confirmed: the normal Open, no Open gig', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'confirmed' }));
+    const onOpenGig = vi.fn();
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Confirmed');
+    act(() => markQuoteConfirmFailed(QUOTE_ID, 'open'));
+    expect(screen.queryByRole('button', { name: 'Open gig' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Open' }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(false));
+  });
+});

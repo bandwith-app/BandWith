@@ -422,6 +422,34 @@ export const updateQuote = async (
   }
 };
 
+/**
+ * Undo of "Mark as sent" (Dec 20 feedback 158, review M3, round 2 L-4): back to draft only
+ * while the quote is still the one that was sent: still `sent`, and with the same `sent_at`
+ * when given (a re-send since is a different send). Changed since (viewed, answered, edited,
+ * sent again): `changed`, and nothing is written. A quote that is gone, or that RLS no longer
+ * lets this account change, is an error, not "changed".
+ */
+export const undoQuoteSent = async (
+  quoteId: string,
+  sentAt?: string | null,
+): Promise<{ data: Quote | null; changed: boolean; gone?: boolean; error: Error | null }> => {
+  try {
+    let q = supabase.from('quotes').update({ status: 'draft', sent_at: null }).eq('id', quoteId).eq('status', 'sent');
+    if (sentAt) q = q.eq('sent_at', sentAt);
+    const { data, error } = await q.select();
+    if (error) throw error;
+    const row = (Array.isArray(data) ? data[0] : data) as Quote | undefined;
+    if (row) return { data: row, changed: false, error: null };
+    // Nothing written: the quote changed, or it is gone / not ours to change.
+    const { data: now, error: readError } = await supabase.from('quotes').select('id').eq('id', quoteId).maybeSingle();
+    if (readError) throw readError;
+    if (!now) return { data: null, changed: false, gone: true, error: new Error('The quote was deleted, or you can no longer change it') };
+    return { data: null, changed: true, error: null };
+  } catch (error: any) {
+    return { data: null, changed: false, error };
+  }
+};
+
 const isMissingRpc = (err: { code?: string; message?: string } | null): boolean =>
   !!err && (err.code === 'PGRST202' || err.code === '42883' || /could not find the function/i.test(err.message || ''));
 
@@ -807,8 +835,6 @@ export type QuoteOutcomeUndo = Record<string, unknown>;
 export type GigNotConfirmedReason = 'cancelled' | 'not_on_hold' | 'played';
 const knownGigReason = (r: unknown): GigNotConfirmedReason | undefined =>
   r === 'cancelled' || r === 'not_on_hold' || r === 'played' ? r : undefined;
-/** The reason a gig step failed with, when "Try again" cannot help (undefined: it may be a passing failure). */
-export const gigNotConfirmedReason = (e: unknown): GigNotConfirmedReason | undefined => knownGigReason((e as { reason?: unknown } | null)?.reason);
 
 export interface QuoteOutcomeResult {
   quote: Quote;
@@ -1177,6 +1203,13 @@ export interface QuoteGigResult {
   eventId: string;
   /** A new gig was made (not the quote's tentative one, nor one made before). */
   created: boolean;
+  /**
+   * The gig is confirmed (or played), as the server says (H-1): a gig that is
+   * not tentative (cancelled, say) comes back false and a retry cannot fix it.
+   */
+  confirmed: boolean;
+  /** Why it can never be confirmed, or 'played' (then it counts as confirmed). None: trying again may work. */
+  reason?: GigNotConfirmedReason;
   /** The gig was made, but its lineup could not be saved. */
   lineupError?: boolean;
 }
@@ -1190,7 +1223,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
     // link back to the quote failed): use it, never a second one.
     const { data: existing, error: existingError } = await supabase
       .from('events')
-      .select('id')
+      .select('id, status')
       .eq('quote_id', quoteId)
       .order('created_at', { ascending: true })
       .limit(1);
@@ -1198,6 +1231,11 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
     const found = Array.isArray(existing) && existing[0]?.id ? (existing[0].id as string) : null;
 
     let eventId = found;
+    let confirmedGig = true; // a gig made here is inserted as confirmed
+    if (found) {
+      const st = String((existing as { status?: string | null }[])[0]?.status || '').toLowerCase();
+      confirmedGig = st === 'confirmed' || st === 'completed';
+    }
     let lineupError = false;
     if (!eventId) {
       // The gig is the current user's (round 8, Claude): the quote's author
@@ -1280,7 +1318,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
       .eq('id', quoteId);
     if (linkError) console.warn('[quotes] gig made, but not linked to the quote yet:', linkError);
 
-    return { data: { eventId: eventId as string, created: !found, ...(lineupError ? { lineupError } : {}) }, error: null };
+    return { data: { eventId: eventId as string, created: !found, confirmed: confirmedGig, ...(lineupError ? { lineupError } : {}) }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -1320,10 +1358,14 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       if (error) throw error;
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
       const eventId = res.event_id;
-      // 12-20 #142: a gig that stays on hold (cancelled, or not a hold any
-      // more) is no "Gig confirmed": the caller says it was not.
-      if (eventId && res.confirmed !== true) throw Object.assign(new Error('The gig was not confirmed'), { reason: await gigStatusReason(eventId) });
-      if (eventId) return { data: { eventId, created: false }, error: null };
+      if (eventId) {
+        if (res.confirmed === true) return { data: { eventId, created: false, confirmed: true }, error: null };
+        // 12-20 #142: a gig that stays on hold is no "Gig confirmed", and one that never can be
+        // (cancelled, no longer a hold) comes with its reason. 261 answers confirmed = (status =
+        // 'confirmed'): a gig already played is as good as confirmed, so it simply opens.
+        const reason = await gigStatusReason(eventId);
+        return { data: { eventId, created: false, confirmed: reason === 'played', ...(reason ? { reason } : {}) }, error: null };
+      }
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
       return { data: made.data, error: null };

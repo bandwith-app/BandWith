@@ -123,7 +123,7 @@ const business: AreaText = {
         },
         { type: "p", text: "I totali si calcolano allo stesso modo sullo schermo, nel PDF, nella pagina del cliente e nel database: subtotale, meno lo sconto, più l’IVA, poi l’acconto come quota del totale." },
         { type: "p", text: "La pagina del cliente e il PDF elencano le **Condizioni della prenotazione** che hai scelto: la politica di cancellazione e cosa comporta per il rimborso, come può pagare il cliente e l’alloggio (incluso, a carico del cliente o prenotato dal cliente)." },
-        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Acconto ricevuto** sul preventivo accettato e scegli come sono arrivati: il concerto viene confermato. Senza coordinate bancarie né link di pagamento, la pagina dice invece che manderai tu i dati per pagare." },
+        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Senza coordinate bancarie né link di pagamento, la pagina dice invece che manderai tu i dati per pagare. Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati. Il foglio dice se il concerto è confermato; se non lo è ancora, **Riprova** lo conferma. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
       ],
     },
     {
@@ -206,7 +206,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Impostazioni band”." },
-        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche." },
+        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche. Se chiudi con modifiche non salvate, prima chiede **Salvare le modifiche?**. Se qualcun altro salva i prezzi mentre modifichi, **I prezzi sono cambiati altrove.** te lo dice quando torni nell’app e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
         {
           type: "table",
           head: ["Scheda", "Cosa imposti"],
@@ -408,7 +408,7 @@ const business: AreaText = {
           type: "list",
           title: "Altre azioni",
           items: [
-            "**Ricorda al cliente**: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde).",
+            "**Ricorda al cliente**: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde). Dopo la data di validità il preventivo mostra invece **Scaduto**, e **Invia con una nuova data** lo apre per scegliere una nuova data prima di rimandarlo.",
             "**Invia l’aggiornamento**: compare dopo che hai modificato un preventivo inviato, perché “La pagina del cliente mostra già la versione {n}. Avvisalo.”",
             "**Anteprima pagina**: apre la pagina del cliente in modalità anteprima.",
             "**Copia link**: copia solo il link.",
@@ -439,7 +439,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig. Ogni passaggio dice il suo esito: “Preventivo accettato. Il gig è confermato.” solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra **Gig: Non ancora confermato** con **Riprova**. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. Tu non ricevi notifiche, perché l’hai fatto tu; gli altri admin ricevono **Preventivo accettato** e, quando il gig è confermato, la sua formazione riceve **Gig confermato** e gli altri membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente): un avviso a testa. Toccato quello sbagliato? Il messaggio ha **Annulla**, e anche il preventivo finché mostra quella risposta. Un preventivo con risposta non si modifica: “Per cambiarlo, annulla o fanne una copia.” **Fai una copia** apre un nuovo preventivo con gli stessi dati." },
-        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla." },
+        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla, e **Annulla** nel messaggio che segue lo riporta a bozza." },
       ],
     },
     {
@@ -456,7 +456,7 @@ const business: AreaText = {
           title: "Dal preventivo",
           items: [
             "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
-            "Nella scheda dell’accettazione, tocca **Crea gig dal preventivo** (o **Conferma e apri il gig** quando il preventivo ha già il suo evento in calendario).",
+            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**; se il gig non si può confermare (per esempio perché è annullato), la riga propone invece **Apri il gig**.",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
         },
@@ -490,7 +490,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Invia il saldo", items: [
-          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure **Saldo finale** sul preventivo accettato).",
+          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure, sul preventivo accettato, **Chiedi il saldo** o **Apri** sulla riga del saldo).",
           "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del concerto** o **Usa il totale del preventivo**.",
           "Scegli la scadenza: **Il giorno del concerto**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
           "Scegli i modi di pagamento: **Bonifico**, **Carta · link Stripe** e **Contanti**, con una nota facoltativa.",
@@ -1372,7 +1372,7 @@ const business: AreaText = {
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },
     { q: "Perché non posso riportare una prova a preventivo?", a: "Prove e gig personali non sono mai stati preventivi, quindi non hanno Torna a preventivo.", roles: ["admin"] },
-    { q: "I clienti possono pagare l’acconto online?", a: "Con il tuo link di pagamento Stripe, da impostare nel listino, in Branding e pagamento: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente a te. Quando arrivano, tocca Acconto ricevuto sul preventivo accettato.", roles: ["admin"] },
+    { q: "I clienti possono pagare l’acconto online?", a: "Con il tuo link di pagamento Stripe, da impostare nel listino, in Branding e pagamento: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente a te. Quando arrivano, tocca Segna acconto ricevuto sul preventivo accettato.", roles: ["admin"] },
     { q: "I membri non vedono i Contratti. C’è qualcosa che non va?", a: "No. I contratti contengono il cliente e il prezzo del gig, quindi solo gli admin possono aprirli.", roles: ["admin", "member"] },
   ],
 

@@ -992,12 +992,15 @@ export interface BalanceGigRow {
 
 export async function getBalanceGig(quoteId: string, eventId?: string | null): Promise<Result<BalanceGigRow | null>> {
   let id = eventId || null;
+  // 182: a read that failed is an error, never "no gig" (the deposit would look not received).
   if (!id) {
-    const { data: q } = await supabase.from('quotes').select('converted_to_event_id').eq('id', quoteId).maybeSingle();
+    const { data: q, error: qError } = await supabase.from('quotes').select('converted_to_event_id').eq('id', quoteId).maybeSingle();
+    if (qError) return { data: null, error: asError(qError) };
     id = (q as { converted_to_event_id?: string | null } | null)?.converted_to_event_id || null;
   }
   if (!id) {
-    const { data: rows } = await supabase.from('events').select('id').eq('quote_id', quoteId).order('created_at', { ascending: true }).limit(1);
+    const { data: rows, error: rowsError } = await supabase.from('events').select('id').eq('quote_id', quoteId).order('created_at', { ascending: true }).limit(1);
+    if (rowsError) return { data: null, error: asError(rowsError) };
     id = (Array.isArray(rows) && (rows[0] as { id?: string } | undefined)?.id) || null;
   }
   if (!id) return { data: null, error: null };
@@ -1007,7 +1010,9 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
   ]);
   if (error) return { data: null, error: asError(error) };
   if (!ev) return { data: null, error: null };
-  const priv = (await getEventPrivate([id])).data[0]?.private ?? {};
+  const money = await getEventPrivate([id]);
+  if (money.error) return { data: null, error: asError(money.error) };
+  const priv = money.data[0]?.private ?? {};
   const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
   const e = ev as { id: string; status?: string | null; currency?: string | null; event_date?: string | null };
   return {

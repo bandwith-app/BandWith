@@ -25,6 +25,7 @@ import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
+import { shownQuoteStatus } from '@/lib/quoteExpiry';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -43,13 +44,15 @@ interface QuoteDetailModalProps {
   onClientStatus?: (quote: Quote, status: string) => void;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
   onCreateGig?: (quote: Quote) => void;
+  /** Opens the quote's gig as it is, or the given one (a deposit retry may have made a new gig). */
+  onOpenGig?: (quote: Quote, eventId?: string) => void;
   creatingGig?: boolean;
   /** After acceptance: a contract prefilled from the quote. */
   onPrepareContract?: (quote: Quote) => void;
   /** Feedback from the client link section. */
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
-  onDepositChanged?: (quote: Quote, eventId: string | null) => void;
+  onDepositChanged?: (quote: Quote, eventId: string | null, confirmed?: boolean) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -97,6 +100,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onOpenBandSettings,
   onClientStatus,
   onCreateGig,
+  onOpenGig,
   creatingGig,
   onPrepareContract,
   notify,
@@ -158,7 +162,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
   const displayTitle = quote.eventTitle || quote.eventName || t('Untitled');
   const eventTypeLabel = quote.eventType ? getEventTypeLabel(quote.eventType) : '';
-  const statusLabel = STATUS_LABEL[quote.status] || quote.status;
+  // 156: the status the list shows (an open quote past its date is Expired), never another one here.
+  const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
+  const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
   const venueName = quote.venueName || quote.venueCity || t('Venue TBD');
   const venueAddress = [quote.venueAddress, quote.venueName ? quote.venueCity : ''].filter(Boolean).join(', ');
 
@@ -402,12 +408,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 refreshKey={linkRefresh}
                 onStatusSeen={(status) => onClientStatus?.(quote, status)}
                 onCreateGig={onCreateGig ? () => onCreateGig(quote) : undefined}
+                onOpenGig={onOpenGig ? () => onOpenGig(quote) : undefined}
                 creatingGig={creatingGig}
+                // The card above already offers Try again: one button for one step.
+                gigRetryAbove={!!onRetryGig && !!gigStep && !gigStep.confirmed && !gigStep.reason}
                 hasGig={!!quote.convertedToEventId}
                 onPrepareContract={onPrepareContract ? () => onPrepareContract(quote) : undefined}
                 onBalance={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsBalanceOpen(true) : undefined}
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
+                onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
               />
             )}
 
@@ -515,9 +525,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             setLinkRefresh((n) => n + 1);
           }}
           quote={quote}
+          onOpenGig={onOpenGig ? (eventId) => onOpenGig(quote, eventId) : undefined}
           onChanged={(r) => {
             setLinkRefresh((n) => n + 1);
-            onDepositChanged?.(quote, r.eventId);
+            onDepositChanged?.(quote, r.eventId, r.confirmed);
           }}
         />
       )}
@@ -533,6 +544,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           bandId={selectedBand.id}
           bandName={selectedBand.name}
           eventId={quote.convertedToEventId}
+          onOpenGig={onOpenGig ? (eventId) => { setIsBalanceOpen(false); onOpenGig(quote, eventId); } : undefined}
           resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings

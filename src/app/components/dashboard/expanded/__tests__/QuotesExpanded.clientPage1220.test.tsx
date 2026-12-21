@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const BAND = '11111111-1111-4111-8111-111111111111';
 const QUOTE = '22222222-2222-4222-8222-222222222222';
 
-const mocks = vi.hoisted(() => ({ accept: vi.fn(), decline: vi.fn(), record: vi.fn() }));
+const mocks = vi.hoisted(() => ({ mark: vi.fn(), record: vi.fn() }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
@@ -24,8 +24,7 @@ vi.mock('@/lib/supabase', () => {
 });
 vi.mock('@/lib/services/quotes', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quotes')>()),
-  acceptQuote: mocks.accept,
-  declineQuote: mocks.decline,
+  markQuoteOutcome: mocks.mark,
   retryOutcomeOnClientLink: mocks.record,
   syncQuoteHoldEvent: vi.fn().mockResolvedValue({ data: null, error: null }),
 }));
@@ -82,7 +81,7 @@ const mark = async (which: 'mark accepted' | 'mark declined') => {
 
 describe('QuotesExpanded: the client page not updated (#143)', () => {
   it('declined, the page still asks: the admin is told, Try again updates it', async () => {
-    mocks.decline.mockResolvedValue({ data: { ...row, status: 'declined' }, error: null, pageError: new Error('offline') });
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: null, pageError: new Error('offline') }, error: null });
     await mark('mark declined');
     await waitFor(() => expect(toasts.some((x) => x.type === 'error')).toBe(true));
     const warn = toasts.find((x) => x.type === 'error')!;
@@ -93,11 +92,11 @@ describe('QuotesExpanded: the client page not updated (#143)', () => {
       await warn.action!.onClick();
     });
     expect(mocks.record).toHaveBeenCalledWith(QUOTE, 'declined');
-    expect(toasts[toasts.length - 1]).toEqual({ message: 'The client’s page now shows the answer.', type: 'success' });
+    expect(toasts[toasts.length - 1]).toMatchObject({ message: 'The client’s page now shows the answer.', type: 'success' });
   });
 
   it('review L14: the answer changed before Try again: nothing written, the admin is told', async () => {
-    mocks.decline.mockResolvedValue({ data: { ...row, status: 'declined' }, error: null, pageError: new Error('offline') });
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: null, pageError: new Error('offline') }, error: null });
     await mark('mark declined');
     await waitFor(() => expect(toasts.some((x) => x.type === 'error')).toBe(true));
     const warn = toasts.find((x) => x.type === 'error')!;
@@ -105,7 +104,7 @@ describe('QuotesExpanded: the client page not updated (#143)', () => {
     await act(async () => {
       await warn.action!.onClick();
     });
-    expect(toasts[toasts.length - 1]).toEqual({
+    expect(toasts[toasts.length - 1]).toMatchObject({
       message: 'This quote’s answer changed meanwhile, so the client’s page was left as it is.',
       type: 'info',
     });
@@ -113,7 +112,7 @@ describe('QuotesExpanded: the client page not updated (#143)', () => {
   });
 
   it('accepted, the page still asks: told too', async () => {
-    mocks.accept.mockResolvedValue({ data: { ...row, status: 'accepted' }, error: null, pageError: new Error('offline') });
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: null, undo: null, pageError: new Error('offline') }, error: null });
     await mark('mark accepted');
     await waitFor(() =>
       expect(toasts.find((x) => x.type === 'error')?.message).toBe('The client’s page was not updated: it still asks them to accept. Try again.'),
@@ -121,9 +120,9 @@ describe('QuotesExpanded: the client page not updated (#143)', () => {
   });
 
   it('the page updated: nothing more', async () => {
-    mocks.decline.mockResolvedValue({ data: { ...row, status: 'declined' }, error: null, pageError: null });
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: null, pageError: null }, error: null });
     await mark('mark declined');
-    await waitFor(() => expect(mocks.decline).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.mark).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 50));
     expect(toasts.filter((x) => x.type === 'error')).toEqual([]);
   });

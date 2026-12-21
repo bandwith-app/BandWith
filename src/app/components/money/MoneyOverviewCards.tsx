@@ -182,7 +182,7 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
  * open the sheet stays mounted, closed, so what was typed (other payments, note, cash note, due
  * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
  */
-const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen }) => {
+const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
   const { quote } = useLinkedQuote(client.eventId, client.quoteId ?? undefined, true);
   if (!quote) return null;
   return (
@@ -194,6 +194,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
       bandName={bandName}
       eventId={client.eventId}
       onChanged={onChanged}
+      onOpenGig={onOpenEvent ? (eventId) => { onClose(); onOpenEvent(eventId); } : undefined}
       resume={resume}
       onOpenPricing={
         onOpenBandSettings
@@ -311,6 +312,7 @@ export const ClientsOweCard: React.FC<{
           onClose={() => setBalance(null)}
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
+          onOpenEvent={onOpenEvent}
           onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
           onReopen={() => setBalance((b) => (b ? { ...b, open: true, resume: b.resume + 1 } : b))}
         />

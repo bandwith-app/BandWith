@@ -105,7 +105,7 @@ describe('getEvents (078)', () => {
 });
 
 describe('convertQuoteToEvent (078)', () => {
-  it('reads back only the new event id, never the price or client columns', async () => {
+  it('reads back only the event id and status, never the price or client columns', async () => {
     const quote = { id: 'q1', band_id: 'band-1', event_name: 'Wedding', total: 3000, client_name: 'Giulia', created_by: 'me' };
     const eventsQ = query({ data: { id: 'e1' }, error: null });
     from.mockImplementation((t: string) => (t === 'events' ? eventsQ : query({ data: quote, error: null })));
@@ -114,9 +114,10 @@ describe('convertQuoteToEvent (078)', () => {
     const { data, error } = await convertQuoteToEvent('q1');
 
     expect(error).toBeNull();
-    expect(data).toEqual({ eventId: 'e1', created: true });
+    expect(data).toEqual({ eventId: 'e1', created: true, confirmed: expect.any(Boolean) });
     const selects = eventsQ.calls.filter((c: { method: string }) => c.method === 'select');
     expect(selects.length).toBeGreaterThan(0);
-    for (const select of selects) expect(select.args).toEqual(['id']);
+    // (The status too, when the gig is already there: whether it is confirmed.)
+    for (const select of selects) expect(['id', 'id, status']).toContain(select.args[0]);
   });
 });

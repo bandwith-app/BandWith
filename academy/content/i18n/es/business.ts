@@ -122,7 +122,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Los totales se calculan igual en la pantalla, en el PDF, en la página del cliente y en la base de datos: subtotal, menos el descuento, más el IVA, y luego el anticipo como parte del total." },
         { type: "p", text: "La página del cliente y el PDF muestran las **Condiciones de la reserva** que elegiste: la política de cancelación y lo que supone para el reembolso, cómo puede pagar el cliente y el alojamiento (incluido, a cargo del cliente o reservado por el cliente)." },
-        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Anticipo recibido** en el presupuesto aceptado y elige cómo llegó: el concierto queda confirmado. Sin datos bancarios ni enlace de pago, la página dice en cambio que le enviarás los datos de pago." },
+        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Sin datos bancarios ni enlace de pago, la página dice en cambio que le enviarás los datos de pago. Cuando llega el dinero, toca **Marcar anticipo recibido** en el presupuesto aceptado y elige cómo llegó. La hoja indica si el concierto está confirmado; si aún no lo está, **Reintentar** lo confirma. El presupuesto muestra luego el anticipo como recibido, con la fecha; en la hoja, **Cambiar** corrige el importe o lo marca como no recibido." },
       ],
     },
     {
@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Ajustes de la banda»." },
-        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios." },
+        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios. Si cierras con cambios sin guardar, antes pregunta **¿Guardar los cambios?**. Si otra persona guarda los precios mientras editas, **Los precios cambiaron en otro lugar.** te lo indica cuando vuelves a la app y conserva tus cambios; **Comparar** muestra qué cambió." },
         {
           type: "table",
           head: ["Pestaña", "Qué se fija"],
@@ -407,7 +407,7 @@ const business: AreaText = {
           type: "list",
           title: "Otras acciones",
           items: [
-            "**Recordar al cliente**: abre la pantalla de compartir con un mensaje de recordatorio (hasta que el cliente responda).",
+            "**Recordar al cliente**: abre la pantalla de compartir con un mensaje de recordatorio (hasta que el cliente responda). Pasada la fecha de validez, el presupuesto muestra **Caducado** en su lugar, y **Enviar con una nueva fecha** lo abre para elegir una nueva fecha antes de volver a enviarlo.",
             "**Enviar la actualización**: aparece después de editar un presupuesto enviado, porque «La página del cliente ya muestra la versión {n}. Avísale.»",
             "**Ver la página**: abre la página del cliente en modo vista previa.",
             "**Copiar enlace**: copia solo el enlace.",
@@ -438,7 +438,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra **Concierto: Aún sin confirmar** con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también mientras muestra esa respuesta. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
-        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada." },
+        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que aparece lo devuelve a borrador." },
       ],
     },
     {
@@ -455,7 +455,7 @@ const business: AreaText = {
           title: "Desde el presupuesto",
           items: [
             "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
-            "En la tarjeta de aceptado, toca **Crear concierto del presupuesto** (o **Confirmar y abrir el concierto** si el presupuesto ya tiene su evento en el calendario).",
+            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**; si el concierto no se puede confirmar (por ejemplo, porque está cancelado), la fila ofrece **Abrir el concierto** en su lugar.",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
         },
@@ -489,7 +489,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envía el saldo", items: [
-          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o **Saldo final** en el presupuesto aceptado).",
+          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o, en el presupuesto aceptado, **Pedir el saldo** o **Abrir** en la fila del saldo).",
           "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del gig no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",
@@ -1363,7 +1363,7 @@ const business: AreaText = {
     { q: "¿BandWith presenta un 1099 o guarda los formularios W-9?", a: "No. Guarda un sí o un no para «W-9 archivado» y marca quién llega al umbral del 1099-NEC o lo supera, como recordatorio para tus propias cuentas. No es asesoramiento fiscal.", roles: ["admin"] },
     { q: "¿Un miembro puede cambiar su propio caché?", a: "No. Solo los admins cambian los cachés y los pagos.", roles: ["member"] },
     { q: "¿Por qué no puedo volver a convertir un ensayo en presupuesto?", a: "Los ensayos y los conciertos personales nunca fueron presupuestos, así que no tienen Volver a presupuesto.", roles: ["admin"] },
-    { q: "¿Los clientes pueden pagar el anticipo en línea?", a: "Con tu propio enlace de pago de Stripe, que se configura en la hoja de precios, en Marca y pago: la página del cliente y el PDF lo muestran y el dinero te llega directamente. Cuando llegue, toca Anticipo recibido en el presupuesto aceptado.", roles: ["admin"] },
+    { q: "¿Los clientes pueden pagar el anticipo en línea?", a: "Con tu propio enlace de pago de Stripe, que se configura en la hoja de precios, en Marca y pago: la página del cliente y el PDF lo muestran y el dinero te llega directamente. Cuando llegue, toca Marcar anticipo recibido en el presupuesto aceptado.", roles: ["admin"] },
     { q: "Los miembros no ven Contratos. ¿Pasa algo?", a: "No. Los contratos contienen el cliente y el precio del concierto, así que solo los admins pueden abrirlos.", roles: ["admin", "member"] },
   ],
 

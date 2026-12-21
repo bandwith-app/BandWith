@@ -112,7 +112,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('false');
     expect(onGigChanged).not.toHaveBeenCalled();
 
-    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false }, error: null });
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false, confirmed: true }, error: null });
     await tap('try again');
     expect(mocks.gigFrom).toHaveBeenCalledWith(QUOTE);
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('true'));
@@ -173,7 +173,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     await open();
     await tap('tap accepted');
     expect(screen.queryByText('undo here')).toBeTruthy();
-    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false }, error: null });
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false, confirmed: true }, error: null });
     await tap('try again');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('true'));
     expect(screen.queryByText('undo here')).toBeNull();
@@ -204,7 +204,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
     await open();
     await tap('tap accepted');
-    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false }, error: null });
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false, confirmed: true }, error: null });
     await tap('try again');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('true'));
     expect(mocks.dismiss).toHaveBeenCalledWith('toast-hold');
@@ -240,7 +240,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
     const { onShowToast } = await open();
     await tap('tap accepted');
-    mocks.gigFrom.mockResolvedValue({ data: null, error: Object.assign(new Error('The gig was not confirmed'), { reason: 'cancelled' }) });
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false, confirmed: false, reason: 'cancelled' }, error: null });
     await tap('try again');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-reason')).toBe('cancelled'));
     expect(onShowToast).toHaveBeenCalledWith('The gig was cancelled, so it can’t be confirmed.', 'error');

@@ -123,7 +123,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Die Summen werden auf dem Bildschirm, im PDF, auf der Kundenseite und in der Datenbank gleich berechnet: Zwischensumme, minus Rabatt, plus MwSt., dann die Anzahlung als Anteil an der Gesamtsumme." },
         { type: "p", text: "Die Kundenseite und das PDF führen die **Buchungsbedingungen** auf, die du gewählt hast: die Stornobedingungen und was sie für eine Erstattung bedeuten, wie der Kunde zahlen kann, und die Unterkunft (inklusive, vom Kunden bezahlt oder vom Kunden gebucht)." },
-        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung erhalten** und wähle, wie es kam: Der Gig wird bestätigt. Ohne Bankdaten und Zahlungslink sagt die Seite stattdessen, dass du die Zahlungsdaten schickst." },
+        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Ohne Bankdaten und Zahlungslink sagt die Seite stattdessen, dass du die Zahlungsdaten schickst. Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung als erhalten markieren** und wähle, wie es kam. Das Fenster zeigt, ob der Gig bestätigt ist; wenn noch nicht, bestätigt ihn **Erneut versuchen**. Das Angebot zeigt die Anzahlung dann als erhalten, mit Datum; im Fenster korrigiert **Ändern** den Betrag oder markiert sie als nicht erhalten." },
       ],
     },
     {
@@ -206,7 +206,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
-        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten." },
+        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten. Schließt du mit ungesicherten Änderungen, fragt es zuerst **Änderungen speichern?**. Speichert jemand anderes die Preise, während du bearbeitest, sagt **Die Preise wurden anderswo geändert.** das, wenn du zur App zurückkommst, und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
         {
           type: "table",
           head: ["Tab", "Was du festlegst"],
@@ -408,7 +408,7 @@ const business: AreaText = {
           type: "list",
           title: "Weitere Aktionen",
           items: [
-            "**Kunden erinnern**: öffnet das Teilen-Fenster mit einer Erinnerungsnachricht (bis der Kunde antwortet).",
+            "**Kunden erinnern**: öffnet das Teilen-Fenster mit einer Erinnerungsnachricht (bis der Kunde antwortet). Nach dem Gültigkeitsdatum zeigt das Angebot stattdessen **Abgelaufen**, und **Mit neuem Datum senden** öffnet es, um vor dem erneuten Senden ein neues Datum zu wählen.",
             "**Update senden**: erscheint, nachdem du ein verschicktes Angebot bearbeitet hast, denn „Die Kundenseite zeigt schon Version {n}. Sag dem Kunden Bescheid.“",
             "**Seite ansehen**: öffnet die Kundenseite im Vorschaumodus.",
             "**Link kopieren**: kopiert nur den Link.",
@@ -439,7 +439,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot **Gig: Noch nicht bestätigt** mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Benachrichtigung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, solange es diese Antwort zeigt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
-        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts." },
+        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts, und **Rückgängig** in der folgenden Meldung macht es wieder zum Entwurf." },
       ],
     },
     {
@@ -456,7 +456,7 @@ const business: AreaText = {
           title: "Aus dem Angebot",
           items: [
             "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
-            "Tippe in der Karte für die Annahme auf **Gig aus dem Angebot erstellen** (oder **Bestätigen und Gig öffnen**, wenn das Angebot schon seinen Kalendertermin hat).",
+            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**; lässt sich der Gig nicht bestätigen (etwa weil er abgesagt wurde), bietet die Zeile stattdessen **Gig öffnen** an.",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
         },
@@ -490,7 +490,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Restbetrag senden", items: [
-          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag**).",
+          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag anfordern** oder in der Restbetrag-Zeile auf **Öffnen**).",
           "Prüfe den Betrag: die angenommene Summe, minus die erhaltene Anzahlung, minus **Weitere erhaltene Zahlungen**. Weicht die Gage vom Angebot ab, tippe auf **Gage verwenden** oder **Angebotssumme verwenden**.",
           "Wähle die Fälligkeit: **Am Tag des Gigs**, **7 Tage danach**, **14 Tage danach** oder **Datum wählen**.",
           "Wähle die Zahlungswege: **Überweisung**, **Karte · Stripe-Link** und **Bar**, mit einem optionalen Hinweis.",
@@ -1371,7 +1371,7 @@ const business: AreaText = {
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },
     { q: "Warum kann ich eine Probe nicht in ein Angebot zurückverwandeln?", a: "Proben und private Gigs waren nie Angebote, deshalb haben sie kein Zurück zum Angebot.", roles: ["admin"] },
-    { q: "Können Kunden die Anzahlung online bezahlen?", a: "Über deinen eigenen Stripe-Zahlungslink, einzurichten in der Preisliste unter Branding & Zahlung: Kundenseite und PDF zeigen ihn, und das Geld geht direkt an dich. Wenn es da ist, tippe beim angenommenen Angebot auf Anzahlung erhalten.", roles: ["admin"] },
+    { q: "Können Kunden die Anzahlung online bezahlen?", a: "Über deinen eigenen Stripe-Zahlungslink, einzurichten in der Preisliste unter Branding & Zahlung: Kundenseite und PDF zeigen ihn, und das Geld geht direkt an dich. Wenn es da ist, tippe beim angenommenen Angebot auf Anzahlung als erhalten markieren.", roles: ["admin"] },
     { q: "Mitglieder sehen keine Verträge. Stimmt etwas nicht?", a: "Doch, alles in Ordnung. Verträge enthalten den Kunden und den Preis des Gigs, deshalb können nur Admins sie öffnen.", roles: ["admin", "member"] },
   ],
 

@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { acceptQuote, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote, gigNotConfirmedReason } from '../quotes';
+import { acceptQuote, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote } from '../quotes';
 import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
@@ -84,20 +84,19 @@ describe('review M3: why a gig cannot be confirmed', () => {
     expect(new Set((['cancelled', 'not_on_hold', 'played'] as const).map((x) => gigReasonText(x, t))).size).toBe(3);
   });
 
-  it('Try again: a cancelled or played gig fails with its reason; a hold that may confirm has none', async () => {
+  it('Try again: a cancelled or played gig comes with its reason (a played one counts as confirmed); a hold that may confirm has none', async () => {
     const statusIs = (status: string) =>
       from.mockImplementation(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status }, error: null }) }) }) }));
     rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: false }, error: null });
     statusIs('cancelled');
-    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('cancelled');
+    expect((await gigFromAcceptedQuote('q1')).data).toMatchObject({ confirmed: false, reason: 'cancelled' });
     statusIs('completed');
-    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('played');
+    expect((await gigFromAcceptedQuote('q1')).data).toMatchObject({ confirmed: true, reason: 'played' });
     statusIs('draft');
-    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('not_on_hold');
+    expect((await gigFromAcceptedQuote('q1')).data).toMatchObject({ confirmed: false, reason: 'not_on_hold' });
     statusIs('tentative');
     const r = await gigFromAcceptedQuote('q1');
-    expect(r.error?.message).toBe('The gig was not confirmed');
-    expect(gigNotConfirmedReason(r.error)).toBeUndefined();
+    expect(r).toEqual({ data: { eventId: 'e1', created: false, confirmed: false }, error: null });
   });
 });
 

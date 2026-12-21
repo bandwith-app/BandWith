@@ -72,7 +72,7 @@
   </ol>
   <p>The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.</p>
   <p>The client page and the PDF list the <b class="ui">Booking conditions</b> you chose: the cancellation policy and what it means for a refund, how the client can pay, and the hotel (included, paid by the client, or booked by the client).</p>
-  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. Without bank details or a payment link, it says the band will send the payment details instead. When the money arrives, tap <b class="ui">Deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is confirmed (or created from the quote, with its lineup) and the client page says the deposit was received. <b class="ui">PayPal</b> stays switched off.</aside>
+  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. Without bank details or a payment link, it says the band will send the payment details instead. When the money arrives, tap <b class="ui">Mark deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is created from the quote if it has none (with its lineup) and the client page says the deposit was received. The sheet says whether the gig is confirmed; if it is not yet, <b class="ui">Try again</b> confirms it. The quote then shows the deposit as received, with the date; in the sheet, <b class="ui">Change</b> corrects the amount or marks it not received. <b class="ui">PayPal</b> stays switched off.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Date on hold: who is free before the client says yes</h3>
   <p>There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under <b class="ui">Lineup availability</b>.</p>
@@ -112,7 +112,7 @@
 
   <h3 id="art-pricing-sheet" data-roles="admin">The pricing sheet (Pricing &amp; services)</h3>
   <p>It holds the band's rates, packages, add-ons, travel, sound, tax and branding: the defaults every new quote starts from. Open it from your account hub: tap your avatar at the top of Home, then <b class="ui">Band settings</b> (it opens on <b class="ui">Branding &amp; payment</b>; the rates are under <b class="ui">Lineup &amp; rates</b>). <b class="ui">Branding &amp; payment</b> on a quote's share screen opens it too. The sheet is called <b class="ui">Pricing &amp; services</b>, under <b class="ui">Universal quote engine</b>.</p>
-  <p>The dark strip at the top, <b class="ui">Live sample quote</b>, prices a sample gig with your current settings as you change them. Tap <b class="ui">Save changes</b> at the bottom to keep your changes.</p>
+  <p>The dark strip at the top, <b class="ui">Live sample quote</b>, prices a sample gig with your current settings as you change them. Tap <b class="ui">Save changes</b> at the bottom to keep your changes. Closing with changes not saved asks <b class="ui">Save your changes?</b> first. If someone else saves the prices while you edit, <b class="ui">Prices changed elsewhere.</b> says so when you come back to the app, and keeps your changes; <b class="ui">Compare</b> shows what changed.</p>
   <table class="grid">
     <thead><tr><th>Tab</th><th>What you set</th></tr></thead>
     <tbody>
@@ -228,7 +228,7 @@
   <p>Your reply appears on the client's page, and they also get it by email when the quote has a client email.</p>
   <p class="steps-title">Other actions</p>
   <ul>
-    <li><b class="ui">Remind client</b>: opens the share screen with a reminder message (until the client answers).</li>
+    <li><b class="ui">Remind client</b>: opens the share screen with a reminder message (until the client answers). Past the validity date the quote shows <b class="ui">Expired</b> instead, and <b class="ui">Send with a new date</b> opens it to pick a new date before it goes out again.</li>
     <li><b class="ui">Send the update</b>: appears after you edit a sent quote, because <b class="ui">The client's page already shows version {n}. Let them know.</b></li>
     <li><b class="ui">Preview page</b>: opens the client page in preview mode.</li>
     <li><b class="ui">Copy link</b>: copies the bare link.</li>
@@ -247,7 +247,7 @@
   </ol>
   <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig, and each step says its result: <b class="ui">Quote accepted. The gig is confirmed.</b> only when it is. If the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows <b class="ui">Gig: Not confirmed yet</b> with <b class="ui">Try again</b>. The musicians hear it only once the gig is confirmed, never before, and once each: its lineup gets <b class="ui">Gig confirmed</b>, the other members <b class="ui">Date confirmed</b>. The client page then shows the quote as accepted and stops offering accept and decline. The admin who records the answer gets no notification.</p>
   <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote while it shows that answer. An answered quote can't be edited (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
-  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, use <b class="ui">Mark as sent</b> first; it only changes the status and sends nothing.</p>
+  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, use <b class="ui">Mark as sent</b> first; it only changes the status and sends nothing, and <b class="ui">Undo</b> on the message that follows puts it back to draft.</p>
 
   <h2>From quote to gig, and managing quotes</h2>
 
@@ -256,7 +256,7 @@
   <p class="steps-title">From the quote</p>
   <ol class="steps">
     <li>When the client accepts on the page, open the quote.</li>
-    <li>In the accepted card, tap <b class="ui">Create gig from quote</b> (or <b class="ui">Confirm &amp; open gig</b> when the quote already has its calendar event).</li>
+    <li>In the accepted card, <b class="ui">Next steps</b> shows where the deposit, the gig and the balance stand. Tap <b class="ui">Create gig from quote</b>, or <b class="ui">Create gig</b> on the gig row when the deposit comes first. A gig not confirmed yet shows <b class="ui">Not confirmed yet</b>, and <b class="ui">Confirm &amp; open gig</b> confirms it and opens it; if confirming fails, it turns red with <b class="ui">Try again</b>; if the gig cannot be confirmed (it was cancelled, say), the row offers <b class="ui">Open gig</b> instead.</li>
     <li>The gig opens. For a contract, tap <b class="ui">Prepare contract</b> on the quote (see <a data-ref="create-a-contract">Create or edit a contract</a>).</li>
   </ol>
   <p class="steps-title">From the calendar</p>
@@ -276,7 +276,7 @@
   <p>After the yes, the same quote page goes back to the client with what is still due and how to pay it: bank transfer, the band's own Stripe payment link or cash. BandWith never takes the money.</p>
   <p class="steps-title">Send the balance</p>
   <ol class="steps">
-    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or <b class="ui">Final balance</b> on the accepted quote).</li>
+    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or, on the accepted quote, <b class="ui">Ask for the balance</b> or <b class="ui">Open</b> on the balance row).</li>
     <li>Check the amount: the accepted total, minus the deposit received, minus <b class="ui">Other payments received</b>. When the gig fee differs from the quote, <b class="ui">Use the gig fee</b> or <b class="ui">Use the quote total</b> picks the base.</li>
     <li>Pick the due date: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> or <b class="ui">Pick a date</b>.</li>
     <li>Choose the ways to pay: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> and <b class="ui">Cash</b>, with an optional note.</li>
@@ -740,7 +740,7 @@
     <dt>Why can't I revert a rehearsal to a quote?</dt>
     <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">Revert to quote</b>.</dd>
     <dt>Can clients pay the deposit online?</dt>
-    <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Deposit received</b> on the accepted quote.</dd>
+    <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Mark deposit received</b> on the accepted quote.</dd>
     <dt>Members don't see Contracts. Is something wrong?</dt>
     <dd>No. Contracts hold the client and the gig price, so only admins can open them.</dd>
   </dl>

@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   holdQuoteDate: vi.fn(),
   syncQuoteHoldEvent: vi.fn(),
   deleteQuote: vi.fn().mockResolvedValue({ error: null, eventError: null }),
-  acceptQuote: vi.fn(),
+  markQuoteOutcome: vi.fn(),
   wizardPayload: null as any,
 }));
 vi.mock('@/lib/supabase', () => {
@@ -38,7 +38,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   holdQuoteDate: mocks.holdQuoteDate,
   syncQuoteHoldEvent: mocks.syncQuoteHoldEvent,
   deleteQuote: mocks.deleteQuote,
-  acceptQuote: mocks.acceptQuote,
+  markQuoteOutcome: mocks.markQuoteOutcome,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn().mockResolvedValue({ error: null }) }));
 vi.mock('@/lib/BandContext', () => ({
@@ -454,7 +454,7 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     mocks.updateQuote.mockResolvedValue({ data: { ...COPY, event_date: `${Y + 1}-02-14` }, error: null });
     mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
     mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
-    mocks.acceptQuote.mockResolvedValue({ data: { ...COPY, status: 'accepted', event_date: `${Y + 1}-02-14` }, error: null });
+    mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...COPY, status: 'accepted', event_date: `${Y + 1}-02-14` }, gig: { eventId: HELD, confirmed: true }, undo: null }, error: null });
     mocks.wizardPayload = { eventDate: `${Y + 1}-02-14` };
     await duplicate({ onCreateNew: vi.fn() });
     await act(async () => {
@@ -478,7 +478,7 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     mocks.syncQuoteHoldEvent.mockClear();
     await clickAndSettle(card('Year-End Gala (copy)'));
     await clickAndSettle(await screen.findByText('detail accept'));
-    await waitFor(() => expect(mocks.acceptQuote).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.markQuoteOutcome).toHaveBeenCalled());
     await edit();
     expect(lineupArg()).toBeNull();
   });
