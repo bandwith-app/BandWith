@@ -68,7 +68,7 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     last_played_at: null,
     status: src.status === 'suggested' || src.status === 'archived' ? 'learning' : src.status,
     audio_url: audioUrl,
-    ...(audioUrl == null ? { backing_track: false } : {}),
+    ...(src.audio_url != null && audioUrl == null ? { backing_track: false } : {}),
     chart_url: args.p_chart_url ?? (stored(src.chart_url) ? null : src.chart_url ?? null),
     ...(src.vocal_parts !== undefined ? { vocal_parts: parts } : {}),
     ...(src.tempo_map !== undefined ? { tempo_map: rekey(src.tempo_map) } : {}),

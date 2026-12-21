@@ -15,7 +15,8 @@
 --     target band's folder (its members can't read the first band's); their
 --     new refs come in p_audio_url / p_chart_url. Each must be null or a
 --     stored file in the target band's folder (22023 otherwise); with null,
---     a link (https…) the song has is kept, a stored file is left out;
+--     a link (https…) the song has is kept, a stored file or a storage
+--     link to one is left out (and its backing track flag with it);
 --   - the copy is a new row: new id, the target band, added by the caller,
 --     never played; a suggested or archived song arrives as learning;
 --     voice parts keep only singers who are active members of the target
@@ -144,8 +145,9 @@ BEGIN
     v_row := v_row || jsonb_build_object('vocal_parts', CASE WHEN v_parts = 'null'::jsonb THEN NULL ELSE v_parts END);
   END IF;
 
-  -- No recording on the copy: it isn't played with a backing track.
-  IF v_row ->> 'audio_url' IS NULL THEN
+  -- The source's recording didn't travel: the copy isn't played with it.
+  -- (A backing track with no recording, played from another device, stays.)
+  IF v_src.audio_url IS NOT NULL AND v_row ->> 'audio_url' IS NULL THEN
     v_row := v_row || jsonb_build_object('backing_track', false);
   END IF;
 
