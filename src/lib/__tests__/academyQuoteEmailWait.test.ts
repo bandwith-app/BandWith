@@ -33,7 +33,7 @@ describe('review 3 L5: the one-email-per-minute note matches the countdown', () 
     for (const [path, text] of files) {
       const sentence = text.split('\n').filter((l) => /minute|minuto|Minute/.test(l) && /email|e-mail|E-Mail/i.test(l)).join('\n');
       expect(sentence, path).not.toMatch(OLD);
-      const key = Object.keys(COUNTDOWN).find((k) => path.replace('../../../', '').includes(k.replace('academy/content/business.ts', 'academy/content/business.ts')) && (k !== 'academy/content/business.ts' || !path.includes('/i18n/')));
+      const key = Object.keys(COUNTDOWN).find((k) => path.replace('../../../', '').includes(k) && (k !== 'academy/content/business.ts' || !path.includes('/i18n/')));
       expect(key, path).toBeTruthy();
       expect(text, path).toMatch(COUNTDOWN[key!]);
     }

@@ -11,6 +11,9 @@ const RAW = import.meta.glob('../../../supabase/functions/send-email/index.ts', 
 const sendEmail = Object.values(RAW)[0];
 const mod = claim as unknown as Record<string, any>;
 
+/** The code without its `//` lines. */
+const noComments = (code: string) => code.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+
 describe('the slot is given back only when nothing went out', () => {
   it('a refusal from Resend (4xx) sent nothing; a timeout, a 5xx or a 409 may have', () => {
     expect(typeof mod.sentNothing).toBe('function');
@@ -24,7 +27,7 @@ describe('the slot is given back only when nothing went out', () => {
   });
   it('send-email releases only on sentNothing, and passes one idempotency key per slot', () => {
     expect(sendEmail).not.toMatch(/catch \(e\) \{\s*await slot\.release\(\);/);
-    expect(sendEmail.match(/if \(sentNothing\(e\)\) \{(?:\s*\/\/[^\n]*)*\s*const released = await slot\.release\(\);/g)?.length).toBe(2);
+    expect(noComments(sendEmail).match(/if \(sentNothing\(e\)\) \{\s*const released = await slot\.release\(\);/g)?.length).toBe(2);
     expect(sendEmail.match(/quoteEmailIdempotencyKey\(link\.id, slot\.at\)/g)?.length).toBe(2);
     expect(sendEmail).toMatch(/"Idempotency-Key": idempotencyKey/);
     expect(mod.quoteEmailIdempotencyKey?.('l1', '2026-11-22T10:00:00.000Z')).toBe('quote-email/l1/2026-11-22T10:00:00.000Z');
@@ -50,8 +53,8 @@ describe('a refused email says so', () => {
   it('both quote handlers answer email_refused when nothing went out, and still throw otherwise', () => {
     for (const fn of ['async function sendQuoteClientEmailInner', 'async function sendQuoteBalanceEmail']) {
       const body = sendEmail.slice(sendEmail.indexOf(fn), sendEmail.indexOf('\n}\n', sendEmail.indexOf(fn)));
-      const refused = body.slice(body.indexOf('if (sentNothing(e)) {'));
-      expect(refused).toMatch(/^if \(sentNothing\(e\)\) \{(?:\s*\/\/[^\n]*)*\s*const released = await slot\.release\(\);[\s\S]*?return jsonResponse\(\{ success: false, code: "email_refused"[^}]*\}, 502\);\s*\}\s*throw e;/);
+      const refused = noComments(body.slice(body.indexOf('if (sentNothing(e)) {')));
+      expect(refused).toMatch(/^if \(sentNothing\(e\)\) \{\s*const released = await slot\.release\(\);[\s\S]*?return jsonResponse\(\{ success: false, code: "email_refused"[^}]*\}, 502\);\s*\}\s*throw e;/);
     }
   });
 });
