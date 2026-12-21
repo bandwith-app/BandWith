@@ -24,8 +24,13 @@ const shot = (app: App, name: string) => app.page.screenshot({ path: test.info()
 const bell = (app: App) =>
   app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}(,|$)`) }).filter({ visible: true }).first();
 
-/** Opens a gig as its notification would (any distance in the calendar). */
+/**
+ * Opens a gig as its notification would (any distance in the calendar). The
+ * app hears the notification once it has drawn its tabs: right after a reload
+ * on a slow machine nobody listened yet, and the gig never opened (247).
+ */
 async function openGig(app: App, eventId: string) {
+  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), eventId);
   await app.settle();
 }
