@@ -43,6 +43,9 @@ const typeChip = (app: App, label: string) =>
   app.page.getByRole('group', { name: app.t('Filter by type') }).filter({ visible: true }).first()
     .getByRole('button', { name: new RegExp(`^${app.t(label)}`, 'i') });
 
+/** Duo Laptop pose: the Band desk covers Home. */
+const laptop = () => test.info().project.name === 'duo-laptop';
+
 test.describe('E4 home and calendar (admin)', () => {
   // 85: Rooftop Session tonight 9 PM to 1:30 AM; at 12:10 AM it is still on.
   test('@smoke 85: a gig past midnight stays on Home until it ends', async ({ app }) => {
@@ -53,6 +56,12 @@ test.describe('E4 home and calendar (admin)', () => {
     // 10:00 AM → 12:10 AM the next day.
     await app.page.addInitScript(shiftClock, (14 * 60 + 10) * 60 * 1000);
     await app.open();
+    if (laptop()) {
+      // The Band desk poster covers Home in Laptop pose: tonight's show is still on it.
+      await expect(app.page.getByLabel(`Next gig: ${SEED.gigToday}`, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await shot(app, '85-home-after-midnight');
+      return;
+    }
     await expect(nextUp(app)).toHaveAttribute('aria-label', new RegExp(SEED.gigToday));
     await expect(nextUp(app).getByText(app.t('Until {time}', { time: '1:30 AM' }))).toBeVisible();
     await expect(nextUp(app).getByRole('button', { name: app.t('Live'), exact: true })).toBeVisible();
@@ -79,7 +88,13 @@ test.describe('E4 home and calendar (admin)', () => {
 
   // 86: the Calendar opens on All; a quote confirmed under Quotes shows there.
   test('@smoke 86: the Calendar opens complete, the confirmed gig in it', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(app.t('CONFIRMED GIGS'), 'i') }).filter({ visible: true }).first().click();
+    if (laptop()) {
+      // No counts on the Band desk: the Gigs filter picked in the Calendar.
+      await app.tab('Calendar');
+      await typeChip(app, 'GIGS').click();
+    } else {
+      await app.page.getByRole('button', { name: new RegExp(app.t('CONFIRMED GIGS'), 'i') }).filter({ visible: true }).first().click();
+    }
     await app.settle();
     await expect(typeChip(app, 'GIGS')).toHaveAttribute('aria-pressed', 'true');
     // Back to Home, then the Calendar again from the tab bar: everything.
@@ -142,8 +157,10 @@ test.describe('E4 home and calendar (admin)', () => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { setlists: 'refuse' };
     });
     await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
-    await app.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
-    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') });
+    // "Lock in" then its confirm (the Laptop pose sheet says "Lock Wed, Nov 25").
+    const confirm = app.page
+      .getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|Lock |${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') })
+      .filter({ visible: true });
     await expect
       .poll(async () => {
         const db = await app.readDb();

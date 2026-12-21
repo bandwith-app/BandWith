@@ -534,7 +534,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const upcoming = (dashboardData?.upcomingEvents || [])
       .filter((e: any) => {
         const d = String(e.event_date || e.date || '').slice(0, 10);
-        return !!d && d >= todayStr && (e.status || '').toLowerCase() !== 'cancelled';
+        // 85: a show past midnight is still the next one until it ends.
+        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled';
       })
       .sort((a: any, b: any) =>
         String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
