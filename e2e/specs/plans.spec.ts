@@ -263,6 +263,41 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await expectMemberPlanLine(app, 'Pro');
     await expect(app.page.getByTestId('plan-founding')).toHaveCount(0);
   });
+
+  // 12-20 #174 (migration 280): the founding price can be bought during the free months.
+  test('@smoke checkout open in the free months: subscribe at the founding price, told the first payment is today', async ({ app }) => {
+    await app.editDb(
+      plansOn((db, band) => {
+        foundingBand(db, band, daysFromNow(80));
+        db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+      }),
+    );
+    await openPlan(app);
+    const checkout = app.page.getByTestId('plan-checkout').filter({ visible: true }).first();
+    await expect(checkout).toContainText(app.t('Choose Pro for this band'));
+    await expect(checkout).toContainText(
+      app.t('The founding price stays for as long as you subscribe. Subscribing ends the free months: the first payment is today. The price and any taxes show before you pay.'),
+    );
+    expect(await checkout.innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Plan of a founding band, checkout open');
+    await checkout.getByRole('button', { name: app.t('Monthly') }).first().click();
+    await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
+    await expect(founding(app)).toContainText(app.t('Your plan keeps the founding price for as long as it stays active.'));
+    await app.check('Plan of a founding band after subscribing');
+  });
+
+  test('an offer from BandWith that is not the founding months: nothing to buy', async ({ app }) => {
+    await app.editDb(
+      plansOn((db, band) => {
+        db.plan_founders = [{ band_id: band, reason: 'partner', window_until: null, granted_at: daysFromNow(-10), ended_at: null }];
+        db.band_plans = [{ band_id: band, plan: 'pro', source: 'grant', status: 'active', grant_reason: 'partner', grant_until: null }];
+        db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+      }),
+    );
+    await openPlan(app);
+    await expect(section(app)).toContainText('Pro');
+    await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
+  });
 });
 
 test.describe('Checkout on the web (L7, plan §9)', () => {

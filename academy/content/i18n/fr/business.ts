@@ -1160,12 +1160,13 @@ const business: AreaText = {
             ["**Paiements**", "Paiement à un musicien, au jour où il a été payé, avec le mode de paiement."],
           ],
         },
-        { type: "p", text: "Chaque fichier a des montants à deux décimales, une colonne devise et une ligne de total, et s’ouvre proprement dans Excel, Numbers ou Google Sheets." },
+        { type: "p", text: "Chaque fichier a des montants à deux décimales, une colonne devise et une ligne de total par devise : l’argent des concerts enregistrés dans une autre devise que celle du groupe n’est jamais ajouté au total du groupe. Les fichiers s’ouvrent proprement dans Excel, Numbers ou Google Sheets." },
         {
           type: "list",
           title: "Totaux de fin d’année",
           items: [
             "Chaque musicien : ses concerts, ce qui a été payé dans l’année et ce qui reste à payer. Un paiement que le musicien n’a pas encore confirmé est affiché à part, comme **Envoyé, non confirmé**.",
+            "Un musicien qui a des concerts dans plusieurs devises a une ligne par devise dans le fichier. À l’écran, son argent dans une autre devise est affiché à part : payé, reste à payer et **Envoyé, non confirmé**, chacun dans cette devise.",
             "Le payé dans l’année suit la date de paiement : un concert de l’an dernier payé en janvier compte cette année.",
             "Chaque remplaçant : les cachets convenus pour les concerts de l’année. Les remplaçants ne sont pas marqués payés dans BandWith, et la ligne le dit.",
           ],
@@ -1176,6 +1177,7 @@ const business: AreaText = {
           items: [
             "Dans la liste de fin d’année, active **W-9 au dossier** à côté d’un musicien ou d’un remplaçant dès que tu as son W-9 dans tes propres dossiers.",
             "Toute personne qui atteint ou dépasse le seuil 1099-NEC de l’année reçoit une étiquette **1099-NEC**, et **W-9 manquant** tant que l’interrupteur est éteint.",
+            "Seul l’argent dans la devise du groupe compte pour le contrôle 1099-NEC : les paiements des concerts dans une autre devise ne comptent jamais.",
             "Le seuil utilisé par BandWith est écrit sous la liste, avec l’année à laquelle il s’applique.",
           ],
         },

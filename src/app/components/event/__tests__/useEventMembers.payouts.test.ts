@@ -16,7 +16,10 @@ const db = vi.hoisted(() => ({
   payOne: vi.fn(),
   confirm: vi.fn(),
   close: vi.fn(),
+  undo: vi.fn(),
+  toast: vi.fn(),
 }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: db.toast }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: db.rows, error: null }) : chain),
@@ -24,6 +27,7 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: { from: () => chain, rpc: vi.fn(async () => ({ data: [], error: null })) } };
 });
+const { undoOutcome: realUndoOutcome } = await vi.importActual<typeof import('@/lib/services/payouts')>('@/lib/services/payouts');
 vi.mock('@/lib/services/payouts', () => ({
   getEventMemberPayouts: db.payouts,
   setMemberPayout: db.setOne,
@@ -32,9 +36,11 @@ vi.mock('@/lib/services/payouts', () => ({
   payEventMembers: db.markAll,
   confirmPayoutReceived: db.confirm,
   closeUnconfirmedPayout: db.close,
+  undoPayoutReceived: db.undo,
   isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
   isTooEarlyToClose: (e: { code?: string } | null) => e?.code === 'BW222',
   isPayoutFlaggedMissing: (e: { code?: string } | null) => e?.code === 'BW223',
+  undoOutcome: (...a: [unknown, boolean?]) => realUndoOutcome(...a),
 }));
 
 import { useEventMembers } from '../useEventMembers';
@@ -203,6 +209,79 @@ describe('useEventMembers: sent, received, locked (221)', () => {
     expect(ok).toBe(true);
     expect(db.confirm).toHaveBeenCalledWith('evt-1');
     expect(result.current.members![0].receivedAt).toBe('2026-11-29T15:00:00Z');
+  });
+
+  // 12-20 #176: a "Received" tapped by mistake on the gig is undone from the toast.
+  it('"Received" offers Undo, which opens the payout again', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.confirm.mockResolvedValue({ data: { event_id: 'evt-1', user_id: 'u-1', received_at: '2026-11-29T15:00:00Z', by_member: true }, error: null });
+    db.undo.mockResolvedValue({ error: null });
+    db.toast.mockReset();
+    const { result } = renderHook(() => useEventMembers({ ...opts, currentUserId: 'u-1' }));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    await act(async () => {
+      await result.current.confirmReceived();
+    });
+    expect(db.toast).toHaveBeenCalledWith('Marked as received', 'success', expect.objectContaining({ label: 'Undo' }));
+    const action = db.toast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await action.onClick();
+    });
+    expect(db.undo).toHaveBeenCalledWith('evt-1');
+    expect(result.current.members![0].receivedAt).toBeNull();
+  });
+
+  // Review 12-21: the gig page's undo says what to do next.
+  const received = async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.confirm.mockResolvedValue({ data: { event_id: 'evt-1', user_id: 'u-1', received_at: '2026-11-29T15:00:00Z', by_member: true }, error: null });
+    db.toast.mockReset();
+    const hook = renderHook(() => useEventMembers({ ...opts, currentUserId: 'u-1' }));
+    await waitFor(() => expect(hook.result.current.members?.length).toBe(2));
+    await act(async () => {
+      await hook.result.current.confirmReceived();
+    });
+    return { hook, undo: db.toast.mock.calls[0][2] as { onClick: () => Promise<void> } };
+  };
+  const lastToast = () => db.toast.mock.calls[db.toast.mock.calls.length - 1] as [string, string, { label: string; onClick: () => Promise<void> }?];
+
+  it('an Undo the server refuses (too late) sends to an admin, with no Try again', async () => {
+    const { hook, undo } = await received();
+    db.undo.mockResolvedValue({ error: Object.assign(new Error('late'), { code: 'BW224' }) });
+    await act(async () => {
+      await undo.onClick();
+    });
+    expect(lastToast()).toEqual(['Couldn’t undo. Ask an admin of the band to fix it.', 'error']);
+    expect(hook.result.current.members![0].receivedAt).toBe('2026-11-29T15:00:00Z');
+  });
+
+  it('an Undo that does not reach the server offers Try again, which undoes it', async () => {
+    const { hook, undo } = await received();
+    db.undo.mockResolvedValueOnce({ error: new Error('offline') }).mockResolvedValueOnce({ error: null });
+    await act(async () => {
+      await undo.onClick();
+    });
+    const [msg, , retry] = lastToast();
+    expect(msg).toBe('Couldn’t undo. Try again.');
+    await act(async () => {
+      await retry!.onClick();
+    });
+    expect(db.undo).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.members![0].receivedAt).toBeNull();
+  });
+
+  it('Try again finds nothing left to undo (the first one went through): it reads as undone', async () => {
+    const { hook, undo } = await received();
+    db.undo.mockResolvedValueOnce({ error: new Error('offline') }).mockResolvedValueOnce({ error: Object.assign(new Error('none'), { code: 'P0002' }) });
+    await act(async () => {
+      await undo.onClick();
+    });
+    await act(async () => {
+      await lastToast()[2]!.onClick();
+    });
+    expect(lastToast()[0]).toBe('Couldn’t undo. Try again.');
+    expect(db.toast).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.members![0].receivedAt).toBeNull();
   });
 
   it('an admin closes a payout nobody confirmed: paid, and marked as closed by an admin', async () => {

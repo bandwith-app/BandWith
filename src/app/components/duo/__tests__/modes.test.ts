@@ -18,7 +18,22 @@ describe('monthStats', () => {
       ],
       new Date(2026, 10, 1),
     );
-    expect(stats).toEqual({ gigs: 2, rehearsals: 1, fees: 2300, freeWeekends: 1 });
+    expect(stats).toEqual({ gigs: 2, rehearsals: 1, fees: 2300, otherFees: {}, freeWeekends: 1 });
+  });
+
+  // Review M4 (180): a gig saved in euros in a dollar band was added into "Fees".
+  it('keeps a gig in another currency out of the band’s fees, per currency', () => {
+    const stats = monthStats(
+      [
+        { id: '1', title: 'Club', date: '2026-11-07', kind: 'gig', fee: 800, currency: 'USD' },
+        { id: '2', title: 'Festival Lyon', date: '2026-11-14', kind: 'gig', fee: 2100, currency: 'EUR' },
+        { id: '3', title: 'No currency saved', date: '2026-11-21', kind: 'gig', fee: 200 },
+      ],
+      new Date(2026, 10, 1),
+      'USD',
+    );
+    expect(stats.fees).toBe(1000);
+    expect(stats.otherFees).toEqual({ EUR: 2100 });
   });
 });
 

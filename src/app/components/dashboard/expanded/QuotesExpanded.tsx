@@ -80,7 +80,8 @@ interface QuotesExpandedProps {
   /** Optional: called after a successful create/update/delete so the parent can refetch. */
   onQuotesChanged?: () => void;
   /** Opens Band settings (Pricing modal, "Branding & payment" tab) from the share sheet. */
-  onOpenBandSettings?: () => void;
+  /** Opens Pricing; `afterClose` runs when it closes (183). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
   /** Opens a gig (after "Create gig from quote"). */
   onOpenEvent?: (eventId: string) => void;
   /** Opens Contracts with a new contract filled from the quote. */
@@ -834,7 +835,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 autoSendEmail={sharingAutoSend}
                 bandId={currentBandId || bandId || 'default'}
                 bandName={selectedBand?.name || 'Band'}
-                onOpenBandSettings={onOpenBandSettings}
+                onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
                 onSent={(id) => {
                   const sentAt = new Date().toISOString();
                   setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status: 'SENT' as QuoteStatus, sentAt } : q)));
