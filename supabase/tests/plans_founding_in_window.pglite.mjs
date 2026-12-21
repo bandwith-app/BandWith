@@ -437,6 +437,7 @@ const blOffer = async (h, u) => {
     const h = await fresh();
     await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
     await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(endAt - 1) }));
+    ok((await h.acct(sub)).founding === true, `${sub}: the founder Pro bought in the months has the founding price`);
     await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(endAt), ...endEvent }));
     await windowOver(h, A);
     await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString(), ...backEvent }));
@@ -455,17 +456,17 @@ const blOffer = async (h, u) => {
   await gone('otx_p96', { type: 'EXPIRATION', end_reason: 'SUBSCRIPTION_PAUSED' }, { type: 'RENEWAL' }, 'a pause of 96 days: no founding price', -96);
   await run('otx_unk', { type: 'EXPIRATION', end_reason: 'UNKNOWN' }, { type: 'RENEWAL' }, 'an end the store gives no reason for keeps the founding price');
   await gone('otx_dev', { type: 'EXPIRATION', end_reason: 'DEVELOPER_INITIATED' }, { type: 'RENEWAL' }, 'a subscription BandWith revoked, back after the months: no founding price');
-  // An older end the account came back from doesn't decide: the last end carried no reason.
-  {
+  // Review 12-21 (12): an event that leaves the ended account ended (a CANCELLATION, a TRANSFER
+  // of the expired subscription) doesn't hide why it ended.
+  for (const [sub, trail] of [['rx_cancel', { type: 'CANCELLATION', keep_status: true }], ['rx_transfer', { type: 'TRANSFER' }]]) {
     const h = await fresh();
     await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
-    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
-    await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'BILLING_ERROR', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-100) }));
-    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-90) }));
-    await h.apply('apple', ev({ type: 'TRANSFER', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.5) }));
+    await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: iso(-120) }));
+    await h.apply('apple', ev({ type: 'EXPIRATION', end_reason: 'UNSUBSCRIBE', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8) }));
+    await h.apply('apple', ev({ subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.5), ...trail }));
     await windowOver(h, A);
-    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: 'otx_old', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
-    ok((await h.acct('otx_old')).founding === true, 'an old billing error the account came back from does not decide a later end with no reason');
+    await h.apply('apple', ev({ type: 'RENEWAL', subscription_id: sub, payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+    ok((await h.acct(sub)).founding === false, `${sub}: a later event on the ended account doesn't hide that the band left`);
   }
   // No reason recorded (events from before this release): kept.
   await run('otx_nr', { type: 'EXPIRATION' }, { type: 'RENEWAL' }, 'an end with no reason recorded keeps the founding price');
