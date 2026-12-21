@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, escapeRe } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { settle } from '../support/settle';
 
@@ -742,8 +742,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await app.settle();
 
     /** Some copy of the button is on screen with nothing over it. */
-    const reachable = (name: string) =>
-      app.page.getByRole('button', { name, exact: true }).evaluateAll((els) =>
+    const reachable = (name: string | RegExp) =>
+      app.page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name }).evaluateAll((els) =>
         els.some((el) => {
           const r = el.getBoundingClientRect();
           if (r.height === 0 || r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth) return false;
@@ -752,7 +752,9 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
       );
     const missing: string[] = [];
     const check = async (when: string) => {
-      for (const name of [app.t('Turn off'), app.t('Stage manager full screen')]) if (!(await reachable(name))) missing.push(`${name} (${when})`);
+      // While a song plays, Turn off is held (case 242): its name then adds "Hold to turn off".
+      const turnOff = new RegExp(`^${escapeRe(app.t('Turn off'))}( · ${escapeRe(app.t('Hold to turn off'))})?$`);
+      for (const name of [turnOff, app.t('Stage manager full screen')]) if (!(await reachable(name))) missing.push(`${String(name)} (${when})`);
     };
     await check('before Play');
 
