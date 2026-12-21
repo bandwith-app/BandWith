@@ -111,3 +111,14 @@ describe('EventDetail answer bar', () => {
     expect(bar()).toBeNull();
   });
 });
+
+describe('77: an admin who said yes sees it too', () => {
+  it('shows "Your answer: Going" on a band gig', () => {
+    render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="accepted" />);
+    expect(screen.getByTestId('ed-gig-answered').textContent).toContain('Going');
+  });
+  it('an admin with no place in the lineup sees no line', () => {
+    render(<EventDetail {...base} isAdmin canRespond={false} event={ev()} userResponse="accepted" />);
+    expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
+  });
+});

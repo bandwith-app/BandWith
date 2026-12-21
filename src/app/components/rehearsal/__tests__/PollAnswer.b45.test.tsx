@@ -27,6 +27,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 }));
 
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+import { deletePoll, markPollUnavailable } from '@/lib/services/rehearsalPolls';
 import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
@@ -140,14 +141,49 @@ describe('274: "None work" fails', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
-  it('the card says it too, without the raw error', async () => {
+  it('the card says it too, without the raw error, and never "Cleared" first', async () => {
     svc.noneError = new Error('Failed to fetch');
     const toast = vi.fn();
-    render(<RehearsalPollCard poll={poll()} currentUserId="me" isAdmin={false} defaultExpanded onShowToast={toast} />);
-    const none = screen.queryByRole('button', { name: 'None work' }) ?? screen.queryByRole('button', { name: /none of these work/i });
-    if (!none) return; // the card shows "None work" in its details only
-    fireEvent.click(none);
+    const p = poll({ options: poll().options!.map((o, i) => ({ ...o, has_voted: i === 0 })) });
+    render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} defaultExpanded onShowToast={toast} />);
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Not sent. Your votes are still here.', 'error'));
+    expect(toast).not.toHaveBeenCalledWith('Cleared your availability for this poll.', 'info');
+    // Saved: then it is said.
+    svc.noneError = null;
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Cleared your availability for this poll.', 'info'));
+  });
+});
+
+describe('274: the sheet is closed before the reply, and the write fails', () => {
+  it('"None work": the member is told', async () => {
+    svc.poll = poll();
+    let fail!: () => void;
+    vi.mocked(markPollUnavailable).mockImplementationOnce(() => new Promise((r) => { fail = () => r({ stored: false, error: new Error('Failed to fetch') }); }) as never);
+    const toast = vi.fn();
+    const view = render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onShowToast={toast} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    await act(async () => {});
+    view.unmount();
+    await act(async () => { fail(); });
+    expect(toast).toHaveBeenCalledWith('Not sent. Your votes are still here.', 'error');
+  });
+  it('"Delete poll": the member is told', async () => {
+    svc.poll = poll();
+    let fail!: () => void;
+    vi.mocked(deletePoll).mockImplementationOnce(() => new Promise((r) => { fail = () => r({ error: new Error('Failed to fetch') }); }) as never);
+    const toast = vi.fn();
+    const view = render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={() => true} onClose={() => {}} onShowToast={toast} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Delete poll' }));
+    const buttons = screen.getAllByRole('button', { name: 'Delete poll' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await act(async () => {});
+    view.unmount();
+    await act(async () => { fail(); });
+    expect(toast).toHaveBeenCalledWith('Not deleted. Votes are safe.', 'error');
   });
 });
 

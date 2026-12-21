@@ -878,3 +878,16 @@ describe('116: a note given offline goes with its answer', () => {
     expect(mocks.saveOwnAnswerNote).not.toHaveBeenCalled();
   });
 });
+
+// Review of #734, M5 (case 298): the app reopened asked again for an answer still waiting.
+describe('298: after the app is reopened, a waiting answer is known', () => {
+  it('answered offline, then a fresh start reads the queue: it waits for that event only', async () => {
+    setOnline(false);
+    expect(await r.queueOwnInviteAnswer({ owner: 'u1', status: 'declined', meta })).toMatchObject({ kind: 'queued' });
+    vi.resetModules();
+    q = await import('../syncQueue');
+    r = await import('../rsvpQueue');
+    expect(await r.answerWaits('ev1')).toBe(true);
+    expect(await r.answerWaits('ev2')).toBe(false);
+  });
+});
