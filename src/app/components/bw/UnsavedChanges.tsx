@@ -49,41 +49,51 @@ export const UnsavedChangesBar: React.FC<{
 };
 
 /**
- * Leaving with changes that aren't saved: save them, throw them away, or go
- * back (the sheet's X, the scrim or a swipe down). Without `onSave` (nothing
- * to save, e.g. a poll not published yet) it offers Keep editing / Discard.
+ * Leaving with changes that aren't saved (Dec 20 feedback 19-267: the same
+ * question everywhere): Save (or Save draft) / Keep editing / Discard. The
+ * sheet's X, the scrim, a swipe down and Back keep editing. Without `onSave`
+ * (nothing to save, e.g. a poll not published yet) it offers Keep editing /
+ * Discard. If saving fails the error stays here and Save reads Try again.
+ * Most forms get it through `useLeaveGuard` (LeaveGuard.tsx), not directly.
  */
 export const UnsavedChangesSheet: React.FC<{
   open: boolean;
   title: string;
   body?: string;
   onSave?: () => void;
+  /** The primary button: "Save" (default) or "Save draft". */
+  saveLabel?: string;
   onDiscard: () => void;
   onKeepEditing: () => void;
   saving?: boolean;
   error?: string | null;
-}> = ({ open, title, body, onSave, onDiscard, onKeepEditing, saving, error }) => {
+  /** Above the layer it guards (default 170). */
+  zIndex?: number;
+}> = ({ open, title, body, onSave, saveLabel, onDiscard, onKeepEditing, saving, error, zIndex = 170 }) => {
   const t = useT();
   return (
     <BwSheet
       open={open}
-      onClose={onKeepEditing}
+      onClose={() => {
+        if (!saving) onKeepEditing();
+      }}
       overline={t('Unsaved changes')}
       title={title}
       closeLabel={t('Keep editing')}
       tone="light"
-      zIndex={170}
+      zIndex={zIndex}
       portal
       footer={
         <div className="flex flex-col gap-2">
-          {onSave ? (
+          {onSave && (
             <PillButton onClick={onSave} loading={saving}>
-              {t('Save changes')}
+              {error ? t('Try again') : saveLabel ?? t('Save')}
             </PillButton>
-          ) : (
-            <PillButton onClick={onKeepEditing}>{t('Keep editing')}</PillButton>
           )}
-          <PillButton variant="outline" onClick={onDiscard} disabled={saving}>
+          <PillButton variant={onSave ? 'outline' : undefined} onClick={onKeepEditing} disabled={saving}>
+            {t('Keep editing')}
+          </PillButton>
+          <PillButton variant={onSave ? 'ghost' : 'outline'} onClick={onDiscard} disabled={saving}>
             {t('Discard')}
           </PillButton>
         </div>

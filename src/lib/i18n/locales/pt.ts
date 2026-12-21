@@ -6661,6 +6661,15 @@ const dict: Dictionary = {
   // Block 7 review 12-21 (payouts)
   "Already sent": "Já enviados",
   "Couldn’t undo. Try again.": "Não foi possível desfazer. Tente de novo.",
+  "Leave without saving?": "Sair sem salvar?",
+  "Save as a draft?": "Salvar como rascunho?",
+  "You have unsaved changes. If you leave now, they are lost.": "Você tem alterações não salvas. Se sair agora, elas se perdem.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Guarde o que você escreveu como rascunho e termine depois, ou descarte.",
+  "Save to keep your changes, or discard them.": "Salve para manter as alterações, ou descarte-as.",
+  "Not saved. You can’t change this any more: ask a band admin.": "Não salvo. Você não pode mais alterar isto: peça a um admin da banda.",
+  "Couldn’t load": "Não foi possível carregar",
+  "Couldn’t update. Saved copy from {when}.": "Não foi possível atualizar. Cópia salva de {when}.",
+  "Couldn’t update. This is a saved copy.": "Não foi possível atualizar. Esta é uma cópia salva.",
 };
 
 export default dict;
