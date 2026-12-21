@@ -359,10 +359,14 @@ const music: AreaText = {
           type: "list",
           title: "La canción te sigue mientras practicas",
           items: [
-            "Abierto con **Practicar**, el lector sigue la canción mientras su grabación suena en el mini reproductor: la línea que se canta y el acorde que se toca se iluminan, y la canción se desplaza para mantenerlos a la vista, en las tres vistas. Pausa y reanuda con el botón del lector: el resaltado sigue a la grabación. Mueve la grabación en el mini reproductor y el resaltado se mueve con ella (en el teléfono, cierra el lector para llegar al mini reproductor y toca de nuevo **Practicar**). Otra canción en el reproductor lo detiene.",
+            "Abierto con **Practicar**, el lector sigue la canción mientras suena su grabación: la línea que se canta y el acorde que suena se iluminan, y la canción se desplaza para mantenerlos a la vista, en las tres vistas. El reproductor de la grabación está abajo en el lector, con pausa y reproducir, la posición y **Detener**. Detener vuelve a 0:00 y el reproductor se queda; la X (**Cerrar el reproductor**) lo cierra. Mueve la grabación desde ahí y el resaltado va con ella. Otra canción en el reproductor la termina.",
             "El siguiente acorde recibe un contorno justo antes de llegar, como en Live.",
-            "Una canción con BPM y sin grabación: toca **Tocar a … BPM, tras la cuenta** arriba. Primero la cuenta, luego la canción sigue su tempo con la luz del pulso alrededor de la pantalla. **Detener** la para.",
+            "Una canción con BPM y sin grabación: toca **Tocar a … BPM, tras la cuenta** arriba. Una franja arriba te marca la cuenta al tempo con el que empieza la canción, con la canción legible debajo y su primera línea ya iluminada. En la franja elige **Sin cuenta**, **1 compás** o **2 compases** (la franja se queda mientras está apagada, para que puedas volver a activarla), y **Sonido** y **Vibración** en este dispositivo; tu elección se guarda. Después la canción sigue su tempo con la luz del pulso alrededor de la pantalla. **Detener** la termina.",
             "**Resaltado en movimiento** bajo el título lo apaga y lo enciende, la misma elección que en Live. Una canción sin BPM no se puede seguir: el interruptor lo dice. A la banda no le llega nada.",
+            "Si practicas una lista, la cabecera dice dónde estás, por ejemplo “2 de 3 · Rooftop set”, con **Canción anterior** y **Siguiente canción**. Cuando termina la grabación de una canción, la siguiente empieza sola.",
+            "Una canción con una partitura subida (PDF o foto) tiene la vista **Partitura** junto a las demás. Si tu dispositivo no puede mostrar el PDF en la página, toca **Abrir la partitura**.",
+            "Una canción con solo un enlace de YouTube muestra el vídeo pequeño sobre la letra (debajo está **Abrir en YouTube** si no se reproduce); una pista de Spotify suena en el reproductor de Spotify y la letra no la sigue.",
+            "Desde **Para practicar**, el lector se abre al instante. Sin internet muestra la copia guardada en este dispositivo, marcada **Copia sin conexión**; si la canción no está guardada ahí, lo dice, con **Reintentar**.",
           ],
         },
         {
@@ -906,8 +910,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la canción y luego **Escuchar la grabación** en la pestaña **Audio y archivos**.",
-            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción. Para escucharla sin internet, toca **Guardar en el dispositivo** en la pestaña **Audio y archivos**, o **Descargar el audio** en una setlist para todas sus canciones.",
-            "Un enlace de Spotify o YouTube se abre fuera de la app.",
+            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción. Para escucharla sin internet, toca **Guardar en el dispositivo** en la pestaña **Audio y archivos**, o **Descargar el audio** en una setlist para todas sus canciones. Detener vuelve al principio y el reproductor se queda; la X lo cierra.",
+            "Un enlace de YouTube se reproduce en un vídeo pequeño sobre la letra en el lector de la canción, y una pista de Spotify en su propio reproductor (ver [[read-a-song]]). Un enlace compartido de Dropbox o Google Drive suena como un archivo subido; un enlace de OneDrive puede no reproducirse, y la app dice cómo compartirlo.",
             "Para ver el cifrado, toca la canción, abre **Audio y archivos** y toca **Abrir partitura** en la línea **Cifrado / partitura**. Abre un cifrado subido o un enlace a la partitura.",
           ],
         },

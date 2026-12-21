@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "“Controllala a orecchio.” accompagna una proposta da verificare: il primo colpo della band dopo il silenzio, colpi che non sono al tempo del brano, o un brano ancora senza BPM.",
           "La battuta 1 si può salvare anche senza cambi di tempo: la riga dice allora **Battuta 1 a** e il tempo.",
           "Con le parti del brano segnate su una registrazione tagliata, i cambi di tempo si usano (vedi [[live-v2-track-sections]]).",
+            "La battuta 1 appartiene alla registrazione su cui l’hai toccata. Dopo che cambi la registrazione, o su un brano la cui battuta 1 era stata salvata prima che questo fosse tenuto, la riga dice **Battuta 1** e “Toccala di nuovo per questo file”: tocca **Riproduci e tocca** per impostarla di nuovo.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Cambi di tempo su una traccia ancora senza battuta 1: dove parte la band, e Usalo." },

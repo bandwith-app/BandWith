@@ -371,10 +371,14 @@ const music: AreaText = {
           type: "list",
           title: "Der Song läuft beim Üben mit",
           items: [
-            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme im Mini-Player läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, damit sie sichtbar bleiben, in allen drei Ansichten. Pause und weiter mit der Taste des Lesers: Die Markierung geht mit der Aufnahme. Verschiebst du die Aufnahme im Mini-Player, wandert die Markierung mit (auf dem Telefon schließt du den Leser, um den Mini-Player zu erreichen, und tippst dann wieder auf **Üben**). Ein anderer Song im Player beendet sie.",
+            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, in allen drei Ansichten. Der Player der Aufnahme sitzt unten im Leser, mit Pause und Wiedergabe, der Position und **Stopp**. Stopp geht zurück auf 0:00, der Player bleibt; das X (**Player schließen**) schließt ihn. Verschiebe die Aufnahme dort, und die Hervorhebung geht mit. Ein anderer Song im Player beendet sie.",
             "Der nächste Akkord wird kurz vor seinem Einsatz umrandet, wie in Live.",
-            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Du wirst eingezählt, dann folgt der Song seinem Tempo mit dem Beat-Licht am Bildschirmrand. **Stopp** beendet es.",
+            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Ein Streifen oben zählt dich im Tempo ein, in dem der Song beginnt; der Song bleibt darunter lesbar, seine erste Zeile leuchtet schon. Wähle im Streifen **Ohne Einzähler**, **1 Takt** oder **2 Takte** (der Streifen bleibt, solange er aus ist, damit du ihn wieder einschalten kannst) sowie **Ton** und **Vibration** auf diesem Gerät; deine Wahl bleibt gespeichert. Dann folgt der Song seinem Tempo, mit dem Taktlicht rund um den Bildschirm. **Stopp** beendet es.",
             "**Mitlaufende Markierung** unter dem Titel schaltet es aus und ein, dieselbe Wahl wie in Live. Ein Song ohne BPM kann nicht mitlaufen: Der Schalter sagt es. An die Band geht nichts.",
+            "Übst du eine Setlist, sagt die Kopfzeile, wo du bist, zum Beispiel „2 von 3 · Rooftop set“, mit **Vorheriger Song** und **Nächster Song**. Endet die Aufnahme eines Songs, startet der nächste von selbst.",
+            "Ein Song mit hochgeladenen Noten (PDF oder Foto) hat die Ansicht **Noten** neben den anderen. Kann dein Gerät das PDF nicht in der Seite zeigen, tippe auf **Noten öffnen**.",
+            "Ein Song nur mit YouTube-Link zeigt das Video klein über dem Text (darunter steht **In YouTube öffnen**, falls es nicht spielt); ein Spotify-Track läuft im Player von Spotify, und der Text folgt ihm nicht.",
+            "Aus **Zum Üben** öffnet sich der Leser sofort. Ohne Internet zeigt er die auf diesem Gerät gespeicherte Kopie, markiert als **Offline-Kopie**; ist der Song dort nicht gespeichert, sagt er das, mit **Erneut versuchen**.",
           ],
         },
         {
@@ -928,8 +932,8 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio & Dateien** auf **Aufnahme abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe im Tab **Audio & Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs.",
-            "Ein Spotify- oder YouTube-Link öffnet sich außerhalb der App.",
+            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe im Tab **Audio & Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs. Stopp geht zurück zum Anfang, der Player bleibt; das X schließt ihn.",
+            "Ein YouTube-Link spielt in einem kleinen Video über dem Text im Song-Leser, ein Spotify-Track in seinem eigenen Player (siehe [[read-a-song]]). Ein Dropbox- oder Google-Drive-Freigabelink spielt wie eine hochgeladene Datei; ein OneDrive-Link spielt womöglich nicht, und die App sagt, wie man ihn freigibt.",
             "Um das Chart zu sehen, tippe auf den Song, öffne **Audio & Dateien** und tippe in der Zeile **Leadsheet / Noten** auf **Chart öffnen**. Es öffnet ein hochgeladenes Chart oder einen Noten-Link.",
           ],
         },
