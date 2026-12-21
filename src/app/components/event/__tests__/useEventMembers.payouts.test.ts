@@ -16,7 +16,10 @@ const db = vi.hoisted(() => ({
   payOne: vi.fn(),
   confirm: vi.fn(),
   close: vi.fn(),
+  undo: vi.fn(),
+  toast: vi.fn(),
 }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: db.toast }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: db.rows, error: null }) : chain),
@@ -32,6 +35,7 @@ vi.mock('@/lib/services/payouts', () => ({
   payEventMembers: db.markAll,
   confirmPayoutReceived: db.confirm,
   closeUnconfirmedPayout: db.close,
+  undoPayoutReceived: db.undo,
   isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
   isTooEarlyToClose: (e: { code?: string } | null) => e?.code === 'BW222',
   isPayoutFlaggedMissing: (e: { code?: string } | null) => e?.code === 'BW223',
@@ -203,6 +207,26 @@ describe('useEventMembers: sent, received, locked (221)', () => {
     expect(ok).toBe(true);
     expect(db.confirm).toHaveBeenCalledWith('evt-1');
     expect(result.current.members![0].receivedAt).toBe('2026-11-29T15:00:00Z');
+  });
+
+  // 12-20 #176: a "Received" tapped by mistake on the gig is undone from the toast.
+  it('"Received" offers Undo, which opens the payout again', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.confirm.mockResolvedValue({ data: { event_id: 'evt-1', user_id: 'u-1', received_at: '2026-11-29T15:00:00Z', by_member: true }, error: null });
+    db.undo.mockResolvedValue({ error: null });
+    db.toast.mockReset();
+    const { result } = renderHook(() => useEventMembers({ ...opts, currentUserId: 'u-1' }));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    await act(async () => {
+      await result.current.confirmReceived();
+    });
+    expect(db.toast).toHaveBeenCalledWith('Marked as received', 'success', expect.objectContaining({ label: 'Undo' }));
+    const action = db.toast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await action.onClick();
+    });
+    expect(db.undo).toHaveBeenCalledWith('evt-1');
+    expect(result.current.members![0].receivedAt).toBeNull();
   });
 
   it('an admin closes a payout nobody confirmed: paid, and marked as closed by an admin', async () => {

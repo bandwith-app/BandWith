@@ -4,9 +4,13 @@ import { Check, Lock } from '@/app/components/icons';
 import { DotText, PillButton } from '@/app/components/bw';
 import { money } from '@/lib/currency';
 import { useT } from '@/lib/i18n';
-import { isSharesLocked, payEventMembers } from '@/lib/services/payouts';
+import { isSharesLocked, payEventMembers, setMemberPayout } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED, type GigPayouts } from '@/lib/payoutsDue';
 import { instrumentText } from '@/lib/instruments';
+import { PayoutSheet } from '@/app/components/event/PayoutSheet';
+import { showAppToast } from '@/lib/appToast';
+import { todayLocal } from '@/lib/dates';
+import type { PayoutDetails } from '@/lib/payouts';
 
 export interface PayoutPerson {
   name: string;
@@ -26,6 +30,11 @@ export interface PayoutPerson {
  * M1 (221): "Mark all as paid" goes through the function that keeps the
  * shares locked until the client has paid in full; a locked gig (`locked`,
  * admins only) says so instead of offering the button.
+ *
+ * 12-20 #175: the button never pays in one tap. It opens the gig's payout
+ * sheet (who gets what, how and when, "Confirm and tell them"); the toast
+ * after it has Undo, which takes back every payout that tap sent, the way
+ * the gig's own undo does (bw_set_member_payout, paid = false).
  */
 export const AnalyticsPayoutsCard: React.FC<{
   gigs: GigPayouts[];
@@ -37,20 +46,38 @@ export const AnalyticsPayoutsCard: React.FC<{
   const [marking, setMarking] = useState<string | null>(null);
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const [refusedLocked, setRefusedLocked] = useState(false);
+  // The gig whose "Mark all as sent" sheet is open.
+  const [asking, setAsking] = useState<string | null>(null);
+  const askingGig = gigs.find((g) => g.eventId === asking) ?? null;
 
-  const markAll = async (eventId: string) => {
+  const ask = (eventId: string) => {
+    setErrorFor(null);
+    setAsking(eventId);
+  };
+
+  const markAll = async (eventId: string, details: PayoutDetails) => {
     if (marking) return;
     setMarking(eventId);
     setErrorFor(null);
-    const { error } = await payEventMembers(eventId);
+    const { data, error } = await payEventMembers(eventId, details);
     setMarking(null);
     if (error) {
       setRefusedLocked(isSharesLocked(error));
       setErrorFor(eventId);
       return;
     }
+    setAsking(null);
     // Home and this card reload (usePayoutsDue listens).
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    const sent = data.map((r) => r.user_id).filter(Boolean);
+    showAppToast(t('Marked as sent'), 'success', { label: t('Undo'), onClick: () => undoAll(eventId, sent) });
+  };
+
+  /** Undo: every payout of that tap taken back (as the gig's "Undo this payout"). Works after the card is gone. */
+  const undoAll = async (eventId: string, userIds: string[]) => {
+    const results = await Promise.all(userIds.map((u) => setMemberPayout(eventId, u, false)));
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    if (results.some((r) => r.error)) showAppToast(t('Couldn’t undo every payout. Open the gig to check them.'), 'error');
   };
 
   return (
@@ -108,13 +135,6 @@ export const AnalyticsPayoutsCard: React.FC<{
               })}
             </ul>
 
-            {errorFor === gig.eventId && (
-              <p role="alert" className="bw-body-sm text-destructive">
-                {refusedLocked
-                  ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
-                  : t('Could not mark the payouts as paid. Try again.')}
-              </p>
-            )}
             {gig.locked ? (
               <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-white/25 px-4 py-3" data-testid="shares-locked">
                 <Lock className="w-4 h-4 mt-0.5 shrink-0" />
@@ -130,7 +150,7 @@ export const AnalyticsPayoutsCard: React.FC<{
               disabled={marking !== null && marking !== gig.eventId}
               loading={marking === gig.eventId}
               icon={<Check className="w-4 h-4" />}
-              onClick={() => void markAll(gig.eventId)}
+              onClick={() => ask(gig.eventId)}
             >
               {/* D-5: since 221 a payout is sent until the musician taps Received. */}
               {t('Mark all as sent')}
@@ -139,6 +159,28 @@ export const AnalyticsPayoutsCard: React.FC<{
           </motion.section>
         );
       })}
+      {/* 12-20 #175: who gets what, how and when, before anyone is told. */}
+      <PayoutSheet
+        open={!!askingGig}
+        onClose={() => setAsking(null)}
+        who={askingGig ? t('{count} musicians', { count: askingGig.payouts.length }) : ''}
+        amount={askingGig ? money(askingGig.total, 'auto') : ''}
+        lines={askingGig?.payouts.map((p) => ({ name: people[p.userId]?.name ?? t('Member'), amount: p.fee }))}
+        formatAmount={(n) => money(n, 'auto')}
+        today={todayLocal()}
+        title={t('Mark as sent?')}
+        confirmLabel={t('Confirm and tell them')}
+        awaitsReceipt
+        onConfirm={(details) => askingGig && void markAll(askingGig.eventId, details)}
+        saving={!!askingGig && marking === askingGig.eventId}
+        error={
+          askingGig && errorFor === askingGig.eventId
+            ? refusedLocked
+              ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
+              : t('Could not mark the payouts as paid. Try again.')
+            : null
+        }
+      />
     </div>
   );
 };

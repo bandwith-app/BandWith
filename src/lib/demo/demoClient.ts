@@ -1549,6 +1549,8 @@ const receiptOf = (r: Row): { event_id: string; user_id: string; received_at: st
 };
 /** bw_close_unconfirmed_payout (221): an admin may close a payout this long after it was sent. */
 const CLOSE_AFTER_MS = 30 * 86_400_000;
+/** bw_undo_payout_received (281): the member's own "Received" can be undone this long after the tap. */
+const UNDO_RECEIVED_MS = 10 * 60_000;
 /** bw_event_shares_locked (221): a band gig with a fee to collect that the client has not paid in full. */
 const demoSharesLocked = (eventId: unknown): boolean => {
   const e = table('events').find((r) => r.id === eventId);
@@ -2360,6 +2362,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         persist();
       }
       data = [receiptOf(row)];
+      break;
+    }
+    // 281 (12-20 #176): the user's own "Received", undone right after the tap.
+    case 'bw_undo_payout_received': {
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id && r.paid_at);
+      const got = row ? receiptOf(row) : null;
+      if (!row || !got || !got.by_member || row.received_at === undefined) {
+        error = { message: 'No “Received” of yours to undo on this event', code: 'P0002' };
+        break;
+      }
+      if (Date.now() - new Date(got.received_at).getTime() > UNDO_RECEIVED_MS) {
+        error = { message: 'A “Received” can be undone only right after it was tapped', code: 'BW224' };
+        break;
+      }
+      row.received_at = null;
+      persist();
+      data = [{ event_id: row.event_id, user_id: row.user_id, received_at: null, by_member: false, by_admin: false }];
       break;
     }
     // An admin closes a payout sent 30 days ago or more that the musician never confirmed.

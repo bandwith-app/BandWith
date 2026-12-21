@@ -6,7 +6,8 @@ import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { moneyByCurrency, moneyIn, statementRange, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
-import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
+import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
+import { showAppToast } from '@/lib/appToast';
 import { Capacitor } from '@capacitor/core';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { cleanHandle } from '@/lib/payLinks';
@@ -109,6 +110,19 @@ export const MyMoneySheet: React.FC<{
     const at = res.data?.received_at || new Date().toISOString();
     setRows((prev) => prev?.map((r) => (r.eventId === eventId ? { ...r, receivedAt: at } : r)) ?? prev);
     // Home's "Your turn" reloads.
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    // 12-20 #176: a tap by mistake is undone from the toast (281: the member's own, right after).
+    showAppToast(t('Marked as received'), 'success', { label: t('Undo'), onClick: () => undoReceived(eventId) });
+  };
+
+  /** Undo of "Received": the payout reads "sent" again. */
+  const undoReceived = async (eventId: string) => {
+    const res = await undoPayoutReceived(eventId);
+    if (res.error) {
+      showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
+      return;
+    }
+    setRows((prev) => prev?.map((r) => (r.eventId === eventId ? { ...r, receivedAt: null } : r)) ?? prev);
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
   };
 

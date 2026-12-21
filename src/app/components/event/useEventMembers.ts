@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
 import { lineupNames } from '@/lib/services/lineupNames';
-import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isPayoutFlaggedMissing, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
+import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isPayoutFlaggedMissing, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, undoPayoutReceived, type PayoutStamp } from '@/lib/services/payouts';
+import { showAppToast } from '@/lib/appToast';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
@@ -293,6 +294,19 @@ export function useEventMembers({
     const at = data?.received_at || new Date().toISOString();
     setMembers((prev) => prev?.map((m) => (m.userId === currentUserId ? { ...m, receivedAt: at } : m)) ?? prev);
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    // 12-20 #176: a tap by mistake is undone from the toast (281: the member's own, right after).
+    showAppToast(t('Marked as received'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        const undone = await undoPayoutReceived(eventId);
+        if (undone.error) {
+          showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
+          return;
+        }
+        setMembers((prev) => prev?.map((m) => (m.userId === currentUserId ? { ...m, receivedAt: null } : m)) ?? prev);
+        window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+      },
+    });
     return true;
   }, [eventId, currentUserId, confirming, t]);
 

@@ -262,6 +262,20 @@ export async function confirmPayoutReceived(eventId: string): Promise<{ data: Pa
   return { data: receipt(Array.isArray(data) ? data[0] : data), error: null };
 }
 
+/** The member's "Received" is too old to undo (281). */
+export const TOO_LATE_TO_UNDO = 'BW224';
+
+/**
+ * The member: undo their own "Received" of this gig, right after tapping it
+ * (12-20 #176, migration 281): the payout reads "sent" again. The server
+ * refuses another person's, an admin's close, and a tap older than 10
+ * minutes (TOO_LATE_TO_UNDO).
+ */
+export async function undoPayoutReceived(eventId: string): Promise<{ error: Error | null }> {
+  const { error } = await supabase.rpc('bw_undo_payout_received', { p_event_id: eventId });
+  return { error: error ? coded(error) : null };
+}
+
 /**
  * Admins: close a payout that was sent 30 days ago or more and that the
  * musician never confirmed. It then counts as paid, recorded as closed by
