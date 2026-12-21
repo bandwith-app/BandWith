@@ -91,5 +91,5 @@
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
 293 #737 b45/h3-invites cd224854
-298 #740 b8-notify fcb9fa23
-301 #740 b8-notify fcb9fa23
+298 #740 b8-notify 66d67f7a
+301 #740 b8-notify 66d67f7a
