@@ -348,7 +348,7 @@ marker(m, f, txt) AS (VALUES
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
-  ('299', 'bw_trg_message_file', 'RAISE EXCEPTION ''chat_file_too_large'' USING ERRCODE = ''23514'';'),
+  ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),

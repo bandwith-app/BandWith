@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { Download, FileText, Loader2, Share2, X } from '@/app/components/icons';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { IconButton, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -51,7 +52,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState<{ text: string; how: 'open' | 'share' | 'download' } | null>(null);
   // A picture, recording or video this device can't play (HEIC, AIFF, FLAC
   // in some browsers): offered to open elsewhere instead of a dead player.
   const [unplayable, setUnplayable] = useState(false);
@@ -106,7 +107,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   const openElsewhere = async (how: 'open' | 'share' | 'download') => {
     if (!url || busy) return;
     setBusy(true);
-    setActionError('');
+    setActionError(null);
     try {
       const blob = await chatFileBlob(url, file.mime);
       if (!blob) throw new Error('not loaded');
@@ -115,7 +116,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
       else if (how === 'share') await shareFile(blob, saveAs, { dialogTitle: file.name });
       else await openFile(blob, saveAs, { dialogTitle: file.name });
     } catch {
-      setActionError(t('Couldn’t open the file. Try again.'));
+      setActionError({ text: t('Couldn’t open the file'), how });
     } finally {
       setBusy(false);
     }
@@ -152,7 +153,12 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
           )}
         </div>
         {actionError && (
-          <p role="alert" className="px-5 pb-2 bw-label-xs text-destructive">{actionError}</p>
+          <ActionError
+            message={actionError.text}
+            onRetry={() => void openElsewhere(actionError.how)}
+            retrying={busy}
+            className="mx-4 mb-2 p-3"
+          />
         )}
 
         <div className="flex-1 min-h-0 flex flex-col px-4 pb-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>

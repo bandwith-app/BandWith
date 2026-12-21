@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runBack, useSystemBack } from '@/lib/backStack';
 
 const store = vi.hoisted(() => ({
@@ -146,7 +146,11 @@ describe('ChatFileViewer', () => {
     await settle();
     const buttons = screen.getAllByRole('button', { name: 'Download' });
     fireEvent.click(buttons[buttons.length - 1]);
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Couldn’t open the file. Try again.'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Couldn’t open the file'));
     expect(files.download).not.toHaveBeenCalled();
+    // Try again next to it does the same thing again.
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(files.download).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

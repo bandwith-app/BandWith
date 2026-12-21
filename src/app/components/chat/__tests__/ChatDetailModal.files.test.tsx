@@ -303,7 +303,7 @@ describe('ChatDetailModal: files and links', () => {
     pick(sized('Rider.pdf', 1200, 'application/pdf'));
     await settle();
     expect(store.remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Don’t send' }));
     expect(store.remove).toHaveBeenCalledWith(store.upload.mock.calls[0][0]);
   });
 
@@ -330,5 +330,20 @@ describe('ChatDetailModal: files and links', () => {
     expect(scrollSpy.mock.calls[scrollSpy.mock.calls.length - 1][0]).toMatchObject({ block: 'center' });
     // The end of the chat was never scrolled to.
     expect(scrolled.filter((el) => el !== row)).toEqual([]);
+  });
+
+  it('227: the same result tapped again while it is still highlighted scrolls to it again', async () => {
+    const { rerender } = render(<ChatDetailModal chat={directProp} onClose={() => {}} focusMessage={{ id: 'm10', createdAt: msg(10).created_at, at: 1 }} />);
+    await settle();
+    await settle();
+    const row = document.querySelector('[data-message-id="m10"]') as HTMLElement;
+    const toRow = () => (scrollSpy.mock.contexts as Element[]).filter((el) => el === row).length;
+    const before = toRow();
+    expect(before).toBeGreaterThan(0);
+    rerender(<ChatDetailModal chat={directProp} onClose={() => {}} focusMessage={{ id: 'm10', createdAt: msg(10).created_at, at: 2 }} />);
+    await settle();
+    await settle();
+    expect(row.getAttribute('data-highlighted')).toBe('true');
+    expect(toRow()).toBeGreaterThan(before);
   });
 });

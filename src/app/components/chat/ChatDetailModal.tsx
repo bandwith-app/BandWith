@@ -250,6 +250,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // then highlighted for a moment.
   const focusPendingRef = useRef<{ id: string; createdAt?: string } | null>(focusMessage ? { id: focusMessage.id, createdAt: focusMessage.createdAt } : null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  /** One more for each jump: the same result tapped again scrolls again (#227). */
+  const [jumpCount, setJumpCount] = useState(0);
   const highlightRef = useRef<string | null>(null);
   const scrollToIdRef = useRef<string | null>(null);
   const loadedChatRef = useRef<string | null>(null);
@@ -868,7 +870,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     prependAnchorRef.current = null;
     el.scrollIntoView({ block: 'center', behavior: 'auto' });
     nearBottomRef.current = false;
-  }, [messages, highlightId]);
+  }, [messages, highlightId, jumpCount]);
   // The highlight fades after a moment.
   useEffect(() => {
     if (!highlightId) return;
@@ -988,6 +990,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       highlightRef.current = target.id;
       scrollToIdRef.current = target.id;
       setHighlightId(target.id);
+      setJumpCount((n) => n + 1);
     } else {
       requestAnimationFrame(() => messagesEndRef.current?.scrollIntoView({ behavior: 'auto' }));
     }
@@ -1961,7 +1964,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                         ? t('{name} is empty.', { name: fileNotice.name })
                         : t('{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.', { name: fileNotice.name })}
                   </p>
-                  <IconButton label={t('Dismiss')} variant="ghost" size="sm" icon={<X />} onClick={() => setFileNotice(null)} className="-mr-2 -mt-1 text-muted-foreground" />
+                  <IconButton label={t('Close', { context: 'notice' })} variant="ghost" size="sm" icon={<X />} onClick={() => setFileNotice(null)} className="-mr-2 -mt-1 text-muted-foreground" />
                 </div>
                 {fileNotice.reason === 'too-big' && (
                   <PillButton
@@ -1984,7 +1987,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             {/* An upload that failed: next to the button, with Try again. */}
             {fileError && (
               // The shared "not done" (block 2): the reason and Try again, plus
-              // Dismiss to give up on this file.
+              // Don’t send to give up on this file.
               <div className="px-4 pt-2 flex flex-col gap-1">
                 <ActionError
                   message={fileError.text}
@@ -2002,7 +2005,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   }}
                   className="self-start inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
                 >
-                  {t('Dismiss')}
+                  {t('Don’t send')}
                 </button>
               </div>
             )}

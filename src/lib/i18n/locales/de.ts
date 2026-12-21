@@ -6732,7 +6732,7 @@ const dict: Dictionary = {
   "Play {name}": "{name} abspielen",
   "Download": "Herunterladen",
   "From {chat}": "Aus {chat}",
-  "It opens inside the app; closing it brings you back here.": "Es öffnet sich in der App; wenn du sie schließt, bist du wieder hier.",
+  "It opens inside the app; closing it brings you back here.": "Es öffnet sich in der App; schließt du die Seite, bist du wieder hier.",
   "It opens in a new tab.": "Es öffnet sich in einem neuen Tab.",
   "Couldn’t open the file. Try again.": "Die Datei ließ sich nicht öffnen. Versuch es noch einmal.",
   "Couldn’t open the file": "Die Datei ließ sich nicht öffnen",
@@ -6748,6 +6748,8 @@ const dict: Dictionary = {
   "{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.": "{name} kann hier nicht gesendet werden. Sende eine PDF-, Word-, Excel-, PowerPoint-, Text-, Bild-, Audio- oder Videodatei.",
   "Send a link instead": "Stattdessen einen Link senden",
   "Add a file": "Datei hinzufügen",
+  "Close|notice": "Schließen",
+  "Don’t send": "Nicht senden",
   "Play|verb": "Abspielen",
   "Paste a link to the file…": "Link zur Datei einfügen…",
 };
