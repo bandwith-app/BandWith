@@ -101,7 +101,8 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const loadRef = useRef<(includeDismissed: boolean, notice?: RefreshDetail) => Promise<void>>(async () => {});
   // Dec 20 feedback 202: Decline asks first (it can't be undone, and the
   // admin who invited is told).
-  const [confirmDecline, setConfirmDecline] = useState(false);
+  // Which invite is asking: another one coming to the front never inherits it.
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -151,6 +152,11 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   }, [userId]);
 
   const current = invites[0];
+  const confirmDecline = !!current && confirmDeclineId === current.id;
+  // An error belongs to the invite it happened on.
+  useEffect(() => {
+    setError(null);
+  }, [current?.id]);
 
   const next = () => {
     setError(null);
@@ -185,7 +191,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const handleDecline = async () => {
     if (!current || busy) return;
     if (!confirmDecline) {
-      setConfirmDecline(true);
+      setConfirmDeclineId(current.id);
       return;
     }
     setBusy('decline');
@@ -194,7 +200,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
       await declineInvitation(current.id);
       rememberAnswered(current.bandId);
       onToast?.(t('Invite from {band} declined', { band: current.bandName }), 'info');
-      setConfirmDecline(false);
+      setConfirmDeclineId(null);
       next();
     } catch {
       setError(t('We couldn’t decline the invite. Try again.'));
@@ -325,7 +331,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
                 <PillButton
                   variant="outline"
                   size="md"
-                  onClick={() => setConfirmDecline(false)}
+                  onClick={() => setConfirmDeclineId(null)}
                   disabled={!!busy}
                   className="flex-1 border-sheet-foreground text-sheet-foreground"
                 >

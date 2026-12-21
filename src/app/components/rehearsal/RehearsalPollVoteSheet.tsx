@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -17,7 +16,7 @@ import {
   getRehearsalPoll,
   pollAnsweredCount,
   finalizePollIntoRehearsal,
-  offerToTellAgain,
+  sayLockedIn,
   POLL_CLOSED,
   deletePoll,
   declineProposal,
@@ -192,11 +191,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     } else {
       // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
       // saved but nobody told: Send it again (Dec 20 feedback 272).
-      if (unsaved && (unsaved.songs > 0 || unsaved.link)) {
-        const said = lockedInMessage(unsaved);
-        onShowToast?.(said.text, said.type);
-      } else if (unsent) offerToTellAgain(unsent, t('Rehearsal scheduled. The band wasn’t told.'));
-      else onShowToast?.(t('Rehearsal scheduled and confirmed!'), 'success');
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast);
       if (notification?.id) {
         markAsRead(notification.id).catch(() => {});
       }

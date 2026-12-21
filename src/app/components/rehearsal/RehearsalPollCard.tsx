@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
-import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -14,7 +13,7 @@ import { cn } from '@/app/components/ui/utils';
 import {
   pollAnsweredCount,
   finalizePollIntoRehearsal,
-  offerToTellAgain,
+  sayLockedIn,
   POLL_CLOSED,
   declineProposal,
   deletePoll,
@@ -214,11 +213,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     } else {
       // Songs or the poll link refused: said, not a plain "scheduled" (case 119);
       // saved but nobody told: Send it again (Dec 20 feedback 272).
-      if (unsaved && (unsaved.songs > 0 || unsaved.link)) {
-        const said = lockedInMessage(unsaved);
-        onShowToast?.(said.text, said.type);
-      } else if (unsent) offerToTellAgain(unsent, t('Rehearsal scheduled. The band wasn’t told.'));
-      else onShowToast?.(t('Rehearsal scheduled and added to the calendar!'), 'success');
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and added to the calendar!'), onShowToast);
       onPollUpdated?.();
     }
   };

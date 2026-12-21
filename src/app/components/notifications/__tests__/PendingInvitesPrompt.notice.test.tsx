@@ -67,6 +67,18 @@ describe('band invite notice (203)', () => {
     expect(await screen.findByRole('dialog', { name: 'You already answered this invite' })).toBeTruthy();
   });
 
+  it('Decline asked on one invite is not asked on the next (X, or another band’s notice)', async () => {
+    const amber = { ...velvet, id: 'i2', bandId: 'b2', bandName: 'Amber Room' };
+    pending.mockResolvedValue([velvet, amber]);
+    render(<PendingInvitesPrompt userId="me" onJoined={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    expect(screen.getByTestId('decline-confirm').textContent).toContain('Velvet Static');
+    await tapNotice('b2');
+    await screen.findByText(/Amber Room/);
+    expect(screen.queryByTestId('decline-confirm')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+  });
+
   it('the read failed: "Couldn’t load the invite" with Try again, which shows the invite', async () => {
     render(<PendingInvitesPrompt userId="me" onJoined={() => {}} />);
     await waitFor(() => expect(pending).toHaveBeenCalled());

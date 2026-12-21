@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { englishWhen } from '@/lib/noticeText';
-import { keepPollSongs } from '@/lib/pollSongsRetry';
+import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
 import { createSetlist, deleteSetlist } from './songs';
 import { createBulkNotifications } from './notifications';
@@ -323,6 +323,24 @@ export const offerToTellAgain = (unsent: UnsentNotices, message: string): void =
       else offerToTellAgain(unsent, message);
     },
   });
+};
+
+/**
+ * After a lock-in, one toast that says all of it: what was not saved (119:
+ * the songs, the poll's link), nobody told, with Send it again (272), or both.
+ * `done` only when everything went.
+ */
+export const sayLockedIn = (
+  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean }; unsent?: UnsentNotices | null },
+  done: string,
+  onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void,
+): void => {
+  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link);
+  const said = lockedInMessage(unsaved);
+  if (unsent) {
+    offerToTellAgain(unsent, missing ? `${said.text} ${t('The band wasn’t told.')}` : t('Rehearsal scheduled. The band wasn’t told.'));
+  } else if (missing) onShowToast?.(said.text, said.type);
+  else onShowToast?.(done, 'success');
 };
 
 const sendNotices = async (

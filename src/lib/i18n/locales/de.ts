@@ -6735,6 +6735,7 @@ const dict: Dictionary = {
   "Poll saved. The band wasn’t told.": "Umfrage gespeichert. Die Band wurde nicht benachrichtigt.",
   "Proposal saved. The admin wasn’t told.": "Vorschlag gespeichert. Der Admin wurde nicht benachrichtigt.",
   "Rehearsal scheduled. The band wasn’t told.": "Probe geplant. Die Band wurde nicht benachrichtigt.",
+  "The band wasn’t told.": "Die Band wurde nicht benachrichtigt.",
   "Send it again": "Erneut senden",
   "The band is told.": "Die Band ist benachrichtigt.",
   "Couldn’t load the poll": "Die Umfrage konnte nicht geladen werden",

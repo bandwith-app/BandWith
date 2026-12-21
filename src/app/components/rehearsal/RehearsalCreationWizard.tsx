@@ -722,7 +722,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     // A repeating date that moved first asks which dates (re-review): no Save
     // here then, the wizard's own Save asks it; Keep editing / Discard only.
     onSave: askMoveScope ? undefined : async () => (await handleSubmit()) === true,
-    title: t('Save your changes?'),
+    // With no Save to offer the shared title says so ("Leave without saving?").
+    title: askMoveScope ? undefined : t('Save your changes?'),
     onLeave: onDismiss ?? onClose,
   });
 
