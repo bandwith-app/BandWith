@@ -1,0 +1,187 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+/**
+ * New rehearsal and the gig it prepares (block 5, H1, Dec 20 feedback):
+ * 189: a "Subs" group: the subs booked for the gig are ticked, for one
+ *      rehearsal or every date of a repeating one; "Create and invite".
+ * 190: started from a gig, the rehearsal is already filled in (gig, songs,
+ *      lineup, subs).
+ * 231: "Start from a saved setlist": its songs enter the rehearsal.
+ * Made-up band (New York).
+ */
+const roster = [
+  { user_id: 'u1', role: 'admin', is_active: true, profile: { full_name: 'Leo M.' } },
+  { user_id: 'u2', role: 'member', is_active: true, profile: { full_name: 'Marta C.' } },
+  { user_id: 'u3', role: 'member', is_active: true, profile: { full_name: 'Jonah R.' } },
+];
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: roster }, bands: [], isAdmin: true }),
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/supabase', () => {
+  const result = Promise.resolve({ data: null, error: null });
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? result.then.bind(result) : chain),
+    apply: () => chain,
+  });
+  return { supabase: chain };
+});
+const SONGS = [
+  { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245 },
+  { id: 's2', band_id: 'band-1', title: 'Ferry Lights', artist: 'Velvet Static', duration_seconds: 200 },
+  { id: 's3', band_id: 'band-1', title: 'Valerie', artist: 'Amy Winehouse', duration_seconds: 219 },
+];
+vi.mock('@/lib/services/songs', () => ({
+  getSongs: vi.fn(async () => ({ data: SONGS, error: null })),
+  getSetlists: vi.fn(async () => ({
+    data: [{ id: 'sl-1', band_id: 'band-1', name: 'Friday set', updated_at: '2026-12-01T00:00:00Z', created_at: '2026-12-01T00:00:00Z' }],
+    error: null,
+  })),
+  getSetlist: vi.fn(async () => ({ data: null, error: null })),
+  getSetlistSongIds: vi.fn(async () => ({ data: new Map([['sl-1', ['s1', 's2', 's3']]]), error: null })),
+}));
+const subs = vi.hoisted(() => ({
+  gigs: vi.fn(async () => ({ data: [{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23' }], error: null })),
+  booked: vi.fn(async () => ({ data: [{ deputy_id: 'd-nina', name: 'Nina Alvarez', role: 'Keys', account: true }], error: null })),
+}));
+vi.mock('@/lib/services/rehearsalSubs', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/rehearsalSubs')>()),
+  listUpcomingGigs: subs.gigs,
+  listGigSubsForRehearsal: subs.booked,
+}));
+vi.mock('@/app/components/ui/DatePicker', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/ui/DatePicker')>()),
+  DatePicker: ({ id, value }: { id?: string; value?: string }) => <input id={id} data-testid={id} value={value || ''} readOnly />,
+}));
+vi.mock('@/lib/services/eventTasks', () => ({ listEventTasks: vi.fn(async () => ({ data: [], error: null })) }));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: vi.fn(() => new Promise(() => {})),
+}));
+vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
+  VenueAutocomplete: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    <input aria-label="Location / studio" value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+vi.mock('@/lib/wizardDrafts', async (orig) => ({
+  ...(await orig<typeof import('@/lib/wizardDrafts')>()),
+  saveEventDraft: vi.fn(),
+  deleteEventDraft: vi.fn(),
+}));
+
+import { RehearsalCreationWizard } from '../RehearsalCreationWizard';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  document.documentElement.removeAttribute('data-bw-wide');
+});
+
+const sent = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0];
+
+/** Phone steps: from step 1 to the last one. */
+async function toLastStep() {
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+}
+
+describe('189: the gig’s subs come to its rehearsal', () => {
+  it('phone: pick the gig, its booked sub is ticked, Create and invite sends them', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
+    const group = await screen.findByRole('group', { name: 'Subs' });
+    const nina = await within(group).findByRole('button', { name: /Nina Alvarez/ });
+    expect(nina.getAttribute('aria-pressed')).toBe('true');
+    expect(within(group).getByText('Keys · booked for the gig')).toBeTruthy();
+    await toLastStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: ['d-nina'] });
+  });
+
+  it('a sub unticked is not invited, and the button says Create rehearsal again', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
+    fireEvent.click(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ }));
+    await toLastStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: [] });
+  });
+
+  it('wide one-page form: the Subs group sits in Who’s invited', async () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
+    expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule and invite' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: ['d-nina'] });
+  });
+});
+
+describe('190: a rehearsal started from the gig is already filled in', () => {
+  it('the gig, its songs, its lineup and its sub', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(
+      <RehearsalCreationWizard
+        onClose={vi.fn()}
+        onCreate={onCreate}
+        forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: ['s3', 's1'] }}
+      />,
+    );
+    expect(((await screen.findByLabelText('For a gig (optional)')) as HTMLSelectElement).value).toBe('gig-1');
+    expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
+    await toLastStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const data = sent(onCreate);
+    expect(data.forEventId).toBe('gig-1');
+    expect(data.audienceIds).toEqual(['u1', 'u2']);
+    expect(data.setlist.map((s: { id: string }) => s.id)).toEqual(['s3', 's1']);
+  });
+});
+
+describe('231: start from a saved setlist', () => {
+  it('phone, step 3: the saved setlist’s songs enter the rehearsal', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByRole('button', { name: 'Next' });
+    await toLastStep();
+    fireEvent.click(await screen.findByRole('button', { name: /^Setlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a saved setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
+    await waitFor(() => expect(screen.getByText('3 songs')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate).setlist.map((s: { title: string }) => s.title)).toEqual(['Superstition', 'Ferry Lights', 'Valerie']);
+  });
+
+  it('wide one-page form has it too', async () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from a saved setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
+    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule rehearsal' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate).setlist.map((s: { title: string }) => s.title)).toEqual(['Superstition', 'Ferry Lights', 'Valerie']);
+  });
+});

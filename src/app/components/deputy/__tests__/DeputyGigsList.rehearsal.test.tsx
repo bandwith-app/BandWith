@@ -1,0 +1,81 @@
+/**
+ * 191 (block 5, H1): a sub booked for a gig is asked to that gig's rehearsal.
+ * In the app (Sub gigs) the rehearsal reads as a rehearsal: "New rehearsal",
+ * the gig it is for, its songs, and "I'll be there" / "Can't make it" (no fee,
+ * no "first yes gets the gig"). Made-up band, New York.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { DeputyGigsList } from '../DeputyGigsList';
+import type { DeputyGig } from '@/lib/services/deputies';
+
+const answer = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/deputies', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/deputies')>()),
+  answerDeputyGig: answer,
+}));
+
+const rehearsal = (over: Partial<DeputyGig> = {}): DeputyGig => ({
+  id: 'r1',
+  token: 't1',
+  status: 'pending',
+  deputy_name: 'Nina Alvarez',
+  role: 'Keys',
+  fee: null,
+  currency: 'USD',
+  reply_note: null,
+  responded_at: null,
+  band_name: 'The Hudson Line',
+  event_title: 'Rehearsal',
+  event_type: 'rehearsal',
+  event_date: '2027-01-12',
+  start_time: '19:00',
+  end_time: '21:00',
+  load_in_time: null,
+  soundcheck_time: null,
+  venue_name: 'Blackbox Studios',
+  venue_city: 'Queens',
+  venue_address: null,
+  event_cancelled: false,
+  changes: [],
+  before: {},
+  closed: false,
+  for_title: 'Rooftop Session',
+  setlist: [
+    { title: 'Superstition', artist: 'Stevie Wonder', key: 'Eb', bpm: 100, set: 1 },
+    { title: 'Valerie', artist: 'Amy Winehouse', key: 'Eb', bpm: 120, set: 1 },
+  ],
+  ...over,
+});
+
+describe('191: a rehearsal for a gig, as the sub sees it', () => {
+  it('says new rehearsal, for which gig, and lists its songs', () => {
+    render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
+    expect(screen.getByText('New rehearsal')).toBeTruthy();
+    expect(screen.getByText('For Rooftop Session')).toBeTruthy();
+    const list = screen.getByRole('list', { name: 'Songs' });
+    expect(within(list).getByText('Superstition')).toBeTruthy();
+    expect(screen.queryByText('The first sub to say yes gets the gig.')).toBeNull();
+  });
+
+  it("answers with I'll be there / Can't make it", async () => {
+    answer.mockResolvedValue({ data: { ...rehearsal(), status: 'available' }, error: null });
+    const onChanged = vi.fn();
+    render(<DeputyGigsList gigs={[rehearsal()]} onChanged={onChanged} />);
+    expect(screen.getByRole('button', { name: "Can't make it" })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Not sure yet' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: "I'll be there" }));
+    await waitFor(() => expect(answer).toHaveBeenCalledWith('t1', 'available', ''));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("once answered yes it reads You'll be there", () => {
+    render(<DeputyGigsList gigs={[rehearsal({ status: 'available' })]} onChanged={() => {}} />);
+    expect(screen.getByText("You'll be there")).toBeTruthy();
+  });
+
+  it('a cancelled rehearsal says so', () => {
+    render(<DeputyGigsList gigs={[rehearsal({ event_cancelled: true, closed: true })]} onChanged={() => {}} />);
+    expect(screen.getByText('Rehearsal cancelled')).toBeTruthy();
+  });
+});
