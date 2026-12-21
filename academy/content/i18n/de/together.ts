@@ -754,8 +754,8 @@ const together: AreaText = {
           type: "steps",
           title: "Eine Datei oder einen Link senden",
           items: [
-            "Tippe auf **Datei hinzufügen** (die Büroklammer neben dem Nachrichtenfeld) und wähle eine PDF-, Word-, Excel-, PowerPoint- oder Textdatei, ein Bild, eine Aufnahme oder ein Video. Dokumente dürfen bis zu 5 MB groß sein, Audio und Video bis zu 25 MB.",
-            "Die Nachricht zeigt die Datei mit Namen, Größe und **Öffnen** (**Abspielen** bei Audio und Video). Tippe darauf: Die Datei öffnet sich in der App, über dem Chat, und **Schließen** bringt dich zur selben Nachricht zurück. Word-, Excel- und PowerPoint-Dateien (und PDFs auf einem Telefon oder Tablet) öffnen sich in einer Vorschau oder in der App, die sie liest; im Browser tippst du auf **Herunterladen**.",
+            "Tippe auf **Datei anhängen** (die Büroklammer neben dem Nachrichtenfeld) und wähle eine PDF-, Word-, Excel-, PowerPoint- oder Textdatei, ein Bild, eine Aufnahme oder ein Video. Dokumente dürfen bis zu 5 MB groß sein, Audio und Video bis zu 25 MB.",
+            "Die Nachricht zeigt die Datei mit Namen, Größe und **Öffnen** (**Abspielen** bei Audio und Video). Tippe darauf: Die Datei öffnet sich in der App, über dem Chat, und **Schließen** bringt dich zur selben Nachricht zurück. Ein PDF zeigt seine Seiten direkt dort; auf vielen Telefonen und Tablets ändern **Vergrößern** und **Verkleinern** die Größe. Wo du stattdessen **Öffnen** siehst, öffnet es sich in einer Vorschau. Word-, Excel- und PowerPoint-Dateien öffnen sich in einer Vorschau oder in der App, die sie liest; im Browser tippst du auf **Herunterladen**.",
             "Eine zu große Datei sagt es, bevor etwas gesendet wird, zum Beispiel „Stage plan.pptx ist 8 MB groß. Die Grenze liegt bei 5 MB.“ Tippe auf **Stattdessen einen Link senden** und füge einen Link zur Datei ein (Dropbox, Google Drive…).",
             "Ein Link in einer Nachricht, der mit https:// beginnt, lässt sich antippen: Auf einem Telefon oder Tablet öffnet er sich in der App, und schließt du die Seite, bist du wieder hier; auf einem Computer in einem neuen Tab. Karten-, WhatsApp- und Zahlungslinks öffnen sich in ihrer eigenen App.",
           ],
@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Kann ich eine einzelne Nachricht bearbeiten oder löschen oder ein Foto schicken?",
-      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Um ein Foto oder eine andere Datei zu schicken, tippe auf **Datei hinzufügen** (die Büroklammer neben dem Nachrichtenfeld). Nachrichten bearbeiten geht nicht.",
+      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Um ein Foto oder eine andere Datei zu schicken, tippe auf **Datei anhängen** (die Büroklammer neben dem Nachrichtenfeld). Nachrichten bearbeiten geht nicht.",
     },
     {
       q: "Wenn ich einen Chat aus meiner Liste entferne, verlieren die anderen dann die Unterhaltung?",

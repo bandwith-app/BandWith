@@ -761,8 +761,8 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Send a file or a link',
           items: [
-            'Tap **Add a file** (the paper clip next to the message box) and pick a PDF, Word, Excel, PowerPoint or text file, a picture, a recording or a video. Documents can be up to 5 MB, audio and video up to 25 MB.',
-            'The message shows the file with its name, its size and **Open** (**Play** for audio and video). Tap it: the file opens inside the app, over the chat, and **Close** brings you back to the same message. Word, Excel and PowerPoint files (and PDFs on a phone or tablet) open in a preview or in the app that reads them; in a browser, **Download** them.',
+            'Tap **Attach a file** (the paper clip next to the message box) and pick a PDF, Word, Excel, PowerPoint or text file, a picture, a recording or a video. Documents can be up to 5 MB, audio and video up to 25 MB.',
+            'The message shows the file with its name, its size and **Open** (**Play** for audio and video). Tap it: the file opens inside the app, over the chat, and **Close** brings you back to the same message. A PDF shows its pages right there; on many phones and tablets, **Zoom in** and **Zoom out** change their size. Where you see an **Open** button instead, it opens in a preview. Word, Excel and PowerPoint files open in a preview or in the app that reads them; in a browser, **Download** them.',
             'A file too large says so before anything is sent, for example "Stage plan.pptx is 8 MB. The limit is 5 MB." Tap **Send a link instead** and paste a link to it (Dropbox, Google Drive…).',
             'A link that starts with https:// in a message can be tapped: on a phone or tablet it opens inside the app, and closing it brings you back; on a computer, in a new tab. Maps, WhatsApp and payment links open in their own app.',
           ],
@@ -1036,7 +1036,7 @@ const together: AreaModule = {
     },
     {
       q: 'Can I edit or delete one message, or send a photo?',
-      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. To send a photo or another file, tap **Add a file** (the paper clip next to the message box). Editing a message is not available.',
+      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. To send a photo or another file, tap **Attach a file** (the paper clip next to the message box). Editing a message is not available.',
     },
     {
       q: 'If I remove a chat from my list, do the others lose the conversation?',

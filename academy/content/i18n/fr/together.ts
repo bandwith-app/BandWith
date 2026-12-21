@@ -754,8 +754,8 @@ const together: AreaText = {
           type: "steps",
           title: "Envoyer un fichier ou un lien",
           items: [
-            "Touche **Ajouter un fichier** (le trombone à côté du champ du message) et choisis un PDF, un Word, un Excel, un PowerPoint ou un fichier texte, une image, un enregistrement ou une vidéo. Les documents peuvent aller jusqu’à 5 MB, l’audio et la vidéo jusqu’à 25 MB.",
-            "Le message montre le fichier avec son nom, sa taille et **Ouvrir** (**Lire** pour l’audio et la vidéo). Touche-le : le fichier s’ouvre dans l’app, par-dessus la discussion, et **Fermer** te ramène au même message. Les fichiers Word, Excel et PowerPoint (et les PDF sur un téléphone ou une tablette) s’ouvrent dans un aperçu ou dans l’app qui les lit ; dans un navigateur, touche **Télécharger**.",
+            "Touche **Joindre un fichier** (le trombone à côté du champ du message) et choisis un PDF, un Word, un Excel, un PowerPoint ou un fichier texte, une image, un enregistrement ou une vidéo. Les documents peuvent aller jusqu’à 5 MB, l’audio et la vidéo jusqu’à 25 MB.",
+            "Le message montre le fichier avec son nom, sa taille et **Ouvrir** (**Lire** pour l’audio et la vidéo). Touche-le : le fichier s’ouvre dans l’app, par-dessus la discussion, et **Fermer** te ramène au même message. Un PDF affiche ses pages sur place ; sur beaucoup de téléphones et de tablettes, **Zoom avant** et **Zoom arrière** changent leur taille. Là où tu vois plutôt un bouton **Ouvrir**, il s’ouvre dans un aperçu. Les fichiers Word, Excel et PowerPoint s’ouvrent dans un aperçu ou dans l’app qui les lit ; dans un navigateur, touche **Télécharger**.",
             "Un fichier trop lourd le dit avant que rien ne parte, par exemple « Stage plan.pptx fait 8 MB. La limite est de 5 MB. » Touche **Envoyer un lien** et colle un lien vers le fichier (Dropbox, Google Drive…).",
             "Un lien qui commence par https:// dans un message se touche : sur un téléphone ou une tablette, il s’ouvre dans l’app, et le fermer te ramène ici ; sur un ordinateur, dans un nouvel onglet. Les liens de cartes, de WhatsApp et de paiement s’ouvrent dans leur propre app.",
           ],
@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Puis-je modifier ou supprimer un message, ou envoyer une photo ?",
-      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Pour envoyer une photo ou un autre fichier, touche **Ajouter un fichier** (le trombone à côté du champ du message). Modifier un message n’est pas possible.",
+      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Pour envoyer une photo ou un autre fichier, touche **Joindre un fichier** (le trombone à côté du champ du message). Modifier un message n’est pas possible.",
     },
     {
       q: "Si je retire une discussion de ma liste, les autres perdent-ils la conversation ?",

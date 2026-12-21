@@ -616,8 +616,8 @@ const together: AreaText = {
           type: "steps",
           title: "Enviar un archivo o un enlace",
           items: [
-            "Toca **Añadir un archivo** (el clip junto al cuadro del mensaje) y elige un PDF, Word, Excel, PowerPoint o archivo de texto, una imagen, una grabación o un video. Los documentos pueden llegar a 5 MB, el audio y el video a 25 MB.",
-            "El mensaje muestra el archivo con su nombre, su tamaño y **Abrir** (**Reproducir** para audio y video). Tócalo: el archivo se abre dentro de la app, sobre el chat, y **Cerrar** te devuelve al mismo mensaje. Los archivos de Word, Excel y PowerPoint (y los PDF en un teléfono o tableta) se abren en una vista previa o en la app que los lee; en un navegador, toca **Descargar**.",
+            "Toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje) y elige un PDF, Word, Excel, PowerPoint o archivo de texto, una imagen, una grabación o un video. Los documentos pueden llegar a 5 MB, el audio y el video a 25 MB.",
+            "El mensaje muestra el archivo con su nombre, su tamaño y **Abrir** (**Reproducir** para audio y video). Tócalo: el archivo se abre dentro de la app, sobre el chat, y **Cerrar** te devuelve al mismo mensaje. Un PDF muestra sus páginas ahí mismo; en muchos teléfonos y tabletas, **Ampliar** y **Reducir** cambian su tamaño. Donde en cambio veas el botón **Abrir**, se abre en una vista previa. Los archivos de Word, Excel y PowerPoint se abren en una vista previa o en la app que los lee; en un navegador, toca **Descargar**.",
             "Un archivo demasiado grande lo dice antes de que se envíe nada, por ejemplo “Stage plan.pptx pesa 8 MB. El límite es 5 MB.” Toca **Envía un enlace** y pega un enlace al archivo (Dropbox, Google Drive…).",
             "Un enlace que empieza por https:// en un mensaje se puede tocar: en un teléfono o tableta se abre dentro de la app, y al cerrarlo vuelves aquí; en un ordenador, en una pestaña nueva. Los enlaces de mapas, de WhatsApp y de pago se abren en su propia app.",
           ],
@@ -850,7 +850,7 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Añadir un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
+      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
     },
     {
       q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",

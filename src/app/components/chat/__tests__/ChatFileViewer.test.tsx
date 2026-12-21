@@ -50,6 +50,15 @@ vi.mock('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url', () => ({ default: '/as
 
 import { ChatFileViewer, type ChatFileRef } from '../ChatFileViewer';
 
+// jsdom's Blob has no arrayBuffer (every browser the app runs in has it).
+Blob.prototype.arrayBuffer ??= function (this: Blob) {
+  return new Promise<ArrayBuffer>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.readAsArrayBuffer(this);
+  });
+};
+
 const pdf: ChatFileRef = { path: 'c1/me/a.pdf', name: 'Rider.pdf', size: 1200, mime: 'application/pdf' };
 const pptx: ChatFileRef = { path: 'c1/me/b.pptx', name: 'Stage plan.pptx', size: 2 * 1024 * 1024, mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
 
@@ -74,12 +83,24 @@ describe('ChatFileViewer', () => {
     store.blob.mockClear().mockResolvedValue(new Blob(['hello'], { type: 'text/plain' }));
     files.download.mockClear();
     files.open.mockClear();
+    // The shared setup's IntersectionObserver can't be constructed; this one can, and sees every page.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe() {
+          this.seen([{ isIntersecting: true }]);
+        }
+        disconnect() {}
+      },
+    );
     pdfjs.state.fail = false;
     pdfjs.state.destroy.mockClear();
     pdfjs.getDocument.mockClear();
   });
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true });
   });
 

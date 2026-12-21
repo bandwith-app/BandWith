@@ -754,8 +754,8 @@ const together: AreaText = {
           type: "steps",
           title: "Enviar um arquivo ou um link",
           items: [
-            "Toque em **Adicionar um arquivo** (o clipe ao lado da caixa da mensagem) e escolha um PDF, Word, Excel, PowerPoint ou arquivo de texto, uma imagem, uma gravação ou um vídeo. Documentos podem ter até 5 MB, áudio e vídeo até 25 MB.",
-            "A mensagem mostra o arquivo com nome, tamanho e **Abrir** (**Reproduzir** para áudio e vídeo). Toque nele: o arquivo abre dentro do app, sobre a conversa, e **Fechar** traz você de volta à mesma mensagem. Arquivos de Word, Excel e PowerPoint (e PDFs no celular ou tablet) abrem em uma pré-visualização ou no app que os lê; no navegador, toque em **Baixar**.",
+            "Toque em **Anexar um arquivo** (o clipe ao lado da caixa da mensagem) e escolha um PDF, Word, Excel, PowerPoint ou arquivo de texto, uma imagem, uma gravação ou um vídeo. Documentos podem ter até 5 MB, áudio e vídeo até 25 MB.",
+            "A mensagem mostra o arquivo com nome, tamanho e **Abrir** (**Reproduzir** para áudio e vídeo). Toque nele: o arquivo abre dentro do app, sobre a conversa, e **Fechar** traz você de volta à mesma mensagem. Um PDF mostra as páginas ali mesmo; em muitos celulares e tablets, **Aumentar zoom** e **Diminuir zoom** mudam o tamanho. Onde aparecer o botão **Abrir**, ele abre em uma pré-visualização. Arquivos de Word, Excel e PowerPoint abrem em uma pré-visualização ou no app que os lê; no navegador, toque em **Baixar**.",
             "Um arquivo grande demais avisa antes de qualquer envio, por exemplo “Stage plan.pptx tem 8 MB. O limite é 5 MB.” Toque em **Enviar um link** e cole um link para o arquivo (Dropbox, Google Drive…).",
             "Um link que começa com https:// em uma mensagem pode ser tocado: no celular ou tablet abre dentro do app, e ao fechar você volta aqui; no computador, em uma nova aba. Links de mapas, WhatsApp e pagamento abrem no próprio app.",
           ],
@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Posso editar ou excluir uma mensagem, ou enviar uma foto?",
-      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Para enviar uma foto ou outro arquivo, toque em **Adicionar um arquivo** (o clipe ao lado da caixa da mensagem). Editar uma mensagem não é possível.",
+      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Para enviar uma foto ou outro arquivo, toque em **Anexar um arquivo** (o clipe ao lado da caixa da mensagem). Editar uma mensagem não é possível.",
     },
     {
       q: "Se eu remover uma conversa da minha lista, os outros perdem a conversa?",

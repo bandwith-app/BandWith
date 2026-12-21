@@ -2015,7 +2015,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             <div className="px-4 pt-3 flex items-center gap-2" data-keep-keyboard="">
               {/* "+ File" (#223): Word, Excel, PowerPoint, text, PDF, pictures, audio, video. */}
               <IconButton
-                label={t('Add a file')}
+                label={t('Attach a file')}
                 variant="outline"
                 icon={uploading ? <Loader2 className="animate-spin" /> : <Paperclip />}
                 disabled={uploading}
