@@ -569,7 +569,7 @@ BEGIN
        AND e.occurred_at <= v_at
      ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
     v_lapsed := CASE
-      WHEN v_end_reason IS NULL OR v_end_reason = 'UNKNOWN' THEN false
+      WHEN COALESCE(v_end_reason, 'UNKNOWN') = 'UNKNOWN' THEN false
       WHEN v_end_reason = 'CUSTOMER_SUPPORT' THEN v_type IS DISTINCT FROM 'REFUND_REVERSED'
       WHEN v_end_reason = 'BILLING_ERROR' THEN v_at > v_end_at + interval '60 days'
       WHEN v_end_reason = 'SUBSCRIPTION_PAUSED' THEN v_at > v_end_at + interval '95 days'
