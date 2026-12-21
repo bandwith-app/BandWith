@@ -14,6 +14,9 @@ const db = vi.hoisted(() => ({
   /** Simulates RLS: the update matches no row. */
   refuse: false,
   failSelectWithUpdatedBy: false,
+  /** The read of the stored timing: ms to answer, or an error. */
+  timingReadMs: 0,
+  timingReadFails: false,
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -40,6 +43,10 @@ vi.mock('@/lib/supabase', () => {
       eq: () => ({
         maybeSingle: async () => {
           if (db.failSelectWithUpdatedBy && cols.includes('updated_by')) return { data: null, error: { message: 'column songs.updated_by does not exist' } };
+          if (cols.includes('line_timing') && !cols.includes('title')) {
+            if (db.timingReadFails) return { data: null, error: { message: 'Failed to fetch' } };
+            if (db.timingReadMs) await new Promise((r) => setTimeout(r, db.timingReadMs));
+          }
           return { data: db.row, error: null };
         },
       }),
@@ -78,6 +85,8 @@ beforeEach(() => {
   db.updates = [];
   db.refuse = false;
   db.failSelectWithUpdatedBy = false;
+  db.timingReadMs = 0;
+  db.timingReadFails = false;
 });
 
 describe('saveSongDraft', () => {
@@ -259,5 +268,24 @@ describe('new words keep the line timing (case 40, from the editor)', () => {
     db.row = { ...s };
     await saveSongDraft(s, { ...draftOf(s), title: 'Ferry Lights 2' });
     for (const u of db.updates) expect('line_timing' in u.changes).toBe(false);
+  });
+
+  it('a slow connection: Save waits for the stored timing instead of dropping it (words in chord rows)', async () => {
+    db.timingReadMs = 2000;
+    // Chords over the words: the editor holds these lyrics rewritten, so the timing it opened with can't be matched to them.
+    const s = timed();
+    db.row = { ...s };
+    const held = { ...s, lyrics: LYRICS.replace(/^♪.*\n/gm, '') } as Song;
+    const edited = held.lyrics!.replace('Every horn a little louder', 'Every bell a little louder');
+    await saveSongDraft(held, { ...draftOf(held), lyrics: edited });
+    expect(validLineTiming(db.updates[0].changes.line_timing, edited)).not.toBeNull();
+  });
+
+  it('the stored timing can’t be read: nothing is saved, for Try again, never the words without it', async () => {
+    db.timingReadFails = true;
+    const s = timed();
+    db.row = { ...s };
+    await expect(saveSongDraft(s, { ...draftOf(s), lyrics: LYRICS.replace('horn', 'bell') })).rejects.toBeTruthy();
+    expect(db.updates).toHaveLength(0);
   });
 });

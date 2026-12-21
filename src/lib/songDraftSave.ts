@@ -67,7 +67,7 @@ export async function saveSongDraft(
     if (Object.keys(changes).length === 0) return { saved: base };
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
-    const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics) : null;
+    const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics, { must: true }) : null;
     if (carried) (changes as Record<string, unknown>).line_timing = carried.timing;
     const at = base.updated_at || null;
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);

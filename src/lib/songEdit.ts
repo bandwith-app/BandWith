@@ -21,6 +21,14 @@ import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingC
 import { showAppToast } from '@/lib/appToast';
 import { supabase } from '@/lib/supabase';
 
+/** The line timing stored now and the words it was tapped on; throws when it can't be read. */
+async function readLineTiming(id: string): Promise<{ timing: unknown; lyrics?: string | null }> {
+  const { data, error } = await supabase.from('songs').select('lyrics, line_timing').eq('id', id).maybeSingle();
+  if (error) throw error;
+  const row = data as { lyrics?: string | null; line_timing?: unknown } | null;
+  return { timing: row?.line_timing ?? null, lyrics: row?.lyrics ?? null };
+}
+
 /**
  * The line timing stored now (another admin may have tapped it again since the
  * editor opened: review 12-21 M1). Best effort, 1.5 s; otherwise the one opened.
@@ -193,8 +201,14 @@ export function songEditChanges(song: Song, patch: SongEditPatch): SongChanges &
  * Read also when the song opened with no timing: someone may have tapped it since.
  * Both saves use it (this one and the editor's, songDraftSave.ts). Null: no timing to carry.
  */
-export async function timingForNewWords(song: Song, words: string | null | undefined, lyricsBase?: string | null): Promise<ReturnType<typeof carryLineTiming>> {
-  const now = await storedLineTiming(song);
+export async function timingForNewWords(
+  song: Song,
+  words: string | null | undefined,
+  /** `must`: wait for the stored timing and throw when it can't be read (the editor: it holds the words rewritten, so what it opened with can't stand in). */
+  opts: { lyricsBase?: string | null; must?: boolean } = {},
+): Promise<ReturnType<typeof carryLineTiming>> {
+  const { lyricsBase } = opts;
+  const now = opts.must ? await readLineTiming(song.id) : await storedLineTiming(song);
   if (!now.timing) return null;
   return carryLineTiming(now.lyrics !== undefined ? now.lyrics : lyricsBase !== undefined ? lyricsBase : song.lyrics, words, now.timing);
 }
@@ -213,7 +227,7 @@ export async function saveSongEdit(
 ): Promise<SongEditResult> {
   const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
-  const carried = 'lyrics' in changes ? await timingForNewWords(song, changes.lyrics, opts.lyricsBase) : null;
+  const carried = 'lyrics' in changes ? await timingForNewWords(song, changes.lyrics, { lyricsBase: opts.lyricsBase }) : null;
   if (carried) changes.line_timing = carried.timing;
   try {
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {

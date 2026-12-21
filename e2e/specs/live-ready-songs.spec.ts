@@ -127,6 +127,38 @@ test('@smoke 248: Open from a gig over the Repertoire brings the song on top, no
   await expect(eventDetail(app)).toBeHidden();
 });
 
+test('@smoke 248: Open on a gig of another band asks to switch, then opens that band’s song', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db, { me }) => {
+    // A second band of mine, with today's gig, its setlist and its songs.
+    const other = { ...db.bands[0], id: '20000000-0000-4000-8000-000000000248', name: 'Harbor Lights Trio', slug: 'harbor-lights-trio' };
+    db.bands.push(other);
+    db.band_members.push({ ...db.band_members.find((m) => m.user_id === me)!, id: '20000000-0000-4000-8000-000000002480', band_id: other.id, role: 'admin' });
+    const gig = db.events.find((e) => e.title === SEED.gigToday)!;
+    gig.band_id = other.id;
+    db.setlists.find((l) => l.id === gig.setlist_id)!.band_id = other.id;
+    const ids = new Set(db.setlist_songs.filter((r) => r.setlist_id === gig.setlist_id).map((r) => r.song_id));
+    for (const s of db.songs) if (ids.has(s.id)) Object.assign(s, { band_id: other.id, lyrics: ROWS, bpm: null, audio_url: null, chord_chart: null });
+  });
+  const gigId = (await app.readDb()).events.find((e) => e.title === SEED.gigToday)!.id;
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), gigId);
+  await app.settle();
+  const detail = eventDetail(app);
+  if (test.info().project.name.startsWith('ipad')) {
+    await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
+  }
+  await detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first().click();
+  await app.settle();
+  const open = readinessSheet(app).getByRole('button', { name: new RegExp(`^${app.t('Open {title}', { title: '' }).trim()}`) }).first();
+  const title = (await open.getAttribute('aria-label'))!.replace(app.t('Open {title}', { title: '' }).trim(), '').trim();
+  await open.click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Switch to {band}', { band: 'Harbor Lights Trio' }) }).click();
+  await app.settle();
+  await expect(songPage(app)).toContainText(title);
+  await songEditor(app).getByRole('textbox', { name: app.t('BPM'), exact: true }).click({ trial: true });
+});
+
 test('the demo gig as it ships: a song with no words and no chart is information, not counted as not ready (hub, #448)', async ({ app }) => {
   await liveV2(app);
   await openEvent(app, SEED.gigToday);
