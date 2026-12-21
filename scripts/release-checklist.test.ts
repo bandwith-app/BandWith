@@ -231,6 +231,16 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
   });
 
+  // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
+  it('the sub emails: 293, 292, 291, 298 and 301, then the web app, then one send-email', () => {
+    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
+    const at = ['293', '292', '291', '298', '301', 'web app', 'send-email'].map((w) => line.indexOf(w, line.indexOf('this order')));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(line).toContain('once');
+    expect(line).toContain('nothing is sent before the page exists');
+  });
+
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
     expect(applyStep).toMatch(/\*\*Not 177\*\*/);
     expect(applyStep).not.toMatch(/stage 3, after the web deploy/);
