@@ -27,7 +27,7 @@ import {
   RecurrenceType,
 } from './types';
 import { useBand } from '@/lib/BandContext';
-import { type Song, type Setlist } from '@/lib/services/songs';
+import { getSetlistSongIds, type Song, type Setlist } from '@/lib/services/songs';
 import { loadRehearsalLibrary } from '@/lib/rehearsalLibrary';
 import { supabase } from '@/lib/supabase';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
@@ -411,6 +411,25 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   const [templates, setTemplates] = useState<SetlistTemplate[]>([]);
   const [library, setLibrary] = useState<RehearsalSong[]>([]);
   const [songPickerOpen, setSongPickerOpen] = useState(false);
+  // The rehearsal's setlist has songs (233 review, item 5): this page never
+  // shows them, so it picks none; the Setlist sheet edits them. Unknown
+  // (still reading, or the read failed) counts as songs.
+  const editSetlistId = isEditing ? editingEvent?.setlistId : undefined;
+  const [savedSetlistEmpty, setSavedSetlistEmpty] = useState(false);
+  useEffect(() => {
+    setSavedSetlistEmpty(false);
+    if (!editSetlistId) return;
+    let live = true;
+    void getSetlistSongIds([editSetlistId])
+      .then(({ data: ids, error }) => {
+        if (live) setSavedSetlistEmpty(!error && (ids.get(editSetlistId)?.length ?? 0) === 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [editSetlistId]);
+  const songsInSetlistSheet = !!editSetlistId && !savedSetlistEmpty;
   const [taskTemplatesDB, setTaskTemplatesDB] = useState<TaskTemplateDB[]>([]);
 
   useEffect(() => {
@@ -1712,11 +1731,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           onToggle={() => toggleEditSection('setlist')}
           stepNumber="04"
           title={t('Setlist')}
-          summary={(() => {
+          summary={songsInSetlistSheet ? '' : (() => {
             const n = data.setlistSnapshotFinal?.songs.length || data.setlist.length;
             return n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n });
           })()}
         >
+          {songsInSetlistSheet ? (
+            <p className="bw-body-md text-muted-foreground">{t("Edit focus songs from the rehearsal's Setlist sheet.")}</p>
+          ) : (<>
           {data.setlistSnapshotFinal ? (
             <button
               type="button"
@@ -1809,6 +1831,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               })}
             </ul>
           </div>
+          </>)}
 
         </RehearsalAccordionCard>
 

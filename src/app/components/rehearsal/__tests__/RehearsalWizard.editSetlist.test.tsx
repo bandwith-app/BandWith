@@ -6,6 +6,8 @@ import { render, cleanup, fireEvent, screen, waitFor, within } from '@testing-li
 // songs may replace only the setlist it opened with while that is still
 // empty (AuthenticatedApp → saveExistingGigSetlist checks it on the server).
 const band = vi.hoisted(() => ({ isAdmin: true }));
+// The song ids of the rehearsal's setlist on the server (review item 5).
+const saved = vi.hoisted(() => ({ ids: [] as string[], error: null as Error | null }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'band-1', name: 'Testcento' }, bands: [], isAdmin: band.isAdmin }),
 }));
@@ -31,7 +33,10 @@ vi.mock('@/lib/services/songs', () => ({
   })),
   getSetlists: vi.fn(async () => ({ data: [], error: null })),
   getSetlist: vi.fn(async () => ({ data: null, error: null })),
-  getSetlistSongIds: vi.fn(async () => ({ data: [], error: null })),
+  getSetlistSongIds: vi.fn(async (ids: string[]) => ({
+    data: new Map(saved.error ? [] : ids.map((id) => [id, saved.ids])),
+    error: saved.error,
+  })),
 }));
 // The date field as a plain input showing its value.
 vi.mock('@/app/components/ui/DatePicker', async (orig) => ({
@@ -71,6 +76,8 @@ import { RehearsalCreationWizard } from '../RehearsalCreationWizard';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  saved.ids = [];
+  saved.error = null;
 });
 
 const editing = {
@@ -105,5 +112,43 @@ describe('Edit rehearsal page: what its save may replace (233)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Save rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate.mock.calls[0] as unknown[])[0] as Record<string, unknown>)._setlistExpected).toEqual({ id: null, songs: [] });
+  });
+});
+
+// Review of 233 (item 5): the page can't show the rehearsal's songs, so with
+// songs in its setlist it offers no song picker; it sends you to the Setlist
+// sheet. The server's check stays as a backstop.
+describe('Edit rehearsal page: songs already in the setlist (233 review)', () => {
+  const NOTE = "Edit focus songs from the rehearsal's Setlist sheet.";
+  const openSetlistSection = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /^04\s*Setlist/ }));
+  };
+
+  it('no song picker, a pointer to the Setlist sheet', async () => {
+    saved.ids = ['s1', 's2'];
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={editing} />);
+    await openSetlistSection();
+    expect(await screen.findByText(NOTE)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add songs' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /New setlist/ })).toBeNull();
+  });
+
+  it("the setlist couldn't be read: no picker either", async () => {
+    saved.error = new Error('offline');
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={editing} />);
+    await openSetlistSection();
+    expect(await screen.findByText(NOTE)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add songs' })).toBeNull();
+  });
+
+  it('an empty setlist, or none: songs can be added here', async () => {
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={editing} />);
+    await openSetlistSection();
+    expect(await screen.findByRole('button', { name: 'Add songs' })).toBeTruthy();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    cleanup();
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={{ ...editing, setlistId: undefined }} />);
+    await openSetlistSection();
+    expect(await screen.findByRole('button', { name: 'Add songs' })).toBeTruthy();
   });
 });

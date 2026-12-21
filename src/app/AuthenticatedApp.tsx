@@ -4573,6 +4573,8 @@ export default function AuthenticatedApp() {
       let setlistSaved = false;
       // The setlist changed since the wizard loaded it: not written, not queued either.
       let setlistConflict = false;
+      // ...because the setlist has songs (the Edit rehearsal page never showed them).
+      let setlistConflictSongs = false;
       // Edit: what the save changed in the setlist, for the lineup's one notification (107).
       const setlistChange: { current: { id: string; change: SetlistChange } | null } = { current: null };
       const persistSetlist = async (): Promise<string | null> => {
@@ -4720,7 +4722,10 @@ export default function AuthenticatedApp() {
       const setlistId = await withFastTimeout(persistSetlist(), 6000).catch((err) => {
         console.error('Setlist persist error:', err);
         setlistFailed = true;
-        if (err instanceof SetlistConflictError) setlistConflict = true;
+        if (err instanceof SetlistConflictError) {
+          setlistConflict = true;
+          setlistConflictSongs = err.hasSongs;
+        }
         return null;
       });
       if (!setlistFailed) setlistSaved = true;
@@ -4769,8 +4774,9 @@ export default function AuthenticatedApp() {
           if (memberFailed) {
             console.error('Member persist issue:', memberResult);
             setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
-          } else if (setlistConflict && isRehearsalWizard) {
+          } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
+            // Any other conflict (another setlist linked meanwhile) says so (233 review, item 5).
             setSaveToast({ message: t('Event updated. The setlist already has songs, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistConflict) {
             setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });

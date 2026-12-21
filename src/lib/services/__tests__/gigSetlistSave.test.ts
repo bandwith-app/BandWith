@@ -61,3 +61,22 @@ describe('the loaded setlist after "Only this date"', () => {
     await expect(saveExistingGigSetlist('sl-copy', [{ song_id: 's1', set_number: 1 }], loaded)).resolves.toBeDefined();
   });
 });
+
+// Review of 233 (item 5): "the setlist already has songs" only when it does.
+describe('a refused save says whether the setlist really has songs', () => {
+  it('songs on the server: hasSongs', async () => {
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Weekly focus', songs: [{ song_id: 'a', set_number: 1 }] } });
+    const err = await saveExistingGigSetlist('sl-9', one, { id: 'sl-9', songs: [] }).catch((e) => e);
+    expect(err).toBeInstanceOf(SetlistConflictError);
+    expect(err.hasSongs).toBe(true);
+  });
+
+  it('changed but empty, or another setlist linked: not hasSongs', async () => {
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Renamed', songs: [] } });
+    const empty = await saveExistingGigSetlist('sl-9', one, { id: 'sl-9', songs: [{ song_id: 'a', set_number: 1 }] }).catch((e) => e);
+    expect(empty.hasSongs).toBe(false);
+    const other = await saveExistingGigSetlist('sl-9', one, { id: 'sl-1', songs: [] }).catch((e) => e);
+    expect(other).toBeInstanceOf(SetlistConflictError);
+    expect(other.hasSongs).toBe(false);
+  });
+});

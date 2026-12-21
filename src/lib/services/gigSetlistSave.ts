@@ -9,8 +9,11 @@ export type LoadedGigSetlist = { id: string | null; songs: { song_id: string; se
 /** The setlist changed since it was loaded: nothing was written. */
 export class SetlistConflictError extends Error {
   code = 'BW_SETLIST_CONFLICT';
-  constructor() {
+  /** The setlist on the server has songs (233 review: the Edit rehearsal page says so only then). */
+  hasSongs: boolean;
+  constructor(hasSongs = false) {
     super('Someone else changed this setlist while you were editing.');
+    this.hasSongs = hasSongs;
   }
 }
 
@@ -45,7 +48,7 @@ export async function saveExistingGigSetlist(
   if (loaded.id !== setlistId) throw new SetlistConflictError();
   const res = await replaceSetlistSongs(setlistId, songs, { expected: { songs: loaded.songs } });
   if (res.error) throw res.error;
-  if (res.conflict) throw new SetlistConflictError();
+  if (res.conflict) throw new SetlistConflictError((res.conflict.songs?.length ?? 0) > 0);
   return res.previous ?? [];
 }
 
