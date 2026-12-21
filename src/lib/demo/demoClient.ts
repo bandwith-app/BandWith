@@ -633,6 +633,10 @@ class DemoQuery implements PromiseLike<Result> {
           && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
           return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
+        // 317: a song or setlist sent twice (a reply lost) meets its own id, like the primary key.
+        if ((this.name === 'songs' || this.name === 'setlists') && rows.some((r) => t.some((x) => x.id === r.id))) {
+          return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${this.name}_pkey"`, details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
+        }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));

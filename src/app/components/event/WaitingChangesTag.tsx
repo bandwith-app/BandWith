@@ -20,6 +20,10 @@ import {
 import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { userMessage } from '@/lib/userError';
+import { enqueueMutation, processSyncQueue } from '@/lib/offline/syncQueue';
+
+/** Opens the "not saved" sheet from elsewhere (317: a "Not saved" row in Repertoire). */
+export const OPEN_NOT_SAVED_EVENT = 'bw:open-not-saved';
 
 /**
  * Changes the server refused, kept on this phone: the same list as Settings ›
@@ -88,6 +92,11 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     const timer = setTimeout(() => setUndo(null), 10_000);
     return () => clearTimeout(timer);
   }, [undo]);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_NOT_SAVED_EVENT, show);
+    return () => window.removeEventListener(OPEN_NOT_SAVED_EVENT, show);
+  }, []);
   if (n <= 0 && !refused.length && !(open && undo)) return null;
 
   const copy = (rid: string, words: string) => {
@@ -113,9 +122,26 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
   // Sent again: out of this list; refused again, it comes back with why.
   const tryAgain = async (item: RefusedLiveOp) => {
     const op = asLiveOp(item);
-    if (!userId || !op) return;
+    if (!userId || (!op && item.kind !== 'repertoire')) return;
     const rid = refusedId(item);
     setUndo(null);
+    if (item.kind === 'repertoire') {
+      // 317: back in the offline queue as it was (same ids: still one song, one setlist), sent now.
+      setBusy(rid);
+      try {
+        // Queued first; only then out of this list. Once queued it goes with the next pass anyway.
+        await enqueueMutation(item.mutation.type, item.mutation.payload, undefined, { owner: userId });
+      } catch (error) {
+        setSaid({ rid, text: userMessage(error, t('Couldn’t send it. Try again.')) });
+        setBusy(null);
+        return;
+      }
+      removeRefusedLiveOp(userId, rid);
+      await processSyncQueue(undefined, { force: true }).catch(() => undefined);
+      setBusy(null);
+      return;
+    }
+    if (!op) return;
     // Queued first: only once it is kept there does it leave this list (never in neither).
     if (!queueLiveOp(userId, op)) {
       setSaid({ rid, text: t('Couldn’t save. Try again.') });
@@ -185,7 +211,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' ? refusedText(item, t) : '';
+              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire'
+                ? refusedText(item, t)
+                : '';
             const what =
               item.kind === 'note'
                 ? t('Your note')
@@ -197,15 +225,26 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                       ? t('Deleting one of my notes')
                       : item.kind === 'eventChange'
                         ? t('Gig or rehearsal change')
-                        : null;
+                        : item.kind === 'repertoire'
+                          ? item.what === 'song'
+                            ? t('New song')
+                            : item.what === 'newSetlist'
+                              ? t('New setlist')
+                              : t('Setlist changes')
+                          : null;
             const rid = refusedId(item);
             const changed = item.kind === 'order' && item.reason === 'changed';
+            // A setlist someone else changed meanwhile (317): sending it again would meet the same.
+            const theirs = item.kind === 'repertoire' && item.reason === 'changed';
+            const canRetry = !!asLiveOp(item) || (item.kind === 'repertoire' && !theirs);
             return (
               <div key={rid} data-refused={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">
                 {what && <span className="bw-label-xs text-sheet-foreground/70">{what}</span>}
                 {words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
                 {changed ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
+                ) : theirs ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{t('Someone changed this setlist meanwhile, so yours wasn’t saved.')}</span>
                 ) : (
                   item.why && (
                     <span className="bw-body-sm text-sheet-foreground/70">
@@ -230,7 +269,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                           {t('Copy')}
                         </PillButton>
                       )}
-                      {asLiveOp(item) && (
+                      {canRetry && (
                         <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void tryAgain(item)}>
                           {t('Try again')}
                         </PillButton>
