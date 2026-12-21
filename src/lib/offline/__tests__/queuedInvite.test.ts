@@ -119,6 +119,20 @@ describe('R4: invites after an offline save syncs', () => {
     expect(told()).toEqual(['nina']);
   });
 
+  it('two edits before the create synced: the people of both are invited', async () => {
+    await create({}, { memberIds: [], extras: undefined });
+    const edit = (ids: string[], invited: string[]) =>
+      q.enqueueMutation('update_event', {
+        eventId: 'offline_ev_1',
+        updates: {},
+        extras: { lineup: ids.map((user_id) => ({ user_id, fee: 0, status: 'pending' })), invite: { ...invite, ids: invited } },
+      });
+    await edit(['sam'], ['sam']);
+    await edit(['sam', 'nina'], ['nina']);
+    await q.processSyncQueue();
+    expect(told()).toEqual(['nina', 'sam']);
+  });
+
   it('an edit made before the create synced keeps everyone invited', async () => {
     await create();
     await q.enqueueMutation('update_event', { eventId: 'offline_ev_1', updates: { title: 'Late show' }, extras: { invite: { ...invite, ids: [] } } });

@@ -303,7 +303,9 @@ export const mergeExtras = (
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
   const { lineup: _lineup, lineupBase: _base, invite: later, ...rest } = update || {};
-  // The create invites everyone on the lineup, the edited one too.
-  const invite = create?.invite ?? later;
+  // A create's invite (no ids) is everyone on the lineup, the edited one too.
+  // Two edits: the people each added.
+  const first = create?.invite;
+  const invite = !first ? later : !later || !first.ids ? first : { ...later, ids: [...new Set([...first.ids, ...(later.ids ?? [])])] };
   return { ...(create || {}), ...rest, ...(invite ? { invite } : {}) };
 };
