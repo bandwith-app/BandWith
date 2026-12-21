@@ -12,6 +12,7 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
 import { defaultStageSize, type StageUnits } from '@/lib/stageUnits';
 import type { ShowTimes } from '@/lib/showSchedule';
+import { stageChangedAfterAgreed } from '@/lib/readiness';
 
 interface Options {
   eventId?: string;
@@ -319,6 +320,17 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         return true;
       }
       if (res.status === 'conflict') {
+        const mineChanged = mineFields(from, next, res.theirs);
+        // Nothing of mine is missing from the stored stage (my save landed and
+        // its reply was lost): that is the stage now, with nothing to ask.
+        if (mineChanged && mineChanged.length === 0) {
+          known.current = { saved: true, revision: res.revision, base: res.theirs };
+          setStage(res.theirs);
+          setSaved(true);
+          setAgreedResetAt(res.agreedResetAt);
+          setConflict(null);
+          return true;
+        }
         // The screen shows what is stored now; mine waits in the question.
         // Who I am, only when it matters: my own change on another screen.
         let me: string | null = null;
@@ -336,7 +348,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           byMe: !!res.by && res.by === me,
           mine: next,
           theirs: res.theirs,
-          mineChanged: mineFields(from, next, res.theirs),
+          mineChanged,
           revision: res.revision,
           from,
           // A first save: no stored stage behind this screen (not a demo row without a revision).
@@ -516,8 +528,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, times, markSent, t]);
 
   // Case 259: changed after the venue agreed, and nobody has answered since.
-  const answeredSince = !!rider?.answer && !!agreedResetAt && Date.parse(rider.answer.at) > Date.parse(agreedResetAt);
-  const changedAfterAgreed = saved && !!agreedResetAt && !stage?.venueAgreed && !answeredSince;
+  const changedAfterAgreed = stageChangedAfterAgreed({ saved, agreedResetAt, venueAgreed: stage?.venueAgreed }, rider);
 
   return {
     units,

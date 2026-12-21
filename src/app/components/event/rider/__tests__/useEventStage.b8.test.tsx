@@ -331,3 +331,31 @@ describe('260: two admins on the same stage', () => {
     expect(result.current.conflict).toBeNull();
   });
 });
+
+describe('260: a save that landed but whose reply was lost', () => {
+  const load = { data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null };
+  const conflictWith = (theirs: StageData) => ({ status: 'conflict', theirs, revision: 5, by: 'me', byName: 'Leo M.', agreedResetAt: null });
+
+  it('the second try takes the stored stage and revision, with no question about my own save', async () => {
+    svc.getEventStage.mockResolvedValue(load);
+    const next = { ...stored, bandBrings: ['PA', 'Lights'] };
+    svc.saveEventStageChecked
+      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce(conflictWith(next));
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.save(next, stored, 4);
+    });
+    expect(ok).toBe(false);
+    await act(async () => {
+      ok = await result.current.save(next, stored, 4);
+    });
+    expect(ok).toBe(true);
+    expect(result.current.conflict ?? null).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.storedRevision!()).toBe(5);
+    expect(result.current.stage!.bandBrings).toEqual(['PA', 'Lights']);
+  });
+});

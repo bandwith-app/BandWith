@@ -119,6 +119,27 @@ interface DeletedLayout {
   mixes?: MonitorMix[];
 }
 
+/** The stage and revision an editor saves over (260). */
+type Pin = { from: StageData | null; rev: number | null | undefined };
+
+/**
+ * The pin of one editor: taken when it opens, moved on by its own save (Save,
+ * then the next layout, inside one tap). Opening or closing it starts over.
+ */
+function useEditorPin(open: boolean, stage: StageData | null, storedRevision?: () => number | null) {
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setPin(open ? { from: stage ?? null, rev: storedRevision?.() } : null);
+  }
+  const saved = useRef<Pin | null>(null);
+  useEffect(() => {
+    saved.current = null;
+  }, [open]);
+  return { saved, current: (): Pin | null => saved.current ?? (open ? pin : null) };
+}
+
 export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | 'board'; fold?: FoldParts }> = ({
   state,
   isAdmin,
@@ -156,6 +177,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [plotSaveError, setPlotSaveError] = useState<string | null>(null);
   // A deleted layout, while it can still be put back (261).
   const [deleted, setDeleted] = useState<DeletedLayout | null>(null);
+  // The question whose "Use mine" did not save (said inside its sheet).
+  const [mineFailed, setMineFailed] = useState<object | null>(null);
+  // Back in the stored stage (Use mine wrote it, or someone else did): the
+  // offer to undo its delete goes.
+  if (deleted && plots.some((p) => p.id === deleted.plot.id)) setDeleted(null);
   // Discard remounts the editor, so its size boxes show the saved layout again.
   const [discards, setDiscards] = useState(0);
   useSystemBack(!!editingPlot, () => {
@@ -252,36 +278,31 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   };
   // 260: the stage an editor opened with. If another admin saves first, only
   // what changed since then is mine (a sheet filled before their change still
-  // carries their old values for what I didn't touch).
-  const editorOpen = !!editingPlot || editingInputs || editingBrings || editingDay || editingMixes;
-  // With it, the revision it was stored at: a save from that editor asks the
-  // server over that revision, so anything saved since (by me elsewhere or by
-  // another admin) is a question, never written over.
-  type Pin = { from: StageData | null; rev: number | null | undefined };
-  const [editPin, setEditPin] = useState<Pin | null>(null);
-  const [editWasOpen, setEditWasOpen] = useState(false);
-  if (editorOpen !== editWasOpen) {
-    setEditWasOpen(editorOpen);
-    setEditPin(editorOpen ? { from: stage ?? null, rev: state.storedRevision?.() } : null);
-  }
-  // After a save that went through, the stored stage is where my next edit
-  // starts, even inside one tap (Save, then the next layout) with the editor
-  // still open. Opening or closing an editor starts over.
-  const savedFrom = useRef<Pin | null>(null);
+  // carries their old values for what I didn't touch). The plot editor and the
+  // sheets each keep their own: a sheet opened over unsaved plot changes
+  // starts from the stage as it is now.
+  const sheetOpen = editingInputs || editingBrings || editingDay || editingMixes;
+  const editorOpen = !!editingPlot || sheetOpen;
+  const plotPin = useEditorPin(!!editingPlot, stage, state.storedRevision);
+  const sheetPin = useEditorPin(sheetOpen, stage, state.storedRevision);
   // Which part saved last (a conflict closes only that editor), and a delete
   // waiting on a conflict (its Undo comes after Use mine).
   const saveSource = useRef<'plot' | 'other'>('other');
   const pendingDelete = useRef<DeletedLayout | null>(null);
-  useEffect(() => {
-    savedFrom.current = null;
-  }, [editorOpen]);
   const save = async (next: StageData, source: 'plot' | 'delete' | 'other' = 'other') => {
     saveSource.current = source === 'other' ? 'other' : 'plot';
     if (source !== 'delete') pendingDelete.current = null;
-    const pin = savedFrom.current ?? (editorOpen ? editPin : null);
+    const own = source === 'other' ? sheetPin : plotPin;
+    const pin = own.current();
+    const over = pin ? pin.rev : state.storedRevision?.();
     const ok = await state.save(next, pin ? pin.from ?? stage ?? undefined : stage ?? undefined, pin?.rev);
     if (ok) {
-      savedFrom.current = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
+      const now: Pin = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
+      own.saved.current = now;
+      // The plot editor left open had seen all there was before my sheet's
+      // save: what it saves next goes over that save, not into a question.
+      const plotNow = plotPin.current();
+      if (own === sheetPin && plotNow && plotNow.rev === over) plotPin.saved.current = now;
       pendingDelete.current = null;
     }
     return ok;
@@ -772,9 +793,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       <StageConflictSheet
         conflict={state.conflict}
         busy={busy === 'conflict'}
+        error={!!mineFailed && mineFailed === state.conflict ? `${t('Could not save the changes.')} ${t('Check your connection and try again.')}` : null}
         onClose={() => {
           state.closeConflict?.();
-          if (!editorOpen) savedFrom.current = null;
+          if (!editorOpen) {
+            plotPin.saved.current = null;
+            sheetPin.saved.current = null;
+          }
           pendingDelete.current = null;
         }}
         onUseMine={() =>
@@ -783,14 +808,20 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             // once mine is saved, that step still happens.
             const ask = plotAsk;
             const editingId = editingPlot?.id;
+            const asked = state.conflict;
             let ok = false;
+            setMineFailed(null);
             await run('conflict', async () => {
               ok = !!(await state.resolveConflict?.('mine'));
             });
-            if (!ok) return;
+            // Still the same question: nothing was saved, and the sheet says so.
+            // A newer change opens a new question, without this message.
+            if (!ok) return setMineFailed(asked ?? null);
             // The plot editor left open under a sheet's conflict keeps its own
             // start: its save still asks over what changed meanwhile.
-            if (!(saveSource.current === 'other' && editingPlot)) savedFrom.current = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
+            const solved: Pin = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
+            if (saveSource.current === 'plot') plotPin.saved.current = solved;
+            else sheetPin.saved.current = solved;
             const wasDelete = pendingDelete.current;
             pendingDelete.current = null;
             closeEditors();
@@ -808,10 +839,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         onUseTheirs={() => {
           const ask = plotAsk;
           void state.resolveConflict?.('theirs');
-          const plotStays = saveSource.current === 'other' && !!editingPlot;
           closeEditors();
           // The plot editor left open keeps its own start (its save asks).
-          if (!plotStays) savedFrom.current = null;
+          sheetPin.saved.current = null;
+          if (saveSource.current === 'plot') plotPin.saved.current = null;
           pendingDelete.current = null;
           // Leaving still leaves; my edit is dropped either way.
           if (ask?.kind === 'leave') ask.go();

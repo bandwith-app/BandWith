@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useT } from '@/lib/i18n';
 import type { StageData } from '@/lib/stagePlot';
 import { STAGE_FIELDS, sameSection, type StageConflict, type StageField } from './useEventStage';
@@ -80,7 +81,9 @@ export const StageConflictSheet: React.FC<{
   onClose: () => void;
   onUseMine: () => void;
   onUseTheirs: () => void;
-}> = ({ conflict, busy, onClose, onUseMine, onUseTheirs }) => {
+  /** "Use mine" did not save: said above the buttons, with Try again. */
+  error?: string | null;
+}> = ({ conflict, busy, onClose, onUseMine, onUseTheirs, error }) => {
   const t = useT();
   const [both, setBoth] = useState(false);
   const c = conflict ?? null;
@@ -103,6 +106,7 @@ export const StageConflictSheet: React.FC<{
       title={c ? conflictTitle(c, t) : ''}
       footer={
         <div className="flex flex-col gap-2">
+          {error && <ActionError message={error} onRetry={onUseMine} retrying={busy} />}
           {!both && (
             <PillButton onClick={() => setBoth(true)} disabled={busy}>
               {t('See both')}

@@ -64,6 +64,19 @@ export interface Readiness {
 export const hasLyricsOrChart = (lyrics?: string | null, chart?: unknown): boolean =>
   !!(lyrics && lyrics.trim()) || (!!chart && typeof chart === 'object' && Array.isArray((chart as { sections?: unknown }).sections));
 
+/**
+ * Case 259: the stage changed after the venue agreed (the server's mark, 300),
+ * it is not ticked again, and the venue has not answered since. The gig screen
+ * and Home read it alike.
+ */
+export const stageChangedAfterAgreed = (
+  stage: { saved: boolean; agreedResetAt: string | null; venueAgreed?: boolean },
+  rider: { answer?: { at: string } | null } | null,
+): boolean => {
+  const answeredSince = !!rider?.answer && !!stage.agreedResetAt && Date.parse(rider.answer.at) > Date.parse(stage.agreedResetAt);
+  return stage.saved && !!stage.agreedResetAt && !stage.venueAgreed && !answeredSince;
+};
+
 /** The readiness input of a gig's rider (bw_event_rider with the venue's answer), for the gig screen and Home alike. */
 export const riderReadinessInput = (
   rider: { version: number; sentAt: string | null; answer?: { answer: 'ok' | 'changes' } | null } | null,
