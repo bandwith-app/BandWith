@@ -563,7 +563,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
         <div className="flex flex-wrap gap-2">
           {(['ready', 'learning', ...(loaded.status === 'suggested' ? (['suggested'] as const) : [])] as Song['status'][]).map((s) => (
-            <Selector key={s} size="md" selected={draft.status === s} onClick={() => set('status', s)} icon={draft.status === s ? <Check className="w-3.5 h-3.5" /> : undefined}>
+            <Selector key={s} size="md" selected={draft.status === s} onClick={() => set('status', s)}>
               {s === 'ready' ? t('Ready') : s === 'learning' ? t('Learning') : t('Suggested')}
             </Selector>
           ))}

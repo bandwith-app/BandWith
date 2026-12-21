@@ -98,23 +98,40 @@ function scrollerOf(el: HTMLElement): HTMLElement {
 
 const isPage = (s: HTMLElement) => s === document.scrollingElement || s === document.documentElement;
 
+/** A scroller's children as laid out: a `display: contents` wrapper (the song editor) gives its own. */
+function laidOutChildren(parent: Element): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (const child of Array.from(parent.children) as HTMLElement[]) {
+    if (getComputedStyle(child).display === 'contents') out.push(...laidOutChildren(child));
+    else out.push(child);
+  }
+  return out;
+}
+
 /**
- * The part of a scroller that shows, below a header pinned at its top, and
- * the pinned headers that cut it.
+ * The part of a scroller that shows: below a header pinned at its top, above
+ * a bar pinned at its foot (a sticky Save), and the pinned headers that cut it.
  */
 function clipOf(scroller: HTMLElement, field: HTMLElement): Span & { heads: HTMLElement[] } {
   const r = isPage(scroller) ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
   let top = Math.max(0, r.top);
+  let bottom = Math.min(window.innerHeight, r.bottom);
   const heads: HTMLElement[] = [];
-  for (const child of Array.from(scroller.children) as HTMLElement[]) {
-    if (child.contains(field) || getComputedStyle(child).position !== 'sticky') continue;
+  const pinned = laidOutChildren(scroller).filter((child) => !child.contains(field) && getComputedStyle(child).position === 'sticky');
+  for (const child of pinned) {
     const c = child.getBoundingClientRect();
     if (c.height > 0 && c.top <= top + 1) {
       top = Math.max(top, c.bottom);
       heads.push(child);
     }
   }
-  return { top, bottom: Math.min(window.innerHeight, r.bottom), heads };
+  for (const child of pinned) {
+    if (heads.includes(child)) continue;
+    const c = child.getBoundingClientRect();
+    // A bar resting on the visible foot (Save above the keyboard) covers what scrolls under it.
+    if (c.height > 0 && c.top > top && c.bottom >= bottom - 1) bottom = Math.min(bottom, c.top);
+  }
+  return { top, bottom, heads };
 }
 
 /**
