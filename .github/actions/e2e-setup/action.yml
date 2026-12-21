@@ -50,6 +50,15 @@ runs:
           # Retries go to another mirror (the default one is sometimes very slow).
           if [ "$i" = 2 ] && [ -f /etc/apt/apt-mirrors.txt ]; then echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null; fi
           if [ "$i" = 3 ] && [ -f /etc/apt/apt-mirrors.txt ]; then echo "http://azure.archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null; fi
+          # Retries also drop the image's extra apt sources: the browser deps come
+          # from Ubuntu's archive, and on 12-20 packages.microsoft.com answered
+          # 403 to apt update, failing all three tries (#716, E2E 8/32).
+          if [ "$i" -ge 2 ]; then
+            for f in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+              [ -f "$f" ] || continue
+              grep -qsE '(ubuntu\.com/ubuntu|mirror\+file:)' "$f" || sudo mv "$f" "$f.off"
+            done
+          fi
           if sudo timeout -k 10 480 env "PATH=$PATH" pnpm exec playwright install-deps chromium webkit; then ok=1; break; fi
           echo "install-deps try $i failed or timed out, retrying"
           sudo pkill -9 -x apt-get || true

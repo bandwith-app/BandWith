@@ -82,6 +82,16 @@ describe('ci-apt-sources.sh', () => {
     if (where !== ubuntu) expect(existsSync(file(ubuntu))).toBe(false);
   });
 
+  // 12-20 (#716, E2E 8/32): packages.microsoft.com answered 403 to apt update
+  // and all three install-deps tries failed on a source the browsers never use.
+  it('drops the non-Ubuntu apt sources before retrying install-deps', () => {
+    const action = readFileSync(path.join(root, '.github/actions/e2e-setup/action.yml'), 'utf8');
+    const loop = action.slice(action.indexOf('for i in 1 2 3; do'), action.indexOf('playwright install-deps chromium webkit'));
+    expect(loop).toMatch(/if \[ "\$i" -ge 2 \]; then/);
+    expect(loop).toMatch(/\/etc\/apt\/sources\.list\.d\/\*\.list \/etc\/apt\/sources\.list\.d\/\*\.sources/);
+    expect(loop).toMatch(/grep -qsE '\(ubuntu\\\.com\/ubuntu\|mirror\\\+file:\)' "\$f" \|\| sudo mv "\$f" "\$f\.off"/);
+  });
+
   it('runs in the E2E setup before anything installs system packages', () => {
     const action = readFileSync(path.join(root, '.github/actions/e2e-setup/action.yml'), 'utf8');
     const at = action.indexOf('run: sudo bash scripts/ci-apt-sources.sh');
