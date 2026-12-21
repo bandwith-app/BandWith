@@ -31,7 +31,6 @@ async function nextUntil(app: App, target: ReturnType<App['page']['locator']>, p
 test('@smoke 96 a new gig asks what, when and where, who and fees, then check and create', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English step names');
   test.skip(await isWide(app), 'the tablet composer is one screen, already in this order');
-  test.skip(project() === 'duo-laptop', 'Laptop pose: the composer');
   await openCreate(app, 'New gig');
   await expect(stepOf(app, 1, 4)).toBeVisible();
   await expect(app.page.getByRole('textbox', { name: app.t('Event title') }).filter({ visible: true }).first()).toBeVisible();
@@ -57,7 +56,6 @@ test('@smoke 96 a new gig asks what, when and where, who and fees, then check an
 test('@smoke 96 a new rehearsal asks in the same order', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English step names');
   test.skip(await isWide(app), 'the tablet composer is one screen');
-  test.skip(project() === 'duo-laptop', 'Laptop pose: the composer');
   await openCreate(app, 'New rehearsal');
   await expect(stepOf(app, 1, 4)).toBeVisible();
   await expect(app.page.getByRole('textbox', { name: app.t('Rehearsal title (optional)') }).filter({ visible: true }).first()).toBeVisible();
@@ -71,6 +69,26 @@ test('@smoke 96 a new rehearsal asks in the same order', async ({ app }) => {
   await expect(stepOf(app, 4, 4)).toBeVisible();
   await shot(app, '96-rehearsal');
 });
+
+/** The composer's numbered cards, in the order they are numbered. */
+const cards = (app: App) =>
+  app.page.locator('h2, h3').filter({ visible: true }).allInnerTexts().then((all) => all.map((x) => x.trim()));
+
+for (const [item, order] of [
+  ['New gig', ['Event', 'Date & time', 'Venue', 'Lineup', 'Fee']],
+  ['New rehearsal', ['Session', 'Date & time', 'Place & cost']],
+] as const) {
+  test(`@smoke 96 on a tablet ${item} asks in the same order, on one screen`, async ({ app }) => {
+    test.skip(app.locale !== 'en', 'English card names');
+    test.skip(!(await isWide(app)), 'phones and the Duo ask step by step');
+    await openCreate(app, item);
+    const seen = (await cards(app)).map((x) => x.toLowerCase());
+    const at = order.map((name) => seen.indexOf(name.toLowerCase()));
+    expect(at, `cards on screen: ${seen.join(' | ')}`).not.toContain(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    await shot(app, item === 'New gig' ? '96-gig' : '96-rehearsal');
+  });
+}
 
 /** From the poll back to the rehearsal: the tablet's mode switch, or Back on phones. */
 async function backToWizard(app: App) {
@@ -93,7 +111,6 @@ async function rosterOf(app: App) {
 
 test('@smoke 106 a rehearsal roster can be left empty, and says why', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English copy');
-  test.skip(project() === 'duo-laptop', 'Laptop pose: the composer');
   // A band with no singer: the admin plays keys here.
   await app.editDb((db, { me }) => {
     for (const m of db.band_members) if (m.user_id === me) m.instrument = 'Keys';
@@ -120,7 +137,6 @@ test('@smoke 106 a rehearsal roster can be left empty, and says why', async ({ a
 
 test('@smoke 104 people and cost set in New rehearsal reach the poll, and come back', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English copy');
-  test.skip(project() === 'duo-laptop', 'Laptop pose: the composer');
   await openCreate(app, 'New rehearsal');
   const picked = await rosterOf(app);
   // Leave two people on (you and one more).
@@ -143,6 +159,21 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
   await already.scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, '104-poll');
+  // The live preview (tablets): no word of the title is cut in two.
+  const title = app.page.locator('h3').filter({ hasText: /rehearsal availability/i }).filter({ visible: true }).first();
+  if (await isWide(app)) {
+    const broken = await title.evaluate((el) => {
+      const text = el.firstChild as Text;
+      return (text.data.match(/\S+/g) ?? []).filter((w) => {
+        const r = document.createRange();
+        const at = text.data.indexOf(w);
+        r.setStart(text, at);
+        r.setEnd(text, at + w.length);
+        return r.getClientRects().length > 1;
+      });
+    });
+    expect(broken).toEqual([]);
+  }
   // Back to Schedule directly: the same two, the same cost.
   await backToWizard(app);
   const back = await rosterOf(app);
@@ -152,9 +183,9 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
 
 test('@smoke 301 the day picked for a rehearsal survives the poll and back', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English day names');
-  test.skip(project() === 'duo-laptop', 'Laptop pose shows the Planner');
   await app.tab('Calendar');
-  const day = app.page.getByRole('button', { name: /^Friday, November 27/ }).filter({ visible: true }).first();
+  // Laptop pose: the Planner's days are grid cells, with Rehearsal in its day panel.
+  const day = app.page.getByRole(project() === 'duo-laptop' ? 'gridcell' : 'button', { name: /^Friday, November 27/ }).filter({ visible: true }).first();
   await day.scrollIntoViewIfNeeded();
   await day.click();
   await app.page.getByRole('button', { name: /^Rehearsal$/ }).filter({ visible: true }).last().click();

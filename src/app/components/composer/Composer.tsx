@@ -160,7 +160,8 @@ export const ComposerCard: React.FC<{
   </section>
 );
 
-/** The live preview column: "LIVE PREVIEW · AS THE BAND SEES IT". */
+/** The live preview column: "LIVE PREVIEW · AS THE BAND SEES IT". Its title is sized by the
+    column (@container), so a long word like AVAILABILITY never breaks in the middle. */
 export const ComposerPreview: React.FC<{
   label: string;
   caption: string;
@@ -169,7 +170,7 @@ export const ComposerPreview: React.FC<{
   footer?: React.ReactNode;
 }> = ({ label, caption, className, children, footer }) => (
   <section
-    className={cn('bg-card text-card-foreground rounded-[28px] p-5 flex flex-col gap-4 min-w-0', className)}
+    className={cn('@container bg-card text-card-foreground rounded-[28px] p-5 flex flex-col gap-4 min-w-0', className)}
     aria-live="polite"
   >
     <div className="flex items-center justify-between gap-3">

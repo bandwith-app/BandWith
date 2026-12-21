@@ -1057,7 +1057,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       >
         <div className="rounded-[28px] p-5 flex flex-col gap-2 min-w-0 bg-accent-rehearsal text-accent-rehearsal-foreground">
           <span className="bw-label-xs">{t('Rehearsal poll · active')}</span>
-          <h3 className="bw-display-lg [overflow-wrap:anywhere]">{effectiveTitle}</h3>
+          <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{effectiveTitle}</h3>
           {voteLine && <span className="bw-label-xs opacity-90">{voteLine}</span>}
           {(location.trim() || share || focusSongs.length > 0) && (
             <div className="flex flex-col gap-1 pt-1">

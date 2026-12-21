@@ -2973,7 +2973,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-label-xs">{t('Gig')}</span>
           <span className="bw-label-xs rounded-full px-2 py-0.5 bg-black/10">{feeTbd ? t('TBD') : t('Confirmed')}</span>
         </div>
-        <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
+        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
         <p className="bw-label-xs [overflow-wrap:anywhere]">
           {venueSet ? details.venue : t('Venue TBD')}
           {addressLine ? <><br />{addressLine}</> : null}

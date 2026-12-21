@@ -2408,7 +2408,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           <span className="bw-label-xs rounded-full px-2.5 py-1 bg-white text-accent-rehearsal">{t('Rehearsal')}</span>
           <span className="bw-label-xs">{typeText[data.type]?.label}</span>
         </div>
-        <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
+        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
         <div className="flex flex-col gap-1.5">
           <span className="bw-body-md flex items-center gap-2">
             <Calendar aria-hidden className="w-4 h-4 shrink-0" />
