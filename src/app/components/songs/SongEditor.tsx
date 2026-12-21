@@ -36,7 +36,7 @@ import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, t
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
-import type { SongStep } from '@/lib/songEdit';
+import { timingSavedText, type SongStep } from '@/lib/songEdit';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
 import {
   changedFields,
@@ -274,7 +274,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   });
 
   const persist = useSaveAction(
-    async (): Promise<{ saved: Song; chordsOnly: boolean } | null> => {
+    async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[] } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
       if (tooLong) throw new UserError(tooLongText);
       // Only links changed here are checked: an old link stored on the song never blocks another change.
@@ -324,7 +324,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         }
         saved = { ...saved, status: draft.status };
       }
-      return { saved, chordsOnly };
+      return { saved, chordsOnly, retap: result.timing?.retap };
     },
     {
       fallback: t('Not saved. Nothing is lost.'),
@@ -334,7 +334,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         setLoaded(r.saved);
         setDraft(draftOf(r.saved));
         onSaved(r.saved);
-        showAppToast(r.chordsOnly ? t('Chords saved') : t('Saved'), 'success');
+        showAppToast(r.chordsOnly ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
         onDone();
       },
     },

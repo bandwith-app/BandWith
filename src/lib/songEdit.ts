@@ -187,6 +187,24 @@ export function songEditChanges(song: Song, patch: SongEditPatch): SongChanges &
   return changes;
 }
 
+/**
+ * Case 40: new words keep the line timing of the lines still there (a word
+ * changed keeps them all); the lines that are new are named to tap again.
+ * Read also when the song opened with no timing: someone may have tapped it since.
+ * Both saves use it (this one and the editor's, songDraftSave.ts). Null: no timing to carry.
+ */
+export async function timingForNewWords(song: Song, words: string | null | undefined, lyricsBase?: string | null): Promise<ReturnType<typeof carryLineTiming>> {
+  const now = await storedLineTiming(song);
+  if (!now.timing) return null;
+  return carryLineTiming(now.lyrics !== undefined ? now.lyrics : lyricsBase !== undefined ? lyricsBase : song.lyrics, words, now.timing);
+}
+
+/** Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again. */
+export function timingSavedText(words: string | null | undefined, retap: readonly number[]): string {
+  const lines = retapLineNumbers(words, retap);
+  return lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept');
+}
+
 export async function saveSongEdit(
   song: Song,
   patch: SongEditPatch,
@@ -195,14 +213,7 @@ export async function saveSongEdit(
 ): Promise<SongEditResult> {
   const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
-  // Case 40: new words keep the line timing of the lines still there (a word
-  // changed keeps them all); the lines that are new are named to tap again.
-  // Read also when the song opened with no timing: someone may have tapped it since.
-  const now = 'lyrics' in changes ? await storedLineTiming(song) : null;
-  const carried =
-    'lyrics' in changes && now?.timing
-      ? carryLineTiming(now.lyrics !== undefined ? now.lyrics : opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, now.timing)
-      : null;
+  const carried = 'lyrics' in changes ? await timingForNewWords(song, changes.lyrics, opts.lyricsBase) : null;
   if (carried) changes.line_timing = carried.timing;
   try {
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {
@@ -234,8 +245,6 @@ export async function saveSongEdit(
     /* no window */
   }
   if (!carried) return { saved };
-  // Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again.
-  const lines = retapLineNumbers(changes.lyrics, carried.retap);
-  showAppToast(lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept'), 'success');
+  showAppToast(timingSavedText(changes.lyrics, carried.retap), 'success');
   return { saved, timing: { kept: true, retap: carried.retap } };
 }

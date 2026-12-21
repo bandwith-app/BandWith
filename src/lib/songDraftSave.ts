@@ -12,7 +12,7 @@ import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles } from '@/lib/songPayload';
 import { draftChanges, mergeWithTheirs, type DraftConflict, type SongDraft } from '@/lib/songDraft';
-import { formValuesOf, SONG_SAVED } from '@/lib/songEdit';
+import { formValuesOf, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
 import { audioKey } from '@/lib/tempoMap';
 
 export interface DraftSaveConflict {
@@ -28,6 +28,8 @@ export interface DraftSaveConflict {
 export interface DraftSaveResult {
   saved?: Song;
   conflict?: DraftSaveConflict;
+  /** New words over a song with line timing (case 40): the timing followed them; `retap`: lines to tap again. */
+  timing?: { kept: true; retap: number[] };
 }
 
 /** The song as stored now, with who last saved it (null when 285 is not applied yet). */
@@ -65,6 +67,8 @@ export async function saveSongDraft(
     if (Object.keys(changes).length === 0) return { saved: base };
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
+    const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics) : null;
+    if (carried) (changes as Record<string, unknown>).line_timing = carried.timing;
     const at = base.updated_at || null;
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
     const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
@@ -73,7 +77,7 @@ export async function saveSongDraft(
     if (rows.length > 0) {
       const saved = { ...base, ...(changes as Partial<Song>), updated_at: rows[0].updated_at ?? base.updated_at } as Song;
       await afterSave(base, changes);
-      return { saved };
+      return carried ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
     }
     // Nothing written: someone saved meanwhile, or this user may not change it.
     const now = await readSongNow(base.id);
