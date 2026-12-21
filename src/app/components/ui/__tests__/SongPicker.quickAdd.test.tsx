@@ -7,8 +7,9 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
+const band = vi.hoisted(() => ({ id: 'band-1' }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
+  useBand: () => ({ selectedBand: { id: band.id, name: 'Hudson Line' }, isAdmin: true }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, profile: null }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -86,5 +87,29 @@ describe('SongPicker: New song', () => {
     await screen.findByRole('button', { name: 'Try again' });
     fireEvent.click(screen.getByRole('button', { name: 'Other ways to start' }));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-2', title: 'Harbor Lights' }));
+  });
+  it('the band is changed after an import stopped: its song isn’t picked for the new band’s gig', async () => {
+    const onSelect = vi.fn();
+    qa.quickAddSong.mockImplementation(async (input: Record<string, unknown>) =>
+      input.title === 'Harbor Lights'
+        ? { song: { id: 'new-2', band_id: 'band-1', title: 'Harbor Lights', artist: 'Jane Doe', status: 'learning' } }
+        : ({ error: new Error('refused') } as never),
+    );
+    const { rerender } = render(<SongPicker isOpen onClose={() => {}} onSelect={onSelect} />);
+    await screen.findByText('Empire State of Mind');
+    fireEvent.click(screen.getByRole('button', { name: 'New song' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^From iReal Pro/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search the forum' }), { target: { value: 'Harbor Lights' } });
+    fireEvent.paste(screen.getByLabelText('iReal Pro link'), { clipboardData: { getData: () => LIST } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    band.id = 'band-2';
+    try {
+      rerender(<SongPicker isOpen onClose={() => {}} onSelect={onSelect} zIndex={111} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Other ways to start' }));
+      expect(onSelect).not.toHaveBeenCalled();
+    } finally {
+      band.id = 'band-1';
+    }
   });
 });

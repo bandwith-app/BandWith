@@ -406,4 +406,17 @@ describe('another setlist tapped while this one is being saved', () => {
     await b.answer();
     expect(vi.mocked(getSetlist)).not.toHaveBeenCalled();
   });
+  it('nothing changed in the one being saved: the other opens and stays, with what is typed there', async () => {
+    let answer = (_: unknown) => {};
+    queue.save.mockImplementationOnce(() => new Promise((r) => (answer = r as never)));
+    await editRooftop();
+    fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
+    fireEvent.click(screen.getByText('Wedding set'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(await screen.findByDisplayValue('Wedding set'), { target: { value: 'Wedding set, Hoboken' } });
+    await act(async () => answer({ queued: true }));
+    // Past the editor's closing animation, which keeps it in the page for a moment.
+    await act(async () => void (await new Promise((r) => setTimeout(r, 800))));
+    expect(screen.getByDisplayValue('Wedding set, Hoboken')).toBeTruthy();
+  });
 });

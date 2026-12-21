@@ -194,6 +194,8 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   }, [isOpen]);
   const handleAdded = useCallback((created: Song, late?: boolean) => {
     if (!late) setAddOpen(false);
+    // Added to the band chosen before (an import that had stopped): not for this set.
+    if (created.band_id && bandId && created.band_id !== bandId) return;
     setSongs(prev => (prev.some(x => x.id === created.id) ? prev : [created, ...prev]));
     onSelect({
       id: created.id,
@@ -203,7 +205,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       category: created.category,
       source_url: created.youtube_url || created.audio_url || undefined,
     });
-  }, [onSelect]);
+  }, [onSelect, bandId]);
 
   // Laptop pose: the sheet only has the Deck, so search and filters share one row.
   const laptop = useLaptopPose();

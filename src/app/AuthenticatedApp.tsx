@@ -6174,8 +6174,8 @@ export default function AuthenticatedApp() {
                 setShowContracts(true);
               });
             }}
-            // Case 248: a setlist song at the step that fixes it, in the gig's band. The gig (and whatever
-            // else covers the Repertoire) closes, or the song would open beneath it.
+            // Case 248: a setlist song at the step that fixes it, in the gig's band. The Repertoire opens
+            // in front (sheets over it close); closing it comes back to the gig.
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
                 ? (target) =>

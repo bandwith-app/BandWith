@@ -956,7 +956,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const name = editingSetlistName.trim();
     const sets = compactSets(editorSets);
     // Saved: on to what was tapped (from the question, or while it was being saved).
+    const opening = openingRef.current;
     const closeAndGo = () => {
+      // Another setlist was opened meanwhile (nothing was changed here): it stays.
+      if (openingRef.current !== opening) return;
       const go = leaveActionRef.current;
       closeSetlistEditor();
       go?.();
