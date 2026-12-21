@@ -6718,6 +6718,7 @@ const dict: Dictionary = {
   "Couldn’t load your gigs": "Impossibile caricare i tuoi gig",
   "Quote not saved": "Preventivo non salvato",
   "Quote saved, but the lineup was not. Open the quote to add it again.": "Preventivo salvato, ma la formazione no. Apri il preventivo per aggiungerla di nuovo.",
+  "Ask an admin": "Chiedi a un admin",
 };
 
 export default dict;

@@ -20,7 +20,15 @@ export const ActionError: React.FC<{
   className?: string;
 }> = ({ message, onRetry, action, retrying, className }) => {
   const t = useT();
-  const act = action ?? (onRetry ? { label: t('Try again'), onClick: onRetry } : null);
+  // Hub review of 316: a permission refusal never helps on Try again; the way
+  // forward is an admin, so it opens the band's members (admins listed there).
+  const adminOnly = !action && message.includes(t('Only band admins can do this.'));
+  const act = action
+    ?? (adminOnly
+      ? { label: t('Ask an admin'), onClick: () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } })) }
+      : onRetry
+        ? { label: t('Try again'), onClick: onRetry }
+        : null);
   return (
     <div
       role="alert"

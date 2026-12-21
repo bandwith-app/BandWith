@@ -405,9 +405,10 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     fireEvent.change(document.getElementById('hub-band-city') as HTMLInputElement, { target: { value: '' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
-    expect(updateBand.mock.calls[0][1]).toMatchObject({ description: null, home_base_address: null });
+    // Hub review: its point goes too, so quotes never measure travel from the old place.
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ description: null, home_base_address: null, home_base_latitude: null, home_base_longitude: null });
     await waitFor(() => expect(saveBandPricing).toHaveBeenCalled());
-    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_origin_address: '' });
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_origin_address: '', band_origin_lat: null, band_origin_lng: null });
   });
 
   it('276: the server keeps the old name: "Name not saved" by Save, with Try again; the form stays', async () => {

@@ -75,3 +75,32 @@ describe('Calendar when the events did not load', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+// Hub review of 87: a tapped day after a failed read is unknown, not empty.
+describe('Calendar day sheet when the events did not load', () => {
+  it('says it couldn’t load, with Try again, never "Nothing scheduled yet"', async () => {
+    const retry = vi.fn();
+    render(
+      <EventsView
+        eventFilter="ALL"
+        setEventFilter={() => {}}
+        eventSearch=""
+        setEventSearch={() => {}}
+        eventView="calendar"
+        groupedEvents={[]}
+        allEvents={[]}
+        rawEvents={[]}
+        onEventClick={() => {}}
+        onCreateEvent={() => {}}
+        isAdmin
+        loadFailed
+        onRetryLoad={retry}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: /, today$/ })[0]);
+    expect(screen.queryByText(/Nothing scheduled yet/)).toBeNull();
+    const alerts = await screen.findAllByText('Couldn’t load your calendar');
+    expect(alerts.length).toBeGreaterThan(1);
+  });
+});
+

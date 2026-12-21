@@ -336,10 +336,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             ? editBandCity.trim()
               ? {
                   band_origin_address: editBandCity.trim(),
-                  ...(editBandCoords ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng } : {}),
+                  // A new place without a picked point drops the old point
+                  // (hub review): travel is never measured from the old place.
+                  ...(editBandCoords
+                    ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng }
+                    : { band_origin_lat: null as unknown as number, band_origin_lng: null as unknown as number }),
                 }
-              : // Emptied here: emptied on the quotes too, never back on reopening (275).
-                { band_origin_address: '' }
+              : // Emptied here: emptied on the quotes too, its point included, never back on reopening (275).
+                { band_origin_address: '', band_origin_lat: null as unknown as number, band_origin_lng: null as unknown as number }
             : {}),
         };
         // A band with no price list yet (made in onboarding): the one written now also gets the
@@ -382,6 +386,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             // null empties it; undefined left the old text in place (275).
             description: editBandDescription.trim() || null,
             home_base_address: editBandCity.trim() || null,
+            // Emptied: its point goes too (hub review), so no travel from the old place.
+            ...(editBandCity.trim() ? {} : { home_base_latitude: null, home_base_longitude: null }),
             // null takes the logo away; leaving the key out kept the old one (12-06).
             logo_url: editBandLogoUrl || null,
             // Only when changed: the other settings are not rewritten from a copy that may be old.

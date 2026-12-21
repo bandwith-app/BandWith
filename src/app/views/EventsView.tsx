@@ -1429,7 +1429,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           </div>
                           {canCreate && onCreateEvent ? (
                             <>
-                              <p className="bw-body-md">{t('Nothing scheduled yet. Add something for the band:')}</p>
+                              {/* Hub review of 87: after a failed read the day is unknown, not empty. */}
+                              {loadFailed ? (
+                                <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+                              ) : (
+                                <p className="bw-body-md">{t('Nothing scheduled yet. Add something for the band:')}</p>
+                              )}
                               <div className="grid grid-cols-3 gap-2">
                                 {tiles.map((tile) => (
                                   <button
@@ -1448,6 +1453,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 ))}
                               </div>
                             </>
+                          ) : loadFailed ? (
+                            <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
                           ) : (
                             <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
                           )}

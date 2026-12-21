@@ -25,4 +25,10 @@ describe('AuthenticatedApp: no raw server text on screen (316)', () => {
   it('no {error} placeholder is filled with a server message, on any line', () => {
     expect(source).not.toMatch(/\{\s*error:\s*[\w?.]*\.message/);
   });
+
+  // Hub review of 271: error toasts stay until closed, so an error toast with
+  // an action (Try again, Open) must still have its X.
+  it('an error toast with an action still shows its close X', () => {
+    expect(source).toMatch(/\(!saveToast\.action \|\| saveToast\.type === 'error'\) && \(\s*<button/);
+  });
 });

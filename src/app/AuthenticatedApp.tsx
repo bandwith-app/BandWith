@@ -6312,9 +6312,13 @@ export default function AuthenticatedApp() {
                   {saveToast.action.label}
                 </button>
               )}
-              {!saveToast.action && (
+              {/* Error toasts stay until closed (271), so one with an action has its X too. */}
+              {(!saveToast.action || saveToast.type === 'error') && (
                 <button
-                  onClick={() => setSaveToast(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSaveToast(null);
+                  }}
                   aria-label={t("Dismiss notification")}
                   className="text-white/70 hover:text-white shrink-0 ml-1"
                 >
