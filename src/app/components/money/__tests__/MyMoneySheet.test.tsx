@@ -26,6 +26,7 @@ vi.mock('@/lib/services/payouts', () => ({
   confirmPayoutReceived: (...a: unknown[]) => confirmPayoutReceived(...a),
   // 12-20 #176 (281): the member's undo of their own "Received".
   undoPayoutReceived: (...a: unknown[]) => undoPayoutReceived(...a),
+  isUndoRefused: (e: unknown) => ['BW224', 'P0002'].includes((e as { code?: string } | null)?.code ?? ''),
   // 254: who sent it and "I haven't received this" (a server before 254 has neither).
   getPayoutNotes: async () => ({ data: [], error: null, supported: false }),
   flagPayout: async () => ({ flaggedAt: null, error: null }),
@@ -223,7 +224,7 @@ describe('My money: "Received" and how I get paid', () => {
   it('an Undo the server refuses leaves it received and says so', async () => {
     getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
     confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
-    undoPayoutReceived.mockResolvedValue({ error: new Error('late') });
+    undoPayoutReceived.mockResolvedValue({ error: Object.assign(new Error('late'), { code: 'BW224' }) });
     render(<MyMoneySheet {...props} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
     await waitFor(() => expect(showAppToast).toHaveBeenCalled());
@@ -233,6 +234,26 @@ describe('My money: "Received" and how I get paid', () => {
     });
     expect(showAppToast).toHaveBeenLastCalledWith('Couldn’t undo. Ask an admin of the band to fix it.', 'error');
     expect(screen.queryByTestId('my-money-sent')).toBeNull();
+  });
+
+  it('review 12-21: an Undo that does not reach the server offers Try again, which undoes it', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
+    undoPayoutReceived.mockResolvedValueOnce({ error: new Error('offline') }).mockResolvedValueOnce({ error: null });
+    render(<MyMoneySheet {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
+    await waitFor(() => expect(showAppToast).toHaveBeenCalled());
+    const undo = showAppToast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await undo.onClick();
+    });
+    const [message, type, retry] = showAppToast.mock.calls[showAppToast.mock.calls.length - 1] as [string, string, { label: string; onClick: () => Promise<void> }];
+    expect([message, type, retry?.label]).toEqual(['Couldn’t undo. Try again.', 'error', 'Try again']);
+    await act(async () => {
+      await retry.onClick();
+    });
+    expect(undoPayoutReceived).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00'));
   });
 
   it('a "Received" that does not reach the server leaves it open and says so', async () => {

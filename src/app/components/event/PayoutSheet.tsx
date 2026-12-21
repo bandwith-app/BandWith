@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
@@ -92,6 +92,18 @@ export const PayoutSheet: React.FC<{
   const [note, setNote] = useState('');
   const [allMethods, setAllMethods] = useState(false);
   const [allLines, setAllLines] = useState(false);
+  // Review 12-21: after "{count} more", focus goes to the next musician (the button is gone).
+  const nextLineRef = useRef<HTMLLIElement>(null);
+  const [focusNext, setFocusNext] = useState(false);
+  const expandLines = () => {
+    setAllLines(true);
+    setFocusNext(true);
+  };
+  useEffect(() => {
+    if (!focusNext) return;
+    nextLineRef.current?.focus();
+    setFocusNext(false);
+  }, [focusNext]);
   // What was copied last ("recipient" | "amount" | "note"), or that the clipboard said no.
   const [copied, setCopied] = useState<'recipient' | 'amount' | 'note' | 'failed' | null>(null);
 
@@ -169,7 +181,11 @@ export const PayoutSheet: React.FC<{
         {lines && lines.length > 0 ? (
           <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who is paid')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
-              <li key={i} className={`flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
+              <li
+                key={i}
+                ref={i === 1 ? nextLineRef : undefined}
+                tabIndex={i === 1 && allLines ? -1 : undefined}
+                className={`outline-none flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
                 <span className="bw-label-sm truncate min-w-0">{l.name}</span>
                 <span className="bw-label-md tabular-nums shrink-0">{(formatAmount ?? String)(l.amount)}</span>
               </li>
@@ -178,7 +194,8 @@ export const PayoutSheet: React.FC<{
               <li className="border-t border-foreground/10">
                 <button
                   type="button"
-                  onClick={() => setAllLines(true)}
+                  aria-expanded={false}
+                  onClick={expandLines}
                   className="w-full flex items-center justify-between gap-3 min-h-11 py-2 min-w-0 cursor-pointer text-left"
                 >
                   <span className="bw-label-sm truncate min-w-0 underline underline-offset-4">{t('{count} more', { count: lines.length - 1 })}</span>

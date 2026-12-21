@@ -264,6 +264,8 @@ export async function confirmPayoutReceived(eventId: string): Promise<{ data: Pa
 
 /** The member's "Received" is too old to undo (281). */
 export const TOO_LATE_TO_UNDO = 'BW224';
+/** The server refused the undo (too late, or no receipt of theirs to undo): only an admin can fix it. */
+export const isUndoRefused = (err: unknown): boolean => ['BW224', 'P0002'].includes((err as { code?: string } | null)?.code ?? '');
 
 /**
  * The member: undo their own "Received" of this gig, right after tapping it

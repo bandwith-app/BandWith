@@ -125,4 +125,31 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
     expect(showAppToast).not.toHaveBeenCalled();
   });
+
+  it('review 12-21: a gig saved in another currency reads its own currency, on the card and in the sheet', () => {
+    render(<AnalyticsPayoutsCard gigs={[{ ...gig, currency: 'EUR' }]} people={people} />);
+    expect(screen.getByLabelText(/€1,300/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
+    expect(who.getByText('€300')).toBeTruthy();
+    expect(screen.queryByText('$300')).toBeNull();
+  });
+
+  it('review 12-21: someone else sent them meanwhile: "Already sent", no Undo', async () => {
+    payEventMembers.mockResolvedValue({ data: [], error: null });
+    render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
+    await waitFor(() => expect(showAppToast).toHaveBeenCalledWith('Already sent', 'info'));
+  });
+
+  it('review 12-21: "4 more" says it expands, and keyboard focus moves to the next musician', () => {
+    render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
+    const more = who.getByRole('button', { name: /4 more/ });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(more);
+    expect(document.activeElement?.textContent).toContain('Ava');
+  });
 });

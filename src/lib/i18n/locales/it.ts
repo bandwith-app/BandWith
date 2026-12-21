@@ -6658,6 +6658,9 @@ const dict: Dictionary = {
   "Received in other currencies: {amounts}.": "Incassato in altre valute: {amounts}.",
   "Still to collect in other currencies: {amounts}.": "Ancora da incassare in altre valute: {amounts}.",
   "Bands": "Band",
+  // Block 7 review 12-21 (payouts)
+  "Already sent": "Già inviate",
+  "Couldn’t undo. Try again.": "Impossibile annullare. Riprova.",
 };
 
 export default dict;
