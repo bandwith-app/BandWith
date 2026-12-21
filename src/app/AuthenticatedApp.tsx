@@ -1,4 +1,5 @@
-import { inviteRehearsalSubs, loadRehearsalGigSeed, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
@@ -594,6 +595,8 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // 284: the rehearsal's subs who could not be emailed: the message is ready.
+  const [rehearsalTell, setRehearsalTell] = useState<{ bandId: string; bandName: string; gigTitle: string; whenLabel: string; invited: InvitedSub[] } | null>(null);
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -4913,8 +4916,18 @@ export default function AuthenticatedApp() {
           // 189: the gig's subs asked to this rehearsal (they hear it, with or without an account).
           let subsInviteFailed = false;
           if (isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) && data.subIds.length > 0) {
-            const { error: subErr } = await inviteRehearsalSubs(saved.id, data.subIds);
+            const { data: invited, error: subErr } = await inviteRehearsalSubs(saved.id, data.subIds);
             if (subErr) { console.error('Invite subs error:', subErr); subsInviteFailed = true; }
+            else if (invited.some((i) => i.channel === 'link')) {
+              const day = new Date(`${String(date).slice(0, 10)}T00:00:00`);
+              setRehearsalTell({
+                bandId: realBand.id,
+                bandName: realBand.name,
+                gigTitle: events.find((e: any) => e.eventId === data.forEventId)?.title || t('Gig'),
+                whenLabel: [Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }), time || ''].filter(Boolean).join(' · '),
+                invited,
+              });
+            }
           }
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
@@ -6096,6 +6109,7 @@ export default function AuthenticatedApp() {
       </AnimatePresence>
 
       <BandSwitchPrompt request={bandSwitchRequest} onChoose={chooseBandSwitch} />
+      {rehearsalTell && <RehearsalSubsToTellSheet {...rehearsalTell} onClose={() => setRehearsalTell(null)} />}
 
       {eventLoadError && (
         <div className="bw-pane-detail fixed inset-0 z-[100] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>

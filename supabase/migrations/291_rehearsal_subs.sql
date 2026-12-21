@@ -24,26 +24,27 @@
 --     fee, no contact.
 --  4. bw_rehearsal_invite_subs(rehearsal, subs): asks them to the rehearsal
 --     (one deputy_requests row each, the part and member covered taken from
---     the gig, no fee). Each is told once: a push on BandWith, otherwise an
---     email when the band has their address (send-email 'sub_rehearsal').
+--     the gig, no fee). Each is told once: a push on BandWith. A sub with no
+--     account is emailed only through 292's one gate
+--     (bw_sub_email_reserve, kind 'rehearsal', the GIG's request, once per
+--     rehearsal): only a sub who said yes to the gig from the address on file,
+--     under 292's caps and stops. Otherwise the admin sends the link.
+--  5. Changes: subs on BandWith who have not answered yet get a push (086
+--     pushes those who answered), as do all asked for a skipped date or new
+--     songs. 291 sends no change email (298 owns changed/cancelled).
 --     For a repeating rehearsal the request covers every date.
---  5. Changes reach every sub asked (asked, yes or will-confirm): moved,
---     place changed, a date skipped, a new setlist or new songs, cancelled
---     or deleted. 086 already pushes subs on BandWith who answered; this
---     adds the subs who have not answered yet, the skipped date and the
---     setlist, and the email for subs with no account.
 --  6. bw_deputy_request_rehearsal(token): what the sub's page and app add
 --     for a rehearsal: the gig it is for and its songs (title, artist, key,
 --     BPM). Nothing else of the band.
 --  7. rehearsal_polls.for_event_id: a poll for the gig's rehearsal. When it
---     opens, the gig's booked subs are asked (push / email). They answer
+--     opens, the gig's booked subs on BandWith are asked (push). All answer
 --     with their gig link (bw_deputy_polls, bw_deputy_poll_answer; no
 --     account needed); the band reads their answers (bw_poll_sub_answers).
 --  8. The push texts for rehearsals in the reader's language (a BEFORE
 --     INSERT trigger named after 088's and 253's, so it runs last).
 --
--- The sender of the email is the send-email Edge Function (type
--- 'sub_rehearsal', server only): deploy it with this migration.
+-- The email is sent by the send-email Edge Function (type 'sub_rehearsal',
+-- dispatched by 292's gate): deploy it with this migration. Needs 292.
 -- Safe to run more than once.
 -- ============================================================================
 
@@ -54,9 +55,10 @@ BEGIN
   IF to_regclass('public.deputy_requests') IS NULL OR to_regclass('public.rehearsal_polls') IS NULL
      OR to_regprocedure('public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval)') IS NULL
      OR to_regprocedure('public.bw_i18n_short_date(date, text)') IS NULL
-     OR to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_sub_email_text(text, integer)') IS NULL
      OR to_regprocedure('public.bw_can_manage_event(uuid)') IS NULL THEN
-    RAISE EXCEPTION '291 needs 084 (deputy_requests), 038 (rehearsal_polls), bw_notify, 088 (bw_i18n_short_date), 070 (bw_dispatch_email) and bw_can_manage_event';
+    RAISE EXCEPTION '291 needs 084 (deputy_requests), 038 (rehearsal_polls), bw_notify, 088 (bw_i18n_short_date), bw_can_manage_event and 292 (bw_sub_email_reserve, bw_sub_email_text)';
   END IF;
 END
 $guard$;
@@ -195,19 +197,13 @@ BEGIN
 END;
 $$;
 
--- 4/5/7 · Tell one sub: push on BandWith, else an email ----------------------
--- Emails sent recently (no second email for a burst of edits). RLS on, no
--- grants: only the functions below read or write it.
-CREATE TABLE IF NOT EXISTS public.deputy_request_emails (
-  request_id uuid NOT NULL REFERENCES public.deputy_requests(id) ON DELETE CASCADE,
-  kind text NOT NULL,
-  sent_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS deputy_request_emails_idx ON public.deputy_request_emails (request_id, kind, sent_at);
-ALTER TABLE public.deputy_request_emails ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.deputy_request_emails FROM PUBLIC, anon, authenticated;
-
--- p_kind: rehearsal (asked) | changed | cancelled | skipped | setlist | poll
+-- 4/5/7 · Tell one sub ---------------------------------------------------------
+-- On BandWith: a push. No account: only the invitation can be an email, and
+-- only through 292's gate, asked for the GIG's request (the sub's yes to the
+-- gig is the answer that counts). 291 keeps no queue, caps or dispatch of its
+-- own. p_kind: rehearsal (asked) | changed | skipped | setlist | poll.
+-- Returns push | email (reserved, or already sent for this rehearsal) | link
+-- (nothing was sent: the admin sends the link) | none.
 CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_notify(
   p_request_id uuid,
   p_kind text,
@@ -221,20 +217,20 @@ SET search_path = public
 AS $$
 DECLARE
   v_req public.deputy_requests;
+  v_gig_req uuid;
   v_uid uuid;
-  v_email text;
   v_band text;
   v_ev record;
   v_for text;
-  v_data jsonb;
-  v_key text;
+  v_res jsonb;
 BEGIN
   SELECT * INTO v_req FROM public.deputy_requests WHERE id = p_request_id;
   IF v_req.id IS NULL OR v_req.deputy_id IS NULL OR v_req.status NOT IN ('pending', 'available', 'maybe') THEN RETURN 'none'; END IF;
-  SELECT d.user_id, nullif(btrim(d.email), '') INTO v_uid, v_email FROM public.band_deputies d WHERE d.id = v_req.deputy_id;
+  SELECT d.user_id INTO v_uid FROM public.band_deputies d WHERE d.id = v_req.deputy_id;
   SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v_req.band_id;
-  SELECT e.title, e.event_type, coalesce(e.event_date, e.date) AS day, left(coalesce(e.start_time, e.time)::text, 5) AS start_at,
-         left(e.end_time::text, 5) AS end_at, coalesce(e.venue_name, e.venue) AS venue, e.venue_city AS city, e.for_event_id, e.setlist_id
+  SELECT e.title, e.event_type, coalesce(e.event_date, e.date) AS day, coalesce(e.is_recurring, false) AS recurring,
+         left(coalesce(e.start_time, e.time)::text, 5) AS start_at, left(e.end_time::text, 5) AS end_at,
+         coalesce(e.venue_name, e.venue) AS venue, e.venue_city AS city, e.for_event_id
     INTO v_ev FROM public.events e WHERE e.id = v_req.event_id;
   -- The gig a rehearsal is for; for a poll, the request is the gig's own.
   IF p_kind = 'poll' THEN
@@ -242,19 +238,6 @@ BEGIN
   ELSIF v_ev.for_event_id IS NOT NULL THEN
     SELECT g.title INTO v_for FROM public.events g WHERE g.id = v_ev.for_event_id;
   END IF;
-
-  v_data := jsonb_strip_nulls(jsonb_build_object(
-    'deputy_request_id', v_req.id,
-    'kind', p_kind,
-    'event_type', CASE WHEN p_kind = 'poll' THEN 'rehearsal' ELSE v_ev.event_type END,
-    'band_name', v_band,
-    'event_title', coalesce(nullif(v_ev.title, ''), 'Rehearsal'),
-    'event_date', v_ev.day,
-    'start_time', v_ev.start_at,
-    'venue', v_ev.venue,
-    'for_title', v_for,
-    'changes', to_jsonb(coalesce(p_changes, '{}'::text[]))
-  )) || coalesce(p_extra, '{}'::jsonb);
 
   IF v_uid IS NOT NULL THEN
     -- English here; bw_trg_deputy_rehearsal_text writes the reader's language.
@@ -264,32 +247,48 @@ BEGIN
       public.bw_sub_rehearsal_text(CASE p_kind WHEN 'rehearsal' THEN 'invite' ELSE p_kind END || '.title', 'en',
                                    jsonb_build_object('day', coalesce(p_extra ->> 'skipped_date', ''))),
       coalesce(v_band, '') || ' · ' || coalesce(v_ev.title, ''),
-      v_data, v_req.id, 'deputy_request',
+      jsonb_strip_nulls(jsonb_build_object(
+        'deputy_request_id', v_req.id,
+        'kind', p_kind,
+        'event_type', CASE WHEN p_kind = 'poll' THEN 'rehearsal' ELSE v_ev.event_type END,
+        'band_name', v_band,
+        'event_title', coalesce(nullif(v_ev.title, ''), 'Rehearsal'),
+        'event_date', v_ev.day,
+        'start_time', v_ev.start_at,
+        'venue', v_ev.venue,
+        'for_title', v_for,
+        'changes', to_jsonb(coalesce(p_changes, '{}'::text[]))
+      )) || coalesce(p_extra, '{}'::jsonb),
+      v_req.id, 'deputy_request',
       CASE WHEN p_kind IN ('rehearsal', 'changed', 'setlist', 'poll') THEN interval '2 minutes' END);
     RETURN 'push';
   END IF;
 
-  IF v_email IS NULL OR v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN RETURN 'link'; END IF;
-  -- The same notice twice within 2 minutes (a burst of saves) is sent once;
-  -- another change (the place after the time) is its own email.
-  v_key := p_kind || coalesce(':' || array_to_string(p_changes, ','), '') || coalesce(':' || (p_extra ->> 'skipped_date'), '')
-           || CASE WHEN p_kind = 'setlist' THEN coalesce(':' || v_ev.setlist_id::text, '') ELSE '' END;
-  IF p_kind <> 'cancelled' AND EXISTS (
-    SELECT 1 FROM public.deputy_request_emails m
-     WHERE m.request_id = v_req.id AND m.kind = v_key AND m.sent_at > now() - interval '2 minutes'
-  ) THEN
-    RETURN 'email';
-  END IF;
-  INSERT INTO public.deputy_request_emails (request_id, kind) VALUES (v_req.id, v_key);
-  PERFORM public.bw_dispatch_email('sub_rehearsal', v_data || jsonb_strip_nulls(jsonb_build_object(
-    'to', lower(v_email),
-    'name', v_req.deputy_name,
-    'token', v_req.token,
-    'end_time', v_ev.end_at,
-    'city', v_ev.city
-  )));
-  RETURN 'email';
+  IF p_kind <> 'rehearsal' OR v_ev.for_event_id IS NULL THEN RETURN 'link'; END IF;
+  -- The sub's yes to the gig: 292 checks it was answered, from this address.
+  SELECT r.id INTO v_gig_req FROM public.deputy_requests r
+   WHERE r.event_id = v_ev.for_event_id AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
+   ORDER BY r.responded_at DESC NULLS LAST LIMIT 1;
+  IF v_gig_req IS NULL THEN RETURN 'link'; END IF;
+  v_res := public.bw_sub_email_reserve(
+    v_gig_req, 'rehearsal', v_req.event_id::text,
+    CASE WHEN v_ev.recurring THEN greatest(v_ev.day, current_date) ELSE v_ev.day END,
+    now(),
+    jsonb_strip_nulls(jsonb_build_object(
+      'name', public.bw_sub_email_text(v_req.deputy_name, 80),
+      'band', public.bw_sub_email_text(v_band, 80),
+      'for_title', public.bw_sub_email_text(v_for, 80),
+      'venue', public.bw_sub_email_text(v_ev.venue, 80),
+      'city', public.bw_sub_email_text(v_ev.city, 80),
+      'day', v_ev.day,
+      'start', v_ev.start_at,
+      'end', v_ev.end_at,
+      'token', v_req.token,
+      'rehearsal_request_id', v_req.id
+    )));
+  RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;
 EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   -- Never block a rehearsal edit because of a notice.
   RAISE WARNING 'bw_sub_rehearsal_notify: %', SQLERRM;
   RETURN 'none';
@@ -318,11 +317,12 @@ BEGIN
              'name', x.name,
              'role', x.role,
              'account', x.account,
-             'reach', CASE WHEN x.account THEN 'push' WHEN x.has_email THEN 'email' ELSE 'link' END
+             'reach', CASE WHEN x.account THEN 'push' WHEN x.has_email AND x.answered THEN 'email' ELSE 'link' END
            ) ORDER BY x.name)
       FROM (
         SELECT DISTINCT ON (r.deputy_id) r.deputy_id, d.name, coalesce(r.role, d.instrument) AS role,
-               d.user_id IS NOT NULL AS account, coalesce(btrim(d.email), '') <> '' AS has_email
+               d.user_id IS NOT NULL AS account, coalesce(btrim(d.email), '') <> '' AS has_email,
+               r.responded_at IS NOT NULL AS answered
           FROM public.deputy_requests r
           JOIN public.band_deputies d ON d.id = r.deputy_id AND d.band_id = v_band
          WHERE r.event_id = p_gig_id AND r.status = 'available'
@@ -348,6 +348,9 @@ DECLARE
   v_gig_req public.deputy_requests;
   v_row public.deputy_requests;
   v_channel text;
+  v_asked jsonb := '[]'::jsonb;
+  v_one jsonb;
+  v_new boolean;
 BEGIN
   SELECT * INTO v_ev FROM public.events WHERE id = p_event_id;
   IF v_ev.id IS NULL OR v_ev.band_id IS NULL OR NOT public.bw_is_band_admin(v_ev.band_id) THEN
@@ -357,16 +360,18 @@ BEGIN
     RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
   END IF;
 
+  -- Every row first, then the notices: 292's queue lock is taken last.
   FOR v_dep IN
-    SELECT d.id, d.name, d.instrument, d.user_id, nullif(btrim(d.email), '') AS email
+    SELECT d.id, d.name, d.instrument
       FROM public.band_deputies d
      WHERE d.band_id = v_ev.band_id AND d.id = ANY (coalesce(p_deputy_ids, '{}'::uuid[]))
-     ORDER BY d.name
+     ORDER BY d.name, d.id
   LOOP
     SELECT r.* INTO v_row FROM public.deputy_requests r
      WHERE r.event_id = p_event_id AND r.deputy_id = v_dep.id AND r.status <> 'cancelled'
      ORDER BY r.created_at DESC LIMIT 1;
-    IF v_row.id IS NULL THEN
+    v_new := v_row.id IS NULL;
+    IF v_new THEN
       v_gig_req := NULL;
       IF v_ev.for_event_id IS NOT NULL THEN
         SELECT r.* INTO v_gig_req FROM public.deputy_requests r
@@ -377,14 +382,22 @@ BEGIN
       VALUES (v_ev.band_id, p_event_id, v_dep.id, v_dep.name, v_gig_req.replaces_user_id,
               left(coalesce(v_gig_req.role, v_dep.instrument), 120), NULL, left(v_ev.currency, 8), auth.uid())
       RETURNING * INTO v_row;
-      v_channel := public.bw_sub_rehearsal_notify(v_row.id, 'rehearsal');
-    ELSE
-      v_channel := CASE WHEN v_dep.user_id IS NOT NULL THEN 'push' WHEN v_dep.email IS NOT NULL THEN 'email' ELSE 'link' END;
     END IF;
-    v_out := v_out || jsonb_build_object(
+    v_asked := v_asked || jsonb_build_object(
       'request_id', v_row.id, 'deputy_id', v_dep.id, 'name', v_dep.name, 'token', v_row.token,
-      'status', v_row.status, 'channel', v_channel);
+      'status', v_row.status, 'new', v_new);
     v_row := NULL;
+  END LOOP;
+
+  FOR v_one IN SELECT x.value FROM jsonb_array_elements(v_asked) WITH ORDINALITY AS x ORDER BY x.ordinality LOOP
+    IF (v_one ->> 'new')::boolean THEN
+      v_channel := public.bw_sub_rehearsal_notify((v_one ->> 'request_id')::uuid, 'rehearsal');
+    ELSE
+      -- Already asked: nothing is sent again.
+      SELECT CASE WHEN d.user_id IS NOT NULL THEN 'push' ELSE 'link' END INTO v_channel
+        FROM public.band_deputies d WHERE d.id = (v_one ->> 'deputy_id')::uuid;
+    END IF;
+    v_out := v_out || ((v_one - 'new') || jsonb_build_object('channel', v_channel));
   END LOOP;
   RETURN v_out;
 END;
@@ -392,7 +405,12 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) TO authenticated;
 
--- 5 · Every change reaches them ----------------------------------------------
+-- 5 · Changes reach the subs on BandWith -------------------------------------
+-- Pushes only: emails about changed or cancelled events are 298's, through
+-- 292's gate. 086 pushes subs who answered yes or maybe (moved, place,
+-- cancelled); here the ones not answered yet, the skipped date and the
+-- setlist. With 298 applied, its trigger tells every sub asked of a move or
+-- place change, so this one stays quiet about those.
 CREATE OR REPLACE FUNCTION public.bw_trg_rehearsal_subs_changed()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -406,31 +424,8 @@ DECLARE
   v_skipped text;
   r record;
 BEGIN
-  IF TG_OP = 'DELETE' THEN
-    -- Deleted: email the subs with no account (086 pushes the others).
-    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled') THEN
-      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = OLD.id AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
-        PERFORM public.bw_sub_rehearsal_notify(r.id, 'cancelled');
-      END LOOP;
-    END IF;
-    RETURN OLD;
-  END IF;
+  IF coalesce(NEW.status, '') IN ('draft', 'cancelled') THEN RETURN NEW; END IF;
 
-  IF coalesce(NEW.status, '') = 'draft' THEN RETURN NEW; END IF;
-
-  IF coalesce(NEW.status, '') = 'cancelled' THEN
-    IF coalesce(OLD.status, '') <> 'cancelled' THEN
-      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = NEW.id AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
-        PERFORM public.bw_sub_rehearsal_notify(r.id, 'cancelled');
-      END LOOP;
-    END IF;
-    RETURN NEW;
-  END IF;
-
-  -- Moved / place: the same keys as 086. 086 pushes subs on BandWith who
-  -- answered yes or maybe; here the ones not answered yet, and the email.
   IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
     v_changes := array_append(v_changes, 'date'::text);
   END IF;
@@ -442,10 +437,10 @@ BEGIN
      OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN
     v_changes := array_append(v_changes, 'venue'::text);
   END IF;
-  IF cardinality(v_changes) > 0 THEN
+  IF cardinality(v_changes) > 0 AND NOT EXISTS (
+       SELECT 1 FROM pg_proc p WHERE p.proname = 'bw_trg_deputy_gig_changed' AND strpos(p.prosrc, 'b8 12-20 #278') > 0) THEN
     FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-              WHERE q.event_id = NEW.id
-                AND ((d.user_id IS NOT NULL AND q.status = 'pending') OR (d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe'))) LOOP
+              WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status = 'pending' LOOP
       PERFORM public.bw_sub_rehearsal_notify(r.id, 'changed', v_changes);
     END LOOP;
   END IF;
@@ -469,7 +464,6 @@ BEGIN
   RETURN NEW;
 EXCEPTION WHEN others THEN
   RAISE WARNING 'bw_trg_rehearsal_subs_changed: %', SQLERRM;
-  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
@@ -477,10 +471,6 @@ REVOKE ALL ON FUNCTION public.bw_trg_rehearsal_subs_changed() FROM PUBLIC, anon,
 DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_notify ON public.events;
 CREATE TRIGGER bw_event_rehearsal_subs_notify AFTER UPDATE ON public.events
   FOR EACH ROW WHEN (NEW.event_type = 'rehearsal')
-  EXECUTE FUNCTION public.bw_trg_rehearsal_subs_changed();
-DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_deleted ON public.events;
-CREATE TRIGGER bw_event_rehearsal_subs_deleted BEFORE DELETE ON public.events
-  FOR EACH ROW WHEN (OLD.event_type = 'rehearsal')
   EXECUTE FUNCTION public.bw_trg_rehearsal_subs_changed();
 
 -- New songs in the rehearsal's setlist: 107's one summary per member

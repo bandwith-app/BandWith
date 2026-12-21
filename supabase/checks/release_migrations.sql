@@ -354,7 +354,7 @@ marker(m, f, txt) AS (VALUES
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
-  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify(v_row.id, ''rehearsal'');'),
+  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'');'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_notify(r.id, ''skipped'', NULL, jsonb_build_object(''skipped_date'', v_skipped));'),
   ('291', 'bw_deputy_poll_answer', 'ON CONFLICT (poll_id, request_id) DO UPDATE SET option_ids = EXCLUDED.option_ids, answered_at = now();'),
   ('291', 'bw_trg_task_assignees_notify', 'AND (TG_OP = ''INSERT'' OR NOT (x = ANY (coalesce(OLD.assignee_ids, ''{}''::uuid[]))))'),
@@ -981,12 +981,12 @@ FROM (VALUES
           AND has_column_privilege('authenticated', 'public.events', 'for_event_id', 'SELECT')
           AND has_column_privilege('authenticated', 'public.rehearsal_tasks', 'assignee_ids', 'UPDATE')
           AND to_regclass('public.rehearsal_poll_sub_answers') IS NOT NULL
-          AND to_regclass('public.deputy_request_emails') IS NOT NULL
+          AND to_regprocedure('public.bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)') IS NOT NULL
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_rehearsal_subs_notify' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_rehearsal' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_assignees_notify' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_ask_subs' AND tg.tgrelid = to_regclass('public.rehearsal_polls')),
-          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); tables rehearsal_poll_sub_answers, deputy_request_emails; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once')
+          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); table rehearsal_poll_sub_answers; 292''s bw_sub_email_reserve; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
