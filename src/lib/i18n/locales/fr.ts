@@ -6717,6 +6717,7 @@ const dict: Dictionary = {
   "Draft: {text}": "Brouillon : {text}",
   "Couldn’t load your gigs": "Impossible de charger tes concerts",
   "Quote not saved": "Devis non enregistré",
+  "Add a place": "Ajoute un lieu",
 };
 
 export default dict;
