@@ -76,6 +76,7 @@ describe('plan notices on Home', () => {
 
 const owing = (over: Partial<OwingClient>): OwingClient => ({
   eventId: 'e1',
+  currency: null,
   quoteId: 'q1',
   client: 'Emma Parker',
   title: 'Hudson Valley Wedding',

@@ -29,8 +29,9 @@ describe('pages over the page they were opened from', () => {
 
   it('H2: pricing from a gig, a quote or its share sheet, and a residency from a gig, open over them', () => {
     expect(block(app, 'const openPricingOver = ', '};')).toMatch(/nav\.openHub\('pricing', undefined, \{ over: true \}\)/);
-    expect(app.match(/onOpenBandSettings=\{\(\) => openPricingOver\('branding'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(app).toMatch(/onOpenBandSettings=\{isAdmin \? \(\) => openPricingOver\('branding'\)/);
+    // The gig, the quotes and Analytics hand over what comes back after it (#720, 183).
+    expect(app.match(/\(afterClose\) => openPricingOver\('branding', afterClose\)/g)).toHaveLength(3);
+    expect(app).toContain("onOpenBandSettings={() => openPricingOver('branding')}");
     expect(app).toMatch(/onOpenResidency=\{\(seriesId: string\) => nav\.openHub\('residency', \{ seriesId, bandId: selectedEvent\.band_id \}, \{ over: true \}\)\}/);
   });
 
@@ -221,5 +222,26 @@ describe('review 3', () => {
 
   it('L3: Back closes a form opened on top of an over page before that page', () => {
     expect(app).toContain('const onTop = s.eventLoadError || s.showPersonalGigModal || s.showNewChat || s.showProposeRehearsalModal;');
+  });
+});
+
+describe('merge with #720 and #741', () => {
+  it('183: the balance sheet comes back when Pricing leaves the stack, not when a page covers it', () => {
+    expect(app).toContain("[p.hub, p.over, p.under].some((l) => l?.id === 'pricing')");
+    expect(app).toContain('useAfterClose(pricingInStack)');
+  });
+
+  it('178: a gig opened from Analytics opens in front of it, and closing it returns there', () => {
+    const from = app.indexOf('onOpenEvent={(eventId) => { setCalendarFocusMonth(null);');
+    expect(from).toBeGreaterThan(-1);
+    expect(app.slice(from, app.indexOf('\n', from))).not.toContain('setShowAnalytics(false)');
+  });
+
+  it('1: a song tapped with a setlist open beside the list takes its place, after its unsaved changes', async () => {
+    const rep = (await import('../../views/SetlistManagerView.tsx?raw')).default as string;
+    const row = block(rep, 'const openSongRow = (song: Song, open: boolean) => {', '  };');
+    expect(row).toMatch(/else if \(editingSetlistId\) guardEditor\(\(\) => \{\s*closeSetlistEditor\(\);\s*setOpenSongId\(song\.id\);/);
+    // A song waiting to be sent opens its own sheet (#741), before any of that.
+    expect(row.indexOf("state === 'waiting'")).toBeLessThan(row.indexOf('editingSetlistId'));
   });
 });

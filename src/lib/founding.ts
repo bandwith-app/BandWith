@@ -43,7 +43,9 @@ export function parseFounderStatus(v: unknown): FounderStatus | null {
 export function founderLines(status: FounderStatus | null | undefined, ent: Entitlements | null | undefined, now: Date): { title: string; body: string } | null {
   if (!status?.founder || !ent?.enforced || !ent.isAdmin) return null;
   const until = status.windowUntil ? Date.parse(status.windowUntil) : NaN;
-  if (!Number.isNaN(until) && until > now.getTime()) {
+  // 12-20 #174: a plan paid inside the window already has the founding price.
+  const paid = ent.source === 'paddle' || ent.source === 'apple' || ent.source === 'google';
+  if (!paid && !Number.isNaN(until) && until > now.getTime()) {
     return {
       title: t('Founding band'),
       body:
@@ -53,6 +55,26 @@ export function founderLines(status: FounderStatus | null | undefined, ent: Enti
     };
   }
   return { title: t('Founding band'), body: t('Your plan keeps the founding price for as long as it stays active.') };
+}
+
+/**
+ * 12-20 #174 (migration 280): what the checkout says about the price. Inside
+ * the founding months a founding band can subscribe at the founding price; the
+ * payment starts at once and ends the free months, so it is said before
+ * paying (Terms §6, the stores charge when the purchase is confirmed).
+ */
+export function founderCheckoutNote(
+  offering: 'founder' | 'standard',
+  status: FounderStatus | null | undefined,
+  ent: Pick<Entitlements, 'source'> | null | undefined,
+  now: Date,
+): string {
+  if (offering !== 'founder') return t('The price and any taxes show before you pay.');
+  const until = status?.windowUntil ? Date.parse(status.windowUntil) : NaN;
+  if (status?.founder && ent?.source === 'grant' && !Number.isNaN(until) && until > now.getTime()) {
+    return t('The founding price stays for as long as you subscribe. Subscribing ends the free months: the first payment is today. The price and any taxes show before you pay.');
+  }
+  return t('Your founding price applies. The price and any taxes show before you pay.');
 }
 
 export async function fetchFounderStatus(bandId: string): Promise<FounderStatus | null> {

@@ -9,8 +9,10 @@ import type { BandColor } from '@/lib/bandColor';
 import { BackButton, Selector } from '@/app/components/bw/Form';
 import { Card } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
-import { isBillableEvent as isBillable, pastPayKinds, pastPayState } from '@/lib/pastPayment';
+import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
+import { isBillableEvent as isBillable, pastPayKinds, pastPayState, pastYearMoney } from '@/lib/pastPayment';
+import { usePastReceived } from '@/app/hooks/usePastReceived';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -19,7 +21,8 @@ interface PastEventsViewProps {
   isAdmin?: boolean;
   /** Role in an event's band (events come from every band). Default: `isAdmin`. */
   isAdminOfBand?: (bandId: string) => boolean;
-  bands?: Array<{ id: string; name: string; color?: BandColor }>;
+  /** `currency`: the band's (pricing_currency), for its gigs with none saved (186). */
+  bands?: Array<{ id: string; name: string; color?: BandColor; currency?: string | null }>;
   userFeeMap?: Record<string, number>;
   /** The viewer's own payout (paid or not), by event id, on gigs they don't manage. */
   userPaidMap?: Record<string, boolean>;
@@ -44,7 +47,11 @@ const parseFee = (price?: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}k` : `${sym()}${v.toLocaleString(intlLocale())}`);
+/** A gig's fee, short, in the gig's saved currency when it has one (180), else the band's. */
+const shortEuro = (v: number, currency?: string | null) => {
+  const s = /^[A-Za-z]{3}$/.test(String(currency ?? '').trim()) ? currencySymbol(String(currency).trim().toUpperCase()) : sym();
+  return v >= 1000 ? `${s}${localDecimal((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}k` : `${s}${v.toLocaleString(intlLocale())}`;
+};
 
 const PAY_FILTERS = ['All', 'Paid', 'Unpaid'] as const;
 type PayFilter = (typeof PAY_FILTERS)[number];
@@ -60,7 +67,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   userPaidMap = {},
 }) => {
   const t = useT();
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const [payFilter, setPayFilter] = useState<PayFilter>('All');
 
   const todayStr = useMemo(() => {
@@ -113,30 +120,47 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     return result;
   }, [rawPastEvents, activePayFilter, payStateOf]);
 
-  // Metrics: gigs played and earned this calendar year (rehearsals and quotes excluded)
+  // Review L2: the deposit recorded as received (the overview's rule) and whether a payout sent to
+  // the viewer was confirmed (My money's rule), for the gigs where it matters.
+  const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
+  const depositGigs = rawPastEvents
+    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && isBillable(e) && managesGig(e))
+    .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
+  const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
+  const { depositReceived, ownConfirmed } = usePastReceived(depositGigs, sentGigs);
+
+  // Metrics: gigs played this calendar year (rehearsals and quotes excluded), and their money
+  // split into received and still to collect (186), in the band's currency; other currencies apart.
+  // Still to collect also keeps the earlier years' gigs not paid yet (review L8).
   const metrics = useMemo(() => {
-    let gigsCount = 0;
-    let totalRevenue = 0;
-
-    rawPastEvents.forEach((e) => {
-      if (!isBillable(e)) return;
-      if (!normalizeDateStr(e.date)?.startsWith(currentYear)) return;
-      gigsCount++;
-      if (isAdmin) {
-        const val = parseFloat(e.price?.replace(/[^0-9.]/g, '') || '0');
-        if (!isNaN(val)) totalRevenue += val;
-      } else if (e.eventId && userFeeMap[e.eventId] != null) {
-        totalRevenue += userFeeMap[e.eventId];
-      }
-    });
-
-    const formattedRevenue =
-      totalRevenue >= 1000
-        ? `${sym()}${localDecimal((totalRevenue / 1000).toFixed(totalRevenue % 1000 === 0 ? 0 : 1))}K`
-        : `${sym()}${totalRevenue}`;
-
-    return { gigsCount, totalRevenue, formattedRevenue };
-  }, [rawPastEvents, isAdmin, userFeeMap, currentYear]);
+    const gigsCount = rawPastEvents.filter((e) => isBillable(e) && normalizeDateStr(e.date)?.startsWith(currentYear)).length;
+    const manages = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
+    const money = pastYearMoney(
+      rawPastEvents.map((e) => ({
+        ...e,
+        date: normalizeDateStr(e.date) ?? undefined,
+        depositReceivedAmount: e.eventId && depositReceived[e.eventId] != null ? depositReceived[e.eventId] : null,
+      })),
+      {
+        year: currentYear,
+        manages: (e) => manages(e as EventData),
+        ownFee: userFeeMap,
+        ownPaid: userPaidMap,
+        ownConfirmed,
+        mainCurrency: currencyCode,
+        bandCurrency: (id) => bands.find((b) => b.id === id)?.currency,
+      },
+    );
+    const short = (v: number) =>
+      v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}K` : `${sym()}${v.toLocaleString(intlLocale())}`;
+    const others = (m: Record<string, number>) =>
+      Object.entries(m)
+        .filter(([, v]) => v > 0)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
+        .join(' · ');
+    return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect) };
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {
@@ -186,12 +210,25 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
-        <div className="grid grid-cols-2 gap-8">
+        <div className="grid grid-cols-2 min-[720px]:grid-cols-3 gap-x-8 gap-y-6">
+          {/* 186: only the money that came in counts as received; the rest is still to collect. One dot per 500. */}
+          <Metric label={t('Received in {year}', { year: currentYear })} value={metrics.receivedText} fill={metrics.received / (48 * 500)} />
+          {/* Review L8: earlier years' unpaid gigs too (on January 1, December's stay). */}
+          <Metric label={t('Still to collect')} value={metrics.toCollectText} fill={metrics.toCollect / (48 * 500)} />
           {/* One dot per gig played */}
           <Metric label={t('Played in {year}', { year: currentYear })} value={metrics.gigsCount} fill={metrics.gigsCount / 48} />
-          {/* One dot per 500 earned */}
-          <Metric label={t('Earned')} value={metrics.formattedRevenue} fill={metrics.totalRevenue / (48 * 500)} />
         </div>
+        {(metrics.otherIn || metrics.otherDue) && (
+          // 180: a gig saved in another currency is never added into the figures above.
+          <p className="-mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="past-other-currencies">
+            {[
+              metrics.otherIn ? t('Received in other currencies: {amounts}.', { amounts: metrics.otherIn }) : null,
+              metrics.otherDue ? t('Still to collect in other currencies: {amounts}.', { amounts: metrics.otherDue }) : null,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </p>
+        )}
 
         {/* Payment filter (Figma Selector MD: All / Paid / Unpaid n): the
             client's payment for admins, the member's own payout for members;
@@ -247,7 +284,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 const meta = [
                   (!isAdmin || bandColor) && bands.length > 1 ? event.band_name : null,
                   event.location?.split(',')[0] || event.clientName,
-                  fee > 0 ? shortEuro(fee) : null,
+                  // Review L1: no currency saved: the gig's own band's, never the band on screen's.
+                  fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ');

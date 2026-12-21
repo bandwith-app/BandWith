@@ -56,6 +56,9 @@ const withoutTrialStart = (path: string, body: string) =>
                 // 244: the writer, the daily job and the attach helper, each the whole function only.
                 : path.endsWith('/244_billing_one_payment_one_plan.sql')
                   ? body.replace(BILLING_APPLY, '').replace(BILLING_RECONCILE, '').replace(ATTACH_WAITING, '')
+                  // 280 (12-20 #174): the writer, the daily job, the attach helper and the sync, each the whole function only.
+                  : path.endsWith('/280_founding_price_in_free_months.sql')
+                    ? body.replace(BILLING_APPLY, '').replace(BILLING_RECONCILE, '').replace(ATTACH_WAITING, '').replace(BANDLEADER_SYNC, '')
       : body;
 
 describe('160 paid plans', () => {
