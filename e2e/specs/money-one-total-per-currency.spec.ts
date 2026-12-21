@@ -1,12 +1,14 @@
 import { test, expect, type App } from '../fixtures';
+import { addGigAbroad, ABROAD_TITLE } from '../support/abroad';
 
 /**
- * Case 180 (feedback 12-20): one total per currency. The demo band plays one date abroad,
- * "Festival Lyon", saved in euros (€2,100). Analytics added it into "Booked" as dollars and
+ * Case 180 (feedback 12-20): one total per currency. The band plays one date abroad,
+ * "Festival Lyon", saved in euros (€2,100; added by the spec, the demo stays in dollars). Analytics added it into "Booked" as dollars and
  * its profit row read "Fee $2,100.00". Now the dollar tiles leave it out, the euros get their
  * own totals, and the gig reads its fee in euros. Long rows of totals wrap on every device.
  */
 const openAnalytics = async (app: App) => {
+  await app.editDb((db) => addGigAbroad(db));
   await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
   await app.settle();
 };
@@ -25,7 +27,7 @@ test('@smoke Analytics: Booked in dollars and Booked in euros, never added toget
 
 test('the gig in euros reads its fee in euros', async ({ app }) => {
   await openAnalytics(app);
-  const row = app.page.getByTestId('money-profit-row').filter({ hasText: 'Festival Lyon' }).first();
+  const row = app.page.getByTestId('money-profit-row').filter({ hasText: ABROAD_TITLE }).first();
   await row.scrollIntoViewIfNeeded().catch(() => {});
   // The profit card shows the latest five; the gig abroad may be behind "Show all".
   if (!(await row.isVisible())) {

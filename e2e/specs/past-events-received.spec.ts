@@ -1,14 +1,16 @@
 import { test, expect, type App } from '../fixtures';
+import { addGigAbroad } from '../support/abroad';
 
 /**
  * Case 186 (feedback 12-20): Calendar › Past events said "Earned 2026" counting the gigs the
  * client had not paid yet. Now the year is "Received" (paid gigs in full, else the deposit in)
- * and "Still to collect". The gig abroad in euros (Festival Lyon) is never added in: it is listed
+ * and "Still to collect". A gig abroad in euros (added by the spec) is never added in: it is listed
  * apart.
  *
  * Demo, 16 Nov 2026: Summer Fest paid $1,500; Montauk $2,200 with the $700 deposit in.
  */
 const openPastEvents = async (app: App) => {
+  await app.editDb((db) => addGigAbroad(db));
   await app.tab('Calendar');
   await app.page.getByRole('button', { name: new RegExp(app.t('Past events archive'), 'i') }).filter({ visible: true }).last().click();
   await app.settle();

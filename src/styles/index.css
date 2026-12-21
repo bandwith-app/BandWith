@@ -837,13 +837,15 @@
 }
 /* Focus, VoiceOver or a script's scrollIntoView keep a field clear of the
    pinned bar: its 56px buttons, the 12px above them, 12px more, and the room
-   under them (the mini player's, when it is up). Not with the keyboard up:
-   then the bar is at the end of the form (below). */
+   under them (the mini player's, when it is up). The bar's real height comes
+   from --bw-deck-actions-h (useDeckActionsHeight: taller with a notice above
+   the buttons, block 7); 80px when nothing measured it. Not with the keyboard
+   up: then the bar is at the end of the form (below). */
 :root:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
-  scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + 80px);
+  scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + var(--bw-deck-actions-h, 80px));
 }
 :root[data-bw-mini-player]:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
-  scroll-padding-bottom: calc(max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px)) + 80px);
+  scroll-padding-bottom: calc(max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px)) + var(--bw-deck-actions-h, 80px));
 }
 .bw-fold-deck .bw-deck-actions {
   padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));
