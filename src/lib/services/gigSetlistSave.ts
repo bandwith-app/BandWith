@@ -9,9 +9,21 @@ export type LoadedGigSetlist = { id: string | null; songs: { song_id: string; se
 /** The setlist changed since it was loaded: nothing was written. */
 export class SetlistConflictError extends Error {
   code = 'BW_SETLIST_CONFLICT';
-  constructor() {
+  /** The setlist on the server has songs (233 review: the Edit rehearsal page says so only then). */
+  hasSongs: boolean;
+  constructor(hasSongs = false) {
     super('Someone else changed this setlist while you were editing.');
+    this.hasSongs = hasSongs;
   }
+}
+
+/**
+ * The editor never knew what the setlist held (233, L-A4): nothing was
+ * written. A conflict, so the offline replay keeps the songs in the refused
+ * list instead of dropping them.
+ */
+export class SetlistUnknownError extends SetlistConflictError {
+  code = 'BW_SETLIST_UNKNOWN';
 }
 
 /**
@@ -25,14 +37,28 @@ export async function saveExistingGigSetlist(
   songs: { song_id: string; set_number: number }[],
   loaded?: LoadedGigSetlist | null
 ) {
+  // No loaded version (an editor that never read the setlist, or a save
+  // queued by an older build): the songs would replace all of it, unchecked.
+  // Nothing written (233, L-A4).
+  if (!loaded) throw new SetlistUnknownError();
   // The gig now links another setlist than the one loaded: A is never
   // written over B (Codex review #292 round 6). The gig had none when the
   // wizard opened and has one now (someone else's): the same (round 7, B3).
   // Nothing written.
-  if (loaded && loaded.id !== setlistId) throw new SetlistConflictError();
-  const expected = loaded ? { songs: loaded.songs } : undefined;
-  const res = await replaceSetlistSongs(setlistId, songs, expected ? { expected } : undefined);
+  if (loaded.id !== setlistId) throw new SetlistConflictError();
+  const res = await replaceSetlistSongs(setlistId, songs, { expected: { songs: loaded.songs } });
   if (res.error) throw res.error;
-  if (res.conflict) throw new SetlistConflictError();
+  if (res.conflict) throw new SetlistConflictError((res.conflict.songs?.length ?? 0) > 0);
   return res.previous ?? [];
+}
+
+/**
+ * "Only this date" (bw_move_rehearsal_date) gives the one-off its own copy of
+ * the series' setlist, under a new id. The version the editor loaded follows
+ * that copy (its songs are the series' own), or the save would be refused as
+ * someone else's setlist (urgent 233 review). Nothing loaded stays so.
+ */
+export function loadedAfterMove<T extends LoadedGigSetlist | null | undefined>(loaded: T, setlistId: string | null): T {
+  if (!loaded) return loaded;
+  return { ...loaded, id: setlistId } as T;
 }

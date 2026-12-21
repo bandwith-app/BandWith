@@ -64,7 +64,7 @@ import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, g
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
-import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
+import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
@@ -4399,7 +4399,20 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
           return false;
         }
-        data = { ...data, _editingEventId: moved.eventId, _originalTaskIds: [], _moveScope: undefined };
+        // The one-off has its own copy of the setlist, under a new id: the
+        // version the wizard loaded follows it (urgent 233 review, item 4).
+        let movedSetlistId = moved.setlistId;
+        if (movedSetlistId === undefined) {
+          const { data: one } = await supabase.from('events').select('setlist_id').eq('id', moved.eventId).maybeSingle();
+          movedSetlistId = (one as { setlist_id?: string | null } | null)?.setlist_id ?? null;
+        }
+        data = {
+          ...data,
+          _editingEventId: moved.eventId,
+          _originalTaskIds: [],
+          _moveScope: undefined,
+          _setlistExpected: loadedAfterMove(data._setlistExpected, movedSetlistId),
+        };
         movedHere = true;
         eventData.event_date = date;
         eventData.is_recurring = false;
@@ -4560,6 +4573,8 @@ export default function AuthenticatedApp() {
       let setlistSaved = false;
       // The setlist changed since the wizard loaded it: not written, not queued either.
       let setlistConflict = false;
+      // ...because the setlist has songs (the Edit rehearsal page never showed them).
+      let setlistConflictSongs = false;
       // Edit: what the save changed in the setlist, for the lineup's one notification (107).
       const setlistChange: { current: { id: string; change: SetlistChange } | null } = { current: null };
       const persistSetlist = async (): Promise<string | null> => {
@@ -4707,7 +4722,10 @@ export default function AuthenticatedApp() {
       const setlistId = await withFastTimeout(persistSetlist(), 6000).catch((err) => {
         console.error('Setlist persist error:', err);
         setlistFailed = true;
-        if (err instanceof SetlistConflictError) setlistConflict = true;
+        if (err instanceof SetlistConflictError) {
+          setlistConflict = true;
+          setlistConflictSongs = err.hasSongs;
+        }
         return null;
       });
       if (!setlistFailed) setlistSaved = true;
@@ -4756,6 +4774,10 @@ export default function AuthenticatedApp() {
           if (memberFailed) {
             console.error('Member persist issue:', memberResult);
             setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
+          } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
+            // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
+            // Any other conflict (another setlist linked meanwhile) says so (233 review, item 5).
+            setSaveToast({ message: t('Event updated. The setlist already has songs, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistConflict) {
             setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistFailed) {
