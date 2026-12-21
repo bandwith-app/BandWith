@@ -70,9 +70,12 @@ test('@smoke 96 a new rehearsal asks in the same order', async ({ app }) => {
   await shot(app, '96-rehearsal');
 });
 
-/** The composer's numbered cards, in the order they are numbered. */
-const cards = (app: App) =>
-  app.page.locator('h2, h3').filter({ visible: true }).allInnerTexts().then((all) => all.map((x) => x.trim()));
+/** The composer's numbered cards, by their number: the gig's five sit in two columns. */
+const cards = async (app: App) => {
+  const heads = await app.page.locator('section > div').filter({ visible: true, has: app.page.locator('h2') }).allInnerTexts();
+  return heads.map((x) => x.trim().match(/^(\d)\s+(.+)/s)).filter((m) => m !== null)
+    .sort((a, b) => Number(a[1]) - Number(b[1])).map((m) => m[2].split('\n')[0].trim());
+};
 
 for (const [item, order] of [
   ['New gig', ['Event', 'Date & time', 'Venue', 'Lineup', 'Fee']],
@@ -83,9 +86,7 @@ for (const [item, order] of [
     test.skip(!(await isWide(app)), 'phones and the Duo ask step by step');
     await openCreate(app, item);
     const seen = (await cards(app)).map((x) => x.toLowerCase());
-    const at = order.map((name) => seen.indexOf(name.toLowerCase()));
-    expect(at, `cards on screen: ${seen.join(' | ')}`).not.toContain(-1);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(seen.slice(0, order.length), `cards on screen: ${seen.join(' | ')}`).toEqual(order.map((name) => name.toLowerCase()));
     await shot(app, item === 'New gig' ? '96-gig' : '96-rehearsal');
   });
 }
