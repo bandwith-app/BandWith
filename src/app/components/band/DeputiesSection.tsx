@@ -20,6 +20,8 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { TellSubButtons } from './TellSubButtons';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
+import { must, useLoad } from '@/lib/loadState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
 
@@ -48,7 +50,14 @@ export const DeputiesSection: React.FC<{
   // Case 193: before a sub is deleted, the gigs to come they are booked or asked
   // for (never an empty list when they can't be read); after it, a sub with no
   // account and only a phone is written to by the admin.
-  const [liveGigs, setLiveGigs] = React.useState<{ state: 'loading' | 'ok' | 'failed'; gigs: DeputyLiveGig[] }>({ state: 'loading', gigs: [] });
+  // useLoad (#739): read while "Delete sub?" is open for this sub; an older
+  // read coming late is dropped (L8, review of #736).
+  const deletingId = confirm === 'delete' && editing && editing !== 'new' ? editing.id : null;
+  const liveLoad = useLoad(async () => must(await listDeputyLiveGigs(String(deletingId))), [deletingId], { enabled: !!deletingId });
+  const liveGigs: { state: 'loading' | 'ok' | 'failed'; gigs: DeputyLiveGig[] } =
+    liveLoad.status === 'ready'
+      ? { state: 'ok', gigs: liveLoad.data }
+      : { state: liveLoad.status === 'error' ? 'failed' : 'loading', gigs: [] };
   const [tellAfter, setTellAfter] = React.useState<{ deputy: Deputy; text: string } | null>(null);
 
   const load = React.useCallback(async () => {
@@ -117,20 +126,10 @@ export const DeputiesSection: React.FC<{
     void load();
   };
 
-  // L8 (review of #736): only the latest read lands; an older one coming late is dropped.
-  const liveRead = React.useRef(0);
-  const loadLiveGigs = React.useCallback(async (deputyId: string) => {
-    const read = ++liveRead.current;
-    setLiveGigs({ state: 'loading', gigs: [] });
-    const { data, error: e } = await listDeputyLiveGigs(deputyId);
-    if (read !== liveRead.current) return;
-    setLiveGigs(e ? { state: 'failed', gigs: [] } : { state: 'ok', gigs: data });
-  }, []);
   const askDelete = () => {
     if (!editing || editing === 'new') return;
     setError(null);
     setConfirm('delete');
-    void loadLiveGigs(editing.id);
   };
   const gigDay = (day: string | null) => {
     if (!day) return t('Date to be confirmed');
@@ -391,12 +390,7 @@ export const DeputiesSection: React.FC<{
                 {t('Checking {name}’s gigs…', { name: deletingName })}
               </p>
             ) : liveGigs.state === 'failed' ? (
-              <div role="alert" className="flex flex-col gap-2 items-start">
-                <p className="text-destructive">{t('Couldn’t check {name}’s gigs. Try again.', { name: deletingName })}</p>
-                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => deleting && void loadLiveGigs(deleting.id)}>
-                  {t('Try again')}
-                </PillButton>
-              </div>
+              <LoadFailed compact message={t('Couldn’t check {name}’s gigs.', { name: deletingName })} onRetry={liveLoad.retry} />
             ) : hasGigs ? (
               <>
                 <p>{t('{name} is booked or asked for these gigs:', { name: deletingName })}</p>

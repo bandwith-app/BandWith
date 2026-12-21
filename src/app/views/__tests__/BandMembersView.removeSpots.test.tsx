@@ -100,7 +100,7 @@ describe('192: removing a member shows the gigs that lose them', () => {
     gigs.mockResolvedValue({ data: [], error: { message: 'Failed to fetch' } });
     render(<BandMembersView onClose={() => {}} />);
     await askRemove();
-    expect(await screen.findByText('Couldn’t check Jonah R.’s gigs. Try again.')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t check Jonah R.’s gigs.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
     gigs.mockResolvedValue({ data: [], error: null });
     await act(async () => {
@@ -132,8 +132,9 @@ describe('192: removing a member shows the gigs that lose them', () => {
     remove.mockResolvedValue({ error: { message: 'new row violates row-level security policy for table "band_members"', code: '42501' } });
     render(<BandMembersView onClose={() => {}} />);
     await askRemove();
+    const removeButton = await screen.findByRole('button', { name: 'Remove' });
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+      fireEvent.click(removeButton);
     });
     expect(await screen.findByText('Could not remove the member. Try again.')).toBeTruthy();
     expect(screen.queryByText(/row-level security/)).toBeNull();

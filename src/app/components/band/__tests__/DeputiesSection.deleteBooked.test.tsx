@@ -112,7 +112,7 @@ describe('193: deleting a sub with gigs to come', () => {
     render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
     fireEvent.click(await screen.findByRole('button', { name: /Sam Okafor/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
-    expect(await screen.findByText('Couldn’t check Sam Okafor’s gigs. Try again.')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t check Sam Okafor’s gigs.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
   });
 });

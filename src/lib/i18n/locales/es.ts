@@ -752,7 +752,7 @@ const dict: Dictionary = {
   "Delete and tell {name}": "Eliminar y avisar a {name}",
   "{name} doesn’t know yet: send them a message. Their spots are open for another sub.": "{name} aún no lo sabe: envíale un mensaje. Sus puestos quedan libres para otro sustituto.",
   "Checking {name}’s gigs…": "Comprobando los conciertos de {name}…",
-  "Couldn’t check {name}’s gigs. Try again.": "No se pudieron comprobar los conciertos de {name}. Inténtalo de nuevo.",
+  "Couldn’t check {name}’s gigs.": "No se pudieron comprobar los conciertos de {name}.",
   "{name} is booked or asked for these gigs:": "{name} está contratado o solicitado para estos conciertos:",
   "Gigs {name} is booked or asked for": "Conciertos para los que {name} está contratado o solicitado",
   "We tell {name} in the app. The spots open again.": "Se lo decimos a {name} en la app. Los puestos quedan libres.",

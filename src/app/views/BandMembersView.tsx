@@ -64,6 +64,8 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { useAlive } from '@/lib/useAlive';
 import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
+import { must, useLoad } from '@/lib/loadState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -261,20 +263,22 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   // Case 192: the gigs to come that count the member, read before Remove (never an
   // empty list when they can't be read); after it, each offers "Find a sub".
-  const [removalGigs, setRemovalGigs] = useState<{ state: 'loading' | 'ok' | 'failed'; gigs: MemberGig[] }>({ state: 'loading', gigs: [] });
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removed, setRemoved] = useState<{ name: string; gigs: MemberGig[] } | null>(null);
-  // L8 (review of #736): only the latest read lands (a late answer about
-  // another member, or an older read of the same one, is dropped).
-  const removalRead = useRef(0);
-  const loadRemovalGigs = async (member: BandMember) => {
-    const read = ++removalRead.current;
-    setRemovalGigs({ state: 'loading', gigs: [] });
-    if (!selectedBand?.id || !member.user_id) return setRemovalGigs({ state: 'ok', gigs: [] });
-    const { data, error } = await listMemberGigsToCome(String(selectedBand.id), member.user_id);
-    if (!alive.current || read !== removalRead.current) return;
-    setRemovalGigs(error ? { state: 'failed', gigs: [] } : { state: 'ok', gigs: data });
-  };
+  // useLoad (#739): read for the member whose sheet is open; a late answer
+  // for another member is dropped (L8, review of #736).
+  const removalUserId = pendingRemoval?.user_id ?? null;
+  const removalLoad = useLoad(
+    async () => must(await listMemberGigsToCome(String(selectedBand?.id), String(removalUserId))),
+    [selectedBand?.id, pendingRemoval?.id],
+    { enabled: !!pendingRemoval && !!selectedBand?.id && !!removalUserId },
+  );
+  const removalGigs: { state: 'loading' | 'ok' | 'failed'; gigs: MemberGig[] } =
+    !!pendingRemoval && (!selectedBand?.id || !removalUserId)
+      ? { state: 'ok', gigs: [] }
+      : removalLoad.status === 'ready'
+        ? { state: 'ok', gigs: removalLoad.data }
+        : { state: removalLoad.status === 'error' ? 'failed' : 'loading', gigs: [] };
   const gigDay = (day: string | null) => {
     if (!day) return t('Date to be confirmed');
     const [y, m, d] = day.slice(0, 10).split('-').map(Number);
@@ -299,7 +303,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setRemoved(null);
     setRemoveError(null);
     setPendingRemoval(member);
-    void loadRemovalGigs(member);
   };
 
   const confirmRemoveMember = async () => {
@@ -1037,12 +1040,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 {t('Checking {name}’s gigs…', { name: removalName })}
               </p>
             ) : removalGigs.state === 'failed' ? (
-              <div role="alert" className="flex flex-col gap-2 items-start">
-                <p className="text-destructive">{t('Couldn’t check {name}’s gigs. Try again.', { name: removalName })}</p>
-                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => pendingRemoval && void loadRemovalGigs(pendingRemoval)}>
-                  {t('Try again')}
-                </PillButton>
-              </div>
+              <LoadFailed compact message={t('Couldn’t check {name}’s gigs.', { name: removalName })} onRetry={removalLoad.retry} />
             ) : removalGigs.gigs.length > 0 ? (
               <>
                 <ul className="flex flex-col gap-2" aria-label={t('Gigs that lose {name}', { name: removalName })}>
