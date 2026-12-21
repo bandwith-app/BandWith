@@ -8,6 +8,7 @@
  * PDF and already in the client's language. Editing a sent quote publishes
  * a new version: the same link then shows the latest one.
  */
+import { isTbdVenue } from '@/lib/venueTbd';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { parseLocalDate } from '@/lib/dates';
@@ -391,7 +392,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     date: quote.eventDate || null,
     start: quote.eventTimeStart ? quote.eventTimeStart.slice(0, 5) : null,
     end: quote.eventTimeEnd ? quote.eventTimeEnd.slice(0, 5) : null,
-    venue: clean(quote.venueName, 160),
+    // No venue yet (empty, or "TBD" as older quotes saved it): "TBD" in the client's language.
+    venue: isTbdVenue(quote.venueName) ? (clean(quote.venueCity, 120) ? null : tr('TBD', { context: 'doc' })) : clean(quote.venueName, 160),
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
     lineup: lineupName(count, lang),

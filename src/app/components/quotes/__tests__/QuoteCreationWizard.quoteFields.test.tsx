@@ -195,6 +195,25 @@ describe('126: a quote opened with no date', () => {
   });
 });
 
+// Hub fix: no venue (or TBD picked) is saved empty, never the word "TBD".
+describe('no venue: saved empty, not "TBD"', () => {
+  it('nothing typed, or TBD picked: the venue saved is empty', async () => {
+    const onCreate = await openNew();
+    await next();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0][0].venueName).toBe('');
+    cleanup();
+
+    const again = await openNew();
+    await next();
+    fireEvent.click(screen.getByRole('button', { name: 'TBD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
+    expect(again.mock.calls[0][0].venueName).toBe('');
+  });
+});
+
 describe('leave guard on a quote opened to edit (from Quotes or its gig)', () => {
   it('a change, then a notification or menu tap: it asks first', async () => {
     render(

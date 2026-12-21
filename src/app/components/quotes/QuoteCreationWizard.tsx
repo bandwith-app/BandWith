@@ -38,6 +38,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
+import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
 import { createPortal } from 'react-dom';
@@ -2013,7 +2014,8 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
       eventTimeStart: eventTimeStart || (isEditing ? '' : '20:00'),
       eventTimeEnd: eventTimeEnd || undefined,
       guestCount,
-      venueName: venueName || 'TBD',
+      // A venue still to be decided is saved empty (shown as the translated "TBD"), never the word.
+      venueName: venueIsTbd(venueName) ? '' : venueName,
       venueAddress: venueAddress || undefined,
       venueCity: venueCity || '',
       venueCountry,
