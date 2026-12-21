@@ -370,6 +370,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
   ('298', 'bw_sub_email_enqueue', 'THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),'),
+  ('298', 'bw_sub_email_flush', 'DELETE FROM public.bw_sub_email_queue WHERE sent_at < now() - interval ''30 days'';'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),

@@ -473,8 +473,12 @@ BEGIN
      OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN c := c || 'venue'::text; END IF;
   -- 300: this event's own notices (moved, cancelled, confirmed, renamed) also
   -- go to the admins who don't play.
-  IF cardinality(c) > 0 OR NEW.status IS DISTINCT FROM OLD.status
-     OR NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes THEN
+  -- Not for a gig that is over (played, or its date gone where the band is).
+  IF (cardinality(c) > 0 OR NEW.status IS DISTINCT FROM OLD.status
+      OR NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes)
+     AND coalesce(OLD.status::text, '') <> 'completed'
+     AND NOT (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+              AND public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
     PERFORM public.bw_b8_admins_mark(NEW.id);
   END IF;
   IF cardinality(c) = 0 THEN RETURN NULL; END IF;
@@ -517,7 +521,11 @@ CREATE TRIGGER bw_event_000a_b8_mark
 CREATE OR REPLACE FUNCTION public.bw_trg_event_b8_admins_deleted()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 BEGIN
-  PERFORM public.bw_b8_admins_mark(OLD.id);
+  -- A gig that is over, deleted from the calendar: nothing to tell its admins.
+  IF coalesce(OLD.status::text, '') <> 'completed'
+     AND NOT public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+    PERFORM public.bw_b8_admins_mark(OLD.id);
+  END IF;
   RETURN OLD;
 EXCEPTION WHEN others THEN
   RETURN OLD;
@@ -909,6 +917,8 @@ BEGIN
     PERFORM public.bw_dispatch_email('sub_notice', jsonb_build_object('queueId', r.id));
     v_n := v_n + 1;
   END LOOP;
+  -- Sent a month ago: the address and text of who has no account go.
+  DELETE FROM public.bw_sub_email_queue WHERE sent_at < now() - interval '30 days';
   RETURN v_n;
 END;
 $f$;
@@ -937,7 +947,9 @@ DECLARE
 BEGIN
   IF TG_OP = 'DELETE' THEN
     -- A private quote's subs were never shown it (178): nothing to tell.
-    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled')
+    -- Nor one that is over (played, or its date gone): a delete is a clean-up then.
+    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled', 'completed')
+       AND NOT public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)
        AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
                 WHERE q.event_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') LOOP
@@ -966,7 +978,8 @@ BEGIN
   END IF;
 
   IF coalesce(NEW.status, '') = 'cancelled' THEN
-    IF coalesce(OLD.status, '') <> 'cancelled' THEN
+    IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
                 WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
         IF r.user_id IS NOT NULL THEN
