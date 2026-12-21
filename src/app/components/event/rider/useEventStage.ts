@@ -58,6 +58,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 export function mergeMine(base: StageData | null, mine: StageData, theirs: StageData): StageData {
   const out: StageData = { ...theirs };
   for (const f of STAGE_FIELDS) {
+    // With no base, the venue's answer is never mine to undo.
+    if (f === 'venueAgreed' && !base) continue;
     if (!base || !same(base[f], mine[f])) (out as unknown as Record<string, unknown>)[f] = mine[f];
   }
   // The plot extras ride with the plots (toStageRow writes them from the items).
@@ -200,6 +202,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   }, [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes]);
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
+  // A first save starts from what the screen showed (the suggestion): only
+  // what I changed on it counts as mine if another admin saved first (260).
+  const shownRef = useRef<StageData | null>(null);
+  shownRef.current = shown;
   const suggestionFrom: 'band' | 'lineup' = fromBand ? 'band' : 'lineup';
 
   const changes = useMemo(
@@ -285,7 +291,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
 
   const save = useCallback((next: StageData) => {
     const k = known.current;
-    const base = k.pendingBase !== undefined ? k.pendingBase : k.base;
+    const base = k.pendingBase !== undefined ? k.pendingBase : k.saved ? k.base : shownRef.current;
     return write(next, k.saved ? k.revision : null, base);
   }, [write]);
 

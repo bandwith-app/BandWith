@@ -231,6 +231,27 @@ describe('260: two admins on the same stage', () => {
     expect(merged).toMatchObject({ mixer: 'X32', venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
   });
 
+  it('a first save that meets another admin\'s stage: Use mine keeps their stage and the venue\'s answer', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: EMPTY, saved: false, updatedAt: null, revision: null, agreedResetAt: null }, error: null });
+    const theirs: StageData = { ...stored, mixer: 'X32', bandBrings: ['PA', 'Lights'], venueAgreed: true };
+    svc.saveEventStageChecked.mockResolvedValueOnce({ status: 'conflict', theirs, revision: 3, by: 'u-marta', byName: 'Marta Reyes', agreedResetAt: null });
+    svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, s: StageData) => ({ status: 'saved', revision: 4, stage: s }));
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const shown = result.current.stage!;
+    // I only changed the venue list on the suggestion.
+    await act(async () => {
+      await result.current.save({ ...shown, venueProvides: ['Power', 'Two wedges'] });
+    });
+    expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
+    await act(async () => {
+      await result.current.resolveConflict!('mine');
+    });
+    const calls = svc.saveEventStageChecked.mock.calls;
+    const merged = calls[calls.length - 1][2] as StageData;
+    expect(merged).toMatchObject({ mixer: 'X32', bandBrings: ['PA', 'Lights'], venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
+  });
+
   it('"Use theirs" keeps their stage and drops my edit', async () => {
     svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
     const theirs: StageData = { ...stored, mixer: 'X32' };
