@@ -157,3 +157,17 @@ describe('useRehearsalNotes (A2)', () => {
     expect(result.current.mark({ songId: null, songTitle: null, markedAtS: null })).toBeNull();
   });
 });
+
+// Dec 20 feedback 249: notes that could not be read (and no copy on the
+// device) are "not loaded", not an empty list; Try again reads them again.
+describe('useRehearsalNotes: not read', () => {
+  it('offline with no copy: loadFailed; back online, retry reads them', async () => {
+    offline = true;
+    const { result } = renderHook(() => useRehearsalNotes(opts));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.loadFailed).toBe(true);
+    offline = false;
+    act(() => result.current.retry?.());
+    await waitFor(() => expect(result.current.loadFailed).toBe(false));
+  });
+});

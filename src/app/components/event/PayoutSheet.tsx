@@ -136,6 +136,10 @@ export const PayoutSheet: React.FC<{
     onConfirm({ method: bulk ? null : method, paidOn, note: cleanPayoutNote(note) });
   };
 
+  // Dec 20 feedback 23: a note typed (or a date changed), a tap outside asks
+  // first. No Save there: saving here marks the money as paid or sent.
+  const dirty = open && !saving && (note.trim() !== (initial?.note || '').trim() || paidOn !== (initial?.paidOn || today));
+
   // D-5: with receipts on, marking it only sends it; "Paid" comes with the musician's "Received".
   const markLabel = awaitsReceipt ? t('Mark as sent') : t('Mark as paid');
 
@@ -145,6 +149,7 @@ export const PayoutSheet: React.FC<{
       onClose={onClose}
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
+      leaveGuard={{ dirty }}
       overline={t('Admin only')}
       title={editing ? t('Payout details') : markLabel}
       footer={

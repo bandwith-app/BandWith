@@ -26,6 +26,7 @@ import {
   type RehearsalNote,
 } from '@/lib/rehearsalNotes';
 import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { dismissRejected, OUTBOX_EVENT, readRejected, rejectedKey, type RejectedNote } from '@/lib/rehearsalNotesOutbox';
 import type { EarlierNotes } from './FromLastTime';
 
@@ -150,15 +151,20 @@ export const NoteEditorSheet: React.FC<{
     if (!assigneesAllowed(controls.isAdmin, me ?? '', next)) return;
     set({ assignees: next.map((u) => draft.assignees.find((a) => a.userId === u) ?? { userId: u, practisedAt: null }) });
   };
-  const save = () => {
-    setTried(true);
-    if (problem) return;
+  const commit = () => {
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
     haptic.confirm();
     controls.save({ ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees });
+  };
+  const save = () => {
+    setTried(true);
+    if (problem) return;
+    commit();
     onClose();
   };
+  // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
+  const dirty = open && JSON.stringify(draft) !== JSON.stringify(note);
   const problemText =
     problem === 'empty'
       ? t('Pick what to work on or write a few words.')
@@ -173,6 +179,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={onClose}
       closeLabel={t('Close sheet')}
+      leaveGuard={{ dirty, onSave: problem ? undefined : commit }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={
@@ -562,7 +569,10 @@ export const NotesListSheet: React.FC<{
     >
       <div className="dark flex flex-col gap-3">
         <RejectedNotes controls={controls} dark />
-        {notes.length === 0 ? (
+        {notes.length === 0 && controls.loadFailed ? (
+          // Dec 20 feedback 249: not read is not "No notes yet".
+          <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />
+        ) : notes.length === 0 ? (
           <p className="bw-body-md text-muted-foreground">{t('No notes yet. Tap Mark while you play, write it at the pause.')}</p>
         ) : (
           <NoteGroups notes={notes} songs={songs} controls={controls} members={members} onEdit={onEdit} />
@@ -772,6 +782,14 @@ export const RehearsalNotesSection: React.FC<{
 }> = ({ controls, songs, members, sheets }) => {
   const t = useT();
   const forMe = controls.notes.filter((n) => isForMe(n, controls.userId) && n.status !== 'ok').length;
+  // Dec 20 feedback 249: not read (and no copy here) is not "No notes yet", nor its New note.
+  if (controls.loadFailed && controls.notes.length === 0) {
+    return (
+      <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" role="group" aria-label={t('Rehearsal notes')}>
+        <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />
+      </div>
+    );
+  }
   return (
     <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" role="group" aria-label={t('Rehearsal notes')}>
       <span className="flex items-baseline justify-between gap-3">

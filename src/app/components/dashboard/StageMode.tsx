@@ -28,6 +28,7 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
@@ -522,10 +523,21 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const runsForBand =
     !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
+  // Dec 20 feedback 243: this phone playing the backing track to the mixer
+  // stops too when Live closes; and the tab bar (Home, Calendar, Chat on an
+  // open Duo or a tablet) asks the same question as Exit Live.
+  const audioHere = !!regia?.on && regia.status === 'playing';
+  const leaveStops = runsForBand || audioHere;
   const requestClose = () => {
-    if (runsForBand) setLeaveAsk(true);
+    if (leaveStops) setLeaveAsk(true);
     else onClose();
   };
+  const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  useUnsavedGuard(leaveStops, (proceed, cancel) => {
+    navLeave.current?.cancel();
+    navLeave.current = { proceed, cancel };
+    setLeaveAsk(true);
+  });
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
@@ -1926,9 +1938,16 @@ export const StageMode: React.FC<StageModeProps> = ({
         cancelLabel={t('Stay')}
         onConfirm={() => {
           setLeaveAsk(false);
+          const nav = navLeave.current;
+          navLeave.current = null;
           onClose();
+          nav?.proceed();
         }}
-        onCancel={() => setLeaveAsk(false)}
+        onCancel={() => {
+          navLeave.current?.cancel();
+          navLeave.current = null;
+          setLeaveAsk(false);
+        }}
       />
       {regiaFull && live && (
         <StageRegiaFull

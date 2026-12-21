@@ -6656,6 +6656,8 @@ const dict: Dictionary = {
   "Add a title to save.": "Aggiungi un titolo per salvare.",
   "Pick a date to save.": "Scegli una data per salvare.",
   "Pick at least one person to save.": "Scegli almeno una persona per salvare.",
+  "Couldn’t load the notes": "Impossibile caricare le note",
+  "Couldn’t load who’s free": "Impossibile caricare chi è libero",
 };
 
 export default dict;
