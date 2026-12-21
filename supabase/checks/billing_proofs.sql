@@ -4,8 +4,8 @@
 --   npx supabase db query --remote --yes -f supabase/checks/billing_proofs.sql
 --
 -- One row per provider and proof. A proof is "seen" once a sandbox event of
--- that kind was applied with no error at all (a refused or waiting purchase,
--- a stale event or a band paid by another plan never counts). Names no
+-- that kind was applied (a refused or waiting purchase, a stale event or a
+-- band paid by another plan or still on an offer never counts). Names no
 -- band or person: the test band is the one in plan_settings.billing_sandbox.
 WITH ev AS (
   SELECT e.provider, e.event_id, e.type, e.error, e.processed_at, e.received_at,
@@ -14,8 +14,14 @@ WITH ev AS (
     FROM public.billing_events e
    WHERE e.sandbox
 ),
+-- Applied: processed with no note, or only notes bw_billing_apply leaves on an
+-- event it applied ('refunded' on a refund, 'transfer_matched' or 'band_moved'
+-- on a restore …). Any other note is a refusal or a wait and never counts.
 ok AS (
-  SELECT * FROM ev WHERE ev.processed_at IS NOT NULL AND ev.error IS NULL
+  SELECT * FROM ev WHERE ev.processed_at IS NOT NULL
+     AND string_to_array(COALESCE(ev.error, ''), ',') <@ ARRAY['', 'refunded', 'transfer_matched', 'band_moved',
+           'founding_not_moved', 'sku_mismatch', 'multiple_items', 'payer_not_admin_of_band',
+           'customer_of_other_payer', 'founder_price_without_founder_status', 'payer_deleted']
 ),
 proof(provider, step, seen) AS (
   SELECT p.provider, s.step,

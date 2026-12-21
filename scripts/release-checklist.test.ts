@@ -377,6 +377,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_checkout_offer', 'bw_billing_apply', 'bw_billing_attach_waiting', 'bw_bandleader_sync', 'bw_billing_reconcile', 'bw_bandleader_offer'])
       expect(markers.some((k) => k.m === '280' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('280', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_founding_window_open'\)/);
+    // Review 12-21: its SECURITY DEFINER helpers stay closed to signed-in and anonymous users.
+    expect(checkSql).toMatch(/\('public\.bw_founding_sole_admin\(uuid,uuid\)'\)\) AS h\(sig\), \(VALUES \('anon'\), \('authenticated'\)\) AS r\(role\)/);
     expect(checkSql).toMatch(/\('271', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos\(src, 'urgent 12-20 #294'\) > 0\)/);
     // 273 (urgent 12-20 #73): 090's text trigger re-created, an invite with no start time gives the day only.
     expect(markers.some((k) => k.m === '273' && k.fn === 'bw_trg_app_notification_text')).toBe(true);

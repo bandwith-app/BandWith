@@ -218,7 +218,39 @@ const windowOver = (h, b) => h.db.exec(`
   const off = (await h.q1(`SELECT public.bw_bandleader_offer() AS o`)).o;
   await h.db.exec(`SELECT set_config('request.jwt.claims', '', false)`);
   const fa = off?.bands?.find((b) => b.band_id === A);
-  ok(!!fa?.founding_until, `the offer marks A's founding months (got ${JSON.stringify(fa)})`);
+  ok(!fa?.founding_until, `review 2: over the cap the offer does not promise A's founding months (got ${JSON.stringify(fa)})`);
+}
+
+// ------- review 2 M1: the founding line only where the Bandleader takes the band --
+const blOffer = async (h, u) => {
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${u}"}', false)`);
+  const o = (await h.q1(`SELECT public.bw_bandleader_offer() AS o`)).o;
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '', false)`);
+  return o;
+};
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  await h.band(A, 200, ALICE); await h.band(B, 100, ALICE); await h.band(C, 50, ALICE);
+  await founding(h, A, 60);
+  await h.db.exec(`UPDATE public.plan_settings SET value = '3' WHERE key = 'bandleader_band_cap'`);
+  let fa = (await blOffer(h, ALICE))?.bands?.find((b) => b.band_id === A);
+  ok(!!fa?.founding_until, `before paying, within the cap: the offer marks A's founding months (got ${JSON.stringify(fa)})`);
+  await h.db.exec(`UPDATE public.plan_settings SET value = '2' WHERE key = 'bandleader_band_cap'`);
+  fa = (await blOffer(h, ALICE))?.bands?.find((b) => b.band_id === A);
+  ok(!fa?.founding_until, `before paying, over the cap after the Free bands: A is not marked (got ${JSON.stringify(fa)})`);
+}
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Alice pays a standard Bandleader for X and Y, then gets a founding band A.
+  await h.band(X, 200, ALICE); await h.band(Y, 100, ALICE);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_std2', payer_user_id: ALICE, price_id: 'pri_bl_m' }));
+  await h.band(A, 10, ALICE); await founding(h, A, 60);
+  await h.q1(`SELECT public.bw_bandleader_sync(id) FROM public.billing_accounts WHERE provider_subscription_id = 'sub_std2'`);
+  ok((await h.row(A)).source === 'grant', 'a standard-price Bandleader leaves A on its founding months');
+  const fa = (await blOffer(h, ALICE))?.bands?.find((b) => b.band_id === A);
+  ok(!fa?.founding_until, `and the offer does not say it covers them (got ${JSON.stringify(fa)})`);
 }
 
 // ------------- review M3: a band no longer covered gets its months back --
@@ -247,6 +279,20 @@ const windowOver = (h, b) => h.db.exec(`
   const rx = await h.row(X);
   ok(rx.sub === 'sub_mv' && rx.founding === false, `moved to Bob's ordinary band: no founding price there (got ${rx.sub}, ${rx.founding}, ${r.note})`);
   ok((await h.row(A)).source === 'grant', 'A gets its founding months back');
+}
+{
+  const h = await fresh();
+  await h.people(ALICE, BOB);
+  // Review 2 M2: X had founding months, over now, and never subscribed: not a founder.
+  await h.band(A, 120, ALICE); await h.band(X, 400, BOB);
+  await founding(h, A, 60); await founding(h, X, 60);
+  // Over before the events below (they are dated about a day ago).
+  await h.db.exec(`UPDATE public.plan_founders SET window_until = now() - interval '3 days' WHERE band_id = '${X}';
+    UPDATE public.band_plans SET grant_until = now() - interval '3 days' WHERE band_id = '${X}'`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_mv2', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv2', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  const rx = await h.row(X);
+  ok(rx.sub === 'sub_mv2' && rx.founding === false, `moved to a band whose founding months are over: no founding price (got ${rx.sub}, ${rx.founding}, ${r.note})`);
 }
 
 // ------------------------------------------- what stays refused --

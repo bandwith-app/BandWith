@@ -886,8 +886,13 @@ FROM (VALUES
   -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
   ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_sole_admin')
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, '280 (12-20 #174)') > 0),
-          'bw_founding_window_open, bw_founding_grant_open, bw_founding_sole_admin; bw_checkout_offer offers Pro and Bandleader over a founding band''s free months'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, '280 (12-20 #174)') > 0)
+          -- The three helpers are SECURITY DEFINER: callable by no signed-in or anonymous user.
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_founding_window_open(uuid,timestamptz)'), ('public.bw_founding_grant_open(text,uuid,timestamptz)'),
+                                  ('public.bw_founding_sole_admin(uuid,uuid)')) AS h(sig), (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'bw_founding_window_open, bw_founding_grant_open, bw_founding_sole_admin (no one signed in can call them); bw_checkout_offer offers Pro and Bandleader over a founding band''s free months'),
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
