@@ -926,7 +926,7 @@ FROM (VALUES
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
-          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
