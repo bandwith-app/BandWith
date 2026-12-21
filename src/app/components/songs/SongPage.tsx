@@ -472,7 +472,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           line rests across the fold (index.css). */}
       <div className="bw-song-head shrink-0">
         <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
-        <div className="bw-song-head-tabs px-4 flex flex-col gap-3 w-full">
+        <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
           <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
             {chips.map((c) => (
               // The key keeps its case: "Bb" and "F#m" in capitals read as "BB" and a major "F#M".

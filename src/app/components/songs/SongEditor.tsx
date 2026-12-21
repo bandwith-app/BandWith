@@ -773,7 +773,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     <div className="bw-song-editor contents" data-testid="song-editor">
       <div className="bw-song-head shrink-0">
         <ScreenHeader pane={pane} onBack={back} backLabel={t('Back to the song')} overline={t('Editor')} title={draft.title || loaded.title} titleSize="h1" />
-        <div className="bw-song-head-tabs px-4 flex flex-col gap-3 w-full">
+        <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
           <div role="group" aria-label={t('Editor mode')} className="self-start flex items-center gap-1 rounded-full bg-card p-1">
             {(['easy', 'expert'] as const).map((m) => (
               <button
