@@ -203,7 +203,8 @@ describe('260: two admins on the same stage', () => {
     await act(async () => {
       await result.current.resolveConflict!('mine');
     });
-    const merged = svc.saveEventStageChecked.mock.calls.at(-1)![2] as StageData;
+    const calls = svc.saveEventStageChecked.mock.calls;
+    const merged = calls[calls.length - 1][2] as StageData;
     // Marta's mixer and the venue's agreement stay; my list goes in.
     expect(merged).toMatchObject({ mixer: 'X32', venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
   });
