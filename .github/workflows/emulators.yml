@@ -104,6 +104,10 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Xcode 27.3 (same build as the Mac, 27C47)
         run: |
+          # Load snapshots for the artifact (the runner is small: 3 cores).
+          mkdir -p results/${{ matrix.device }}
+          nohup sh -c 'while :; do date; top -l 1 -o cpu -n 6 -stats pid,command,cpu,mem,state | tail -8; sleep 30; done' \
+            > results/${{ matrix.device }}/load.log 2>&1 &
           sudo xcode-select -s /Applications/Xcode_27.3.app
           xcodebuild -version
       - uses: pnpm/action-setup@v4
@@ -147,13 +151,16 @@ jobs:
       # work starved the 3-core runner (minutes per step).
       - name: Boot the simulator
         id: sim
+        timeout-minutes: 12
         run: |
           udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           top -l 2 -o cpu -n 8 -stats pid,command,cpu,mem | tail -9
       - name: Install the app
+        timeout-minutes: 10
         run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
       - name: Maestro flows
+        timeout-minutes: 40
         run: $CI_SCRIPT flows ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" results/${{ matrix.device }}
       - name: Device info
         if: always()
@@ -263,6 +270,7 @@ jobs:
       - name: Install the app
         run: $CI_SCRIPT avd-install build/app-debug.apk
       - name: Maestro flows
+        timeout-minutes: 40
         run: $CI_SCRIPT flows android emulator-5584 results/android
       - name: Device info
         if: always()
