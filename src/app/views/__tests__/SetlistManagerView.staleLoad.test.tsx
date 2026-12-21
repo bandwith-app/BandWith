@@ -72,6 +72,7 @@ describe('SetlistManagerView: a slow load never lands on another setlist', () =>
     await act(async () => answer('sl-b', 0, { data: setlist('sl-b', 'Brooklyn Wedding', 'song-b'), error: null }));
     await act(async () => answer('sl-a', 0, { data: setlist('sl-a', 'Rooftop Session', 'song-a'), error: null }));
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const name = (await screen.findByDisplayValue(/Brooklyn Wedding|Rooftop Session/)) as HTMLInputElement;
     expect(name.value).toBe('Brooklyn Wedding');
     expect(screen.queryByRole('button', { name: /remove empire state of mind/i })).toBeNull();
@@ -93,6 +94,7 @@ describe('SetlistManagerView: a slow load never lands on another setlist', () =>
     await waitFor(() => expect(pending.get('sl-a')?.length).toBe(2));
 
     await act(async () => answer('sl-a', 1, { data: setlist('sl-a', 'Rooftop Session', 'song-a'), error: null }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const name = (await screen.findByDisplayValue('Rooftop Session')) as HTMLInputElement;
     fireEvent.change(name, { target: { value: 'Rooftop Session · Saturday' } });
     await act(async () => answer('sl-b', 0, { data: setlist('sl-b', 'Brooklyn Wedding', 'song-b'), error: null }));

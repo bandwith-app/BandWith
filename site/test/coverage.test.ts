@@ -46,8 +46,8 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
   ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
   ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/]],
-  ['voice parts (#264, #266)', 'songs', [/Lead, 2nd voice, Backing, All or Spoken/, /Highlight my part/, /who sings what/]],
-  ['voice parts on stage (#264)', 'stage', [/Highlight my part/, /2nd voice, Backing, All and Spoken/]],
+  ['voice parts (#264, #266)', 'songs', [/Lead, 2nd voice, Backing, All or Spoken/, /with My part/, /who sings what/, /each singer gets a color/]],
+  ['voice parts on stage (#264)', 'stage', [/My part dims the rest/, /Everyone shows it all/, /2nd voice, Backing, All and Spoken/]],
   ['song tempo fields for the stage (#272)', 'songs', [/time signature/, /count-in of 1 or 2 bars/]],
   ['date on hold (#294)', 'quotes-contracts', [/Possible gig – keep the date free/, /I’m free/, /I can’t/, /No client, no fee/]],
   ['one date of a repeating rehearsal (#297)', 'rehearsals-polls', [/Delete this date/, /Delete the whole series/]],
@@ -132,7 +132,7 @@ describe('the site covers the app', () => {
     expect(a('stage')).toMatch(/taps Play/);
     expect(a('stage')).toMatch(/Stop ends it on every phone/);
     expect(a('stage')).toMatch(/Moving highlight/);
-    expect(a('songs')).toMatch(/Highlight my part/);
+    expect(a('songs')).toMatch(/with My part/);
     expect(a('quotes-contracts')).toMatch(/Possible gig – keep the date free/);
     expect(a('privacy')).toMatch(/Send crash reports/);
     expect(a('rehearsals-polls')).toMatch(/delete one date or the whole series/);

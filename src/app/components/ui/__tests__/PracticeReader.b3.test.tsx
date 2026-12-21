@@ -191,3 +191,53 @@ describe('46 the score is a view like the others', () => {
     await waitFor(() => expect(view.querySelector('iframe, img, object')?.getAttribute('src') ?? view.querySelector('object')?.getAttribute('data')).toContain('ferry-chart.pdf'));
   });
 });
+
+describe('52 practicing a setlist: where I am, previous and next, what comes next', () => {
+  const queue = { index: 1, total: 3, name: 'Rooftop set', next: 'Valerie' };
+  it('the header says where the song is in the setlist; Next says what comes and that it starts by itself', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { queue })));
+    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 12, duration: 192 }));
+    expect(within(reader()).getByText('2 of 3 · Rooftop set')).toBeTruthy();
+    const next = within(reader()).getByTestId('practice-next');
+    expect(next).toHaveTextContent('Next: Valerie');
+    expect(next).toHaveTextContent('Starts by itself');
+    const bar = within(reader()).getByRole('region', { name: 'Practice player' });
+    expect(within(bar).getByRole('button', { name: 'Previous song' })).toBeTruthy();
+    expect(within(bar).getByRole('button', { name: 'Next song' })).toBeTruthy();
+  });
+
+  it('with no recording, previous and next are still there', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null }, { queue: { ...queue, index: 2, next: null } })));
+    expect(within(reader()).getByText('3 of 3 · Rooftop set')).toBeTruthy();
+    expect(within(reader()).getByRole('button', { name: 'Previous song' })).toBeTruthy();
+    expect(within(reader()).getByRole('button', { name: 'Next song' })).toBeDisabled();
+    expect(within(reader()).getByTestId('practice-next')).toHaveTextContent('Last song of the setlist');
+  });
+});
+
+describe('49 YouTube stays visible next to the lyrics; 50 Spotify has its own player', () => {
+  it('a song with only a YouTube link: the video plays small in the reader, the lyrics under it', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null }, { video: 'https://youtu.be/dQw4w9WgXcQ' })));
+    const video = within(reader()).getByTitle('Video · Ferry Lights');
+    expect(video.tagName).toBe('IFRAME');
+    expect(video.getAttribute('src')).toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    expect(document.querySelector('[data-line="0:0"]')).toHaveTextContent('Ferry lights across the water');
+  });
+
+  it('a song with a Spotify track: Spotify’s own player in the reader', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null }, { spotify: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' })));
+    const sp = within(reader()).getByTitle('Spotify · Ferry Lights');
+    expect(sp.getAttribute('src')).toBe('https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
+  });
+
+  it('a recording of its own wins: no video over it', () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { video: 'https://youtu.be/dQw4w9WgXcQ' })));
+    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 12, duration: 192 }));
+    expect(within(reader()).queryByTitle('Video · Ferry Lights')).toBeNull();
+  });
+});

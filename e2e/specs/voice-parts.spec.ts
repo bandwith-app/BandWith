@@ -8,7 +8,7 @@ import { editSongSection, saveSongSection } from '../support/songs';
 /**
  * Voice parts (plan "live offline & tempo" §5): lines marked in the lyrics
  * for the second voice, backing vocals, everyone or spoken words are drawn
- * each in its own style, with a small legend; "Highlight my part" keeps the
+ * each in its own style, with a small legend; "My part" keeps the
  * singer's own part bright and dims the others. Made-up lyrics.
  */
 const LYRICS = [
@@ -63,23 +63,26 @@ test.describe('voice parts in Live mode', () => {
     expect(await line('sp').evaluate((el) => getComputedStyle(el).fontVariantCaps)).toBe('all-small-caps');
 
     // My part (backing, from my instrument) bright; lead, 2nd and spoken dimmed; "all" is everyone's.
-    const toggle = legend.getByRole('button', { name: app.t('Highlight my part') });
+    // Everyone / My part (case 54): My part is on for someone with a part.
+    const toggle = legend.getByRole('button', { name: app.t('My part'), exact: true });
+    const everyone = legend.getByRole('button', { name: app.t('Everyone'), exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     // The legend says which part is mine, and the first time why lines are dimmed.
     await expect(legend).toContainText(`· ${app.t('you')}`);
     const hint = legend.getByRole('note');
-    await expect(hint).toContainText(app.t('Lines you don’t sing are dimmed. Tap “Highlight my part” to see them all.'));
+    await expect(hint).toContainText(app.t('Lines you don’t sing are dimmed. Tap Everyone to see them all.'));
     await expect(line('bv')).not.toHaveAttribute('data-voice-dim', 'true');
     await expect(line('all')).not.toHaveAttribute('data-voice-dim', 'true');
     await expect(line('v2')).toHaveAttribute('data-voice-dim', 'true');
     await expect(line('sp')).toHaveAttribute('data-voice-dim', 'true');
-    // The "?" beside Highlight my part explains it (Academy).
+    // The "?" beside the chips explains them (Academy).
     await expectHelp(app, legend, 'highlight-my-part', true);
     await app.check('live mode, voice parts');
     await hint.getByRole('button', { name: app.t('Got it') }).click();
     await expect(hint).toHaveCount(0);
 
-    await toggle.click();
+    await everyone.click();
+    await expect(everyone).toHaveAttribute('aria-pressed', 'true');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(area.locator('[data-voice-dim="true"]')).toHaveCount(0);
   });

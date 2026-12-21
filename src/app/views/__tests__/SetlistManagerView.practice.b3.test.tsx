@@ -1,0 +1,91 @@
+/**
+ * Case 51 (12-20 feedback): an opened setlist was an editor for everyone
+ * who could edit (a name field, Save setlist) and had no way to practice it.
+ * Now it reads first: "Rooftop set · 3 songs · 12 min", each song with its
+ * length, "Practice setlist" for everyone (the songs in order), "Edit"
+ * apart for admins.
+ */
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+const band = vi.hoisted(() => ({ isAdmin: false }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: band.isAdmin }),
+}));
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+const practice = vi.hoisted(() => ({ start: vi.fn() }));
+vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start }));
+
+const songs = [
+  { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245, status: 'ready', genre: null },
+  { id: 's2', band_id: 'band-1', title: 'Ferry Lights', artist: 'Hudson Line', duration_seconds: 192, status: 'ready', genre: null },
+  { id: 's3', band_id: 'band-1', title: 'Valerie', artist: 'The Zutons', duration_seconds: 263, status: 'ready', genre: null },
+];
+vi.mock('@/lib/services/songs', () => ({
+  getSongs: vi.fn(async () => ({ data: songs, error: null })),
+  getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-1', band_id: 'band-1', name: 'Rooftop set', song_count: 3 }], error: null })),
+  getSetlist: vi.fn(async () => ({
+    data: {
+      id: 'sl-1',
+      band_id: 'band-1',
+      name: 'Rooftop set',
+      song_count: 3,
+      songs: ['s2', 's1', 's3'].map((id, i) => ({ id: `ss-${i}`, setlist_id: 'sl-1', song_id: id, position: i, set_number: 1 })),
+    },
+    error: null,
+  })),
+  createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
+  createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
+  replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { SetlistManagerView } from '../SetlistManagerView';
+
+vi.setConfig({ testTimeout: 20_000 });
+afterEach(() => {
+  cleanup();
+  practice.start.mockClear();
+});
+
+const open = async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByText('Rooftop set'));
+  return screen.findByRole('button', { name: 'Practice setlist' });
+};
+
+describe('51 an opened setlist reads first, Practice setlist for everyone', () => {
+  it('a member: count and length under the name, Practice setlist plays the songs in order', async () => {
+    band.isAdmin = false;
+    const button = await open();
+    expect(screen.getByText('3 songs · 12 min')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    fireEvent.click(button);
+    expect(practice.start).toHaveBeenCalledTimes(1);
+    const [list, index, opts] = practice.start.mock.calls[0];
+    expect(list.map((s: { title: string }) => s.title)).toEqual(['Ferry Lights', 'Superstition', 'Valerie']);
+    expect(index).toBe(0);
+    expect(opts).toMatchObject({ name: 'Rooftop set' });
+  });
+
+  it('an admin: Edit apart; the name field and Save setlist only after Edit', async () => {
+    band.isAdmin = true;
+    await open();
+    expect(screen.queryByDisplayValue('Rooftop set')).toBeNull();
+    expect(screen.queryByRole('button', { name: /save setlist/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByDisplayValue('Rooftop set')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
+  });
+});
