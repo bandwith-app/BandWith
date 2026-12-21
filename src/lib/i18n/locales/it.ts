@@ -6661,7 +6661,7 @@ const dict: Dictionary = {
   "Still to collect in other currencies: {amounts}.": "Ancora da incassare in altre valute: {amounts}.",
   "Bands": "Band",
   // Block 7 review 12-21 (payouts)
-  "Already sent": "Già inviate",
+  "Already sent": "Già inviati",
   "Couldn’t undo. Try again.": "Impossibile annullare. Riprova.",
   // Block 7 review (12-21): a refused delete, a gig expense not deleted.
   "Not deleted: only band admins can delete this, or it was already deleted.": "Non eliminato: solo gli admin della band possono eliminarlo, oppure era già stato eliminato.",

@@ -151,5 +151,7 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     expect(more.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(more);
     expect(document.activeElement?.textContent).toContain('Ava');
+    // Review 12-21 (2): the focused musician shows a focus mark.
+    expect((document.activeElement as HTMLElement).className).toMatch(/focus:ring-2/);
   });
 });

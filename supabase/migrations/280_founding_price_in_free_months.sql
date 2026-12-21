@@ -33,8 +33,8 @@
 --       months are not over goes back to them (cancelled or refunded early).
 --   bw_billing_reconcile  the daily job does the same for the accounts it
 --       ends, and for bands a Bandleader stopped covering.
---   A founding price moves with a restore only to a band that is a founder
---       at the event's time (bw_founder_status_at, 220).
+--   A founding price moves with a restore only to a band whose founding
+--       months are open at the event's time.
 -- Same signatures and grants (222's offer keeps its grant to authenticated); no table, column, policy or grant change; no row
 -- is changed by the migration itself.
 
@@ -552,10 +552,10 @@ BEGIN
     v_founding := false;
   END IF;
   -- 280: a restore that moves Pro to another band takes the founding price
-  -- along only to a band that is a founder now (its window open, or its own
-  -- founding plan live), read before the move.
+  -- along only to a band whose founding months are open at the event's time
+  -- (a founder status lent by another payer's live plan doesn't count).
   IF v_founding AND v_moved_from IS NOT NULL AND prod.plan = 'pro'
-     AND NOT COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false) THEN
+     AND NOT public.bw_founding_window_open(v_band, v_at) THEN
     v_founding := false;
     v_flags := array_append(v_flags, 'founding_not_moved');
   END IF;
@@ -728,6 +728,7 @@ DECLARE
   v_acct billing_accounts%ROWTYPE;
   v_bands jsonb;
   v_count integer;
+  v_listed uuid[];
 BEGIN
   IF v_uid IS NULL THEN
     RETURN NULL;
@@ -738,6 +739,9 @@ BEGIN
 
   -- 280: the bands a Bandleader would cover, in bw_bandleader_sync's order
   -- (with no account yet, as a new one at the founding price would).
+  IF v_acct.sandbox THEN
+    SELECT band_ids INTO v_listed FROM public.bw_billing_sandbox();
+  END IF;
   WITH rk AS (
     SELECT b.id,
            (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
@@ -752,7 +756,9 @@ BEGIN
       JOIN band_members m ON m.band_id = b.id AND m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)
       LEFT JOIN band_plans bp ON bp.band_id = b.id
       LEFT JOIN billing_accounts o ON o.id = bp.billing_account_id
-     WHERE bp.band_id IS NULL
+     -- A sandbox account covers listed bands only (as the sync).
+     WHERE (NOT COALESCE(v_acct.sandbox, false) OR b.id = ANY (COALESCE(v_listed, '{}')))
+       AND (bp.band_id IS NULL
         OR bp.billing_account_id = v_acct.id
         OR bp.plan = 'free'
         OR bp.source = 'trial'
@@ -760,7 +766,7 @@ BEGIN
         OR (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
             AND public.bw_founding_sole_admin(b.id, v_uid))
         OR (bp.source NOT IN ('trial', 'grant') AND bp.billing_account_id IS DISTINCT FROM v_acct.id
-            AND (o.payer_user_id = v_uid OR public.bw_band_effective_plan(b.id, now()) = 'free'))
+            AND (o.payer_user_id = v_uid OR public.bw_band_effective_plan(b.id, now()) = 'free')))
   )
   SELECT count(*), COALESCE(jsonb_agg(x.j ORDER BY x.created_at NULLS LAST, x.id), '[]'::jsonb)
     INTO v_count, v_bands

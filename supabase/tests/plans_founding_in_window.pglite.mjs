@@ -295,6 +295,41 @@ const blOffer = async (h, u) => {
   ok(rx.sub === 'sub_mv2' && rx.founding === false, `moved to a band whose founding months are over: no founding price (got ${rx.sub}, ${rx.founding}, ${r.note})`);
 }
 
+{
+  const h = await fresh();
+  await h.people(ALICE, BOB, CAROL);
+  // Review 12-21 (3): X's founding months are over, but Carol's own founding plan on X
+  // is live (X still reads as a founder). A restore of Alice's founding Pro to X
+  // waits behind Carol's plan and must not carry the founding price there.
+  await h.band(A, 120, ALICE); await h.band(X, 400, BOB, CAROL);
+  await founding(h, A, 60); await founding(h, X, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_cx', payer_user_id: CAROL, band_id: X, price_id: 'pri_pro_f' }));
+  await h.db.exec(`UPDATE public.plan_founders SET window_until = now() - interval '3 days' WHERE band_id = '${X}'`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_mv3', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  const a = await h.acct('sub_mv3');
+  ok(a.founding === false, `a founder status lent by another payer's plan does not carry the founding price (got ${a.founding}, ${r.note})`);
+}
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (3): a sandbox Bandleader covers listed bands only, and the offer says the same.
+  await h.band(Y, 300, ALICE); await founding(h, Y, 60);   // Alice is a founder: the founding price is hers
+  await h.db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('billing_sandbox', '{"band_ids": ["${A}", "${Y}"], "user_ids": ["${ALICE}"]}')`);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_sb', payer_user_id: ALICE, price_id: 'pri_bl_f' }), true);
+  ok((await h.row(Y)).plan === 'bandleader', 'the sandbox Bandleader covers the listed band Y');
+  // Later: a listed founding band A and an unlisted Free band C join, cap 2. The offer is read
+  // before any sync (the member trigger, 222, would sync at once: held off here).
+  await h.db.exec('ALTER TABLE public.band_members DISABLE TRIGGER USER');
+  await h.band(A, 120, ALICE); await founding(h, A, 60); await h.band(C, 400, ALICE);
+  await h.db.exec('ALTER TABLE public.band_members ENABLE TRIGGER USER');
+  await h.db.exec(`UPDATE public.plan_settings SET value = '2' WHERE key = 'bandleader_band_cap'`);
+  const fa = (await blOffer(h, ALICE))?.bands?.find((b) => b.band_id === A);
+  ok(!!fa?.founding_until, `the unlisted Free band C does not push A out of the offer (got ${JSON.stringify(fa)})`);
+  await h.q1(`SELECT public.bw_bandleader_sync(id) FROM public.billing_accounts WHERE provider_subscription_id = 'sub_sb'`);
+  ok((await h.row(A)).plan === 'bandleader' && (await h.row(C)).plan !== 'bandleader', 'and the sync takes A, not C');
+}
+
 // ------------------------------------------- what stays refused --
 {
   const h = await fresh();

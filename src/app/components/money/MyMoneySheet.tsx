@@ -6,7 +6,7 @@ import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { moneyByCurrency, moneyIn, statementRange, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
-import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, isUndoRefused, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
+import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
 import { getMemberStatementYears } from '@/lib/services/memberStatementYears';
 import { Capacitor } from '@capacitor/core';
@@ -157,12 +157,16 @@ export const MyMoneySheet: React.FC<{
   };
 
   /** Undo of "Received": the payout reads "sent" again. */
-  const undoReceived = async (eventId: string) => {
+  const undoReceived = async (eventId: string, retry = false) => {
     const res = await undoPayoutReceived(eventId);
-    if (res.error) {
-      // Review 12-21: refused by the server → an admin; not reached (offline) → Try again.
-      if (isUndoRefused(res.error)) showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
-      else showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => undoReceived(eventId) });
+    // Review 12-21: refused by the server → an admin; not reached (offline) → Try again.
+    const outcome = undoOutcome(res.error, retry);
+    if (outcome === 'refused') {
+      showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
+      return;
+    }
+    if (outcome === 'retry') {
+      showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => undoReceived(eventId, true) });
       return;
     }
     setRows((prev) => prev?.map((r) => (r.eventId === eventId ? { ...r, receivedAt: null } : r)) ?? prev);

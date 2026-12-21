@@ -18,6 +18,7 @@ const confirmPayoutReceived = vi.fn();
 const undoPayoutReceived = vi.fn();
 const showAppToast = vi.fn();
 vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => showAppToast(...a) }));
+const { undoOutcome: realUndoOutcome } = await vi.importActual<typeof import('@/lib/services/payouts')>('@/lib/services/payouts');
 vi.mock('@/lib/services/payouts', () => ({
   getMemberStatement: (...a: unknown[]) => getMemberStatement(...a),
   // M1 (221): the member's own preference and their own "Received".
@@ -26,7 +27,7 @@ vi.mock('@/lib/services/payouts', () => ({
   confirmPayoutReceived: (...a: unknown[]) => confirmPayoutReceived(...a),
   // 12-20 #176 (281): the member's undo of their own "Received".
   undoPayoutReceived: (...a: unknown[]) => undoPayoutReceived(...a),
-  isUndoRefused: (e: unknown) => ['BW224', 'P0002'].includes((e as { code?: string } | null)?.code ?? ''),
+  undoOutcome: (...a: [unknown, boolean?]) => realUndoOutcome(...a),
   // 254: who sent it and "I haven't received this" (a server before 254 has neither).
   getPayoutNotes: async () => ({ data: [], error: null, supported: false }),
   flagPayout: async () => ({ flaggedAt: null, error: null }),
