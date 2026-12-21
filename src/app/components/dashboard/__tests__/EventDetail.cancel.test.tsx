@@ -5,12 +5,13 @@ import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-li
 // #74 "Remove from archive" says what goes with the gig and that nobody is told.
 // #75 "Cancel gig" next to Delete: it tells the lineup, keeps the gig's money and
 //     notes, and can be undone; a cancelled gig says so and can be put back.
+const db = vi.hoisted(() => ({ bandZone: null as string | null }));
 vi.mock('@/lib/supabase', () => {
-  const builder = () => {
+  const builder = (answer: unknown) => {
     const b: any = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === 'then') {
-          const p = Promise.resolve({ data: null, error: null });
+          const p = Promise.resolve({ data: answer, error: null });
           return p.then.bind(p);
         }
         return b;
@@ -19,7 +20,10 @@ vi.mock('@/lib/supabase', () => {
     });
     return b;
   };
-  return { supabase: new Proxy({}, { get: () => () => builder() }), isDemoMode: false };
+  return {
+    supabase: new Proxy({}, { get: (_t, prop) => (...a: unknown[]) => builder(prop === 'from' && a[0] === 'bands' && db.bandZone ? { time_zone: db.bandZone } : null) }),
+    isDemoMode: false,
+  };
 });
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -100,6 +104,23 @@ describe('#74 Remove from archive', () => {
     fireEvent.click(within(await openOptions()).getByRole('button', { name: /Delete this gig/ }));
     const ask = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
     expect(ask.textContent).toContain('Lineup, payouts and notes go too. 2 people are told.');
+  });
+});
+
+describe('#74 past or not is the band’s clock (first review L2)', () => {
+  afterEach(() => {
+    db.bandZone = null;
+    vi.useRealTimers();
+  });
+  it('over on this device but not yet in the band’s zone: the lineup is told', async () => {
+    // Dec 13 on a device in UTC or New York; still Dec 12, 10 PM, in Honolulu.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T08:00:00Z'));
+    db.bandZone = 'Pacific/Honolulu';
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ date: '2026-12-12' })} onDelete={vi.fn()} />);
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Remove from archive|Delete this gig/ }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete Rooftop Session?' });
+    await waitFor(() => expect(ask.textContent).toContain('2 people are told.'));
   });
 });
 

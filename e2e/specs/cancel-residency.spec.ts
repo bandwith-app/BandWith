@@ -12,12 +12,14 @@ import { eventDetail, openEvent, openEventOptions, SEED } from '../support/flows
  * #101 End early starts with no date and counts nights and people.
  * #102 Edit all nights: 150,50 is $150.50, shown old → new before confirming.
  * #114 A date deleted whose quote could not go says so: Try again / Open the quote.
- * #118 Edit quote saved while another admin added someone: they stay.
+ * #118 Edit quote saved while another admin added someone: they stay, also when
+ *      the lineup could not be read as the form opened (online and offline).
  */
 const SAM = '10000005-0000-4000-8000-000000000005';
 const JAZZ = '1000025c-0000-4000-8000-000000000604';
 const TECH = '1000025d-0000-4000-8000-000000000605';
 const WEDDING = '1000025a-0000-4000-8000-000000000602';
+const MONTAUK = '1000025f-0000-4000-8000-000000000607';
 const SID = 'e2e00000-0000-4000-8000-0000000a0290';
 const BAND2 = '20000064-0000-4000-8000-000000000290';
 
@@ -289,3 +291,114 @@ test.describe('as member', () => {
     await shot(app, '75-cancelled-member');
   });
 });
+
+// Re-review M2: outside its card a cancelled gig read "Draft" or had the quote
+// colour: search, past events, the month, the planner, the day picker.
+test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past events @smoke', async ({ app }) => {
+  await app.editDb((db) => {
+    for (const id of [WEDDING, MONTAUK]) db.events.find((e) => e.id === id)!.status = 'cancelled';
+    // A second event on the wedding's day, so the day opens its picker.
+    const tech = db.events.find((e) => e.id === TECH)!;
+    tech.event_date = tech.date = '2026-11-21';
+  });
+  const word = app.t('CANCELLED');
+  const laptop = test.info().project.name === 'duo-laptop';
+  await app.tab('Calendar');
+  await app.settle();
+  const day = app.page.getByRole(laptop ? 'gridcell' : 'button', { name: /November 21/ }).filter({ visible: true }).first();
+  await day.scrollIntoViewIfNeeded();
+  await day.click();
+  // The wedding's row, in the day picker (the Planner's agenda in Laptop pose).
+  const row = app.page.getByRole('button', { name: new RegExp(SEED.wedding) }).filter({ visible: true, hasText: word }).first();
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText(app.t('Draft'));
+  await shot(app, '75-cancelled-day');
+  if (!laptop) await app.page.getByRole('button', { name: app.t('Close day') }).click();
+
+  await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
+  const search = app.page.getByRole('dialog', { name: app.t('Search events') }).last();
+  await search.getByRole('textbox').fill('Hudson');
+  const result = search.getByRole('listitem').filter({ hasText: SEED.wedding });
+  await expect(result).toContainText(word);
+  await expect(result).not.toContainText(app.t('Draft'));
+  await expect(result).not.toContainText(app.t('Quote'));
+  await shot(app, '75-cancelled-search');
+  await search.getByRole('textbox').fill('Montauk');
+  await expect(search.getByRole('listitem').filter({ hasText: 'Montauk' })).toContainText(word);
+  await search.getByRole('button', { name: app.t('Close search') }).click();
+  await expect(search).toBeHidden();
+
+  await app.page.getByRole('button', { name: app.t('Past events archive') }).filter({ visible: true }).last().click();
+  const past = app.page.getByRole('button', { name: /Private party/ }).filter({ visible: true }).first();
+  await expect(past).toContainText(word);
+  await expect(past).not.toContainText(app.t('Draft'));
+  await shot(app, '75-cancelled-past');
+});
+
+// Re-review L5: cancelled by another admin meanwhile: said, and the page shows it.
+test('#75 already cancelled by another admin: the page shows it @smoke', async ({ app }) => {
+  await openEvent(app, SEED.corporateGig);
+  const sheet = await openEventOptions(app);
+  await app.page.evaluate((id) => {
+    const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+    db.events.find((e) => e.id === id)!.status = 'cancelled';
+  }, TECH);
+  await sheet.locator('[data-action="cancel"]').click();
+  await expect(app.page.getByText(app.t('Already cancelled.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
+  await shot(app, '75-already-cancelled');
+});
+
+// Re-review M1: both lineup reads fail as the edit form opens. Saving (online,
+// or with no signal and sent later) removes nobody: not even who another admin
+// added, whom this phone never saw.
+for (const offline of [false, true]) {
+  test(`#118 two failed lineup reads, saved ${offline ? 'with no signal' : 'online'}: nobody is removed @smoke`, async ({ app }) => {
+    await app.editDb((db) => {
+      db.event_members = db.event_members.filter((m) => !(m.event_id === JAZZ && m.user_id === SAM));
+    });
+    await openEvent(app, SEED.tentativeGig);
+    const sheet = await openEventOptions(app);
+    await app.page.evaluate(() => {
+      (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = { event_members: 'fail' };
+      localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_event_member_money: 'fail' }));
+    });
+    await sheet.locator('[data-action="edit"]').click();
+    const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
+    await expect(save).toBeVisible();
+    await app.settle();
+    // The connection answers again, and another admin has added Sam meanwhile.
+    const before = await app.page.evaluate(
+      ({ id, sam }) => {
+        (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = {};
+        localStorage.removeItem('bw-e2e-rpc-faults');
+        const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
+        const m = db.event_members.find((x) => x.event_id === id)!;
+        db.event_members.push({ ...m, id: 'e2e-118-sam', user_id: sam, fee: 250, status: 'pending', responded_at: null });
+        return {
+          people: db.event_members.filter((x) => x.event_id === id).map((x) => String(x.user_id)),
+          stamp: String(db.events.find((e) => e.id === id)!.updated_at),
+        };
+      },
+      { id: JAZZ, sam: SAM },
+    );
+    if (offline) await app.page.context().setOffline(true);
+    await save.click();
+    await expect(save).toBeHidden();
+    if (offline) await app.page.context().setOffline(false);
+    // The event row is written (now, or when the queue is sent), then its lineup.
+    await expect
+      .poll(() => app.page.evaluate((id) => String((globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb().events.find((e) => e.id === id)!.updated_at), JAZZ), { timeout: 20_000 })
+      .not.toBe(before.stamp);
+    await app.page.waitForTimeout(1500);
+    await app.settle();
+    const after = await app.page.evaluate(
+      (id) => (globalThis as unknown as { __bwDemoDb: () => { event_members: Record<string, unknown>[] } }).__bwDemoDb().event_members.filter((x) => x.event_id === id).map((x) => String(x.user_id)),
+      JAZZ,
+    );
+    expect(after.sort()).toEqual(before.people.sort());
+    // What was never read is not called a change made meanwhile (review L5).
+    await expect(app.page.getByText(/meanwhile/)).toHaveCount(0);
+    await shot(app, offline ? '118-unread-offline' : '118-unread');
+  });
+}

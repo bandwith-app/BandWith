@@ -99,3 +99,12 @@ describe('deleteBandEvent: a gig is never deleted as a quote (review B1, M3)', (
     expect(calls.some((c) => c.table === 'events' && c.op === 'delete')).toBe(false);
   });
 });
+
+describe('deleteBandEvent: a failed status read (re-review L1)', () => {
+  it('a QUOTE on screen whose database status cannot be read: nothing is deleted', async () => {
+    answers['events.select'] = [{ data: null, error: { message: 'timeout' } }];
+    answers['quotes.delete'] = [{ data: [{ id: 'q-9' }], error: null }];
+    await expect(deleteBandEvent({ eventId: 'ev-1', status: 'QUOTE', quoteId: 'q-9', setlistId: null })).rejects.toBeTruthy();
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+});

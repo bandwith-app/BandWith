@@ -153,6 +153,24 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     await waitFor(() => expect(svc.endResidency).toHaveBeenCalledWith('s1', '2026-12-18', 'k1'));
   });
 
+  // First review L8: the count is who the server tells (263): everyone on the
+  // cancelled nights but who said no and who left the band.
+  it('#101 End early counts a "removed" row and not someone who left the band', async () => {
+    const d = data();
+    const rows = [
+      { user_id: 'u-nina', status: 'removed', role: null },
+      { user_id: 'u-sam', status: 'removed', role: null },
+      { user_id: 'u-gone', status: 'confirmed', role: null },
+    ];
+    d.nights = [night('n1', '2026-12-18'), night('n2', '2026-12-25', { lineup: rows })];
+    svc.loadResidency.mockResolvedValue({ data: d, error: null });
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 1, kept_dates: [], plan_key: 'k1' }, error: null });
+    renderPage();
+    fireEvent.click(await screen.findByText('End early'));
+    fireEvent.change(screen.getByLabelText('Last night'), { target: { value: '2026-12-18' } });
+    expect((await screen.findByTestId('residency-end-summary')).textContent).toContain('2 people will be told.');
+  });
+
   it('#102 a fee typed with a decimal comma is the decimal amount, and the confirmation shows old → new', async () => {
     svc.updateResidency.mockResolvedValue({ data: { nights: 2, changed: 2, kept: 0, kept_event_ids: [], plan_key: 'p1' }, error: null });
     renderPage();
