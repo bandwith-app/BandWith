@@ -79,7 +79,9 @@ async function guardFee(eventId: string, patch: Record<string, unknown>, expecte
   if (error) {
     const e = error as { code?: string; message?: string };
     if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
-    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, !e.code) };
+    // No code: nothing of the server's answered (no signal, a gateway's error page). It may have
+    // been saved, so it is queued, marked: a second Save would meet its own fee as "changed elsewhere".
+    if (isOfflineError(error) || !e.code) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, !e.code) };
     return { done: true, result: { error: error as unknown as Error } };
   }
   if (Number(data) !== 1) return { done: true, result: { error: staleFeeError() } };

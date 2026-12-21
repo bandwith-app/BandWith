@@ -186,6 +186,46 @@ describe('offline fee edit replay (bw_set_event_fee)', () => {
     expect(mocks.updateEvent).not.toHaveBeenCalled();
   });
 
+  it('the app is killed mid-pass, after the fee was saved: the next start saves the rest, it does not refuse its own fee', async () => {
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    // The next write never comes back, and the app goes with the pass still running.
+    let reached: () => void = () => {};
+    const atUpdate = new Promise<void>((r) => (reached = r));
+    mocks.updateEvent.mockImplementationOnce(() => { reached(); return new Promise(() => {}); });
+    void q.processSyncQueue();
+    await atUpdate;
+
+    vi.resetModules();
+    q = await import('@/lib/offline/syncQueue');
+    q.setOfflineQueueUser('u1');
+    mocks.updateEvent.mockClear();
+    mocks.rpcResult = { data: 2, error: null };
+    const res = await q.processSyncQueue();
+    expect(res.dropped).toBe(0);
+    expect(res.synced).toBe(1);
+    expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+  });
+
+  it('a gateway error with no code may have been saved too: the counted retry accepts its own fee', async () => {
+    mocks.rpcResult = { data: null, error: { message: '<html><h1>502 Bad Gateway</h1></html>' } };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    mocks.rpcResult = { data: 2, error: null };
+    const res = await q.processSyncQueue(undefined, { force: true });
+    expect(res.dropped).toBe(0);
+    expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+  });
+
+  it('marked before, then a server error with a code: the mark stays (the first call may have been saved)', async () => {
+    mocks.rpcResult = lost;
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    mocks.rpcResult = { data: null, error: { code: 'PGRST003', message: 'Timed out acquiring connection from connection pool.' } };
+    await q.processSyncQueue();
+    const [left] = (await q.getPendingMutations()) as any[];
+    expect(left.payload.feeMaybeSent).toBe(true);
+  });
+
   it('a lost reply, then the next write fails: the stored fee and its mark leave the entry', async () => {
     mocks.rpcResult = lost;
     await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });

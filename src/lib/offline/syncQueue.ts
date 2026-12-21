@@ -1056,12 +1056,23 @@ export const processSyncQueue = async (
           continue;
         }
       }
+      // A fee is marked "maybe sent" on the device before its call goes: the app can be closed
+      // before this pass is stored, and the next start must not refuse its own fee. This first
+      // answer is still read without the mark (a 2 is another admin's save).
+      const marksFee = feeQueued(mutation) && !mutation.payload?.feeMaybeSent;
+      if (marksFee) {
+        await withQueueLock(async () => {
+          const stored = await readQueue(key);
+          if (!stored?.some((m) => m.id === mutation.id)) return;
+          await setOfflineItem(key, stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, feeMaybeSent: true } } : m)));
+        });
+      }
       let outcome: ExecOutcome;
       try {
         outcome = await executeMutation(mutation, userId);
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
-        outcome = { ok: false, error: err };
+        outcome = { ok: false, error: err, feeCallFailed: feeQueued(mutation) };
       }
 
       if (mutation.type === 'rsvp' && outcome.row) result.rsvpRows.push(outcome.row);
@@ -1106,6 +1117,10 @@ export const processSyncQueue = async (
         const { fee: _fee, ...updatesLeft } = (narrowed.payload?.updates || {}) as Record<string, unknown>;
         const { expectedFee: _exp, feeMaybeSent: _sent, ...payloadLeft } = narrowed.payload || {};
         narrowed = { ...narrowed, payload: { ...payloadLeft, updates: updatesLeft } };
+      } else if (!outcome.ok && outcome.feeCallFailed) {
+        // A fee call that got no answer (no error code: the server's own errors saved nothing)
+        // may have been saved: the replay accepts its own fee.
+        narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
       }
 
       if (outcome.orphaned || outcome.refused) {
@@ -1117,10 +1132,8 @@ export const processSyncQueue = async (
 
       if (isTransientSyncError(outcome.error)) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
-        // A fee call that got no answer (no error code: the server's own errors saved nothing)
-        // may have been saved: the replay accepts its own fee.
-        if (!outcome.ok && outcome.feeCallFailed) narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
-        if (narrowed !== mutation) updated.set(mutation.id, narrowed);
+        // `marksFee`: the stored entry carries the mark; an answer with an error code takes it off.
+        if (narrowed !== mutation || marksFee) updated.set(mutation.id, narrowed);
         break;
       }
 

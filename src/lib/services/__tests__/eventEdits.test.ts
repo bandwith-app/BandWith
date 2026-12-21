@@ -327,6 +327,13 @@ describe('the fee guard: a later failure, and the offline queue', () => {
     expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000, feeMaybeSent: true }));
   });
 
+  it('a gateway error with no code may have been saved: queued and marked, never a second Save refused as changed elsewhere', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: '<html><h1>502 Bad Gateway</h1></html>' } });
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res.offline).toBe(true);
+    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ expectedFee: 1000, feeMaybeSent: true }));
+  });
+
   it('L1: online, the fee already is this one (2): changed elsewhere, nothing else is written', async () => {
     rpc.mockResolvedValue({ data: 2, error: null });
     const res = await saveEventFields('e1', { fee: 900, notes: 'x' }, 'Wedding', 1000);
