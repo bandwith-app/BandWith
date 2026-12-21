@@ -128,6 +128,8 @@
 -- 20:00; a line of 090's text trigger it re-creates),
 -- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
 -- of each function it re-creates from 241 and 244, which keep 244's lines, and its two new helpers),
+-- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
+-- bw_undo_payout_received),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -362,6 +364,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
   ('280', 'bw_bandleader_sync', 'public.bw_founding_grant_open(bp.grant_reason, b.id, now()))'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
+  ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -451,7 +454,8 @@ source(m, pr) AS (VALUES
   ('269', '#710'),
   ('270', '#718'),
   ('271', '#718'),
-  ('280', '#720')
+  ('280', '#720'),
+  ('281', '#720')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -881,7 +885,11 @@ FROM (VALUES
   -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
   ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_checkout_offer' AND strpos(src, '280 (12-20 #174)') > 0),
-          'bw_founding_window_open, bw_founding_grant_open; bw_checkout_offer offers Pro and Bandleader over a founding band''s free months')
+          'bw_founding_window_open, bw_founding_grant_open; bw_checkout_offer offers Pro and Bandleader over a founding band''s free months'),
+  -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
+  ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
