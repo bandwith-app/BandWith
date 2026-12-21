@@ -73,20 +73,22 @@ export function useSaveAction<A extends unknown[], R>(
     inFlight.current = true;
     lastArgs.current = args;
     setState({ status: 'saving' });
+    let result: R;
     try {
-      const result = await fnRef.current(...args);
-      const o = optsRef.current;
-      const message = o.saved === false ? '' : o.saved ?? translate('Saved');
-      if (alive.current) setState(message ? { status: 'saved', message } : { status: 'idle' });
-      if (message && o.toast) showAppToast(message, 'success');
-      o.onSaved?.(result);
-      return true;
+      result = await fnRef.current(...args);
     } catch (e) {
+      inFlight.current = false;
       if (alive.current) setState({ status: 'error', message: userMessage(e, optsRef.current.fallback) });
       return false;
-    } finally {
-      inFlight.current = false;
     }
+    inFlight.current = false;
+    const o = optsRef.current;
+    const message = o.saved === false ? '' : o.saved ?? translate('Saved');
+    if (alive.current) setState(message ? { status: 'saved', message } : { status: 'idle' });
+    if (message && o.toast) showAppToast(message, 'success');
+    // Outside the try: a screen's own follow-up never turns a real save into "Not saved".
+    o.onSaved?.(result);
+    return true;
   }, []);
 
   const retry = useCallback(() => run(...((lastArgs.current ?? []) as A)), [run]);
@@ -121,6 +123,9 @@ export function requireWritten<T>(
   res: { data: T[] | T | null; error: unknown },
   notSaved: string = translate('Not saved. You can’t change this any more: ask a band admin.')
 ): T[] {
+  // `.single()` on zero rows answers PGRST116: the same quiet refusal.
+  const code = (res.error as { code?: unknown } | null)?.code;
+  if (code === 'PGRST116') throw new NotSavedError(notSaved);
   if (res.error) throw res.error;
   const rows = Array.isArray(res.data) ? res.data : res.data ? [res.data] : [];
   if (rows.length === 0) throw new NotSavedError(notSaved);

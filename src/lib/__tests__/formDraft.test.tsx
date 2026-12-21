@@ -76,3 +76,33 @@ describe('formDraft', () => {
     expect(readFormDraft('old')).toBeNull();
   });
 });
+
+describe('drafts of an object form (review fix)', () => {
+  const Contract: React.FC = () => {
+    const key = 'contract:u1:new';
+    const [title, setTitle] = useState('');
+    const value = { title, terms: 'x' }; // a fresh object every render
+    const draft = useFormDraft(key, value, title !== '');
+    return (
+      <div>
+        <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <button type="button" onClick={() => draft.clear()}>
+          Saved
+        </button>
+      </div>
+    );
+  };
+
+  it('after clear() the same content is not written back, by the timer nor on close', () => {
+    vi.useFakeTimers();
+    const view = render(<Contract />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Performance agreement' } });
+    act(() => vi.advanceTimersByTime(600));
+    expect(readFormDraft('contract:u1:new')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
+    act(() => vi.advanceTimersByTime(600));
+    expect(readFormDraft('contract:u1:new')).toBeNull();
+    view.unmount();
+    expect(readFormDraft('contract:u1:new')).toBeNull();
+  });
+});

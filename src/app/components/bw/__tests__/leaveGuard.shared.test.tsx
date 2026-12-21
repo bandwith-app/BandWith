@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -147,5 +147,74 @@ describe('useLeaveGuard on a page', () => {
     const e2 = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(e2);
     expect(e2.defaultPrevented).toBe(false);
+  });
+});
+
+describe('review fixes', () => {
+  it('navigation + Discard closes the sheet too, and nothing asks again', async () => {
+    const onClosed = vi.fn();
+    const navigate = vi.fn();
+    render(<ExpenseSheet onClosed={onClosed} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    act(() => runGuarded(navigate));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
+  });
+
+  it('a dirty sheet over a dirty page: both ask, in turn', async () => {
+    const navigate = vi.fn();
+    const Both: React.FC = () => {
+      const page = useLeaveGuard({ dirty: true, title: 'Page question' });
+      const sheet = useLeaveGuard({ dirty: true, title: 'Sheet question' });
+      return (
+        <>
+          {page.sheet}
+          {sheet.sheet}
+        </>
+      );
+    };
+    render(<Both />);
+    act(() => runGuarded(navigate));
+    const first = await screen.findByRole('dialog', { name: 'Sheet question' });
+    fireEvent.click(within(first).getByRole('button', { name: 'Discard' }));
+    const second = await screen.findByRole('dialog', { name: 'Page question' });
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(within(second).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+  });
+
+  it('Save that resolves false (useSaveAction.run) keeps the question open with the error', async () => {
+    const onLeave = vi.fn();
+    const Failing: React.FC = () => {
+      const guard = useLeaveGuard({ dirty: true, onSave: async () => false, saveError: 'Not saved. Only band admins can do this.' });
+      return (
+        <>
+          <button type="button" onClick={() => guard.leave(onLeave)}>
+            Back
+          </button>
+          {guard.sheet}
+        </>
+      );
+    };
+    render(<Failing />);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Not saved. Only band admins can do this.')).toBeInTheDocument();
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it('a second request while the question is open answers the first one "keep editing"', async () => {
+    render(<Page dirty onLeave={() => {}} />);
+    let first: boolean | undefined;
+    act(() => {
+      void confirmLeave().then((a) => (first = a));
+    });
+    await screen.findByText('Save as a draft?');
+    act(() => {
+      void confirmLeave();
+    });
+    await waitFor(() => expect(first).toBe(false));
   });
 });
