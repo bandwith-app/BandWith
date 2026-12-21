@@ -276,6 +276,28 @@ describe('260: a suggestion nobody edited, met by a saved stage', () => {
   });
 });
 
+describe('261 and 314: the plot comes back into view after a tap at the bottom of its editor', () => {
+  const seen = vi.fn();
+  beforeEach(() => {
+    seen.mockClear();
+    Element.prototype.scrollIntoView = function (this: Element) { seen(this.closest('section')?.getAttribute('aria-label')); };
+  });
+  it('Delete layout: with "Layout deleted" and Undo', async () => {
+    await open();
+    await click('Edit the stage plot');
+    expect(seen).not.toHaveBeenCalled();
+    await click('DELETE LAYOUT');
+    expect(screen.queryByText('Layout deleted')).not.toBeNull();
+    expect(seen.mock.calls).toEqual([['Stage plot']]);
+  });
+  it('New layout: with its name', async () => {
+    await open();
+    await click('Edit the stage plot');
+    await click('+ NEW LAYOUT');
+    expect(seen.mock.calls).toEqual([['Stage plot']]);
+  });
+});
+
 describe('261: "Layout deleted" and the layout coming back', () => {
   it('goes once "Use mine" has put the layout back', async () => {
     await open();

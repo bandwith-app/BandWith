@@ -199,12 +199,18 @@ test.describe('Stage and rider (block 8)', () => {
 test.describe('Stage and rider screens (block 8)', () => {
   test.use({ autoOpen: false });
 
-  test('@smoke 259 and 260 on every device', async ({ app }) => {
-    const sizes: (null | { width: number; height: number })[] = test.info().project.name === 'ipad-landscape' ? [null, { width: 1440, height: 900 }] : [null];
-    for (const size of sizes) {
+  /** A computer-sized window is a test of its own (on the tablet project): two sizes in one test ran out of its minute on CI. */
+  const SIZES = [
+    { name: 'on every device', tag: '', size: null },
+    { name: 'on a computer', tag: '-desktop', size: { width: 1440, height: 900 } },
+  ];
+
+  for (const { name, tag, size } of SIZES) {
+    test(`@smoke 259 and 260 ${name}`, async ({ app }) => {
+      test.slow(); // Three screens and two starts of the app: 44 s on a busy CI tablet.
+      test.skip(!!size && test.info().project.name !== 'ipad-landscape', 'a computer-sized window: once');
       await app.open();
       if (size) await app.page.setViewportSize(size);
-      const tag = size ? '-desktop' : '';
       await openEvent(app, SEED.wedding);
       await openRiderStage(app);
       // 259: the plot changed after the venue agreed (the server marks it).
@@ -251,32 +257,31 @@ test.describe('Stage and rider screens (block 8)', () => {
       await failStageWrites(app, false);
       await bringsSheet(app).getByRole('button', { name: app.t('Try again') }).click();
       await expect(bringsSheet(app)).toHaveCount(0);
-    }
-  });
+    });
+  }
 
-  test('@smoke 261 and 314 on every device', async ({ app }) => {
-    const sizes: (null | { width: number; height: number })[] = test.info().project.name === 'ipad-landscape' ? [null, { width: 1440, height: 900 }] : [null];
-    for (const size of sizes) {
+  for (const { name, tag, size } of SIZES) {
+    test(`@smoke 261 and 314 ${name}`, async ({ app }) => {
+      test.skip(!!size && test.info().project.name !== 'ipad-landscape', 'a computer-sized window: once');
       await app.open();
       if (size) await app.page.setViewportSize(size);
-      const tag = size ? '-desktop' : '';
       await openEvent(app, SEED.wedding);
       await openRiderStage(app);
       await app.page.getByRole('button', { name: app.t('Edit the stage plot') }).first().click();
       await app.page.getByRole('button', { name: new RegExp(app.t('DELETE LAYOUT')) }).first().click();
-      await expect(app.page.getByText(app.t('Layout deleted')).first()).toBeVisible();
+      // Delete is at the bottom of the editor: the Undo must not be left above the screen.
+      await expect(app.page.getByText(app.t('Layout deleted')).first()).toBeInViewport({ ratio: 1 });
+      await expect(app.page.getByRole('button', { name: app.t('Undo') }).first()).toBeInViewport({ ratio: 1 });
       await shot(app, `261${tag}`);
       await app.page.getByRole('button', { name: app.t('Undo') }).first().click();
       await expect(app.page.getByRole('tab', { name: 'Trio' }).first()).toBeVisible();
       await app.page.getByRole('button', { name: app.t('Edit the stage plot') }).first().click();
       await app.page.getByRole('button', { name: app.t('+ NEW LAYOUT') }).first().click();
       await expect(app.page.getByLabel(app.t('Layout name')).first()).toHaveValue('Trio 2');
+      await expect(app.page.getByLabel(app.t('Layout name')).first()).toBeInViewport({ ratio: 1 });
       await shot(app, `314${tag}`);
-      // Leave the demo as it was for the next size.
-      await app.page.getByRole('button', { name: new RegExp(app.t('DELETE LAYOUT')) }).first().click();
-      await expect(app.page.getByText(app.t('Layout deleted')).first()).toBeVisible();
-    }
-  });
+    });
+  }
 
   test('@smoke 258 on every device', async ({ app }) => {
     await app.open();

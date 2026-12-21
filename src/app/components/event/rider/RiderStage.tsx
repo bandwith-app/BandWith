@@ -177,6 +177,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [plotSaveError, setPlotSaveError] = useState<string | null>(null);
   // A deleted layout, while it can still be put back (261).
   const [deleted, setDeleted] = useState<DeletedLayout | null>(null);
+  // Delete and New layout sit at the bottom of a tall editor: what they show
+  // (Undo, the new name) is at its top, so the card's head comes into view.
+  const plotHead = useRef<HTMLDivElement>(null);
+  const [plotShown, setPlotShown] = useState(0);
+  const showPlot = () => setPlotShown((n) => n + 1);
+  useLayoutEffect(() => {
+    if (plotShown) plotHead.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [plotShown]);
   // The question whose "Use mine" did not save (said inside its sheet).
   const [mineFailed, setMineFailed] = useState<object | null>(null);
   // Back in the stored stage (Use mine wrote it, or someone else did): the
@@ -227,6 +235,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       if (await save({ ...from, plots: [...from.plots, copy] }, 'plot')) {
         setPlotId(copy.id);
         setEditingPlot(copy);
+        showPlot();
       }
     });
   const undoDelete = () =>
@@ -497,7 +506,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const plotEditing = editingPlot && plot && editingPlot.id === plot.id;
   const plotCard = (
     <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+      {/* The margins keep it clear of the fixed header, with room for the Undo under it. */}
+      <div ref={plotHead} className="flex items-center justify-between gap-3 flex-wrap scroll-mb-48 scroll-mt-[calc(var(--safe-top,0px)+88px)]">
         {layout === 'board' && <h3 className="bw-h2">{t('STAGE PLOT')}</h3>}
         <PlotTabs
           plots={plots}
@@ -557,6 +567,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                       setPlotId(undefined);
                       // Undo puts it back where it was (261).
                       setDeleted({ plot: savedPlot, index, mixes: base.monitorMixes });
+                      showPlot();
                     }
                   })
               : undefined
@@ -837,6 +848,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             closeEditors();
             if (wasDelete) {
               setDeleted(wasDelete);
+              showPlot();
               setPlotId(undefined);
             }
             setNotice(t('Your changes are saved.'));
