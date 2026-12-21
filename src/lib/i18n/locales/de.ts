@@ -6714,6 +6714,8 @@ const dict: Dictionary = {
   "Couldn’t load your files": "Deine Dateien konnten nicht geladen werden",
   "Not renamed": "Nicht umbenannt",
   "Couldn’t load the song": "Der Song konnte nicht geladen werden",
+  "Draft: {text}": "Entwurf: {text}",
+  "Couldn’t load your gigs": "Deine Gigs konnten nicht geladen werden",
 };
 
 export default dict;
