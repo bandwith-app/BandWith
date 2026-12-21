@@ -30,6 +30,8 @@ export interface PlannerEvent {
   draft?: boolean;
   /** A date on hold (178): neutral, not counted, but the day is taken. */
   hold?: boolean;
+  /** A cancelled gig: reads CANCELLED, not counted, the day is free. */
+  cancelled?: boolean;
   /** People in several bands: whose event it is (name and dot on its agenda row). */
   band?: BandMark;
 }
@@ -68,7 +70,7 @@ export function monthStats(events: PlannerEvent[], month: Date): MonthStats {
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const inMonth = events.filter((e) => e.date.startsWith(prefix));
-  const busy = new Set(events.map((e) => e.date.slice(0, 10)));
+  const busy = new Set(events.filter((e) => !e.cancelled).map((e) => e.date.slice(0, 10)));
   let freeWeekends = 0;
   const last = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
@@ -198,7 +200,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELLED')}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -265,11 +267,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
-                    {(e.band || e.venue || e.time || e.draft || e.hold) && (
+                    {(e.band || e.venue || e.time || e.draft || e.hold || e.cancelled) && (
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELLED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}

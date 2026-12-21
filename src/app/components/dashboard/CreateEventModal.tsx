@@ -182,7 +182,7 @@ interface CreateEventModalProps {
     paymentStatus?: string;
     members?: string[];
     memberUserIds?: string[];
-    /** false: every read of the lineup failed, so its start is not known (#118). */
+    /** false: every read of the lineup failed, so it may be missing people (#118). */
     lineupKnown?: boolean;
     memberFeeMap?: Record<string, string>;
   } | null;
@@ -1169,7 +1169,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       _originalEventType: editingEvent?.eventType || eventType || 'club',
       // The lineup this edit started from: offline, only the change from it
       // is replayed (Codex review 12-13 A3).
-      ...(isEditing && editingEvent?.memberUserIds && editingEvent.lineupKnown !== false ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+      // Always, also when the lineup could not be read (re-review M1): without it
+      // the save removes everyone not in the form.
+      ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+      // Unread: who stays was not added "meanwhile", so the save does not say so (L5).
+      ...(isEditing && editingEvent?.lineupKnown === false ? { _lineupKnown: false } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,

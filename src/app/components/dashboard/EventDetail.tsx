@@ -122,7 +122,7 @@ import {
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useEventTasks } from '@/lib/services/eventTasks';
-import { isGigOver, isLiveDay } from '@/lib/gigTiming';
+import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
@@ -795,6 +795,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   // Past once its day is over, or once a show that runs past midnight ends.
   const isPast = useMemo(() => isGigOver(gigTimes), [gigTimes]);
+  // First review L2: the delete question says who is told, and the server decides
+  // "past" on the band's clock (290). Read when it is asked; unread: this device's.
+  const [bandZone, setBandZone] = useState<{ bandId: string; zone: string | null } | null>(null);
+  useEffect(() => {
+    const bandId = event.band_id;
+    if (ask !== 'delete' || !bandId) return;
+    let current = true;
+    void supabase.from('bands').select('time_zone').eq('id', bandId).maybeSingle().then(({ data, error }) => {
+      if (current && !error) setBandZone({ bandId, zone: (data as { time_zone?: string | null } | null)?.time_zone ?? null });
+    });
+    return () => {
+      current = false;
+    };
+  }, [ask, event.band_id]);
+  const isPastForBand = bandZone && bandZone.bandId === event.band_id ? isGigOver(gigTimes, wallClockIn(bandZone.zone)) : isPast;
 
   // "Share this gig" (226): a band's confirmed gig still to come. Admins
   // always; members once an admin made it public, so their link is read on
@@ -3716,7 +3731,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             // gig leaves the archive quietly (290); an upcoming one tells its lineup.
             body={
               eventType === 'gig' && !isPersonalGig
-                ? isPast || gigCancelled || toldCount === 0
+                ? isPastForBand || gigCancelled || toldCount === 0
                   ? t('Lineup, payouts and notes go too. Nobody is told.')
                   : toldCount === 1
                     ? t('Lineup, payouts and notes go too. 1 person is told.')

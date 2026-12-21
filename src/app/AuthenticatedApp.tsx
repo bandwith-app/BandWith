@@ -260,7 +260,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-import { mapEventStatus, isQuoteRow } from "@/lib/eventStatus";
+import { mapEventStatus, isQuoteRow, isCancelledGig } from '@/lib/eventStatus';
 
 const eventToEventItem = (event: Event): EventItem => {
   const status = mapEventStatus(event);
@@ -1127,9 +1127,8 @@ export default function AuthenticatedApp() {
         list = list.filter(e => {
           if (isAdminOfBand(e.band_id)) return true;
           if (!e.band_id && e.created_by === user?.id) return true;
-          const s = e.status?.toLowerCase();
-          const isQuote = (e.quote_id || (e.event_type as string) === 'quote' || s === 'tentative' || s === 'quoted' || s === 'quote') && s !== 'confirmed' && s !== 'completed';
-          if (isQuote) return false;
+          // A cancelled gig made from a quote is the gig: its lineup keeps seeing it (#75).
+          if (isQuoteRow(e)) return false;
           if (user?.id) {
             const members = eventMembersMap[e.id] || [];
             const myMembership = members.find(m => m.userId === user.id);
@@ -1263,10 +1262,11 @@ export default function AuthenticatedApp() {
       const s = e.status?.toUpperCase();
       let mf = eventFilter === "All" || eventFilter === "ALL";
       if (!mf) {
-        if (eventFilter === "GIGS" || eventFilter === "Confirmed") mf = s === "CONFIRMED" || s === "COMPLETED";
+        if (eventFilter === "GIGS" || eventFilter === "Confirmed") mf = s === "CONFIRMED" || s === "COMPLETED" || isCancelledGig(e);
         else if (eventFilter === "REHEARSALS" || eventFilter === "REHEARSAL" || eventFilter === "Rehearsal") mf = s === "REHEARSAL";
         else if (eventFilter === "QUOTES" || eventFilter === "QUOTE") mf = s === "QUOTE" || s === "QUOTED";
-        else if (eventFilter === "DRAFTS" || eventFilter === "DRAFT") mf = s === "DRAFT" || s === "PENDING";
+        // A cancelled gig is listed with the gigs, never as a draft.
+        else if (eventFilter === "DRAFTS" || eventFilter === "DRAFT") mf = (s === "DRAFT" || s === "PENDING") && !isCancelledGig(e);
       }
       return mf;
     });
@@ -3723,26 +3723,37 @@ export default function AuthenticatedApp() {
   // Dec 20 feedback #75: "Cancel gig" keeps the gig, its lineup, money and
   // notes; the lineup is told (178/290). Undo, or "Put the gig back", sets it
   // on again and the lineup is told it is back on (290).
+  /** The open gig and the lists, cancelled or on again. */
+  const showGigAs = (eventId: string, cancelled: boolean) => {
+    setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
+    refetchEvents();
+    refetchDashboard?.();
+  };
   const setGigStatus = async (eventId: string, to: 'confirmed' | 'cancelled') => {
     const base = supabase.from('events').update({ status: to }).eq('id', eventId);
     const { data, error } = await (to === 'confirmed' ? base.eq('status', 'cancelled') : base.neq('status', 'cancelled')).select('id');
     if (error) throw error;
     if (!data?.length) {
-      // Review L6: another admin already did it: say so, not "Only band admins".
+      // Review L6: another admin already did it: say so, not "Only band admins",
+      // and show the gig as it is now.
       const { data: cur } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
       const now = cur ? String((cur as { status?: string }).status ?? '').toLowerCase() : null;
-      if (to === 'confirmed' && now !== null && now !== 'cancelled') throw new UserError(t('Already back on.'));
-      if (to === 'cancelled' && now === 'cancelled') throw new UserError(t('Already cancelled.'));
+      if (to === 'confirmed' && now !== null && now !== 'cancelled') {
+        showGigAs(eventId, false);
+        throw new UserError(t('Already back on.'));
+      }
+      if (to === 'cancelled' && now === 'cancelled') {
+        showGigAs(eventId, true);
+        throw new UserError(t('Already cancelled.'));
+      }
       throw new UserError(t('Only band admins can do this.'));
     }
   };
   const handleGigRestore = async (eventId: string) => {
     try {
       await setGigStatus(eventId, 'confirmed');
-      setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled: false, status: 'CONFIRMED' } : cur));
+      showGigAs(eventId, false);
       setSaveToast({ message: t('Gig back on. The lineup is told.'), type: 'success' });
-      refetchEvents();
-      refetchDashboard?.();
     } catch (err) {
       setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
     }
@@ -3758,14 +3769,12 @@ export default function AuthenticatedApp() {
       return;
     }
     haptic.confirm();
-    setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled: true, status: 'DRAFT' } : cur));
+    showGigAs(eventId, true);
     setSaveToast({
       message: t('Gig cancelled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleGigRestore(eventId) },
     });
-    refetchEvents();
-    refetchDashboard?.();
   };
 
   // Opens (or creates) the event's own chat with its lineup.
@@ -4899,7 +4908,7 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event updated, but the setlist was not saved.'), type: 'error' });
           } else if (!tasksSaved) {
             setSaveToast({ message: t('Event updated, but the tasks were not saved.'), type: 'error' });
-          } else if (keptMeanwhile > 0) {
+          } else if (keptMeanwhile > 0 && data._lineupKnown !== false) {
             // #118: someone added by another admin while this form was open stays on.
             // Review L5: names who was added meanwhile (and stays).
             const names = keptIds

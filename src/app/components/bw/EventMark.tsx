@@ -1,4 +1,5 @@
 import React from 'react';
+import { isCancelledGig } from '@/lib/eventStatus';
 
 export type EventKind = 'gig' | 'rehearsal' | 'quote' | 'personal' | 'past';
 
@@ -60,8 +61,9 @@ export const EventMark: React.FC<EventMarkProps> = ({ kind, size = 20, className
 };
 
 /** Map an app event (event_type + status + date) to its Event Mark kind. */
-export function eventKindOf(e: { event_type?: string; eventType?: string; status?: string }, isPast = false): EventKind {
-  if (isPast) return 'past';
+export function eventKindOf(e: { event_type?: string; eventType?: string; status?: string; cancelled?: boolean }, isPast = false): EventKind {
+  // A cancelled gig is neutral, like a past one (never the quote colour).
+  if (isPast || isCancelledGig(e)) return 'past';
   const type = (e.event_type || e.eventType || '').toLowerCase();
   const status = (e.status || '').toLowerCase();
   // Calendar items carry a rehearsal in their status only (EventItem 'REHEARSAL').

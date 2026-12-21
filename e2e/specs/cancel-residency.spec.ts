@@ -296,7 +296,7 @@ test.describe('as member', () => {
 // colour: search, past events, the month, the planner, the day picker.
 test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past events @smoke', async ({ app }) => {
   await app.editDb((db) => {
-    for (const id of [WEDDING, MONTAUK]) db.events.find((e) => e.id === id)!.status = 'cancelled';
+    for (const id of [WEDDING, MONTAUK, JAZZ]) db.events.find((e) => e.id === id)!.status = 'cancelled';
     // A second event on the wedding's day, so the day opens its picker.
     const tech = db.events.find((e) => e.id === TECH)!;
     tech.event_date = tech.date = '2026-11-21';
@@ -305,11 +305,15 @@ test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past
   const laptop = test.info().project.name === 'duo-laptop';
   await app.tab('Calendar');
   await app.settle();
-  const day = app.page.getByRole(laptop ? 'gridcell' : 'button', { name: /November 21/ }).filter({ visible: true }).first();
-  await day.scrollIntoViewIfNeeded();
-  await day.click();
+  const cell = (date: number) => app.page.getByRole(laptop ? 'gridcell' : 'button', { name: new RegExp(`November ${date}`) }).filter({ visible: true }).first();
+  // A day with nothing but a cancelled date says so.
+  await expect(cell(30)).toHaveAttribute('aria-label', new RegExp(word));
+  await cell(30).scrollIntoViewIfNeeded();
+  await shot(app, '75-cancelled-month');
+  await cell(21).scrollIntoViewIfNeeded();
+  await cell(21).click();
   // The wedding's row, in the day picker (the Planner's agenda in Laptop pose).
-  const row = app.page.getByRole('button', { name: new RegExp(SEED.wedding) }).filter({ visible: true, hasText: word }).first();
+  const row = app.page.getByRole('button', { name: new RegExp(SEED.wedding) }).filter({ visible: true, hasText: `${word} · ` }).first();
   await expect(row).toBeVisible();
   await expect(row).not.toContainText(app.t('Draft'));
   await shot(app, '75-cancelled-day');

@@ -57,7 +57,9 @@ export async function deleteBandEvent(ev: DeletableEvent): Promise<DeleteEventRe
   if (isQuote) {
     // Review B1: "Delete this quote" never deletes a gig. A date that is or was a
     // confirmed / completed / cancelled gig keeps its quote, whatever the app says.
-    const { data: row } = await supabase.from('events').select('status').eq('id', ev.eventId);
+    const { data: row, error: statusError } = await supabase.from('events').select('status').eq('id', ev.eventId);
+    // Re-review L1: a failed read is not "still a quote". Nothing is deleted.
+    if (statusError) throw statusError;
     const dbStatus = String((row as { status?: string }[] | null)?.[0]?.status ?? '').toLowerCase();
     if (['confirmed', 'completed', 'cancelled', 'canceled'].includes(dbStatus)) isQuote = false;
   }

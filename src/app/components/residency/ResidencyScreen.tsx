@@ -323,6 +323,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
           nights={nights.filter(live)}
           currentUserId={currentUserId}
           today={today}
+          inBand={data?.names}
           onClose={() => setSheet(null)}
           onConfirm={async (last, planKey) => {
             const r = await endResidency(s.id, last, planKey);
@@ -631,9 +632,11 @@ const EndSheet: React.FC<{
   nights: ResidencyNightRow[];
   currentUserId?: string | null;
   today: string;
+  /** The residency band's people now (user id → name). */
+  inBand?: Record<string, string>;
   onClose: () => void;
   onConfirm: (last: string, planKey: string) => Promise<string | null>;
-}> = ({ seriesId, nights, currentUserId, today, onClose, onConfirm }) => {
+}> = ({ seriesId, nights, currentUserId, today, inBand, onClose, onConfirm }) => {
   const t = useT();
   const all = nights.map((n) => n.date).sort();
   // Codex delta 12-17 H2: only nights ahead can be cancelled, so the last night
@@ -665,13 +668,13 @@ const EndSheet: React.FC<{
   }, [seriesId, last, round]);
   const after = plan?.cancelled ?? 0;
   // Who is told: the lineups of the nights cancelled (not the nights the server keeps),
-  // but who said no and the admin ending it.
+  // but who said no, who left the band and the admin ending it (263).
   const keptDays = new Set((plan?.kept_dates ?? []).map((d) => d.slice(0, 10)));
   const told = new Set(
     nights
       .filter((n) => last && n.date > last && !keptDays.has(n.date))
       .flatMap((n) => n.lineup)
-      .filter((l) => !['declined', 'removed'].includes(String(l.status ?? '').toLowerCase()) && l.user_id !== currentUserId)
+      .filter((l) => String(l.status ?? '').toLowerCase() !== 'declined' && l.user_id !== currentUserId && (!inBand || l.user_id in inBand))
       .map((l) => l.user_id),
   ).size;
   // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').

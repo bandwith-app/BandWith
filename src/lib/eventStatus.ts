@@ -19,6 +19,17 @@ const statusOf = (row: StatusRow) => String(row.status ?? '').trim().toLowerCase
 
 export const isCancelledStatus = (status?: string | null): boolean => ['cancelled', 'canceled'].includes(String(status ?? '').trim().toLowerCase());
 
+/**
+ * A cancelled gig, as an app item (`cancelled`) or an `events` row (status).
+ * Re-review M2: everywhere it shows (calendar, day, search, past events, chat
+ * pick) it reads CANCELLED, with the neutral mark: never Draft, never the
+ * quote colour.
+ */
+export function isCancelledGig(e: { cancelled?: boolean; status?: string | null; eventType?: string | null; event_type?: string | null }): boolean {
+  if (statusOf(e) === 'rehearsal' || (e.eventType || e.event_type) === 'rehearsal') return false;
+  return !!e.cancelled || isCancelledStatus(e.status);
+}
+
 /** An `events` row that is a date still a quote (not a gig, not a cancelled gig). */
 export function isQuoteRow(row: StatusRow): boolean {
   const s = statusOf(row);
