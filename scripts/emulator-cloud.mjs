@@ -8,12 +8,12 @@
  *
  *   node scripts/emulator-cloud.mjs summarize --dir <results> --sha <sha> \
  *     --maestro <version> --run-id <id> --run-url <url> --started <iso> \
- *     [--shards iphone=2,ipad=2,android=3] --out <file>
+ *     [--devices iphone,ipad,android] [--shards iphone=2,ipad=2,android=3] --out <file>
  *       The workflow's last job: reads device.json and junit.xml of every
  *       device job (<results>/<device>-<k>/ per shard, or <results>/<device>/)
  *       and writes one result (the same shape as the local check's
- *       result.json). A missing shard fails its device. Exit 1 unless
- *       everything passed.
+ *       result.json). A missing shard fails its device. Fewer devices than
+ *       all three give "partial" (exit 0, never a marker); exit 1 on a failure.
  *
  *   node scripts/emulator-cloud.mjs marker <run-id> --out <file> [--head <sha>]
  *       On the Mac (scripts/emulator-check.sh --from-cloud <run-id> calls it):
@@ -158,9 +158,11 @@ function summarizeCli(a) {
       .map((x) => x.split('='))
       .map(([id, n]) => [id, Number(n) || 1]),
   );
+  // --devices: the devices this run checked (all three by default; fewer = "partial", no marker).
+  const wanted = a.devices ? String(a.devices).split(',').filter((d) => DEVICE_IDS.includes(d)) : DEVICE_IDS;
   const devices = [];
   const junit = {};
-  for (const id of DEVICE_IDS) {
+  for (const id of wanted) {
     const n = shards[id] || 1;
     const dirs = n > 1 ? Array.from({ length: n }, (_, i) => path.join(dir, `${id}-${i + 1}`)) : [path.join(dir, id)];
     junit[id] = dirs.map((d) => (existsSync(path.join(d, 'junit.xml')) ? readFileSync(path.join(d, 'junit.xml'), 'utf8') : ''));
@@ -180,7 +182,8 @@ function summarizeCli(a) {
     for (const f of fs) if (f.status !== 'passed') console.log(`  FAILED: ${f.flow} on ${d}${f.message ? ` — ${f.message.split('\n')[0]}` : ''}`);
   }
   console.log(`Status: ${r.status} (${r.sha.slice(0, 12)})`);
-  return r.status === 'passed' ? 0 : 1;
+  if (r.status === 'partial') console.log(`Every flow passed on ${wanted.join(', ')}, but not every device ran: no release marker from this run.`);
+  return r.status === 'failed' ? 1 : 0;
 }
 
 function markerCli(a) {

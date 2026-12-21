@@ -196,6 +196,66 @@ describe('cloudMarker', () => {
   });
 });
 
+/** The workflow's Result job: summarize over the shard folders. */
+describe('emulator-cloud.mjs summarize', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'bw-cloud-sum-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const shard = (name: string, device: (typeof DEVICES)[number], xml?: string) => {
+    mkdirSync(path.join(dir, name), { recursive: true });
+    writeFileSync(path.join(dir, name, 'device.json'), JSON.stringify({ ...device, shard: name }));
+    if (xml !== undefined) writeFileSync(path.join(dir, name, 'junit.xml'), xml);
+  };
+  const summarize = (extra: string[]) =>
+    spawnSync(
+      'node',
+      [path.join(SCRIPTS, 'emulator-cloud.mjs'), 'summarize', '--dir', dir, '--sha', SHA, '--maestro', '2.12.1',
+        '--run-id', String(RUN_ID), '--run-url', RUN_URL, '--started', '2026-12-20T15:00:00Z', '--out', path.join(dir, 'result.json'), ...extra],
+      { encoding: 'utf8' },
+    );
+  const result = () => JSON.parse(readFileSync(path.join(dir, 'result.json'), 'utf8'));
+
+  it('passes with every shard of the three devices passed', () => {
+    shard('iphone-1', DEVICES[0], junit(pass('smoke')));
+    shard('iphone-2', DEVICES[0], junit(pass('keyboard-chat')));
+    shard('ipad-1', DEVICES[1], junit(pass('smoke')));
+    shard('ipad-2', DEVICES[1], junit(pass('keyboard-chat')));
+    shard('android-1', DEVICES[2], junit(pass('smoke')));
+    shard('android-2', DEVICES[2], junit(pass('android-back')));
+    shard('android-3', DEVICES[2], junit(pass('keyboard-chat')));
+    const out = summarize(['--shards', 'iphone=2,ipad=2,android=3']);
+    expect(out.status).toBe(0);
+    expect(result()).toMatchObject({ status: 'passed', sha: SHA });
+    expect(result().flows).toHaveLength(7);
+  });
+
+  it('fails when a shard left no JUnit file', () => {
+    shard('iphone-1', DEVICES[0], junit(pass('smoke')));
+    shard('iphone-2', DEVICES[0]);
+    shard('ipad-1', DEVICES[1], junit(pass('smoke')));
+    shard('ipad-2', DEVICES[1], junit(pass('keyboard-chat')));
+    shard('android-1', DEVICES[2], junit(pass('smoke')));
+    shard('android-2', DEVICES[2], junit(pass('android-back')));
+    shard('android-3', DEVICES[2], junit(pass('keyboard-chat')));
+    const out = summarize(['--shards', 'iphone=2,ipad=2,android=3']);
+    expect(out.status).toBe(1);
+    expect(out.stdout).toMatch(/FAILED: \(maestro run\) on iphone/);
+  });
+
+  it('an Android-only run is "partial": it never becomes a marker', () => {
+    shard('android-1', DEVICES[2], junit(pass('smoke')));
+    shard('android-2', DEVICES[2], junit(pass('android-back')));
+    shard('android-3', DEVICES[2], junit(pass('keyboard-chat')));
+    const out = summarize(['--devices', 'android', '--shards', 'android=3']);
+    expect(out.status).toBe(0);
+    expect(result().status).toBe('partial');
+    expect(cloudMarker({ run: run(), result: result(), headSha: SHA }).ok).toBe(false);
+  });
+});
+
 /** emulator-check.sh --from-cloud with a stand-in gh. */
 describe('scripts/emulator-check.sh --from-cloud', () => {
   let root: string;

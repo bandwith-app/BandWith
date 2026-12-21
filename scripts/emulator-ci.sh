@@ -94,16 +94,6 @@ case "$cmd" in
     xcrun simctl boot "$udid" >/dev/null 2>&1 || true
     xcrun simctl bootstatus "$udid" -b >/dev/null
     log "Booted in $(($(date +%s) - start)) s"
-    # An iOS 27 boot starts hundreds of processes (load average 300+ on the
-    # 3-core runner) and keeps them busy for minutes after "booted": installing
-    # or driving the app then crawls and Maestro's driver times out. Wait for
-    # the load to come down (at most 12 minutes).
-    for _ in $(seq 1 72); do
-      load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
-      [ "$load" -le "${BW_SETTLED_LOAD:-8}" ] && break
-      sleep 10
-    done
-    log "Settled after $(($(date +%s) - start)) s (load $(sysctl -n vm.loadavg))"
     echo "$udid"
     ;;
 

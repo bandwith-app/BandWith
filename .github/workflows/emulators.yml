@@ -4,13 +4,19 @@ run-name: Emulator check ${{ inputs.ref }}
 # The emulator gate (scripts/emulator-check.sh) on GitHub's runners instead of
 # the Mac: the same demo build with the Maestro setup script, the same flows
 # and tags on the iPhone, the iPad and the Android emulator. Every device's
-# flows are split over parallel jobs (shards); each shard boots its own device
-# while one job per platform builds the app.
-# Manual for now:
-#   gh workflow run emulators.yml -f ref=<sha or branch>
-# A passing run becomes the release marker on the Mac with
+# flows are split over parallel jobs (shards); one job per platform builds the
+# app.
+#
+# iOS needs a larger (billed) runner: on the standard 3-core macOS runners an
+# iOS 27 simulator froze the machine (xcode-27 image) or failed flows from
+# load (macos-26, iOS 26.5): see maestro/README.md. So the iPhone and iPad
+# jobs run only when ios_runner names a runner; without them the run checks
+# Android only and gives no release marker ("partial").
+#
+#   gh workflow run emulators.yml -f ref=<sha>                             # Android only, free
+#   gh workflow run emulators.yml -f ref=<sha> -f ios_runner=xcode-27-xlarge   # all three, billed
+# A full pass becomes the release marker on the Mac with
 #   scripts/emulator-check.sh --from-cloud <run id>      (then --duo-ok)
-# See maestro/README.md.
 
 on:
   workflow_dispatch:
@@ -19,6 +25,12 @@ on:
         description: Commit sha, branch or tag to check
         required: true
         default: main
+      ios_runner:
+        description: "Runner for the iPhone/iPad jobs (billed: xcode-27-xlarge), or none"
+        required: true
+        default: none
+        type: choice
+        options: [none, xcode-27-xlarge]
 
 concurrency:
   group: emulators-${{ inputs.ref }}
@@ -26,8 +38,7 @@ concurrency:
 
 permissions:
   contents: read
-  statuses: write # TEMPORARY
-  actions: read # the device jobs fetch this run's app build (scripts/emulator-ci.sh wait-artifact)
+  actions: read # the Android jobs fetch this run's APK while booting (scripts/emulator-ci.sh wait-artifact)
 
 env:
   MAESTRO_VERSION: 2.12.1
@@ -38,7 +49,7 @@ env:
   LANG: en_US.UTF-8
   LC_ALL: en_US.UTF-8
   CI_SCRIPT: .ci/scripts/emulator-ci.sh
-  # Shards per device: keep in step with the matrices below and the Result job.
+  # Shards per device: keep in step with the matrices below.
   SHARDS: iphone=2,ipad=2,android=3
 
 jobs:
@@ -85,6 +96,7 @@ jobs:
   ios-app:
     name: iOS app
     needs: web
+    if: inputs.ios_runner != 'none'
     # Standard (free for public repos) macOS arm64 runner with Xcode 27.
     runs-on: xcode-27
     timeout-minutes: 30
@@ -189,25 +201,19 @@ jobs:
           retention-days: 7
 
   ios:
-    name: ${{ matrix.device }} ${{ matrix.shard }}/2 ${{ matrix.variant }}
-    needs: web
+    name: ${{ matrix.device }} ${{ matrix.shard }}/2
+    # After the build: a billed runner should not wait for it.
+    needs: [web, ios-app]
     strategy:
       fail-fast: false
       matrix:
         device: [iphone, ipad]
         shard: [1, 2]
-        variant: [x27, m26] # TEMPORARY experiment
-    runs-on: ${{ matrix.variant == 'm26' && 'macos-26' || 'xcode-27' }}
-    timeout-minutes: 45
+    runs-on: ${{ inputs.ios_runner }}
+    timeout-minutes: 40
     env:
       OUT: results/${{ matrix.device }}-${{ matrix.shard }}
       BW_SHARD: ${{ matrix.shard }}/2
-      GH_TOKEN: ${{ github.token }}
-      BW_IOS_RUNTIME: com.apple.CoreSimulator.SimRuntime.${{ matrix.variant == 'm26' && 'iOS-26-5' || 'iOS-27-0' }}
-      XCODE_APP: ${{ matrix.variant == 'm26' && '/Applications/Xcode_26.6.app' || '/Applications/Xcode_27.3.app' }}
-      # Maestro's JVM on a 7 GB runner next to an iOS simulator.
-      MAESTRO_OPTS: -Xmx1g
-      BW_SETTLED_LOAD: "1000"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -222,17 +228,10 @@ jobs:
         run: |
           mkdir -p "$OUT"
           sudo mdutil -a -i off >/dev/null 2>&1 || true
-          # The runner is small (3 cores): load snapshots go in the artifact.
-          nohup sh -c 'while :; do date; top -l 1 -o cpu -n 6 -stats pid,command,cpu,mem,state | tail -8; sleep 30; done' \
+          nohup sh -c 'while :; do date; sysctl -n vm.loadavg; top -l 1 -o cpu -n 6 -stats pid,command,cpu,mem,state | tail -8; sleep 30; done' \
             > "$OUT/load.log" 2>&1 &
-          sudo xcode-select -s "$XCODE_APP"
+          sudo xcode-select -s /Applications/Xcode_27.3.app
           xcodebuild -version
-          # TEMPORARY live progress (commit status on this workflow's commit).
-          ( while :; do
-              p=$(grep -hoE '\[(Passed|Failed)\]' "$OUT/maestro.log" 2>/dev/null | sort | uniq -c | tr -s ' ' | tr '\n' ' ')
-              gh api repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA -f state=pending -f context="p-${{ matrix.device }}${{ matrix.shard }}-${{ matrix.variant }}" \
-                -f description="$(echo "$(date +%T) load $(sysctl -n vm.loadavg) $p" | cut -c1-139)" >/dev/null 2>&1
-              sleep 30; done ) >/dev/null 2>&1 &
       - uses: actions/cache@v4
         with:
           path: ~/.maestro
@@ -245,19 +244,19 @@ jobs:
           fi
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
-      - name: Boot the simulator (while the app builds in its own job)
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-app
+          path: build
+      - name: Boot the simulator
         id: sim
-        timeout-minutes: 15
+        timeout-minutes: 10
         run: |
+          ditto -x -k build/App.zip build
           udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      - name: Take this run's App.app
-        timeout-minutes: 30
-        run: |
-          $CI_SCRIPT wait-artifact ios-app build "iOS app"
-          ditto -x -k build/App.zip build
       - name: Install the app
-        timeout-minutes: 10
+        timeout-minutes: 5
         run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
       - name: Maestro flows
         timeout-minutes: 30
@@ -278,7 +277,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-${{ matrix.device }}-${{ matrix.shard }}${{ matrix.variant == 'm26' && '-m26' || '' }}
+          name: results-${{ matrix.device }}-${{ matrix.shard }}
           path: ${{ env.OUT }}
           retention-days: 14
 
@@ -394,6 +393,7 @@ jobs:
         run: |
           set -o pipefail
           node .ci/scripts/emulator-cloud.mjs summarize --dir results --sha "${{ needs.web.outputs.sha }}" \
+            --devices "${{ inputs.ios_runner == 'none' && 'android' || 'iphone,ipad,android' }}" \
             --shards "$SHARDS" --maestro "$MAESTRO_VERSION" --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --started "${{ needs.web.outputs.started }}" --out result.json | tee summary.txt
