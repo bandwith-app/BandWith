@@ -87,6 +87,8 @@ export interface BalanceRequestSheetProps {
    */
   resume?: number;
   zIndex?: number;
+  /** false: it takes the place of a sheet that was loading the quote, without rising again (177). */
+  appear?: boolean;
 }
 
 type Flash = { text: string; tone: 'ok' | 'error' };
@@ -108,6 +110,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   onOpenGig,
   resume,
   zIndex = 130,
+  appear,
 }) => {
   const t = useT();
   const today = todayLocal();
@@ -816,6 +819,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         onClose={onClose}
         closeLabel={t('Close sheet')}
         zIndex={zIndex}
+        appear={appear}
         overline={t('Admin only')}
         title={t('Final balance')}
         footer={footer}

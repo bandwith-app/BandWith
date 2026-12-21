@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '294', '295', '297'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '282', '294', '295', '297'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -234,6 +234,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checklist).toMatch(/\*\*242 → 295\*\*, \*\*hard\*\*/);
     // 297 adds contracts.gig_date_kept ("Keep this date", 12-20 review M3): soft, 006 is live.
     expect(checklist).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
+    // 282 adds the fee sheet's guarded save over live tables (12-20 #118(b)): hard, both live.
+    expect(checklist).toMatch(/\*\*events → 282\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -424,6 +426,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_view\(text,boolean\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_share_link\(uuid\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/has_column_privilege\('authenticated', 'public\.contracts', 'gig_date_kept', 'UPDATE'\)/);
+    // 282 (12-20 #118(b)): the fee is saved only over the fee the sheet loaded, signed-in users only.
+    expect(markers.some((k) => k.m === '282' && k.fn === 'bw_set_event_fee')).toBe(true);
+    expect(checkSql).toMatch(/\('282', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_set_event_fee' AND strpos\(src, '12-20 #118\(b\)'\) > 0\)/);
+    expect(checkSql).toMatch(/has_function_privilege\('authenticated', to_regprocedure\('public\.bw_set_event_fee\(uuid,numeric,numeric\)'\), 'EXECUTE'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

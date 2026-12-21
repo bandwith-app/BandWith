@@ -477,7 +477,7 @@ export default function AuthenticatedApp() {
 
   // Data hooks
   const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null);
-  const { data: financeData, loading: financeLoading, refetch: refetchFinance } = useExpandedFinanceData(realBand?.id || null);
+  const { data: financeData, loading: financeLoading, error: financeError, savedAt: financeSavedAt, refetch: refetchFinance } = useExpandedFinanceData(realBand?.id || null);
   const { events: confirmedEvents, loading: confirmedEventsLoading } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
   const { events: pendingEvents, loading: pendingEventsLoading } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
   const { quotes: realQuotes, stats: quotesStats, loading: quotesLoading, refetch: refetchExpandedQuotes } = useExpandedQuotesData(realBand?.id || null);
@@ -796,7 +796,7 @@ export default function AuthenticatedApp() {
     return (realBands || []).map(b => b.id).filter(Boolean) as string[];
   }, [realBands]);
   
-  const { events: masterEventsList, loading: eventsLoading, refetch: refetchEvents } = useEvents(allMyBandIds);
+  const { events: masterEventsList, loading: eventsLoading, error: eventsError, refetch: refetchEvents } = useEvents(allMyBandIds);
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
   const wasOnlineRef = useRef(isOnline);
@@ -5455,7 +5455,7 @@ export default function AuthenticatedApp() {
         />
 
         <AnimatePresence>
-          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
+          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
@@ -5580,6 +5580,7 @@ export default function AuthenticatedApp() {
               key="analytics"
               onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); }}
               dashboardData={computedDashboardData as any}
+              dashboardLoad={{ failed: !!eventsError, stale: (masterEventsList?.length ?? 0) > 0, retry: () => void refetchEvents() }}
               isAdmin={isAdmin}
               // Two pages (Duo open): the month opens in the calendar beside it.
               onSelectMonth={twoPane ? (yyyyMm) => { setCalendarFocusMonth(yyyyMm); setActiveTab("Events"); } : undefined}

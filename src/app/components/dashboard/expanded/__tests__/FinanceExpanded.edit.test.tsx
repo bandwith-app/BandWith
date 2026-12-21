@@ -6,8 +6,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: null, error: null }));
-const updateTransaction = vi.fn(async (_id: string, _u: Record<string, unknown>) => ({ data: null, error: null }));
+// 158: a save returns the row it wrote (no row back is a refusal, not "Saved").
+const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: { id: 'new' }, error: null }));
+const updateTransaction = vi.fn(async (id: string, _u: Record<string, unknown>) => ({ data: { id }, error: null }));
 const deleteTransaction = vi.fn(async (_id: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({
   createTransaction: (row: Record<string, unknown>) => createTransaction(row),

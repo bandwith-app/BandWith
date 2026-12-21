@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Bell, ChevronRight, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Card, Tag } from '@/app/components/bw/Screen';
+import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ActionError } from '@/app/components/bw/SaveStatus';
+import { useLoad } from '@/lib/loadState';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -10,7 +13,7 @@ import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
-import { useLinkedQuote } from '@/app/components/event/QuoteSections';
+import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -183,13 +186,39 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
  * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
  */
 const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
-  const { quote } = useLinkedQuote(client.eventId, client.quoteId ?? undefined, true);
-  if (!quote) return null;
+  const t = useT();
+  // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
+  // place, review L4), or that the quote did not load, with Try again (never nothing, never
+  // stuck until the page is left). A quote no longer there (deleted, or not visible) says so,
+  // with the gig to open instead (review L5): trying again would not bring it back.
+  const load = useLoad(() => fetchLinkedQuote(client.eventId, client.quoteId ?? undefined), [client.eventId, client.quoteId]);
+  if (load.status !== 'ready' || !load.data) {
+    const gone = load.status === 'ready';
+    return (
+      <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
+        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
+          {gone ? (
+            <ActionError
+              message={t('This quote is no longer there')}
+              action={onOpenEvent ? { label: t('Open the gig'), onClick: () => { onClose(); onOpenEvent(client.eventId); } } : undefined}
+            />
+          ) : load.status === 'error' ? (
+            <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
+          ) : (
+            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
+          )}
+        </div>
+      </BwSheet>
+    );
+  }
   return (
     <BalanceRequestSheet
       open={open}
+      // The loading sheet was in this place: the balance shows there, without rising again.
+      // Back from Pricing it rises as any sheet.
+      appear={resume > 0}
       onClose={onClose}
-      quote={quote}
+      quote={load.data}
       bandId={bandId}
       bandName={bandName}
       eventId={client.eventId}
@@ -312,9 +341,9 @@ export const ClientsOweCard: React.FC<{
           onClose={() => setBalance(null)}
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
-          onOpenEvent={onOpenEvent}
           onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
           onReopen={() => setBalance((b) => (b ? { ...b, open: true, resume: b.resume + 1 } : b))}
+          onOpenEvent={onOpenEvent}
         />
       )}
     </Card>

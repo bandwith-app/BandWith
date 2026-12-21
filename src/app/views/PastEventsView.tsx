@@ -89,12 +89,27 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     });
   }, [allEvents, todayStr, isAdmin]);
 
+  // Review L2: the deposit recorded as received (the overview's rule) and whether a payout sent to
+  // the viewer was confirmed (My money's rule), for the gigs where it matters.
+  const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
+  const depositGigs = rawPastEvents
+    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && isBillable(e) && managesGig(e))
+    .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
+  const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
+  const { depositReceived, ownConfirmed } = usePastReceived(depositGigs, sentGigs);
+
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
+  // A member's payout sent but not confirmed yet is not paid to them (the
+  // Received total's rule): its row, the filters and the count agree.
   const payStateOf = useMemo(() => {
     const manages = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
-    return (e: EventData) => pastPayState(e, manages(e), userPaidMap);
-  }, [isAdminOfBand, isAdmin, userPaidMap]);
+    return (e: EventData) => {
+      const pay = pastPayState(e, manages(e), userPaidMap);
+      const sentOnly = pay?.kind === 'own' && pay.paid && !!e.eventId && ownConfirmed[e.eventId] === false;
+      return pay ? { ...pay, paid: pay.paid && !sentOnly, sentOnly } : null;
+    };
+  }, [isAdminOfBand, isAdmin, userPaidMap, ownConfirmed]);
   // Which payment the filter is about (none known: no filter).
   const payKinds = useMemo(() => pastPayKinds(rawPastEvents.map(payStateOf)), [rawPastEvents, payStateOf]);
   const activePayFilter: PayFilter = payKinds ? payFilter : 'All';
@@ -119,15 +134,6 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
 
     return result;
   }, [rawPastEvents, activePayFilter, payStateOf]);
-
-  // Review L2: the deposit recorded as received (the overview's rule) and whether a payout sent to
-  // the viewer was confirmed (My money's rule), for the gigs where it matters.
-  const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
-  const depositGigs = rawPastEvents
-    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && isBillable(e) && managesGig(e))
-    .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
-  const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
-  const { depositReceived, ownConfirmed } = usePastReceived(depositGigs, sentGigs);
 
   // Metrics: gigs played this calendar year (rehearsals and quotes excluded), and their money
   // split into received and still to collect (186), in the band's currency; other currencies apart.
@@ -268,9 +274,14 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // Client payment (who manages the gig) or own payout (members).
                 const pay = payStateOf(event);
                 const isPaid = !!pay?.paid;
+                // The member's own payout sent by the band but not confirmed yet: not received
+                // (as "Received" above counts it, My money's rule), so not "Paid to you" either.
+                const sentOnly = !!pay?.sentOnly;
                 const statusLabel = pay
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
+                    : sentOnly
+                    ? t('Sent, not confirmed')
                     : (pay.paid ? t('Paid to you') : t('Not paid yet'))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
@@ -314,7 +325,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     </span>
                     {pay ? (
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn('w-2 h-2 rounded-full', isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
+                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bg-warning' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
                         <span className="bw-label-xs">{statusLabel}</span>
                       </span>
                     ) : statusLabel ? (

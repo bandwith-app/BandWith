@@ -140,6 +140,8 @@
 -- bw_contract_share_link, bw_contract_view, bw_contract_email_begin, bw_contract_email_release,
 -- bw_contract_email_done, bw_plan_guard_core (161's guard without its role test) and the
 -- server-only columns' trigger function),
+-- 282 (12-20 #118(b): the fee sheet saves a fee only over the fee it loaded, and answers 2 for a fee already there, which only a replay may take as saved; a line of its new
+-- bw_set_event_fee),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -418,6 +420,7 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
   ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
   ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
+  ('282', 'bw_set_event_fee', 'AND fee IS NOT DISTINCT FROM p_fee) THEN RETURN 2; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -511,8 +514,9 @@ source(m, pr) AS (VALUES
   ('280', '#720'),
   ('281', '#720'),
   ('294', '#748'),
-  ('295', '#749')
-  ('297', '#750')
+  ('295', '#749'),
+  ('297', '#750'),
+  ('282', '#751')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1001,7 +1005,12 @@ FROM (VALUES
           AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
           AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false),
-          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band and per-person daily cap tables contract_email_daily and contract_email_user_daily (no access for signed-in users); bw_plan_guard_core, the plan check without 161''s role test, for nobody (internal)')
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band and per-person daily cap tables contract_email_daily and contract_email_user_daily (no access for signed-in users); bw_plan_guard_core, the plan check without 161''s role test, for nobody (internal)'),
+  -- 282 (12-20 #118(b)): the fee is saved only over the fee the sheet loaded (the proof is its line, markers above).
+  ('282', EXISTS (SELECT 1 FROM body WHERE n = 'bw_set_event_fee' AND strpos(src, '12-20 #118(b)') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_set_event_fee(uuid,numeric,numeric)'), 'EXECUTE')
+          AND has_function_privilege('authenticated', to_regprocedure('public.bw_set_event_fee(uuid,numeric,numeric)'), 'EXECUTE'),
+          'bw_set_event_fee: saves the fee only if it is still the one the sheet loaded; signed-in users only')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

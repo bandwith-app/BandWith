@@ -2233,6 +2233,7 @@ const dict: Dictionary = {
   "Event created!": "Event erstellt!",
   "Gig created": "Gig erstellt",
   "Create failed: {error}": "Erstellen fehlgeschlagen: {error}",
+  "Changed elsewhere. Reload to see the latest.": "Anderswo geändert. Lade neu, um den neuesten Stand zu sehen.",
   "Could not save the event. Please try again.": "Event konnte nicht gespeichert werden. Versuch es noch mal.",
   "Error: {error}": "Fehler: {error}",
   "Could not delete the chat. Try again.": "Chat konnte nicht gelöscht werden. Versuch es noch mal.",
@@ -6956,6 +6957,13 @@ const dict: Dictionary = {
   "Deposit recorded. The gig was not confirmed.": "Anzahlung erfasst. Der Gig wurde nicht bestätigt.",
   "Could not find the gig. Refresh and try again.": "Der Gig wurde nicht gefunden. Aktualisiere die Seite und versuche es erneut.",
   "Couldn’t undo: the quote was deleted or you can’t change it.": "Rückgängig nicht möglich: Das Angebot wurde gelöscht oder du kannst es nicht mehr ändern.",
+  // Block 7 money states (12-21): 177 balance sheet, 179 Analytics reads, 158 Money flow.
+  "Couldn’t load the quote": "Das Angebot konnte nicht geladen werden",
+  "Couldn’t load your numbers": "Deine Zahlen konnten nicht geladen werden",
+  "Couldn’t load the money overview": "Die Geldübersicht konnte nicht geladen werden",
+  "Transaction deleted": "Buchung gelöscht",
+  "This quote is no longer there": "Dieses Angebot gibt es nicht mehr",
+  "Add a description to save.": "Füge eine Beschreibung hinzu, um zu speichern.",
   // Block 4 E4 (cases 85, 119).
   "Until {time}": "Bis {time}",
   "1 song not saved yet": "1 Song noch nicht gespeichert",

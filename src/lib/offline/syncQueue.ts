@@ -674,7 +674,7 @@ interface ExtrasLeft {
 
 type ExecOutcome =
   | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow };
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean; feeCallFailed?: boolean };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -881,6 +881,28 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return extrasLeft ? { ok: false, error: extrasLeft.error, extrasLeft } : { ok: true };
     }
     const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
+    // 12-20 #118(b): a fee queued by the fee sheet goes only over the fee it loaded
+    // (bw_set_event_fee). Another admin changed it meanwhile: the whole entry is refused
+    // (only the fee sheet queues an expectedFee, and its fee, payment status, notes and
+    // members' fees are one save): nothing of it is written, it is shown in "Not saved".
+    let feeHandled = false;
+    const expectedFee = mutation.payload?.expectedFee;
+    if ('fee' in cleanUpdates && expectedFee !== undefined) {
+      const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: target.id, p_expected: expectedFee, p_fee: cleanUpdates.fee });
+      if (error) {
+        const e = error as { code?: string; message?: string };
+        // No function (a database before 282): as before, unguarded.
+        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error, feeCallFailed: !e.code };
+      } else {
+        // 2: the fee already is this one. Saved by this entry only if it may have been sent
+        // before (its reply was lost); otherwise it is another admin's save.
+        if (Number(data) !== 1 && !(Number(data) === 2 && mutation.payload?.feeMaybeSent)) {
+          return { ok: false, refused: true, error: new Error(t('Changed elsewhere. Reload to see the latest.')) };
+        }
+        delete cleanUpdates.fee;
+        feeHandled = true;
+      }
+    }
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
@@ -891,8 +913,10 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
           console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
         });
       }
-      const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
-      if (error) return { ok: false, error };
+      if (!feeHandled || Object.keys(cleanUpdates).length > 0) {
+        const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
+        if (error) return { ok: false, error, feeHandled };
+      }
     }
     // Lineup, setlist and to-dos edited offline.
     const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
@@ -1070,6 +1094,9 @@ export const processSyncQueue = async (
     const extrasPending = new Set<string>();
     const eventOf = (m: OfflineMutation): string | undefined =>
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
+    /** A fee still waiting to be sent over its expected fee: later edits of the event wait too (an older fee must not win). */
+    const feeQueued = (m: OfflineMutation): boolean =>
+      m.type === 'update_event' && m.payload?.expectedFee !== undefined && !!m.payload?.updates && 'fee' in m.payload.updates;
     for (const mutation of ordered) {
       const target = eventOf(mutation);
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
@@ -1079,7 +1106,7 @@ export const processSyncQueue = async (
       }
       if (target && extrasPending.has(target)) continue;
       if (!options.force && mutation.nextRetryAt && mutation.nextRetryAt > now) {
-        if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
+        if (target && (mutation.payload?.extrasOnly || feeQueued(mutation))) extrasPending.add(target);
         continue;
       }
       // The pass started for `userId`. Another account signed in meanwhile
@@ -1105,12 +1132,23 @@ export const processSyncQueue = async (
           continue;
         }
       }
+      // A fee is marked "maybe sent" on the device before its call goes: the app can be closed
+      // before this pass is stored, and the next start must not refuse its own fee. This first
+      // answer is still read without the mark (a 2 is another admin's save).
+      const marksFee = feeQueued(mutation) && !mutation.payload?.feeMaybeSent;
+      if (marksFee) {
+        await withQueueLock(async () => {
+          const stored = await readQueue(key);
+          if (!stored?.some((m) => m.id === mutation.id)) return;
+          await setOfflineItem(key, stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, feeMaybeSent: true } } : m)));
+        });
+      }
       let outcome: ExecOutcome;
       try {
         outcome = await executeMutation(mutation, userId);
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
-        outcome = { ok: false, error: err };
+        outcome = { ok: false, error: err, feeCallFailed: feeQueued(mutation) };
       }
 
       if (mutation.type === 'rsvp' && outcome.row) result.rsvpRows.push(outcome.row);
@@ -1147,9 +1185,20 @@ export const processSyncQueue = async (
       const message = errorMessage(outcome.error);
       if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
       // Steps that did save are not sent again (a retry would add a second rider).
-      const narrowed: OfflineMutation = outcome.extrasLeft
+      let narrowed: OfflineMutation = outcome.extrasLeft
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
+      // The fee was stored (or refused) already: a retry must not send it again, or it
+      // would meet its own write and be dropped as "changed elsewhere".
+      if (!outcome.ok && outcome.feeHandled) {
+        const { fee: _fee, ...updatesLeft } = (narrowed.payload?.updates || {}) as Record<string, unknown>;
+        const { expectedFee: _exp, feeMaybeSent: _sent, ...payloadLeft } = narrowed.payload || {};
+        narrowed = { ...narrowed, payload: { ...payloadLeft, updates: updatesLeft } };
+      } else if (!outcome.ok && outcome.feeCallFailed) {
+        // A fee call that got no answer (no error code: the server's own errors saved nothing)
+        // may have been saved: the replay accepts its own fee.
+        narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
+      }
 
       const repertoire = isRepertoireMutation(mutation.type);
       if (outcome.orphaned || outcome.refused) {
@@ -1166,7 +1215,8 @@ export const processSyncQueue = async (
 
       if (isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
-        if (narrowed !== mutation) updated.set(mutation.id, narrowed);
+        // `marksFee`: the stored entry carries the mark; an answer with an error code takes it off.
+        if (narrowed !== mutation || marksFee) updated.set(mutation.id, narrowed);
         break;
       }
 
@@ -1179,6 +1229,7 @@ export const processSyncQueue = async (
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
+      if (target && feeQueued(retried) && retried.retryCount < MAX_RETRIES) extrasPending.add(target);
       if (retried.retryCount >= MAX_RETRIES) {
         if (repertoire && !fileRefused(mutation, outcome.error)) {
           updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });

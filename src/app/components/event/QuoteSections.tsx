@@ -14,6 +14,22 @@ import { useBand } from '@/lib/BandContext';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 
 /**
+ * The read behind useLinkedQuote, as a promise (177): the quote, null when
+ * there is none, or the read's error thrown (a failed read is not "no quote").
+ */
+export async function fetchLinkedQuote(eventId: string | undefined, quoteId: string | undefined): Promise<AppQuote | null> {
+  const base = supabase.from('quotes').select('*, musicians:quote_musicians(*)');
+  const query = quoteId
+    ? base.eq('id', quoteId).limit(1)
+    : base.eq('converted_to_event_id', eventId as string).order('created_at', { ascending: false }).limit(1);
+  const { data, error } = await query;
+  if (error) throw error;
+  // Review 12-20 (2) M1: old lines get their service's name (never fails the read).
+  const [row] = data?.[0] ? await nameOldCustomLines([data[0] as any]) : [];
+  return row ? dbQuoteToAppQuote(row as any) : null;
+}
+
+/**
  * The quote saved with an event: by events.quote_id when set, otherwise the
  * latest quote converted to this event (quotes.converted_to_event_id).
  */
@@ -27,23 +43,18 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const base = supabase.from('quotes').select('*, musicians:quote_musicians(*)');
-    const query = quoteId
-      ? base.eq('id', quoteId).limit(1)
-      : base.eq('converted_to_event_id', eventId as string).order('created_at', { ascending: false }).limit(1);
-    query.then(async ({ data, error: qErr }) => {
-      if (cancelled) return;
-      if (qErr) {
+    fetchLinkedQuote(eventId, quoteId).then(
+      (q) => {
+        if (cancelled) return;
         setLoading(false);
-        setError(qErr.message);
-        return;
-      }
-      // Review 12-20 (2) M1: old lines get their service's name (never fails the read).
-      const [row] = data?.[0] ? await nameOldCustomLines([data[0] as any]) : [];
-      if (cancelled) return;
-      setLoading(false);
-      setQuote(row ? dbQuoteToAppQuote(row as any) : null);
-    });
+        setQuote(q);
+      },
+      (e: unknown) => {
+        if (cancelled) return;
+        setLoading(false);
+        setError((e as { message?: string } | null)?.message || 'error');
+      },
+    );
     return () => {
       cancelled = true;
     };

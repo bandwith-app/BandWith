@@ -9,6 +9,8 @@
  * Offline, the change is queued like the Edit page's (update_event).
  */
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated, notifyEventMembersRemoved } from './notifications';
@@ -17,7 +19,17 @@ import { enqueueMutation } from '@/lib/offline/syncQueue';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 
-export type EditSaveResult = { error: Error | null; offline?: boolean };
+/**
+ * `feeSaved`: the gig fee the guarded write already stored (12-20 #118(b)),
+ * present even when a later step failed, so the caller can start the retry from
+ * it (else the retry's expected fee is its own write: a false "Changed elsewhere").
+ */
+export type EditSaveResult = { error: Error | null; offline?: boolean; feeSaved?: number | null };
+
+/** The fee changed since the sheet loaded it (12-20 #118(b)): nothing was written. */
+export type StaleFeeError = UserError & { stale: true };
+export const isStaleFeeError = (e: unknown): e is StaleFeeError => !!e && typeof e === 'object' && (e as { stale?: unknown }).stale === true;
+const staleFeeError = (): StaleFeeError => Object.assign(new UserError(t('Changed elsewhere. Reload to see the latest.')), { stale: true as const });
 
 const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -27,7 +39,14 @@ const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine ==
  * (A14: the old title went back over a rename made meanwhile). `title` stays
  * for callers; the queue no longer needs it.
  */
-async function queueEdit(eventId: string, updates: Record<string, unknown>, _title: string, extras?: QueuedEventExtras): Promise<EditSaveResult> {
+async function queueEdit(
+  eventId: string,
+  updates: Record<string, unknown>,
+  _title: string,
+  extras?: QueuedEventExtras,
+  expectedFee?: number | null,
+  feeMaybeSent?: boolean,
+): Promise<EditSaveResult> {
   const hasExtras = !!extras && Object.keys(extras).length > 0;
   const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
   await enqueueMutation('update_event', {
@@ -35,16 +54,54 @@ async function queueEdit(eventId: string, updates: Record<string, unknown>, _tit
     updates: onlyExtras ? {} : { ...updates, _isPendingSync: true },
     ...(onlyExtras ? { extrasOnly: true } : {}),
     ...(hasExtras ? { extras } : {}),
+    // The replay writes the fee only over this one (bw_set_event_fee), as online.
+    ...('fee' in updates && expectedFee !== undefined ? { expectedFee, ...(feeMaybeSent ? { feeMaybeSent } : {}) } : {}),
   });
   return { error: null, offline: true };
 }
 
-/** The event row: one card's fields. */
-export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string): Promise<EditSaveResult> {
-  if (offlineNow()) return queueEdit(eventId, patch, title);
-  const { error } = await updateEvent(eventId, patch as any);
-  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title);
-  return { error };
+type FeeGuard = { done: true; result: EditSaveResult } | { done: false; patch: Record<string, unknown>; feeSaved?: number | null };
+
+/**
+ * 12-20 #118(b): the fee goes first, and only over the fee the sheet loaded
+ * (282's bw_set_event_fee: events.fee is not readable by clients, so the check
+ * lives in the database). 1: the rest of the patch goes on without `fee`. 0 or
+ * 2 (the fee already is this one, saved by someone else): another admin changed
+ * it, nothing else is written. No function (a database before 282): as before,
+ * unguarded. Offline (or the call never answered): the queue carries the
+ * expected fee and replays through the same function, marked `feeMaybeSent`
+ * when the call got no answer (it may have been saved). A call that answered is
+ * never queued again.
+ */
+async function guardFee(eventId: string, patch: Record<string, unknown>, expectedFee: number | null | undefined, title: string, extras?: QueuedEventExtras): Promise<FeeGuard> {
+  if (expectedFee === undefined || !('fee' in patch)) return { done: false, patch };
+  const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: eventId, p_expected: expectedFee, p_fee: patch.fee as number | null });
+  if (error) {
+    const e = error as { code?: string; message?: string };
+    if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
+    // No code: nothing of the server's answered (no signal, a gateway's error page). It may have
+    // been saved, so it is queued, marked: a second Save would meet its own fee as "changed elsewhere".
+    if (isOfflineError(error) || !e.code) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, !e.code) };
+    return { done: true, result: { error: error as unknown as Error } };
+  }
+  if (Number(data) !== 1) return { done: true, result: { error: staleFeeError() } };
+  const { fee: _saved, ...rest } = patch;
+  return { done: false, patch: rest, feeSaved: (patch.fee as number | null | undefined) ?? null };
+}
+
+/**
+ * The event row: one card's fields. `expectedFee`: the fee the sheet loaded
+ * (null when empty); given by the fee sheet only, it guards `patch.fee`.
+ */
+export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string, expectedFee?: number | null): Promise<EditSaveResult> {
+  if (offlineNow()) return queueEdit(eventId, patch, title, undefined, expectedFee);
+  const g = await guardFee(eventId, patch, expectedFee, title);
+  if (g.done) return g.result;
+  if (g.patch !== patch && Object.keys(g.patch).length === 0) return { error: null };
+  const saved = g.feeSaved !== undefined ? { feeSaved: g.feeSaved } : {};
+  const { error } = await updateEvent(eventId, g.patch as any);
+  if (error && isOfflineError(error)) return { ...(await queueEdit(eventId, g.patch, title)), ...saved };
+  return error ? { error, ...saved } : { error };
 }
 
 export interface LineupEditContext {
@@ -65,6 +122,8 @@ export interface LineupEditContext {
    * another admin added meanwhile is not removed.
    */
   loadedIds?: string[];
+  /** The fee the fee sheet loaded (null when empty): guards `eventPatch.fee` (12-20 #118(b)). */
+  expectedFee?: number | null;
 }
 
 /**
@@ -80,7 +139,16 @@ export async function saveLineupEdit(
 ): Promise<EditSaveResult & { added: string[]; removed: string[] }> {
   const none = { added: [] as string[], removed: [] as string[] };
   const queued = (): QueuedEventExtras => ({ lineup: wanted, ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}) });
-  if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
+  if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), ctx.expectedFee)), ...none };
+
+  // The gig fee first, over the fee the sheet loaded: stale writes nothing at all.
+  let saved: { feeSaved?: number | null } = {};
+  if (eventPatch) {
+    const g = await guardFee(ctx.eventId, eventPatch, ctx.expectedFee, ctx.title, queued());
+    if (g.done) return { ...g.result, ...none };
+    eventPatch = g.patch;
+    if (g.feeSaved !== undefined) saved = { feeSaved: g.feeSaved };
+  }
 
   const { data: existingRows, error: readErr } = await supabase
     .from('event_members')
@@ -88,7 +156,7 @@ export async function saveLineupEdit(
     .eq('event_id', ctx.eventId);
   if (readErr) {
     if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
-    return { error: new Error(readErr.message), ...none };
+    return { error: new Error(readErr.message), ...none, ...saved };
   }
   const existing = (existingRows || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));
@@ -100,14 +168,14 @@ export async function saveLineupEdit(
 
   if (removed.length > 0) {
     const { error } = await supabase.from('event_members').delete().eq('event_id', ctx.eventId).in('user_id', removed);
-    if (error) return { error: new Error(error.message), ...none };
+    if (error) return { error: new Error(error.message), ...none, ...saved };
   }
   const { error: upErr } = await saveEventLineup(ctx.eventId, rows);
-  if (upErr) return { error: upErr, ...none };
+  if (upErr) return { error: upErr, ...none, ...saved };
 
   if (eventPatch && Object.keys(eventPatch).length > 0) {
     const { error } = await updateEvent(ctx.eventId, eventPatch as any);
-    if (error) return { error, ...none };
+    if (error) return { error, ...none, ...saved };
   }
 
   // Told as on the Edit page: not the admin who edits, not who had declined.

@@ -86,7 +86,8 @@ describe('account deletion refusals', () => {
 
   it('every screen that shows a server error for a write these triggers refuse', () => {
     for (const [name, src] of Object.entries(writePaths)) {
-      expect(src, name).toMatch(/serverErrorText\(/);
+      // useSaveAction explains a failed save with userMessage, which knows these refusals (tested above).
+      expect(src, name).toMatch(/serverErrorText\(|useSaveAction\(/);
     }
   });
 

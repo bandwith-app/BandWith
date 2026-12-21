@@ -1271,7 +1271,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
   
-  const [data, setData] = useState<{
+  type FinanceData = {
     financialStats: {
       totalIncome: number;
       totalExpenses: number;
@@ -1280,15 +1280,32 @@ export const useExpandedFinanceData = (bandId: string | null) => {
       otherTotals?: transactionsService.LedgerOtherTotals[];
     } | null;
     recentTransactions: transactionsService.Transaction[];
-  }>({
-    financialStats: null,
-    recentTransactions: [],
+  };
+  const [loaded, setLoaded] = useState<{ key: string; data: FinanceData; savedAt: number | null }>({
+    key: cacheKey,
+    data: { financialStats: null, recentTransactions: [] },
+    savedAt: null,
   });
+  // Another band: its read must not be answered with the old band's totals (M4). The data
+  // is dropped the moment the key changes, not only once an effect has run.
+  const data: FinanceData = loaded.key === cacheKey ? loaded.data : { financialStats: null, recentTransactions: [] };
+  /** When these totals were read from the server (ms); null for a cached copy (age unknown). */
+  const savedAt = loaded.key === cacheKey ? loaded.savedAt : null;
+  const setData = (next: FinanceData, at: number | null = null) => setLoaded({ key: cacheKey, data: next, savedAt: at });
+
+  // The band `loading` and `error` speak of: until the effects have run for a new one,
+  // they are still the old band's.
+  const [statusKey, setStatusKey] = useState(cacheKey);
+  const sameKey = statusKey === cacheKey;
+  useEffect(() => {
+    setStatusKey(cacheKey);
+    setError(null);
+  }, [cacheKey]);
 
   useEffect(() => {
     let isMounted = true;
     if (bandId) {
-      getOfflineItem<typeof data>(cacheKey).then((cached) => {
+      getOfflineItem<FinanceData>(cacheKey).then((cached) => {
         if (isMounted && freshKey.current !== cacheKey && cached && (cached.financialStats || cached.recentTransactions?.length)) {
           setData(cached);
           setLoading(false);
@@ -1321,13 +1338,13 @@ export const useExpandedFinanceData = (bandId: string | null) => {
           recentTransactions: transactionsRes.data || [],
         };
 
-        setData(fresh);
-        setError(null);
+        setData(fresh, Date.now());
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
+        setError(null);
       } else {
-        // Review 12-21 (5): a failed read says so (the totals are never a sum of every currency).
-        setError(statsRes.error || transactionsRes.error);
+        // The old totals stay on screen, but the view is told the read failed.
+        setError((statsRes.error || transactionsRes.error) as Error);
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);
@@ -1342,7 +1359,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
 
-  return { data, loading, error, refetch: fetchData };
+  return { data, loading: sameKey ? loading : true, error: sameKey ? error : null, savedAt, refetch: fetchData };
 };
 
 export const useExpandedEventsData = (bandId: string | null, statusFilter?: string[]) => {
