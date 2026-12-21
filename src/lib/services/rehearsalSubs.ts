@@ -181,7 +181,7 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
 
 /** What the sub sees on top of the request: the gig it is for, its songs. */
 export async function getRehearsalExtras(token: string): Promise<{ data: RehearsalExtras | null; error: unknown }> {
-  const { data, error } = await supabase.rpc('bw_deputy_request_rehearsal', { p_token: token });
+  const { data, error } = (await supabase.rpc('bw_deputy_request_rehearsal', { p_token: token })) ?? { data: null, error: null };
   if (error) return { data: null, error };
   const d = data as RehearsalExtras | null;
   return { data: d ? { ...d, songs: Array.isArray(d.songs) ? d.songs : [] } : null, error: null };
@@ -189,7 +189,7 @@ export async function getRehearsalExtras(token: string): Promise<{ data: Rehears
 
 /** The open rehearsal polls for the gig the sub covers (no account needed). */
 export async function listSubPolls(token: string): Promise<{ data: SubPoll[]; error: unknown }> {
-  const { data, error } = await supabase.rpc('bw_deputy_polls', { p_token: token });
+  const { data, error } = (await supabase.rpc('bw_deputy_polls', { p_token: token })) ?? { data: null, error: null };
   if (error) return { data: [], error };
   return { data: Array.isArray(data) ? (data as SubPoll[]) : [], error: null };
 }
