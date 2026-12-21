@@ -52,7 +52,9 @@ async function save(app: App, opts: { sent?: boolean } = {}) {
     const pdf = app.page.getByRole('dialog', { name: app.t('Quote PDF ready') });
     await expect(pdf).toBeVisible();
     await app.settle();
-    await pdf.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    // Small screens end the sheet with Done; wider ones have Close.
+    const close = new RegExp(`^(${escapeRe(app.t('Done'))}|${escapeRe(app.t('Close'))})$`);
+    await pdf.getByRole('button', { name: close }).filter({ visible: true }).first().click();
     await expect(pdf).toBeHidden();
   }
   await app.settle();
@@ -103,6 +105,10 @@ test.describe('293: a notification about another quote while one is being edited
     expect([birthday.client_name, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', '40th birthday party', 1600]);
     const gala = await quoteRow(app, GALA);
     expect([gala.client_name, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'Year-end gala', 3800]);
+    // Reopened, each quote shows its own data. (The test ends on a quote, not on
+    // the list: on the Duo laptop pose the bare list already puts a row on the fold.)
+    await openQuote(app, GALA);
+    await expect(app.page.getByText('Year-end gala').filter({ visible: true }).first()).toBeVisible();
   });
 });
 
@@ -195,6 +201,8 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
     await save(app, { sent: true });
     const kept = await quoteRow(app, GALA);
     expect([kept.base_fee, kept.total]).toEqual([3800, 4700]);
+    // Ends on the quote, not on the list (see 293).
+    await openQuote(app, GALA);
   });
 
   test('Recalculate puts the computed price in, only when asked', async ({ app }) => {
@@ -219,16 +227,27 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
     const wide = await isWide(app);
     const step = (n: number) => app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Step {step}: {title}', { step: n, title: '' }).trim())}`, 'i') }).filter({ visible: true }).first();
     const fee = () => app.page.getByLabel(app.t('Base fee override')).filter({ visible: true }).last();
-    if (!wide) await step(3).click();
-    await app.settle();
+    // Phone: the fee is on step 3. Wide: in the billing sheet of the composer.
+    const billing = app.page.getByRole('dialog').filter({ has: app.page.getByLabel(app.t('Base fee override')) });
+    const openFee = async () => {
+      if (wide) await app.button('Edit billing & terms').last().click();
+      else await step(3).click();
+      await app.settle();
+    };
+    const closeFee = async () => {
+      if (wide) {
+        await billing.getByRole('button', { name: app.t('Done'), exact: true }).last().click();
+        await expect(billing).toBeHidden();
+      } else await step(1).click();
+      await app.settle();
+    };
+    await openFee();
     await fee().fill('3000');
-    if (!wide) await step(1).click();
-    await app.settle();
+    await closeFee();
     await app.button('Trio').last().click();
     await app.settle();
-    await expect(app.page.getByRole('button', { name: app.t('Recalculate') }).filter({ visible: true }).first()).toBeVisible();
-    if (!wide) await step(3).click();
-    await app.settle();
+    await openFee();
     await expect(fee()).toHaveValue('3000');
+    await expect(app.page.getByRole('button', { name: app.t('Recalculate') }).filter({ visible: true }).first()).toBeVisible();
   });
 });
