@@ -271,7 +271,7 @@ describe('placing chords in the editor (review r1 M1, M3)', () => {
     render(<SongPage {...props()} />);
     const editor = await openEditor('Easy');
     fireEvent.click(within(editor).getByRole('button', { name: 'on' }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name: 'F', exact: true }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name: /^F$/ }));
     expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(within(editor).getByRole('button', { name: 'Edit the words' }));
     fireEvent.change(within(editor).getByRole('textbox', { name: 'Lyrics' }), { target: { value: '[Bb]Lights [F]on the [F]bridge tonight' } });

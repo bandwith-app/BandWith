@@ -166,7 +166,7 @@ const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
  *  format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
  *  opening the editor changes nothing by itself. */
 const asEdited = (s: Song): Song => {
-  const lyrics = editableLyrics(s.lyrics);
+  const lyrics = editableLyrics(s.lyrics ?? null);
   return lyrics === (s.lyrics || '') ? s : ({ ...s, lyrics } as Song);
 };
 
