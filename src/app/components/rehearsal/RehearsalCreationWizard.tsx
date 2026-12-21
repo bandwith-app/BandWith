@@ -35,6 +35,7 @@ import { saveEventDraft, deleteEventDraft, newDraftId, type EventDraft } from '@
 import { useSystemBack } from '@/lib/backStack';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 
+import { TaskAssignees } from '@/app/components/tasks/TaskAssignees';
 import { RehearsalAddTaskModal } from './RehearsalAddTaskModal';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
 import { RehearsalTaskDetailModal } from './RehearsalTaskDetailModal';
@@ -152,7 +153,7 @@ interface Props {
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
   /** To-dos to start with (a to-do list template). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
   /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
@@ -489,6 +490,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             assignedTo: ['all'],
             type: 'prepare' as const,
             dueOffset: t.dueOffset,
+            required: !!t.required,
           })),
       };
     }
@@ -589,8 +591,17 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     }
     setIsSubmitting(true);
     const finalTitle = getEffectiveTitle();
+    // A task typed but not added with "Add" is part of the rehearsal (236):
+    // it is saved, and stays on screen as added if the save fails.
+    const typedTask = newTaskText.trim();
+    const tasks = typedTask ? [...data.tasks, makeTask(typedTask)] : data.tasks;
+    if (typedTask) {
+      setData(prev => ({ ...prev, tasks }));
+      setNewTaskText('');
+    }
     const submitData = {
       ...data,
+      tasks,
       title: finalTitle,
       endTime,
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
@@ -995,14 +1006,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     setData(prev => ({ ...prev, tasks: prev.tasks.filter(t => t.id !== taskId) }));
   };
 
+  const makeTask = (text: string): RehearsalTask => ({
+    id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    text,
+    completed: false,
+    assignedTo: ['all'],
+    type: 'prepare'
+  });
   const handleAddQuickTask = (text: string) => {
-    const newTask: RehearsalTask = {
-      id: `task-${Date.now()}`,
-      text,
-      completed: false,
-      assignedTo: ['all'],
-      type: 'prepare'
-    };
+    const newTask = makeTask(text);
     setData(prev => ({ ...prev, tasks: [...prev.tasks, newTask] }));
   };
 
@@ -1012,6 +1024,31 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     setNewTaskText('');
   };
 
+  // "Who does it?" on each task (235): the band's members ('all' = nobody in particular).
+  const taskPeople = useMemo(() => data.members.filter(m => m.id).map(m => ({ id: m.id, name: m.name })), [data.members]);
+  const setTaskPeople = (taskId: string, ids: string[]) =>
+    setData(prev => ({ ...prev, tasks: prev.tasks.map(x => (x.id === taskId ? { ...x, assignedTo: ids.length ? ids : ['all'] } : x)) }));
+  const renderTaskRows = () => (
+    <ul className="flex flex-col gap-2">
+      {data.tasks.map(task => (
+        <li key={task.id} className="flex flex-col gap-2 pl-4 pr-1 py-2 rounded-[16px] bg-background">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
+            {task.required && <Tag variant="accent">{t('Required')}</Tag>}
+            <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
+          </div>
+          <TaskAssignees
+            task={task.text}
+            people={taskPeople}
+            value={task.assignedTo.filter(id => id !== 'all')}
+            onChange={(ids) => setTaskPeople(task.id, ids)}
+            className="pb-1"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
   const loadTaskTemplate = (tpl: TaskTemplateDB) => {
     const loaded: RehearsalTask[] = tpl.tasks.map((t, i) => ({
       id: `task-${Date.now()}-${i}`,
@@ -1019,6 +1056,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       completed: false,
       assignedTo: ['all'],
       type: t.required ? 'prepare' as const : 'other' as const,
+      dueOffset: t.dueOffset,
+      required: !!t.required,
     }));
     setData(prev => ({ ...prev, tasks: [...prev.tasks, ...loaded] }));
   };
@@ -1614,14 +1653,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           {data.tasks.length > 0 ? (
             <div className="flex flex-col gap-2">
               <span className="bw-label-sm text-muted-foreground">{t('Band tasks')} · {data.tasks.length}</span>
-              <ul className="flex flex-col gap-2">
-                {data.tasks.map(task => (
-                  <li key={task.id} className={songRowCls}>
-                    <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
-                    <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
-                  </li>
-                ))}
-              </ul>
+              {renderTaskRows()}
             </div>
           ) : (
             <p className="bw-body-sm text-muted-foreground">{t('Add action items for the band to prepare ahead of time.')}</p>
@@ -2369,16 +2401,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
             {t('Add')}
           </PillButton>
         </div>
-        {data.tasks.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {data.tasks.map(task => (
-              <li key={task.id} className={songRowCls}>
-                <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
-                <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {data.tasks.length > 0 && renderTaskRows()}
       </ComposerCard>
     );
 

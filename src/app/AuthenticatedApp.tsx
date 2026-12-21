@@ -2876,7 +2876,7 @@ export default function AuthenticatedApp() {
     refetchNotifications?.();
   };
 
-  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number }[] | undefined>(undefined);
+  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number; required?: boolean }[] | undefined>(undefined);
   // "New gig" reopened from Drafts on the home screen (lib/wizardDrafts).
   const [activeEventDraft, setActiveEventDraft] = useState<EventDraft | null>(null);
   const openEventDraft = (d: EventDraft) => {
@@ -3367,7 +3367,7 @@ export default function AuthenticatedApp() {
   const saveNewQuote = async (
     q: NewQuoteInput,
     opts: NewQuoteOptions,
-    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
+    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
   ) => {
     if (quoteSaveRunningRef.current) return;
     const templateTasks = ctx.templateTasks;
@@ -3485,7 +3485,7 @@ export default function AuthenticatedApp() {
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
               createdEventId,
-              templateTasks.map((t) => ({ title: t.title, dueOffset: t.dueOffset })),
+              templateTasks.map((t) => ({ title: t.title, dueOffset: t.dueOffset, required: t.required })),
               q.eventDate || todayLocal(),
               [],
             );
@@ -4517,13 +4517,18 @@ export default function AuthenticatedApp() {
       const buildTaskDrafts = (): EventTaskDraft[] => {
         const knownUserIds = new Set((realBand?.members || []).map((m: any) => m.user_id).filter(Boolean));
         return (Array.isArray(data.tasks) ? data.tasks : []).map((t: any) => {
-          const assignees: string[] = Array.isArray(t.assignedTo) ? t.assignedTo : [];
-          const single = assignees.length === 1 && knownUserIds.has(assignees[0]) ? assignees[0] : null;
+          // Who does it (235): the band's members picked ('all' = nobody in
+          // particular). No list = the form doesn't know: a saved task keeps its people.
+          const assigneeIds: string[] | undefined = Array.isArray(t.assignedTo)
+            ? t.assignedTo.filter((uid: unknown) => typeof uid === 'string' && knownUserIds.has(uid))
+            : undefined;
           return {
             id: t.id && originalTaskIds.includes(t.id) ? t.id : undefined,
             title: String(t.title ?? t.text ?? ''),
             dueOffset: typeof t.dueOffset === 'number' ? t.dueOffset : undefined,
-            assignedTo: single,
+            assigneeIds,
+            // A to-do list's Required stays on the task (239).
+            required: typeof t.required === 'boolean' ? t.required : undefined,
             notes: typeof t.notes === 'string' ? t.notes : null,
           };
         });
@@ -5521,7 +5526,7 @@ export default function AuthenticatedApp() {
           {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} stageUnits={stageUnitsFor(realBand)} />}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
-            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset })));
+            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required })));
             handleCreateEvent(kind);
           }} />}
           {showDeputyGigs && (

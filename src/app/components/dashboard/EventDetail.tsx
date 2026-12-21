@@ -122,8 +122,9 @@ import {
   findBandConflict,
 } from '@/app/components/event/PersonalGigParts';
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
-import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useEventTasks } from '@/lib/services/eventTasks';
+import { EventTaskList } from '@/app/components/event/EventTaskList';
+import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { isGigOver, isLiveDay } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, riderReadinessInput } from '@/lib/readiness';
@@ -1156,6 +1157,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         }
       />
     ) : null;
+  // Names for the tasks' "who does it" (235): the band, then the lineup (subs too).
+  const taskPeople = useMemo(() => {
+    const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
+    const names = new Map<string, string>();
+    for (const p of bandTaskPeople(roster?.members, t('Member'))) names.set(p.id, p.name);
+    for (const m of resolvedMembers) if (m.userId && !names.has(m.userId)) names.set(m.userId, m.name);
+    return names;
+  }, [bands, selectedBand, event.band_id, resolvedMembers, t]);
   // Who is the stage manager: admins name a member (or keep it to themselves); the member named is told.
   const stageChoices = useMemo(() => {
     const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
@@ -3052,8 +3061,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </span>
                     )}
                   </div>
-                  {eventTasksError && <p role="alert" className="bw-body-sm text-destructive">{eventTasksError}</p>}
+                  {eventTasksError && (
+                    <div role="alert" className="flex items-center justify-between gap-3">
+                      <p className="bw-body-sm text-destructive">{eventTasksError}</p>
+                      <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
+                        {t('Try again')}
+                      </PillButton>
+                    </div>
+                  )}
                   {eventTasks.length === 0 ? (
+                    // A read that failed is not "no tasks" (Try again above).
+                    eventTasksError ? null : (
                     <button
                       type="button"
                       onClick={() => openEdit('tasks')}
@@ -3061,37 +3079,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     >
                       {t('No tasks assigned yet.')}
                     </button>
+                    )
                   ) : (
-                  <div className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
-                    {eventTasks.map((task, i) => (
-                      <button
-                        key={task.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={task.is_completed}
-                        onClick={() => { haptic.tap(); toggleEventTask(task.id); }}
-                        className={cn('flex items-center gap-3 py-3 text-left cursor-pointer', i > 0 && 'border-t border-border')}
-                      >
-                        <DotCheckbox
-                          checked={task.is_completed}
-                          activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
-                          inactiveColor="var(--border)"
-                        />
-                        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                          <span className={cn('bw-body-md [overflow-wrap:anywhere]', task.is_completed && 'text-muted-foreground line-through')}>
-                            {task.title}
-                          </span>
-                          {task.due_date && (
-                            <span className="bw-label-xs text-muted-foreground">
-                              {t('Due {date}', {
-                                date: parseLocalDate(task.due_date).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }),
-                              })}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                    <EventTaskList
+                      tasks={eventTasks}
+                      people={taskPeople}
+                      meId={currentUserId}
+                      activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
+                      onToggle={(id) => { haptic.tap(); toggleEventTask(id); }}
+                    />
                   )}
                 </section>
               )}

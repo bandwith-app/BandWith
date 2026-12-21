@@ -82,6 +82,8 @@ export interface RehearsalTask {
   completed: boolean;
   /** Days before the event it is due (from a to-do list template). */
   dueOffset?: number;
+  /** A to-do list task marked Required (239): saved with it. */
+  required?: boolean;
 }
 
 export interface RehearsalState {

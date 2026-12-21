@@ -335,8 +335,8 @@ export const buildSeed = (): DemoDB => {
     notes: i === 0 ? 'Work on the bridge harmonies' : null, bpm: s.bpm, key: s.key, duration_seconds: s.duration_seconds, created_at: created,
   }));
   const rehearsal_tasks: Row[] = [
-    { id: id(820), event_id: id(601), title: 'Learn horn lines for "I Wish"', description: null, task_type: 'practice', assigned_to: IDS.lena, status: 'pending', is_completed: false, created_by: IDS.me, created_at: created, updated_at: created },
-    { id: id(821), event_id: id(601), title: 'Bring the new in-ear mixer', description: null, task_type: 'gear', assigned_to: IDS.me, status: 'pending', is_completed: false, due_date: day(1), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(820), event_id: id(601), title: 'Learn horn lines for "I Wish"', description: null, task_type: 'practice', assigned_to: IDS.lena, assignee_ids: [IDS.lena], required: false, status: 'pending', is_completed: false, created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(821), event_id: id(601), title: 'Bring the new in-ear mixer', description: null, task_type: 'gear', assigned_to: IDS.me, assignee_ids: [IDS.me], required: false, status: 'pending', is_completed: false, due_date: day(1), created_by: IDS.me, created_at: created, updated_at: created },
   ];
   const song_proposals: Row[] = [
     { id: id(840), band_id: IDS.band, event_id: null, title: 'Feel It Still', artist: 'Portugal. The Man', proposed_by: IDS.jonah, reason: 'Great for the cocktail hour', status: 'pending', votes_up: 3, votes_down: 0, votes_yes: 3, votes_no: 0, created_at: ago(60 * 30), updated_at: ago(60 * 30) },
