@@ -473,7 +473,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // accepting it confirms the gig as quoted. The quote stays saved.
         // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
         const lineupRetry = lineupPendingRef.current.has(existing.id) && !lineupEdit ? appMusiciansToDb(saved.musicians) : null;
-        let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null } = gigConfirmed
+        let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null; gigFound?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
           : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup ?? lineupRetry, (baseline.musicians || []).map((m) => m.userId));
         if ((hold.data && !hold.error) || gigConfirmed || hold.confirmed) lineupPendingRef.current.delete(existing.id);
@@ -492,7 +492,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const canHold = holdDue && !!onCreateNew && !!saved.eventDate && saved.status === 'DRAFT';
         // Review (5) H: the sync failed before the hold could be tried, on a quote with no gig: the
         // hold is still owed (the next save's date is no longer a change). With a gig linked it is not.
-        if (canHold && hold.error && !saved.convertedToEventId) markQuoteHoldFailed(existing.id);
+        if (canHold && hold.error && !hold.gigFound && !saved.convertedToEventId) markQuoteHoldFailed(existing.id);
         if (canHold && !hold.data && !hold.error && !hold.confirmed) {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
           if (hold.error) markQuoteHoldFailed(existing.id);

@@ -852,7 +852,10 @@ export const syncQuoteHoldEvent = async (
    * Not given: nobody leaves.
    */
   previousUserIds?: (string | null | undefined)[] | null,
-): Promise<{ data: string | null; error: Error | null; confirmed?: boolean }> => {
+): Promise<{ data: string | null; error: Error | null; confirmed?: boolean; gigFound?: boolean }> => {
+  // Review 6 M1: with an error, whether the gig on hold was found first (an old one can be linked
+  // only by events.quote_id): then its date is held, and no hold is owed.
+  let eventId: string | null = null;
   try {
     const { data: link, error: linkErr } = await supabase
       .from('quotes')
@@ -866,7 +869,7 @@ export const syncQuoteHoldEvent = async (
       return Array.isArray(data) && data[0]?.id ? (data[0].id as string) : null;
     };
     const linked = (link as { converted_to_event_id?: string | null } | null)?.converted_to_event_id;
-    const eventId = (isUuid(linked) ? await tentative('id', linked as string) : null) || (await tentative('quote_id', quoteId));
+    eventId = (isUuid(linked) ? await tentative('id', linked as string) : null) || (await tentative('quote_id', quoteId));
     // (No gig to keep in step: the caller decides whether the date is held, and clears the flag.)
     if (!eventId) return { data: null, error: null };
 
@@ -918,7 +921,7 @@ export const syncQuoteHoldEvent = async (
   } catch (error: any) {
     // Review (4) M2: a failed sync of an event that exists does NOT set the hold flag: the date is
     // held already, and a stale flag could make a gig the user removed come back.
-    return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
+    return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)), gigFound: !!eventId };
   }
 };
 
@@ -960,6 +963,13 @@ export const holdQuoteDate = async (
     const row = stored as { converted_to_event_id?: string | null; status?: string | null } | null;
     if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') {
       // Nothing to hold (held, sent, or gone): nothing is owed.
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
+    // Review 6 M1: an old gig linked only by events.quote_id (confirmed too) already has the date.
+    const { data: byQuote, error: byQuoteErr } = await supabase.from('events').select('id').eq('quote_id', quoteId).neq('status', 'cancelled').limit(1);
+    if (byQuoteErr) throw byQuoteErr;
+    if (Array.isArray(byQuote) && byQuote.length > 0) {
       clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };
     }

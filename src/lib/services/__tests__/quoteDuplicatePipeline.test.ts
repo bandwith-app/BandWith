@@ -70,7 +70,11 @@ describe('#126: holdQuoteDate', () => {
   const quotesTable = (linked: unknown[], stored: Record<string, unknown> = { converted_to_event_id: null, status: 'draft' }) => {
     const update = vi.fn().mockReturnValue({ eq: () => ({ is: () => ({ select: () => Promise.resolve({ data: linked, error: null }) }) }) });
     const del = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-    const select = vi.fn().mockReturnValue({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: stored, error: null }) }) });
+    const select = vi.fn().mockReturnValue({ eq: () => ({
+      maybeSingle: () => Promise.resolve({ data: stored, error: null }),
+      // (events by quote_id: none)
+      neq: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }),
+    }) });
     return { update, delete: del, select };
   };
   const GALA = { eventName: 'Year-End Gala (copy)', eventDate: '2027-02-14', eventTimeStart: '20:00', venueName: 'Liberty Hall', total: 4700, currency: 'usd' };
@@ -92,7 +96,10 @@ describe('#126: holdQuoteDate', () => {
   it('a quote that already holds a date: the new event is taken back', async () => {
     mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
     const quotes = quotesTable([]);
-    const events = { delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }) };
+    const events = {
+      delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+      select: () => ({ eq: () => ({ neq: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) }),
+    };
     mockFrom.mockImplementation((t: string) => (t === 'events' ? events : quotes));
     const { data } = await holdQuoteDate(QUOTE, BAND, { eventDate: '2027-02-14' });
     expect(data).toBeNull();

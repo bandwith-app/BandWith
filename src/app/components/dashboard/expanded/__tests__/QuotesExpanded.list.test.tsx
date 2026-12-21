@@ -625,6 +625,17 @@ describe('review 3 M3 + L5', () => {
     expect(sessionStorage.getItem(`bw:quote-hold-failed:${REMOVED.id}`)).toBeNull();
   });
 
+  it('review 6 M1: nor is one whose old gig (linked only by quote_id) was found before the sync failed', async () => {
+    mocks.updateQuote.mockResolvedValue({ data: { ...REMOVED, event_date: `${Y}-12-02` }, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: new Error('offline'), gigFound: true });
+    mocks.wizardPayload = { eventDate: `${Y}-12-02` };
+    renderList([REMOVED], { onCreateNew: vi.fn() });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(sessionStorage.getItem(`bw:quote-hold-failed:${REMOVED.id}`)).toBeNull();
+  });
+
   it('review 5 M: a copy whose first save fails after Quotes was left is discarded', async () => {
     const COPY = quote(9, { status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: null, valid_until: `${Y + 1}-01-20`, total: 4700 });
     mocks.duplicateQuote.mockResolvedValue({ data: COPY, error: null });
