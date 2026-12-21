@@ -25,13 +25,14 @@ describe('AuthenticatedApp: Delete without an id deletes nothing', () => {
  */
 describe('AuthenticatedApp: Clear all deletes only the shown notifications', () => {
   it('takes its ids from shownSelectedNotification(s)', () => {
-    const start = src.indexOf('onClearAll={() => {');
+    // 12-20 #229: the inbox names the ids (what it shows, less what still needs an answer);
+    // it is handed only the shown lists, so hidden items never reach Clear all.
+    expect(src).toMatch(/notification=\{shownSelectedNotification\}\s*notifications=\{shownSelectedNotifications\}/);
+    const start = src.indexOf('onClearAll={(ids) => {');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('}}', start));
-    const ids = body.slice(0, body.indexOf('removeNotifications('));
-    expect(ids).toMatch(/shownSelectedNotification\?\.id/);
-    expect(ids).toMatch(/shownSelectedNotifications\.map\(\(n\) => n\.id\)/);
-    expect(ids).not.toMatch(/\[selectedNotification\?\.id/);
-    expect(ids).not.toMatch(/[^n]selectedNotifications\.map/);
+    expect(body).toMatch(/removeNotifications\(ids\)/);
+    expect(body).not.toMatch(/\[selectedNotification\?\.id/);
+    expect(body).not.toMatch(/[^n]selectedNotifications\.map/);
   });
 });

@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pause** hält die Zeit an (eine Pause zählt nicht) und **Fortsetzen** macht weiter. **Beenden** fragt zuerst: **Weitermachen** oder **Jetzt beenden**.",
             "Am Ende sehen alle die **Probenübersicht**: die geprobte Zeit ohne Pausen und die gespielten Songs (jeder Song, der lief, während die Zeit lief, zählt einmal). Der Admin kann noch **Probe fortsetzen**.",
             "Die Session wird gespeichert: Live schließen oder die App neu starten behält sie, und die Seite der Probe zeigt sie unter **PROBENSESSION**. Eine wiederkehrende Probe hat eine Session pro Datum.",
-            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Pause** / **Fortsetzen**.",
+            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Pause** / **Fortsetzen** und **Probe beenden** (mit Rückfrage: **Probe beenden?**, **Weitermachen** oder **Jetzt beenden**). Mit dem Text auf dem Bildschirm nennt er den nächsten Song. Nach der Probe öffnet **Übersicht** die Zusammenfassung wieder, die immer über Live erscheint.",
           ],
         },
         {
@@ -1889,7 +1889,7 @@ const music: AreaText = {
             "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Die große Taste heißt dann **Stopp** und stoppt den Song für die ganze Band. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein.",
             "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
             "Für einen Song, der nicht in der Setlist ist, tippe auf + (**Song außerhalb der Setlist spielen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
-            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät.",
+            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer Live verlässt, während der Sound läuft (**Live beenden**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **In Live bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Der Vollbildschirm der Regie: links die Setlist, rechts Paper Boats vorgemerkt, und Synchron abspielen." },
@@ -2108,14 +2108,14 @@ const music: AreaText = {
             "Öffne den Gig oder die Probe. Such unter der Setlist **Offline: … von … Mitgliedern bereit**.",
             "Sind alle bereit, steht dort „Alle haben die Setlist auf dem Handy.“ Sonst ist nichts zu tun.",
             "Andernfalls tippe auf die Zeile. Sie listet, wer noch nicht bereit ist.",
-            "Tippe neben einem Namen auf **Erinnern**. Die Person bekommt eine Push-Mitteilung mit der Bitte, sie zu laden, und der Button zeigt **Erinnert**.",
+            "Tippe neben einem Namen auf **Erinnern**. Die Person bekommt eine Push-Mitteilung mit der Bitte, sie zu laden, und die Zeile zeigt wann, zum Beispiel **Erinnert um 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Ein Mitglied ist bereit, wenn seine App auf Handy oder Tablet die neueste Version dieser Setlist hat. Nach einer Änderung an der Setlist zählt es wieder, sobald sein Handy aktualisiert hat.",
-            "Jedes Mitglied bekommt für denselben Gig höchstens eine Erinnerung alle 6 Stunden.",
+            "Jedes Mitglied bekommt für denselben Gig höchstens eine Erinnerung alle 6 Stunden. Erinnerungen gehen ab 7 Tagen vor dem Gig: Davor zeigt die Zeile, ab welchem Tag, zum Beispiel **Erinnern ab 8. Jan.**",
             "Mitglieder, die nur die Web-App nutzen, können nicht bereit sein: Die Kopie für Orte ohne Empfang gibt es in den Apps für Handy und Tablet.",
           ],
         },
@@ -2144,6 +2144,7 @@ const music: AreaText = {
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
+            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später.",
           ],
         },
         {
@@ -2157,6 +2158,7 @@ const music: AreaText = {
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
             "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
             "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",
+            "Ein neuer Song oder eine neue Setlist, die der Server ablehnt, zeigt **Nicht gespeichert** im Repertoire: Tippe darauf, um zu sehen, was es war, mit **Kopieren**, **Erneut versuchen** und **Entfernen**. Bei schwachem Signal bleibt ein Song oder eine Setlist ohne Antwort innerhalb von 4 Sekunden auf dem Handy, und das Blatt zum Hinzufügen eines Songs lässt sich immer schließen.",
           ],
         },
         {

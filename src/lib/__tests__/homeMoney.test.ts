@@ -110,6 +110,9 @@ describe('a band gig in another currency', () => {
     expect(s.otherPay).toEqual({ EUR: 200, GBP: 150 });
     // Codex rev 2 #9: the London gig ahead is still one of the member's confirmed gigs.
     expect(s.comingUpCount).toBe(1);
+    // Review M3: what they earned on gigs already played, in other currencies (Lisbon), apart from
+    // the one still ahead (London): Analytics' "Total earned" beside `played`.
+    expect(s.otherPlayed).toEqual({ EUR: 200 });
   });
 
   it('with no band currency known, everything counts as before', () => {

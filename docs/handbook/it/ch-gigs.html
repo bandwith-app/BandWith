@@ -718,7 +718,7 @@
   <ul>
     <li>Intestazione rosa con <b class="ui">PERSONAL</b> e <b class="ui">ONLY YOU</b>; riquadri <b class="ui">CALL</b>, <b class="ui">START</b>, <b class="ui">END</b>.</li>
     <li>Se nella stessa data c'è un gig o una prova della band: <b class="ui">SCHEDULE CONFLICT</b>; <b class="ui">NOTIFY {band} ADMIN</b> avvisa gli admin di quella band e diventa <b class="ui">ADMIN NOTIFIED</b>.</li>
-    <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> e interruttore <b class="ui">Paid</b>; questi compensi rientrano in <b class="ui">Earned</b> nell'archivio.</li>
+    <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> e interruttore <b class="ui">Paid</b>; nell'archivio questi compensi rientrano in <b class="ui">Received in {year}</b> quando <b class="ui">Paid</b> è attivo, altrimenti in <b class="ui">Still to collect</b>.</li>
     <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to calendar</b> e <b class="ui">Delete this gig</b> (poi <b class="ui">Confirm delete</b>).</li>
   </ul>
   <p>Nessuna formazione, scaletta, rider o chat. Per suonarlo con altri, il modulo propone <b class="ui">Create a free band</b>.</p>
@@ -726,13 +726,14 @@
   <h3 id="art-past-events" data-roles="admin,member">Archivio degli eventi passati</h3>
   <ol class="steps">
     <li>In <b class="ui">Calendar</b>, <b class="ui">Past events archive</b> in fondo (o <b class="ui">See all</b> accanto a <b class="ui">Upcoming</b>).</li>
-    <li>In alto <b class="ui">Played in {year}</b> ed <b class="ui">Earned</b>; filtri <b class="ui">All</b>, <b class="ui">Paid</b>, <b class="ui">Unpaid</b>; un tocco apre l'evento.</li>
+    <li>In alto <b class="ui">Received in {year}</b>, <b class="ui">Still to collect</b> e <b class="ui">Played in {year}</b>; filtri <b class="ui">All</b>, <b class="ui">Paid</b>, <b class="ui">Unpaid</b>; un tocco apre l'evento.</li>
   </ol>
   <p>Eventi per mese, dal più recente; ogni riga ha data, titolo, luogo e stato: per i gig <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admin) o <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (membri); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> o <b class="ui">Draft</b> per il resto. I filtri usano le stesse diciture.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Earned</b> somma i compensi della band dei gig dell'anno; <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
-    <div data-role="member"><b class="ui">Earned</b> somma i propri compensi; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> dicono se il proprio compenso è segnato pagato. I preventivi non compaiono.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> è quanto i clienti hanno pagato per i gig dell'anno (il compenso intero se pagato, altrimenti l'acconto registrato come ricevuto); <b class="ui">Still to collect</b> è il resto, compresi i gig non pagati degli anni prima; <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
+    <div data-role="member"><b class="ui">Received in {year}</b> somma i propri compensi quando il pagamento è arrivato ed è confermato con <b class="ui">Received</b>; un pagamento inviato e non confermato resta da incassare, come i compensi non pagati degli anni prima; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> dicono se il proprio compenso è stato inviato. I preventivi non compaiono.</div>
   </div>
+  <p>Un gig salvato in un'altra valuta rispetto a quella della band non viene mai sommato: una riga sotto le cifre mostra a parte ogni altra valuta.</p>
   <p>Un gig diventa passato a fine giornata o, se supera la mezzanotte, alla fine dello spettacolo.</p>
 
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>

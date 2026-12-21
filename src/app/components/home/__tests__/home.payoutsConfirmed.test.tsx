@@ -13,10 +13,12 @@ vi.mock('@/lib/haptics', () => ({
 const payEventMembers = vi.fn();
 vi.mock('@/lib/services/payouts', () => ({
   payEventMembers: (...a: unknown[]) => payEventMembers(...a),
+  setMemberPayout: vi.fn(),
   isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
 }));
 const markEventPaid = vi.fn();
 vi.mock('@/lib/services/eventMemberMoney', () => ({ markEventPaid: (...a: unknown[]) => markEventPaid(...a) }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
 
 import { YourTurnList, type YourTurnHandlers } from '../YourTurnList';
 import { AnalyticsPayoutsCard } from '@/app/components/dashboard/AnalyticsPayoutsCard';
@@ -125,8 +127,10 @@ describe('Analytics "Payouts due": locked shares', () => {
   it('"Mark all as paid" goes through the function that checks the lock (221)', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: null });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
+    // 12-20 #175: through the sheet, "Confirm and tell them".
     fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
-    await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
+    await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1', expect.objectContaining({ paidOn: expect.any(String) })));
     expect(markEventPaid).not.toHaveBeenCalled();
   });
 
@@ -134,6 +138,7 @@ describe('Analytics "Payouts due": locked shares', () => {
     payEventMembers.mockResolvedValue({ data: [], error: Object.assign(new Error('locked'), { code: 'BW221' }) });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
   });
 });

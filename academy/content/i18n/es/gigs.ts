@@ -1402,7 +1402,7 @@ const gigs: AreaText = {
             "En **¿Te retiras?**, toca **Confirmar**, o **Cancelar** para quedarte.",
           ],
         },
-        { type: "p", text: "Ves **Te diste de baja de este evento.** El concierto desaparece de tu calendario. Todos los admins activos de la banda, y quien creó el concierto, reciben un aviso de que te has retirado y hace falta un sustituto." },
+        { type: "p", text: "Ves **Te diste de baja de este evento.** El concierto desaparece de tu calendario. Todos los admins activos de la banda, y quien creó el concierto, reciben un aviso de que te has retirado y hace falta un sustituto. Si no se les puede avisar en ese momento (por ejemplo, sin cobertura), ves **Tu respuesta está guardada. Emma aún no recibió el aviso.** con **Reintentar**; la app también lo vuelve a enviar cuando recuperas la conexión." },
         { type: "note", tone: "warning", text: "No puedes deshacer tú mismo la retirada. Si al final puedes tocar, pide a un admin que te vuelva a añadir a la formación." },
         { type: "p", text: "**Retirarme de este concierto** aparece en **Opciones** cuando se ha cargado tu propia respuesta. Con poca cobertura ves **No se pudo cargar tu respuesta. Revisa la conexión.**" },
       ],
@@ -1591,7 +1591,7 @@ const gigs: AreaText = {
           items: [
             "Cabecera rosa con **PERSONAL** y **SOLO TÚ**, y las casillas **CITA**, **INICIO** y **FIN**.",
             "Si un concierto o un ensayo de la banda cae en la misma fecha, aparece **CONFLICTO DE HORARIO**. Toca **AVISA AL ADMIN DE {band}** para avisar a los admins de esa banda; luego dice **ADMIN AVISADO**.",
-            "**GANANCIAS**: **Mi caché** y un interruptor **Pagado**. El caché se queda en el concierto: para un miembro, **Ganado** en el archivo de eventos pasados solo suma los cachés de los conciertos de la banda.",
+            "**GANANCIAS**: **Mi caché** y un interruptor **Pagado**. El caché se queda en el concierto: en el archivo de eventos pasados cuenta en **Cobrado en {year}** cuando **Pagado** está activado y, si no, en **Por cobrar**.",
             "**Opciones** (…): **Editar**, **Añadir al calendario** y **Eliminar este concierto** (y luego **Sí, eliminar**).",
           ],
         },
@@ -1601,17 +1601,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archivo de eventos pasados",
-      summary: "Repasa los conciertos y ensayos pasados, lo que has tocado este año y lo que has ganado.",
+      summary: "Repasa los conciertos y ensayos pasados, lo que has tocado este año, lo que ha entrado y lo que queda por cobrar.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["conciertos pasados", "archivo", "historial", "ganado", "tocados", "sin pagar"],
+      keywords: ["conciertos pasados", "archivo", "historial", "ganado", "cobrado", "por cobrar", "tocados", "sin pagar"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "En **Calendario**, toca **Archivo de eventos pasados** al final.",
-            "Lee los dos indicadores de arriba: **Tocados en {year}** y **Ganado**.",
+            "Lee los indicadores de arriba: **Cobrado en {year}**, **Por cobrar** y **Tocados en {year}**.",
             "Filtra con **Todo**, **Pagado** o **Sin pagar**.",
             "Toca un evento para abrirlo.",
           ],
@@ -1620,10 +1620,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Ganado** suma los cachés de la banda de los conciertos del año. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
-            { role: "member", text: "**Ganado** suma tus propios cachés en los conciertos de la banda. **Te han pagado** y **Aún sin pagar** indican si tu propio caché se ha pagado. Los presupuestos nunca aparecen." },
+            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado por los conciertos del año: el caché entero cuando un concierto está pagado y, si no, el anticipo registrado como recibido. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
+            { role: "member", text: "**Cobrado en {year}** suma tus propios cachés en los conciertos de la banda cuando el pago ha llegado y lo has confirmado con **Recibido** en Mi dinero; un pago enviado y aún sin confirmar sigue por cobrar. **Por cobrar** es el resto, años anteriores incluidos. **Te han pagado** y **Aún sin pagar** indican si se ha enviado tu propio caché. Los presupuestos nunca aparecen." },
           ],
         },
+        { type: "p", text: "Un concierto guardado en otra moneda distinta de la de la banda nunca se suma a estas cifras: una línea debajo indica lo cobrado y lo que queda por cobrar en cada otra moneda." },
         { type: "p", text: "En el Calendario y en este archivo, un concierto pasa a ser pasado cuando acaba su día. Un show que termina después de medianoche sigue abierto entre los próximos en su propia página hasta que termina de verdad." },
       ],
     },
