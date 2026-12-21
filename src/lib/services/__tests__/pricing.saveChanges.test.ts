@@ -90,4 +90,26 @@ describe('saveBandPricingChanges', () => {
     expect(onRead.mock.calls[0][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/quotes.png' });
     expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: '' } });
   });
+
+  it('fillIfEmpty: written where the fresh read is still empty', async () => {
+    server({ currency: 'USD', band_logo_url: '', base_musician_rate: 250 });
+    await saveBandPricingChanges('b1', { base_musician_rate: 400 }, { fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png' } });
+    expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: 'https://cdn.example.com/band.png', base_musician_rate: 400 } });
+  });
+
+  it('fillIfEmpty: a value another device saved meanwhile is not overwritten', async () => {
+    server({ currency: 'USD', band_logo_url: 'https://cdn.example.com/other-device.png', band_origin_address: '1 Main St, Hoboken, NJ' });
+    await saveBandPricingChanges('b1', { base_musician_rate: 400 }, {
+      fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png', band_origin_address: '48 Ingraham St, Brooklyn, NY' },
+    });
+    expect(update.mock.calls[0][0]).toMatchObject({
+      pricing_settings: { band_logo_url: 'https://cdn.example.com/other-device.png', band_origin_address: '1 Main St, Hoboken, NJ' },
+    });
+  });
+
+  it('fillIfEmpty never beats a change made here', async () => {
+    server({ currency: 'USD', band_logo_url: '' });
+    await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' }, { fillIfEmpty: { band_logo_url: 'https://cdn.example.com/band.png' } });
+    expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: 'https://cdn.example.com/new.png' } });
+  });
 });

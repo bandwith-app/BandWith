@@ -294,7 +294,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           }
         }
         try {
-          await updateBand(activeBandDetails.id, {
+          // updateBand answers a failure instead of throwing it.
+          const { error: bandError } = await updateBand(activeBandDetails.id, {
             name: trimmedName,
             description: editBandDescription.trim() || undefined,
             home_base_address: editBandCity.trim() || undefined,
@@ -303,6 +304,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             // Only when changed: the other settings are not rewritten from a copy that may be old.
             ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
           });
+          if (bandError) throw bandError;
         } catch (err) {
           // The band didn't take it: its quotes get back what they had, so both still agree.
           const before = pricesBefore as BandPricingSettings | null;

@@ -935,13 +935,21 @@ export class PricesNotReadError extends Error {
 export async function saveBandPricingChanges(
   bandId: string,
   changes: Partial<BandPricingSettings>,
-  // Hands over the prices as read before the write, so a caller can put keys back.
-  opts?: { onRead?: (read: BandPricingSettings) => void },
+  opts?: {
+    // Hands over the prices as read before the write, so a caller can put keys back.
+    onRead?: (read: BandPricingSettings) => void;
+    // Written only where the fresh read is still empty (the band's logo and home base shown
+    // in a first setup): a value saved meanwhile on another device stays.
+    fillIfEmpty?: Partial<BandPricingSettings>;
+  },
 ): Promise<BandPricingSettings> {
   const current = await getBandPricing(bandId);
   if (isFallbackPricing(current) || isCachedPricing(current)) throw new PricesNotReadError();
   opts?.onRead?.(current);
-  return saveBandPricing({ ...current, ...changes, band_id: bandId || 'default' });
+  const fills = Object.fromEntries(
+    Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
+  ) as Partial<BandPricingSettings>;
+  return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
 }
 
 const BRANDING_MAX_EDGE = 1200;

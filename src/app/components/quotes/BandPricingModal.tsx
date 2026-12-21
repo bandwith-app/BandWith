@@ -362,6 +362,24 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     strip.scrollTo({ left: target, behavior: 'auto' });
   }, [isOpen, activeTab, tabOrder]);
 
+  // The form fills an empty logo and home base from the band's details. Save compares with
+  // this same object, so only what was changed here is written; the filled-in values go to
+  // the quotes only where the price list still has none (fillIfEmpty), as in a first setup.
+  const withBandDetails = (res: BandPricingSettings): BandPricingSettings => ({
+    ...res,
+    band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
+    band_origin_address: res.band_origin_address || selectedBand?.home_base_address || '',
+  });
+  const filledFromBandRef = useRef<Partial<BandPricingSettings>>({});
+  const showPrices = (res: BandPricingSettings) => {
+    const shown = withBandDetails(res);
+    filledFromBandRef.current = Object.fromEntries(
+      (['band_logo_url', 'band_origin_address'] as const).filter((key) => !res[key] && shown[key]).map((key) => [key, shown[key]]),
+    ) as Partial<BandPricingSettings>;
+    loadedPricesRef.current = shown;
+    setSettings(shown);
+  };
+
   // The band whose prices this sheet has read since it opened: a later read (after a save,
   // or the band's details changing) keeps the form on screen instead of "Loading".
   const pricesReadForRef = useRef<string | null>(null);
@@ -390,15 +408,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         // A later read that only found this device's copy keeps what is on screen.
         if (reread && isCachedPricing(res)) return;
         pricesReadForRef.current = effectiveBandId;
-        // The form fills the logo and home base from the band's details. Save compares
-        // with this same object, so only what was changed here is written.
-        const shown = {
-          ...res,
-          band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
-          band_origin_address: res.band_origin_address || selectedBand?.home_base_address || '',
-        };
-        loadedPricesRef.current = shown;
-        setSettings(shown);
+        showPrices(res);
         setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
         setPricesLoad('ready');
       })
@@ -567,7 +577,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       // Only what was changed here, over the band's prices read again now: a copy on this
       // device (or one changed meanwhile on another) is never written back whole.
       const edited = { ...settings, band_id: effectiveBandId };
-      saved = await saveBandPricingChanges(effectiveBandId, changedPricingKeys(loadedPricesRef.current ?? edited, edited));
+      const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
+      // Shown from the band's details and left as they were: filled only where still empty.
+      const fillIfEmpty = Object.fromEntries(
+        Object.entries(filledFromBandRef.current).filter(([key]) => !(key in changes)),
+      ) as Partial<BandPricingSettings>;
+      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.
       console.warn('[BandPricingModal] pricing not saved:', err);
@@ -576,15 +591,16 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       else setSaveError(true);
       return;
     }
-    loadedPricesRef.current = saved;
-    setSettings(saved);
+    showPrices(saved);
     if (effectiveBandId && effectiveBandId !== 'default') {
       try {
-        await updateBand(effectiveBandId, {
+        const { error: bandError } = await updateBand(effectiveBandId, {
           // Name, tagline and logo are not written here: they are edited in the band's details only.
           home_base_address: saved.band_origin_address || undefined,
           ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
         });
+        // updateBand answers a failure instead of throwing it.
+        if (bandError) throw bandError;
         await refreshBands();
       } catch (err) {
         console.warn('[BandPricingModal] Failed to sync band details:', err);

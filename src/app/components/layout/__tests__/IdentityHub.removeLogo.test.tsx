@@ -43,7 +43,8 @@ const saveBandPricing = vi.hoisted(() =>
 );
 const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => {
-    if (state.bandSaveFails) throw new Error('Failed to fetch');
+    // As in bands.ts: a failed save is answered, not thrown.
+    if (state.bandSaveFails) return { data: null, error: new Error('Failed to fetch') };
     return { data: null, error: null };
   }),
 );

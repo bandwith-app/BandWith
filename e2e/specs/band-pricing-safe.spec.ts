@@ -243,6 +243,8 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
     // Laptop pose: the sheet's own scroller puts the question just under the fold. Only the
     // question's region (its text and its buttons) is checked against the fold: the rows
     // above it change height with the language, and none of them is part of this step.
+    // Narrowed for this sheet only: the question sits at the end of its scroller, which can't
+    // scroll it further up, so at the scroll limit a field above lands on the fold (de/fr/pt/es/it).
     const fold = duo.foldBand;
     await question.evaluate((el, f) => {
       let scroller = el.parentElement;
