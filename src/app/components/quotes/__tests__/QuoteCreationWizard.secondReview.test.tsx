@@ -107,7 +107,7 @@ describe('M1 (2nd review): a started quote never writes over the saved draft', (
   it('the banner says so, and Open it asks first when the new quote has typing, then loads the old draft', async () => {
     await leaveADraft();
     await openNew({ initialData: { eventDate: '2027-06-12' } });
-    expect(screen.getByTestId('quote-draft-saved-elsewhere').textContent).toMatch(/^You have an unsaved draft from [A-Z][a-z]{2} \d{1,2}\.Open it$/);
+    expect(screen.getByTestId('quote-draft-saved-elsewhere').textContent).toMatch(/^Maya ChenYou have an unsaved draft from [A-Z][a-z]{2} \d{1,2}\.Open it$/);
     typeClient('Rachel Kim');
     await writeDelay();
     fireEvent.click(screen.getByRole('button', { name: 'Open it' }));

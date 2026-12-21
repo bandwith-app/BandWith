@@ -130,6 +130,7 @@ describe('High: what was typed in a started quote comes back', () => {
     expect(saved()).toEqual({ [slot()]: 'Rachel Kim', [slot(':started')]: 'Sam Ortiz', [slot(':started:2')]: 'Jordan Lee' });
     await openNew(DAY);
     expect(clientValue()).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
     expect(offers()).toHaveLength(3);
   });
 
@@ -142,15 +143,18 @@ describe('High: what was typed in a started quote comes back', () => {
     expect(saved()).toEqual({ [slot()]: 'Rachel Kim' });
   });
 
-  it('Start over drops the draft on screen only, and begins from nothing', async () => {
+  it('Start over keeps the draft on screen waiting, and begins from nothing', async () => {
     await typeAndLeave('Maya Chen');
     await typeAndLeave('Rachel Kim', DAY);
     await openNew();
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     await settle();
     expect(clientValue()).toBe('');
-    expect(offers()).toHaveLength(1);
-    expect(saved()).toEqual({ [slot(':started')]: 'Rachel Kim' });
+    // The one just left comes first, though the other was saved later.
+    expect(offers()[0].textContent).toMatch(/^Maya Chen/);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }));
+    expect(offers()).toHaveLength(2);
+    expect(saved()).toEqual({ [slot()]: 'Maya Chen', [slot(':started')]: 'Rachel Kim' });
   });
 
   it('a key that comes late writes over neither waiting draft', async () => {
@@ -163,6 +167,7 @@ describe('High: what was typed in a started quote comes back', () => {
     view.rerender(<QuoteCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
     await writeDelay();
     expect(clientValue()).toBe('Sam Ortiz');
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }));
     expect(offers()).toHaveLength(2);
     expect(saved()).toEqual({ [slot()]: 'Maya Chen', [slot(':started')]: 'Rachel Kim', [slot(':started:2')]: 'Sam Ortiz' });
   });

@@ -38,6 +38,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
 import { openQuoteDraft } from '@/lib/quoteDraftSlots';
+import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -457,11 +458,15 @@ export interface QuoteCreationWizardProps {
   startAt?: 'validity';
   /** Started with a to-do list from the calendar: a new start, never over the saved draft (2nd review M1). */
   startedWithTasks?: boolean;
+  /** That to-do list: kept in the device draft, so it comes back with it. */
+  templateTasks?: QuoteTemplateTask[];
   /**
-   * The editor switched to a draft kept on this device ("Open it"): the parent forgets
-   * what it started this quote with (day, to-do list, client, title).
+   * The quote on screen is no longer the one the parent started ("Open it", "Start
+   * over"): the parent forgets what it started it with (day, to-do list, client, title).
    */
-  onOpenSavedDraft?: () => void;
+  onForgetStart?: () => void;
+  /** A draft was restored or opened: its own to-do list (none: undefined), for the parent to add on save. */
+  onDraftTasks?: (tasks: QuoteTemplateTask[] | undefined) => void;
   /**
    * Case 145: "Reload the quote" opened the editor again on the quote as saved now:
    * the parent's own copy (the baseline its save compares with) moves to it.
@@ -494,6 +499,7 @@ interface QuoteWizardDraft {
   packageId: string;
   feeByHand: boolean;
   validityPicked: boolean;
+  templateTasks?: QuoteTemplateTask[];
 }
 
 /**
@@ -502,7 +508,7 @@ interface QuoteWizardDraft {
  */
 export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) => {
   // `detached`: a saved draft was opened ("Open it"), so what this editor was started with is gone.
-  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openKey?: string; detached?: boolean } | null>(null);
+  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openKey?: string; leftKey?: string | null; detached?: boolean } | null>(null);
   const detached = !!reloaded?.detached;
   return (
     <QuoteWizardForm
@@ -514,21 +520,27 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
       openKey={reloaded?.openKey}
       onOpenDraft={(openKey) => {
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openKey, detached: true }));
-        props.onOpenSavedDraft?.();
+        props.onForgetStart?.();
       }}
       onReloadQuote={(quote) => {
         props.onReloaded?.(quote);
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote, detached: prev?.detached }));
       }}
-      onStartOver={() => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: prev?.quote, fresh: true, detached: prev?.detached }))}
+      leftKey={reloaded?.leftKey}
+      onStartOver={(leftKey) => {
+        setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: prev?.quote, fresh: true, leftKey, detached: prev?.detached }));
+        props.onForgetStart?.();
+      }}
     />
   );
 };
 
 const QuoteWizardForm: React.FC<
-  Omit<QuoteCreationWizardProps, 'onOpenSavedDraft'> & {
+  Omit<QuoteCreationWizardProps, 'onForgetStart'> & {
     onReloadQuote: (quote: Partial<Quote>) => void;
-    onStartOver: () => void;
+    onStartOver: (leftKey: string | null) => void;
+    /** The draft "Start over" just left: offered first, to undo a mis-tap. */
+    leftKey?: string | null;
     onOpenDraft: (key: string) => void;
     freshStart: boolean;
     openKey?: string;
@@ -546,9 +558,12 @@ const QuoteWizardForm: React.FC<
   onOpenDraft,
   freshStart,
   openKey,
+  leftKey,
   discardRef,
   startAt,
   startedWithTasks,
+  templateTasks,
+  onDraftTasks,
 }) => {
   const t = useT();
   // 12-20 #293: the quote this editor was opened on, for as long as it is open.
@@ -585,8 +600,13 @@ const QuoteWizardForm: React.FC<
   firstRenderRef.current = false;
   const draftKey = draftRef.current?.key ?? null;
   const restoredDraft = draftRef.current?.restored ?? null;
-  const waitingDrafts = draftRef.current?.others ?? [];
+  const waitingDrafts = [...(draftRef.current?.others ?? [])].sort((a, b) => Number(b.key === leftKey) - Number(a.key === leftKey));
   const restored = restoredDraft?.value ?? null;
+  // A restored draft keeps its own to-do list (the parent's catches up after mount).
+  const draftTasks = restored ? restored.templateTasks : templateTasks;
+  useEffect(() => {
+    if (restored) onDraftTasks?.(restored.templateTasks);
+  }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
   const deviceDraftRef = useRef<{ clear: () => void } | null>(null);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
@@ -781,7 +801,11 @@ const QuoteWizardForm: React.FC<
     </p>
   ) : null;
   // Review M1: a new quote opened on the draft kept on this device says so, and offers a
-  // fresh start. Every other draft waiting on this device is offered too.
+  // fresh start (the draft stays, and is offered). Every other draft waiting on this device
+  // is offered too: the one "Start over" just left, else the newest; the rest behind "Show {n} more".
+  const [showAllDrafts, setShowAllDrafts] = useState(false);
+  const draftName = (value: QuoteWizardDraft | undefined) =>
+    value?.quote?.eventName?.trim() || value?.quote?.clientName?.trim() || t('New quote');
   const bannerClass = 'rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3';
   const bannerDate = (savedAt: string) => ({ date: dateName(new Date(savedAt), { day: 'numeric', month: 'short' }) });
   const draftBanner =
@@ -790,22 +814,17 @@ const QuoteWizardForm: React.FC<
         {restoredDraft && (
           <div role="status" data-testid="quote-draft-restored" className={bannerClass}>
             <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}</p>
-            <PillButton
-              size="sm"
-              variant="outline"
-              fullWidth={false}
-              onClick={() => {
-                deviceDraftRef.current?.clear();
-                onStartOver();
-              }}
-            >
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onStartOver(draftKey)}>
               {t('Start over')}
             </PillButton>
           </div>
         )}
-        {waitingDrafts.map(({ key, draft }) => (
+        {(showAllDrafts ? waitingDrafts : waitingDrafts.slice(0, 1)).map(({ key, draft }) => (
           <div key={key} role="status" data-testid="quote-draft-saved-elsewhere" className={bannerClass}>
-            <p className="bw-body-md min-w-0">{t('You have an unsaved draft from {date}.', bannerDate(draft.savedAt))}</p>
+            <div className="min-w-0 max-w-full">
+              <p className="bw-label-md break-words">{draftName(draft.value)}</p>
+              <p className="bw-body-md">{t('You have an unsaved draft from {date}.', bannerDate(draft.savedAt))}</p>
+            </div>
             <PillButton
               size="sm"
               variant="outline"
@@ -824,6 +843,11 @@ const QuoteWizardForm: React.FC<
             </PillButton>
           </div>
         ))}
+        {!showAllDrafts && waitingDrafts.length > 1 && (
+          <PillButton size="sm" variant="ghost" fullWidth={false} className="self-start" onClick={() => setShowAllDrafts(true)}>
+            {t('Show {n} more', { n: waitingDrafts.length - 1 })}
+          </PillButton>
+        )}
       </div>
     ) : null;
 
@@ -4523,7 +4547,7 @@ const QuoteWizardForm: React.FC<
   }
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
-    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked },
+    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks },
     typedDirty
   );
   deviceDraftRef.current = deviceDraft;

@@ -12,7 +12,11 @@
  * | late key, or after Start over  |                                   |            |
  * | "Open it" on a waiting draft   | that draft                        | its slot   |
  *
- * Every waiting draft it did not restore is offered ("Open it").
+ * Every waiting draft it did not restore is offered ("Open it"). "Start over" deletes
+ * nothing: the draft it leaves stays in its slot, waiting.
+ *
+ * Two web tabs opened at once can pick the same free key (the later write wins).
+ * Accepted: it takes two tabs, the same person and the same band.
  */
 import { listFormDraftKeys, moveFormDraft, readFormDraft, type FormDraft } from '@/lib/formDraft';
 

@@ -8,6 +8,7 @@ const dict: Dictionary = {
   "{client} declined the quote while you were editing.": "{client} rechazó el presupuesto mientras lo editabas.",
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
   "You have an unsaved draft from {date}.": "Tienes un borrador sin guardar del {date}.",
+  "Show {n} more": "Mostrar {n} más",
   "Open it": "Abrirlo",
   "(rounded)": "(redondeado)",
   "Continuing your draft from {date}": "Continúas con tu borrador del {date}",

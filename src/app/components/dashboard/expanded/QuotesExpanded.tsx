@@ -22,6 +22,7 @@ import {
 } from '@/app/data/quotes';
 import type { Quote } from '@/app/data/quotes';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
+import type { QuoteTemplateTask } from '@/app/components/quotes/newQuoteHost';
 // The wizard is the biggest screen: its own chunk, not part of the signed-in
 // app that every user loads. Warmed up while this list is open (below).
 const loadQuoteWizard = () => import('@/app/components/quotes/QuoteCreationWizard').then((m) => ({ default: m.QuoteCreationWizard }));
@@ -99,6 +100,8 @@ interface QuotesExpandedProps {
     opts: { share?: boolean; askAvailability?: boolean; send?: boolean } | undefined,
     close: () => void,
     openShare: (quote: Partial<Quote>, autoSend: boolean) => void,
+    /** The to-do list of a restored or opened draft, to add to its event. */
+    templateTasks?: QuoteTemplateTask[],
     // False: nothing was saved.
   ) => Promise<boolean>;
 }
@@ -192,6 +195,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
   // Review M2: the open new quote's way to drop the draft it keeps on the device.
   const wizardDiscardRef = useRef<(() => void) | null>(null);
+  // The to-do list of the device draft the new quote's editor is on.
+  const [newQuoteTasks, setNewQuoteTasks] = useState<QuoteTemplateTask[] | undefined>(undefined);
+  useEffect(() => {
+    if (!isCreating) setNewQuoteTasks(undefined);
+  }, [isCreating]);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
@@ -252,6 +260,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             setSharingAutoSend(autoSend);
             setSharingQuote(q);
           },
+          newQuoteTasks,
         );
       } finally {
         setIsSaving(false);
@@ -765,6 +774,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 initialData={editingQuote || undefined}
                 initialClientName={editingQuote?.clientName}
                 discardRef={wizardDiscardRef}
+                templateTasks={newQuoteTasks}
+                onDraftTasks={setNewQuoteTasks}
+                onForgetStart={() => setNewQuoteTasks(undefined)}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => {
                   setEditingQuote(fresh as Quote);

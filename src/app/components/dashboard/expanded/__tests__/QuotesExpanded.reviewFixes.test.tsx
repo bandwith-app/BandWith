@@ -47,7 +47,7 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 // The wizard: buttons that act as the editor does.
 vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
-  QuoteCreationWizard: (p: { onCreate: (q: any, o?: any) => any; initialData?: any; discardRef?: { current: (() => void) | null }; onReloaded?: (q: any) => void }) => {
+  QuoteCreationWizard: (p: { onCreate: (q: any, o?: any) => any; initialData?: any; discardRef?: { current: (() => void) | null }; onReloaded?: (q: any) => void; onDraftTasks?: (tasks: unknown[]) => void }) => {
     if (p.discardRef) p.discardRef.current = mocks.discard;
     return (
       <>
@@ -56,6 +56,9 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
         </button>
         <button type="button" onClick={async () => mocks.result.push(await p.onCreate({ ...mocks.payload }, { openSavedDraft: true }))}>
           wizard save and open draft
+        </button>
+        <button type="button" onClick={() => p.onDraftTasks?.([{ title: 'Book the PA' }])}>
+          wizard draft list
         </button>
         <button type="button" onClick={() => p.onReloaded?.(mocks.fresh)}>
           wizard reload
@@ -193,5 +196,17 @@ describe('3rd review M1: saved on the way to a waiting draft', () => {
     expect(screen.queryByText('wizard save')).toBeTruthy();
     await clickAndSettle(screen.getByText('wizard save'));
     await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+  });
+});
+
+describe('4th review Low 1: a draft’s to-do list reaches the app’s save', () => {
+  it('New quote from Quotes: the list of the restored or opened draft goes with the save', async () => {
+    mocks.payload = { clientName: 'Rachel Kim' };
+    const onCreateNew = vi.fn(async (..._args: unknown[]) => true);
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} onCreateNew={onCreateNew} />);
+    await clickAndSettle(screen.getByRole('button', { name: 'New quote' }));
+    await clickAndSettle(await screen.findByText('wizard draft list', undefined, { timeout: 10_000 }));
+    await clickAndSettle(screen.getByText('wizard save'));
+    expect(onCreateNew.mock.calls[0][4]).toEqual([{ title: 'Book the PA' }]);
   });
 });

@@ -118,10 +118,9 @@ describe('M1: the device draft comes back only on a plain New quote, and says so
     expect(clientValue()).toBe('');
     expect(screen.queryByTestId('quote-draft-restored')).toBeNull();
     cleanup();
-    // Start over dropped it: nothing comes back next time.
+    // Start over deleted nothing (4th review): the draft is still there next time.
     await openNew();
-    expect(clientValue()).toBe('');
-    expect(screen.queryByTestId('quote-draft-restored')).toBeNull();
+    expect(clientValue()).toBe('Maya Chen');
   });
 
   it('a quote started from a day in the calendar, or a client, never opens over the old draft', async () => {
