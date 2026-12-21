@@ -6,6 +6,13 @@ on:
   # PRs ahead of it, with the full app suite ("Changed areas" runs everything
   # for any event that is not a pull request).
   merge_group:
+  # A push to main is the commit its merge_group run already tested (the queue
+  # moves main to that very commit). "Changed areas" looks for that run and,
+  # when both required checks passed there, skips the suites instead of running
+  # them all a second time; a commit that reached main any other way runs
+  # everything. The push run still warms the caches pull requests restore
+  # ("Warm caches"): a pull request can read only its own caches and the
+  # default branch's, never those written by other PRs or merge_group runs.
   push:
     branches: [main]
 
@@ -15,12 +22,83 @@ concurrency:
 
 permissions:
   contents: read
+  # "Changed areas" reads this commit's merge_group run; the E2E jobs wait for
+  # the builds of "Build E2E apps" (.github/actions/e2e-prebuilt).
+  actions: read
 
 jobs:
-  check:
-    name: Typecheck, test, build
+  # Which areas a pull request touches: the app's E2E shards and lifecycles
+  # are skipped when it only changes docs/ or site/ (scripts/ci-changed-areas.mjs).
+  # The merge queue always runs everything. A push to main runs nothing more
+  # when a merge_group run of this very commit passed "Typecheck, test, build"
+  # and "E2E" (full=false), and everything otherwise.
+  changes:
+    name: Changed areas
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.areas.outputs.app }}
+      full: ${{ steps.areas.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            # Any API trouble finds nothing, and the push runs everything.
+            for run in $(gh api "repos/$REPO/actions/workflows/ci.yml/runs?event=merge_group&head_sha=$SHA" --jq '.workflow_runs[].id' 2>/dev/null); do
+              ok=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name == "E2E" or .name == "Typecheck, test, build") and .conclusion == "success")] | length' 2>/dev/null || echo 0)
+              if [ "${ok:-0}" -ge 2 ]; then
+                echo "Already tested in the merge queue: https://github.com/$REPO/actions/runs/$run"
+                echo "full=false" >> "$GITHUB_OUTPUT"
+                echo "app=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            echo "No green merge_group run of $SHA: running everything"
+          fi
+          echo "full=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "origin/$BASE...HEAD" | tee /dev/stderr | node scripts/ci-changed-areas.mjs >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  # Pushes to main only: keep the default branch's caches (pnpm store, npm,
+  # Playwright browsers and their apt packages) written, since pull requests
+  # can restore only those. Same keys as the jobs below, so it saves only what
+  # is missing or was evicted.
+  warm-caches:
+    name: Warm caches
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: supabase/tests/pglite-runner/package-lock.json
+      - run: npm ci --prefix supabase/tests/pglite-runner --ignore-scripts
+
+  # Typecheck, lint and the builds. The unit tests run beside it, in shards;
+  # together they make the required "Typecheck, test, build" check below.
+  static:
+    name: Typecheck, lint, build
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,12 +113,59 @@ jobs:
       - run: pnpm lint
       # Lifecycle model docs (docs/lifecycles) match the models in e2e/models.
       - run: pnpm e2e:models:docs --check
-      - run: pnpm test:run
       # The web build: the app, the Academy and its static pages (academy/seo).
       - run: pnpm build:web
       - run: test -f dist/academy/en/a/create-a-gig/index.html && test -f dist/robots.txt && test -f dist/academy/sitemap.xml
       # Product site (site/): its own static build.
       - run: pnpm build:site
+
+  # Vitest, split by file over 4 shards (in one job the ~10,300 tests took
+  # 9-14 minutes and held up every run). Each test file runs in one shard.
+  unit:
+    name: Unit tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The required "Typecheck, test, build" check on main: green when the
+  # typecheck/lint/build job and every unit-test shard passed, or were skipped
+  # on purpose (a push to main already tested in the merge queue).
+  check:
+    name: Typecheck, test, build
+    if: always()
+    needs: [changes, static, unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "changes: $CHANGES · all: $RESULTS"
+          # A failed or cancelled "Changed areas" skips the jobs: that is not a pass.
+          [ "$CHANGES" = "success" ] || { echo "Changed areas did not succeed: $CHANGES"; exit 1; }
+          for r in $RESULTS; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "A job did not pass: $r"; exit 1 ;;
+            esac
+          done
 
   # Every supabase/tests/*.pglite.mjs suite (supabase/tests/pglite-runner/run.mjs).
   # fetch-depth 0: suites that read a release migration not merged yet do it
@@ -49,6 +174,8 @@ jobs:
   # supabase/checks/release-sources.txt is on main.
   pglite:
     name: PGlite suites
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -63,39 +190,53 @@ jobs:
       - run: npm ci --prefix supabase/tests/pglite-runner --ignore-scripts
       - run: node supabase/tests/pglite-runner/run.mjs
 
-  # Which areas a pull request touches: the app's E2E shards and lifecycles
-  # are skipped when it only changes docs/ or site/ (scripts/ci-changed-areas.mjs).
-  # Pushes to main always run everything.
-  changes:
-    name: Changed areas
+  # The demo app and the product site, built once per run (e2e/build.ts) for
+  # every E2E job instead of once in each. The E2E jobs start alongside it and
+  # wait for these artifacts; if they never come, each builds on its own.
+  e2e-build:
+    name: Build E2E apps
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.areas.outputs.app }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          fetch-depth: 0
-      - id: areas
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git diff --name-only "origin/$BASE...HEAD" | tee /dev/stderr | node scripts/ci-changed-areas.mjs >> "$GITHUB_OUTPUT"
-          cat "$GITHUB_OUTPUT"
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e:build app site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-app-build
+          path: e2e/.app/
+          retention-days: 1
+          overwrite: true
+          # Dot folders: upload-artifact@v4 skips hidden files unless asked.
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-site-build
+          path: e2e/.site/
+          retention-days: 1
+          overwrite: true
+          # Dot folders: upload-artifact@v4 skips hidden files unless asked.
+          include-hidden-files: true
 
-  # The app's Playwright specs, split over 20 shards (standard runners are free
-  # for this public repo). Playwright splits by test count, and the open Duo
-  # profiles take ~19 s a test against 11-16 s for the others: with 8 shards
-  # the last one ran 36-39 minutes and was cancelled at 40 with every test
-  # green. With 12 the slowest reached 29-31 minutes by 12-17, and every
-  # merge-queue entry waited on it; 20 bring it near 19. The 40-minute limit
-  # is a margin, not what keeps a shard green. When the slowest shard nears
-  # 30 minutes again, add shards here: the total is counted from this list.
+  # The app's Playwright specs, split over 24 shards (standard runners are free
+  # for this public repo). Playwright's own --shard cuts by test count, and the
+  # open Duo profiles take ~19 s a test against 11-16 s for the others: on
+  # 12-19 the 20 count-cut shards ran 7.7 to 17.6 minutes. The shards now split
+  # by measured time (scripts/e2e-split.mjs, e2e/timings/app.json) and end
+  # together, each near 10 minutes of tests. The splitter lists the tests of
+  # this commit, so a new test always runs, and checks that Playwright selects
+  # exactly its share before running. The 40-minute limit is a margin, not
+  # what keeps a shard green. To change the count, edit this list: the total
+  # is counted from it.
   e2e:
     name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
@@ -105,14 +246,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    env:
+      # The lifecycle model paths run in the "E2E lifecycles" job.
+      E2E_SKIP_LIFECYCLES: 1
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
-      # The lifecycle model paths run in the "E2E lifecycles" job.
-      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          E2E_SKIP_LIFECYCLES: 1
+      - uses: ./.github/actions/e2e-prebuilt
+        with:
+          artifact: e2e-app-build
+          path: e2e/.app
+      - name: Pick this shard's tests (balanced by time)
+        run: node scripts/e2e-split.mjs --config e2e/playwright.config.ts --timings e2e/timings/app.json --shard=${{ matrix.shard }}/${{ strategy.job-total }} --out "$RUNNER_TEMP/shard-tests.txt"
+      - run: pnpm e2e --test-list "$RUNNER_TEMP/shard-tests.txt"
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4
@@ -136,6 +283,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
+      - uses: ./.github/actions/e2e-prebuilt
+        with:
+          artifact: e2e-app-build
+          path: e2e/.app
       - run: pnpm e2e specs/xstate-lifecycles.spec.ts
       - name: Upload report and traces
         if: failure()
@@ -150,14 +301,17 @@ jobs:
           include-hidden-files: true
 
   # Product site (site/): languages, the language suggestion, translated scripts.
-  # Always runs: it is the only E2E job left for a site-only change.
+  # Runs for every pull request: it is the only E2E job left for a site-only change.
   # The new site (v5) has about a thousand checks, on a computer and on a phone,
   # and its pages draw a 3D scene: one job reached 133 of 924 in 30 minutes and
-  # was cancelled. Split over 6 shards, like the app's; the scene goes light on a
-  # machine with no graphics card (site/src/look3d/soft.ts). When the slowest
-  # shard nears 30 minutes, add shards here: the total is counted from this list.
+  # was cancelled. Split over 6 shards by measured time, like the app's
+  # (e2e/timings/site.json); the scene goes light on a machine with no graphics
+  # card (site/src/look3d/soft.ts). When the slowest shard nears 30 minutes, add
+  # shards here: the total is counted from this list.
   e2e-site:
     name: E2E site (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -167,7 +321,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
-      - run: pnpm e2e:site --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: ./.github/actions/e2e-prebuilt
+        with:
+          artifact: e2e-site-build
+          path: e2e/.site
+      - name: Pick this shard's tests (balanced by time)
+        run: node scripts/e2e-split.mjs --config e2e/site.config.ts --timings e2e/timings/site.json --shard=${{ matrix.shard }}/${{ strategy.job-total }} --out "$RUNNER_TEMP/shard-tests.txt"
+      - run: pnpm e2e:site --test-list "$RUNNER_TEMP/shard-tests.txt"
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4

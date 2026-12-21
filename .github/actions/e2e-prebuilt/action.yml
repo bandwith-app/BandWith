@@ -1,0 +1,63 @@
+name: E2E prebuilt
+description: >-
+  Fetch a build made once per run by the "Build E2E apps" job and tell the
+  Playwright configs to serve it (E2E_PREBUILT=1, see e2e/build.ts). The shards
+  start at the same time as that job, so this waits for the artifact; if it
+  never comes (the build job failed or is late), the shard builds on its own,
+  as before, and still runs every test.
+inputs:
+  artifact:
+    description: Artifact name (uploaded by the "Build E2E apps" job)
+    required: true
+  path:
+    description: Where the build goes (e2e/.app or e2e/.site)
+    required: true
+  wait-seconds:
+    description: How long to wait for the artifact before building here instead
+    required: false
+    default: '300'
+runs:
+  using: composite
+  steps:
+    - name: Wait for ${{ inputs.artifact }}
+      id: wait
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+        NAME: ${{ inputs.artifact }}
+        WAIT: ${{ inputs.wait-seconds }}
+      run: |
+        end=$((SECONDS + WAIT))
+        while :; do
+          n=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=$NAME" --jq '.total_count' 2>/dev/null || echo 0)
+          if [ "${n:-0}" -ge 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; echo "$NAME is ready"; exit 0; fi
+          # Stop early when the build job ended without it (failed, cancelled).
+          state=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name == "Build E2E apps") | .status] | first // ""' 2>/dev/null || echo "")
+          if [ "$SECONDS" -ge "$end" ] || [ "$state" = "completed" ]; then
+            sleep 2
+            n=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=$NAME" --jq '.total_count' 2>/dev/null || echo 0)
+            if [ "${n:-0}" -ge 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; echo "$NAME is ready"; exit 0; fi
+            echo "::warning::$NAME is not there (build job: ${state:-unknown}, waited $((SECONDS))s): this shard builds the app itself"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 8
+        done
+    - name: Download ${{ inputs.artifact }}
+      id: download
+      if: steps.wait.outputs.found == 'true'
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ inputs.path }}
+    - name: Serve the prebuilt app
+      if: steps.wait.outputs.found == 'true' && steps.download.outcome == 'success'
+      shell: bash
+      env:
+        DIR: ${{ inputs.path }}
+      run: |
+        test -f "$DIR/index.html" || { echo "::warning::$DIR has no index.html: building here instead"; exit 0; }
+        echo "E2E_PREBUILT=1" >> "$GITHUB_ENV"

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { SITE_BUILD, serveCommand } from './build';
 
 /**
  * Product site (site/): the static build served by `vite preview`, on a
@@ -32,9 +33,8 @@ export default defineConfig({
     { name: 'site-phone', use: { ...devices['iPhone 13'] } },
   ],
   webServer: {
-    command:
-      `vite build --config site/vite.config.ts --outDir ../e2e/.site --emptyOutDir --logLevel warn` +
-      ` && vite preview --config site/vite.config.ts --outDir ../e2e/.site --host 127.0.0.1 --port ${PORT} --strictPort`,
+    // CI serves the build of its "Build E2E apps" job (E2E_PREBUILT, see build.ts).
+    command: serveCommand(SITE_BUILD, `vite preview --config site/vite.config.ts --outDir ../e2e/.site --host 127.0.0.1 --port ${PORT} --strictPort`),
     cwd: '..',
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !CI,
