@@ -3327,7 +3327,7 @@ export default function AuthenticatedApp() {
       }
     }
 
-    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap, lineupKnown });
+    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap, lineupKnown } as typeof selectedEvent);
     setSelectedEvent(null);
     setSelectedEventMembership(null);
     setCreateEventType(evType);

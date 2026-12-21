@@ -23,6 +23,7 @@ export const refreshesDateHolds = (type: string | null | undefined): boolean =>
 export function isQuoteStageEvent(ev: { status?: string | null; eventType?: string | null; event_type?: string | null; quoteId?: string | null; quote_id?: string | null }): boolean {
   const status = String(ev.status || '').toLowerCase();
   const type = String(ev.eventType || ev.event_type || '').toLowerCase();
-  if (type === 'rehearsal' || status === 'confirmed' || status === 'completed') return false;
+  // A cancelled gig made from a quote is the gig, not a quote (review B1; as the server's bw_event_quote_private).
+  if (type === 'rehearsal' || status === 'confirmed' || status === 'completed' || status === 'cancelled' || status === 'canceled') return false;
   return !!(ev.quoteId || ev.quote_id) || type === 'quote' || ['tentative', 'quoted', 'quote'].includes(status);
 }

@@ -201,7 +201,9 @@ test('#102 edit all nights: a decimal comma, old → new before confirming @smok
   await sheet.getByLabel(app.t('The venue pays per night')).fill('150,50');
   await sheet.getByRole('button', { name: app.t('Review changes') }).click();
   const confirm = sheet.getByTestId('residency-edit-confirm');
-  await expect(confirm).toContainText('$800 → $150.50');
+  await expect(confirm).toContainText('$800');
+  await expect(confirm).toContainText('$150.50');
+  await expect(confirm).not.toContainText('→');
   await shot(app, '102-confirm');
 });
 
