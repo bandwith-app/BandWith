@@ -104,7 +104,10 @@ test('199 201: the Invited list tags an email that never went, and an account to
   const invited = app.page.getByRole('heading', { name: app.t('Invited') }).filter({ visible: true }).first();
   await invited.scrollIntoViewIfNeeded();
   await expect(app.page.getByText(app.t('Email not sent'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(app.page.getByText(new RegExp(escapeRe(app.t('In the app and by email · until {date}', { date: '__' })).split('__')[0])).filter({ visible: true }).first()).toBeVisible();
+  const both = app.page.getByText(new RegExp(escapeRe(app.t('In the app and by email · until {date}', { date: '__' })).split('__')[0])).filter({ visible: true }).first();
+  await expect(both).toBeVisible();
+  // Both rows on screen for the picture (the list scrolls under the Invite button).
+  await both.scrollIntoViewIfNeeded();
   await shot(app, '201');
 });
 
@@ -121,7 +124,9 @@ test('214: someone who joins while Band members is open shows up, marked just jo
   await app.page.waitForTimeout(1100);
   await app.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(app.page.getByText('Nina Diaz').filter({ visible: true }).first()).toBeVisible();
-  await expect(app.page.getByText(new RegExp(escapeRe(app.t('just joined')))).filter({ visible: true }).first()).toBeVisible();
+  const joined = app.page.getByText(new RegExp(escapeRe(app.t('just joined')))).filter({ visible: true }).first();
+  await expect(joined).toBeVisible();
+  await joined.scrollIntoViewIfNeeded();
   await shot(app, '214');
 });
 
