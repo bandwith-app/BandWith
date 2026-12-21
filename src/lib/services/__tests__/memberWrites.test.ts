@@ -38,7 +38,7 @@ vi.mock('@/lib/supabase', () => ({
 import { removeBandMember, updateMemberBandDetails, updateMemberRole } from '../bands';
 import { deleteDeputy, saveDeputy } from '../deputies';
 
-const NOT_ADMIN = 'Not saved: you’re not an admin any more.';
+const NOT_ADMIN = 'Not saved: you’re not an admin anymore.';
 
 beforeEach(() => {
   calls.length = 0;

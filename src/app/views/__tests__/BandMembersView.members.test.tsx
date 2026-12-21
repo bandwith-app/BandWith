@@ -3,7 +3,7 @@
  * 212 a members read that failed says so, with Try again (never "No members yet");
  * 213 Marta's instrument and fee ask before they are lost (Back, system Back, another row);
  * 211 Make admin / Remove failures show in the open page or the confirm, and stay;
- * 219 0 rows written: "Not saved: you’re not an admin any more.", Make admin does not flip;
+ * 219 0 rows written: "Not saved: you’re not an admin anymore.", Make admin does not flip;
  * 207 inviting someone already in the band: "Marta Diaz is already in this band", See Marta.
  */
 import React from 'react';
@@ -72,7 +72,7 @@ import { NotSavedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 import { handleBackFromStack } from '@/lib/backStack';
 
-const NOT_ADMIN = 'Not saved: you’re not an admin any more.';
+const NOT_ADMIN = 'Not saved: you’re not an admin anymore.';
 const offline = () => new TypeError('Failed to fetch');
 
 beforeEach(() => {
@@ -137,7 +137,7 @@ describe('member page: instrument and fee ask before leaving (213)', () => {
 });
 
 describe('member writes refused or failed (211, 219)', () => {
-  it('0 rows on the fee: "Not saved: you’re not an admin any more.", never Saved', async () => {
+  it('0 rows on the fee: "Not saved: you’re not an admin anymore.", never Saved', async () => {
     updateMemberBandDetails.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();

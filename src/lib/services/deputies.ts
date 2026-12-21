@@ -61,7 +61,7 @@ export async function getDeputy(id: string) {
 
 // Dec 20 feedback 219: a demoted admin's write touches 0 rows with no error;
 // the rows come back, and 0 rows is "Not saved", never "Saved".
-const notAdminAnyMore = () => t('Not saved: you’re not an admin any more.');
+const notAdminAnyMore = () => t('Not saved: you’re not an admin anymore.');
 
 export async function saveDeputy(bandId: string, input: DeputyInput, id?: string): Promise<{ error: unknown }> {
   const row = clean(input);

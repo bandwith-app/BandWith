@@ -106,8 +106,9 @@ export const MemberDetail: React.FC<{
   // Dec 20 feedback 213: a changed instrument or fee asks before it is lost,
   // whatever the way out (Back here, system Back, another member's row).
   const guard = useLeaveGuard({
-    // Not while it saves: the save itself answers (shared pieces, review 2).
-    dirty: !!onSaveBandDetails && detailsDirty && !details.saving,
+    // While it saves, ways out wait for it (shared pieces, review 3: busy).
+    dirty: !!onSaveBandDetails && detailsDirty,
+    busy: details.saving,
     onSave: fee.invalid ? undefined : saveDetails,
     saveError: details.error,
     onDiscard: resetDetails,

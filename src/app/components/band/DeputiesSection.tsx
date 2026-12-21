@@ -314,7 +314,7 @@ export const DeputiesSection: React.FC<{
         open={!!editing}
         onClose={close}
         // With a name a save is possible: Save / Keep editing / Discard; else Keep editing / Discard.
-        leaveGuard={{ dirty: dirty && !saving, onSave: formValid && !confirm ? saveFromQuestion : undefined }}
+        leaveGuard={{ dirty, busy: saving, onSave: formValid && !confirm ? saveFromQuestion : undefined, saveError: error }}
         overline={bandName}
         title={editing === 'new' ? t('New sub') : confirm === 'delete' ? t('Delete sub?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit sub')}
         zIndex={102}

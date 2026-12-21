@@ -489,7 +489,7 @@ export const updateBandMember = async (
  * security: the caller is no longer an admin) changes 0 rows and answers no
  * error. Member writes ask for the rows back, so 0 rows fails with this.
  */
-export const notAdminAnyMore = () => t('Not saved: you’re not an admin any more.');
+export const notAdminAnyMore = () => t('Not saved: you’re not an admin anymore.');
 
 export const removeBandMember = async (memberId: string): Promise<{ error: Error | null }> => {
   try {

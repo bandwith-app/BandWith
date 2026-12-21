@@ -48,9 +48,9 @@ describe('useSaveAction + SaveStatus', () => {
   });
 
   it('a write that changed no row is not "Saved" (case 219)', async () => {
-    render(<Form save={async () => requireWritten({ data: [], error: null }, 'Not saved: you’re not an admin any more.')} />);
+    render(<Form save={async () => requireWritten({ data: [], error: null }, 'Not saved: you’re not an admin anymore.')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: you’re not an admin any more.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: you’re not an admin anymore.');
     expect(screen.getByRole('status')).not.toHaveTextContent('Saved');
   });
 

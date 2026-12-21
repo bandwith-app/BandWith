@@ -6688,7 +6688,7 @@ const dict: Dictionary = {
   "Couldn’t load your band": "Deine Band konnte nicht geladen werden",
   "No connection. Your invite is still good.": "Keine Verbindung. Deine Einladung ist weiterhin gültig.",
   "Not deleted": "Nicht gelöscht",
-  "Not saved: you’re not an admin any more.": "Nicht gespeichert: Du bist kein Admin mehr.",
+  "Not saved: you’re not an admin anymore.": "Nicht gespeichert: Du bist kein Admin mehr.",
   "Search didn’t work": "Die Suche hat nicht funktioniert",
   "See {name}": "{name} ansehen",
   "The invite was not sent": "Die Einladung wurde nicht gesendet",
