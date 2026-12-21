@@ -755,6 +755,21 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const one = (rows) => rows[0]?.payload?.gigs?.[0];
   const sent = (reqId) => q(`UPDATE sub_email_outbox SET sent_at = now(), attempts = 1 WHERE request_id = $1`, [reqId]);
 
+  // 291's trigger (bw_event_rehearsal_subs_notify) looks for this email in the same
+  // save, to tell the admin when there is none: 298's must run first and queue at once.
+  {
+    const x = await weekly();
+    await db.exec(`CREATE TABLE test_seen (n int);
+      CREATE FUNCTION test_291() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN
+        INSERT INTO test_seen SELECT count(*) FROM public.bw_sub_email_waiting('${x.samReq}', 'changed'); RETURN NULL; END $f$;
+      ALTER TABLE test_seen OWNER TO authenticated;
+      ALTER FUNCTION test_291() SECURITY DEFINER;
+      CREATE TRIGGER bw_event_rehearsal_subs_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION test_291();`);
+    const saved = await skips(x.ev, [d1]);
+    ok((await q('SELECT n FROM test_seen'))[0]?.n === 1, `291 finds 298's email in the same save (${saved.error ?? 'ok'})`);
+    await db.exec('DROP TRIGGER bw_event_rehearsal_subs_notify ON public.events; DROP FUNCTION test_291(); DROP TABLE test_seen;');
+  }
+
   const a = await weekly();
   const r = await skips(a.ev, [d1]);
   let sam = await queue(a.samReq);
