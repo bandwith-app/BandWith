@@ -31,6 +31,7 @@ import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColum
 import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
 import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { ClientsOweCard, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
@@ -140,6 +141,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const [yearGigs, setYearGigs] = useState<RevenueEvent[] | null>(null);
   // The other currencies of this year's booked gigs left out of the by-type card (review L4).
   const [leftOut, setLeftOut] = useState<string[]>([]);
+  // 179: the gigs or their fees did not load. Never shown as zero or "No booked gigs".
+  const [feesFailed, setFeesFailed] = useState(false);
+  const [feesTick, setFeesTick] = useState(0);
+  const retryFees = () => {
+    setFeesFailed(false);
+    setMonthlyFees(null);
+    setYearGigs(null);
+    setFeesTick((n) => n + 1);
+  };
   const bandId = selectedBand?.id;
   const userId = user?.id;
   // Paid plans (§4.3): a plan with `analytics_days` shows that many days back.
@@ -173,15 +183,27 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         const away = [...new Set(shown.filter((r) => otherCurrency(r.currency) && booked(r) && r.event_date?.startsWith(yearPrefix)).map((r) => String(r.currency).trim().toUpperCase()))].sort();
         const ids = list.map((r) => r.id);
         let feeOf = new Map<string, number | null>();
+        let feeError: unknown = null;
         if (!error && isAdmin) {
-          const { data: priv } = await getEventPrivate(ids);
+          const { data: priv, error: privError } = await getEventPrivate(ids);
+          feeError = privError;
           feeOf = new Map(priv.map((p) => [p.event_id, p.private.fee as number | null]));
         } else if (!error && userId) {
-          const { data: own } = await getEventMemberMoney(ids);
+          const { data: own, error: ownError } = await getEventMemberMoney(ids);
+          feeError = ownError;
           feeOf = new Map(own.filter((m) => m.user_id === userId).map((m) => [m.event_id, m.fee]));
         }
         const data = list.map((r) => ({ ...r, fee: feeOf.get(r.id) ?? null }));
         if (cancelled) return;
+        // 179: a read that failed is "Couldn’t load", not a year of $0 and empty bars.
+        if (error || feeError) {
+          setFeesFailed(true);
+          setMonthlyFees(null);
+          setYearGigs(null);
+          setLeftOut([]);
+          return;
+        }
+        setFeesFailed(false);
         const sums = Array<number>(MONTH_SPAN).fill(0);
         if (!error) {
           for (const e of (data || []) as { fee: number | null; event_date: string; status: string; event_type: string }[]) {
@@ -198,7 +220,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     return () => {
       cancelled = true;
     };
-  }, [bandId, isAdmin, userId, windowStart, currencyCode]);
+  }, [bandId, isAdmin, userId, windowStart, currencyCode, feesTick]);
 
   // Plan F6: the money overview (admins only; bw_money_overview refuses anyone
   // else). Before migration 212 (`missing`) the older cards below stay.
@@ -290,7 +312,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <h2 className="bw-label-md">{t('Revenue by event type')}</h2>
         <span className="bw-label-sm text-muted-foreground shrink-0">{now.getFullYear()}</span>
       </div>
-      {yearGigs === null ? (
+      {feesFailed ? (
+        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
+      ) : yearGigs === null ? (
         <div className="flex justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
@@ -394,11 +418,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       : null;
 
   const overline = [selectedBand?.name, now.getFullYear()].filter(Boolean).join(' · ');
-  const headline = overview ? (
+  // 179: the money overview did not load. Its place says so, with Try again: never its cards
+  // gone without a word, nor the older "Total revenue" as if nothing had happened.
+  const moFailed = isAdmin && mo.status === 'error';
+  const headline = overview || moFailed ? (
     // Plan F6: the money overview takes the place of "Total revenue".
     <div className="flex flex-col gap-2">
       {/* Three across only on the Duo Laptop display (full width); a column of the iPad layout fits two. */}
-      <MoneyTilesCard overview={overview} threeAcross={laptop} />
+      {overview ? (
+        <MoneyTilesCard overview={overview} threeAcross={laptop} />
+      ) : (
+        <LoadFailed message={t('Couldn’t load the money overview')} onRetry={mo.reload} retrying={mo.retrying} />
+      )}
       <div className="flex gap-2">
         <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
         <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
@@ -434,6 +465,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const bookedMonthCard = (
     <Card className="p-5 gap-4">
       <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
+      {feesFailed ? (
+        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
+      ) : (
       <div
         className="flex items-end justify-between"
         {...(onSelectMonth
@@ -474,6 +508,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           );
         })}
       </div>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
         <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>

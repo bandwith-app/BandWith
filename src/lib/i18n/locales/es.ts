@@ -6677,6 +6677,11 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "No se pudo actualizar. Es una copia guardada.",
   "The expense was not saved": "El gasto no se guardó",
   "Not saved. Try again.": "No guardado. Inténtalo de nuevo.",
+  // Block 7 money states (12-21): 177 balance sheet, 179 Analytics reads, 158 Money flow.
+  "Couldn’t load the quote": "No se pudo cargar el presupuesto",
+  "Couldn’t load your numbers": "No se pudieron cargar tus números",
+  "Couldn’t load the money overview": "No se pudo cargar el resumen de dinero",
+  "Transaction deleted": "Movimiento eliminado",
 };
 
 export default dict;

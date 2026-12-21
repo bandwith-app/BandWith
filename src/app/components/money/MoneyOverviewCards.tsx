@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Bell, ChevronRight, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Card, Tag } from '@/app/components/bw/Screen';
+import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { useLoad } from '@/lib/loadState';
+import { UserError } from '@/lib/userError';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -10,7 +13,7 @@ import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
-import { useLinkedQuote } from '@/app/components/event/QuoteSections';
+import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -181,13 +184,32 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
  * and (183, review M1) the sheet opens again when Pricing closes, saved or not.
  */
 const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onReopen: () => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings, onReopen }) => {
-  const { quote } = useLinkedQuote(client.eventId, client.quoteId ?? undefined, true);
-  if (!quote) return null;
+  const t = useT();
+  // 177: the sheet opens at once. It says it is loading, then shows the balance, or that the
+  // quote did not load, with Try again (never nothing, never stuck until the page is left).
+  const load = useLoad(async () => {
+    const quote = await fetchLinkedQuote(client.eventId, client.quoteId ?? undefined);
+    if (!quote) throw new UserError(t('Couldn’t load the quote'));
+    return quote;
+  }, [client.eventId, client.quoteId]);
+  if (load.status !== 'ready') {
+    return (
+      <BwSheet open onClose={onClose} closeLabel={t('Close sheet')} overline={t('Admin only')} title={t('Final balance')}>
+        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
+          {load.status === 'error' ? (
+            <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
+          ) : (
+            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
+          )}
+        </div>
+      </BwSheet>
+    );
+  }
   return (
     <BalanceRequestSheet
       open
       onClose={onClose}
-      quote={quote}
+      quote={load.data}
       bandId={bandId}
       bandName={bandName}
       eventId={client.eventId}

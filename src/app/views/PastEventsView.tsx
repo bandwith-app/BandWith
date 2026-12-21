@@ -268,9 +268,14 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // Client payment (who manages the gig) or own payout (members).
                 const pay = payStateOf(event);
                 const isPaid = !!pay?.paid;
+                // The member's own payout sent by the band but not confirmed yet: not received
+                // (as "Received" above counts it, My money's rule), so not "Paid to you" either.
+                const sentOnly = pay?.kind === 'own' && pay.paid && !!event.eventId && ownConfirmed[event.eventId] === false;
                 const statusLabel = pay
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
+                    : sentOnly
+                    ? t('Sent, not confirmed')
                     : (pay.paid ? t('Paid to you') : t('Not paid yet'))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
@@ -314,7 +319,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     </span>
                     {pay ? (
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn('w-2 h-2 rounded-full', isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
+                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bg-warning' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
                         <span className="bw-label-xs">{statusLabel}</span>
                       </span>
                     ) : statusLabel ? (
