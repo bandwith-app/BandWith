@@ -1022,6 +1022,28 @@ ok((await sentFor(twice.req)).length === 2, `10: restored and called off again 1
     ok((await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length > 0,
       `L-a: a "${kind}" that never went is told to the admins, though the sub has an account now`);
   }
+  // Fourth check of L-a: the same when send-email takes it first (waiting, or tried and failed).
+  for (const kind of ['cancelled', 'withdrawn']) {
+    for (const tries of [0, 2]) {
+      await fresh();
+      const off = await sub(`claim-${kind}-${tries}@example.com`, { event: await gig('2027-10-07') });
+      await reserve(off.req, kind);
+      await db.exec(`UPDATE band_deputies SET user_id = '${GMEMBER}' WHERE id = '${off.dep}'`);
+      await trySql(`UPDATE sub_email_outbox SET attempts = ${tries}, send_after = now() - interval '5 minutes'`);
+      const row = (await outboxOf(off.req)).find((r) => r.kind === kind);
+      const taken = await rows(`SELECT * FROM bw_sub_email_claim('${row.id}')`);
+      ok(taken.length === 1, `L-a: a "${kind}" still goes out after ${tries} tries, though the sub has an account now`);
+    }
+    // The gig day came first: too late to email, so the admins are told.
+    await fresh();
+    const late = await sub(`late-${kind}@example.com`, { event: await gig('2027-10-07') });
+    await reserve(late.req, kind);
+    await trySql(`UPDATE sub_email_outbox SET event_day = '2020-01-01', send_after = now() - interval '5 minutes'`);
+    const lateRow = (await outboxOf(late.req)).find((r) => r.kind === kind);
+    const none = await rows(`SELECT * FROM bw_sub_email_claim('${lateRow.id}')`);
+    ok(none.length === 0 && (await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length > 0,
+      `L-a: a "${kind}" not sent by the gig day is told to the admins`);
+  }
   // L-c: the 10-minute rule looks at the address, and a change counts as heard only if it went out.
   await fresh();
   const respelled = await sub('typo@example.com', { event: await gig('2027-10-08'), answered: false });

@@ -1793,6 +1793,8 @@ export default function AuthenticatedApp() {
   // every sheet's state exists.
   const closeFrontsRef = useRef<() => void>(() => {});
   const closeLayersFor = useCallback((_target?: "chat" | "card" | "view") => closeFrontsRef.current(), []);
+  // Set below, with the Inbox: opens it with its list, as the bell does.
+  const openInboxRef = useRef<() => void>(() => {});
   useEffect(() => {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
@@ -1852,8 +1854,8 @@ export default function AuthenticatedApp() {
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
         if (row) setSelectedNotification(row);
         else if (error) {
-          // Not read (no signal): the Inbox, where the notice waits unread.
-          setInboxOpen(true);
+          // Not read (no signal): the Inbox, as from the bell, where the notice waits unread.
+          openInboxRef.current();
           return;
         } else setActiveTab("Home");
       } else if (d.screen === "invites") {
@@ -2338,6 +2340,7 @@ export default function AuthenticatedApp() {
     // its detail is opened or acted on; unanswered invites and polls stay
     // unread (and pinned under "Needs your answer") until answered.
   }, [inboxNotifications]);
+  openInboxRef.current = handleOpenNotifications;
 
   // Computed values
   const notificationGroups = useMemo(() => {

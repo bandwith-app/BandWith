@@ -981,7 +981,8 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_unsent(uuid) FROM PUBLIC, anon, authenticated;
 
 -- An email nobody misses any more: the sub is on BandWith now, or the request
--- it is about is gone ('withdrawn' and 'cancelled' need none).
+-- it is about is gone. Never a call-off or a withdrawal: they need no request,
+-- and the account came after it, so the app did not say it (review L-a).
 CREATE OR REPLACE FUNCTION public.bw_sub_email_moot(v public.sub_email_outbox)
 RETURNS boolean
 LANGUAGE sql
@@ -989,7 +990,8 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (SELECT 1 FROM public.band_deputies d WHERE d.id = v.deputy_id AND d.user_id IS NOT NULL)
+  SELECT v.kind NOT IN ('cancelled', 'withdrawn') AND (
+      EXISTS (SELECT 1 FROM public.band_deputies d WHERE d.id = v.deputy_id AND d.user_id IS NOT NULL)
       -- Several gigs: only when none of them has a live request.
       OR (v.kind = 'changed' AND NOT EXISTS (
             SELECT 1 FROM public.deputy_requests q
@@ -1000,7 +1002,7 @@ AS $$
       OR (v.kind IN ('reminder', 'rehearsal') AND NOT EXISTS (
             SELECT 1 FROM public.deputy_requests q
              WHERE q.id = v.request_id AND q.closed_reason IS NULL
-               AND (q.status = 'available' OR (v.kind = 'rehearsal' AND q.status = 'maybe'))))
+               AND (q.status = 'available' OR (v.kind = 'rehearsal' AND q.status = 'maybe')))))
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_moot(public.sub_email_outbox) FROM PUBLIC, anon, authenticated;
 
@@ -1041,8 +1043,8 @@ BEGIN
   END IF;
   IF v_reason IS NOT NULL THEN
     UPDATE public.sub_email_outbox SET reason = v_reason WHERE id = v.id;
-    -- 'obsolete': nobody missed anything.
-    IF v_reason <> 'obsolete' THEN PERFORM public.bw_sub_email_unsent(v.id); END IF;
+    -- 'obsolete': nobody missed anything, but a call-off not sent by the gig day.
+    IF v_reason <> 'obsolete' OR v.kind IN ('cancelled', 'withdrawn') THEN PERFORM public.bw_sub_email_unsent(v.id); END IF;
     RETURN;
   END IF;
   RETURN QUERY UPDATE public.sub_email_outbox SET claimed_at = now(), attempts = attempts + 1 WHERE id = v.id RETURNING *;
@@ -1110,16 +1112,15 @@ BEGIN
     v_n := v_n + 1;
   END LOOP;
   -- M2: given up (5 attempts, or a day with nobody sending): tell the admins.
-  -- What no longer matters is closed in silence (re-review L5), never a
-  -- call-off or a withdrawal: the sub heard nothing (third review, L-a).
-  FOR r IN SELECT o.id, o.kind, public.bw_sub_email_moot(o) AS moot FROM public.sub_email_outbox o
+  -- What no longer matters is closed in silence (re-review L5).
+  FOR r IN SELECT o.id, public.bw_sub_email_moot(o) AS moot FROM public.sub_email_outbox o
             WHERE o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL AND o.told_at IS NULL
               AND o.band_id IS NOT NULL
               AND (o.claimed_at IS NULL OR o.claimed_at <= now() - interval '10 minutes')
               AND (o.attempts >= 5 OR o.send_after <= now() - interval '24 hours')
             ORDER BY o.send_after LIMIT 100
               FOR UPDATE SKIP LOCKED LOOP
-    IF r.moot AND r.kind NOT IN ('cancelled', 'withdrawn') THEN
+    IF r.moot THEN
       UPDATE public.sub_email_outbox SET reason = 'obsolete' WHERE id = r.id;
     ELSE
       PERFORM public.bw_sub_email_unsent(r.id);
