@@ -54,6 +54,12 @@ export const SongChecklistSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
 
+  // A failed import shows its error where the sheet is looked at (scrolled
+  // to the list in landscape, it was above the fold).
+  const errorRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
   const q = query.trim().toLowerCase();
   const shown = q ? rows.filter((r) => r.title.toLowerCase().includes(q) || (r.detail || '').toLowerCase().includes(q)) : rows;
   const allShown = shown.length > 0 && shown.every((r) => checked.has(r.id));
@@ -93,7 +99,7 @@ export const SongChecklistSheet: React.FC<{
     >
       <div className="flex flex-col gap-3">
         {error && (
-          <div role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
+          <div ref={errorRef} role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
             <p className="flex gap-3 items-start bw-body-md font-medium">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-destructive" aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
