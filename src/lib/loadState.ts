@@ -64,7 +64,16 @@ export function useLoad<T>(
   const sameDeps = (a: DependencyList | null) => !!a && a.length === deps.length && a.every((v, i) => Object.is(v, deps[i]));
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      // Switched off (no band yet, or the band went): a load still running is
+      // dropped, and data from other deps never stays on screen.
+      ++seq.current;
+      if (!sameDeps(dataDeps.current)) {
+        dataDeps.current = null;
+        setState((s) => (s.status === 'loading' && s.data === undefined ? s : { status: 'loading' }));
+      }
+      return;
+    }
     const mine = ++seq.current;
     const keep = sameDeps(dataDeps.current);
     if (!keep) dataDeps.current = null;

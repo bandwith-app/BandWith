@@ -6,15 +6,15 @@ import { useEffect, useRef } from 'react';
  * message): a reload, the app being closed by the phone, or leaving and
  * coming back finds the text as it was left.
  *
- * Drafts live in localStorage under `bw-form-draft-v1:<key>`; the key names
+ * Drafts live in localStorage under `bw:form-draft:v1:<key>`; the key names
  * the form and what it edits, and should include the user and band
  * (`formDraftKey('chat', userId, chatId)`), so another account on the same
- * device never sees them. Sign-out clears localStorage (signOutWipe), so the
+ * device never sees them. Sign-out clears every `bw:` key (clearOfflineCache), so the
  * drafts go with it.
  *
  * New gig keeps its own drafts (wizardDrafts.ts), listed on Home.
  */
-const PREFIX = 'bw-form-draft-v1:';
+const PREFIX = 'bw:form-draft:v1:';
 const CHANGED = 'bw:form-drafts-changed';
 /** Drafts older than this are dropped when read. */
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;

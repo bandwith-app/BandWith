@@ -160,7 +160,7 @@ export const cardEditSteps = stepsFor(cardEdit, {
     },
     leavePrompt: async (c) => {
       await expect(question(c.app)).toBeVisible();
-      for (const b of ['Save changes', 'Discard', 'Keep editing']) await expect(questionBtn(c.app, b).first()).toBeVisible();
+      for (const b of ['Save', 'Discard', 'Keep editing']) await expect(questionBtn(c.app, b).first()).toBeVisible();
       await c.app.check(`${c.variant}: save your changes?`);
     },
     switchPrompt: async (c) => {
@@ -229,7 +229,7 @@ export const cardEditSteps = stepsFor(cardEdit, {
       await c.app.settle();
     },
     SAVE_CHANGES: async (c) => {
-      await questionBtn(c.app, 'Save changes').click();
+      await questionBtn(c.app, 'Save').click();
       await c.app.settle();
     },
   },
@@ -320,7 +320,7 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
     },
     leavePrompt: async (c) => {
       await expect(setlistQuestion(c.app)).toBeVisible();
-      for (const b of ['Save changes', 'Discard']) await expect(setlistQuestion(c.app).getByRole('button', { name: c.app.t(b), exact: true })).toBeVisible();
+      for (const b of ['Save', 'Discard']) await expect(setlistQuestion(c.app).getByRole('button', { name: c.app.t(b), exact: true })).toBeVisible();
       await c.app.check(`${c.variant}: save the setlist changes?`);
     },
     saved: async (c) => {
@@ -366,6 +366,6 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
       await expect(setlistQuestion(c.app)).toBeHidden();
     },
     DISCARD: (c) => setlistQuestion(c.app).getByRole('button', { name: c.app.t('Discard'), exact: true }).click(),
-    SAVE_CHANGES: (c) => setlistQuestion(c.app).getByRole('button', { name: c.app.t('Save changes'), exact: true }).click(),
+    SAVE_CHANGES: (c) => setlistQuestion(c.app).getByRole('button', { name: c.app.t('Save'), exact: true }).click(),
   },
 });

@@ -6671,7 +6671,7 @@ const dict: Dictionary = {
   "You have unsaved changes. If you leave now, they are lost.": "Du hast ungespeicherte Änderungen. Wenn du jetzt gehst, sind sie weg.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Behalte das Geschriebene als Entwurf und mach später weiter, oder verwirf es.",
   "Save to keep your changes, or discard them.": "Speichere, um deine Änderungen zu behalten, oder verwirf sie.",
-  "Not saved. You can’t change this any more: ask a band admin.": "Nicht gespeichert. Du kannst das nicht mehr ändern: frag einen Admin der Band.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "Nicht gespeichert. Du kannst das nicht mehr ändern: frag einen Admin der Band.",
   "Couldn’t load": "Konnte nicht geladen werden",
   "Couldn’t update. Saved copy from {when}.": "Aktualisierung nicht möglich. Gespeicherte Kopie von {when}.",
   "Couldn’t update. This is a saved copy.": "Aktualisierung nicht möglich. Das ist eine gespeicherte Kopie.",

@@ -217,4 +217,51 @@ describe('review fixes', () => {
     });
     await waitFor(() => expect(first).toBe(false));
   });
+
+  it('the form closing under the question takes the question away and answers "keep editing" (review 2, M2)', async () => {
+    const Host: React.FC = () => {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(false)}>
+            close from outside
+          </button>
+          <BwSheet open={open} onClose={() => setOpen(false)} title="Add expense" leaveGuard={{ dirty: open, onSave: () => Promise.resolve() }}>
+            <p>form</p>
+          </BwSheet>
+        </>
+      );
+    };
+    render(<Host />);
+    let answer: boolean | undefined;
+    act(() => {
+      void confirmLeave().then((a) => (answer = a));
+    });
+    await screen.findByText('Save your changes?');
+    fireEvent.click(screen.getByRole('button', { name: 'close from outside', hidden: true }));
+    await waitFor(() => expect(screen.queryByText('Save your changes?')).toBeNull());
+    await waitFor(() => expect(answer).toBe(false));
+  });
+
+  it('a move that arrives while saving is the one that runs, the first one is cancelled (review 2, M3)', async () => {
+    let finishSave: () => void = () => {};
+    const onSave = vi.fn(() => new Promise<void>((r) => (finishSave = r)));
+    render(<ExpenseSheet onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    const first = vi.fn();
+    const firstCancel = vi.fn();
+    act(() => runGuarded(first, firstCancel));
+    await screen.findByText('Save your changes?');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const second = vi.fn();
+    act(() => runGuarded(second));
+    await act(async () => {
+      finishSave();
+    });
+    await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
+    expect(first).not.toHaveBeenCalled();
+    expect(firstCancel).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
 });
+
