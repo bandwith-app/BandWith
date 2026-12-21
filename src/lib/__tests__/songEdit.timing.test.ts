@@ -16,6 +16,16 @@ vi.mock('@/lib/services/songs', () => ({ updateSong: svc.updateSong, saveSongLyr
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: async () => {} }));
 vi.mock('@/lib/services/songFiles', () => ({ removeSongFiles: async () => {}, isStoredSongFile: () => false }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: svc.toast }));
+// What the server holds now (null: the read fails, the save uses what the editor opened with).
+const db = vi.hoisted(() => ({ stored: null as null | { lyrics: string | null; line_timing: unknown } }));
+vi.mock('@/lib/supabase', () => {
+  const chain = {
+    select: () => chain,
+    eq: () => chain,
+    maybeSingle: async () => (db.stored ? { data: db.stored, error: null } : { data: null, error: { message: 'offline' } }),
+  };
+  return { supabase: { from: () => chain } };
+});
 
 import { saveSongEdit } from '../songEdit';
 import { liveLines, timingFromBars, validLineTiming } from '../lineTiming';
@@ -29,6 +39,7 @@ const song = (over: Partial<Song> = {}): Song =>
   ({ id: 's1', band_id: 'b1', title: 'Ferry Lights', status: 'ready', lyrics: LYRICS, bpm: 120, line_timing: synced, ...over }) as Song;
 
 beforeEach(() => {
+  db.stored = null;
   svc.saveLyrics.mockClear();
   svc.toast.mockClear();
 });
@@ -66,5 +77,14 @@ describe('saving the lyrics keeps the line timing (case 40)', () => {
     const res = await saveSongEdit(song(), { lyrics: edited });
     expect(res.conflict).toBe('Their verse');
     expect(svc.toast).not.toHaveBeenCalled();
+  });
+
+  it('opened with no timing, but a bandmate tapped it since: the stored timing is carried (review 12-21)', async () => {
+    db.stored = { lyrics: LYRICS, line_timing: synced };
+    const edited = LYRICS.replace('Every horn a little louder', 'Every bell a little louder');
+    const res = await saveSongEdit(song({ line_timing: null }), { lyrics: edited });
+    const fields = svc.saveLyrics.mock.calls[0][3] as Record<string, unknown>;
+    expect(validLineTiming(fields.line_timing, edited)).not.toBeNull();
+    expect(res.timing).toEqual({ kept: true, retap: [] });
   });
 });
