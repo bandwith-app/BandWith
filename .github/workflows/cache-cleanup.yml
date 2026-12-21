@@ -55,28 +55,35 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Caches first, branches second: a branch created in between keeps its cache.
+          caches=$(gh cache list -R "$REPO" --limit 1000 --json id,ref,lastAccessedAt \
+            --jq '.[] | [.id, .ref, .lastAccessedAt] | @tsv')
           branches=$(gh api "repos/$REPO/branches" --paginate --jq '.[].name')
+          grep -qxF main <<<"$branches" || { echo "::error::branch list has no main; not deleting anything"; exit 1; }
           cutoff=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          gh cache list -R "$REPO" --limit 1000 --json id,ref,lastAccessedAt \
-            --jq '.[] | [.id, .ref, .lastAccessedAt] | @tsv' |
-            while IFS=$'\t' read -r id ref last; do
+          declare -A pr_state
+          [ -n "$caches" ] || { echo "no caches"; exit 0; }
+          while IFS=$'\t' read -r id ref last; do
               drop=""
               case "$ref" in
                 refs/pull/*)
                   n=${ref#refs/pull/}; n=${n%%/*}
-                  state=$(gh pr view "$n" -R "$REPO" --json state --jq .state 2>/dev/null || echo UNKNOWN)
-                  [ "$state" = CLOSED ] || [ "$state" = MERGED ] && drop="PR #$n $state"
+                  if [ -z "${pr_state[$n]:-}" ]; then
+                    pr_state[$n]=$(gh pr view "$n" -R "$REPO" --json state --jq .state </dev/null 2>/dev/null || echo UNKNOWN)
+                  fi
+                  state=${pr_state[$n]}
+                  if [ "$state" = CLOSED ] || [ "$state" = MERGED ]; then drop="PR #$n $state"; fi
                   ;;
                 refs/heads/gh-readonly-queue/*)
-                  [[ "$last" < "$cutoff" ]] && drop="merge-queue ref, idle since $last"
+                  if [ -n "$last" ] && [[ "$last" < "$cutoff" ]]; then drop="merge-queue ref, idle since $last"; fi
                   ;;
                 refs/heads/*)
                   b=${ref#refs/heads/}
-                  grep -qxF -- "$b" <<<"$branches" || drop="branch $b deleted"
+                  if [ "$b" != main ] && ! grep -qxF -- "$b" <<<"$branches"; then drop="branch $b deleted"; fi
                   ;;
               esac
               if [ -n "$drop" ]; then
-                gh cache delete "$id" -R "$REPO" && echo "deleted $id ($ref: $drop)" || echo "::warning::could not delete $id"
+                gh cache delete "$id" -R "$REPO" </dev/null && echo "deleted $id ($ref: $drop)" || echo "::warning::could not delete $id"
               fi
-            done
+          done <<<"$caches"
           gh api "repos/$REPO/actions/cache/usage" --jq '"cache in use: \(.active_caches_size_in_bytes / 1e9 * 100 | floor / 100) GB in \(.active_caches_count) entries"'
