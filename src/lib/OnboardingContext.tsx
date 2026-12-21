@@ -170,6 +170,13 @@ interface OnboardingState {
   sentInvites: Record<string, SentInvite>;
   /** Onboarding songs already in the band's repertoire, by onboarding id. */
   savedSongIds: string[];
+  /**
+   * Dec 20 feedback 222: songs whose save failed (onboarding ids), and 200:
+   * invites that could not be sent (emails). The last screen says so, with
+   * Try again. Not kept on the device: the next try finds them again.
+   */
+  failedSongIds: string[];
+  failedInvites: string[];
 
   // Checklist
   checklistDismissed: boolean;
@@ -206,6 +213,8 @@ interface OnboardingContextType extends OnboardingState {
   discardOnboardingBand: () => Promise<void>;
   /** "Ready to rock": invites one more bandmate now (the band exists). Throws on failure. */
   inviteNow: (invite: MemberInvite) => Promise<SentInvite>;
+  /** The last screen's Try again: the songs and invites that did not go (222, 200). */
+  retryUnsaved: () => Promise<void>;
   /** Picks up a saved onboarding (onboardingResume) after a reload or an app kill. */
   resumeOnboarding: (saved: SavedOnboarding) => void;
 
@@ -272,6 +281,8 @@ const initialState: OnboardingState = {
   bandId: null,
   sentInvites: {},
   savedSongIds: [],
+  failedSongIds: [],
+  failedInvites: [],
   checklistDismissed: false,
 };
 
@@ -452,7 +463,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   const discardOnboardingBand = useCallback(async () => {
     const bandId = stateRef.current.bandId;
     if (!bandId) return;
-    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [] }));
+    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [], failedSongIds: [], failedInvites: [] }));
     const { error } = await deleteBand(bandId);
     if (error) console.warn('[Onboarding] The empty band could not be removed:', error);
   }, []);
@@ -486,20 +497,36 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
   const sendInvite = useCallback(
     async (bandId: string, invite: MemberInvite): Promise<SentInvite> => {
-      const result = await inviteToBand({
-        bandId,
-        email: invite.email,
-        role: invite.permission === 'admin' ? 'admin' : 'member',
-        inviterName: stateRef.current.profileData?.fullName,
-      });
-      const sent: SentInvite =
-        result.kind === 'invited'
-          ? { inviteUrl: result.inviteUrl, emailSent: result.emailSent }
-          : { inviteUrl: null, emailSent: true };
-      setState((prev) => ({ ...prev, sentInvites: { ...prev.sentInvites, [invite.email]: sent } }));
+      let result: Awaited<ReturnType<typeof inviteToBand>>;
+      try {
+        result = await inviteToBand({
+          bandId,
+          email: invite.email,
+          role: invite.permission === 'admin' ? 'admin' : 'member',
+          inviterName: stateRef.current.profileData?.fullName,
+          // 220: they join with the name and instrument typed here.
+          inviteeName: invite.name,
+          inviteeInstrument: invite.instruments?.length ? invite.instruments.join(', ') : invite.role,
+        });
+      } catch (err) {
+        const failed = (list: string[]) => (list.includes(invite.email) ? list : [...list, invite.email]);
+        setState((prev) => ({ ...prev, failedInvites: failed(prev.failedInvites) }));
+        stateRef.current = { ...stateRef.current, failedInvites: failed(stateRef.current.failedInvites) };
+        throw err;
+      }
+      // Dec 20 feedback 200: "sent" only when the email went, for an account
+      // too (it still sees the invite in the app; the link is there to share).
+      const sent: SentInvite = {
+        inviteUrl: result.inviteUrl,
+        emailSent: result.emailSent,
+        ...(result.detailsSaved === false ? { detailsSaved: false } : {}),
+      };
+      const ok = (list: string[]) => list.filter((e) => e !== invite.email);
+      setState((prev) => ({ ...prev, sentInvites: { ...prev.sentInvites, [invite.email]: sent }, failedInvites: ok(prev.failedInvites) }));
       stateRef.current = {
         ...stateRef.current,
         sentInvites: { ...stateRef.current.sentInvites, [invite.email]: sent },
+        failedInvites: ok(stateRef.current.failedInvites),
       };
       return sent;
     },
@@ -567,10 +594,19 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         ]);
         if (error) {
           console.warn('[Onboarding] Saving a song failed (tried again at the end):', error);
+          // 222: the last screen counts it as not saved, with Try again.
+          const failed = (list: string[]) => (list.includes(song.id) ? list : [...list, song.id]);
+          setState((prev) => ({ ...prev, failedSongIds: failed(prev.failedSongIds) }));
+          stateRef.current = { ...stateRef.current, failedSongIds: failed(stateRef.current.failedSongIds) };
           continue;
         }
-        setState((prev) => ({ ...prev, savedSongIds: [...prev.savedSongIds, song.id] }));
-        stateRef.current = { ...stateRef.current, savedSongIds: [...stateRef.current.savedSongIds, song.id] };
+        const ok = (list: string[]) => list.filter((id) => id !== song.id);
+        setState((prev) => ({ ...prev, savedSongIds: [...prev.savedSongIds, song.id], failedSongIds: ok(prev.failedSongIds) }));
+        stateRef.current = {
+          ...stateRef.current,
+          savedSongIds: [...stateRef.current.savedSongIds, song.id],
+          failedSongIds: ok(stateRef.current.failedSongIds),
+        };
       }
     })().finally(() => {
       savingSongsRef.current = null;
@@ -578,6 +614,11 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     savingSongsRef.current = run;
     return run;
   }, [user]);
+
+  const retryUnsaved = useCallback(async () => {
+    await sendPendingInvites();
+    await saveSongs();
+  }, [sendPendingInvites, saveSongs]);
 
   // Each step saves what the one before collected, once its screen is done
   // (after the commit: a Skip that emptied the list is already in the state).
@@ -1047,6 +1088,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     joinEarly,
     saveBand,
     discardOnboardingBand,
+    retryUnsaved,
     inviteNow,
     resumeOnboarding,
     setAccountData,

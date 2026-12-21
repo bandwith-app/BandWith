@@ -317,14 +317,18 @@ export async function cancelInvitation(invitationId: string): Promise<void> {
 }
 
 export type InviteToBandResult =
-  /** The person already has an account: they see the invite in the app. */
-  | { kind: 'existing_user' }
+  /**
+   * The person already has an account: they see the invite in the app, and
+   * (Dec 20 feedback 201) get the email too when `emailSent`.
+   */
+  | { kind: 'existing_user'; token: string | null; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean }
   /** New person: share `inviteUrl` (also emailed when `emailSent`). */
-  | { kind: 'invited'; token: string; inviteUrl: string | null; emailSent: boolean };
+  | { kind: 'invited'; token: string; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean };
 
 /**
  * Invites someone to a band (admins only, enforced by the `invite-member`
- * edge function). New users also get an email with the invite link.
+ * edge function). Everyone invited gets an email with the invite link; the
+ * result says whether it really went (Dec 20 feedback 199, 200, 201).
  */
 export async function inviteToBand(input: {
   bandId: string;
@@ -335,28 +339,59 @@ export async function inviteToBand(input: {
   invitationId?: string;
   role?: 'admin' | 'member';
   inviterName?: string;
+  /** 220: what the admin typed for them; they join with it (migration 293). */
+  inviteeName?: string;
+  inviteeInstrument?: string;
 }): Promise<InviteToBandResult> {
   const { data, error } = await supabase.functions.invoke('invite-member', {
-    body: { bandId: input.bandId, email: input.email, userId: input.userId, invitationId: input.invitationId, role: input.role ?? 'member' },
+    body: {
+      bandId: input.bandId,
+      email: input.email,
+      userId: input.userId,
+      invitationId: input.invitationId,
+      role: input.role ?? 'member',
+      ...(input.inviteeName?.trim() ? { inviteeName: input.inviteeName.trim() } : {}),
+      ...(input.inviteeInstrument?.trim() ? { inviteeInstrument: input.inviteeInstrument.trim() } : {}),
+    },
   });
   if (error) throw error;
   if (!data?.success) throw new Error(data?.error || 'Could not send the invite');
 
-  if (data.userExists) return { kind: 'existing_user' };
-
+  const token: string | null = typeof data.token === 'string' ? data.token : null;
   const inviteUrl: string | null = data.inviteUrl ?? null;
+  const detailsSaved: boolean | undefined = typeof data.detailsSaved === 'boolean' ? data.detailsSaved : undefined;
+  // The email goes for every invite with a link. The server reads the address
+  // from the invitation (by token), so an account's hidden address, or an
+  // invite sent again by its id, gets it too. emailSent is only true when it
+  // went: a refusal (sent minutes ago, email off, no connection) is not "sent".
   let emailSent = false;
-  if (inviteUrl && input.email) {
+  if (inviteUrl && token) {
     const { success } = await sendOnboardingInviteEmail(
       input.bandId,
-      input.email,
+      input.email ?? '',
       data.bandName ?? '',
       input.inviterName ?? 'A bandmate',
       inviteUrl,
       input.role === 'admin' ? 'Admin' : 'Musician',
-      data.token
+      token
     );
     emailSent = success;
   }
-  return { kind: 'invited', token: data.token, inviteUrl, emailSent };
+  const extra = detailsSaved === undefined ? {} : { detailsSaved };
+  if (data.userExists) return { kind: 'existing_user', token, inviteUrl, emailSent, ...extra };
+  return { kind: 'invited', token: token ?? '', inviteUrl, emailSent, ...extra };
+}
+
+/**
+ * 220: the name and instrument the admin typed for this invite (migration
+ * 293), read with its token. Null when there are none or the read fails (the
+ * form then just starts empty).
+ */
+export async function inviteDetails(token: string): Promise<{ name: string | null; instrument: string | null } | null> {
+  const { data, error } = await supabase.rpc('bw_invite_details', { p_token: token });
+  if (error || !data || typeof data !== 'object') return null;
+  const d = data as { name?: unknown; instrument?: unknown };
+  const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim() : null;
+  const instrument = typeof d.instrument === 'string' && d.instrument.trim() ? d.instrument.trim() : null;
+  return name || instrument ? { name, instrument } : null;
 }

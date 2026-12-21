@@ -84,26 +84,26 @@ const people: AreaText = {
           type: "list",
           title: "Wie es weitergeht",
           items: [
-            "Bestehende Nutzer: Sie bekommen eine Mitteilung und beim nächsten Öffnen von BandWith eine Karte **Band-Einladung**. Du siehst „Einladung an {name} gesendet“.",
-            "Neue Person: BandWith verschickt die Einladung per E-Mail, wenn das geht. Du siehst „Einladung per E-Mail an {name} gesendet“ oder, ohne E-Mail, „Einladung für {name} erstellt. Teile sie, damit die Person beitreten kann.“",
+            "Bestehende Nutzer: Sie bekommen eine Mitteilung, beim nächsten Öffnen von BandWith eine Karte **Band-Einladung** und die Einladung per E-Mail. Du siehst „Einladung an {name} gesendet, in der App und per E-Mail“. Ging die E-Mail nicht raus, sagt das Blatt es und zeigt den Code zum Teilen: Die Einladung ist trotzdem in der App.",
+            "Neue Person: BandWith verschickt die Einladung per E-Mail. Du siehst „Einladung per E-Mail an {name} gesendet“ oder „E-Mail an {name} nicht gesendet. Teile die Einladung, damit die Person beitreten kann.“ mit dem Code zum Teilen. Das Blatt bleibt für die nächste Person offen, und jedes neue Blatt beginnt mit **Mitglied**.",
             "Eine Einladung gilt 7 Tage. Ist sie an Tag 7 noch offen, verlängert BandWith sie einmal von selbst um weitere 7 Tage und schickt der eingeladenen Adresse eine Erinnerungs-E-Mail. Läuft sie danach ab, an Tag 14, bekommst du eine E-Mail.",
             "Lädst du dieselbe Adresse noch einmal ein, verlängert sich die Einladung um weitere 7 Tage.",
-            "Wenn die Person beitritt, bekommen alle in der Band „{name} ist jetzt bei {band}“.",
+            "Wenn die Person beitritt, bekommen alle in der Band „{name} ist jetzt bei {band}“. Lehnt sie ab, bekommst du „{name} hat abgelehnt“, mit **Jemand anderen einladen** und **Erneut senden**.",
           ],
         },
         {
           type: "list",
           title: "Sieh, wer noch nicht beigetreten ist",
           items: [
-            "Admins sehen offene Einladungen in **Bandmitglieder** unter **Eingeladen**: den Namen der Person mit teilweise verdeckter E-Mail, wenn sie BandWith schon nutzt (die volle E-Mail bei jemand Neuem), die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**.",
-            "Tippe neben einer Einladung auf ⋯ und dann auf **Erneut senden**: Die Einladung gilt 7 Tage länger und geht noch einmal raus. Bei einer abgelaufenen oder abgelehnten Einladung heißt der Button **Erneut einladen**.",
+            "Admins sehen offene Einladungen in **Bandmitglieder** unter **Eingeladen**: den Namen der Person mit teilweise verdeckter E-Mail, wenn sie BandWith schon nutzt (die volle E-Mail bei jemand Neuem), die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**. Eine Einladung, deren E-Mail nie rausging, zeigt **E-Mail nicht gesendet**.",
+            "Tippe neben einer Einladung auf ⋯ und dann auf **Erneut senden**: Die Einladung gilt 7 Tage länger und geht noch einmal raus. Bei einer abgelaufenen oder abgelehnten Einladung heißt der Button **Erneut einladen**. Kann die E-Mail nicht raus, zeigt eine Karte „E-Mail an {name} nicht gesendet“ mit **Link teilen** und **Erneut versuchen**.",
             "**Link kopieren** kopiert den Einladungslink, damit du ihn selbst an jemanden schickst, der neu bei BandWith ist.",
             "**Einladung zurückziehen** und dann **Ja, zurückziehen**: Link und Code funktionieren nicht mehr.",
           ],
         },
         { type: "note", tone: "privacy", text: "Suchergebnisse zeigen E-Mails teilweise verdeckt (zum Beispiel gi•••@…), außer du gibst die genaue Adresse ein. Wer schon in der Band ist, erscheint nicht." },
         { type: "shot", id: "people-invite", caption: "Das Fenster Mitglied einladen mit Suche, Ergebnissen und Rollenwahl." },
-        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen." },
+        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen. Solange niemand antwortet, wartet die Anfrage in **Bandmitglieder** unter **Möchten beitreten**." },
       ],
     },
     {
@@ -121,7 +121,7 @@ const people: AreaText = {
           items: [
             "Öffne BandWith. Eine Karte **Band-Einladung** zeigt, wer dich eingeladen hat, die Band, ihre Größe und deine Rolle (**als Mitglied** oder **als Admin**).",
             "Tippe auf **Beitreten**. Du siehst „Du bist {band} beigetreten“, und die Band erscheint in deiner Bandauswahl.",
-            "Oder tippe auf **Ablehnen**. Um später zu entscheiden, tippe auf das X (**Später entscheiden**); die Karte kommt beim nächsten Mal wieder.",
+            "Oder tippe auf **Ablehnen**: Die Karte fragt zuerst, dann **Einladung ablehnen** oder **Einladung behalten**; wer dich eingeladen hat, erfährt es. Um später zu entscheiden, tippe auf das X (**Später entscheiden**); die Karte kommt beim nächsten Mal wieder.",
           ],
         },
         {
@@ -183,7 +183,7 @@ const people: AreaText = {
             "Tippe auf **Zum Admin machen**, um Admin-Rechte zu geben, oder auf **Zum Mitglied machen**, um sie wegzunehmen.",
           ],
         },
-        { type: "p", text: "Die Änderung wird sofort gespeichert; es gibt keine Bestätigung. Die Person sieht ihre neue Rolle, sobald ihre Bandliste das nächste Mal lädt. Danach löscht ihr Handy die für die Offline-Nutzung gespeicherten Banddaten und lädt sie für die neue Rolle neu: Ein neuer Admin sieht den Kunden und die Preise, ein früherer Admin behält sie nicht mehr auf dem Handy." },
+        { type: "p", text: "Die Änderung wird sofort gespeichert; es gibt keine Bestätigung. Die Person bekommt eine Mitteilung („Du bist jetzt Admin“ oder „Du bist jetzt Mitglied“, mit dem, was sie sehen kann), und ihre Bandliste lädt neu. Danach löscht ihr Telefon die für offline gespeicherten Banddaten und lädt sie für die neue Rolle neu: Ein neuer Admin sieht Kunde und Preise, ein früherer Admin behält sie nicht mehr auf dem Telefon." },
         { type: "note", tone: "warning", text: "Den letzten Admin kannst du nicht zum Mitglied machen. Mach zuerst jemand anderen zum Admin." },
         { type: "p", text: "Um die Band in einem Schritt zu übergeben, öffne die Seite des Mitglieds, tippe auf **Zum Admin machen und abgeben** und bestätige: Die Person wird Admin und du Mitglied. Das geht in jedem Tarif, auch in Free, wo eine Band Platz für einen Admin hat." },
         { type: "note", tone: "tip", text: "Deine eigene Rolle kannst du nicht ändern: Deine Seite und das Menü **⋯** in deiner eigenen Zeile zeigen keine Rollen-Buttons. Bitte einen anderen Admin, dich zum Mitglied zu machen." },
@@ -231,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Du kannst jede Band, in der du bist, jederzeit verlassen." },
-            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, öffnet die App **Band übergeben**: Wähle, wer Admin wird, du wirst Mitglied und kannst dann gehen ([[make-admin]])." },
+            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, öffnet die App **Band übergeben**: Wähle, wer Admin wird, du wirst Mitglied und kannst dann gehen ([[make-admin]]). Bist du die einzige Person in der Band, wird **Band verlassen** zu **Band löschen**: Gib zur Bestätigung den Namen der Band ein; Gigs, Songs und Angebote gehen mit. Eine Band mit kostenpflichtigem Plan wird erst gelöscht, wenn ihr Plan endet." },
           ],
         },
         {

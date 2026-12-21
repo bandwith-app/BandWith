@@ -64,9 +64,13 @@ export function parseFeeInput(text: string): { value: number | null; invalid: bo
   return { value: n, invalid: false };
 }
 
-/** Notices the database sends the band when its roster changes (migration 046). */
-export const isRosterChange = (type: string | null | undefined): boolean =>
-  type === 'member_joined' || type === 'member_left';
+/**
+ * Notices the database sends the band when its roster changes (migration 046),
+ * and "You're an admin now" / "You're a member now" (293, Dec 20 feedback
+ * 290): what this person may see changed, so the bands reload.
+ */
+export const isRosterChange = (type: string | null | undefined, data?: Record<string, unknown> | null): boolean =>
+  type === 'member_joined' || type === 'member_left' || (type === 'system' && data?.kind === 'role_changed');
 
 /**
  * Whether a fresh band list says the same as the one on screen (same bands,

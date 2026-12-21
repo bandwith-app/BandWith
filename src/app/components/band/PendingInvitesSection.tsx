@@ -1,4 +1,5 @@
 import React from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Copy, MoreHorizontal, Send, Trash2 } from '@/app/components/icons';
 import { Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -14,6 +15,9 @@ import {
 
 /** Who an invite is for: their name when the address is hidden (232), else the address. */
 const whoOf = (inv: BandInvitation): string => (inv.emailHidden && inv.inviteeName) || inv.email;
+
+/** "Omar K." ends the sentence itself: no second period (w7 extra 5). */
+const sentence = (text: string) => text.replace(/\.+$/, '');
 
 const shortDate = (iso: string | null) =>
   iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '';
@@ -59,6 +63,8 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  // Dec 20 feedback 199: Send again whose email did not go (this session).
+  const [notSent, setNotSent] = React.useState<BandInvitation | null>(null);
 
   const load = React.useCallback(async () => {
     try {
@@ -84,18 +90,40 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     setError(null);
     try {
       // 232: a hidden address goes by the invite's id, never by its masked text.
-      await inviteToBand(
+      const result = await inviteToBand(
         inv.emailHidden
           ? { bandId, invitationId: inv.id, role: inv.role, inviterName }
           : { bandId, email: inv.email, role: inv.role, inviterName },
       );
       setOpenId(null);
-      flash(t('Invite sent again to {email}.', { email: whoOf(inv) }));
+      // 199: "sent again" only when the email went; otherwise say so, with
+      // the link to share and Try again (an account still sees it in the app).
+      if (result.emailSent) {
+        setNotSent(null);
+        flash(t('Invite sent again to {email}.', { email: sentence(whoOf(inv)) }));
+      } else {
+        setNotSent(inv);
+      }
       await load();
     } catch {
       setError(t('We couldn’t send the invite. Try again.'));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // The share sheet with the invite (copied where there is none). Straight
+  // from the tap: iOS refuses a copy after an await.
+  const shareLink = (inv: BandInvitation) => {
+    setError(null);
+    const url = inviteLink(inv.token);
+    const done = () => flash(t('Link copied'));
+    if (Capacitor.isNativePlatform()) {
+      void import('@capacitor/share').then(({ Share }) => Share.share({ title: t('BandWith invite'), text: url })).catch(() => {});
+    } else if (typeof navigator.share === 'function') {
+      navigator.share({ title: t('BandWith invite'), text: url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url).then(done).catch(() => setError(t('Couldn’t copy the invite link. Try again.')));
     }
   };
 
@@ -127,7 +155,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     }
   };
 
-  if (invites.length === 0 && !notice) return null;
+  if (invites.length === 0 && !notice && !notSent) return null;
 
   return (
     <section aria-labelledby="pending-invites-title" className="flex flex-col gap-3 pt-2">
@@ -143,10 +171,15 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
             const confirming = confirmId === inv.id;
             const busy = busyId === inv.id;
             const role = inv.role === 'admin' ? t('Admin') : t('Member');
+            // 199: the email of this invite did not go (Send again just now, or never).
+            const emailMissing = inv.status === 'waiting' && (notSent?.id === inv.id || (!inv.hasAccount && !inv.emailSent));
             const when =
               inv.status === 'waiting'
                 ? inv.hasAccount
-                  ? t('Sees it in the app · until {date}', { date: shortDate(inv.expiresAt) })
+                  ? inv.emailSent && notSent?.id !== inv.id
+                    // 201: told in the app and by email.
+                    ? t('In the app and by email · until {date}', { date: shortDate(inv.expiresAt) })
+                    : t('Sees it in the app · until {date}', { date: shortDate(inv.expiresAt) })
                   : t('Until {date}', { date: shortDate(inv.expiresAt) })
                 : inv.status === 'expired'
                   ? t('Expired on {date}', { date: shortDate(inv.expiresAt) })
@@ -165,8 +198,10 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                       <span className="bw-body-sm text-muted-foreground truncate">{inv.email}</span>
                     )}
                     <span className="flex items-center gap-2 min-w-0">
-                      <Tag variant={inv.status === 'expired' ? 'outline' : 'subtle'}>
-                        {inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired') : t('Declined')}
+                      <Tag variant={inv.status === 'expired' || emailMissing ? 'outline' : 'subtle'}>
+                        {emailMissing
+                          ? t('Email not sent')
+                          : inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired') : t('Declined')}
                       </Tag>
                       <span className="bw-body-sm text-muted-foreground truncate">{[role, when].join(' · ')}</span>
                     </span>
@@ -222,6 +257,24 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
         </ul>
       )}
 
+      {notSent && (
+        <Card className="py-4 gap-3" data-testid="invite-not-sent">
+          <p role="alert" className="bw-label-md text-destructive">{t('Email not sent to {name}', { name: whoOf(notSent) })}</p>
+          <p className="bw-body-sm text-muted-foreground">
+            {notSent.hasAccount
+              ? t('They still see the invite in the app. Share the link so they don’t miss it.')
+              : t('Share the link so they can join, or try the email again.')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton size="sm" fullWidth={false} onClick={() => shareLink(notSent)}>
+              {t('Share the link')}
+            </PillButton>
+            <PillButton size="sm" variant="outline" fullWidth={false} disabled={busyId === notSent.id} onClick={() => void sendAgain(notSent)}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        </Card>
+      )}
       {notice && (
         <Card className="py-3">
           <p role="status" className="bw-body-sm">{notice}</p>

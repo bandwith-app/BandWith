@@ -21,6 +21,7 @@ import JoinerEmailLookup from './JoinerEmailLookup';
 import JoinerNoInvites from './JoinerNoInvites';
 import JoinMyBand from './JoinMyBand';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError, requestJoinWithInvite, joinRequestStatus } from '@/lib/services/invitations';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
 import { DuoAuthLayout } from './DuoAuthLayout';
@@ -61,7 +62,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     resetOnboarding,
     bandId: onboardingBandId,
     discardOnboardingBand,
+    bandData: onboardingBandData,
+    savedSongIds: onboardingSavedSongs = [],
+    sentInvites: onboardingSentInvites = {},
   } = useOnboarding();
+  // Dec 20 feedback 221: "Just my own gigs" after the band was made asks
+  // first, saying what goes with it.
+  const [confirmSolo, setConfirmSolo] = useState(false);
+  const goSolo = () => {
+    startOnboarding('solo');
+    goToStep(1);
+  };
 
   const { isAuthenticated, user, authError, signOut } = useAuth();
 
@@ -699,10 +710,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             <IntentSelector
               key="intent"
               onSelectSolo={() => {
-                // Back from "Name your band" after it was made: the empty band goes.
-                if (onboardingBandId) void discardOnboardingBand();
-                startOnboarding('solo');
-                goToStep(1);
+                // Back from "Name your band" after it was made: the band goes, after asking.
+                if (onboardingBandId) {
+                  setConfirmSolo(true);
+                  return;
+                }
+                goSolo();
               }}
               onSelectBand={() => goToStep(2)}
               onSelectJoin={() => {
@@ -710,6 +723,30 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 setJoinMyBand(true);
               }}
               onBack={handleBackToWelcome}
+            />
+            <ConfirmSheet
+              open={confirmSolo}
+              title={t('Remove {band}?', { band: onboardingBandData?.name || t('the band') })}
+              body={confirmSolo && (() => {
+                const songs = onboardingSavedSongs.length;
+                const invites = Object.keys(onboardingSentInvites).length;
+                const songText = songs > 0 ? (songs === 1 ? t('1 song') : t('{count} songs', { count: songs })) : null;
+                const inviteText = invites > 0 ? (invites === 1 ? t('1 invite') : t('{count} invites', { count: invites })) : null;
+                const items = songText && inviteText ? t('{a} and {b}', { a: songText, b: inviteText }) : songText ?? inviteText;
+                if (!items) return t('The band you named goes. You can make one again later.');
+                return [t('This removes {items} too.', { items }), inviteText ? t('People you invited can’t join it any more.') : null]
+                  .filter(Boolean)
+                  .join(' ');
+              })()}
+              confirmLabel={t('Remove it')}
+              cancelLabel={t('Keep the band')}
+              destructive
+              onConfirm={() => {
+                setConfirmSolo(false);
+                void discardOnboardingBand();
+                goSolo();
+              }}
+              onCancel={() => setConfirmSolo(false)}
             />
             {/* Signed in with an invite already waiting (sent to this email) */}
             <PendingInvitesPrompt userId={user?.id} onJoined={() => onComplete()} />
