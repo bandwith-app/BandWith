@@ -1,0 +1,176 @@
+import { test, expect, type App } from '../fixtures';
+import { openEvent, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { openHub } from '../support/hub';
+import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
+import type { Locator } from '@playwright/test';
+
+/**
+ * Dec 20 feedback, block 5 H2 (lineup spots): before someone leaves a lineup
+ * the admin sees which gigs stay uncovered, and a sub's agreed pay stays.
+ *   192 removing Jonah lists his gigs; after it, each one offers Find a sub
+ *       (the gig opens over Band members), and his answer there is "declined";
+ *   193 deleting a booked sub lists the gig and says the sub is told;
+ *   194 a new date: the booked sub with no account gets the message ready;
+ *   195 cancelling a booked sub asks first;
+ *   196 moving a sub to another spot is one step;
+ *   197 a sub who said yes for $300 shows "$300 agreed".
+ * The demo band (src/lib/demo/seed.ts): Marta C. drums, Jonah R. bass; subs
+ * Noa B. (drums, phone only), Luca T. (bass, on BandWith), Ivo M. (keys, email only).
+ */
+const IDS = {
+  marta: '10000002-0000-4000-8000-000000000002',
+  jonah: '10000003-0000-4000-8000-000000000003',
+  noa: '100007d1-0000-4000-8000-000000002001',
+};
+
+/** The "after" screen of a case, on this device (uploaded by CI as e2e-shots-<shard>). */
+async function shot(app: App, name: string) {
+  await app.settle();
+  await app.page.screenshot({ path: `e2e/.results/shots/${name}-${test.info().project.name}.png` });
+}
+
+const dialog = (app: App, title: string): Locator =>
+  app.page.getByRole('dialog').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).filter({ visible: true }).last();
+
+async function openMembers(app: App) {
+  await openHub(app);
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).filter({ visible: true }).first().click();
+  await app.settle();
+}
+
+async function openMemberMenu(app: App, name: string) {
+  await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
+  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => menu.evaluate((m) => (m.parentElement as HTMLElement).style.height)).toBe('auto');
+}
+
+/** Marta said no to the wedding; Noa (no account, phone only) is asked or booked for her spot. */
+async function weddingWithNoa(app: App, over: Record<string, unknown> = {}, extra?: (db: Record<string, any[]>) => void) {
+  await app.editDb((db) => {
+    for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === IDS.marta) m.status = 'declined';
+    const now = '2026-11-10T15:00:00.000Z';
+    db.deputy_requests = [
+      {
+        id: '1000ab01-0000-4000-8000-000000000001', band_id: '10000064-0000-4000-8000-000000000100', event_id: EVENT_IDS.wedding,
+        deputy_id: IDS.noa, deputy_name: 'Noa B.', replaces_user_id: IDS.marta, role: 'Drums', fee_offered: 300, currency: 'USD',
+        token: 'a'.repeat(64), status: 'available', reply_note: null, responded_at: now, answer_snapshot: null, created_at: now, updated_at: now,
+        ...over,
+      },
+    ];
+    extra?.(db);
+  });
+}
+
+/** Wedding → lineup details → Find a sub next to that musician. */
+async function findSubFor(app: App, name: string): Promise<Locator> {
+  await openEvent(app, SEED.wedding);
+  await eventDetail(app).getByRole('button', { name: new RegExp(escapeRe(app.t('Open lineup details'))) }).first().click();
+  const lineup = app.page.getByRole('dialog').filter({ visible: true }).last();
+  await expect(lineup).toBeVisible();
+  const row = lineup.locator('div').filter({ hasText: name }).filter({ has: app.page.getByRole('button', { name: app.t('Find a sub', { context: 'button' }) }) }).last();
+  await row.getByRole('button', { name: app.t('Find a sub', { context: 'button' }) }).click();
+  const sheet = dialog(app, 'Find a sub');
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  return sheet;
+}
+
+test('192: removing Jonah lists his gigs, then Find a sub opens each one over Band members @smoke', async ({ app }) => {
+  await openMembers(app);
+  await openMemberMenu(app, 'Jonah R.');
+  await app.page.getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
+  const sheet = dialog(app, 'Remove from band?');
+  const gigs = sheet.getByRole('list', { name: app.t('Gigs that lose {name}', { name: 'Jonah R.' }) });
+  await expect(gigs).toContainText(SEED.wedding);
+  await expect(gigs).toContainText(app.t('Needs {part}', { part: 'bass' }));
+  await app.check('remove Jonah: the gigs that lose him');
+  await shot(app, '192');
+
+  await sheet.getByRole('button', { name: app.t('Remove'), exact: true }).click();
+  const after = app.page.getByRole('list', { name: app.t('Gigs that need a sub') }).filter({ visible: true });
+  await expect(after).toContainText(SEED.wedding);
+  // His answer on the gigs to come is "declined" (292 on the server, the demo as it).
+  const db = await app.readDb();
+  const rows = db.event_members.filter((m) => m.user_id === IDS.jonah && m.event_id === EVENT_IDS.wedding);
+  expect(rows.map((r) => r.status)).toEqual(['declined']);
+  await after.locator('li').filter({ hasText: SEED.wedding }).getByRole('button', { name: app.t('Find a sub', { context: 'button' }) }).click();
+  await expect(eventDetail(app)).toBeVisible();
+  await expect(eventDetail(app)).toContainText(SEED.wedding);
+  await app.check('the gig opened from Band members');
+});
+
+test('193: deleting a booked sub lists the gig and says Noa is told @smoke', async ({ app }) => {
+  await weddingWithNoa(app);
+  await openMembers(app);
+  await app.page.getByRole('button', { name: /Noa B\./ }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('Delete sub'), exact: true }).filter({ visible: true }).last().click();
+  const sheet = dialog(app, 'Delete sub?');
+  const gigs = sheet.getByRole('list', { name: app.t('Gigs {name} is booked or asked for', { name: 'Noa B.' }) });
+  await expect(gigs).toContainText(SEED.wedding);
+  await expect(gigs).toContainText(app.t('Booked'));
+  await expect(sheet).toContainText(app.t('{name} has no account: after deleting, send them the message below. The spots open again.', { name: 'Noa B.' }));
+  await app.check('delete a booked sub: the gig and who tells them');
+  await shot(app, '193');
+  await sheet.getByRole('button', { name: app.t('Delete and tell {name}', { name: 'Noa B.' }) }).click();
+  await expect(app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) }).filter({ visible: true })).toBeVisible();
+  const db = await app.readDb();
+  expect(db.deputy_requests.map((r) => r.status)).toEqual(['cancelled']);
+});
+
+test('194: a new date with a booked sub with no account: the message is ready @smoke', async ({ app }) => {
+  await weddingWithNoa(app);
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Edit title, date & times');
+  const sheet = editSheet(app, 'Title, date & times');
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  await sheet.locator('#ovw-date').click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Tomorrow'), exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
+  await app.settle();
+  await saveSheet(app, sheet);
+  const tell = app.page.getByRole('dialog', { name: app.t('Tell {name}', { name: 'Noa B.' }) });
+  await expect(tell).toContainText(app.t('{name} has no account. Send them the change.', { name: 'Noa B.' }));
+  await expect(tell.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  await app.check('gig moved: the message for Noa');
+  await shot(app, '194');
+});
+
+test('195: cancelling a booked sub asks first, and Keep keeps them @smoke', async ({ app }) => {
+  await weddingWithNoa(app);
+  const sheet = await findSubFor(app, 'Marta C.');
+  await sheet.getByRole('button', { name: app.t('Cancel request') }).click();
+  const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}’s booking?', { name: 'Noa B.' }) });
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText(app.t('{name} has no account: tell them yourself.', { name: 'Noa B.' }));
+  await app.check('cancel a booked sub: asked first');
+  await shot(app, '195');
+  await ask.getByRole('button', { name: app.t('Keep {name}', { name: 'Noa B.' }) }).click();
+  const db = await app.readDb();
+  expect(db.deputy_requests.map((r) => r.status)).toEqual(['available']);
+});
+
+test('196: a sub asked for Marta moves to Jonah’s spot in one step @smoke', async ({ app }) => {
+  await weddingWithNoa(app, { status: 'pending', fee_offered: 200, responded_at: null }, (db) => {
+    for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === IDS.jonah) m.status = 'declined';
+  });
+  const sheet = await findSubFor(app, 'Jonah R.');
+  await sheet.getByRole('button', { name: app.t('Ask for this spot instead') }).click();
+  await expect(sheet.getByRole('button', { name: app.t('Ask for this spot instead') })).toHaveCount(0);
+  const db = await app.readDb();
+  const live = db.deputy_requests.filter((r) => r.status !== 'cancelled');
+  expect(live.map((r) => r.replaces_user_id)).toEqual([IDS.jonah]);
+  await app.check('the sub asked for Jonah’s spot now');
+  await shot(app, '196');
+});
+
+test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ app }) => {
+  await weddingWithNoa(app);
+  const sheet = await findSubFor(app, 'Marta C.');
+  await expect(sheet).toContainText(app.t('{fee} agreed', { fee: '$300' }));
+  await expect(sheet).toContainText(app.t('Send recap'));
+  await app.check('Find a sub: the agreed fee');
+  await shot(app, '197');
+});
