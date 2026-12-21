@@ -372,6 +372,29 @@ const blOffer = async (h, u) => {
 }
 
 {
+  // Owner decision 174 (hub 12-21, option B): an App Store downgrade from the founder Bandleader to
+  // the founder Pro, asked for inside A's months, is applied by the store at the renewal after
+  // them: the founding price stays (decided when it was asked for).
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_d', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  ok((await h.acct('otx_d'))?.founding === true, 'the founder Bandleader (App Store) bought in the months has the founding price');
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.5), subscription_id: 'otx_d', requested_sku: 'founding_pro_month' });
+  await windowOver(h, A);
+  await h.apply('apple', ev({ subscription_id: 'otx_d', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  const d = await h.acct('otx_d');
+  ok(d.plan === 'pro' && d.founding === true, `a downgrade asked for in the months keeps the founding price at the later renewal (got ${JSON.stringify({ plan: d.plan, founding: d.founding })})`);
+  // Asked for after the months: decided then, no founding price.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_e', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await windowOver(h2, A);
+  await h2.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.01), subscription_id: 'otx_e', requested_sku: 'founding_pro_month' });
+  await h2.apply('apple', ev({ subscription_id: 'otx_e', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h2.acct('otx_e')).founding === false, 'a downgrade asked for after the months gets no founding price');
+}
+
+{
   const h = await fresh();
   // Review 12-21 (7): a change of billing period on the same plan (month to year) after the
   // months keeps the founding price: it is not a plan change.

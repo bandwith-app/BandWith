@@ -153,7 +153,10 @@ describe('RevenueCat events', () => {
     });
     const change = (o: Record<string, unknown>) => revenueCatEvent(rc({ type: 'PRODUCT_CHANGE', product_id: 'pro_month', new_product_id: 'bandleader_month', ...o }), products)?.event;
     expect(change({})).toMatchObject({ kind: 'subscription', type: 'PRODUCT_CHANGE', sku: 'bandleader_month', status: 'active', subscription_id: 'otx_1', band_id: BAND, cancel_at: null });
-    expect(change({ product_id: 'bandleader_month', new_product_id: 'pro_month' })?.kind).toBe('record');
+    // Owner decision 174: a change the store applies at the renewal is recorded with the
+    // product asked for, so the founding price is decided when it was asked for.
+    expect(change({ product_id: 'bandleader_month', new_product_id: 'pro_month' })).toMatchObject({ kind: 'record', subscription_id: 'otx_1', requested_sku: 'pro_month' });
+    expect(change({ new_product_id: 'unknown' })).not.toHaveProperty('requested_sku');
     expect(change({ new_product_id: 'pro_year' })?.kind).toBe('record');
     expect(change({ new_product_id: 'unknown' })?.kind).toBe('record');
     expect(change({ store: 'PLAY_STORE' })?.kind).toBe('record');

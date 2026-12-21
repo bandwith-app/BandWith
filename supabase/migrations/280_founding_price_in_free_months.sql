@@ -363,6 +363,7 @@ DECLARE
   v_payer uuid := NULLIF(p_event ->> 'payer_user_id', '')::uuid;
   v_band uuid := NULLIF(p_event ->> 'band_id', '')::uuid;
   v_sku text := p_event ->> 'sku';
+  v_decide_at timestamptz;
   v_status text := p_event ->> 'status';
   v_customer text := NULLIF(p_event ->> 'customer_id', '');
   v_payer_gone boolean := false;
@@ -547,14 +548,23 @@ BEGIN
   -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
   v_founding := CASE WHEN a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan THEN false
                      ELSE COALESCE(a.founding, false) END;
+  -- Owner decision 174 (review 12-21 (7)): a change the store applies at the next renewal
+  -- (an App Store downgrade) is decided when the band asked for it, its PRODUCT_CHANGE record.
+  v_decide_at := v_at;
+  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan THEN
+    SELECT COALESCE(max(e.occurred_at), v_at) INTO v_decide_at FROM billing_events e
+     WHERE e.provider = p_provider AND e.payload ->> 'kind' = 'record'
+       AND e.payload ->> 'subscription_id' = v_sub AND e.payload ->> 'requested_sku' = v_sku
+       AND e.occurred_at <= v_at;
+  END IF;
   IF prod.offering = 'founder' AND NOT v_founding AND (a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan) THEN
     v_founding := CASE prod.plan
-      WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false)
-                      AND public.bw_founding_window_open(v_band, v_at)
+      WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_decide_at) ->> 'founder')::boolean, false)
+                      AND public.bw_founding_window_open(v_band, v_decide_at)
       ELSE EXISTS (
         SELECT 1 FROM band_members m
          WHERE m.user_id = v_payer AND m.role = 'admin' AND COALESCE(m.is_active, true)
-           AND COALESCE((public.bw_founder_status_at(m.band_id, v_payer, v_at) ->> 'bandleader_founder')::boolean, false))
+           AND COALESCE((public.bw_founder_status_at(m.band_id, v_payer, v_decide_at) ->> 'bandleader_founder')::boolean, false))
     END;
     IF NOT v_founding THEN
       v_flags := array_append(v_flags, 'founder_price_without_founder_status');

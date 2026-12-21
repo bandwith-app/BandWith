@@ -35,6 +35,12 @@ export interface BillingEvent {
   keep_status?: boolean;
   /** RevenueCat TRANSFER (243, F3): the app users it moved from, to find the account it was. */
   transfer_from?: string[];
+  /**
+   * RevenueCat PRODUCT_CHANGE the store applies at the next renewal (a downgrade, a change of
+   * period): a record naming the product asked for. Migration 280 decides the founding price
+   * of that renewal at the moment it was asked for (owner decision 174).
+   */
+  requested_sku?: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -184,6 +190,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   let cancel_at: string | null = null;
   let keep = false;
   let sku = storeSku(str(e.product_id));
+  let requested: string | null = null;
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -223,12 +230,20 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       if (provider === "apple" && from && next && PLAN_RANK[next.plan] > PLAN_RANK[from.plan]) {
         status = live;
         sku = to;
+      } else if (next) {
+        // Applied by the store at the next renewal: recorded with the product asked for.
+        requested = to;
       }
       break;
     }
   }
   const base = { event_id, type, occurred_at };
-  if (!status) return { provider, sandbox, event: { ...base, kind: "record" } };
+  if (!status) {
+    const asked = requested
+      ? { subscription_id: str(e.original_transaction_id) ?? str(e.transaction_id), requested_sku: requested }
+      : {};
+    return { provider, sandbox, event: { ...base, kind: "record", ...asked } };
+  }
   return {
     provider,
     sandbox,
