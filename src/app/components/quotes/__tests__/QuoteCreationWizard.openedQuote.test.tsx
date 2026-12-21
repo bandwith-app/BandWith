@@ -190,6 +190,24 @@ describe('a quote without a start time (review #9)', () => {
     const saved = await saveNow(onCreate);
     expect(saved.eventTimeStart || null).toBeNull();
   });
+  // Final audit 12-20, LOW: the end time too. An unrelated edit wrote 11:30 PM
+  // and pushed it to the date on hold.
+  it('a quote saved without an end time is saved without one', async () => {
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={{ ...gala, eventTimeEnd: undefined } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('Editing');
+    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    const saved = await saveNow(onCreate);
+    expect(saved.eventTimeEnd || null).toBeNull();
+    expect(saved.eventTimeStart).toBe('19:00');
+  });
+  it('a saved end time stays as it is', async () => {
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={{ ...gala, eventTimeEnd: '22:45' } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('Editing');
+    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    expect((await saveNow(onCreate)).eventTimeEnd).toBe('22:45');
+  });
 });
 
 // Review 12-20 #1: an expired quote is not sent as it is without a word: the

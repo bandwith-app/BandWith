@@ -640,9 +640,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     initialData?.eventDate || todayLocal()
   );
   // Review 12-20 #9: a saved quote without a start time keeps none (its date on hold is
-  // not moved to 8 PM); a new quote starts at 8 PM.
+  // not moved to 8 PM); a new quote starts at 8 PM. The end time likewise (final audit
+  // 12-20): no 11:30 PM written to a saved quote, or pushed to its date on hold.
   const [eventTimeStart, setEventTimeStart] = useState(initialData?.eventTimeStart || (isSavedQuote(initialData) ? '' : '20:00'));
-  const [eventTimeEnd, setEventTimeEnd] = useState(initialData?.eventTimeEnd || '23:30');
+  const [eventTimeEnd, setEventTimeEnd] = useState(initialData?.eventTimeEnd || (isSavedQuote(initialData) ? '' : '23:30'));
   const [guestCount, setGuestCount] = useState<number | undefined>(initialData?.guestCount);
   const [venueName, setVenueName] = useState(initialData?.venueName || '');
   const [venueAddress, setVenueAddress] = useState(initialData?.venueAddress || '');
