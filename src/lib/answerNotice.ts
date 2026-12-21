@@ -37,6 +37,67 @@ export interface AnswerNoticeInput {
 export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
 
 export async function sendAnswerNotice(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
+  const outcome = await sendOnce(r);
+  // Not told: kept on this device and sent again on reconnect or the next launch, so a
+  // missed Try again never leaves the admins without it (told once: the same request id).
+  if (outcome.kind === 'failed') keepUntold(r);
+  else forgetUntold(r);
+  return outcome;
+}
+
+const UNTOLD_KEY = 'bw-untold-answers';
+const untoldKey = (r: AnswerNoticeInput) => `${r.memberUserId}:${r.eventId}:${r.requestId ?? r.status}`;
+
+function readUntold(): AnswerNoticeInput[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(UNTOLD_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUntold(list: AnswerNoticeInput[]) {
+  try {
+    if (list.length) localStorage.setItem(UNTOLD_KEY, JSON.stringify(list.slice(-50)));
+    else localStorage.removeItem(UNTOLD_KEY);
+  } catch {
+    /* storage blocked: Try again still works */
+  }
+}
+
+function keepUntold(r: AnswerNoticeInput) {
+  const key = untoldKey(r);
+  writeUntold([...readUntold().filter((x) => untoldKey(x) !== key), r]);
+}
+
+function forgetUntold(r: AnswerNoticeInput) {
+  const key = untoldKey(r);
+  const list = readUntold();
+  if (list.some((x) => untoldKey(x) === key)) writeUntold(list.filter((x) => untoldKey(x) !== key));
+}
+
+/** This member's notices kept as not told. */
+export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
+  return readUntold().filter((x) => x.memberUserId === memberUserId);
+}
+
+/**
+ * Sends this member's kept notices again (on reconnect, at launch). How many
+ * went: the app says so then; the ones that fail again stay kept.
+ */
+export async function resendUntold(memberUserId: string): Promise<{ told: number; failed: number }> {
+  let told = 0;
+  let failed = 0;
+  for (const r of untoldAnswers(memberUserId)) {
+    const o = await sendAnswerNotice(r);
+    if (o.kind === 'failed') failed++;
+    else if (o.kind === 'told') told++;
+  }
+  return { told, failed };
+}
+
+async function sendOnce(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
   const once = { answerRequest: r.requestId };
   // No band to read admins from: nobody can be told, and sending again would never help.
   if (!r.bandId || !r.eventId) return { kind: 'none' };
@@ -106,5 +167,5 @@ export function answerDoneToast(
 ): AnswerToast {
   const failed = outcomes.filter((o) => o.kind === 'failed').length;
   if (failed === 0) return { message: done, type: 'success', retry: false };
-  return { message: answerNoticeFailedText(t, outcomes.length === 1 ? adminNames : []), type: 'error', duration: 12000, retry: true };
+  return { message: answerNoticeFailedText(t, outcomes.length === 1 ? adminNames : []), type: 'error', duration: 30000, retry: true };
 }

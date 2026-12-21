@@ -20,7 +20,7 @@ import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
 import { needsYourAnswer } from "@/lib/inboxClear";
-import { adminNamesToTell, answerDoneToast, sendAnswerNotice, type AnswerNoticeOutcome } from "@/lib/answerNotice";
+import { adminNamesToTell, answerDoneToast, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { carryDraft } from "@/lib/rehearsalCarry";
@@ -583,6 +583,25 @@ export default function AuthenticatedApp() {
     };
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
     return () => window.removeEventListener(LIVE_REFUSED_EVENT, onRefused);
+  }, [user?.id, t]);
+  // Admins' notices of an answer that didn't go (#288, src/lib/answerNotice.ts): sent again
+  // at launch and on reconnect, so a missed Try again never leaves the admins untold.
+  useEffect(() => {
+    const me = user?.id;
+    if (!me) return;
+    let busy = false;
+    const resend = () => {
+      if (busy || untoldAnswers(me).length === 0) return;
+      busy = true;
+      void resendUntold(me)
+        .then(({ told, failed }) => {
+          if (told > 0 && failed === 0) setSaveToast({ message: t('Done. The band’s admins were told.'), type: 'success' });
+        })
+        .finally(() => { busy = false; });
+    };
+    resend();
+    window.addEventListener('online', resend);
+    return () => window.removeEventListener('online', resend);
   }, [user?.id, t]);
   // Toasts raised outside this screen (src/lib/appToast.ts), e.g. a chat
   // message that could not be kept on this phone (#291 round 8).

@@ -2125,7 +2125,7 @@ const music: AreaText = {
             "Abra o show ou o ensaio. Embaixo da setlist, procure **Offline: … de … membros prontos**.",
             "Se todos estiverem prontos, aparece “Todos têm o setlist no celular.” Não há mais nada a fazer.",
             "Se não, toque na linha. Ela mostra quem ainda não está pronto.",
-            "Toque em **Lembrar** ao lado de um nome. A pessoa recebe um push pedindo para baixar, e a linha diz quando, por exemplo **Lembrete enviado às 15:10**.",
+            "Toque em **Lembrar** ao lado de um nome. A pessoa recebe um push pedindo para baixar, e a linha diz quando, por exemplo **Lembrete enviado: 15:10**.",
           ],
         },
         {

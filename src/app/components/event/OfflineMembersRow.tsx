@@ -105,6 +105,8 @@ const OfflineMembersRowInner: React.FC<{
     } else {
       // A "no" is the server's rule, never something to try again (#247); no answer is.
       setReminded((r) => ({ ...r, [userId]: outcome === 'refused' ? 'refused' : 'failed' }));
+      // A "no" can also mean their phone got the setlist meanwhile: read the list again.
+      if (outcome === 'refused') void fetchEventPackStatus(eventId).then((rows) => rows && setStatus(rows));
     }
   };
 

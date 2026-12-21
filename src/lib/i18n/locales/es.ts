@@ -6644,7 +6644,7 @@ const dict: Dictionary = {
   "Email off": "Correo desactivado",
   "Push works in the phone app.": "Las notificaciones push llegan en la app del teléfono.",
   "Remind from {date}": "Recordar desde el {date}",
-  "Reminded at {time}": "Recordado a las {time}",
+  "Reminded at {time}": "Recordado: {time}",
   "Already reminded in the last 6 hours": "Ya se le recordó en las últimas 6 horas",
   "Your answer is saved. {name} wasn't told yet.": "Tu respuesta está guardada. {name} aún no recibió el aviso.",
   "Your answer is saved. The admins weren't told yet.": "Tu respuesta está guardada. Los admins aún no recibieron el aviso.",

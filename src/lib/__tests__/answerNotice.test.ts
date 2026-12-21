@@ -20,7 +20,7 @@ vi.mock('@/lib/services/notifications', () => ({
   declineNotice: (previous: string | null | undefined) => (String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined'),
 }));
 
-import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, type AnswerNoticeInput } from '../answerNotice';
+import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
 
@@ -38,6 +38,7 @@ const base: AnswerNoticeInput = {
 };
 
 beforeEach(() => {
+  localStorage.clear();
   for (const f of Object.values(svc)) {
     f.mockReset();
     f.mockResolvedValue({ error: null });
@@ -121,6 +122,32 @@ describe('what the member reads when the notice failed (#288)', () => {
   });
 });
 
+describe('a notice that did not go is kept and sent again (#288)', () => {
+  it('kept on this device when it fails, forgotten once told', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice(base);
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    expect(untoldAnswers('someone-else')).toHaveLength(0);
+    await sendAnswerNotice(base);
+    expect(untoldAnswers('jonah')).toHaveLength(0);
+  });
+
+  it('missed Try again: sent again on reconnect or launch, with the same request (told once)', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice(base);
+    expect(await resendUntold('jonah')).toEqual({ told: 1, failed: 0 });
+    expect(svc.notifyMemberDroppedOut.mock.calls.map((c) => c[6])).toEqual([{ answerRequest: 'req-1' }, { answerRequest: 'req-1' }]);
+    expect(untoldAnswers('jonah')).toHaveLength(0);
+  });
+
+  it('still failing: stays kept, nothing claimed', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('offline') });
+    await sendAnswerNotice(base);
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 1 });
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+  });
+});
+
 describe('the toast after an answer (#288)', () => {
   const done = 'You dropped out of this event.';
   it('told, or nobody to tell: the green message, no Try again', () => {
@@ -130,7 +157,7 @@ describe('the toast after an answer (#288)', () => {
 
   it('not told: never the green message; the admin by name, with Try again', () => {
     expect(answerDoneToast(t, [{ kind: 'failed' }], done, ['Emma'])).toEqual({
-      message: "Your answer is saved. Emma wasn't told yet.", type: 'error', duration: 12000, retry: true,
+      message: "Your answer is saved. Emma wasn't told yet.", type: 'error', duration: 30000, retry: true,
     });
   });
 
@@ -159,5 +186,12 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
     expect(body('sayAnswerDone')).toContain('answerDoneToast(t, outcomes, done, names)');
     expect(src).toMatch(/Promise\.all\(sent\.map\(\(r\) => tellAdminsOfAnswer\(r\)\)\)/);
     expect(src).not.toMatch(/sent\.forEach\(\(r\) => \{ void tellAdminsOfAnswer/);
+  });
+
+  it('kept notices are sent again at launch and on reconnect', () => {
+    const at = src.indexOf('void resendUntold(me)');
+    expect(at).toBeGreaterThan(-1);
+    const effect = src.slice(at, src.indexOf('}, [user?.id, t]);', at));
+    expect(effect).toMatch(/resend\(\);\s*window\.addEventListener\('online', resend\)/);
   });
 });

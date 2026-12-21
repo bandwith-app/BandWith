@@ -2054,7 +2054,7 @@ const music: AreaText = {
             "Abre el concierto o el ensayo. Debajo de la setlist, busca **Sin conexión: … de … miembros listos**.",
             "Si todos están listos, dice «Todos tienen el setlist en el móvil.» No hay nada más que hacer.",
             "Si no, toca la fila. Muestra quién aún no está listo.",
-            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y la fila dice cuándo, por ejemplo **Recordado a las 15:10**.",
+            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y la fila dice cuándo, por ejemplo **Recordado: 15:10**.",
           ],
         },
         {

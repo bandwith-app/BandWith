@@ -44,6 +44,8 @@ test.describe('229: Clear all keeps what waits for my answer', () => {
   test('@smoke the invitation and the poll stay, and the inbox says so', async ({ app }) => {
     await app.editDb((db, { me }) => {
       const wedding = db.events.find((e) => e.title === SEED.wedding)!;
+      // Leo hasn't answered the wedding yet: its invitation waits for him.
+      for (const m of db.event_members) if (m.event_id === wedding.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
       const poll = (db.rehearsal_polls as Array<{ id: string }>)[0];
       const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
       const row = (id: string, type: string, title: string, data: Record<string, unknown>, min: number) => ({
@@ -268,6 +270,17 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await app.settle();
   }
 
+  /** From the inbox: the invitation, then its Going (the same sheet). */
+  async function openSheetFromInbox(app: App) {
+    await app.page.reload();
+    await app.settle();
+    await bell(app).click();
+    await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    await expect(sheetOf(app)).toBeVisible();
+    await app.settle();
+  }
+
   const writesFail = (app: App, fail: boolean) =>
     app.page.evaluate((on) => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = on ? { notifications: 'fail' } : {};
@@ -304,7 +317,8 @@ test.describe('288: a member drops out, and the admins are told, or the member k
 
   test('an availability check answered Going: never the thanks alone while the admins were not told', async ({ app }) => {
     await invite(app, true);
-    await openSheet(app);
+    // An availability check doesn't pop up: it waits in the inbox.
+    await openSheetFromInbox(app);
     await writesFail(app, true);
     const sheet = sheetOf(app);
     const going = sheet.getByRole('radio', { name: app.t('GOING'), exact: true });
