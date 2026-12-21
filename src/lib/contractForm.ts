@@ -251,11 +251,12 @@ export const moveDateInTextChecked = (
   // start of "Nov 21", and a date just written is not read again.
   const keys = [...pairs.keys()].sort((x, y) => y.length - x.length);
   const escape = (k: string) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s\\u00a0\\u202f]+');
-  const re = new RegExp(`(?<!\\d)(?:${keys.map(escape).join('|')})(?!\\d)`, 'gi');
+  const re = new RegExp(`(^|\\D)(${keys.map(escape).join('|')})(?!\\d)`, 'gi');
   let found = false;
-  const out = text.replace(re, (m) => {
+  // The character before is captured: iOS before 16.4 has no lookbehind.
+  const out = text.replace(re, (_m, before: string, m: string) => {
     found = true;
-    return pairs.get(spaces(m)) ?? m;
+    return before + (pairs.get(spaces(m)) ?? m);
   });
   return { text: out, found };
 };

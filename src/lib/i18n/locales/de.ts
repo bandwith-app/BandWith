@@ -2966,7 +2966,7 @@ const dict: Dictionary = {
   "Flexible, as in the quote": "Flexibel, wie im Angebot",
   "From the quote": "Aus dem Angebot",
   "How to send it": "So sendest du es",
-  "Marked as signed": "Als unterschrieben markiert",
+  "Marked as signed": "Als signiert markiert",
   "Moderate, as in the quote": "Moderat, wie im Angebot",
   "Needed for Email only.": "Nur für E-Mail nötig.",
   "Not in the gig, add it": "Nicht im Gig, füge sie hinzu",

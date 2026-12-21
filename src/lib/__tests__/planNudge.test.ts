@@ -121,7 +121,7 @@ describe('planNudge: where the heads-up and the plan sheet are asked', () => {
 
   it('after a quote or contract reached the client, and after an upload', async () => {
     expect((await read('src/app/components/quotes/QuoteShareModal.tsx')).match(/notePlanUse\(bandId, 'client_events_month'\)/g)).toHaveLength(2);
-    expect((await read('src/app/views/ContractsView.tsx')).match(/notePlanUse\(bandId, 'client_events_month'\)/g)).toHaveLength(2);
+    expect((await read('src/app/views/ContractsView.tsx')).match(/notePlanUse\(bandId, 'client_events_month'\)/g)).toHaveLength(3);
     expect(await read('src/lib/services/songFiles.ts')).toMatch(/void notePlanUse\(bandId, 'storage_mb'\);\s*return \{ ref:/);
   });
 

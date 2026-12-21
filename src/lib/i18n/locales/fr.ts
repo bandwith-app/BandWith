@@ -2969,7 +2969,7 @@ const dict: Dictionary = {
   "Marked as signed": "Marqué comme signé",
   "Moderate, as in the quote": "Modérée, comme dans le devis",
   "Needed for Email only.": "Nécessaire pour l’e-mail uniquement.",
-  "Not in the gig, add it": "Pas dans le concert, ajoutez-le",
+  "Not in the gig, add it": "Pas dans le concert, ajoute-le",
   "Preview the PDF": "Aperçu du PDF",
   "Replace the signed copy": "Remplacer la copie signée",
   "Rider created": "Rider créé",
