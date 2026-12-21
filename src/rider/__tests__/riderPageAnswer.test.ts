@@ -188,3 +188,95 @@ describe('venue rider page, the venue answers', () => {
     expect(button('Servono modifiche')).toBeTruthy();
   });
 });
+
+describe('venue rider page, a send with no reply', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const stage = { mixer: 'X32', band_brings: ['Backline'], venue_provides: ['Power'], venue_agreed: false };
+  const ok = { ...given, answer: 'ok', note: null, at: '2026-12-02T15:00:00Z' };
+  const none = { version: 4, open: true, answer: null, answered_version: null };
+  /** The first send gets no reply; `now` is what the database holds from then on. */
+  function server(now: { view?: object; answer?: object }, before: object = none) {
+    const sent: number[] = [];
+    let lost = false;
+    stub(null);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        const fn = url.split('/rpc/')[1];
+        const json = (x: unknown) => new Response(JSON.stringify(x), { status: 200 });
+        if (fn === 'bw_rider_view') return json({ ...view, stage, ...(lost ? now.view : {}) });
+        if (fn === 'bw_rider_answer_view') return json(lost ? now.answer ?? before : before);
+        sent.push(JSON.parse(String(init.body)).p_version);
+        if (!lost) {
+          lost = true;
+          throw new TypeError('Failed to fetch');
+        }
+        return json({ ...none, version: sent[sent.length - 1], answer: { ...ok, version: sent[sent.length - 1] } });
+      }),
+    );
+    return sent;
+  }
+  const alertText = () => document.querySelector('[role="alert"]')?.textContent;
+  /** "Looks good", sent once with no reply. */
+  const sendAndLose = async () => {
+    await open();
+    await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
+    button('Looks good')!.click();
+    type('Your name', 'Jane  Doyle');
+    type('Your role', 'Production manager');
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(alertText()).toContain('Your answer wasn’t sent.'));
+  };
+  const shownAsSent = () => vi.waitFor(() => expect(document.querySelector('.answer .tag')?.textContent).toBe('Looks good'));
+  const card = () => document.querySelector('.answer')?.textContent ?? '';
+
+  it('the stage changed meanwhile: the new one is shown first, and sent only on the next press', async () => {
+    const sent = server({ view: { stage: { ...stage, band_brings: ['Backline', 'Lights'] } }, answer: { ...none, answer: ok } });
+    await sendAndLose();
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('The band just updated the rider. Take a look, then send your answer again.'));
+    expect(document.body.textContent).toContain('Lights');
+    expect(sent).toEqual([4]);
+    expect(field('Your name').value).toBe('Jane  Doyle');
+    button('Send answer')!.click();
+    await shownAsSent();
+    expect(sent).toEqual([4, 4]);
+  });
+
+  it('a new version meanwhile: shown first, and the next press answers it', async () => {
+    const sent = server({ view: { version: 5 }, answer: { ...none, version: 5, answered_version: 4 } });
+    await sendAndLose();
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('This is the new version'));
+    expect(sent).toEqual([4]);
+    button('Send answer')!.click();
+    await shownAsSent();
+    expect(sent).toEqual([4, 5]);
+  });
+
+  it('the answer had landed: shown as sent, not sent twice', async () => {
+    // Its own "Venue agreed" tick is not a change of the stage.
+    const sent = server({ view: { stage: { ...stage, venue_agreed: true } }, answer: { ...none, answer: ok } });
+    await sendAndLose();
+    button('Send answer')!.click();
+    await shownAsSent();
+    expect(sent).toEqual([4]);
+  });
+
+  it('it had not landed and nothing changed: sent again, even over an identical older answer', async () => {
+    const before = { ...none, answer: ok };
+    const sent = server({}, before);
+    await open();
+    await vi.waitFor(() => expect(button('Change answer')).toBeTruthy());
+    button('Change answer')!.click();
+    button('Looks good')!.click();
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(alertText()).toContain('Your answer wasn’t sent.'));
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(sent).toEqual([4, 4]));
+  });
+});

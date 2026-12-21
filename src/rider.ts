@@ -55,8 +55,10 @@ interface AnswerState {
 }
 const isAnswerState = (x: unknown): x is AnswerState => !!x && typeof x === 'object' && typeof (x as AnswerState).open === 'boolean';
 let answerState: AnswerState | null = null;
-/** The band replaced the version while the venue was answering. */
-let staleNotice = false;
+/** Why the venue is asked to look again: the rider changed while it was answering. */
+let staleNotice = '';
+/** What the venue had typed when the page was redrawn under it. */
+let kept: { choice: Answer['answer']; name: string; role: string; note: string } | null = null;
 
 const params = new URL(window.location.href).searchParams;
 const token = (params.get('t') ?? '').toLowerCase();
@@ -337,6 +339,11 @@ function stageCards(st: StageData): HTMLElement[] {
   return out;
 }
 
+/** What the venue reads and answers; its own "Venue agreed" tick is not a change of it. */
+const readsAs = (v: View) => JSON.stringify([v.version, v.stage && { ...v.stage, venue_agreed: null }]);
+/** A name or role as the database stores it. */
+const oneLine = (s: string) => s.replace(/\s+/g, ' ');
+
 const shortDay = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(iso));
 
 /**
@@ -349,10 +356,13 @@ function answerCard(v: View): HTMLElement | null {
   if (!state || (!state.open && !state.answer)) return null;
   const card = h('section', {});
   const given = state.answer;
-  let editing = !given;
-  let choice: Answer['answer'] | null = null;
+  let editing = !given || (!!kept && state.open);
+  let choice: Answer['answer'] | null = kept?.choice ?? null;
   let busy = false;
-  const draft = { name: given?.name ?? '', role: given?.role ?? '', note: '' };
+  /** The last send got no reply: it may have landed, and the rider may have moved on. */
+  let unsure = false;
+  const draft = { name: kept?.name ?? given?.name ?? '', role: kept?.role ?? given?.role ?? '', note: kept?.note ?? '' };
+  kept = null;
 
   const draw = () => {
     card.replaceChildren();
@@ -390,7 +400,7 @@ function answerCard(v: View): HTMLElement | null {
         label,
         iconNode(a === 'ok' ? 'check' : 'pencil', { className: 'arrow' }),
       );
-    const changed = staleNotice ? S.riderStale : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
+    const changed = staleNotice ? staleNotice : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
     card.append(
       h('div', { class: 'kicker' }, S.answerKicker),
       h('h2', { style: 'margin-top:12px' }, S.answerTitle),
@@ -423,6 +433,29 @@ function answerCard(v: View): HTMLElement | null {
       busy = true;
       send.setAttribute('disabled', '');
       try {
+        if (unsure) {
+          // Look before sending again: an answer must be for the page the venue is reading.
+          const [now, latest] = await Promise.all([
+            rpc<View | null>('bw_rider_view', { p_token: token }),
+            rpc<unknown>('bw_rider_answer_view', { p_token: token }),
+          ]);
+          if (!now || !isAnswerState(latest)) {
+            render(null);
+            return;
+          }
+          const changed = readsAs(now) !== readsAs(v);
+          const a = latest.answer;
+          // Recorded by the lost send, not the same answer the page already had.
+          const landed = !!a && a.at !== given?.at && a.answer === choice && a.name === oneLine(name) && a.role === oneLine(role) && (a.note ?? '') === text;
+          if (changed || landed) {
+            staleNotice = !changed ? '' : now.version !== v.version ? S.riderStale : S.riderEdited;
+            if (changed) kept = { choice, ...draft };
+            answerState = latest;
+            render(now);
+            document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
+            return;
+          }
+        }
         const res = await rpc<AnswerState | null>('bw_rider_answer', {
           p_token: token,
           p_answer: choice,
@@ -438,11 +471,11 @@ function answerCard(v: View): HTMLElement | null {
         }
         if (res.stale) {
           // The band replaced this version meanwhile: show the new one before any answer.
-          staleNotice = true;
+          staleNotice = S.riderStale;
           await load();
           return;
         }
-        staleNotice = false;
+        staleNotice = '';
         answerState = res;
         render(v);
         // The page was redrawn: keep the answer in view.
@@ -450,7 +483,9 @@ function answerCard(v: View): HTMLElement | null {
       } catch (err) {
         busy = false;
         send.removeAttribute('disabled');
-        alert.textContent = (err as { code?: string }).code === '54000' ? S.tooMany : S.sendFailed;
+        const refused = (err as { code?: string }).code === '54000';
+        if (!refused) unsure = true;
+        alert.textContent = refused ? S.tooMany : S.sendFailed;
       }
     };
     card.append(
