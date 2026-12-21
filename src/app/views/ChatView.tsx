@@ -222,6 +222,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
       time: '',
       unread: 0,
       status: 'read',
+      // A message found: the chat opens at it, not at the end (#227).
+      ...(result.type === 'message' && result.message_id
+        ? { focusMessage: { id: result.message_id, createdAt: result.message_date, at: Date.now() } }
+        : {}),
     };
     onChatClick?.(chatItem);
     setChatSearch('');

@@ -4,10 +4,10 @@
  * keep (doors, curfew). Admins fill them in; the whole band sees them; the
  * tech pack PDF and the venue's page print them.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Phone } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
 import { useT } from '@/lib/i18n';
 import { asShowInfo, type ShowInfo } from '@/lib/stagePlot';
 import { formatTime12 } from '../format';
@@ -76,26 +76,23 @@ export const DayOfShowSheet: React.FC<{
 }> = ({ open, info, onClose, onSave }) => {
   const t = useT();
   const [form, setForm] = useState<Required<Record<keyof ShowInfo, string>>>({ contactName: '', contactRole: '', contactPhone: '', doors: '', curfew: '' });
-  // What the sheet opened with: a change from it asks before it is lost.
+  // What the sheet opened with: a change from it asks before it is lost (23).
   const [opened, setOpened] = useState(form);
-  const [saving, setSaving] = useState(false);
-  // Filled when the sheet opens, not when the rider refreshes in the
-  // background: that reset what was being typed (Dec 20 feedback 23).
-  const infoRef = useRef(info);
-  infoRef.current = info;
-  useEffect(() => {
-    if (!open) return;
-    const i = infoRef.current;
+  const sheet = useSheetSave(onSave);
+  // Filled when the sheet opens, not when the rider refreshes underneath (23);
+  // a failed save keeps what was typed (257).
+  useOnOpen(open, () => {
+    sheet.reset();
     const start = {
-      contactName: i?.contactName ?? '',
-      contactRole: i?.contactRole ?? '',
-      contactPhone: i?.contactPhone ?? '',
-      doors: i?.doors ?? '',
-      curfew: i?.curfew ?? '',
+      contactName: info?.contactName ?? '',
+      contactRole: info?.contactRole ?? '',
+      contactPhone: info?.contactPhone ?? '',
+      doors: info?.doors ?? '',
+      curfew: info?.curfew ?? '',
     };
     setForm(start);
     setOpened(start);
-  }, [open]);
+  });
   const dirty = open && JSON.stringify(form) !== JSON.stringify(opened);
   const field = 'h-12 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground [color-scheme:dark] px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60 min-w-0';
   const input = (key: keyof ShowInfo, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -105,7 +102,10 @@ export const DayOfShowSheet: React.FC<{
         aria-label={label}
         className={field}
         value={form[key]}
-        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        onChange={(e) => {
+          sheet.edited();
+          setForm((f) => ({ ...f, [key]: e.target.value }));
+        }}
         {...extra}
       />
     </label>
@@ -117,21 +117,12 @@ export const DayOfShowSheet: React.FC<{
       closeLabel={t('Close')}
       zIndex={130}
       // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
-      leaveGuard={{ dirty, busy: saving, onSave: () => onSave(asShowInfo(form)) }}
+      leaveGuard={{ dirty, busy: sheet.saving, onSave: () => sheet.save(asShowInfo(form)) }}
       overline={t('Rider & stage')}
       title={t('Day of show')}
       footer={
-        <PillButton
-          loading={saving}
-          onClick={async () => {
-            setSaving(true);
-            // Same cleaning as what is read back (trimmed, times as HH:MM).
-            await onSave(asShowInfo(form));
-            setSaving(false);
-          }}
-        >
-          {t('SAVE')}
-        </PillButton>
+        // Same cleaning as what is read back (trimmed, times as HH:MM).
+        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} onSave={() => void sheet.save(asShowInfo(form))} />
       }
     >
       <div className="flex flex-col gap-4">
