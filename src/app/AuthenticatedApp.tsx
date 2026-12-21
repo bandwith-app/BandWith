@@ -73,6 +73,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
+import { userMessage } from "@/lib/userError";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
@@ -516,6 +517,8 @@ export default function AuthenticatedApp() {
   const [linkedQuoteAsk, setLinkedQuoteAsk] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
   // RSVP answers arrive late: they only apply if their event is still open.
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
+  // An invite answer on its way from the gig page (Dec 20 feedback 271).
+  const rsvpSendingRef = useRef(false);
   const { isCurrent: isOpenEvent, markCurrent: markOpenEvent } = useCurrentKey(
     selectedEvent ? eventKeyOf(selectedEvent) : null,
   );
@@ -1433,7 +1436,7 @@ export default function AuthenticatedApp() {
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
     const { data: publicRow, error } = await supabase.from('events').select(EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle();
     if (error) {
-      setEventLoadError({ id: eventDbId, kind: 'error', message: error.message });
+      setEventLoadError({ id: eventDbId, kind: 'error', message: userMessage(error, t("Couldn’t open this event")) });
       return;
     }
     // Price and client only for whoever manages it (078).
@@ -1442,7 +1445,7 @@ export default function AuthenticatedApp() {
       try {
         [row] = await attachEventPrivate([row as { id: string }]);
       } catch (err) {
-        setEventLoadError({ id: eventDbId, kind: 'error', message: err instanceof Error ? err.message : String(err) });
+        setEventLoadError({ id: eventDbId, kind: 'error', message: userMessage(err, t("Couldn’t open this event")) });
         return;
       }
     }
@@ -1567,7 +1570,7 @@ export default function AuthenticatedApp() {
           await refetchEvents();
         } catch (err: any) {
           if (await fromPack()) return;
-          setEventLoadError({ id: eventDbId, kind: 'error', message: err?.message });
+          setEventLoadError({ id: eventDbId, kind: 'error', message: userMessage(err, t("Couldn’t open this event")) });
           return;
         }
         setTimeout(() => {
@@ -1575,7 +1578,7 @@ export default function AuthenticatedApp() {
           if (evRetry) openAt(evRetry);
           else
             void explainMissingEvent(eventDbId, openAt).catch((err: any) =>
-              setEventLoadError({ id: eventDbId, kind: 'error', message: err?.message }),
+              setEventLoadError({ id: eventDbId, kind: 'error', message: userMessage(err, t("Couldn’t open this event")) }),
             );
         }, 500);
       }
@@ -3265,7 +3268,7 @@ export default function AuthenticatedApp() {
         ? base.eq('id', selectedEvent.quoteId).limit(1)
         : base.eq('converted_to_event_id', selectedEvent.eventId).order('created_at', { ascending: false }).limit(1));
       if (quoteErr) {
-        setSaveToast({ message: isOfflineError(quoteErr) ? t('No connection. Try again when you are online.') : t('Could not load the quote: {error}', { error: quoteErr.message }), type: 'error' });
+        setSaveToast({ message: isOfflineError(quoteErr) ? t('No connection. Try again when you are online.') : userMessage(quoteErr, t('Couldn’t load the quote')), type: 'error' });
         return;
       }
       if (rows?.[0]) {
@@ -3439,7 +3442,9 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
           ctx.close();
-          setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
+          // Dec 20 feedback 113: the saved quote opens from its toast.
+          const savedQuoteId = String(savedQuote.id);
+          setSaveToast(createdToast(t, 'quote', () => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }, { number: savedQuote.quote_number }));
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3448,7 +3453,7 @@ export default function AuthenticatedApp() {
               q.eventDate || todayLocal(),
               [],
             );
-            if (taskErr) setSaveToast({ message: t('Quote saved, but the to-do list was not added: {error}', { error: taskErr.message }), type: 'error' });
+            if (taskErr) setSaveToast({ message: t('Quote saved, but the to-do list was not added. Add it from the quote’s event.'), type: 'error' });
           }
           // Members get the hold card from the server (178): day, time
           // and place only, never the client or the fee.
@@ -3509,7 +3514,7 @@ export default function AuthenticatedApp() {
           return;
         }
         // The wizard stays open with what was typed.
-        setSaveToast({ message: t('Quote not saved: {error}', { error: error?.message || t('unknown error') }), type: 'error' });
+        setSaveToast({ message: userMessage(error, t('Quote not saved')), type: 'error' });
         return;
       }
       // The lineup is saved with the quote and the gig on hold, in one go (185).
@@ -3577,7 +3582,7 @@ export default function AuthenticatedApp() {
     const id = eventId ?? selectedEvent?.eventId;
     const { error, skipDates } = await restoreRehearsalDate(id, date);
     if (error) {
-      setSaveToast({ message: error.message, type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not restored')), type: 'error' });
       return;
     }
     // The open detail shows the date as on again at once.
@@ -3605,7 +3610,7 @@ export default function AuthenticatedApp() {
     haptic.delete();
     const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
     if (error) {
-      setSaveToast({ message: error.message, type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not cancelled')), type: 'error' });
       return;
     }
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
@@ -4128,11 +4133,17 @@ export default function AuthenticatedApp() {
     const eventId = ev.eventId || ev.id?.toString();
     const previousStatus = selectedEventMembership.status;
     const membershipId = selectedEventMembership.id;
-
-    // UI Dismissal: Snap modal closed
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-    markOpenEvent(null);
+    // Dec 20 feedback 271: one answer at a time, and the gig closes only once
+    // the answer is saved (or kept on this phone). A refused answer leaves the
+    // user on the gig, with the error and its Accept / Decline to try again.
+    if (rsvpSendingRef.current) return;
+    rsvpSendingRef.current = true;
+    const closeAnswered = () => {
+      if (!isOpenEvent(eventId ?? null)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      markOpenEvent(null);
+    };
 
     // Optimistically mark membership confirmed in eventMembersMap so the event stays visible
     showOwnAnswer(eventId, 'confirmed');
@@ -4147,13 +4158,15 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    });
+    }).finally(() => { rsvpSendingRef.current = false; });
     if (outcome.kind === 'queued') {
+      closeAnswered();
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
       return;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
+      closeAnswered();
       setMembersRefreshKey((k) => k + 1);
       return;
     }
@@ -4173,6 +4186,7 @@ export default function AuthenticatedApp() {
     const updated = outcome.data;
 
     // DB succeeded — confirm with success toast
+    closeAnswered();
     setSaveToast({ message: t("You're confirmed!"), type: 'success' });
     // The answer it replaced on the server (rev2 #9), not this screen's.
     await tellAdminsOfAnswer({ membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId });
@@ -4218,22 +4232,21 @@ export default function AuthenticatedApp() {
     if (!selectedEventMembership?.id) return rsvpNotLoaded();
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
+    // Dec 20 feedback 271: one answer at a time; the gig closes (and its card
+    // hides) only once the answer is saved or kept on this phone. A refused
+    // answer leaves the user on the gig with the error.
+    if (rsvpSendingRef.current) return;
+    rsvpSendingRef.current = true;
     haptic.delete();
 
-    // ═══════════════════════════════════════════════════════════════
-    // STEP A — Visual Shortcut: Hide the event card instantly (<1ms)
-    // ═══════════════════════════════════════════════════════════════
     const eventIdToHide = selectedEvent.eventId || selectedEvent.id?.toString();
-    if (eventIdToHide) {
-      setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP B — UI Dismissal: Snap modal closed, fire optimistic toast
-    // ═══════════════════════════════════════════════════════════════
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-    markOpenEvent(null);
+    const closeAnswered = () => {
+      if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
+      if (!isOpenEvent(eventIdToHide ?? null)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      markOpenEvent(null);
+    };
 
     // ═══════════════════════════════════════════════════════════════
     // STEP C — DB Payload Processing (runs in background)
@@ -4248,14 +4261,16 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    });
+    }).finally(() => { rsvpSendingRef.current = false; });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
+      closeAnswered();
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
+      closeAnswered();
       setMembersRefreshKey((k) => k + 1);
       return;
     }
@@ -4263,12 +4278,9 @@ export default function AuthenticatedApp() {
       console.error('[handleEventDecline] Failed to update membership:', outcome.error);
       setSaveToast({ message: rsvpMovedText(outcome, ev.title) ?? t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      // Rollback optimistic hide so the card re-appears on next render
-      if (eventIdToHide) {
-        setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventIdToHide));
-      }
       return;
     }
+    closeAnswered();
     const updated = outcome.data;
 
     // DB succeeded — confirm with success toast
@@ -4423,7 +4435,7 @@ export default function AuthenticatedApp() {
           { title: title || '', date, startTime: timeFinal || '', endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
         );
         if (moved.error || !moved.eventId) {
-          setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
+          setSaveToast({ message: userMessage(moved.error, t('Not saved')), type: 'error' });
           return false;
         }
         // The one-off has its own copy of the setlist, under a new id: the
@@ -4821,7 +4833,7 @@ export default function AuthenticatedApp() {
           return true;
         } else {
           tellTakenOff();
-          setSaveToast({ message: t('Save failed: {error}', { error: error.message || JSON.stringify(error) }), type: 'error' });
+          setSaveToast({ message: userMessage(error, t('Not saved')), type: 'error' });
           return false;
         }
       } else {
@@ -4865,12 +4877,13 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
           } else {
             // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
+            // Dec 20 feedback 113: rehearsals and dates on hold open too.
             const savedId = saved.id;
-            setSaveToast(
-              !isRehearsalWizard && data.status !== 'tentative'
-                ? createdToast(t, 'gig', () => void navigateToEvent(savedId, date))
-                : createdToast(t, 'other'),
-            );
+            setSaveToast(createdToast(
+              t,
+              isRehearsalWizard ? 'rehearsal' : data.status !== 'tentative' ? 'gig' : 'other',
+              () => void navigateToEvent(savedId, date),
+            ));
           }
         } else if (isOfflineError(error)) {
           await saveEventOffline(false);
@@ -4879,7 +4892,7 @@ export default function AuthenticatedApp() {
         } else {
           // The setlist was created for this gig: a retry makes a new one.
           if (setlistId) deleteSetlist(setlistId).catch(() => {});
-          setSaveToast({ message: t('Create failed: {error}', { error: error?.message || JSON.stringify(error) }), type: 'error' });
+          setSaveToast({ message: userMessage(error, t('Not created')), type: 'error' });
           return false;
         }
       }
@@ -4904,7 +4917,7 @@ export default function AuthenticatedApp() {
           return false;
         }
       }
-      setSaveToast({ message: t('Error: {error}', { error: err?.message || String(err) }), type: 'error' });
+      setSaveToast({ message: userMessage(err, t('Not saved')), type: 'error' });
       return false;
     }
   };
@@ -5874,7 +5887,8 @@ export default function AuthenticatedApp() {
                 }
               } catch (err) {
                 if (err instanceof InviteResponseError) {
-                  setSaveToast({ message: err.message, type: 'error' });
+                  // Written for people (a UserError): shown as it is.
+                  setSaveToast({ message: userMessage(err, t('Could not send your RSVP. Please try again.')), type: 'error' });
                   return;
                 }
                 console.error("Action error:", err);

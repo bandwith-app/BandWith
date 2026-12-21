@@ -6668,6 +6668,15 @@ const dict: Dictionary = {
   "Another admin just changed the bio.": "Un autre admin vient de modifier la description.",
   "Couldn’t load your calendar": "Impossible de charger ton calendrier",
   "Couldn’t load your dates": "Impossible de charger tes dates",
+  "Rehearsal created": "Répétition créée",
+  "Quote saved": "Devis enregistré",
+  "Event created": "Événement créé",
+  "Quote saved, but the to-do list was not added. Add it from the quote’s event.": "Devis enregistré, mais la liste de tâches n’a pas été ajoutée. Ajoute-la depuis l’événement du devis.",
+  "Couldn’t open this event": "Impossible d’ouvrir cet événement",
+  "Couldn’t load the quote": "Impossible de charger le devis",
+  "Not created": "Pas créé",
+  "The date was not restored": "La date n’a pas été rétablie",
+  "The date was not cancelled": "La date n’a pas été annulée",
 };
 
 export default dict;
