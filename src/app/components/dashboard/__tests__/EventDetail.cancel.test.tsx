@@ -145,3 +145,28 @@ describe('#75 Cancel gig', () => {
     await waitFor(() => expect(onRestoreGig).toHaveBeenCalled());
   });
 });
+
+describe('review B1: a cancelled gig made from a quote', () => {
+  it('quote_id set, even with a stale QUOTE status: still the cancelled gig, never "Delete this quote"', async () => {
+    const onRestoreGig = vi.fn();
+    render(
+      <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ status: 'QUOTE', cancelled: true, quoteId: 'q-1' })} onDelete={vi.fn()} onRestoreGig={onRestoreGig} />,
+    );
+    const card = await screen.findByTestId('ed-gig-cancelled');
+    expect(card.textContent).toContain('This gig was cancelled');
+    const sheet = await openOptions();
+    expect(rows(sheet)).toContain('restore');
+    expect(sheet.textContent).not.toContain('Delete this quote');
+  });
+});
+
+describe('review L1: one person', () => {
+  it('Cancel gig says "Tells 1 person", not "1 people"', async () => {
+    const one = [lineup[0], lineup[1]];
+    lineup.splice(0, lineup.length, ...one);
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onCancelGig={vi.fn()} />);
+    const sheet = await openOptions();
+    expect(row(sheet, 'cancel').textContent).toContain('Tells 1 person. Keeps money and notes');
+    expect(row(sheet, 'cancel').textContent).not.toContain('1 people');
+  });
+});

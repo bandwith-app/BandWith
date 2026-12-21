@@ -42,7 +42,8 @@ CREATE TABLE public.bands (id uuid PRIMARY KEY, name text, time_zone text);
 CREATE TABLE public.events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
   event_date date, date date, start_time time, end_time time, "time" time, load_in_time time, soundcheck_time time,
-  venue text, venue_name text, venue_address text, venue_city text, quote_id uuid);
+  venue text, venue_name text, venue_address text, venue_city text, quote_id uuid, currency text);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, preferred_language text);
 CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, status text);
 CREATE TABLE public.quotes (id uuid PRIMARY KEY, converted_to_event_id uuid);
 CREATE TABLE public.event_date_holds (event_id uuid PRIMARY KEY, band_id uuid, announced_at timestamptz, released_at timestamptz,
@@ -91,6 +92,15 @@ CREATE TRIGGER bw_event_deleted_notify BEFORE DELETE ON public.events FOR EACH R
 CREATE TRIGGER bw_event_deputy_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_gig_changed();
 CREATE TRIGGER bw_event_deputy_deleted_notify BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_gig_changed();
 `);
+
+// 195's text trigger (it/es/fr/de/pt readers get their language), with stand-ins for its text tables.
+await db.exec(`
+CREATE FUNCTION public.bw_server_text(p_key text, p_lang text, p_vars jsonb DEFAULT '{}'::jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT p_key $f$;
+CREATE FUNCTION public.bw_deputy_text(p_key text, p_lang text, p_vars jsonb DEFAULT '{}'::jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT p_key $f$;
+CREATE FUNCTION public.bw_i18n_short_date(p_date date, p_lang text) RETURNS text LANGUAGE sql AS $f$ SELECT p_date::text $f$;
+`);
+await db.exec(fnFrom('195_rehearsal_poll_privacy_publish.sql', 'bw_trg_server_notification_text', '\n$$;'));
+await db.exec(`CREATE TRIGGER bw_notification_text BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.bw_trg_server_notification_text()`);
 
 const mig = readFileSync(MIG, 'utf8');
 if (mig.trim()) await db.exec(mig);
@@ -157,6 +167,19 @@ const subLog = async (req) => (await db.query(`SELECT kind FROM deputy_log WHERE
     `#75 put back: Nina and Sam hear "Gig back on" (got ${on.map((s) => s.title).join(' / ') || 'none'})`);
   ok(!on.some((s) => s.user_id === ADMIN), '#75 …not the admin who put it back');
   ok((await subLog(req)).includes('recap'), `#75 put back: the sub who said yes gets the recap again (got ${(await subLog(req)).join(',')})`);
+
+  // Review M1: an Italian reader gets "back on" in Italian (195's text trigger),
+  // not "Gig updated" with an English body. Spanish and English alike.
+  await db.query(`INSERT INTO profiles VALUES ($1, 'it'), ($2, 'es') ON CONFLICT DO NOTHING`, [NINA, SAM]);
+  await db.query(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+  await db.query(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [ev]);
+  const loc = Object.fromEntries((await notes(ev, 'event_update')).map((r) => [r.user_id, r]));
+  const body = async (u) => (await db.query(`SELECT body FROM notifications WHERE reference_id = $1 AND user_id = $2`, [ev, u])).rows[0]?.body ?? '';
+  ok(loc[NINA]?.title === 'Gig di nuovo in calendario', `M1 Italian: title (got ${loc[NINA]?.title})`);
+  ok((await body(NINA)).includes('è di nuovo in calendario') && !(await body(NINA)).includes('is on again'), `M1 Italian: body (got ${await body(NINA)})`);
+  ok(loc[SAM]?.title === 'Concierto de nuevo en el calendario', `M1 Spanish: title (got ${loc[SAM]?.title})`);
+  ok(loc[NINA]?.data.back_on === true, 'M1 back_on stays in the data');
 
   // Deleting a gig already cancelled tells nobody a second time.
   await db.query(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);

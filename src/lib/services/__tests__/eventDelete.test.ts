@@ -79,3 +79,23 @@ describe('deleteBandEvent (#114)', () => {
     expect(await deleteLinkedQuotes(['q-9'])).toEqual(['q-9']);
   });
 });
+
+describe('deleteBandEvent: a gig is never deleted as a quote (review B1, M3)', () => {
+  it('a stale QUOTE status on a gig that is cancelled or confirmed in the database: its quote is kept', async () => {
+    for (const status of ['cancelled', 'confirmed', 'completed']) {
+      calls.length = 0;
+      answers['events.select'] = [{ data: [{ status }], error: null }];
+      answers['quotes.delete'] = [{ data: [{ id: 'q-9' }], error: null }];
+      const r = await deleteBandEvent({ eventId: 'ev-1', status: 'QUOTE', quoteId: 'q-9', setlistId: null });
+      expect(r).toEqual({ quoteLeft: null });
+      expect(calls.some((c) => c.table === 'quotes' && c.op === 'delete')).toBe(false);
+      expect(calls.some((c) => c.table === 'events' && c.op === 'delete')).toBe(true);
+    }
+  });
+
+  it('M3: the quote read fails: nothing is deleted, the date stays, the caller gets an error', async () => {
+    answers['quotes.select'] = [{ data: null, error: { message: 'timeout' } }];
+    await expect(deleteBandEvent(QUOTE_EVENT)).rejects.toBeTruthy();
+    expect(calls.some((c) => c.table === 'events' && c.op === 'delete')).toBe(false);
+  });
+});

@@ -164,8 +164,13 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     const sent = svc.updateResidency.mock.calls[0][1] as { night_fee: number; lineup: { user_id: string; fee: number }[] };
     expect(sent.night_fee).toBe(150.5);
     expect(sent.lineup.find((l) => l.user_id === 'u-nina')?.fee).toBe(45.5);
-    expect(confirm.textContent).toContain('$140 → $150.50');
-    expect(confirm.textContent).toContain('$40 → $45.50');
+    // Review L3: the app's own arrow icon, never a "→" glyph.
+    expect(confirm.textContent).not.toContain('→');
+    expect(confirm.querySelectorAll('[data-testid="old-new-arrow"]').length).toBeGreaterThanOrEqual(2);
+    expect(confirm.textContent).toContain('$140');
+    expect(confirm.textContent).toContain('$150.50');
+    expect(confirm.textContent).toContain('$40');
+    expect(confirm.textContent).toContain('$45.50');
   });
 
   it('#102 text that is not an amount is not sent', async () => {

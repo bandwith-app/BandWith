@@ -17,6 +17,7 @@ import { eventDetail, openEvent, openEventOptions, SEED } from '../support/flows
 const SAM = '10000005-0000-4000-8000-000000000005';
 const JAZZ = '1000025c-0000-4000-8000-000000000604';
 const TECH = '1000025d-0000-4000-8000-000000000605';
+const WEDDING = '1000025a-0000-4000-8000-000000000602';
 const SID = 'e2e00000-0000-4000-8000-0000000a0290';
 const BAND2 = '20000064-0000-4000-8000-000000000290';
 
@@ -253,4 +254,36 @@ test('#118 edit quote saved over another admin’s addition keeps it @smoke', as
   await save.click();
   await expect.poll(async () => (await app.readDb()).event_members.some((m) => m.event_id === JAZZ && m.user_id === SAM), { timeout: 10_000 }).toBe(true);
   await shot(app, '118-saved');
+});
+
+// Review B1: the wedding gig was made from a quote (events.quote_id is set).
+// Cancelled, it is still the gig: its page says so, it can be put back, a
+// member still sees it, and Delete never says "quote".
+test('#75 a cancelled gig made from a quote stays a gig @smoke', async ({ app }) => {
+  await openEvent(app, SEED.wedding);
+  const sheet = await openEventOptions(app);
+  await sheet.locator('[data-action="cancel"]').click();
+  await expect.poll(() => statusOf(app, WEDDING)).toBe('cancelled');
+  await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
+  // Closed and opened again: read back from the row, as after a reload.
+  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click().catch(() => {});
+  await openEvent(app, SEED.wedding);
+  await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
+  await expect(eventDetail(app).getByRole('button', { name: app.t('Put the gig back'), exact: true }).first()).toBeVisible();
+  const options = await openEventOptions(app);
+  await expect(options.getByText(app.t('Delete this quote'))).toHaveCount(0);
+  await shot(app, '75-cancelled-from-quote');
+});
+
+test.describe('as member', () => {
+  test.use({ role: 'member' });
+  test('#75 a member still sees a cancelled gig made from a quote as cancelled @smoke', async ({ app }) => {
+    await app.editDb((db) => {
+      db.events.find((e) => e.id === WEDDING)!.status = 'cancelled';
+    });
+    await openEvent(app, SEED.wedding);
+    await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
+    await expect(app.page.getByText(app.t('Not confirmed yet'))).toHaveCount(0);
+    await shot(app, '75-cancelled-member');
+  });
 });
