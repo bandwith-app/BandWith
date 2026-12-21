@@ -4,6 +4,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
+import { isSetlistConflict, keepRefused } from '@/lib/liveOutbox';
 import { sessionUserId } from '@/lib/sessionUser';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist } from '@/lib/setlistChanges';
@@ -1244,6 +1245,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           if (!closing) setSaveState('waiting');
           return;
         }
+        // Someone changed the setlist meanwhile (case 244): my order is not
+        // lost, also when I just tapped Exit. It waits among the changes not
+        // saved, to use over theirs or let go.
+        if (owner && isSetlistConflict(error)) keepRefused(owner, { kind: 'order', setlistId: list, eventId: eventIdNow, rows, before }, 'refused', 'changed');
       }
       if (closing) return;
       if (error) {

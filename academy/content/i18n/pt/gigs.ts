@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado). No tablet, a aba **SETLIST** é o próprio editor." },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** é o próprio editor. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
             { role: "member", text: "Vê a prévia e a setlist inteira, só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**, ou em **Cancelar** para continuar no show.",
           ],
         },
-        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto." },
+        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
         { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
       ],

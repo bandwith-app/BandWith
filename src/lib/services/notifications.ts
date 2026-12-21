@@ -1113,17 +1113,20 @@ const noticeDay = (date?: string): string => {
 const answerRecipients = async (bandId: string, eventId: string, memberUserId: string): Promise<string[]> => {
   const ids = new Set<string>();
   if (bandId) {
-    const { data: bandAdmins } = await supabase
+    const { data: bandAdmins, error } = await supabase
       .from('band_members')
       .select('user_id')
       .eq('band_id', bandId)
       .eq('role', 'admin')
       .eq('is_active', true);
+    // Not read is not "nobody to tell" (12-20 #288): the caller says the admins weren't told.
+    if (error) throw error;
     (bandAdmins || []).forEach((a: any) => {
       if (a.user_id && a.user_id !== memberUserId) ids.add(a.user_id);
     });
   } else if (eventId) {
-    const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+    const { data: ev, error } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+    if (error) throw error;
     if (ev?.created_by && ev.created_by !== memberUserId) ids.add(ev.created_by);
   }
   return Array.from(ids);
@@ -1217,7 +1220,6 @@ export const notifyMemberDroppedOut = async (
     const dateFormatted = eventDate ? ` on ${noticeDay(eventDate) || eventDate}` : '';
     const body = `${memberName} dropped out of "${eventTitle}"${dateFormatted}. Roster replacement needed.`;
 
-    // 3. Create in-app notification in database
     const notifications = recipients.map(adminId => ({
       user_id: adminId,
       type: 'member_dropped_out' as NotificationType,
@@ -1235,9 +1237,9 @@ export const notifyMemberDroppedOut = async (
       read: false,
     }));
 
-    await insertAnswerNotices(notifications, once.answerRequest);
-
-
+    // Not saved is not sent (12-20 #288): the member is told, and can send it again.
+    const { error } = await insertAnswerNotices(notifications, once.answerRequest);
+    if (error) throw error;
     return { error: null };
   } catch (error: any) {
     console.error('Error notifying admins of member dropout:', error);

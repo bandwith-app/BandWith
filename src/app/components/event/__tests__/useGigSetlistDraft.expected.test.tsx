@@ -12,7 +12,8 @@ vi.mock('@/lib/services/songs', () => ({
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn() }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn() } }));
 vi.mock('@/lib/supabase', () => ({
-  supabase: { from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }) },
+  // The gig's row comes back from the link (.select: case 250).
+  supabase: { from: () => ({ update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: 'gig-1' }], error: null }) }) }) }) },
 }));
 
 import { useGigSetlistDraft } from '../GigSetlistEditor';

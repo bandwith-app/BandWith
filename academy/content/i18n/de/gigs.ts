@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor." },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
             { role: "member", text: "Sieht die Vorschau und die ganze Setlist, nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
@@ -1405,7 +1405,7 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],

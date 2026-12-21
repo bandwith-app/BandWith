@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même." },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
             { role: "member", text: "Voit l’aperçu et toute la setlist, en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },
@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
         { type: "note", tone: "warning", text: "Tu ne peux pas annuler toi-même un retrait. Pour jouer finalement, demande à un admin de te remettre dans le line-up." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],

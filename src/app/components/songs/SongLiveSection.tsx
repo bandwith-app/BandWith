@@ -186,6 +186,8 @@ export const SongLiveSection: React.FC<{
             bpm={bpmNum}
             meter={meter}
             onBpm={(v) => void save('tempo', { bpm: String(v).slice(0, 3) })}
+            // Case 39: the step (and Ready for Live) shows done at once, not after a reload.
+            onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs } as Song)}
           />
         </>
       ) : (
@@ -213,7 +215,10 @@ export const SongLiveSection: React.FC<{
             lyrics={song.lyrics || ''}
             chart={chart}
             timeSignature={live.timeSignature || null}
-            onSaved={() => setPartsRev((n) => n + 1)}
+            onSaved={(value) => {
+              setPartsRev((n) => n + 1);
+              onSaved({ ...song, track_arrangement: value } as Song);
+            }}
           />
         </>
       ) : (
@@ -243,6 +248,7 @@ export const SongLiveSection: React.FC<{
             audio={song.audio_url || undefined}
             pendingAudio={false}
             trackSectionsRev={partsRev}
+            onSaved={(lineTiming) => onSaved({ ...song, line_timing: lineTiming })}
           />
         </>
       ) : (

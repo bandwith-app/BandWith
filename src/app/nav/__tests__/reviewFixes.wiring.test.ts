@@ -125,9 +125,15 @@ describe('review 2', () => {
 
 describe('5, 32: an answer keeps the page I was on, with a line saying what happened', () => {
   it('no answer opens the gig or the Calendar afterwards', () => {
-    expect(app).not.toMatch(/else if \(navId\) setTimeout\(\(\) => navigateToEvent\(navId\), 300\);/);
-    expect(app.match(/else if \(navId\) setSaveToast\(\{ message: answerSentMessage\(/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(app).toMatch(/setSaveToast\(\{ message: answerSentMessage\(action === "accept_event"/);
+    expect(app).not.toMatch(/setTimeout\(\(\) => navigateToEvent\(navId\)/);
+    // The Inbox, the invite's Going and its Can't make it each say it with a line.
+    expect(app).toContain('message: thanks ?? answerSentMessage(action === "accept_event"');
+    expect(app).toMatch(/navId && !openSeries\) setSaveToast\(\{ message: answerSentMessage\(true/);
+    expect(app).toContain('message: thanks ?? answerSentMessage(false)');
+  });
+
+  it('the admins not told (#288) comes before that line, on all three', () => {
+    expect(app.match(/if \(failed\) sayAnswerDone\(\[failed\.outcome\], thanks \?\? answerDoneText\(/g)).toHaveLength(3);
   });
 });
 

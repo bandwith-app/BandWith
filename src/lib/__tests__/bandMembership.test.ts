@@ -106,3 +106,12 @@ describe('isDeletionHold', () => {
     expect(isDeletionHold?.(null)).toBe(false);
   });
 });
+
+// Dec 20 feedback 290: "You're an admin now" (293) reloads the bands, so
+// what the person may see follows at once.
+describe('isRosterChange: a role change', () => {
+  it('counts the role_changed notice', () => {
+    expect(isRosterChange('system', { kind: 'role_changed', role: 'admin' })).toBe(true);
+    expect(isRosterChange('system', { kind: 'join_request' })).toBe(false);
+  });
+});
