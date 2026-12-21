@@ -144,6 +144,8 @@ import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtra
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { quoteSavedNotice } from '../lib/quoteSavedNotice';
+import { quoteAfterLineupNotSaved } from '../lib/quoteLineupNotSaved';
+import { newQuoteEditorProps } from './components/quotes/newQuoteHost';
 import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -3532,13 +3534,14 @@ export default function AuthenticatedApp() {
       let roster = editing.quote.musicians;
       let gigConfirmed = false;
       if (lineupEdit) {
-        if (lineupError || !lineup) {
+        const notSaved = quoteAfterLineupNotSaved<AppQuote>(editing.quote, dbQuoteToAppQuote(data as any) as AppQuote, { lineup, error: lineupError });
+        if (notSaved || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
           // Review (2nd) M2: the quote IS saved but the typed lineup is not: false keeps the leave
           // question open ("Not saved"), so the lineup is never lost. The baseline moves to the
           // saved quote first, so the next Save retries only the lineup. The device draft stays.
-          setEditingLinkedQuote({ ...editing, quote: { ...editing.quote, ...dbQuoteToAppQuote(data as any), musicians: editing.quote.musicians } as AppQuote });
+          if (notSaved) setEditingLinkedQuote({ ...editing, quote: notSaved });
           return false;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
@@ -5732,14 +5735,17 @@ export default function AuthenticatedApp() {
               setSaveToast({ message: t('Draft deleted'), type: 'success' });
             }}
           />
-          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard bandMembers={memoizedBandMembers} initialData={createEventInitialDate ? { eventDate: createEventInitialDate } : undefined} startedWithTasks={!!createEventInitialTasks} onClose={() => { setIsCreateEventOpen(false); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); }} onCreate={(q, opts) => saveNewQuote(q, opts, {
-            close: () => {
-              setIsCreateEventOpen(false);
-              setCreateEventInitialDate(null);
-              setCreateEventInitialTasks(undefined);
-            },
-            templateTasks: createEventInitialTasks,
-          })} />}</AnimatePresence>
+          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard
+            bandMembers={memoizedBandMembers}
+            {...newQuoteEditorProps({
+              date: createEventInitialDate,
+              tasks: createEventInitialTasks,
+              setOpen: setIsCreateEventOpen,
+              setDate: setCreateEventInitialDate,
+              setTasks: setCreateEventInitialTasks,
+              save: saveNewQuote,
+            })}
+          />}</AnimatePresence>
 
           <AnimatePresence key="nested-presence-edit-quote">
             {editingLinkedQuote && (

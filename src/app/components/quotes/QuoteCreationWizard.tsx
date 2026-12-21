@@ -36,7 +36,8 @@ import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/b
 import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { formDraftKey, readFormDraft, useFormDraft, type FormDraft } from '@/lib/formDraft';
+import { formDraftKey, useFormDraft } from '@/lib/formDraft';
+import { openQuoteDraft } from '@/lib/quoteDraftSlots';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -436,6 +437,8 @@ export interface QuoteCreationWizardProps {
       askAvailability?: boolean;
       /** "Send quote" (iPad composer): also email the client's link once it is ready. */
       send?: boolean;
+      /** Saved on the way to a waiting draft ("Open it"): don't close the editor. */
+      openSavedDraft?: boolean;
     },
     // Resolves false when nothing was saved (the wizard stays open as typed).
   ) => void | Promise<void | boolean>;
@@ -454,6 +457,11 @@ export interface QuoteCreationWizardProps {
   startAt?: 'validity';
   /** Started with a to-do list from the calendar: a new start, never over the saved draft (2nd review M1). */
   startedWithTasks?: boolean;
+  /**
+   * The editor switched to a draft kept on this device ("Open it"): the parent forgets
+   * what it started this quote with (day, to-do list, client, title).
+   */
+  onOpenSavedDraft?: () => void;
   /**
    * Case 145: "Reload the quote" opened the editor again on the quote as saved now:
    * the parent's own copy (the baseline its save compares with) moves to it.
@@ -493,28 +501,38 @@ interface QuoteWizardDraft {
  * now (the client's answer in it), with nothing of the edit kept.
  */
 export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) => {
-  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openSaved?: boolean } | null>(null);
-  // 2nd review M1: "Open it" leaves this start and opens the saved draft as a plain New quote.
-  const openSaved = !!reloaded?.openSaved;
+  // `detached`: a saved draft was opened ("Open it"), so what this editor was started with is gone.
+  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openKey?: string; detached?: boolean } | null>(null);
+  const detached = !!reloaded?.detached;
   return (
     <QuoteWizardForm
       key={reloaded?.n ?? 0}
       {...props}
-      {...(openSaved ? { initialEventTitle: undefined, initialClientName: undefined, startedWithTasks: false } : {})}
-      initialData={openSaved ? undefined : (reloaded?.quote ?? props.initialData)}
+      {...(detached ? { initialEventTitle: undefined, initialClientName: undefined, startedWithTasks: false } : {})}
+      initialData={detached ? reloaded?.quote : (reloaded?.quote ?? props.initialData)}
       freshStart={!!reloaded?.fresh}
-      onOpenSavedDraft={() => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openSaved: true }))}
+      openKey={reloaded?.openKey}
+      onOpenDraft={(openKey) => {
+        setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openKey, detached: true }));
+        props.onOpenSavedDraft?.();
+      }}
       onReloadQuote={(quote) => {
         props.onReloaded?.(quote);
-        setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote }));
+        setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote, detached: prev?.detached }));
       }}
-      onStartOver={() => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: prev?.quote, fresh: true }))}
+      onStartOver={() => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: prev?.quote, fresh: true, detached: prev?.detached }))}
     />
   );
 };
 
 const QuoteWizardForm: React.FC<
-  QuoteCreationWizardProps & { onReloadQuote: (quote: Partial<Quote>) => void; onStartOver: () => void; onOpenSavedDraft: () => void; freshStart: boolean }
+  Omit<QuoteCreationWizardProps, 'onOpenSavedDraft'> & {
+    onReloadQuote: (quote: Partial<Quote>) => void;
+    onStartOver: () => void;
+    onOpenDraft: (key: string) => void;
+    freshStart: boolean;
+    openKey?: string;
+  }
 > = ({
   onClose,
   onCreate,
@@ -525,8 +543,9 @@ const QuoteWizardForm: React.FC<
   holdsDate = true,
   onReloadQuote,
   onStartOver,
-  onOpenSavedDraft,
+  onOpenDraft,
   freshStart,
+  openKey,
   discardRef,
   startAt,
   startedWithTasks,
@@ -549,26 +568,24 @@ const QuoteWizardForm: React.FC<
   // render: a cold start with the user still loading keeps its drafts.
   const baseKeyNow = isSavedQuote(initialDataProp) ? null : formDraftKey('quote-new', userId, selectedBand?.id);
   const firstRenderRef = useRef(true);
-  const frozenKeyRef = useRef<{ base: string; atMount: boolean; existing: FormDraft<QuoteWizardDraft> | null } | null>(null);
-  if (!frozenKeyRef.current && baseKeyNow) {
-    frozenKeyRef.current = { base: baseKeyNow, atMount: firstRenderRef.current, existing: readFormDraft<QuoteWizardDraft>(baseKeyNow) };
+  // The draft slots (lib/quoteDraftSlots): which one is this editor's, what it opens on,
+  // and which waiting drafts it offers. Decided once, when the key is known.
+  // Review M1: a quote started from a day in the calendar, a client, a title or a to-do
+  // list is a new start: it never opens on a saved draft nor writes over one. A key that
+  // came late never restores over what may be typed already.
+  const draftRef = useRef<ReturnType<typeof openQuoteDraft<QuoteWizardDraft>> | null>(null);
+  if (!draftRef.current && baseKeyNow) {
+    const plainStart =
+      !startedWithTasks &&
+      !initialEventTitle &&
+      !initialClientName &&
+      !Object.values(initialDataProp ?? {}).some((v) => v !== undefined && v !== null && v !== '');
+    draftRef.current = openQuoteDraft<QuoteWizardDraft>(baseKeyNow, { plainStart, atMount: firstRenderRef.current, fresh: freshStart, openKey });
   }
   firstRenderRef.current = false;
-  const frozenKey = frozenKeyRef.current;
-  // Review M1: the draft comes back only on a plain "New quote". A quote started from a day
-  // in the calendar, a client, a title or a to-do list is a new start (2nd review M1): it never
-  // writes over the saved draft. Its own work is kept under `${key}:started`, and a banner
-  // offers the saved draft ("Open it", after the leave question if this one has typing).
-  // A key that came late over a saved draft that was not restored does the same.
-  const plainStart =
-    !startedWithTasks &&
-    !initialEventTitle &&
-    !initialClientName &&
-    !Object.values(initialDataProp ?? {}).some((v) => v !== undefined && v !== null && v !== '');
-  const ownsBase = !!frozenKey && plainStart && (frozenKey.atMount || !frozenKey.existing);
-  const draftKey = frozenKey ? (ownsBase ? frozenKey.base : `${frozenKey.base}:started`) : null;
-  const restoredDraft = frozenKey && ownsBase && frozenKey.atMount && !freshStart ? frozenKey.existing : null;
-  const savedElsewhere = frozenKey && !ownsBase ? frozenKey.existing : null;
+  const draftKey = draftRef.current?.key ?? null;
+  const restoredDraft = draftRef.current?.restored ?? null;
+  const waitingDrafts = draftRef.current?.others ?? [];
   const restored = restoredDraft?.value ?? null;
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
   const deviceDraftRef = useRef<{ clear: () => void } | null>(null);
@@ -763,48 +780,50 @@ const QuoteWizardForm: React.FC<
         : t('Saving now keeps your version of the quote, over the client’s choice.')}
     </p>
   ) : null;
-  // Review M1: a new quote opened on the draft kept on this device says so, and offers a fresh start.
+  // Review M1: a new quote opened on the draft kept on this device says so, and offers a
+  // fresh start. Every other draft waiting on this device is offered too.
+  const bannerClass = 'rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3';
+  const bannerDate = (savedAt: string) => ({ date: dateName(new Date(savedAt), { day: 'numeric', month: 'short' }) });
   const draftBanner =
-    savedElsewhere && !isEditing ? (
-      <div role="status" data-testid="quote-draft-saved-elsewhere" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="bw-body-md min-w-0">
-          {t('You have an unsaved draft from {date}.', {
-            date: dateName(new Date(savedElsewhere.savedAt), { day: 'numeric', month: 'short' }),
-          })}
-        </p>
-        <PillButton
-          size="sm"
-          variant="outline"
-          fullWidth={false}
-          onClick={() =>
-            // This quote has typing: the leave question first (Save / Discard / Keep editing).
-            guard.leave(() => {
-              deviceDraftRef.current?.clear();
-              onOpenSavedDraft();
-            })
-          }
-        >
-          {t('Open it')}
-        </PillButton>
-      </div>
-    ) : restoredDraft && !isEditing ? (
-      <div role="status" data-testid="quote-draft-restored" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="bw-body-md min-w-0">
-          {t('Continuing your draft from {date}', {
-            date: dateName(new Date(restoredDraft.savedAt), { day: 'numeric', month: 'short' }),
-          })}
-        </p>
-        <PillButton
-          size="sm"
-          variant="outline"
-          fullWidth={false}
-          onClick={() => {
-            deviceDraftRef.current?.clear();
-            onStartOver();
-          }}
-        >
-          {t('Start over')}
-        </PillButton>
+    !isEditing && (restoredDraft || waitingDrafts.length > 0) ? (
+      <div className="flex flex-col gap-2">
+        {restoredDraft && (
+          <div role="status" data-testid="quote-draft-restored" className={bannerClass}>
+            <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}</p>
+            <PillButton
+              size="sm"
+              variant="outline"
+              fullWidth={false}
+              onClick={() => {
+                deviceDraftRef.current?.clear();
+                onStartOver();
+              }}
+            >
+              {t('Start over')}
+            </PillButton>
+          </div>
+        )}
+        {waitingDrafts.map(({ key, draft }) => (
+          <div key={key} role="status" data-testid="quote-draft-saved-elsewhere" className={bannerClass}>
+            <p className="bw-body-md min-w-0">{t('You have an unsaved draft from {date}.', bannerDate(draft.savedAt))}</p>
+            <PillButton
+              size="sm"
+              variant="outline"
+              fullWidth={false}
+              onClick={() => {
+                const open = () => {
+                  // This quote's own draft only: saved, discarded or never typed.
+                  deviceDraftRef.current?.clear();
+                  onOpenDraft(key);
+                };
+                // This quote has typing: the leave question first (Save / Discard / Keep editing).
+                guard.leave(open, () => saveForLeave(true));
+              }}
+            >
+              {t('Open it')}
+            </PillButton>
+          </div>
+        ))}
       </div>
     ) : null;
 
@@ -2374,15 +2393,15 @@ const QuoteWizardForm: React.FC<
   // button, answered once it is done: true when it went through, false when it
   // stopped (a price list that can't load, an option to fix) or the parent said
   // nothing was saved. The parent closes the wizard on success.
-  const leaveSaveRef = useRef<{ resolve: (ok: boolean) => void; inFlight: boolean } | null>(null);
+  const leaveSaveRef = useRef<{ resolve: (ok: boolean) => void; inFlight: boolean; openSavedDraft: boolean } | null>(null);
   const settleLeaveSave = (w: { resolve: (ok: boolean) => void } | null, ok: boolean) => {
     if (!w || leaveSaveRef.current !== w) return;
     leaveSaveRef.current = null;
     w.resolve(ok);
   };
-  const saveForLeave = () =>
+  const saveForLeave = (openSavedDraft = false) =>
     new Promise<boolean>(resolve => {
-      leaveSaveRef.current = { resolve, inFlight: false };
+      leaveSaveRef.current = { resolve, inFlight: false, openSavedDraft };
       handleCreate(false);
     });
   // It stopped before saving: no save running, none waiting for the list, and no
@@ -2400,6 +2419,7 @@ const QuoteWizardForm: React.FC<
     const pending = onCreate(quoteData, {
       share: sendImmediately,
       ...(sendToClient ? { send: true } : {}),
+      ...(w?.openSavedDraft ? { openSavedDraft: true } : {}),
     });
     // Saved: the draft kept on the device goes (124). The parent answers false
     // when nothing was saved (the wizard stays open with everything typed).
@@ -4578,7 +4598,7 @@ const QuoteWizardForm: React.FC<
     : t('Saved as a draft quote, not sent to the client. With no date yet, the band is told nothing. Find it under Drafts on the home screen and in Quotes.');
   const guard = useLeaveGuard({
     dirty: isEditing ? editDirty : typedDirty || isLastStep,
-    onSave: saveForLeave,
+    onSave: () => saveForLeave(),
     saveError: pricingMissing ? pricingMissingText : null,
     kind: isEditing ? 'changes' : 'draft',
     title: isEditing ? t('Save your changes?') : t('Save this quote as a draft?'),

@@ -54,6 +54,9 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
         <button type="button" onClick={async () => mocks.result.push(await p.onCreate({ ...(p.initialData || {}), ...mocks.payload }, {}))}>
           wizard save
         </button>
+        <button type="button" onClick={async () => mocks.result.push(await p.onCreate({ ...mocks.payload }, { openSavedDraft: true }))}>
+          wizard save and open draft
+        </button>
         <button type="button" onClick={() => p.onReloaded?.(mocks.fresh)}>
           wizard reload
         </button>
@@ -173,5 +176,22 @@ describe('2nd review M2: a quote saved without its lineup keeps the leave questi
     await waitFor(() => expect(mocks.saveQuoteLineup).toHaveBeenCalledTimes(2));
     const second = mocks.updateQuote.mock.calls[1][1] as Record<string, unknown>;
     expect(second).not.toHaveProperty('event_name');
+  });
+});
+
+describe('3rd review M1: saved on the way to a waiting draft', () => {
+  it('the editor stays open for the draft; a plain save still closes it', async () => {
+    mocks.payload = { clientName: 'Rachel Kim' };
+    const onCreateNew = vi.fn(async (_q: unknown, _o: unknown, close: () => void) => {
+      close();
+      return true;
+    });
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} onCreateNew={onCreateNew} />);
+    await clickAndSettle(screen.getByRole('button', { name: 'New quote' }));
+    await clickAndSettle(await screen.findByText('wizard save and open draft', undefined, { timeout: 10_000 }));
+    expect(mocks.result).toEqual([true]);
+    expect(screen.queryByText('wizard save')).toBeTruthy();
+    await clickAndSettle(screen.getByText('wizard save'));
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
   });
 });

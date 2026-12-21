@@ -65,6 +65,20 @@ export function writeFormDraft<T>(key: string | null | undefined, value: T): voi
   notify();
 }
 
+/** Moves a draft to another key, with the date it was written. False: nothing moved. */
+export function moveFormDraft(from: string, to: string): boolean {
+  try {
+    const raw = localStorage.getItem(PREFIX + from);
+    if (raw === null) return false;
+    localStorage.setItem(PREFIX + to, raw);
+    localStorage.removeItem(PREFIX + from);
+  } catch {
+    return false;
+  }
+  notify();
+  return true;
+}
+
 export function clearFormDraft(key: string | null | undefined): void {
   if (!key) return;
   try {

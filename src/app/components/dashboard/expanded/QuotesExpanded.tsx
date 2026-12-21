@@ -227,7 +227,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const activeQuotes = quotes.filter(q => shownStatus(q) !== 'DECLINED' && shownStatus(q) !== 'EXPIRED');
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
-  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
+  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean }) => {
     // False: nothing was saved (the wizard stays open as typed, its leave question with Try again).
     if (isSaving) return false;
     if (!currentBandId) {
@@ -243,6 +243,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           quoteData,
           opts,
           () => {
+            // Saved on the way to a waiting draft ("Open it"): the editor stays, to open it.
+            if (opts?.openSavedDraft) return;
             setIsCreating(false);
             setEditingQuote(null);
           },
@@ -380,8 +382,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       } as MockQuote;
 
       setQuotes(prev => [saved, ...prev]);
-      setIsCreating(false);
-      setEditingQuote(null);
+      if (!opts?.openSavedDraft) {
+        setIsCreating(false);
+        setEditingQuote(null);
+      }
       notify(t('Quote {number} saved', { number: String(saved.quoteNumber) }), 'success');
       onQuotesChanged?.();
       if (opts?.share) setSharingQuote(saved);
