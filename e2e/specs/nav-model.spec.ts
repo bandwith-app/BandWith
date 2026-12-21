@@ -94,11 +94,21 @@ test.describe('navigation model', () => {
 
   test('13: Calendar from the menu or Home’s link opens it with nothing on the right @duo-book', async ({ app }) => {
     test.skip(!(await isWide(app)), 'two panes only');
-    await visible(app, /Hudson Valley Wedding/).click();
-    await app.settle();
-    await tapItem(app, 'Home');
-    await tapItem(app, 'Calendar');
-    await expect(eventDetail(app)).toBeHidden();
+    const calendar = app.page.getByRole('heading', { name: new RegExp(`^${app.t('Calendar')}$`, 'i') }).filter({ visible: true });
+    for (const via of ['menu', 'home link'] as const) {
+      await tapItem(app, 'Home');
+      await visible(app, /Hudson Valley Wedding/).click();
+      await app.settle();
+      await expect(eventDetail(app)).toBeVisible();
+      await tapItem(app, 'Home');
+      if (via === 'menu') await tapItem(app, 'Calendar');
+      else {
+        await visible(app, `${app.t('Calendar')}: ${app.t('Next up')}`).click();
+        await app.settle();
+      }
+      await expect(calendar.first(), via).toBeVisible();
+      await expect(eventDetail(app), via).toBeHidden();
+    }
   });
 
   test('15/16: a notification opens its page in front of the one on screen', async ({ app }) => {
