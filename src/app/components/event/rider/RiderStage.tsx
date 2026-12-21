@@ -174,7 +174,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       const inputs = syncInputs(plots.find((p) => p.id === editingPlot.id), editingPlot, base.inputs, t);
       // A wedge or IEM pack taken off the plot no longer carries its mix.
       const stageNext: StageData = { ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) };
-      if (await save(stageNext)) {
+      if (await save(stageNext, 'plot')) {
         // As the server stored it: a change after the agreement turned it off (259).
         saved = state.stored?.() ?? stageNext;
         setEditingPlot(null);
@@ -196,7 +196,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       setDeleted(null);
       const name = nextLayoutName(from.plots.map((p) => p.name), t('Trio'));
       const copy: StagePlot = source ? duplicatePlot(source, name) : { id: newId(), name, ...defaultStageSize(state.units), items: [] };
-      if (await save({ ...from, plots: [...from.plots, copy] })) {
+      if (await save({ ...from, plots: [...from.plots, copy] }, 'plot')) {
         setPlotId(copy.id);
         setEditingPlot(copy);
       }
@@ -215,12 +215,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       const now = base.monitorMixes;
       const mixes = d.mixes && now ? [...now, ...d.mixes.filter((m) => !now.some((x) => x.id === m.id))] : d.mixes;
       const mixesBack = d.mixes && now && JSON.stringify(pruneMixes(d.mixes, plots)) === JSON.stringify(now) ? d.mixes : mixes;
-      if (await save({ ...base, plots: back, ...withMixes(mixesBack) })) {
+      if (await save({ ...base, plots: back, ...withMixes(mixesBack) }, 'plot')) {
         setDeleted(null);
         setPlotId(d.plot.id);
       }
     });
-  // After a conflict is settled (260): the editors and any "Save your changes?" close.
+  // After a conflict is settled (260): the editors and any "Save your changes?"
+  // close. The plot editor only when the conflict came from it: unsaved plot
+  // changes stay open under a sheet's conflict.
   const closeEditors = () => {
     setPlotAsk(null);
     setPlotSaveError(null);
@@ -228,7 +230,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     setEditingDay(false);
     setEditingMixes(false);
     setEditingInputs(false);
-    setEditingPlot(null);
+    if (saveSource.current === 'plot') setEditingPlot(null);
     setConfirmRebuild(false);
   };
 
@@ -260,13 +262,22 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // starts, even inside one tap (Save, then the next layout) with the editor
   // still open. Opening or closing an editor starts over.
   const savedFrom = useRef<StageData | null>(null);
+  // Which part saved last (a conflict closes only that editor), and a delete
+  // waiting on a conflict (its Undo comes after Use mine).
+  const saveSource = useRef<'plot' | 'other'>('other');
+  const pendingDelete = useRef<DeletedLayout | null>(null);
   useEffect(() => {
     savedFrom.current = null;
   }, [editorOpen]);
-  const save = async (next: StageData) => {
+  const save = async (next: StageData, source: 'plot' | 'other' = 'other') => {
+    saveSource.current = source;
+    if (source === 'other') pendingDelete.current = null;
     const from = savedFrom.current ?? (editorOpen && editFrom ? editFrom : stage ?? undefined);
     const ok = await state.save(next, from);
-    if (ok) savedFrom.current = state.stored?.() ?? next;
+    if (ok) {
+      savedFrom.current = state.stored?.() ?? next;
+      pendingDelete.current = null;
+    }
     return ok;
   };
   /** The mixes key only when they were loaded (a database before 209 has none to write). */
@@ -427,6 +438,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   async function shareLinkNow() {
+    // 259: changed after the venue agreed, the old link would show their old
+    // answer: the new version goes out instead.
+    if (changed && state.sendNewVersion) return sendNewVersionNow();
     // A suggested stage is saved before its link goes out (258).
     const wasSuggestion = isSuggestion;
     const res = await state.shareRiderLink();
@@ -498,7 +512,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   run('plot', async () => {
                     const index = plots.findIndex((p) => p.id === savedPlot.id);
                     const left = plots.filter((p) => p.id !== savedPlot.id);
-                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) })) {
+                    // Kept for Undo if a conflict comes first and Use mine deletes it.
+                    pendingDelete.current = { plot: savedPlot, index, mixes: base.monitorMixes };
+                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) }, 'plot')) {
                       setEditingPlot(null);
                       setPlotId(undefined);
                       // Undo puts it back where it was (261).
@@ -748,7 +764,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       <StageConflictSheet
         conflict={state.conflict}
         busy={busy === 'conflict'}
-        onClose={() => state.closeConflict?.()}
+        onClose={() => {
+          state.closeConflict?.();
+          if (!editorOpen) savedFrom.current = null;
+        }}
         onUseMine={() =>
           void (async () => {
             // A conflict met while leaving, switching layout or making a new one:
@@ -761,8 +780,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             });
             if (!ok) return;
             savedFrom.current = state.stored?.() ?? null;
+            const wasDelete = pendingDelete.current;
+            pendingDelete.current = null;
             closeEditors();
-            setDeleted(null);
+            setDeleted(wasDelete);
+            if (wasDelete) setPlotId(undefined);
             setNotice(t('Your changes are saved.'));
             const now = state.stored?.();
             if (ask?.kind === 'leave') ask.go();
@@ -775,6 +797,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           void state.resolveConflict?.('theirs');
           closeEditors();
           setDeleted(null);
+          savedFrom.current = null;
+          pendingDelete.current = null;
           // Leaving still leaves; my edit is dropped either way.
           if (ask?.kind === 'leave') ask.go();
         }}

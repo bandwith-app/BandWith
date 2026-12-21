@@ -203,6 +203,25 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     fireEvent.click(screen.getByRole('button', { name: 'Send the new version' }));
     await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
   });
+
+  it('while changed, the plain share link sends the new version (the old link shows the old answer)', async () => {
+    const sendNewVersion = vi.fn(async () => 'shared');
+    const shareRiderLink = vi.fn(async () => 'shared');
+    const agreedBefore: EventRider = { ...rider, answer: { answer: 'ok', version: 3, at: '2026-12-10T15:00:00Z', name: 'Dana W.', role: 'Venue manager', note: null } };
+    render(
+      <RiderStageContent
+        state={stateWith({ ...base, venueAgreed: false }, { rider: agreedBefore, changedAfterAgreed: true, sendNewVersion, shareRiderLink } as Partial<EventStageState>)}
+        isAdmin
+        eventTitle="Rooftop Session"
+        people={[]}
+        canEditPlot
+        layout="stack"
+      />,
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: /SHARE LINK|^SHARE$/ })[0]);
+    await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
+    expect(shareRiderLink).not.toHaveBeenCalled();
+  });
 });
 
 describe('260: two admins on the same stage', () => {
@@ -228,6 +247,35 @@ describe('260: two admins on the same stage', () => {
     expect(within(sheet).getAllByText(/Two wedges/).length).toBeGreaterThan(0);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Use mine' }));
     await waitFor(() => expect(resolveConflict).toHaveBeenCalledWith('mine'));
+  });
+
+  it('a conflict from a sheet keeps unsaved plot changes open', async () => {
+    function Live() {
+      const [conflict, setConflict] = useState<EventStageState['conflict']>(null);
+      const state = stateWith(base, {
+        conflict,
+        save: async () => {
+          setConflict({ by: 'u-marta', byName: 'Marta Reyes', byMe: false, mine, theirs });
+          return false;
+        },
+        resolveConflict: async () => {
+          setConflict(null);
+          return true;
+        },
+      } as Partial<EventStageState>);
+      return <RiderStageContent state={state} isAdmin eventTitle="Rooftop Session" people={[]} canEditPlot layout="stack" />;
+    }
+    render(<Live />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the stage plot' }));
+    fireEvent.change(screen.getByLabelText('Layout name'), { target: { value: 'Full band XL' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
+    const brings = screen.getByRole('dialog', { name: 'Who brings what' });
+    fireEvent.change(within(brings).getByRole('textbox', { name: /BAND BRINGS/ }), { target: { value: 'PA\nLights' } });
+    fireEvent.click(within(brings).getByRole('button', { name: 'SAVE' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Marta changed the stage' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Use mine' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Marta changed the stage' })).toBeNull());
+    expect((screen.getByLabelText('Layout name') as HTMLInputElement).value).toBe('Full band XL');
   });
 });
 
