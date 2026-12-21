@@ -16,7 +16,7 @@ import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
-import { holdSavedQuote, sweepHolds } from '@/lib/quoteSaveSteps';
+import { holdSavedQuote, sweepHoldsBriefly } from '@/lib/quoteSaveSteps';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -650,7 +650,7 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
 
     let eventError: Error | null = null;
     // A gig on hold made for it whose reply was lost: nothing points at it, only its id kept here.
-    await sweepHolds();
+    await sweepHoldsBriefly();
     const byId = heldId
       ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative')
       : { error: null };
@@ -885,7 +885,7 @@ export const markQuoteOutcome = async (
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
     // Answered: a gig that an earlier try left on hold with no reply goes, whether the quote has its gig or not.
-    await sweepHolds();
+    await sweepHoldsBriefly();
     return {
       data: {
         quote: (await namedRow(r.quote)) as Quote,
@@ -1207,17 +1207,27 @@ export const holdQuoteDate = async (
   }
 };
 
-/** The quote's musicians on its gig, when the step that puts them there failed. Who was put on it by hand meanwhile stays as they are, fee included. */
+/**
+ * The quote's musicians on its gig, when the step that puts them there failed (it puts all of them, or none). Who was put
+ * on it by hand meanwhile stays as they are, fee included; a lineup done by hand (somebody the quote doesn't have, or
+ * anybody once the gig is confirmed: "Add the musicians in the gig" was said) is the gig's lineup: nobody is added to it.
+ */
 export const putQuoteLineupOnGig = async (
   eventId: string,
   musicians: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null | undefined,
 ): Promise<Error | null> => {
   try {
     const { data: { user } } = await getSafeUser();
+    const { data: gig, error: gigErr } = await supabase.from('events').select('status, created_by').eq('id', eventId).maybeSingle();
+    if (gigErr) throw gigErr;
     const { data: current, error } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
     if (error) throw error;
     const there = new Set(((current || []) as { user_id: string }[]).map((r) => r.user_id));
-    const rows = lineupFromQuoteMusicians(musicians, user?.id).filter((r) => !there.has(r.user_id));
+    const lineup = lineupFromQuoteMusicians(musicians, user?.id);
+    const { status, created_by: author } = (gig || {}) as { status?: string | null; created_by?: string | null };
+    const byHand = [...there].filter((id) => id !== author);
+    if (status === 'tentative' ? byHand.some((id) => !lineup.some((r) => r.user_id === id)) : byHand.length > 0) return null;
+    const rows = lineup.filter((r) => !there.has(r.user_id));
     if (rows.length === 0) return null;
     return (await saveEventLineup(eventId, rows)).error ?? null;
   } catch (error: any) {

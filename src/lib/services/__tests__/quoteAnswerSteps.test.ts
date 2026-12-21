@@ -172,7 +172,10 @@ describe('#308: a gig confirmed from the quotes screen is on the calendar at onc
 
 describe('third review (L3, L5)', () => {
   it('L3: declined with no gig: the one an earlier try left on hold with no reply goes', async () => {
+    // Made a while ago (a new one may be another tab's).
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() - 61_000);
     keepHoldTry('ghost', []);
+    now.mockRestore();
     rpc.mockResolvedValue({ data: { quote: { id: 'q1', status: 'declined' }, gig: null, undo: null }, error: null });
     const removed = vi.fn();
     const gig = { id: 'ghost', status: 'tentative', setlist_id: null, created_by: 'me', created_at: 'x', updated_at: 'x' };
@@ -188,10 +191,37 @@ describe('third review (L3, L5)', () => {
     expect(holdTries()).toEqual([]);
   });
 
+  /** The gig as it is, and who is on it (besides its author). */
+  const onTheGig = (status: string, ...ids: string[]) =>
+    from.mockImplementation((table: string) => ({
+      select: () => ({
+        eq: () =>
+          table === 'events'
+            ? { maybeSingle: async () => ({ data: { status, created_by: 'author' }, error: null }) }
+            : Promise.resolve({ data: ['author', ...ids].map((user_id) => ({ user_id })), error: null }),
+      }),
+    }));
+
+  it.each([
+    ['somebody the quote doesn’t have, before it is confirmed', 'tentative', 'sam'],
+    ['somebody else, once it is confirmed', 'confirmed', 'sam'],
+    ['only one of the quote’s, once it is confirmed', 'confirmed', '55555555-5555-4555-8555-555555555555'],
+  ])('fifth review P2: a lineup done by hand (%s) is the gig’s: nobody is added', async (_what, status, id) => {
+    onTheGig(status, id);
+    const lineup = ['44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'].map((user_id) => ({ user_id, instrument: 'Bass', fee: 200 }));
+    expect(await putQuoteLineupOnGig('e1', lineup)).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+    // Only its author on it: nothing was done by hand.
+    onTheGig(status);
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect(await putQuoteLineupOnGig('e1', lineup)).toBeNull();
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it('L5: an owed lineup adds only who is missing: a fee typed in the gig stays', async () => {
     const LEO = '44444444-4444-4444-8444-444444444444';
     const MAYA = '55555555-5555-4555-8555-555555555555';
-    from.mockImplementation(() => ({ select: () => ({ eq: async () => ({ data: [{ user_id: LEO }], error: null }) }) }));
+    onTheGig('tentative', LEO);
     rpc.mockResolvedValue({ data: null, error: null });
     const leo = { user_id: LEO, instrument: 'Bass', fee: 200 };
     expect(await putQuoteLineupOnGig('e1', [leo, { user_id: MAYA, instrument: 'Vocals', fee: 300 }])).toBeNull();

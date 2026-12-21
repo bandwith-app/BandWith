@@ -16,6 +16,8 @@ const db = vi.hoisted(() => ({
   rehearsal_tasks: [] as Record<string, any>[],
   /** Answers a request instead of the database: `lost` after it was done, `refused` before. By "table.verb", once each. */
   fail: [] as { on: string; how: 'lost' | 'refused' }[],
+  /** How long each request takes to answer; null: it never does. */
+  slow: 0 as number | null,
   clock: 0,
 }));
 /** How the next inserts of a gig answer (each once): default done and answered. */
@@ -47,7 +49,7 @@ vi.mock('@/lib/supabase', () => {
       is: (c: string, v: unknown) => (where.push((r) => (r[c] ?? null) === v), chain),
       limit: () => chain,
       maybeSingle: () => ((one = true), chain),
-      then: (res: (v: unknown) => void, rej: (e: unknown) => void) => Promise.resolve().then(run).then(res, rej),
+      then: (res: (v: unknown) => void, rej: (e: unknown) => void) => (db.slow === null ? new Promise(() => {}) : db.slow ? new Promise((r) => setTimeout(r, db.slow!)) : Promise.resolve()).then(run).then(res, rej),
     };
     return chain;
   };
@@ -67,7 +69,7 @@ vi.mock('@/lib/services/eventMemberMoney', () => ({ saveEventLineup: (id: string
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import { holdNewQuoteDate, holdSavedQuote, retryQuoteHold, savedQuoteMessage, sweepHolds, type NewQuoteHold } from '../quoteSaveSteps';
-import { clearQuoteHoldFailed, holdTries, lineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '../quoteHoldFailed';
+import { clearQuoteHoldFailed, holdTries, keepHoldTry, lineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '../quoteHoldFailed';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
 const gala = (day = '2027-02-14') => ({ band_id: 'b1', title: 'Year-End Gala', status: 'tentative', event_date: day });
@@ -104,6 +106,7 @@ beforeEach(() => {
   db.event_members = [];
   db.rehearsal_tasks = [];
   db.fail = [];
+  db.slow = 0;
   inserts.length = 0;
   saveEventLineup.mockReset();
   saveEventLineup.mockImplementation(async (id: string, rows: Row[]) => {
@@ -358,8 +361,60 @@ describe('a gig left behind is taken back only when nobody uses it', () => {
   });
 });
 
+describe('fifth review P1: the clean-up never keeps a save waiting', () => {
+  it('a request of it that never answers: the next saves work, and it goes on once it has given up', async () => {
+    vi.useFakeTimers();
+    try {
+      keepHoldTry('ghost', []);
+      vi.setSystemTime(Date.now() + 61_000);
+      db.events = [{ id: 'ghost', status: 'tentative', setlist_id: null, created_at: 'x', updated_at: 'x' }];
+      db.slow = null;
+      void sweepHolds();
+      await vi.advanceTimersByTimeAsync(10);
+      db.slow = 0;
+      const saving = save();
+      await vi.advanceTimersByTimeAsync(1_100);
+      const r = held(await saving);
+      expect(r).toMatchObject({ miss: null });
+      db.quotes.push({ id: 'q1', converted_to_event_id: null });
+      const holding = holdSavedQuote('q1', gala('2027-02-21'));
+      await vi.advanceTimersByTimeAsync(2_200);
+      expect((await holding).mine).toBe(true);
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(db.events.map((e) => e.id)).not.toContain('ghost');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('several tries that never landed and a slow network: the save still goes through', async () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 6; i++) keepHoldTry(`never-${i}`, []);
+      vi.setSystemTime(Date.now() + 61_000);
+      db.slow = 450;
+      const saving = holdNewQuoteDate(gala(), lineup);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(await saving).toMatchObject({ miss: null, eventId: db.events[0].id });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('third review L1: another tab', () => {
   afterEach(() => Reflect.deleteProperty(navigator, 'locks'));
+
+  it('fifth review P3: without the Locks API, a gig another tab made just now is left alone', async () => {
+    await save();
+    vi.resetModules();
+    const otherTab = await import('../quoteSaveSteps');
+    expect(await otherTab.sweepHolds()).toBe(false);
+    expect(db.events).toHaveLength(1);
+    vi.useFakeTimers({ now: Date.now() + 61_000, toFake: ['Date'] });
+    expect(await otherTab.sweepHolds()).toBe(true);
+    vi.useRealTimers();
+  });
 
   it('it never takes back the gig this tab is saving, and can save its own meanwhile', async () => {
     // Locks as the browser keeps them, shared by its tabs.

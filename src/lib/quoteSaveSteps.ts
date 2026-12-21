@@ -29,6 +29,8 @@ const who = (lineup?: readonly { user_id: string }[]): string[] => (lineup ?? []
 
 /** The gigs this tab is making: not to be taken back yet. */
 const busy = new Set<string>();
+/** Every gig this tab made, over or not. */
+const here = new Set<string>();
 
 /** The same for the other tabs (they share what is kept on the device). Without the Locks API: this tab only. */
 const lockManager = (): LockManager | undefined => (typeof navigator === 'undefined' ? undefined : navigator.locks);
@@ -55,6 +57,7 @@ interface Making {
 async function makeHold(event: Row, lineup?: readonly { user_id: string }[]): Promise<Making> {
   const id = newLocalId();
   busy.add(id);
+  here.add(id);
   const release = await lock(id);
   keepHoldTry(id, who(lineup));
   const made = createEvent({ ...event, id } as Parameters<typeof createEvent>[0]).then(
@@ -102,32 +105,59 @@ async function takeBack(id: string, kept: HoldTry): Promise<'gone' | 'done' | 'l
   return delErr ? 'later' : 'gone';
 }
 
+/** `work`, or `late` when it takes longer than `ms` (it goes on by itself). */
+const within = <R,>(work: Promise<R>, ms: number, late: R): Promise<R> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([work, new Promise<R>((done) => { timer = setTimeout(() => done(late), ms); })]).finally(() => clearTimeout(timer));
+};
+
+/** A request that never answers doesn't keep the next sweeps waiting. */
+const SWEEP_LIMIT_MS = 8_000;
+/** Without the Locks API another tab can't say it is still making its gig: a new one is left alone. */
+const OTHER_TAB_MS = 60_000;
+
 async function sweepNow(): Promise<boolean> {
-  let gone = false;
-  for (const [id, kept] of holdTries()) {
-    if (busy.has(id)) continue;
-    const one = async () => {
-      const end = await takeBack(id, kept).catch(() => 'later' as const);
-      if (end === 'later') return;
-      forgetHoldTry(id);
-      gone = gone || end === 'gone';
-    };
-    const locks = lockManager();
-    // Taken: another tab is making it.
-    if (locks) await locks.request(lockName(id), { ifAvailable: true }, (free) => (free ? one() : undefined));
-    else await one();
-  }
-  return gone;
+  const ends = await Promise.all(
+    holdTries().map(async ([id, kept]) => {
+      if (busy.has(id)) return 'later';
+      const one = async () => {
+        const end = await within(takeBack(id, kept).catch(() => 'later' as const), SWEEP_LIMIT_MS, 'later' as const);
+        if (end !== 'later') forgetHoldTry(id);
+        return end;
+      };
+      const locks = lockManager();
+      if (!locks) return !here.has(id) && Date.now() - kept.at < OTHER_TAB_MS ? 'later' : one();
+      // Not free: another tab is making it.
+      return locks.request(lockName(id), { ifAvailable: true }, (free) => (free ? one() : 'later'));
+    }),
+  );
+  return ends.includes('gone');
 }
 
 let sweeping: Promise<boolean> = Promise.resolve(false);
+let waiting: Promise<boolean> | null = null;
 /**
  * Takes the gigs on hold that no quote came for off the calendar (true: at least one went): after
  * every save, at launch and on reconnect. Never throws; what it can't reach waits for the next time.
  */
 export const sweepHolds = (): Promise<boolean> => {
-  sweeping = sweeping.then(sweepNow).catch(() => false);
-  return sweeping;
+  // One at a time; those asked for before the next one starts are that one.
+  waiting ??= sweeping = sweeping
+    .then(() => {
+      waiting = null;
+      return sweepNow();
+    })
+    .catch(() => false);
+  return waiting;
+};
+
+/**
+ * The same for a step the person is waiting for: a moment at most, then it goes on. A gig left
+ * behind is then on the calendar next to the new one until the sweep gets to it; never a save that
+ * waits for it.
+ */
+export const sweepHoldsBriefly = async (ms = 1_000): Promise<void> => {
+  await within(sweepHolds(), ms, false);
 };
 
 // ------------------------------------------------------------------ a saved quote's date
@@ -158,7 +188,7 @@ async function linkHold(quoteId: string, eventId: string): Promise<{ eventId: st
  */
 export async function holdSavedQuote(quoteId: string, event: Row, lineup?: readonly { user_id: string }[]): Promise<{ eventId: string | null; mine: boolean; error: unknown }> {
   // The gig of an earlier try goes first, or the date would be on the calendar twice.
-  await sweepHolds();
+  await sweepHoldsBriefly();
   const making = await makeHold(event, lineup);
   try {
     const { id, error } = await making.made;
@@ -170,7 +200,7 @@ export async function holdSavedQuote(quoteId: string, event: Row, lineup?: reado
     return { eventId: link.eventId, error: link.error, mine: link.eventId === id };
   } finally {
     await making.end();
-    await sweepHolds();
+    await sweepHoldsBriefly();
   }
 }
 
@@ -214,6 +244,9 @@ export type NewQuoteHold =
 
 /** The date of a new quote on hold, before the quote is saved. */
 export async function holdNewQuoteDate(event: Row, lineup: LineupRow[], waitMs = 4500): Promise<NewQuoteHold> {
+  // The gig of an earlier try goes first, or the date would be on the calendar twice. Not part of
+  // the wait below: whether the save can go on is only up to the save.
+  await sweepHoldsBriefly();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('offline_timeout')), waitMs);
@@ -227,8 +260,6 @@ export async function holdNewQuoteDate(event: Row, lineup: LineupRow[], waitMs =
     await sweepHolds();
   };
   try {
-    // The gig of an earlier try goes first, or the date would be on the calendar twice.
-    await Promise.race([sweepHolds(), tooLong]);
     making = await makeHold(event, lineup);
     const { id, error } = await Promise.race([making.made, tooLong]);
     if (!id) {
