@@ -371,6 +371,9 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET status = 'confirmed', title = 'Smith Wedding' WHERE id = $1`, [ev]);
   const leo = await notices(LEO, ev, 'event_update');
   ok(!leo.some((n) => n.data?.kind === 'details'), `no "New name … Was 'Smith Wedding (quote, $4k)'" (${leo.map((n) => n.body).join(' | ')})`);
+  // Review 12-21 r4 (M1): nor Nina's, the sub who said yes.
+  const nina = await notices(NINA_U, await req(ev, NINA_D), 'deputy_gig_changed');
+  ok(!nina.some((n) => n.data?.kind === 'details'), `Nina neither (${nina.map((n) => `${n.title} / ${n.data?.b8_body ?? n.body}`).join(' | ')})`);
 }
 
 // Review 12-21 (L2): a row an app inserts is not merged into a bandmate's notice.
@@ -488,6 +491,29 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok((await queue(await req(ev, SAM_D))).length === 1, 'a change is queued for Sam');
   await as(JONAH, `UPDATE events SET status = 'pending', quote_id = gen_random_uuid() WHERE id = $1`, [ev]);
   ok((await queue(await req(ev, SAM_D))).length === 0, 'and dropped when the gig turns private');
+}
+
+// Review 12-21 r4 (M2): the time and the street address in one save: Sam (said
+// yes, no account) hears of both; Ollie (not answered) only of the time.
+{
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00', venue_address = '212 Water St' WHERE id = $1`, [ev]);
+  const sam = await queue(await req(ev, SAM_D));
+  ok(sam.length === 1 && JSON.stringify(sam[0]?.changes) === '["time","address"]', `Sam: ${JSON.stringify(sam[0]?.changes)}`);
+}
+
+// Review 12-21 r4 (L4): a sub without an account on a weekly rehearsal: the email names its next date.
+{
+  const ev = id(seq++);
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, is_recurring, recurrence_rule, created_by)
+                  VALUES ($1, $2, 'Monday Rehearsal', 'rehearsal', 'confirmed', '2020-01-06', '19:00', '22:00', true, '{"freq":"weekly"}', $3)`,
+    [ev, BAND, JONAH]);
+  await db.query(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, created_by)
+                  VALUES ($1, $2, '${SAM_D}', 'Sam', 'available', '${JONAH}')`, [BAND, ev]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
+  const next = (await q(`SELECT public.bw_calendar_next_occurrence('{}'::jsonb, '2020-01-06', (now() AT TIME ZONE public.bw_band_time_zone('${BAND}'))::date)::text AS d`))[0]?.d;
+  const sam = await queue(await req(ev, SAM_D));
+  ok(sam.length === 1 && sam[0]?.content?.day === next, `Sam's email: ${sam[0]?.content?.day}, not 2020-01-06 (next ${next})`);
 }
 
 console.log(fails ? `\n${fails} FAIL` : '\nall ok');
