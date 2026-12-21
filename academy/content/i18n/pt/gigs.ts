@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado). No tablet, a aba **SETLIST** é o próprio editor." },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** é o próprio editor. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
             { role: "member", text: "Vê a prévia e a setlist inteira, só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },

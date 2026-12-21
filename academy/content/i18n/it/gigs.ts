@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato). Su un tablet, la scheda **SCALETTA** è l’editor stesso." },
+            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** è l’editor stesso. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
             { role: "member", text: "Vede l’anteprima e tutta la scaletta, in sola lettura. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },

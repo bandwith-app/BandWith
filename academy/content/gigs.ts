@@ -697,7 +697,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig). On a tablet, the **SETLIST** tab is the editor itself.' },
+            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab is the editor itself. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
             { role: 'member', text: 'Sees the preview and the whole setlist, read-only. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },

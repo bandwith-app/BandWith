@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor." },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
             { role: "member", text: "Sieht die Vorschau und die ganze Setlist, nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
