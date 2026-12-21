@@ -37,6 +37,7 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
 import { createPortal } from 'react-dom';
@@ -467,7 +468,23 @@ interface QuoteWizardDraft {
   validityPicked: boolean;
 }
 
-export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
+/**
+ * Case 145: "Reload the quote" opens the wizard again on the quote as saved
+ * now (the client's answer in it), with nothing of the edit kept.
+ */
+export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) => {
+  const [reloaded, setReloaded] = useState<{ n: number; quote: Partial<Quote> } | null>(null);
+  return (
+    <QuoteWizardForm
+      key={reloaded?.n ?? 0}
+      {...props}
+      initialData={reloaded?.quote ?? props.initialData}
+      onReloadQuote={(quote) => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote }))}
+    />
+  );
+};
+
+const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quote: Partial<Quote>) => void }> = ({
   onClose,
   onCreate,
   initialEventTitle,
@@ -475,6 +492,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   initialData: initialDataProp,
   bandMembers,
   holdsDate = true,
+  onReloadQuote,
 }) => {
   const t = useT();
   // 12-20 #293: the quote this editor was opened on, for as long as it is open.
@@ -627,6 +645,32 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       </p>
     ) : null;
   // Ask the lineup for availability now (RSVP), before the client accepts.
+
+  // Case 145: the client answers while this quote is open: say so, offer to reload it.
+  const clientWatch = useClientAnswerWatch(initialData?.id, isEditing && isSavedQuote(initialData));
+  const clientAnswer = clientWatch.answer;
+  const clientAnswerBanner = clientAnswer ? (
+    <div role="status" data-testid="quote-client-answered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-col gap-3">
+      <p className="bw-body-md">
+        {(() => {
+          const client = clientAnswer.client || t('The client');
+          const total = formatQuoteMoney(clientAnswer.total, symbolOf(clientAnswer.currency || quoteCurrency), intlLocale());
+          if (clientAnswer.kind === 'declined') return t('{client} declined the quote while you were editing.', { client });
+          return clientAnswer.option
+            ? t('{client} chose {option} while you were editing. The total is now {total}.', { client, option: clientAnswer.option, total })
+            : t('{client} accepted the quote while you were editing. The total is now {total}.', { client, total });
+        })()}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <PillButton size="sm" fullWidth={false} onClick={() => onReloadQuote(clientAnswer.quote)}>
+          {t('Reload the quote')}
+        </PillButton>
+        <PillButton size="sm" variant="outline" fullWidth={false} onClick={clientWatch.dismiss}>
+          {t('Keep editing')}
+        </PillButton>
+      </div>
+    </div>
+  ) : null;
 
   // Accordion state for Edit mode (all 5 sections)
   // Case 126: a quote with no date (a copy) opens on Date & venue, where it gets one.
@@ -4468,6 +4512,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <HeaderAction pane label={t('Close edit quote modal')} icon={<X />} onClick={requestEditClose} />
           </div>
         </header>
+        {clientAnswerBanner && (
+          <div className="shrink-0 px-4 pb-3">
+            <div className="max-w-xl mx-auto w-full">{clientAnswerBanner}</div>
+          </div>
+        )}
 
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           <div className="max-w-xl mx-auto w-full">{!laptopPose && renderEditAccordionView()}</div>

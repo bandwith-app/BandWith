@@ -614,6 +614,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul. **Envoyer au client** sur la modification envoie la mise à jour par e-mail tout de suite." },
+        { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements ne sont pas gardés) ; **Continuer à modifier** poursuit ta modification." },
         {
           type: "steps",
           title: "Dupliquer",

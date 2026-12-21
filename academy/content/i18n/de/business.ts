@@ -614,6 +614,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst. **An Kunden senden** beim Bearbeiten schickt das Update sofort per E-Mail." },
+        { type: "p", text: "Wählt der Kunde eine Option, nimmt an oder lehnt ab, während du bearbeitest, sagt das Angebot es dir, zum Beispiel „Maya Chen hat Premium gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt $6,200.“ **Angebot neu laden** öffnet es so, wie es jetzt ist (deine Änderungen bleiben nicht); **Weiter bearbeiten** macht mit deiner Bearbeitung weiter." },
         {
           type: "steps",
           title: "Duplizieren",

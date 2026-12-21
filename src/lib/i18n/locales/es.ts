@@ -2,6 +2,12 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Case 145: the client answered while the quote was open.
+  "{client} chose {option} while you were editing. The total is now {total}.": "{client} eligió {option} mientras lo editabas. El total ahora es {total}.",
+  "{client} accepted the quote while you were editing. The total is now {total}.": "{client} aceptó el presupuesto mientras lo editabas. El total ahora es {total}.",
+  "{client} declined the quote while you were editing.": "{client} rechazó el presupuesto mientras lo editabas.",
+  "Reload the quote": "Volver a cargar el presupuesto",
+  "The client": "El cliente",
   // Quote wizard (block 7: 121, 128, 149, 151, 152, 153)
   "The band is told only when you pick a date.": "La banda recibe el aviso solo cuando eliges una fecha.",
   "Pick a country": "Elige un país",

@@ -614,6 +614,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
+        { type: "p", text: "Se il cliente sceglie un’opzione, accetta o rifiuta mentre modifichi, il preventivo lo dice, per esempio «Maya Chen ha scelto Premium mentre lo modificavi. Ora il totale è $6,200.» **Ricarica il preventivo** lo apre com’è ora (le tue modifiche non restano); **Continua a modificare** prosegue con le tue modifiche." },
         {
           type: "steps",
           title: "Duplicare",
