@@ -899,6 +899,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           lyrics={lyricsContent.lyrics}
           songParts={lyricsSong?.vocalParts}
           setlistParts={lyricsSong?.setlistVocalParts}
+          live
         >
           <FollowArea follow={follow} accent={accentColor}>
             {live?.v2 && bigChords && follow.active ? <FollowChordReadout follow={follow} accent={accentColor} size="big" className="pt-6" /> : songBody}
@@ -1539,6 +1540,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   lyrics={lyricsContent.lyrics}
                   songParts={lyricsSong?.vocalParts}
                   setlistParts={lyricsSong?.setlistVocalParts}
+                  live
                 >
                 <FollowArea follow={follow} accent={accentColor}>
                 {v2Song && bigChords && follow.active ? (
@@ -1795,7 +1797,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         <StageClickFrame state={clickState} offset={click.offset} accent={accentColor} onDone={clickUi.onDone} follow={clickFollow} />
       )}
       {songOnly && !laptop && lyricsSong && (
-        <VoiceAssignmentScope songId={lyricsSong.songId} setlistSongId={rehearsal ? undefined : lyricsSong.id} songTitle={lyricsSong.title} lyrics={lyricsContent.lyrics} songParts={lyricsSong.vocalParts} setlistParts={lyricsSong.setlistVocalParts}>
+        <VoiceAssignmentScope songId={lyricsSong.songId} setlistSongId={rehearsal ? undefined : lyricsSong.id} songTitle={lyricsSong.title} lyrics={lyricsContent.lyrics} songParts={lyricsSong.vocalParts} setlistParts={lyricsSong.setlistVocalParts} live>
         <StageSongOnly
           title={lyricsSong.title}
           index={Math.max(0, current)}

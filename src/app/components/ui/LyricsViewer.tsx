@@ -282,10 +282,14 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const mine = parts.length > 0 && highlight ? myPart : null;
   const byName = !!whoOf && highlight && !!legendMine;
   const dimmedOf = (w: LineSinger | null | undefined) => (byName && w ? !(w.everyone || (!!uid && w.ids.includes(uid))) : undefined);
+  // The legend stands above the words only when it says something about them (marks or singers).
+  const legendOnTop = parts.length > 0 || (showLegend && !!whoOf);
+  // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
+  // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
+  const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
     <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
-      {/* An admin reaches "Who sings what" on a song with no part marks too (review H3). */}
-      {(parts.length > 0 || (showLegend && (!!whoOf || !!voiceAssignment?.onAssign))) && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
       ) : (
@@ -312,6 +316,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
           </section>
         ))
       )}
+      {assignBelow && <VoiceLegend parts={[]} mine={null} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
     </div>
   );
 };

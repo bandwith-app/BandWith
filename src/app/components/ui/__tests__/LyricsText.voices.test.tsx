@@ -34,6 +34,28 @@ describe('voice parts in the lyrics', () => {
     expect(open).toHaveBeenCalled();
   });
 
+  it('no marks and no singers: "Who sings what" is under the words, without My part', () => {
+    render(
+      <MyVoicePartProvider value="lead">
+        <VoiceAssignmentProvider value={{ parts: {}, onAssign: () => {} }}>
+          <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+        </VoiceAssignmentProvider>
+      </MyVoicePartProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Who sings what' });
+    expect(screen.getByText('Verse').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'My part' })).toBeNull();
+  });
+
+  it('in Live, a song with no marks and no singers shows nothing about voices', () => {
+    render(
+      <VoiceAssignmentProvider value={{ parts: {}, onAssign: () => {}, live: true }}>
+        <LyricsText lyrics={'# Verse\n[C]Paper boats'} size={20} />
+      </VoiceAssignmentProvider>,
+    );
+    expect(screen.queryByRole('group', { name: 'Voice parts' })).toBeNull();
+  });
+
   it('draws each part with its own shape, never the markers', () => {
     const { container } = render(<LyricsText lyrics={LYRICS} size={20} />);
     expect(container.textContent).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);

@@ -53,6 +53,8 @@ export interface VoiceAssignment {
   parts: VocalParts | null;
   /** Admins: open "Who sings what". */
   onAssign?: () => void;
+  /** Live mode: nothing about voices is added to a song with no marks and no singers. */
+  live?: boolean;
 }
 const AssignmentContext = React.createContext<VoiceAssignment | null>(null);
 export const VoiceAssignmentProvider: React.FC<{ value: VoiceAssignment | null; children: React.ReactNode }> = ({ value, children }) => (

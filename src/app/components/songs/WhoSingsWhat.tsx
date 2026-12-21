@@ -73,16 +73,24 @@ function useStoredParts(
   React.useEffect(() => {
     if (!enabled) return;
     setFailed(false);
+    // A read can fail after the screen is gone: nothing to tell then.
+    let gone = false;
+    const fail = () => {
+      if (!gone) setFailed(true);
+    };
     if (songId && !cache.has(`s:${songId}`))
       void fetchSongVocalParts([songId]).then((r) => {
         if (songId in r) put(`s:${songId}`, r[songId]);
-        else setFailed(true);
+        else fail();
       });
     if (rowId && !cache.has(`r:${rowId}`))
       void fetchSetlistVocalParts([rowId]).then((r) => {
         if (rowId in r) put(`r:${rowId}`, r[rowId]);
-        else setFailed(true);
+        else fail();
       });
+    return () => {
+      gone = true;
+    };
   }, [songId, rowId, enabled, tries]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);
   const heldSetlist = React.useMemo(() => parseVocalParts(held?.setlist), [held?.setlist]);
@@ -119,6 +127,8 @@ export interface VoiceAssignmentScopeProps {
    */
   songParts?: unknown;
   setlistParts?: unknown;
+  /** Live: a song with no voice marks and no singers shows nothing about voices. */
+  live?: boolean;
   children: React.ReactNode;
 }
 
@@ -126,7 +136,7 @@ export interface VoiceAssignmentScopeProps {
  * Gives the lyrics inside it the song's "who sings what" (my part, names in
  * the legend) and, for admins, the sheet to change it.
  */
-export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, songParts, setlistParts, children }) => {
+export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, songParts, setlistParts, live, children }) => {
   const band = useOptionalBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
@@ -138,8 +148,8 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   const [open, setOpen] = React.useState(false);
   const isAdmin = !!band?.isAdmin;
   const value = React.useMemo(
-    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled ? () => setOpen(true) : undefined }),
-    [stored.song, stored.setlist, isAdmin, enabled],
+    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled ? () => setOpen(true) : undefined, live }),
+    [stored.song, stored.setlist, isAdmin, enabled, live],
   );
   return (
     <VoiceAssignmentProvider value={enabled ? value : null}>
