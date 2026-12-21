@@ -25,15 +25,17 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
+import { addDaysLocal } from '@/lib/assetStatus';
 import { summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
-import { KitCard } from '@/app/components/gear/KitParts';
+import { KitCard, kitGigDate } from '@/app/components/gear/KitParts';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { showAppToast } from '@/lib/appToast';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 
@@ -144,7 +146,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [openKitId, setOpenKitId] = useState<string | null>(null);
   const [kitEditor, setKitEditor] = useState<GearKit | 'new' | null>(null);
   const [kitSaving, setKitSaving] = useState(false);
-  const [kitDeleting, setKitDeleting] = useState(false);
   const [kitFormError, setKitFormError] = useState<string | null>(null);
   const [usingKitId, setUsingKitId] = useState<string | null>(null);
   const [useBusyId, setUseBusyId] = useState<string | null>(null);
@@ -169,6 +170,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** Gear in a kit for an upcoming gig asks first, naming the gigs (U2.5). */
   const [pendingDelete, setPendingDelete] = useState<{ item: InventoryItem; gigs: ImpactGig[] | null } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  /** 12-20 feedback case 266: a row the user can't change, opened to read (where, notes). */
+  const [viewing, setViewing] = useState<InventoryItem | null>(null);
+  /** Case 265: the item just added, shown and selected (the filter that hid it is cleared). */
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  /** Case 268: "Delete {kit}?" naming the upcoming gigs that use it (null: they couldn't be read). */
+  const [pendingKitDelete, setPendingKitDelete] = useState<{ kit: GearKit; gigs: KitGig[] | null } | null>(null);
 
   const isNew = editing === 'new';
   // Purchase data is shown and saved only when it was loaded (115): every
@@ -254,6 +261,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
   useSystemBack(!!hubShell && !!editing, () => closeSheet());
+  useSystemBack(!!hubShell && !!viewing, () => setViewing(null));
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
@@ -282,22 +290,42 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setOpenKitId(kitId);
   };
 
-  const removeKit = async () => {
-    if (!kitEditor || kitEditor === 'new' || kitDeleting) return;
-    const kitId = kitEditor.id;
-    setKitDeleting(true);
-    setKitFormError(null);
-    const { error } = await deleteKit(kitId);
-    setKitDeleting(false);
-    if (error) {
-      setKitFormError(error.message);
+  /**
+   * Case 268: deleting a kit names the upcoming gigs that use it first (Delete / Keep), or asks
+   * when they couldn't be read; then it leaves at once, with Undo (U2.5) before it is deleted.
+   */
+  const removeKit = () => {
+    if (!kitEditor || kitEditor === 'new') return;
+    const kit = kitEditor;
+    const gigsHit =
+      kitsError || gigsFailed ? null : (gigs ?? []).filter((g) => uses.some((u) => u.kit_id === kit.id && u.event_id === g.id));
+    if (needsDeleteConfirm(gigsHit)) {
+      setPendingKitDelete({ kit, gigs: gigsHit });
       return;
     }
-    setKits((prev) => prev.filter((k) => k.id !== kitId));
-    setLinks((prev) => prev.filter((l) => l.kit_id !== kitId));
-    setUses((prev) => prev.filter((u) => u.kit_id !== kitId));
+    deleteKitWithUndo(kit);
+  };
+
+  const deleteKitWithUndo = (kit: GearKit) => {
+    const kitLinks = links.filter((l) => l.kit_id === kit.id);
+    const kitUses = uses.filter((u) => u.kit_id === kit.id);
+    setPendingKitDelete(null);
+    setKitFormError(null);
+    setKits((prev) => prev.filter((k) => k.id !== kit.id));
+    setLinks((prev) => prev.filter((l) => l.kit_id !== kit.id));
+    setUses((prev) => prev.filter((u) => u.kit_id !== kit.id));
     setKitEditor(null);
     setOpenKitId(null);
+    scheduleDelete({
+      key: `kit:${kit.id}`,
+      label: kit.name,
+      run: () => deleteKit(kit.id),
+      restore: () => {
+        setKits((prev) => (prev.some((k) => k.id === kit.id) ? prev : [...prev, kit].sort((a, b) => a.name.localeCompare(b.name))));
+        setLinks((prev) => [...prev.filter((l) => l.kit_id !== kit.id), ...kitLinks]);
+        setUses((prev) => [...prev.filter((u) => u.kit_id !== kit.id), ...kitUses]);
+      },
+    });
   };
 
   const toggleKitGig = async (gig: KitGig) => {
@@ -317,7 +345,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
   const openAdd = () => {
     // Members add their own gear; an admin adds the band's unless they pick "Mine".
-    setForm({ ...EMPTY_FORM, ownerId: canEdit ? null : myId });
+    // Case 265: the sheet starts on the category the list is filtered by.
+    const category = selectedCategory !== 'All' ? selectedCategory : EMPTY_FORM.category;
+    setViewing(null);
+    setForm({ ...EMPTY_FORM, category, ownerId: canEdit ? null : myId });
     setCustomCategory(false);
     setFormError(null);
     setEditing('new');
@@ -325,11 +356,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
   const openEdit = (item: InventoryItem) => {
     if (!mayEdit(item)) return;
+    setJustAdded(null);
+    setViewing(null);
     setForm(formFromItem(item));
     setCustomCategory(false);
     setFormError(null);
     setEditing(item);
   };
+
+  // Case 265: the new item comes into view once, as the list shows it.
+  const scrollToJustAdded = useCallback((el: HTMLLIElement | null) => {
+    el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, []);
 
   const closeSheet = () => {
     if (saving) return;
@@ -353,7 +391,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       const next = isNew ? [...prev, data] : prev.map((i) => (i.id === data.id ? { ...i, ...data } : i));
       return next.sort((a, b) => a.name.localeCompare(b.name));
     });
-    setEditing(null);
+    if (!isNew) {
+      setEditing(null);
+      return;
+    }
+    // Case 265: a filter or search that would hide the new item is cleared; the item is
+    // selected (and, on a tablet, open in the pane), with "{name} added".
+    const hidden =
+      (selectedCategory !== 'All' && !sameCategory(data.category, selectedCategory)) ||
+      !data.name.toLowerCase().includes(searchQuery.toLowerCase());
+    if (hidden) {
+      setSelectedCategory('All');
+      setSearchQuery('');
+    }
+    setJustAdded(data.id);
+    if (hubShell) {
+      setForm(formFromItem(data));
+      setCustomCategory(false);
+      setEditing(data);
+    } else setEditing(null);
+    showAppToast(t('{name} added', { name: data.name }), 'success');
   };
 
   /**
@@ -449,7 +506,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             key={cat}
             size={hubShell === 'rail' ? 'sm' : 'md'}
             selected={selectedCategory === cat}
-            onClick={() => setSelectedCategory(cat)}
+            onClick={() => {
+              setJustAdded(null);
+              setSelectedCategory(cat);
+            }}
             count={count ? count : undefined}
           >
             {categoryLabel[cat] ?? cat}
@@ -665,6 +725,58 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </AnimatePresence>,
       document.body,
     );
+  /** Case 266: what an item the user can't change says, to read (sheet: dark; pane: light). */
+  const readOnlyBody = (item: InventoryItem, light: boolean) => (
+    <div className="flex flex-col gap-5">
+      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10')}>
+        {(
+          [
+            [t('Where'), item.location?.trim() || '—'],
+            [t('Notes'), item.notes?.trim() || '—'],
+            [t('Quantity'), String(item.quantity)],
+            [t('Status'), statusLabel[item.status] ?? item.status],
+            [t('Belongs to'), item.owner_id ? ownerName(item.owner_id) : t('The band')],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-1 py-3">
+            <dt className={cn('bw-label-xs', light ? 'text-muted-foreground' : 'text-sheet-foreground/60')}>{label}</dt>
+            <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={cn('flex gap-2 bw-body-sm', light ? 'text-muted-foreground' : 'text-sheet-foreground/70')}>
+        <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+        {item.owner_id
+          ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
+          : t('Band gear: only the admins can change it.')}
+      </p>
+    </div>
+  );
+  // On a tablet the item to read opens in the detail pane, like an item to edit.
+  const viewDetail =
+    hubShell &&
+    createPortal(
+      <AnimatePresence>
+        {viewing && (
+          <motion.div
+            key={`view-${viewing.id}`}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            role="dialog"
+            aria-label={viewing.name}
+            data-testid="gear-item-view"
+          >
+            <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear & inventory')} title={viewing.name} titleSize="h1" />
+            <div className="flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing, true)}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
   const gearBody = (
     <>
         {showKits ? (
@@ -761,11 +873,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 t('qty {count}', { count: item.quantity }),
                 item.location,
               ].filter(Boolean).join(' · ');
-              // On a tablet the item open in the detail pane is inverse with a check.
-              const selected = !!hubShell && !!editing && editing !== 'new' && editing.id === item.id;
+              // On a tablet the item open in the detail pane is inverse with a check; the item
+              // just added too (case 265), until another is opened.
+              const selected =
+                (!!hubShell && ((!!editing && editing !== 'new' && editing.id === item.id) || viewing?.id === item.id)) ||
+                (!editing && justAdded === item.id);
               return (
                 <li
                   key={item.id}
+                  data-just-added={justAdded === item.id ? 'true' : undefined}
+                  ref={justAdded === item.id ? scrollToJustAdded : undefined}
                   className={cn(
                     'relative flex items-center gap-3 p-4 pr-2 rounded-[24px]',
                     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
@@ -786,11 +903,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       <span className={cn('bw-body-sm truncate', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
                     </button>
                   ) : (
-                    // The band's gear (admins) or another member's: shown, not editable.
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
+                    // The band's gear (admins) or another member's: opens to read (case 266).
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setJustAdded(null);
+                        setEditing(null);
+                        setViewing(item);
+                      }}
+                      aria-label={t('Open {name}', { name: item.name })}
+                      aria-haspopup="dialog"
+                      className="flex-1 min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
+                    >
                       <span className="bw-label-md truncate">{item.name}</span>
-                      <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>
-                    </span>
+                      <span className={cn('bw-body-sm truncate', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
+                    </button>
                   )}
                   {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                   <span className="flex items-center gap-1.5 shrink-0">
@@ -812,12 +939,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                     // Read only: the band's gear (admins) or another member's.
                     <span
                       role="img"
+                      className={cn('w-9 h-9 flex items-center justify-center shrink-0', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}
                       aria-label={
                         item.owner_id
                           ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
                           : t('Band gear: only the admins can change it.')
                       }
-                      className="w-9 h-9 flex items-center justify-center shrink-0 text-muted-foreground"
                     >
                       <Lock className="w-4 h-4" />
                     </span>
@@ -882,11 +1009,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         initialItemIds={kitEditor && kitEditor !== 'new' ? kitItemIds(kitEditor.id) : []}
         inventory={items}
         saving={kitSaving}
-        deleting={kitDeleting}
         error={kitFormError}
         onClose={() => setKitEditor(null)}
         onSave={saveKit}
         onDelete={removeKit}
+        deleteAsks
+        inventoryFailed={!!loadError}
+        onRetryInventory={() => void fetchItems()}
+        onAddItems={() => {
+          // Case 264: no gear yet, so the kit can't be made: add the first item.
+          setKitEditor(null);
+          setTab('items');
+          openAdd();
+        }}
       />
 
       <UseKitSheet
@@ -930,6 +1065,51 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             : []
         }
       />
+
+      {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
+      <BwSheet
+        open={!hubShell && !!viewing}
+        onClose={() => setViewing(null)}
+        overline={t('Gear & inventory')}
+        title={viewing?.name ?? ''}
+        zIndex={105}
+        footer={
+          <PillButton variant="white" onClick={() => setViewing(null)}>
+            {t('Close')}
+          </PillButton>
+        }
+      >
+        {viewing && readOnlyBody(viewing, false)}
+      </BwSheet>
+
+      {/* Case 268: a kit upcoming gigs use: "Delete?" naming them, Delete / Keep, then Undo. */}
+      <DeleteChatSheet
+        open={!!pendingKitDelete}
+        title={pendingKitDelete ? t('Delete {name}?', { name: pendingKitDelete.kit.name }) : undefined}
+        body={
+          pendingKitDelete
+            ? pendingKitDelete.gigs
+              ? t('These upcoming gigs use it. They lose the kit; their gear stays in the list.')
+              : t('We couldn’t check which gigs use it. Gigs that use it lose the kit; their gear stays in the list.')
+            : undefined
+        }
+        cancelLabel={t('Keep')}
+        onCancel={() => setPendingKitDelete(null)}
+        onConfirm={() => pendingKitDelete && deleteKitWithUndo(pendingKitDelete.kit)}
+      >
+        {pendingKitDelete?.gigs && pendingKitDelete.gigs.length > 0 && (
+          <ul className="flex flex-col rounded-[20px] bg-sheet-foreground/[0.06] px-4 divide-y divide-sheet-foreground/10">
+            {pendingKitDelete.gigs.map((g) => (
+              <li key={g.id} className="flex items-center gap-3 py-2.5 min-w-0">
+                <span className="bw-body-md font-semibold flex-1 min-w-0 truncate">{g.title}</span>
+                <span className="bw-label-xs text-sheet-foreground/70 shrink-0">
+                  {g.date === today ? t('Today') : g.date === addDaysLocal(today, 1) ? t('Tomorrow') : kitGigDate(g.date)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DeleteChatSheet>
 
       {/* Gear an upcoming gig uses: "Delete?" with the gigs (above the sheet). */}
       <DeleteChatSheet
@@ -996,9 +1176,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               )
             ) : undefined
           }
-          detailOpen={!!openKit || !!editing}
+          detailOpen={!!openKit || !!editing || !!viewing}
           onCloseDetail={() => {
             closeSheet();
+            setViewing(null);
             setOpenKitId(null);
           }}
           emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
@@ -1006,6 +1187,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           {gearBody}
         </HubLayout>
         {itemDetail}
+        {viewDetail}
         {gearOverlays}
       </>
     );

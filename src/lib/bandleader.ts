@@ -28,6 +28,8 @@ export interface BandleaderBand {
   /** Paid by another admin: the day that subscription ends (it can join then). */
   otherEndsAt: string | null;
   grantUntil: string | null;
+  /** 12-20 #174 (280): its founding months, which a Bandleader at the founding price takes from the first payment. */
+  foundingUntil?: string | null;
   /** It pays or trials now, or a Free limit is reached. */
   needsPro: boolean;
 }
@@ -62,6 +64,7 @@ export function parseBandleaderOffer(v: unknown): BandleaderOffer | null {
       coveredUntil: str(b.covered_until),
       otherEndsAt: str(b.other_ends_at),
       grantUntil: str(b.grant_until),
+      foundingUntil: str(b.founding_until),
       needsPro: b.needs_pro === true,
     });
   }
@@ -111,6 +114,9 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
       : t('On {plan}, paid by another admin.', { plan: planWord(b.plan) });
   }
   if (b.paidBy === 'me') return t('On Pro, paid by you. Bandleader covers it once that plan ends.');
+  if (b.paidBy === 'bandwith' && b.foundingUntil) {
+    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: longDate(b.foundingUntil) });
+  }
   if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(b.grantUntil) }) : t('Offered by BandWith.');
   if (b.plan !== 'free') return t('On a Pro trial.');
   return b.needsPro ? t('On Free, at a Free limit.') : t('On Free.');

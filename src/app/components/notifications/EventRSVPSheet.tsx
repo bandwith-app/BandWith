@@ -32,6 +32,7 @@ import { useT, intlLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { residencyOfflineRefusal } from '@/lib/residency';
 import { declinedNights, invitePay, invitePayKey, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
+import { useGigCurrency } from '@/app/hooks/useGigCurrency';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 
@@ -230,31 +231,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // Round 3: never a guessed symbol. Until it is read ('reading') or when it can't be
   // ('failed'), the fee shows no amount; back online, it is read again.
   const ownCurrency = /^[A-Za-z]{3}$/.test(String(data.currency ?? '').trim());
-  const [gigCurrency, setGigCurrency] = useState<{ code: string | null } | 'reading' | 'failed'>('reading');
-  const [currencyTry, setCurrencyTry] = useState(0);
-  useEffect(() => {
-    setGigCurrency('reading');
-    if (!eventId || ownCurrency) return;
-    let alive = true;
-    void (async () => {
-      try {
-        const { data: row, error } = await supabase.from('events').select('currency').eq('id', eventId).maybeSingle();
-        if (!alive) return;
-        setGigCurrency(error ? 'failed' : { code: (row as { currency?: string | null } | null)?.currency || null });
-      } catch {
-        if (alive) setGigCurrency('failed');
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [eventId, ownCurrency, currencyTry]);
-  useEffect(() => {
-    if (gigCurrency !== 'failed') return;
-    const again = () => setCurrencyTry((n) => n + 1);
-    window.addEventListener('online', again);
-    return () => window.removeEventListener('online', again);
-  }, [gigCurrency]);
+  const gigCurrency = useGigCurrency(eventId, ownCurrency);
   const gigCode = typeof gigCurrency === 'object' ? gigCurrency.code : null;
   const currencyKnown = ownCurrency || !eventId || typeof gigCurrency === 'object';
 

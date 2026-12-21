@@ -3,7 +3,7 @@ import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandMark } from '@/lib/bandColor';
 import { ChevronLeft, ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { money } from '@/lib/currency';
+import { currencySymbol, money, useCurrency } from '@/lib/currency';
 import { toLocalDateString, parseLocalDate } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
@@ -26,6 +26,8 @@ export interface PlannerEvent {
   venue?: string | null;
   /** Gig fee, counted in the month total for admins. */
   fee?: number | null;
+  /** The currency the fee was saved in (events.currency): another one than the band's is never added in (180). */
+  currency?: string | null;
   /** A saved draft (only its author sees it): desaturated, not counted. */
   draft?: boolean;
   /** A date on hold (178): neutral, not counted, but the day is taken. */
@@ -60,12 +62,22 @@ const KIND_ORDER: EventKind[] = ['gig', 'rehearsal', 'quote', 'personal', 'past'
 export interface MonthStats {
   gigs: number;
   rehearsals: number;
+  /** In the band's currency. */
   fees: number;
+  /** Fees of gigs saved in other currencies, per currency (review M4, 180): never in `fees`. */
+  otherFees: Record<string, number>;
   freeWeekends: number;
 }
 
-/** Counts for the month containing `month` (pure; exported for tests). */
-export function monthStats(events: PlannerEvent[], month: Date): MonthStats {
+/** The fee's currency when it is not the band's (both known); else null: the band's. */
+const otherCurrency = (e: Pick<PlannerEvent, 'currency'>, band: string | null | undefined): string | null => {
+  const own = String(e.currency ?? '').trim().toUpperCase();
+  const b = String(band ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(own) && /^[A-Z]{3}$/.test(b) && own !== b ? own : null;
+};
+
+/** Counts for the month containing `month` (pure; exported for tests). `currency`: the band's. */
+export function monthStats(events: PlannerEvent[], month: Date, currency?: string | null): MonthStats {
   const y = month.getFullYear();
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
@@ -79,10 +91,19 @@ export function monthStats(events: PlannerEvent[], month: Date): MonthStats {
     const sun = new Date(y, m, d + 1);
     if (!busy.has(toLocalDateString(day)) && !busy.has(toLocalDateString(sun))) freeWeekends++;
   }
+  let fees = 0;
+  const otherFees: Record<string, number> = {};
+  for (const e of inMonth) {
+    if (e.kind !== 'gig' || e.draft || e.hold || typeof e.fee !== 'number' || !Number.isFinite(e.fee)) continue;
+    const cur = otherCurrency(e, currency);
+    if (cur) otherFees[cur] = (otherFees[cur] ?? 0) + Math.round(e.fee * 100);
+    else fees += Math.round(e.fee * 100);
+  }
   return {
     gigs: inMonth.filter((e) => e.kind === 'gig' && !e.draft && !e.hold).length,
     rehearsals: inMonth.filter((e) => e.kind === 'rehearsal' && !e.draft).length,
-    fees: inMonth.reduce((sum, e) => sum + (e.kind === 'gig' && !e.draft && !e.hold && typeof e.fee === 'number' && Number.isFinite(e.fee) ? e.fee : 0), 0),
+    fees: fees / 100,
+    otherFees: Object.fromEntries(Object.entries(otherFees).map(([k, c]) => [k, c / 100])),
     freeWeekends,
   };
 }
@@ -113,6 +134,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   polls,
 }) => {
   const t = useT();
+  const { code: bandCurrency } = useCurrency();
   const today = toLocalDateString();
   const [internal, setInternal] = useState(selectedDate ?? today);
   const selected = selectedDate ?? internal;
@@ -136,7 +158,10 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     return map;
   }, [events]);
 
-  const stats = useMemo(() => monthStats(events, month), [events, month]);
+  const stats = useMemo(() => monthStats(events, month, bandCurrency), [events, month, bandCurrency]);
+  /** A fee in its gig's own currency when that is not the band's (180). */
+  const feeText = (v: number, cur: string | null) =>
+    cur ? `${currencySymbol(cur)}${v.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}` : money(v);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
 
@@ -152,7 +177,10 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const counts: { label: string; value: string }[] = [
     { label: t('Gigs'), value: String(stats.gigs) },
     { label: t('Rehearsals'), value: String(stats.rehearsals) },
-    ...(isAdmin ? [{ label: t('Fees'), value: money(stats.fees) }] : []),
+    // One figure per currency, the band's first, never one sum (review M4).
+    ...(isAdmin
+      ? [{ label: t('Fees'), value: [money(stats.fees), ...Object.entries(stats.otherFees).sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => feeText(v, c))].join(' · ') }]
+      : []),
     { label: t('Free weekends'), value: String(stats.freeWeekends) },
   ];
 
@@ -165,7 +193,8 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {counts.map((c) => (
           <div key={c.label} className="flex items-baseline gap-1.5 min-w-0">
-            <dd className="bw-h3 tabular-nums">{c.value}</dd>
+            {/* Review L11: "Fees" in 2-3 currencies wraps on a narrow fold instead of overflowing. */}
+            <dd className="bw-h3 tabular-nums min-w-0 [overflow-wrap:anywhere]">{c.value}</dd>
             <dt className="bw-label-sm uppercase text-muted-foreground">{c.label}</dt>
           </div>
         ))}
@@ -279,7 +308,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                     )}
                   </span>
                   {isAdmin && e.kind === 'gig' && !e.draft && !e.hold && typeof e.fee === 'number' && e.fee > 0 && (
-                    <span className="bw-label-md shrink-0">{money(e.fee)}</span>
+                    <span className="bw-label-md shrink-0">{feeText(e.fee, otherCurrency(e, bandCurrency))}</span>
                   )}
                 </button>
               </li>
