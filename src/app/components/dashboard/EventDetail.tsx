@@ -3484,7 +3484,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="bw-label-sm text-muted-foreground">{t('Venue & location')}</span>
-                    <span className="bw-label-md truncate">{venueShown}</span>
+                    {personalNoPlace ? (
+                      // Dec 20 feedback 111: no "TBD" for a personal gig; the way to add one.
+                      onEdit ? (
+                        <button type="button" onClick={onEdit} className="self-start bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px] cursor-pointer active:opacity-70">
+                          {t('Add a place')}
+                        </button>
+                      ) : null
+                    ) : (
+                      <span className="bw-label-md truncate">{venueShown}</span>
+                    )}
                     {venueAddress && (
                       <span className="bw-body-sm text-muted-foreground truncate">{venueAddress}</span>
                     )}

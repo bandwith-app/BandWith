@@ -98,5 +98,18 @@ describe('Event detail: personal gig without a place (111, Dec 21 review)', () =
     fireEvent.click(screen.getAllByRole('button', { name: 'Add a place' })[0]);
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
+
+  it('the details sheet has no "TBD" venue either, and offers Add a place', async () => {
+    const onEdit = vi.fn();
+    render(<EventDetail event={{ ...personal, location: '' } as EventData} onClose={vi.fn()} onEdit={onEdit} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-2" />);
+    await screen.findAllByText('Vocal lesson');
+    // The NOTES card opens the details sheet.
+    const notes = screen.getAllByText('NOTES')[0].closest('section') as HTMLElement;
+    fireEvent.click(notes.querySelector('button.bg-card') as HTMLElement);
+    const label = await screen.findByText('Venue & location');
+    const row = label.parentElement as HTMLElement;
+    expect(row.textContent).not.toContain('TBD');
+    expect(row.querySelector('button')?.textContent).toBe('Add a place');
+  });
 });
 
