@@ -425,12 +425,13 @@ const demoNetworkDown = () => !!import.meta.env.DEV && typeof navigator !== 'und
 /**
  * The e2e suite makes reads of a table fail, or come back empty (dev builds
  * only; the public demo always answers): window.__bwDemoReads =
- * { setlist_songs: 'fail' | 'empty' }. Writes are never touched.
+ * { setlist_songs: 'fail' | 'empty' | 'slow' } ('slow': the real answer,
+ * after 1.5 s). Writes are never touched.
  */
-const demoReadFault = (table: string): 'fail' | 'empty' | null => {
+const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const f = (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads?.[table];
-  return f === 'fail' || f === 'empty' ? f : null;
+  return f === 'fail' || f === 'empty' || f === 'slow' ? f : null;
 };
 
 class DemoQuery implements PromiseLike<Result> {
@@ -707,7 +708,9 @@ class DemoQuery implements PromiseLike<Result> {
       ).then(onFulfilled, onRejected);
     }
     const fault = this.op === 'select' ? demoReadFault(this.name) : null;
-    if (fault) {
+    // 'slow': the real answer, after a slow round-trip (a loading state to see).
+    const delay = fault === 'slow' ? 1500 : 40;
+    if (fault && fault !== 'slow') {
       const out: Result = fault === 'empty'
         ? { data: [], error: null, count: 0, status: 200, statusText: 'OK' }
         : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
@@ -723,7 +726,7 @@ class DemoQuery implements PromiseLike<Result> {
       if (e instanceof DemoPlanLimit) reportPlanLimit(e.planLimit);
     }
     // Resolve on a later tick, like a network round-trip.
-    return new Promise<Result>((r) => setTimeout(() => r(res), 40)).then(onFulfilled, onRejected);
+    return new Promise<Result>((r) => setTimeout(() => r(res), delay)).then(onFulfilled, onRejected);
   }
   catch<B = never>(onRejected?: ((reason: any) => B | PromiseLike<B>) | null) {
     return this.then(undefined, onRejected);

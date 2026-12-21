@@ -652,6 +652,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Lineup, to-dos and setlist reload as soon as someone changes them.
   const [setlistReloadKey, setSetlistReloadKey] = useState(0);
+  // Try again after a failed load: shows it is loading (233 review, item 10;
+  // a live reload keeps the songs on screen instead).
+  const retrySetlist = () => {
+    setSetlistLoading(true);
+    setSetlistReloadKey((k) => k + 1);
+  };
   useEventLiveRefresh({
     eventId: event.eventId,
     setlistId: event.setlistId,
@@ -1836,6 +1842,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setActiveSheet('setlist');
   };
   const setlistEditorShown = canEditSetlist && !setlistViewOnly;
+  // Not loaded and no copy on the device (233): the cards on this page say
+  // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
+  const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;
+  const setlistLoadErrorCard = (
+    <div className="bg-card rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+      <span className="bw-body-md inline-flex items-center gap-2 min-w-0">
+        <AlertCircle className="w-4 h-4 text-warning shrink-0" />
+        {t("Couldn't load the setlist")}
+      </span>
+      <PillButton variant="outline" size="sm" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={retrySetlist}>
+        {t('Try again')}
+      </PillButton>
+    </div>
+  );
   const chatLabel = isRehearsal ? t('REHEARSAL CHAT') : t('EVENT CHAT');
 
   // ─── RSVP ───
@@ -2385,7 +2405,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {tab === 'setlist' && (
                 <section className="flex flex-col gap-6" aria-label={t('Setlist')}>
                   <SectionTitle
-                    title={t('SETLIST · {count}', { count: shownSongs })}
+                    title={setlistUnloaded ? t('SETLIST') : t('SETLIST · {count}', { count: shownSongs })}
                     // The list below is the editor; the Edit page only when it can't be
                     // (never while the setlist failed to load: 233, its save would replace it).
                     actionLabel={isAdmin && onEdit && !canEditSetlist && !setlistError ? t('EDIT') : undefined}
@@ -2393,6 +2413,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   />
                   {setlistLoading ? (
                     <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
+                  ) : setlistUnloaded ? (
+                    setlistLoadErrorCard
                   ) : canEditSetlist ? (
                     <div className="bg-card rounded-[16px] p-4">
                       <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
@@ -2770,11 +2792,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       the whole setlist. Editing is in the setlist sheet. */}
                   <SectionTitle
                     title={t('SETLIST')}
-                    meta={setlistLoading ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
-                    actionLabel={canEditSetlist || (isAdmin && onEdit) ? t('EDIT') : undefined}
-                    onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit ? onEdit : undefined}
+                    meta={setlistLoading || setlistUnloaded ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
+                    actionLabel={canEditSetlist || (isAdmin && onEdit && !setlistUnloaded) ? t('EDIT') : undefined}
+                    onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit && !setlistUnloaded ? onEdit : undefined}
                   />
-                  {setlistLoading || previewSongs.length === 0 ? (
+                  {setlistUnloaded ? (
+                    setlistLoadErrorCard
+                  ) : setlistLoading || previewSongs.length === 0 ? (
                     <button
                       type="button"
                       onClick={() => openSetlistSheet('edit')}
@@ -2845,6 +2869,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         </button>
                       )}
                     </div>
+                  ) : setlistUnloaded ? (
+                    setlistLoadErrorCard
                   ) : (
                     <button
                       type="button"
@@ -3233,7 +3259,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {activeSheet === 'fee' && t('Fee & payouts')}
               {activeSheet === 'setlist' &&
                 // Not loaded (233): no count, "0" would say it is empty.
-                (setlistError && previewSongs.length === 0
+                ((setlistError || setlistLoading) && previewSongs.length === 0
                   ? isRehearsal ? t('Focus songs') : t('Setlist')
                   : isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
@@ -3306,6 +3332,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <>
                 {previewSongs.length > 0 ? (
                   <SetlistReadOnly songs={previewSongs} />
+                ) : setlistLoading ? (
+                  <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError ? (
                   // Not loaded and no copy on the device (233, L-A4): the setlist
                   // may well exist, so never "No setlist assigned", and no way to
@@ -3319,7 +3347,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       fullWidth={false}
                       className="mt-1"
                       icon={<RotateCcw className="w-[18px] h-[18px]" />}
-                      onClick={() => setSetlistReloadKey((k) => k + 1)}
+                      onClick={retrySetlist}
                     >
                       {t('Try again')}
                     </PillButton>
@@ -3747,7 +3775,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             offlineFrom={songsFromPack ?? (!online && livePack ? livePack.savedAt : undefined)}
             currentUserId={currentUserId}
             crew={stageCrew}
-            onRetrySongs={() => setSetlistReloadKey((k) => k + 1)}
+            onRetrySongs={retrySetlist}
             live={stageLive}
             session={isRehearsalLive ? rehearsalSession : undefined}
             notes={isRehearsalLive ? liveNotes : undefined}
