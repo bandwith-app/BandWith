@@ -30,6 +30,7 @@ import {
   withDeviceChanges,
   type BandFile,
 } from '@/lib/services/bandFiles';
+import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 /**
  * The band's files (audit 12-15 D-20): the venue's load-in PDF, a stage plot,
@@ -328,6 +329,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           </ul>
         )}
       </div>
+      {/* The last file rests above the mini player (12-20 case 26). */}
+      <MiniPlayerEndSpacer />
       <BwSheet
         open={!!renaming}
         onClose={() => setRenaming(null)}

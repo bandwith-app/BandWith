@@ -579,7 +579,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // Admin of a band: with no band there is nothing to run (no Edit, settings or pricing).
   const isAdmin = !isSolo && (isBandAdmin || roleLabel === 'ADMIN');
   // The band form is open: the dock is away, so no field of it waits under it.
-  useDockAway(isEditingBandDetails && isAdmin);
+  // Only while the hub is open: closed with the form open, the tab bar
+  // stayed away on every screen (12-20 case 27).
+  useDockAway(isOpen && isEditingBandDetails && isAdmin);
 
   const rosterMembers = activeBandDetails?.members || [];
   const lineupCount =

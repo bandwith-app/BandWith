@@ -58,11 +58,13 @@ for (const role of ['admin', 'member'] as const) {
       await app.check('notifications');
       await app.page.getByRole('button', { name: /Vote on rehearsal dates/i }).first().click();
       // The poll's vote sheet opens on its dates.
-      const sheet = app.page.getByRole('dialog').last();
+      const sheet = app.page.getByRole('dialog').filter({ has: app.page.locator('#poll-vote-title') });
       await expect(sheet.getByRole('button', { name: /25/ }).first()).toBeVisible();
       await app.check('poll from a notification');
       await systemBack(app);
       await expect(sheet).toBeHidden();
+      // Back returns to the Inbox it was opened from (12-20 case 18).
+      await expect(inbox).toBeVisible();
     });
   });
 }

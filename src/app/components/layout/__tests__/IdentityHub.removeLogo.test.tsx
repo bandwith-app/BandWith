@@ -391,6 +391,16 @@ describe('Band details: a band whose price list was never saved (review 6 of 130
   });
 });
 
+describe('the menu comes back when the hub closes (12-20 case 27)', () => {
+  it('Edit on the band, then the hub closes: the tab bar is not kept away', () => {
+    const { rerender } = renderHub();
+    openEdit();
+    expect(document.documentElement.hasAttribute('data-bw-form-open')).toBe(true);
+    rerender(React.cloneElement(hub(), { isOpen: false }));
+    expect(document.documentElement.hasAttribute('data-bw-form-open')).toBe(false);
+  });
+});
+
 // Dec 20 feedback, block 2: 275 (an emptied city or bio came back), 276 (a
 // detail the server kept as it was looked saved), 277 (another admin's save
 // closed my form), 270 (Saved only when saved), 134 (a picture not taken
@@ -523,4 +533,3 @@ describe('Band details: a retyped home base (re-review)', () => {
     expect(updateBand.mock.calls[0][1]).toMatchObject({ home_base_address: 'Hoboken, NJ', home_base_latitude: null, home_base_longitude: null });
   });
 });
-

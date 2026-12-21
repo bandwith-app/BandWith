@@ -41,6 +41,7 @@ import {
 } from '@/lib/services/songSuggestions';
 import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import { useVoiceSafeText } from './VoiceSafeText';
+import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'created_at' | 'updated_at' | 'priority'>;
 
@@ -412,6 +413,8 @@ export const SongSuggestionsView: React.FC = () => {
               </div>
             </>
           )}
+          {/* The last suggestion rests above the mini player (12-20 case 26). */}
+          <MiniPlayerEndSpacer />
           <span ref={raiseAboveOpenPanes} hidden aria-hidden />
         </motion.div>
       )}

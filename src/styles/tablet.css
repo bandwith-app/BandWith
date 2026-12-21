@@ -235,6 +235,11 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   width: auto !important;
   max-width: none !important;
 }
+/* Never three columns (12-20 case 2): with a detail open the rail folds away
+   and the detail starts right after the list. */
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="rail"][data-bw-hub-folded]) .bw-pane-detail {
+  left: calc(var(--bw-nav-left) + var(--bw-hub-list-w) + 1px) !important;
+}
 /* The hub owns its detail column. Settings' profile editor, opened beside
    "Who you are" on two panes (also when the iPad turns with a hub open),
    waits under the hub and comes back with Settings. */
