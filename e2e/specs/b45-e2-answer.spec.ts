@@ -106,7 +106,7 @@ test.describe('member', () => {
       return db.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id && v.user_id === ME).length;
     };
     await expect.poll(myVotes).toBe(1);
-    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_poll_unavailable.upsert': 'fail' }; });
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_poll_unavailable: 'fail' }; });
     await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
     await expect(sheet.getByTestId('poll-write-failed')).toContainText(app.t('Not sent. Your votes are still here.'));
     // The vote given before is still there.
@@ -226,7 +226,7 @@ test.describe('admin', () => {
     const poll = before.rehearsal_polls.find((p) => p.title === SEED.poll)!;
     const votes = before.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id).length;
     const options = before.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).length;
-    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_polls.delete': 'fail', 'rehearsal_polls.update': 'fail' }; });
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_polls: 'fail' }; });
     await app.tab('Calendar');
     await openPollDetails(app, SEED.poll);
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
