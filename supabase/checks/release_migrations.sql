@@ -404,7 +404,7 @@ marker(m, f, txt) AS (VALUES
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
-  ('298', 'bw_sub_email_enqueue', 'THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),'),
+  ('298', 'bw_sub_email_enqueue', '''stop'', public.bw_b8_text(''mail.stop'', v_lang),'),
   ('298', 'bw_sub_email_drop_waiting', 'WHERE x.request_id = p_request AND x.kind IN (''changed'', ''reminder'') LOOP'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
