@@ -171,6 +171,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
   const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
+  const [saveAgain, setSaveAgain] = React.useState(0);
   const [bandGenres, setBandGenres] = React.useState<string[]>([]);
   const [newGenre, setNewGenre] = React.useState('');
   const [moved, setMoved] = React.useState(0);
@@ -337,12 +338,17 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
       else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
     }
-    // The new base is theirs: the save goes over what they saved, with what I chose.
+    // The new base is theirs: the save goes over what they saved, with what I chose
+    // (run once the new base is on screen, so the save reads it).
     setLoaded(conflict.theirs);
     setDraft(next);
     setConflict(null);
-    void persist.run();
+    setSaveAgain((n) => n + 1);
   };
+  React.useEffect(() => {
+    if (saveAgain) void persist.run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per choice
+  }, [saveAgain]);
   const shown = (k: DraftField, v: unknown): string => {
     if (k === 'audio' || k === 'score') {
       const s = v as FileSlot;

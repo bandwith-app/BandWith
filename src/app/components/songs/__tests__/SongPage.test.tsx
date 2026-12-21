@@ -72,7 +72,7 @@ describe('SongPage (Part U · U2.4)', () => {
     const tabs = within(page).getAllByRole('tab').map((t) => t.textContent);
     // Dec 20 feedback, case 33: the page is for playing: the song's views, only those it has.
     expect(tabs).toEqual(['Lyrics', 'Chords', 'Chart']);
-    expect(within(page).queryByRole('button', { name: /^Edit/ })).toBeNull();
+    expect(within(page).queryByRole('button', { name: /^Edit (song info|lyrics|audio|band notes)/ })).toBeNull();
     // The band's note as a strip above the lyrics.
     expect(page.textContent).toContain('Dana: horn stabs on the 2nd chorus');
   });

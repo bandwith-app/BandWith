@@ -128,8 +128,9 @@ describe('the Voice picker in the chord editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save chords' }));
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][0]).toEqual({ lyrics: '# Chorus\n[F]Hold {v2}the line{/v2}\nMorning comes' });
-    // The save itself finishes: saved, the editor closes, no error (a failure fails here, not after the test).
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save chords' })).toBeNull());
+    // The save itself finishes: "Chords saved", no error (a failure fails here, not after the test).
+    // Block 3 (case 37): the editor stays open after saving, its Save still there.
+    expect(await screen.findByText('Chords saved')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
