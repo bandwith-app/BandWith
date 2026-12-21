@@ -258,7 +258,9 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-import { keepUnsavedParts, type UnsavedPart } from "@/lib/unsavedEventParts";
+import { dropUnsavedPart, putUnsavedPart, type UnsavedPart } from '@/lib/unsavedEventParts';
+import { sendOrKeepInvites } from '@/lib/eventInvites';
+import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -4755,6 +4757,7 @@ export default function AuthenticatedApp() {
             updates: { ...eventData, _isPendingSync: true },
             extras: offlineExtras(true),
           });
+          if (queuedMembers.length > 0) dropUnsavedPart(editingId, 'lineup');
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
               const next = { ...prev, [editingId]: optimisticMembers };
@@ -4841,49 +4844,54 @@ export default function AuthenticatedApp() {
           }
           // Dec 20 feedback 78: who was added is invited only once the lineup is saved.
           const lineupSaved = !lineupSaveFailed(memberResult);
-          const tellAddedOnEdit = async () => {
-            if (addedOnEdit.length === 0 || !user?.id) return;
+          const editId: string = data._editingEventId;
+          // False: refused, and kept on the event's page to send again (never "updated" alone).
+          const tellAddedOnEdit = async (added: string[]): Promise<boolean> => {
+            if (added.length === 0 || !user?.id) return true;
             const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
+            // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || null, eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+            return sendOrKeepInvites(editId, added, (ids) => notifyEventMembersCreated(realBand.id, editId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
           };
-          if (((lineupSaved && addedOnEdit.length > 0) || removedOnEdit.length > 0) && user?.id) {
+          const invited = lineupSaved ? await tellAddedOnEdit(addedOnEdit) : true;
+          if (removedOnEdit.length > 0 && user?.id) {
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              if (lineupSaved && addedOnEdit.length > 0) {
-                // Each new musician's own fee, as on a new gig.
-                const perMemberFees: Record<string, number> = {};
-                (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || null, eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
-              }
-              if (removedOnEdit.length > 0) {
-                await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
-              }
+              await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
             } catch (err) { console.error("Notify error:", err); }
           }
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
           const memberFailed = !lineupSaved;
+          // Saved now: what an earlier try kept is not to be written over it.
+          if (memberResult.startsWith('OK')) dropUnsavedPart(editId, 'lineup');
+          if (tasksSaved && taskDrafts().length > 0) dropUnsavedPart(editId, 'tasks');
           // Dec 20 feedback 79: what did not save stays ready on the page, with Try again.
-          const editId: string = data._editingEventId;
           const unsavedOnEdit: UnsavedPart[] = [];
           if (memberFailed) {
             console.error('Member persist issue:', memberResult);
+            const added = addedOnEdit;
+            const plan = lineupToSave(true);
             unsavedOnEdit.push({
               key: 'lineup',
-              count: addedOnEdit.length,
-              retry: async () => {
-                if (lineupSaveFailed(await persistMembers(editId, true))) return false;
-                try { await tellAddedOnEdit(); } catch (err) { console.error("Notify error:", err); }
-                setMembersRefreshKey(k => k + 1);
-                return true;
-              },
+              count: added.length,
+              retry: lineupRetry({
+                eventId: editId,
+                ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
+                before: await readLineup(editId),
+                expected: (Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds as string[] : []).filter((id) => !removedOnEdit.includes(id)),
+                write: async () => !lineupSaveFailed(await persistMembers(editId, true)),
+                after: async () => {
+                  await tellAddedOnEdit(added);
+                  setMembersRefreshKey(k => k + 1);
+                },
+              }),
             });
           }
-          if (!tasksSaved) unsavedOnEdit.push({ key: 'tasks', count: taskDrafts().length, retry: () => persistTasks(editId) });
-          if (unsavedOnEdit.length > 0) {
-            keepUnsavedParts(editId, unsavedOnEdit);
+          if (!tasksSaved) unsavedOnEdit.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(editId) });
+          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
+          if (unsavedOnEdit.length > 0 || !invited) {
             void navigateToEvent(editId, date);
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
@@ -4924,24 +4932,29 @@ export default function AuthenticatedApp() {
           }
           // Dec 20 feedback 78: the lineup is saved first, then invited; not saved, nobody is invited.
           const memberFailed2 = lineupSaveFailed(memberResult);
-          const inviteLineup = async () => {
-            if (!user?.id) return;
+          const createdId: string = saved.id;
+          // False: refused, and kept on the event's page to send again (never "Gig created" alone).
+          const inviteLineup = async (): Promise<boolean> => {
+            if (!user?.id) return true;
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              const invitedIds = data.audienceIds?.length > 0 ? data.audienceIds : data.members?.map((m: any) => m.id) || [];
+              const invitedIds: string[] = data.audienceIds?.length > 0 ? data.audienceIds : data.members?.map((m: any) => m.id) || [];
               const perMemberFees: Record<string, number> = {};
               (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
               // A gig with nobody on it invites no one (an empty list would mean the whole band).
               const invites = newEventInvites(!!isRehearsalWizard, invitedIds, user.id, realBand.member_count || 1);
-              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || null, eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+              const told = !invites.send || await sendOrKeepInvites(createdId, invitedIds, (ids) => notifyEventMembersCreated(realBand.id, createdId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
               const invitedCount = invites.pendingCount;
-              if (invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, saved.id, title || "Event", eventType, invitedCount);
-            } catch (err) { console.error("Notify error:", err); }
+              if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
+              return told;
+            } catch (err) {
+              console.error("Notify error:", err);
+              return true;
+            }
           };
-          if (!memberFailed2) await inviteLineup();
+          const invited = memberFailed2 ? true : await inviteLineup();
           // Dec 20 feedback 79: each part that did not save is named on the new
           // event's page and kept ready, with Try again (no toast that loses it).
-          const createdId: string = saved.id;
           const unsavedOnCreate: UnsavedPart[] = [];
           if (memberFailed2) {
             console.error('Member persist issue:', memberResult);
@@ -4949,22 +4962,28 @@ export default function AuthenticatedApp() {
             unsavedOnCreate.push({
               key: 'lineup',
               count: 'skip' in plan ? 0 : plan.members.filter((m: any) => m.id !== user?.id).length,
-              retry: async () => {
-                if (lineupSaveFailed(await persistMembers(createdId, false))) return false;
-                await inviteLineup();
-                setMembersRefreshKey(k => k + 1);
-                return true;
-              },
+              retry: lineupRetry({
+                eventId: createdId,
+                ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
+                before: [],
+                write: async () => !lineupSaveFailed(await persistMembers(createdId, false)),
+                after: async () => {
+                  await inviteLineup();
+                  setMembersRefreshKey(k => k + 1);
+                },
+              }),
             });
           }
-          if (!tasksSaved) unsavedOnCreate.push({ key: 'tasks', count: taskDrafts().length, retry: () => persistTasks(createdId) });
+          if (!tasksSaved) unsavedOnCreate.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(createdId) });
           if (setlistFailed && !setlistConflict) {
+            // Kept between tries: a link that fails does not make a second setlist.
+            let made: string | null = null;
             unsavedOnCreate.push({
               key: 'setlist',
               retry: async () => {
-                const id = await persistSetlist().catch(() => null);
-                if (!id) return false;
-                const { error: linkErr } = await updateEvent(createdId, { setlist_id: id });
+                made ??= await persistSetlist().catch(() => null);
+                if (!made) return false;
+                const { error: linkErr } = await updateEvent(createdId, { setlist_id: made });
                 return !linkErr;
               },
             });
@@ -4976,8 +4995,8 @@ export default function AuthenticatedApp() {
                 !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) })),
             });
           }
-          if (unsavedOnCreate.length > 0) {
-            keepUnsavedParts(createdId, unsavedOnCreate);
+          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));
+          if (unsavedOnCreate.length > 0 || !invited) {
             void navigateToEvent(createdId, date);
           } else {
             // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).

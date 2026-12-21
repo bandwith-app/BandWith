@@ -1,29 +1,39 @@
 /**
  * The parts of a new (or edited) gig or rehearsal that did not save (Dec 20
- * feedback 78 and 79). The event row is saved; its lineup, to-dos, setlist
- * or rider & stage may not be. Each part keeps what was typed and how to
- * save it again, so the event's page names it and offers Try again, instead
- * of a toast that goes away with the typed work.
+ * feedback 78 and 79). The event row is saved; its lineup, invites, to-dos,
+ * setlist or rider & stage may not be. Each part keeps what was typed and how
+ * to save it again, so the event's page names it and offers Try again,
+ * instead of a toast that goes away with the typed work.
  *
  * The lineup's invitations go out only once the lineup is saved: its retry
- * saves first, then invites.
+ * saves first, then invites. Invites refused are a part of their own.
+ *
+ * One try at a time per event, kept here and not on the card: a page closed
+ * and opened again during a slow one cannot start a second (double invites).
  *
  * Kept for this app session (the page reads it; nothing to sync).
  */
 import { useSyncExternalStore } from 'react';
 
-export type UnsavedPartKey = 'lineup' | 'tasks' | 'setlist' | 'stage';
+export type UnsavedPartKey = 'lineup' | 'invites' | 'tasks' | 'setlist' | 'stage';
 
 export interface UnsavedPart {
   key: UnsavedPartKey;
-  /** People waiting for their invite (lineup) or to-dos not saved (tasks). */
+  /** People waiting for their invite (lineup, invites) or to-dos not saved (tasks). */
   count?: number;
+  /** invites: who is still to be told. */
+  ids?: string[];
+  /** tasks: their titles, to see when the page saved them by hand. */
+  titles?: string[];
   /** Saves the part again (the lineup: then sends its invites). True once saved. */
   retry: () => Promise<boolean>;
 }
 
-const ORDER: UnsavedPartKey[] = ['lineup', 'tasks', 'setlist', 'stage'];
+const ORDER: UnsavedPartKey[] = ['lineup', 'invites', 'tasks', 'setlist', 'stage'];
 const store = new Map<string, UnsavedPart[]>();
+const running = new Map<string, Promise<boolean>>();
+/** Tries finished per event: a page opened during one reads again when it ends. */
+const finished = new Map<string, number>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const NONE: UnsavedPart[] = [];
@@ -36,43 +46,74 @@ export function keepUnsavedParts(eventId: string, parts: UnsavedPart[]): void {
   emit();
 }
 
+/** Keeps one part, in place of the one of its kind; the others stay. */
+export function putUnsavedPart(eventId: string, part: UnsavedPart): void {
+  keepUnsavedParts(eventId, [...unsavedParts(eventId).filter((p) => p.key !== part.key), part]);
+}
+
+/** The part was saved some other way: Try again must not write it over that. */
+export function dropUnsavedPart(eventId: string, key: UnsavedPartKey): void {
+  const parts = unsavedParts(eventId);
+  if (parts.some((p) => p.key === key)) keepUnsavedParts(eventId, parts.filter((p) => p.key !== key));
+}
+
 export function unsavedParts(eventId: string | null | undefined): UnsavedPart[] {
   return (eventId && store.get(eventId)) || NONE;
 }
 
 /**
  * Tries every part again, in order (lineup first: its invites follow it).
- * What saves leaves the list; true when nothing is left.
+ * What saves leaves the list; true when nothing is left. A call while one is
+ * running gets that one.
  */
-export async function retryUnsavedParts(eventId: string): Promise<boolean> {
-  const parts = unsavedParts(eventId);
-  const left: UnsavedPart[] = [];
-  for (const part of parts) {
-    let ok = false;
-    try {
-      ok = await part.retry();
-    } catch {
-      ok = false;
+export function retryUnsavedParts(eventId: string): Promise<boolean> {
+  const current = running.get(eventId);
+  if (current) return current;
+  const run = (async () => {
+    for (const part of unsavedParts(eventId)) {
+      // Dropped or replaced meanwhile (saved by hand): not this one any more.
+      if (!unsavedParts(eventId).includes(part)) continue;
+      let ok = false;
+      try {
+        ok = await part.retry();
+      } catch {
+        ok = false;
+      }
+      if (ok) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
     }
-    if (!ok) left.push(part);
-  }
-  keepUnsavedParts(eventId, left);
-  return left.length === 0;
+    return unsavedParts(eventId).length === 0;
+  })().finally(() => {
+    running.delete(eventId);
+    finished.set(eventId, (finished.get(eventId) ?? 0) + 1);
+    emit();
+  });
+  running.set(eventId, run);
+  emit();
+  return run;
 }
 
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
 export function useUnsavedParts(eventId: string | null | undefined): UnsavedPart[] {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => unsavedParts(eventId),
-    () => NONE,
-  );
+  return useSyncExternalStore(subscribe, () => unsavedParts(eventId), () => NONE);
+}
+
+/** Whether a try is running for this event, and how many have ended. */
+export function useUnsavedRetry(eventId: string | null | undefined): { busy: boolean; finished: number } {
+  const busy = useSyncExternalStore(subscribe, () => !!eventId && running.has(eventId), () => false);
+  const done = useSyncExternalStore(subscribe, () => (eventId ? finished.get(eventId) ?? 0 : 0), () => 0);
+  return { busy, finished: done };
 }
 
 /** Tests only. */
 export function clearUnsavedPartsForTests(): void {
   store.clear();
+  running.clear();
+  finished.clear();
   emit();
 }
