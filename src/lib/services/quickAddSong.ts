@@ -12,7 +12,8 @@
  *     again when the song isn't saved.
  */
 import { supabase } from '@/lib/supabase';
-import { createSong, NOT_ARCHIVED, type Song } from '@/lib/services/songs';
+import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
+import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
 import { notifySongAdded } from '@/lib/services/notifications';
 import { removeSongFiles, safeHttpsUrl, uploadSongFile } from '@/lib/services/songFiles';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -33,6 +34,17 @@ export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'y
   if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(new URL(url).hostname)) return { youtube_url: url };
   return { audio_url: url };
 }
+
+/**
+ * Songs being added right now (317: the sheet can be closed and opened again
+ * while one is still saving): the same song a second time is caught here, as
+ * the server can't see it yet. band + identity → title.
+ */
+const addingNow = new Map<string, { title: string; at: number }>();
+/** An add stuck longer than this (a file upload that never ends) no longer blocks the same song. */
+const ADDING_HOLD_MS = 30_000;
+/** Tests: forget the adds still running. */
+export const resetAddingNow = () => addingNow.clear();
 
 /** Title of a song with the same title and artist in the band's library, if any. */
 export async function findDuplicateSong(bandId: string, title: string, artist: string): Promise<string | null> {
@@ -81,15 +93,38 @@ export interface QuickAddInput {
   catalog?: { title: string; artist: string } | null;
   /** Asked again after "already in your library": add a second copy. */
   allowDuplicate?: boolean;
+  /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
+  waitingId?: string;
 }
 
 export interface QuickAddResult {
   song?: Song;
+  /** Kept on the phone, sent when the signal is back (317): no signal, a network error, or no answer in 4 s. */
+  queued?: Song;
+  /** Kept because the server didn't answer in time. */
+  timedOut?: boolean;
   duplicateOf?: string;
   error?: Error;
 }
 
 export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult> {
+  const key = `${input.bandId}:${songIdentity(input.title.trim(), (input.artist || '').trim())}`;
+  if (input.waitingId || !input.title.trim()) return addSong(input);
+  // Held from the first check to the end (the duplicate check can wait up to 4 s).
+  const held = addingNow.get(key);
+  const busy = !!held && Date.now() - held.at < ADDING_HOLD_MS;
+  if (!input.allowDuplicate && busy) return { duplicateOf: held!.title };
+  const mine = !busy;
+  const entry = { title: input.title.trim(), at: Date.now() };
+  if (mine) addingNow.set(key, entry);
+  try {
+    return await addSong(input);
+  } finally {
+    if (mine && addingNow.get(key) === entry) addingNow.delete(key);
+  }
+}
+
+async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
   const title = input.title.trim();
   const artist = (input.artist || '').trim();
   if (!title) return { error: new UserError(t('Song title is required')) };
@@ -98,10 +133,19 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   const lyrics = input.lyrics?.trim() ? normalizeLyrics(input.lyrics) : '';
   if (lyrics && lyricsTooLong(lyrics)) return { error: new UserError(t('The lyrics are too long to save. Shorten them on the song’s page.')) };
 
-  if (!input.allowDuplicate) {
-    const dup = await findDuplicateSong(input.bandId, title, artist);
+  // 317: an answer within 4 s from the tap, or the song is kept on the phone.
+  const cutoffAt = Date.now() + SEND_CUTOFF_MS;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (!input.allowDuplicate && !input.waitingId) {
+    const asked = offline ? ({ done: false } as const) : await beforeCutoff(findDuplicateSong(input.bandId, title, artist), cutoffAt);
+    // No answer: the songs kept on this phone and the ones waiting are asked instead.
+    // An answer that is a title (or none); a failed check asks the phone's songs instead.
+    const answered = asked.done && (asked.value === null || typeof asked.value === 'string');
+    const dup = answered ? (asked.value as string | null) : await findDuplicateNearby(input.userId, input.bandId, title, artist);
     if (dup) return { duplicateOf: dup };
   }
+  // Files need a connection (the sheet offers "Add without the file" first).
+  if (offline && (input.recording || input.chart)) return { error: new UserError(t('Files need a connection. Add the song now and the file later.')) };
 
   const uploaded: string[] = [];
   try {
@@ -134,8 +178,27 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
       priority: 'medium',
       source: fromCatalog ? 'catalog' : 'manual',
     };
-    const { data, error } = await createSong(row);
-    if (error || !data) throw error ?? new Error('not saved');
+    if (input.waitingId) {
+      // A waiting song edited: its waiting copy changes, still sent once.
+      if (await editQueuedSong(input.waitingId, row as Partial<Song> & { title: string }, input.userId)) {
+        return { queued: { ...row, id: input.waitingId } as Song };
+      }
+      throw new UserError(t('This song was sent meanwhile. Open it from the list to change it.'));
+    }
+    const sent = await createSongOrQueue(row as Partial<Song> & { title: string }, {
+      bandId: input.bandId,
+      owner: input.userId,
+      suggested: !input.isAdmin,
+      byName: input.byName,
+      // After a file upload the 4 s start at the send (the upload took its own time).
+      ...(uploaded.length ? {} : { cutoffAt }),
+    });
+    if (sent.queued) {
+      uploaded.length = 0; // the waiting song names its file: it stays
+      return { queued: sent.queued, ...(sent.timedOut ? { timedOut: true } : {}) };
+    }
+    const data = sent.song;
+    if (sent.error || !data) throw sent.error ?? new Error('not saved');
     uploaded.length = 0; // saved: the file belongs to the song now
     // Inbox note to the rest of the band (no push). A suggested song reaches
     // the admins from the server instead (108: push + review).
