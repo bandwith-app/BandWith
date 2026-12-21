@@ -50,6 +50,21 @@ const moneyIn = (lang: Locale) => (amount: number, sym = '€'): string =>
 
 const trIn = (lang: Locale) => (source: string, vars?: TranslateVars) => translate(lang, source, vars);
 
+/** The PDF's travel line in "Included Services & Terms" (a save must not change it on its own). */
+export const pdfTravelTerms = (
+  quote: Partial<Pick<Quote, 'travelMode' | 'travelFee' | 'accommodationNeeded'>>,
+  lang: Locale,
+  sym: string,
+): string => {
+  const tr = trIn(lang);
+  const formatMoney = moneyIn(lang);
+  return quote.travelMode === 'separate' && (quote.travelFee || 0) > 0
+    ? quote.accommodationNeeded
+      ? tr('Travel expenses: {amount} + Accommodation', { amount: formatMoney(quote.travelFee || 0, sym) })
+      : tr('Travel expenses: {amount}', { amount: formatMoney(quote.travelFee || 0, sym) })
+    : tr('Complete travel expenses included');
+};
+
 const loadImageSafe = (url?: string): Promise<HTMLImageElement | null> => {
   if (!url) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -983,12 +998,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
         ? tr(bandTerms)
         : tr('{deposit}% deposit upon booking; {balance}% balance due on event date.', { deposit: depositPct, balance: Math.round((100 - depositPct) * 100) / 100 });
 
-  const travelSummary =
-    quote.travelMode === 'separate' && (quote.travelFee || 0) > 0
-      ? quote.accommodationNeeded
-        ? tr('Travel expenses: {amount} + Accommodation', { amount: formatMoney(quote.travelFee || 0, sym) })
-        : tr('Travel expenses: {amount}', { amount: formatMoney(quote.travelFee || 0, sym) })
-      : tr('Complete travel expenses included');
+  const travelSummary = pdfTravelTerms(quote, lang, sym);
 
   const contactLine = [
     settings.contact_email || quote.clientEmail || '',

@@ -123,6 +123,7 @@
 -- 268 (final audit 12-18 #10: a deleted or cancelled gig takes its quote's Home cards with it; a line
 -- of the reminder RPC it re-creates, keeping 246's, and of its trigger function; re-audit #7: a line
 -- of the insert trigger that keeps a new quote, a duplicate too, from starting retired),
+-- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -350,6 +351,7 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_deleted_free_spots', 'WHERE r.deputy_id = OLD.id AND r.status IN (''pending'', ''maybe'', ''available'', ''unavailable'')'),
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'IF coalesce(d ->> ''kind'', '''') <> ''sub_removed'' THEN RETURN NEW; END IF;'),
+  ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -436,7 +438,8 @@ source(m, pr) AS (VALUES
   ('267', '#709'),
   ('268', '#709'),
   ('269', '#710'),
-  ('270', '#0')
+  ('270', '#0'),
+  ('271', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -856,7 +859,10 @@ FROM (VALUES
   ('270', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_deputy_delete_free_spots' AND tg.tgrelid = to_regclass('public.band_deputies'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_removed' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_reply' AND strpos(src, 'urgent 12-20 #296') > 0),
-          'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot')
+          'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot'),
+  -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
+  ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
+          'bw_quote_save_musicians: a band member sent twice is stored once')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

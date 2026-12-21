@@ -6616,6 +6616,18 @@ const dict: Dictionary = {
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Für diesen Platz hat er schon zugesagt. Storniere zuerst diese Anfrage, um ihn für diesen Platz zu fragen.",
   "Ask for this spot instead": "Stattdessen für diesen Platz anfragen",
   "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} zahlt nur in {only}, diese Auszahlung ist in {currency}. Sprich mit {name} ab, wie du sie sendest.",
+  "Open another quote?": "Ein anderes Angebot öffnen?",
+  "You are editing {current}. Keep editing, or discard your changes and open {next}.": "Du bearbeitest {current}. Bearbeite es weiter oder verwirf deine Änderungen und öffne {next}.",
+  "You are writing a new quote. Keep editing, or discard it and open {next}.": "Du schreibst ein neues Angebot. Schreib weiter oder verwirf es und öffne {next}.",
+  "the other quote": "das andere Angebot",
+  "Your fee stays. This lineup comes to {amount}.": "Dein Preis bleibt. Mit dieser Besetzung ergibt die Berechnung {amount}.",
+  "Recalculate": "Neu berechnen",
+  "Renew this quote?": "Angebot verlängern?",
+  "Renew for {count} days": "Um {count} Tage verlängern",
+  "Keep the old date": "Altes Datum behalten",
+  "This quote expired on {date}. Renew it for {count} days?": "Dieses Angebot ist am {date} abgelaufen. Um {count} Tage verlängern?",
+  "Renew from today": "Ab heute verlängern",
+  "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Dieser Editor zeigte ein anderes Angebot, daher wurde nichts gespeichert. Öffne das Angebot und nimm die Änderung erneut vor.",
 };
 
 export default dict;

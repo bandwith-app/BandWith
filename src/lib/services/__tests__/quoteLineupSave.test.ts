@@ -67,10 +67,33 @@ describe('both quote editors save the lineup with the gig on hold', () => {
     expect(body).toMatch(/isLineupChangedError\(error\)[\s\S]{0,400}getQuoteDB\(editing\.quote\.id\)[\s\S]{0,700}setLinkedQuoteWizardKey/);
     // r9: not reloaded: the wizard closes and the notice says the quote could not be reloaded.
     expect(body).toMatch(/if \(!fresh\.data\) \{[\s\S]{0,200}setEditingLinkedQuote\(null\);[\s\S]{0,240}could not be reloaded/);
-    expect(AuthenticatedAppSrc).toMatch(/key=\{`linked-quote-wizard-\$\{linkedQuoteWizardKey\}`\}/);
+    expect(AuthenticatedAppSrc).toMatch(/key=\{`linked-quote-wizard-\$\{editingLinkedQuote\.quote\.id\}-\$\{linkedQuoteWizardKey\}`\}/);
     expect(QuotesExpandedSrc).toMatch(/changedQuoteLineup\(quoteData\.musicians, baseline\.musicians\)/);
     expect(QuotesExpandedSrc).toMatch(/\? await saveQuoteWithLineup\(existing\.id, updates, lineupEdit\)/);
     expect(QuotesExpandedSrc).not.toMatch(/saveQuoteLineup\(/);
+  });
+});
+
+// Review 12-20 #2: the calendar stays beside its quote editor (iPad, Duo): Edit
+// on another quote's event replaced the open quote, edits and all.
+describe('the calendar quote editor and another quote (review #2)', () => {
+  it('asks first; the same quote leaves the editor as it is', () => {
+    const open = AuthenticatedAppSrc.slice(AuthenticatedAppSrc.indexOf("if (evType === 'quote' && selectedEvent.eventId)"));
+    const body = open.slice(0, open.indexOf('let memberUserIds'));
+    expect(body).toMatch(/if \(!editingLinkedQuote\) setEditingLinkedQuote\(next\);\s*else if \(editingLinkedQuote\.quote\.id !== next\.quote\.id\) setLinkedQuoteAsk\(next\);/);
+    expect(AuthenticatedAppSrc).toMatch(/open=\{!!linkedQuoteAsk\}[\s\S]{0,600}onDiscard=\{\(\) => \{[\s\S]{0,120}setEditingLinkedQuote\(next\)/);
+  });
+});
+
+// Review 12-20 #7: the calendar's quote editor handed another quote's id
+// refused the save without a word; now it says so and closes, as when the
+// quote could not be reloaded.
+describe('the calendar quote editor and another quote id (review #7)', () => {
+  it('says so and closes the editor', () => {
+    const linked = AuthenticatedAppSrc.slice(AuthenticatedAppSrc.indexOf('const handleLinkedQuoteSave'));
+    const guard = linked.slice(linked.indexOf('q.id !== editing.quote.id'), linked.indexOf('quoteSaveRunningRef.current = true'));
+    expect(guard).toMatch(/setEditingLinkedQuote\(null\)/);
+    expect(guard).toMatch(/setSaveToast\(\{ message: t\('[^']+'\), type: 'error' \}\)/);
   });
 });
 

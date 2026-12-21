@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -215,6 +215,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 270 re-creates 253's sub reply (urgent 12-20 #296): its guard raises without 253.
     before('253', '270');
     expect(checklist).toMatch(/\*\*253 → 270\*\*, \*\*hard\*\*/);
+    // 271 re-creates 185's lineup save (urgent 12-20 #294): its guard raises without 185.
+    before('185', '271');
+    expect(checklist).toMatch(/\*\*185 → 271\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -361,6 +364,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 270 (urgent 12-20 #296): a deleted sub frees their spots; only a sub who exists holds one.
     for (const fn of ['bw_deputy_request_reply', 'bw_trg_deputy_deleted_free_spots']) expect(markers.some((k) => k.m === '270' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_band_deputy_delete_free_spots' AND tg\.tgrelid = to_regclass\('public\.band_deputies'\)/);
+    // 271 (urgent 12-20 #294): 185's lineup save re-created, a band member stored once.
+    expect(markers.some((k) => k.m === '271' && k.fn === 'bw_quote_save_musicians')).toBe(true);
+    expect(checkSql).toMatch(/\('271', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos\(src, 'urgent 12-20 #294'\) > 0\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

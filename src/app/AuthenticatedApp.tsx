@@ -108,6 +108,7 @@ import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
 import { homeAutoDetail, homeCovered, nextAutoDetailEvent } from "@/lib/homeAutoDetail";
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
+import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt } from "@/app/components/notifications/PendingInvitesPrompt";
 import { JoinRequestsPrompt } from "@/app/components/notifications/JoinRequestsPrompt";
@@ -510,6 +511,8 @@ export default function AuthenticatedApp() {
   const [editingLinkedQuote, setEditingLinkedQuote] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
   // Round 6: bumped to open the wizard again on a quote reloaded after a refused save.
   const [linkedQuoteWizardKey, setLinkedQuoteWizardKey] = useState(0);
+  // Review 12-20 #2: another quote asked to open while one is in the calendar's editor.
+  const [linkedQuoteAsk, setLinkedQuoteAsk] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
   // RSVP answers arrive late: they only apply if their event is still open.
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
   const { isCurrent: isOpenEvent, markCurrent: markOpenEvent } = useCurrentKey(
@@ -3253,11 +3256,15 @@ export default function AuthenticatedApp() {
         return;
       }
       if (rows?.[0]) {
-        setEditingLinkedQuote({
+        const next = {
           quote: dbQuoteToAppQuote(rows[0] as any) as unknown as AppQuote,
           eventId: selectedEvent.eventId,
           bandId: String(selectedEvent.band_id),
-        });
+        };
+        // Review 12-20 #2: another quote while one is in the editor (the calendar stays
+        // beside it on iPad and Duo) asks first; the same quote leaves the editor as it is.
+        if (!editingLinkedQuote) setEditingLinkedQuote(next);
+        else if (editingLinkedQuote.quote.id !== next.quote.id) setLinkedQuoteAsk(next);
         setSelectedEvent(null);
         setSelectedEventMembership(null);
         return;
@@ -3456,6 +3463,13 @@ export default function AuthenticatedApp() {
   const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
     if (!editing || quoteSaveRunningRef.current) return;
+    // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
+    // Review #7: said, and the editor closes (as when the quote could not be reloaded).
+    if (q.id && q.id !== editing.quote.id) {
+      setEditingLinkedQuote(null);
+      setSaveToast({ message: t('This editor was showing another quote, so nothing was saved. Open the quote and make your change again.'), type: 'error' });
+      return;
+    }
     quoteSaveRunningRef.current = true;
     try {
       // Only what changed, never the status the wizard was opened with (183).
@@ -5688,7 +5702,8 @@ export default function AuthenticatedApp() {
           <AnimatePresence key="nested-presence-edit-quote">
             {editingLinkedQuote && (
               <QuoteCreationWizard
-                key={`linked-quote-wizard-${linkedQuoteWizardKey}`}
+                // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
+                key={`linked-quote-wizard-${editingLinkedQuote.quote.id}-${linkedQuoteWizardKey}`}
                 bandMembers={memoizedBandMembers}
                 initialData={editingLinkedQuote.quote}
                 initialClientName={editingLinkedQuote.quote.clientName}
@@ -5697,6 +5712,21 @@ export default function AuthenticatedApp() {
               />
             )}
           </AnimatePresence>
+          <UnsavedChangesSheet
+            key="linked-quote-ask"
+            open={!!linkedQuoteAsk}
+            title={t('Open another quote?')}
+            body={t('You are editing {current}. Keep editing, or discard your changes and open {next}.', {
+              current: String(editingLinkedQuote?.quote.quoteNumber || t('the other quote')),
+              next: String(linkedQuoteAsk?.quote.quoteNumber || t('the other quote')),
+            })}
+            onKeepEditing={() => setLinkedQuoteAsk(null)}
+            onDiscard={() => {
+              const next = linkedQuoteAsk;
+              setLinkedQuoteAsk(null);
+              setEditingLinkedQuote(next);
+            }}
+          />
 
           <AnimatePresence key="nested-presence-3">
             {sharingQuote && (

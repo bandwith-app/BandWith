@@ -6616,6 +6616,18 @@ const dict: Dictionary = {
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Il a déjà dit oui pour cette place. Annule d’abord cette demande pour lui proposer celle-ci.",
   "Ask for this spot instead": "Proposer cette place à la place",
   "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} ne paie qu’en {only} et ce paiement est en {currency}. Vois avec {name} comment l’envoyer.",
+  "Open another quote?": "Ouvrir un autre devis ?",
+  "You are editing {current}. Keep editing, or discard your changes and open {next}.": "Vous modifiez {current}. Continuez à le modifier, ou annulez vos modifications et ouvrez {next}.",
+  "You are writing a new quote. Keep editing, or discard it and open {next}.": "Vous rédigez un nouveau devis. Continuez, ou abandonnez-le et ouvrez {next}.",
+  "the other quote": "l’autre devis",
+  "Your fee stays. This lineup comes to {amount}.": "Votre prix reste le même. Avec cette formation, le calcul donne {amount}.",
+  "Recalculate": "Recalculer",
+  "Renew this quote?": "Renouveler ce devis ?",
+  "Renew for {count} days": "Renouveler pour {count} jours",
+  "Keep the old date": "Garder l’ancienne date",
+  "This quote expired on {date}. Renew it for {count} days?": "Ce devis a expiré le {date}. Le renouveler pour {count} jours ?",
+  "Renew from today": "Renouveler à partir d’aujourd’hui",
+  "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Cet éditeur affichait un autre devis, rien n’a donc été enregistré. Ouvrez le devis et refaites la modification.",
 };
 
 export default dict;
