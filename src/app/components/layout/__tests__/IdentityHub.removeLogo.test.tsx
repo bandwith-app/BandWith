@@ -368,3 +368,13 @@ describe('Band details: a band whose price list was never saved (review 6 of 130
     expect(saveBandPricing).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the menu comes back when the hub closes (12-20 case 27)', () => {
+  it('Edit on the band, then the hub closes: the tab bar is not kept away', () => {
+    const { rerender } = renderHub();
+    openEdit();
+    expect(document.documentElement.hasAttribute('data-bw-form-open')).toBe(true);
+    rerender(React.cloneElement(hub(), { isOpen: false }));
+    expect(document.documentElement.hasAttribute('data-bw-form-open')).toBe(false);
+  });
+});

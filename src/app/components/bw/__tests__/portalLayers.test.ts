@@ -196,10 +196,13 @@ describe('every layer says what it is to the focus trap', () => {
 
   it('the inbox is a modal dialog in both layouts (the bell can open it over a sheet); on two pages the detail is a region in it', () => {
     const inbox = SOURCES['/src/app/components/notifications/NotificationDetailModal.tsx'];
-    expect(inbox.match(/role="dialog"\s+aria-modal="true"/g)).toHaveLength(2);
+    expect(inbox.match(/role="dialog"\s+aria-modal="true"/g)).toHaveLength(1);
+    // Two pages: a modal dialog too, except beside a page opened from it (12-20 case 18).
+    expect(inbox).toContain(`role={behind ? 'region' : 'dialog'}`);
+    expect(inbox).toContain(`aria-modal={behind ? undefined : 'true'}`);
     expect(inbox).toContain('role="region"');
-    expect(inbox).toContain('useFocusTrap(splitRef, isOpen && split)');
-    expect(inbox).toContain('useFocusTrap(pageRef, isOpen && !split)');
+    expect(inbox).toContain('useFocusTrap(splitRef, isOpen && split && !behind)');
+    expect(inbox).toContain('useFocusTrap(pageRef, shown && !split)');
   });
 
   it('the app keeps the urgent pop-up waiting while the user types or picks, and Back then leaves it alone', () => {

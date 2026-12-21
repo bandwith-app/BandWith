@@ -18,6 +18,7 @@ import { openPracticeSong } from '@/lib/practiceOpen';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 /** A song's card: a tap anywhere on it opens the song (Practiced and Hide keep theirs). */
 const SongSection: React.FC<{ title: string; onOpen: () => void; children: React.ReactNode }> = ({ title, onOpen, children }) => {
@@ -173,6 +174,8 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
           );
         })}
       </div>
+      {/* The last song rests above the mini player (12-20 case 26). */}
+      <MiniPlayerEndSpacer />
       <span ref={probe} hidden aria-hidden />
     </motion.div>
   );

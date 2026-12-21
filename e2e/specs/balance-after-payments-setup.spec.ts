@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, escapeRe, SEED } from '../support/flows';
+import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
 
 /**
  * Case 183 (Dec 20 feedback): Hudson Valley Wedding > Final balance, with no
@@ -59,4 +59,51 @@ test('183: back from Pricing without saving, the balance sheet is still there', 
   await expect(pricing(app)).toBeVisible();
   await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();
   await expect(balanceSheet(app)).toBeVisible();
+});
+
+test('183: a gig from a notification over Pricing keeps the balance sheet away until Pricing closes', async ({ app }) => {
+  await noBank(app);
+  const other = ((await app.readDb()).events as Array<{ id: string; title: string }>).find((e) => e.title === 'Rooftop Session')!.id;
+  await openEvent(app, SEED.wedding);
+  await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FINAL BALANCE'))) }).filter({ visible: true }).first().click();
+  await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
+  await expect(pricing(app)).toBeVisible();
+
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
+  await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
+  await expect(balanceSheet(app)).toBeHidden();
+  // The first gig's page is really gone (its fade over): Back draws it anew.
+  await expect(app.page.locator('.bw-event-detail').filter({ has: app.page.getByRole('heading', { name: SEED.wedding }) })).toHaveCount(0);
+
+  // Back: Pricing again, over the first gig; closing it brings the sheet back.
+  await systemBack(app);
+  await expect(pricing(app)).toBeVisible();
+  await expect(balanceSheet(app)).toBeHidden();
+  await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();
+  await expect(balanceSheet(app)).toBeVisible();
+});
+
+test('183: the same from a quote: the quote opens again with its balance sheet', async ({ app }) => {
+  await noBank(app);
+  const db = (await app.readDb()) as { events: Array<{ id: string; title: string }>; quotes: Array<{ id: string; event_name: string }> };
+  const other = db.events.find((e) => e.title === 'Rooftop Session')!.id;
+  const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first().click();
+  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(1);
+  await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
+  await expect(pricing(app)).toBeVisible();
+
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
+  await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
+  // The Quotes page has left the screen: Back draws it anew.
+  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(0);
+  await systemBack(app);
+  await expect(pricing(app)).toBeVisible();
+  await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();
+  await expect(balanceSheet(app)).toBeVisible();
+  // The quote is under it: closing the sheet leaves the quote, not the list.
+  await systemBack(app);
+  await expect(balanceSheet(app)).toBeHidden();
+  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first()).toBeVisible();
 });
