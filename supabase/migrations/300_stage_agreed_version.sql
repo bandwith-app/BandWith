@@ -39,9 +39,14 @@
 -- band). Older app builds keep upserting directly: the agreement rule holds
 -- for them too; only the revision check needs this function.
 --
+--      The venue may then give the same "Looks good" on the same link: 210
+--      records an identical answer once, so bw_rider_answer is re-created
+--      here with that rule skipped for an answer older than the mark.
+--
 -- Additive: two columns, two trigger functions, one RPC, one trigger on
--- contracts. No existing function, policy or row is changed. Safe to run
--- more than once.
+-- contracts. One existing function is re-created (210's bw_rider_answer: same
+-- signature, SECURITY DEFINER, search_path and grants); no policy or row is
+-- changed. Needs 210. Safe to run more than once.
 -- ============================================================================
 BEGIN;
 
@@ -55,6 +60,10 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns
                      WHERE table_schema = 'public' AND table_name = 'event_stage' AND column_name = 'input_details') THEN
     RAISE EXCEPTION '300 needs 092, 205, 206 and 209 (event_stage with input_details, plot_extras, monitor_mixes)';
+  END IF;
+  IF to_regclass('public.rider_answers') IS NULL
+     OR to_regprocedure('public.bw_rider_answer(text, text, text, text, text, integer)') IS NULL THEN
+    RAISE EXCEPTION '300 needs 210 (rider_answers and bw_rider_answer)';
   END IF;
 END;
 $guard$;
@@ -263,6 +272,111 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_save_event_stage(uuid, jsonb, bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_save_event_stage(uuid, jsonb, bigint) TO authenticated;
+
+-- --------------------------------------------------------------------
+-- 5. The venue's same answer again, after a change
+-- --------------------------------------------------------------------
+
+-- 210's bw_rider_answer, unchanged but for the "same answer again" return:
+-- it no longer applies to an answer older than the stage's mark, so the
+-- venue's second "Looks good" on the same link counts (recorded, the stage
+-- agreed, the admins told).
+CREATE OR REPLACE FUNCTION public.bw_rider_answer(
+  p_token text,
+  p_answer text,
+  p_name text,
+  p_role text,
+  p_note text DEFAULT NULL,
+  p_version int DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_c public.contracts;
+  v_answer text := lower(btrim(coalesce(p_answer, '')));
+  v_name text := nullif(left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 80), '');
+  v_role text := nullif(left(regexp_replace(btrim(coalesce(p_role, '')), '\s+', ' ', 'g'), 80), '');
+  v_note text := nullif(left(btrim(coalesce(p_note, '')), 1000), '');
+  v_state jsonb;
+  v_last public.rider_answers;
+  v_hour int;
+  v_day int;
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  -- The lock makes two taps at once count one after the other.
+  SELECT * INTO v_c FROM public.contracts c WHERE c.view_token = p_token AND c.type = 'rider' FOR UPDATE;
+  IF v_c.id IS NULL THEN RETURN NULL; END IF;
+
+  IF v_answer NOT IN ('ok', 'changes') THEN
+    RAISE EXCEPTION 'Answer must be ok or changes' USING ERRCODE = '22023';
+  END IF;
+  IF v_name IS NULL OR length(v_name) < 2 THEN
+    RAISE EXCEPTION 'Type your name' USING ERRCODE = '22023';
+  END IF;
+  IF v_role IS NULL OR length(v_role) < 2 THEN
+    RAISE EXCEPTION 'Type your role' USING ERRCODE = '22023';
+  END IF;
+  IF v_answer = 'changes' AND v_note IS NULL THEN
+    RAISE EXCEPTION 'Say what needs to change' USING ERRCODE = '22023';
+  END IF;
+
+  v_state := public.bw_rider_answer_state(v_c.id);
+  -- The gig is over: nothing to answer any more.
+  IF NOT (v_state ->> 'open')::boolean THEN
+    RETURN v_state || jsonb_build_object('closed', true);
+  END IF;
+  -- The band replaced the version the venue was reading: show the new one first.
+  IF p_version IS NOT NULL AND p_version <> v_c.version THEN
+    RETURN v_state || jsonb_build_object('stale', true);
+  END IF;
+
+  -- The same answer again (a double tap, a reload): recorded once. Not when
+  -- the stage changed since it (300's mark): that "Looks good" was for the
+  -- stage before, and this one is for the stage on the page now.
+  SELECT * INTO v_last FROM public.rider_answers a
+   WHERE a.contract_id = v_c.id ORDER BY a.created_at DESC, a.id DESC LIMIT 1;
+  IF v_last.id IS NOT NULL AND v_last.version = v_c.version AND v_last.answer = v_answer
+     AND v_last.name = v_name AND v_last.role = v_role AND v_last.note IS NOT DISTINCT FROM v_note
+     AND NOT EXISTS (SELECT 1 FROM public.event_stage s
+                      WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN
+    RETURN v_state;
+  END IF;
+
+  SELECT count(*) FILTER (WHERE a.created_at > now() - interval '1 hour'), count(*)
+    INTO v_hour, v_day
+    FROM public.rider_answers a
+   WHERE a.contract_id = v_c.id AND a.created_at > now() - interval '1 day';
+  IF v_hour >= 6 OR v_day >= 20 THEN
+    RAISE EXCEPTION 'Too many answers, try again later' USING ERRCODE = '54000';
+  END IF;
+
+  INSERT INTO public.rider_answers (contract_id, band_id, event_id, version, answer, name, role, note)
+  VALUES (v_c.id, v_c.band_id, v_c.event_id, v_c.version, v_answer, v_name, v_role, v_note);
+
+  -- Whoever answers has seen it.
+  UPDATE public.contracts c
+     SET viewed_at = coalesce(c.viewed_at, now()),
+         sent_at = coalesce(c.sent_at, now()),
+         status = CASE WHEN c.status IN ('draft', 'sent') THEN 'viewed' ELSE c.status END,
+         updated_at = now()
+   WHERE c.id = v_c.id;
+
+  -- "Venue agreed" on the gig's stage follows the answer.
+  IF v_c.event_id IS NOT NULL THEN
+    UPDATE public.event_stage s
+       SET venue_agreed = (v_answer = 'ok')
+     WHERE s.event_id = v_c.event_id AND s.venue_agreed IS DISTINCT FROM (v_answer = 'ok');
+  END IF;
+
+  PERFORM public.bw_rider_answer_notify(v_c.id, v_answer, v_name, v_role, v_note);
+  RETURN public.bw_rider_answer_state(v_c.id);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

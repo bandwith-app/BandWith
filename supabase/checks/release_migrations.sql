@@ -127,7 +127,8 @@
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
 -- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
--- read; a line of each of its three new functions, its two columns and two triggers),
+-- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
+-- re-creates; its two columns and two triggers),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -367,6 +368,7 @@ marker(m, f, txt) AS (VALUES
   ('300', 'bw_save_event_stage', 'PERFORM set_config(''bw.stage_save'', ''1'', true);'),
   ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
   ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
+  ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration

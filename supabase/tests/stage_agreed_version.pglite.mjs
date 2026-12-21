@@ -268,6 +268,32 @@ const saved258 = await save(ADMIN, GIG, suggested, null);
 const v = await view();
 ok(saved258?.saved === true && v?.stage?.plots?.[0]?.name === 'Full band' && v?.stage?.inputs?.length === 1, '258: saved before sharing, the venue page shows the same plot and inputs');
 
+// ── 259: after a reset, the venue's same "Looks good" on the same link counts again ──
+const count = async (q) => Number((await db.query(q)).rows[0].n);
+const answers = () => count(`SELECT count(*) AS n FROM public.rider_answers WHERE contract_id = '${RIDER2}'`);
+const notices = () => count(`SELECT count(*) AS n FROM public.notifications WHERE data->>'contract_id' = '${RIDER2}'`);
+const admins = 2;
+tick();
+await asSafe(ADMIN, `UPDATE public.event_stage SET mixer = 'CQ18T' WHERE event_id = $1`, [GIG2]);
+ok((await row(GIG2))?.agreed_reset_at != null, '259 setup: changed after the venue agreed, marked');
+let [a0, n0] = [await answers(), await notices()];
+await answer(TOKEN2, 'ok');
+r = await row(GIG2);
+ok(r?.venue_agreed === true && r?.agreed_reset_at == null, '259: the same "Looks good" again after a reset: agreed, the mark is gone');
+ok((await answers()) === a0 + 1 && (await notices()) === n0 + admins, '259: recorded, with one notice per admin, as any answer');
+await answer(TOKEN2, 'ok');
+ok((await answers()) === a0 + 1 && (await notices()) === n0 + admins, 'a double tap after that is still recorded once');
+// The same "Needs changes" sent again after the band ticked and changed the stage.
+await answer(TOKEN2, 'changes');
+await asSafe(ADMIN, `UPDATE public.event_stage SET venue_agreed = true WHERE event_id = $1`, [GIG2]);
+tick();
+await asSafe(ADMIN, `UPDATE public.event_stage SET mixer = 'DM3' WHERE event_id = $1`, [GIG2]);
+a0 = await answers();
+await answer(TOKEN2, 'changes');
+ok((await answers()) === a0 + 1, '259: the same "Needs changes" after a reset is recorded again');
+await answer(TOKEN2, 'changes');
+ok((await answers()) === a0 + 1, 'and a double tap of it once, while the mark is still there');
+
 // Grants: the save for signed-in users, the trigger functions for no client.
 const g = (await db.query(`SELECT has_function_privilege('anon', 'public.bw_save_event_stage(uuid, jsonb, bigint)', 'EXECUTE') AS anon_save,
   has_function_privilege('authenticated', 'public.bw_save_event_stage(uuid, jsonb, bigint)', 'EXECUTE') AS auth_save,

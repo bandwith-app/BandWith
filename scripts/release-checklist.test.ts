@@ -218,6 +218,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 271 re-creates 185's lineup save (urgent 12-20 #294): its guard raises without 185.
     before('185', '271');
     expect(checklist).toMatch(/\*\*185 → 271\*\*, \*\*hard\*\*/);
+    // 300 re-creates 210's venue answer (block 8, 259): its guard raises without 210.
+    before('210', '300');
+    expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
