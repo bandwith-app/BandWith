@@ -157,7 +157,7 @@ async function resendEach(memberUserId: string): Promise<{ told: number; failed:
     if (!kept || !sameRequest(kept, snap)) continue;
     // The answer moved on since (the date moved and it was asked again, or answered on another
     // device): its notice would tell the admins something no longer true. Unknown (no signal): sent.
-    const now = await getOwnInviteStatus(kept.eventId, memberUserId);
+    const now = await statusOrUnknown(kept.eventId, memberUserId);
     if (now === null || (now !== undefined && now !== kept.status)) {
       forgetUntoldFor(memberUserId, kept.eventId);
       continue;
@@ -168,6 +168,19 @@ async function resendEach(memberUserId: string): Promise<{ told: number; failed:
     else if (o.kind === 'told') told++;
   }
   return { told, failed };
+}
+
+/** The member's answer now; unknown (undefined) when it can't be read in time (a stalled connection). */
+async function statusOrUnknown(eventId: string, memberUserId: string): Promise<string | null | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((res) => {
+    timer = setTimeout(() => res(undefined), NOTICE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([getOwnInviteStatus(eventId, memberUserId).catch(() => undefined), late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {

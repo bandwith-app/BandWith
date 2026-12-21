@@ -568,7 +568,7 @@ export default function AuthenticatedApp() {
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
-  const answerToastsRef = useRef(new WeakSet<object>());
+  const [answerToasts] = useState(() => new WeakSet<object>());
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -598,7 +598,7 @@ export default function AuthenticatedApp() {
       // is out of date: it gives way; another toast's action (an undo) never does.
       void resendUntold(me).then(({ told, failed }) => {
         if (told === 0 || failed > 0 || untoldAnswers(me).length > 0) return;
-        setSaveToast((cur) => (cur?.action && !answerToastsRef.current.has(cur) ? cur : { message: t('Done. The band’s admins were told.'), type: 'success' }));
+        setSaveToast((cur) => (cur?.action && !answerToasts.has(cur) ? cur : { message: t('Done. The band’s admins were told.'), type: 'success' }));
       });
     };
     resend();
@@ -4037,7 +4037,8 @@ export default function AuthenticatedApp() {
    * "Your answer is saved. Emma wasn't told yet." with Try again (the same request: told once).
    */
   const sayAnswerDone = (outcomes: AnswerNoticeOutcome[], done: string, bandId: string | undefined, retry: () => Promise<AnswerNoticeOutcome[]>) => {
-    const names = (bandId || realBand?.id) === realBand?.id ? adminNamesToTell(realBand?.members, user?.id) : [];
+    // Named only for this band (no band: the event's creator is told, unnamed).
+    const names = bandId && bandId === realBand?.id ? adminNamesToTell(realBand?.members, user?.id) : [];
     const toast = answerDoneToast(t, outcomes, done, names);
     const shown = {
       message: toast.message,
@@ -4045,7 +4046,7 @@ export default function AuthenticatedApp() {
       ...(toast.duration ? { duration: toast.duration } : {}),
       ...(toast.retry ? { action: { label: t('Try again'), onClick: async () => sayAnswerDone(await retry(), done, bandId, retry) } } : {}),
     };
-    answerToastsRef.current.add(shown);
+    answerToasts.add(shown);
     setSaveToast(shown);
   };
 
