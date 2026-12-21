@@ -53,6 +53,7 @@ vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>())
 import { saveSongDraft } from '@/lib/songDraftSave';
 import { draftOf } from '@/lib/songDraft';
 import { NotSavedError } from '@/lib/saveAction';
+import { audioKey } from '@/lib/tempoMap';
 
 const song = (over: Partial<Song> = {}): Song =>
   ({
@@ -160,5 +161,56 @@ describe('saveSongDraft', () => {
     db.row = { ...loaded };
     db.refuse = true;
     await expect(saveSongDraft(loaded, { ...draftOf(loaded), bpm: '133' })).rejects.toBeInstanceOf(NotSavedError);
+  });
+});
+
+describe('case 67: bar 1 belongs to its file', () => {
+  const OLD = 'song-files/b1/old-take.mp3';
+  const NEW = 'song-files/b1/new-take.mp3';
+  const withBar1 = (over: Record<string, unknown> = {}) => song({ audio_url: OLD, first_downbeat_ms: 1200, ...over } as Partial<Song>);
+  const swap = async (loaded: Song) => saveSongDraft(loaded, { ...draftOf(loaded), audio: { ref: NEW, file: null, link: '' } });
+
+  it('a new recording keeps bar 1 marked with the OLD file, in the same update', async () => {
+    const loaded = withBar1();
+    db.row = { ...loaded, tempo_map: null };
+    await swap(loaded);
+    expect(db.updates).toHaveLength(1);
+    expect(db.updates[0].changes).toMatchObject({ audio_url: NEW, tempo_map: { v: 1, audio: audioKey(OLD), source: 'tap', segments: [] } });
+  });
+
+  it('an empty map counts as no map', async () => {
+    const loaded = withBar1();
+    db.row = { ...loaded, tempo_map: { segments: [] } };
+    await swap(loaded);
+    expect(db.updates[0].changes).toHaveProperty('tempo_map');
+  });
+
+  it('a real map, or a marker already there, is never overwritten', async () => {
+    for (const map of [{ v: 1, audio: 'abcd1234', source: 'tap', segments: [] }, { v: 1, audio: audioKey(OLD), segments: [{ startBar: 1, bpm: 120 }] }]) {
+      db.updates = [];
+      const loaded = withBar1();
+      db.row = { ...loaded, tempo_map: map };
+      await swap(loaded);
+      expect(db.updates[0].changes).not.toHaveProperty('tempo_map');
+    }
+  });
+
+  it('no bar 1 set, no old recording, or the recording unchanged: nothing is written to the map', async () => {
+    const noBar = song({ audio_url: OLD } as Partial<Song>);
+    db.row = { ...noBar, tempo_map: null };
+    await swap(noBar);
+    expect(db.updates[0].changes).not.toHaveProperty('tempo_map');
+
+    db.updates = [];
+    const none = withBar1({ audio_url: null });
+    db.row = { ...none, tempo_map: null };
+    await swap(none);
+    expect(db.updates[0].changes).not.toHaveProperty('tempo_map');
+
+    db.updates = [];
+    const same = withBar1();
+    db.row = { ...same, tempo_map: null };
+    await saveSongDraft(same, { ...draftOf(same), bpm: '133' });
+    expect(db.updates[0].changes).not.toHaveProperty('tempo_map');
   });
 });
