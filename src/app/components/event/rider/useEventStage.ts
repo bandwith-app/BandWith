@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
+import { asStageData, starterStage, isStageEmpty, toStageRow, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
 import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, newRiderVersion, riderShareLink, saveEventStageChecked, type EventRider } from '@/lib/services/eventStage';
@@ -115,6 +115,14 @@ export function mineFields(from: StageData | null, mine: StageData, theirs?: Sta
   if (!from) return undefined;
   return STAGE_FIELDS.filter((f) => !sameSection(f, from[f], mine[f]) && (!theirs || !sameSection(f, theirs[f], mine[f])));
 }
+
+/**
+ * A stage as it reads back once stored: coordinates rounded, risers and power
+ * drops after the other items.
+ */
+const asKept = (s: StageData) => asStageData(toStageRow(s));
+/** The same layouts once stored (this screen's own save reads back in that form). */
+export const samePlots = (a: StageData | null, b: StageData | null) => sameSection('plots', a && asKept(a).plots, b && asKept(b).plots);
 
 /** Their stage with what I changed since `from` on top (see `mineFields`, `mergeSection`). */
 export function mergeMine(from: StageData | null, mine: StageData, theirs: StageData, firstSave = false): StageData {
@@ -320,10 +328,17 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         return true;
       }
       if (res.status === 'conflict') {
-        const mineChanged = mineFields(from, next, res.theirs);
+        // Compared as stored, or my own dragged item would read as a change.
+        const mine = asKept(next);
+        const theirs = asKept(res.theirs);
+        const mineChanged = mineFields(from && asKept(from), mine, theirs);
+        // A first save: no stored stage behind this screen (not a demo row without a revision).
+        const firstSave = expected === null && !known.current.saved;
         // Nothing of mine is missing from the stored stage (my save landed and
-        // its reply was lost): that is the stage now, with nothing to ask.
-        if (mineChanged && mineChanged.length === 0) {
+        // its reply was lost): that is the stage now, with nothing to ask. On a
+        // first save an untouched suggestion changes nothing either, but is only
+        // saved if theirs is the same stage.
+        if (mineChanged && mineChanged.length === 0 && (!firstSave || STAGE_FIELDS.every((f) => sameSection(f, mine[f], theirs[f])))) {
           known.current = { saved: true, revision: res.revision, base: res.theirs };
           setStage(res.theirs);
           setSaved(true);
@@ -351,8 +366,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           mineChanged,
           revision: res.revision,
           from,
-          // A first save: no stored stage behind this screen (not a demo row without a revision).
-          firstSave: expected === null && !known.current.saved,
+          firstSave,
           agreedResetAt: res.agreedResetAt,
         });
         return false;

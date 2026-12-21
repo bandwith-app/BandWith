@@ -19,6 +19,8 @@ vi.mock('@/lib/services/bandStage', () => ({
 const plot = (id: string, name: string) => ({ id, name, width_m: 7.3, depth_m: 4.9, items: [{ id: `${id}i`, kind: 'player', code: 'DR', label: 'Drums', x: 0.5, y: 0.2 }] });
 let db: Record<string, any>;
 let offline = false;
+/** The next save lands, but its reply never comes back. */
+let lose = false;
 /** Marta, on her own device. */
 const marta = (patch: object) => {
   db = { ...db, ...patch, revision: db.revision + 1, updated_by: 'marta' };
@@ -26,6 +28,7 @@ const marta = (patch: object) => {
 
 beforeEach(() => {
   offline = false;
+  lose = false;
   db = {
     plots: [plot('a', 'Full band'), plot('b', 'Trio')], inputs: [], input_details: {}, plot_extras: {}, monitor_mixes: [], show_info: {},
     mixer: 'XR18', band_brings: ['PA'], venue_provides: ['Power'], venue_agreed: false, revision: 5, agreed_reset_at: null, updated_by: 'me',
@@ -39,12 +42,18 @@ beforeEach(() => {
     if (offline) return { data: null, error: { message: 'Failed to fetch' } };
     if (args.p_expected !== db.revision) return { data: { saved: false, stage: db, by: db.updated_by, by_name: 'Marta R' }, error: null };
     db = { ...db, ...args.p_stage, revision: db.revision + 1, updated_by: 'me' };
+    if (lose) {
+      lose = false;
+      return { data: null, error: { message: 'Failed to fetch' } };
+    }
     return { data: { saved: true, revision: db.revision, stage: db }, error: null };
   });
 });
 
-function App() {
-  const state = useEventStage({ eventId: 'g', bandId: 'b', eventTitle: 'Gig', lineup: [], isAdmin: true });
+const LEO = { name: 'Leo M.', instrument: 'drums' };
+const ANA = { name: 'Ana P.', instrument: 'bass' };
+function App({ lineup = [] }: { lineup?: { name: string; instrument: string }[] }) {
+  const state = useEventStage({ eventId: 'g', bandId: 'b', eventTitle: 'Gig', lineup, isAdmin: true });
   return state.saved ? <RiderStageContent state={state} isAdmin eventTitle="Gig" people={[]} canEditPlot layout="stack" /> : null;
 }
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -63,9 +72,10 @@ const saveBrings = async (value: string) => {
   await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'SAVE' })); });
   await settle();
 };
-const open = async () => {
-  render(<App />);
+const open = async (lineup?: { name: string; instrument: string }[]) => {
+  const view = render(<App lineup={lineup} />);
   await waitFor(() => button('Edit the stage plot'));
+  return view;
 };
 const renameInPlotEditor = async (name: string) => {
   await click('Edit the stage plot');
@@ -98,6 +108,98 @@ describe('260: unsaved plot changes open, sheets saved on top', () => {
     await gone();
     expect(db.plots[0].name).toBe('Big');
     expect(db.band_brings).toEqual(['PA', 'Lights']);
+  });
+});
+
+describe("260: my sheet's save never moves the plot editor past another admin's layout", () => {
+  const keys = { id: 'keys', kind: 'player', code: 'KY', label: 'Keys', x: 0.1, y: 0.4 };
+  /** Marta moves the drums and adds keys on the layout I have open. */
+  const martaMovesDrums = () => {
+    const full = plot('a', 'Full band');
+    marta({ plots: [{ ...full, items: [{ ...full.items[0], x: 0.9 }, keys] }, plot('b', 'Trio')] });
+  };
+  /** SAVE PLOT asks, and her layout stays, whether I then decide or not. */
+  const savePlotKeepsHers = async () => {
+    await click('SAVE PLOT');
+    expect(question()).not.toBeNull();
+    expect(db.plots[0].items).toMatchObject([{ label: 'Drums', x: 0.9 }, { label: 'Keys', x: 0.1 }]);
+    await click('Keep theirs');
+    expect(db.plots[0].items).toMatchObject([{ label: 'Drums', x: 0.9 }, { label: 'Keys', x: 0.1 }]);
+  };
+
+  it('a sheet saved with nothing changed', async () => {
+    await open();
+    await renameInPlotEditor('Big');
+    martaMovesDrums();
+    await saveBrings('PA');
+    await gone();
+    await savePlotKeepsHers();
+  });
+
+  it('a sheet retried after a lost reply', async () => {
+    await open();
+    await renameInPlotEditor('Big');
+    lose = true;
+    await saveBrings('PA\nLights');
+    martaMovesDrums();
+    const sheet = screen.getByRole('dialog', { name: 'Who brings what' });
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' })); });
+    await settle();
+    await gone();
+    await savePlotKeepsHers();
+  });
+});
+
+describe("260: my sheet's save and my own layout, as this screen wrote it", () => {
+  // A riser added before a wedge: stored apart, it reads back after it.
+  it('retried after a lost reply, leaves SAVE PLOT saving without a question', async () => {
+    await open();
+    await click('Edit the stage plot');
+    const gear = within(screen.getByRole('group', { name: 'Add gear' }));
+    await act(async () => { fireEvent.click(gear.getByRole('button', { name: 'Riser' })); });
+    await act(async () => { fireEvent.click(gear.getByRole('button', { name: 'Wedge' })); });
+    await click('SAVE PLOT');
+    await renameInPlotEditor('Big');
+    lose = true;
+    await saveBrings('PA\nLights');
+    const sheet = screen.getByRole('dialog', { name: 'Who brings what' });
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' })); });
+    await settle();
+    await click('SAVE PLOT');
+    await gone();
+    expect(db.plots[0].name).toBe('Big');
+  });
+});
+
+describe('260: a save with no sheet open leaves nothing behind for the next one', () => {
+  const savePlotAs = async (name: string) => {
+    await renameInPlotEditor(name);
+    await click('SAVE PLOT');
+  };
+
+  it('BUILD FROM LINEUP, the plot, then the lineup changes: no question about my own saves', async () => {
+    const view = await open([LEO]);
+    await click('BUILD FROM LINEUP');
+    await savePlotAs('Big');
+    view.rerender(<App lineup={[LEO, ANA]} />);
+    await settle();
+    await click('KEEP THIS LIST');
+    await gone();
+    expect(db.revision).toBe(8);
+  });
+
+  it('the same after "Use mine" of a BUILD FROM LINEUP', async () => {
+    const view = await open([LEO]);
+    marta({ mixer: 'X32' });
+    await click('BUILD FROM LINEUP');
+    await click('Use mine');
+    await gone();
+    await savePlotAs('Big');
+    view.rerender(<App lineup={[LEO, ANA]} />);
+    await settle();
+    await click('KEEP THIS LIST');
+    await gone();
+    expect(db.mixer).toBe('X32');
   });
 });
 

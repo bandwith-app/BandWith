@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import type { StageData } from '@/lib/stagePlot';
+import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
 
 const calls: string[] = [];
 const svc = vi.hoisted(() => ({
@@ -357,5 +357,87 @@ describe('260: a save that landed but whose reply was lost', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.storedRevision!()).toBe(5);
     expect(result.current.stage!.bandBrings).toEqual(['PA', 'Lights']);
+  });
+});
+
+describe('260: a lost reply, compared in the form the database keeps', () => {
+  const load = { data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null };
+  const drums = { id: 'dr', kind: 'player' as const, code: 'DR', x: 0.5, y: 0.2 };
+  const riser = { id: 'ri', kind: 'riser' as const, x: 0.5, y: 0.2, widthM: 2.4, depthM: 2.4 };
+  const power = { id: 'pw', kind: 'power' as const, x: 0.1, y: 0.1, count: 1 };
+  it.each([
+    ['a dragged item keeps more decimals than are stored', [{ ...drums, x: 0.512345678 }]],
+    ['risers and power drops come back after the other items', [riser, power, drums]],
+  ])('%s: no question about my own save', async (_name, items) => {
+    svc.getEventStage.mockResolvedValue(load);
+    const next: StageData = { ...stored, plots: [{ ...PLOT, items }] };
+    const kept = asStageData(toStageRow(next));
+    svc.saveEventStageChecked
+      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce({ status: 'conflict', theirs: kept, revision: 5, by: 'me', byName: 'Leo M.', agreedResetAt: null });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+    await act(async () => {
+      await result.current.save(next, stored, 4);
+    });
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.save(next, stored, 4);
+    });
+    expect(ok).toBe(true);
+    expect(result.current.conflict ?? null).toBeNull();
+    expect(result.current.storedRevision!()).toBe(5);
+  });
+});
+
+describe("260: a suggestion saved or shared while another admin saved the gig's first stage", () => {
+  const unsaved = { data: { data: EMPTY, saved: false, updatedAt: null, revision: null, agreedResetAt: null }, error: null };
+  const martas: StageData = { ...EMPTY, mixer: 'X32' };
+  const conflictWith = (theirs: StageData) => ({ status: 'conflict', theirs, revision: 0, by: 'u-marta', byName: 'Marta Reyes', agreedResetAt: null });
+  const suggested = async () => {
+    svc.getEventStage.mockResolvedValue(unsaved);
+    const hook = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(hook.result.current.isSuggestion && !hook.result.current.loading).toBe(true));
+    return hook.result;
+  };
+
+  it('Share asks, and no link goes to the venue', async () => {
+    svc.saveEventStageChecked.mockResolvedValue(conflictWith(martas));
+    const result = await suggested();
+    let res: string | undefined;
+    await act(async () => {
+      res = await result.current.shareRiderLink();
+    });
+    expect(res).toBe('failed');
+    expect(calls).toEqual([]);
+    expect(result.current.conflict).toMatchObject({ byName: 'Marta Reyes' });
+  });
+
+  it('SAVE asks: the suggestion was not saved', async () => {
+    svc.saveEventStageChecked.mockResolvedValue(conflictWith(martas));
+    const result = await suggested();
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.save(result.current.stage!);
+    });
+    expect(ok).toBe(false);
+    expect(result.current.conflict).toMatchObject({ byName: 'Marta Reyes' });
+  });
+
+  it('my own first save, its reply lost, still asks nothing', async () => {
+    const result = await suggested();
+    const shown = result.current.stage!;
+    svc.saveEventStageChecked
+      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce(conflictWith(asStageData(toStageRow(shown))));
+    await act(async () => {
+      await result.current.save(shown);
+    });
+    let res: string | undefined;
+    await act(async () => {
+      res = await result.current.shareRiderLink();
+    });
+    expect(res).toBe('shared');
+    expect(result.current.conflict ?? null).toBeNull();
   });
 });

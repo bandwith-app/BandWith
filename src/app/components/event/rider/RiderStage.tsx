@@ -31,7 +31,7 @@ import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
 import { StageConflictSheet } from './StageConflict';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
-import type { EventStageState } from './useEventStage';
+import { samePlots, type EventStageState } from './useEventStage';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
@@ -298,11 +298,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     const ok = await state.save(next, pin ? pin.from ?? stage ?? undefined : stage ?? undefined, pin?.rev);
     if (ok) {
       const now: Pin = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
-      own.saved.current = now;
+      // With no sheet open (BUILD FROM LINEUP, the suggestion's SAVE) there is
+      // no sheet to pin: it would outlive my later saves and ask about them.
+      if (own !== sheetPin || sheetOpen) own.saved.current = now;
       // The plot editor left open had seen all there was before my sheet's
-      // save: what it saves next goes over that save, not into a question.
+      // save: what it saves next goes over that save, not into a question. Not
+      // if the layouts are no longer the ones it opened with: then it asks.
       const plotNow = plotPin.current();
-      if (own === sheetPin && plotNow && plotNow.rev === over) plotPin.saved.current = now;
+      if (own === sheetPin && plotNow && plotNow.rev === over && samePlots(plotNow.from, now.from)) {
+        plotPin.saved.current = now;
+      }
       pendingDelete.current = null;
     }
     return ok;
@@ -821,7 +826,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             // start: its save still asks over what changed meanwhile.
             const solved: Pin = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
             if (saveSource.current === 'plot') plotPin.saved.current = solved;
-            else sheetPin.saved.current = solved;
+            else if (sheetOpen) sheetPin.saved.current = solved;
             const wasDelete = pendingDelete.current;
             pendingDelete.current = null;
             closeEditors();
