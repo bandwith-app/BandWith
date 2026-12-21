@@ -6,6 +6,7 @@ import { runGuarded } from '@/lib/unsavedGuard';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useAfterClose } from '@/app/hooks/useAfterClose';
 import { uuidToNumericId } from '@/lib/numericId';
 import { useCurrentKey } from '@/lib/useCurrentKey';
 import { AnimatePresence, motion } from "motion/react";
@@ -1975,6 +1976,14 @@ export default function AuthenticatedApp() {
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [pricingModalInitialTab, setPricingModalInitialTab] = useState<PricingModalTabType>('rates');
   const [pricingReturnTo, setPricingReturnTo] = useState<'settings' | 'control_deck' | 'identity_hub' | null>(null);
+  // 183: what opened Pricing comes back when it closes (the balance sheet's "Set up payments").
+  const pricingAfterClose = useAfterClose(showPricingModal);
+  const openPricingThenReturn = (afterClose?: () => void) => {
+    pricingAfterClose.later(afterClose);
+    setPricingModalInitialTab('branding');
+    setPricingReturnTo(null);
+    setShowPricingModal(true);
+  };
   // The last band is gone (left, removed): the band screens that only render
   // with a band close, so their flags don't keep the tab bar hidden over nothing.
   useEffect(() => {
@@ -5309,7 +5318,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={() => { setPricingModalInitialTab('branding'); setPricingReturnTo(null); setShowPricingModal(true); }} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -5520,6 +5529,8 @@ export default function AuthenticatedApp() {
               }}
               bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
               onEditBandDetails={() => {
+                // Band details open instead: nothing comes back over them.
+                pricingAfterClose.cancel();
                 setShowPricingModal(false);
                 setPricingReturnTo(null);
                 setIdentityEditBand(true);
@@ -5941,7 +5952,7 @@ export default function AuthenticatedApp() {
             startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
             currentUserId={user?.id}
             onClose={() => closeSelectedEventRef.current()}
-            onOpenBandSettings={isAdmin ? () => { setPricingModalInitialTab('branding'); setPricingReturnTo(null); setShowPricingModal(true); } : undefined}
+            onOpenBandSettings={isAdmin ? openPricingThenReturn : undefined}
             // Show readiness "No contract yet": Contracts & docs (the hub's
             // DOCUMENTS), with the new contract filled in for this gig.
             onOpenContract={(newForThisGig) => {

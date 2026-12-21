@@ -8,11 +8,13 @@ import {
   Plus,
   Check,
   Calendar,
+  Trash2,
 } from '@/app/components/icons';
 import { BwSheet, Card, IconButton, ListRow } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, SectionHeader, Metric } from '@/app/components/bw';
+import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
-import { createTransaction } from '@/lib/services/transactions';
+import { createTransaction, deleteTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
@@ -51,6 +53,10 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const [txError, setTxError] = useState<string | null>(null);
   const [txDate, setTxDate] = useState(todayLocal());
   const [saving, setSaving] = useState(false);
+  // 184: a movement typed wrong is fixed in place: tapping its row opens it here.
+  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmNode, confirm] = useConfirm();
 
   const categories = {
     income: ['GIG', 'REHEARSAL', 'MERCHANDISE', 'ROYALTIES', 'OTHER'],
@@ -75,6 +81,38 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     FOOD: t('Food'),
   };
 
+  const closeSheet = () => {
+    setShowAddTransaction(false);
+    setEditing(null);
+    setTxError(null);
+  };
+
+  const openAdd = () => {
+    // A new movement starts empty, never with the one opened last.
+    if (editing) {
+      setEditing(null);
+      setTxType('income');
+      setTxTitle('');
+      setTxAmount('');
+      setTxCategory('GIG');
+      setTxDate(todayLocal());
+    }
+    setTxError(null);
+    setShowAddTransaction(true);
+  };
+
+  /** 184: the row as it was saved, in the same fields it was created with. */
+  const openEdit = (tr: Transaction) => {
+    setEditing(tr);
+    setTxType(tr.type === 'expense' ? 'expense' : 'income');
+    setTxTitle(tr.title || '');
+    setTxAmount(String(Math.abs(Number(tr.amount) || 0)));
+    setTxCategory(tr.category || 'OTHER');
+    setTxDate(String(tr.date || todayLocal()).slice(0, 10));
+    setTxError(null);
+    setShowAddTransaction(true);
+  };
+
   const handleAddTransaction = async () => {
     if (!txTitle.trim() || !txAmount) return;
     // The amount as the user writes it ("1.250,50" in German): src/lib/amount.ts.
@@ -85,27 +123,65 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     }
     setSaving(true);
 
-    const { error } = await createTransaction({
-      band_id: bandId,
+    const fields = {
       title: txTitle.trim(),
       amount,
       type: txType,
       category: txCategory as any,
       date: txDate,
-
-    });
+    };
+    let error: Error | null;
+    if (editing) {
+      // A mileage row (204) whose amount changes is no longer distance × rate: it becomes a plain amount.
+      const was = editing as Transaction & { distance?: number | null };
+      const dropDistance = was.distance != null && Math.abs(amount - Number(editing.amount)) >= 0.005;
+      ({ error } = await updateTransaction(
+        editing.id,
+        dropDistance ? ({ ...fields, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : fields,
+      ));
+    } else {
+      ({ error } = await createTransaction({ band_id: bandId, ...fields }));
+    }
 
     if (error) {
       setTxError(serverErrorText(error, t('Could not save the transaction')));
     } else {
       setTxError(null);
       setShowAddTransaction(false);
+      setEditing(null);
       setTxTitle('');
       setTxAmount('');
       setTxCategory('GIG');
+      setTxType('income');
+      setTxDate(todayLocal());
       onTransactionAdded?.();
     }
     setSaving(false);
+  };
+
+  /** 184: a movement that should not be there goes, after a question. */
+  const handleDeleteTransaction = async () => {
+    if (!editing || deleting) return;
+    const tr = editing;
+    const ok = await confirm({
+      title: t('Delete this transaction?'),
+      body: `${tr.title} · ${sym()}${Math.abs(Number(tr.amount) || 0).toFixed(2)}`,
+      confirmLabel: t('Delete'),
+      destructive: true,
+      zIndex: 200,
+    });
+    if (!ok) return;
+    setDeleting(true);
+    const { error } = await deleteTransaction(tr.id);
+    setDeleting(false);
+    if (error) {
+      setTxError(serverErrorText(error, t('Could not delete the transaction')));
+      return;
+    }
+    setEditing(null);
+    setShowAddTransaction(false);
+    setTxError(null);
+    onTransactionAdded?.();
   };
 
   const stats = financialStats || { totalIncome: 0, totalExpenses: 0, netProfit: 0 };
@@ -115,6 +191,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       ? realTransactions.map((tr) => ({
           id:
             uuidToNumericId(tr.id),
+          row: tr,
           title: tr.title,
           date: parseLocalDate(tr.date).toLocaleDateString(intlLocale(), {
             month: 'short',
@@ -144,7 +221,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         title={t('Money flow')}
         onBack={onClose}
         actions={
-          <IconButton label={t('Add transaction')} variant="filled" icon={<Plus />} onClick={() => setShowAddTransaction(true)} />
+          <IconButton label={t('Add transaction')} variant="filled" icon={<Plus />} onClick={openAdd} />
         }
       />
 
@@ -197,6 +274,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                     icon={tx.type === 'income' ? <ArrowDownLeft /> : <ArrowUpRight />}
                     title={tx.title}
                     subtitle={`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}
+                    onClick={() => openEdit(tx.row)}
                     trailing={
                       <span className={tx.type === 'income' ? 'bw-label-md shrink-0' : 'bw-label-md shrink-0 text-muted-foreground'}>
                         {tx.amount}
@@ -210,23 +288,39 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         </section>
       </div>
 
-      {/* Add transaction (Figma Sheet, Style=Dark) */}
+      {/* Add transaction (Figma Sheet, Style=Dark); 184: the same sheet edits a row. */}
       <BwSheet
         portal
         open={showAddTransaction}
-        onClose={() => setShowAddTransaction(false)}
+        onClose={closeSheet}
         overline={t('Money flow')}
-        title={t('Add transaction')}
+        title={editing ? t('Edit transaction') : t('Add transaction')}
         zIndex={180}
         footer={
-          <PillButton
-            onClick={handleAddTransaction}
-            loading={saving}
-            disabled={!txTitle.trim() || !txAmount}
-            icon={<Check className="w-[18px] h-[18px]" />}
-          >
-            {txType === 'income' ? t('Add income') : t('Add expense')}
-          </PillButton>
+          editing ? (
+            <div className="flex flex-col gap-2">
+              <PillButton
+                onClick={handleAddTransaction}
+                loading={saving}
+                disabled={!txTitle.trim() || !txAmount || deleting}
+                icon={<Check className="w-[18px] h-[18px]" />}
+              >
+                {t('Save')}
+              </PillButton>
+              <PillButton variant="danger" onClick={handleDeleteTransaction} loading={deleting} disabled={saving} icon={<Trash2 className="w-[18px] h-[18px]" />}>
+                {t('Delete')}
+              </PillButton>
+            </div>
+          ) : (
+            <PillButton
+              onClick={handleAddTransaction}
+              loading={saving}
+              disabled={!txTitle.trim() || !txAmount}
+              icon={<Check className="w-[18px] h-[18px]" />}
+            >
+              {txType === 'income' ? t('Add income') : t('Add expense')}
+            </PillButton>
+          )
         }
       >
         <div className="dark flex flex-col gap-6 text-foreground">
@@ -284,15 +378,17 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           <fieldset className="flex flex-col gap-2">
             <legend className="bw-label-sm text-muted-foreground mb-2">{t('Category')}</legend>
             <div className="flex flex-wrap gap-2">
-              {categories[txType].map((cat) => (
+              {/* An edited row keeps its own category (a gig expense's, an older one) as a choice. */}
+              {(categories[txType].includes(txCategory) ? categories[txType] : [txCategory, ...categories[txType]]).map((cat) => (
                 <Selector key={cat} selected={txCategory === cat} onClick={() => setTxCategory(cat)}>
-                  {categoryLabel[cat] ?? cat}
+                  {categoryLabel[cat] ?? categoryLabel[cat.toUpperCase()] ?? cat}
                 </Selector>
               ))}
             </div>
           </fieldset>
         </div>
       </BwSheet>
+      {confirmNode}
     </ExpandedCardWrapper>
   );
 };

@@ -242,3 +242,23 @@ export const addGigExpense = async (row: Record<string, unknown>): Promise<{ err
   }
   return { error: error ? new Error(error.message) : null };
 };
+
+/**
+ * 185: corrects a gig expense in place (a row from gigExpenses.expenseRow).
+ * A mileage row that becomes an amount loses its distance (`clearDistance`);
+ * on a database before 204 the distance columns are dropped, as on add.
+ */
+export const updateGigExpense = async (
+  id: string,
+  row: Record<string, unknown>,
+  clearDistance = false,
+): Promise<{ error: Error | null }> => {
+  const update = (r: Record<string, unknown>) => supabase.from('transactions').update(r).eq('id', id);
+  const full = clearDistance && !('distance' in row) ? { ...row, distance: null, distance_unit: null, distance_rate: null, description: null } : row;
+  let { error } = await update(full);
+  if (error && isMissingDistance(error) && 'distance' in full) {
+    const { distance: _d, distance_unit: _u, distance_rate: _r, ...rest } = full;
+    ({ error } = await update(rest));
+  }
+  return { error: error ? new Error(error.message) : null };
+};

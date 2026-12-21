@@ -13,7 +13,8 @@ import {
   type DistanceUnit,
   type GigExpenseCategory,
 } from '@/lib/gigExpenses';
-import { addGigExpense } from '@/lib/services/transactions';
+import { addGigExpense, updateGigExpense, type GigExpense } from '@/lib/services/transactions';
+import { Trash2 } from '@/app/components/icons';
 
 /** Labels of the saved category ids (the ids stay English, like the ledger's). */
 export function useExpenseLabels(): Record<GigExpenseCategory, string> {
@@ -34,10 +35,19 @@ const num = (v: string): number => {
   return n != null && Number.isFinite(n) && n > 0 ? n : 0;
 };
 
+/** The saved category as one of the chips (older rows: lowercase, or one of the ledger's). */
+const chipOf = (category: string | null | undefined): GigExpenseCategory => {
+  const c = String(category || '').toUpperCase();
+  return (GIG_EXPENSE_CATEGORIES as readonly string[]).includes(c) ? (c as GigExpenseCategory) : 'OTHER';
+};
+
 /**
  * "+ Expense" on a gig (plan F2, admins only): mileage (distance × the rate,
  * the IRS rate prefilled for US bands), the agency's commission as a % of
  * the fee, or an amount. Saved on the gig as a ledger expense.
+ *
+ * 185: with `expense` the same sheet corrects one already saved (its fields
+ * filled in, Save and Delete).
  */
 export const GigExpenseSheet: React.FC<{
   open: boolean;
@@ -51,7 +61,12 @@ export const GigExpenseSheet: React.FC<{
   fee: number;
   unit: DistanceUnit;
   formatMoney: (n: number) => string;
-}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney }) => {
+  /** 185: the expense to edit; none adds a new one. */
+  expense?: GigExpense | null;
+  /** 185: Delete in the edit sheet (the caller asks first). */
+  onDelete?: (id: string) => void;
+  deleting?: boolean;
+}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense = null, onDelete, deleting = false }) => {
   const t = useT();
   const labels = useExpenseLabels();
   const irsRate = unit === 'mi' ? irsMileageRate(date) : null;
@@ -63,24 +78,45 @@ export const GigExpenseSheet: React.FC<{
   const [amount, setAmount] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 185: a travel expense saved as an amount (no distance) is edited as an amount.
+  const [travelAsAmount, setTravelAsAmount] = useState(false);
+  const mileage = category === 'TRAVEL' && !travelAsAmount;
 
   useEffect(() => {
     if (!open) return;
+    setError(null);
+    if (expense) {
+      const c = chipOf(expense.category);
+      const hasDistance = expense.distance != null && !!expense.distance_unit;
+      setCategory(c);
+      setTitle(expense.title || '');
+      setDistance(hasDistance ? String(expense.distance) : '');
+      setRate(hasDistance ? String(expense.distance_rate ?? '') : irsRate != null ? String(irsRate) : '');
+      setPct(c === 'COMMISSION' && fee > 0 ? String(Math.round((expense.amount * 10000) / fee) / 100) : '');
+      setAmount(String(expense.amount));
+      setTravelAsAmount(c === 'TRAVEL' && !hasDistance);
+      return;
+    }
     setCategory('TRAVEL');
     setTitle('');
     setDistance('');
     setRate(irsRate != null ? String(irsRate) : '');
     setPct('');
     setAmount('');
-    setError(null);
+    setTravelAsAmount(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, expense?.id]);
+
+  const pickCategory = (c: GigExpenseCategory) => {
+    setCategory(c);
+    setTravelAsAmount(false);
+  };
 
   const total = useMemo(() => {
-    if (category === 'TRAVEL') return mileageAmount(num(distance), num(rate));
+    if (mileage) return mileageAmount(num(distance), num(rate));
     if (category === 'COMMISSION') return Math.round(fee * num(pct)) / 100;
     return num(amount);
-  }, [category, distance, rate, pct, amount, fee]);
+  }, [category, mileage, distance, rate, pct, amount, fee]);
 
   // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
   const online = useOnline();
@@ -89,11 +125,14 @@ export const GigExpenseSheet: React.FC<{
     setSaving(true);
     setError(null);
     const name = title.trim() || (category === 'COMMISSION' && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
-    const row =
-      category === 'TRAVEL'
-        ? expenseRow({ bandId, eventId, date, category, title: name, distance: num(distance), unit, rate: num(rate) })
-        : expenseRow({ bandId, eventId, date, category, title: name, amount: total });
-    const { error: err } = await addGigExpense(row);
+    // An edited expense keeps its own date.
+    const day = expense?.date ? String(expense.date).slice(0, 10) : date;
+    const row = mileage
+      ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit, rate: num(rate) })
+      : expenseRow({ bandId, eventId, date: day, category, title: name, amount: total });
+    const { error: err } = expense
+      ? await updateGigExpense(expense.id, row, expense.distance != null)
+      : await addGigExpense(row);
     setSaving(false);
     if (err) {
       setError(t('The expense was not saved. Check your connection and try again.'));
@@ -110,26 +149,37 @@ export const GigExpenseSheet: React.FC<{
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
       overline={t('Admin only')}
-      title={t('Add expense')}
+      title={expense ? t('Edit expense') : t('Add expense')}
       footer={
         <div className="flex flex-col gap-2">
           {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
-          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online} loading={saving}>
-            {total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
+          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online || deleting} loading={saving}>
+            {expense ? t('Save') : total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
           </PillButton>
+          {expense && onDelete && (
+            <PillButton
+              variant="danger"
+              onClick={() => onDelete(expense.id)}
+              disabled={saving || !online}
+              loading={deleting}
+              icon={<Trash2 className="w-[18px] h-[18px]" />}
+            >
+              {t('Delete')}
+            </PillButton>
+          )}
         </div>
       }
     >
       <div className="dark flex flex-col gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Kind of expense')}>
           {GIG_EXPENSE_CATEGORIES.map((c) => (
-            <Selector key={c} size="sm" selected={category === c} onClick={() => setCategory(c)}>
+            <Selector key={c} size="sm" selected={category === c} onClick={() => pickCategory(c)}>
               {labels[c]}
             </Selector>
           ))}
         </div>
 
-        {category === 'TRAVEL' ? (
+        {mileage ? (
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <PillField

@@ -6644,6 +6644,11 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Este editor estava mostrando outro orçamento, então nada foi salvo. Abra o orçamento e faça a alteração de novo.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Os músicos custam mais do que o cachê do show. Para mudar o que o cliente paga, use Editar cachê.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Os músicos custam mais do que o cachê do show. O preço do cliente muda só no que você mudar.",
+  // Money: edit a movement or a gig expense (184, 185)
+  "Edit transaction": "Editar transação",
+  "Delete this transaction?": "Excluir esta transação?",
+  "Could not delete the transaction": "Não foi possível excluir a transação",
+  "Edit expense": "Editar despesa",
 };
 
 export default dict;

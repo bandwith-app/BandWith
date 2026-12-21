@@ -86,6 +86,8 @@ export const FeePayoutsContent: React.FC<{
   subs?: SubFee[];
   onAddExpense?: () => void;
   onDeleteExpense?: (id: string) => void;
+  /** 185: tapping an expense opens it to correct. */
+  onEditExpense?: (id: string) => void;
   /** The expense being deleted. */
   deletingExpense?: string | null;
 }> = ({
@@ -122,6 +124,7 @@ export const FeePayoutsContent: React.FC<{
   subs = [],
   onAddExpense,
   onDeleteExpense,
+  onEditExpense,
   deletingExpense,
 }) => {
   const t = useT();
@@ -377,18 +380,36 @@ export const FeePayoutsContent: React.FC<{
               {t('EXPENSES · {count}', { count: expenses.length })} · {formatMoney(expenseTotal)}
             </span>
           )}
-          {expenses.map((e) => (
-            <div key={e.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
-              <span className="min-w-0 flex flex-col">
-                <span className="bw-label-sm truncate">{e.title}</span>
-                <span className="bw-body-sm text-muted-foreground truncate">
-                  {e.distance != null && e.distance_unit
-                    ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
-                    : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+          {expenses.map((e) => {
+            const what = (
+              <>
+                <span className="min-w-0 flex flex-col text-left">
+                  <span className="bw-label-sm truncate">{e.title}</span>
+                  <span className="bw-body-sm text-muted-foreground truncate">
+                    {e.distance != null && e.distance_unit
+                      ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
+                      : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+                  </span>
                 </span>
-              </span>
+                <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(e.amount)}</span>
+              </>
+            );
+            return (
+            <div key={e.id} className="flex items-center justify-between gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
+              {/* 185: the row opens the expense to correct it (amount, kind, description). */}
+              {onEditExpense ? (
+                <button
+                  type="button"
+                  aria-label={t('Edit {name}', { name: e.title })}
+                  onClick={() => onEditExpense(e.id)}
+                  className="flex-1 min-w-0 flex items-center justify-between gap-3 min-h-11 cursor-pointer"
+                >
+                  {what}
+                </button>
+              ) : (
+                <span className="flex-1 min-w-0 flex items-center justify-between gap-3">{what}</span>
+              )}
               <span className="flex items-center gap-2 shrink-0">
-                <span className="bw-label-md tabular-nums">−{formatMoney(e.amount)}</span>
                 {onDeleteExpense && (
                   <IconButton
                     label={t('Delete {name}', { name: e.title })}
@@ -404,7 +425,8 @@ export const FeePayoutsContent: React.FC<{
                 )}
               </span>
             </div>
-          ))}
+            );
+          })}
           {onAddExpense && (
             <button
               type="button"

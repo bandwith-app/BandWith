@@ -36,7 +36,8 @@ interface QuoteDetailModalProps {
   onSetOutcome?: (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => void;
   /** A draft was shared from here and is now SENT. */
   onSent?: (quote: Quote) => void;
-  onOpenBandSettings?: () => void;
+  /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
   /** The client answered on the quote page (migration 099): refresh the list. */
   onClientStatus?: (quote: Quote, status: string) => void;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
@@ -419,7 +420,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         bandId={selectedBand?.id}
         bandName={selectedBand?.name}
         onClose={() => setIsShareOpen(false)}
-        onOpenBandSettings={onOpenBandSettings}
+        onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
         onSent={() => onSent?.({ ...quote, status: 'SENT' })}
         kind={shareKind}
         onLinkChanged={() => setLinkRefresh((n) => n + 1)}
@@ -455,7 +456,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
-                  onOpenBandSettings();
+                  // 183: back from Pricing the balance sheet opens again with the new details.
+                  onOpenBandSettings(() => setIsBalanceOpen(true));
                 }
               : undefined
           }
