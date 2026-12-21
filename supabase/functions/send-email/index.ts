@@ -351,8 +351,7 @@ async function sendSubNotice(admin: SupabaseClient, data: { outboxId?: unknown }
     const { subject, html } = renderEmail("sub-notice", built.vars);
     // One email per outbox row, a retry included.
     const result = await resend("/emails", {
-      from: FROM_EMAIL,
-      ...REPLY,
+      from: FROM_EMAIL, ...REPLY,
       to: [built.to],
       subject,
       html,
