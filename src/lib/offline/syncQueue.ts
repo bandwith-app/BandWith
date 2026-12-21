@@ -830,7 +830,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (error) {
         const e = error as { code?: string; message?: string };
         // No function (a database before 282): as before, unguarded.
-        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error, feeCallFailed: true };
+        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error, feeCallFailed: !e.code };
       } else {
         // 2: the fee already is this one. Saved by this entry only if it may have been sent
         // before (its reply was lost); otherwise it is another admin's save.
@@ -1117,7 +1117,8 @@ export const processSyncQueue = async (
 
       if (isTransientSyncError(outcome.error)) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
-        // A fee call that failed this way may have been saved: the replay accepts its own fee.
+        // A fee call that got no answer (no error code: the server's own errors saved nothing)
+        // may have been saved: the replay accepts its own fee.
         if (!outcome.ok && outcome.feeCallFailed) narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
         if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;

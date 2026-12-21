@@ -172,6 +172,20 @@ describe('offline fee edit replay (bw_set_event_fee)', () => {
     expect(await q.getPendingMutations()).toEqual([]);
   });
 
+  it('the server answered with its own error (nothing was saved): no mark, so the same fee saved by someone else is refused', async () => {
+    mocks.rpcResult = { data: null, error: { code: 'PGRST003', message: 'Timed out acquiring connection from connection pool.' } };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    const [left] = (await q.getPendingMutations()) as any[];
+    expect(left.payload).toMatchObject({ expectedFee: 1000, updates: { fee: 900 } });
+    expect(left.payload.feeMaybeSent).toBeUndefined();
+
+    mocks.rpcResult = { data: 2, error: null };
+    const res = await q.processSyncQueue();
+    expect(res.dropped).toBe(1);
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+  });
+
   it('a lost reply, then the next write fails: the stored fee and its mark leave the entry', async () => {
     mocks.rpcResult = lost;
     await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });

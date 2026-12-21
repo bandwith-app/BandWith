@@ -70,7 +70,7 @@ type FeeGuard = { done: true; result: EditSaveResult } | { done: false; patch: R
  * it, nothing else is written. No function (a database before 282): as before,
  * unguarded. Offline (or the call never answered): the queue carries the
  * expected fee and replays through the same function, marked `feeMaybeSent`
- * when the call itself failed (it may have been saved). A call that answered is
+ * when the call got no answer (it may have been saved). A call that answered is
  * never queued again.
  */
 async function guardFee(eventId: string, patch: Record<string, unknown>, expectedFee: number | null | undefined, title: string, extras?: QueuedEventExtras): Promise<FeeGuard> {
@@ -79,7 +79,7 @@ async function guardFee(eventId: string, patch: Record<string, unknown>, expecte
   if (error) {
     const e = error as { code?: string; message?: string };
     if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
-    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, true) };
+    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, !e.code) };
     return { done: true, result: { error: error as unknown as Error } };
   }
   if (Number(data) !== 1) return { done: true, result: { error: staleFeeError() } };
