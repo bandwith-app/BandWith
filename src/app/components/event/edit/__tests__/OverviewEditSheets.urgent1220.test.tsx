@@ -36,6 +36,10 @@ vi.mock('@/lib/services/pricing', async (orig) => ({
 
 import { OverviewEditSheets } from '../OverviewEditSheets';
 import fr from '@/lib/i18n/locales/fr';
+import it_ from '@/lib/i18n/locales/it';
+import es from '@/lib/i18n/locales/es';
+import de from '@/lib/i18n/locales/de';
+import pt from '@/lib/i18n/locales/pt';
 
 const gig = {
   id: 'g1', eventId: 'g1', band_id: 'b1', title: 'Hudson Valley Wedding', status: 'CONFIRMED', eventType: 'wedding',
@@ -166,10 +170,13 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     expect(a.saveFields).toHaveBeenCalledWith({ fee: 1200 });
   });
 
+  // Third review of 5363f52c3 (LOW 3): inside Edit fee, its own line (not
+  // "use Edit fee").
   it('says the musicians cost more than the gig fee, and stops saying it once they don’t', () => {
     open('fee', { ...gig, price: '1000' }, { lineup: over });
-    const line = 'The musicians cost more than the gig fee. To change what the client pays, use Edit fee.';
+    const line = 'The musicians cost more than the gig fee. The client’s price moves only by what you change.';
     expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText(/use Edit fee/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '300' } });
     expect(screen.queryByText(line)).toBeNull();
   });
@@ -187,4 +194,13 @@ it('the new French line uses the tu form', () => {
   const line = (fr as Record<string, string>)['The musicians cost more than the gig fee. To change what the client pays, use Edit fee.'];
   expect(line).toContain(`utilise ${(fr as Record<string, string>)['Edit fee']}`);
   expect(line).not.toMatch(/utilisez/);
+});
+
+// Third review of 5363f52c3 (LOW 3): Edit fee's own line, in every language, French with tu.
+it('Edit fee’s shortfall line is translated, French with tu', () => {
+  const key = 'The musicians cost more than the gig fee. The client’s price moves only by what you change.';
+  for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt })) expect((dict as Record<string, string>)[key], lang).toBeTruthy();
+  const line = (fr as Record<string, string>)[key];
+  expect(line).toMatch(/\b(tu|ce que tu)\b/);
+  expect(line).not.toMatch(/\bvous\b|changez|modifiez/);
 });

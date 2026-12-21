@@ -120,3 +120,24 @@ describe('editing a gig with no start time', () => {
     expect((screen.getAllByTestId('cem-start-time')[0] as HTMLInputElement).value).toBe('21:00');
   });
 });
+
+// Third review of 5363f52c3 (LOW 1): a gig with no end time got 23:30 on any
+// edit (a residency night then left its series, 263 compares end_time).
+describe('editing a gig with no end time', () => {
+  const open_ended = { ...gig, endTime: undefined };
+  it('opens with no end time and saves none', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={open_ended as never} currentUserId="me" />);
+    fireEvent.click(screen.getByText('Date, time & venue'));
+    expect((screen.getAllByTestId('cem-end-time')[0] as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByText('Save changes'));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    const sent = (onCreate.mock.calls[0] as unknown[])[0] as { details: { endTime: string } };
+    expect(sent.details.endTime).toBe('');
+  });
+
+  it('a gig with an end time opens on it, as before', () => {
+    open();
+    expect((screen.getAllByTestId('cem-end-time')[0] as HTMLInputElement).value).toBe('23:30');
+  });
+});

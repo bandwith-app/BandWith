@@ -6614,6 +6614,7 @@ const dict: Dictionary = {
   "Ask for this spot instead": "Chiedi per questo posto",
   "{method} pays only in {only} and this payout is in {currency}. Agree with {name} how to send it.": "{method} paga solo in {only} e questo pagamento è in {currency}. Mettiti d’accordo con {name} su come inviarlo.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "I musicisti costano più del compenso del concerto. Per cambiare quanto paga il cliente, usa Modifica compenso.",
+  "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "I musicisti costano più del compenso del concerto. Il prezzo del cliente cambia solo di quanto cambi tu.",
 };
 
 export default dict;

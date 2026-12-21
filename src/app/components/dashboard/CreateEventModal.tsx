@@ -331,6 +331,12 @@ const MemberAvatar: React.FC<{ initials: string; title?: string; className?: str
  */
 const editStartTime = (ev?: { time?: string; timeSet?: boolean } | null): string =>
   ev && ev.timeSet === false ? '' : ev?.time?.slice(0, 5) || '20:00';
+/**
+ * The end time the wizard opens with: the saved one, none for a gig saved
+ * without one (third review: 23:30 was saved on a title edit, and a
+ * residency night left its series, 263), 23:30 for a new event.
+ */
+const editEndTime = (ev?: { endTime?: string } | null): string => (ev ? ev.endTime?.slice(0, 5) || '' : '23:30');
 
 /** Pill styling for the date/time/venue pickers so they read as Figma "Input" fields. */
 const PICKER_FIELD =
@@ -431,6 +437,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const isEditing = !!editingEvent;
   // A gig saved with no start time may stay without one (#73).
   const startTimeOptional = !!editingEvent && editingEvent.timeSet === false;
+  // Same for the end time.
+  const endTimeOptional = !!editingEvent && !editingEvent.endTime;
   // A draft restores the wizard where it was left (creation only).
   const ds = (!editingEvent && draft?.state ? draft.state : null) as Record<string, any> | null;
   const { selectedBand, isAdmin, refreshMembers } = useBand();
@@ -716,7 +724,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Saved times come back as 20:00:00; the wizard works in HH:MM. A gig
     // with no start time opens with none (#73: its 19:00 placeholder was saved).
     startTime: editStartTime(editingEvent),
-    endTime: editingEvent?.endTime?.slice(0, 5) || '23:30',
+    endTime: editEndTime(editingEvent),
     // Optional call times for gigs (events.load_in_time / soundcheck_time).
     loadInTime: editingEvent?.loadInTime?.slice(0, 5) || '',
     soundcheckTime: editingEvent?.soundcheckTime?.slice(0, 5) || '',
@@ -725,7 +733,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     duration: performanceMinutes(
       editingEvent?.performanceMinutes,
       editStartTime(editingEvent),
-      editingEvent?.endTime?.slice(0, 5) || '23:30',
+      editEndTime(editingEvent),
     ),
     pay: editingEvent?.price || '',
     };
@@ -1819,6 +1827,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <TimePicker
           id="cem-end-time"
           value={details.endTime}
+          allowEmpty={endTimeOptional}
+          emptyLabel={t('Add')}
           onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
           accentColor={activeAccentColor}
           align="end"
@@ -2304,7 +2314,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-body-md">
             {details.date ? formattedDateStr : t('Date TBD')}
             {/* A gig with no start time shows the day only (#73). */}
-            {startTimeOptional && !details.startTime ? null : ` · ${clockRange(details.startTime || '20:00', details.endTime || '23:30')}`}
+            {startTimeOptional && !details.startTime ? null : ` · ${clockRange(details.startTime || '20:00', details.endTime || (endTimeOptional ? '' : '23:30'))}`}
           </span>
         </div>
         <div className="flex items-start gap-2 min-w-0">
@@ -2754,6 +2764,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             <TimePicker
               id="cmp-end-time"
               value={details.endTime}
+              allowEmpty={endTimeOptional}
+              emptyLabel={t('Add')}
               onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
               accentColor={activeAccentColor}
               align="end"

@@ -91,7 +91,8 @@ test('70: Edit fee opens on the gig fee when the musicians cost more; a change m
   let sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
   await expect(sheet).toContainText(/1,000/);
   await expect(sheet).not.toContainText(/1,300/);
-  const shortfall = sheet.getByText(app.t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.'));
+  // Third review: Edit fee's own line, not "use Edit fee".
+  const shortfall = sheet.getByText(app.t('The musicians cost more than the gig fee. The client’s price moves only by what you change.'));
   await expect(shortfall).toBeVisible();
   await expect(sheet.getByRole('button', { name: app.t('Save'), exact: true })).toBeDisabled();
   await shortfall.scrollIntoViewIfNeeded();
@@ -173,13 +174,15 @@ test('73: a gig with no start time: a title edit changes the title only; 8 PM ca
   expect(String(db.events.find((x) => x.id === TECH)!.start_time).slice(0, 5)).toBe('20:00');
 });
 
-test('73: the full Edit page keeps a gig with no start time without one @smoke', async ({ app }) => {
+test('73: the full Edit page keeps a gig with no start or end time without them @smoke', async ({ app }) => {
   // The setlist has a row with no song, so its EDIT opens the full Edit page.
   const SETLIST = '10000999-0000-4000-8000-000000000999';
   await app.editDb((db) => {
     const e = db.events.find((x) => x.id === TECH)!;
     e.start_time = null;
     e.time = null;
+    // Third review: no end time either (23:30 was saved on any edit).
+    e.end_time = null;
     e.setlist_id = SETLIST;
     db.setlists.push({ id: SETLIST, band_id: db.bands[0].id, name: 'Afterparty set', description: null, is_template: false, song_count: 1, total_duration_seconds: 0, created_by: e.created_by, created_at: e.created_at, updated_at: e.created_at });
     db.setlist_songs.push({ id: '10000998-0000-4000-8000-000000000998', setlist_id: SETLIST, song_id: null, position: 1, set_number: 1, notes: null, created_at: e.created_at });
@@ -208,6 +211,7 @@ test('73: the full Edit page keeps a gig with no start time without one @smoke',
   // No start time: "Add", not 8 PM (nor the 7 PM placeholder).
   await start.scrollIntoViewIfNeeded();
   await expect(start).toHaveText(app.t('Add'));
+  await expect(app.page.locator('#cem-end-time').filter({ visible: true }).first()).toHaveText(app.t('Add'));
   await expect(app.page.getByTestId('date-reask-note')).toHaveCount(0);
   await app.check('edit page: no start time');
   await shot(app, '73-edit-page-no-time');
@@ -217,6 +221,7 @@ test('73: the full Edit page keeps a gig with no start time without one @smoke',
 
   const db = await app.readDb();
   expect(db.events.find((x) => x.id === TECH)!.start_time ?? null).toBeNull();
+  expect(db.events.find((x) => x.id === TECH)!.end_time ?? null).toBeNull();
   expect(db.event_members.filter((m) => m.event_id === TECH).map((m) => `${m.user_id}:${m.status}`)).toEqual(answersBefore);
   expect(db.notifications.slice(before).filter((n) => n.reference_id === TECH)).toHaveLength(0);
 });

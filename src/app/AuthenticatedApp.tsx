@@ -65,6 +65,7 @@ import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency"
 import { bookedUserIds } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
+import { updateLinkedQuoteEvent } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
@@ -3501,12 +3502,11 @@ export default function AuthenticatedApp() {
       // saved (round 6: the row the database returns, with its own totals
       // and another admin's changes; never the wizard's copy).
       const merged = { ...q, ...dbQuoteToAppQuote(data as any) } as AppQuote;
-      const { error: eventErr } = await updateEvent(editing.eventId, {
+      // The day and start time only while the gig is still on hold: one
+      // confirmed meanwhile (by anyone, lineup changed or not) keeps them,
+      // or 258 would ask everyone again (third review of 5363f52c3).
+      const { error: eventErr } = await updateLinkedQuoteEvent(editing.eventId, {
         title: merged.eventName || merged.clientName || t('Quote Event'),
-        event_date: merged.eventDate,
-        // Second review (LOW): a gig confirmed meanwhile keeps its start time
-        // (an older build saved 20:00 there; null would ask everyone again, 258).
-        ...(gigConfirmed ? {} : { start_time: merged.eventTimeStart || null }),
         end_time: merged.eventTimeEnd || null,
         venue_name: merged.venueName || null,
         venue: merged.venueName || null,
@@ -3515,7 +3515,7 @@ export default function AuthenticatedApp() {
         indoor_outdoor: merged.indoorOutdoor || null,
         fee: Number((data as any)?.total) || 0,
         client_name: merged.clientName || null,
-      } as any);
+      }, { event_date: merged.eventDate, start_time: merged.eventTimeStart || null });
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
       setSaveToast(eventErr

@@ -70,7 +70,9 @@ describe('round 6: a database before 183', () => {
 describe('round 6: the gig of a quote edited from its event', () => {
   it('takes the fee from the saved row', () => {
     const body = appSrc.slice(appSrc.indexOf('const handleLinkedQuoteSave'), appSrc.indexOf('const handleEventDelete'));
-    const event = body.slice(body.indexOf('await updateEvent(editing.eventId'), body.indexOf('} as any);', body.indexOf('await updateEvent(editing.eventId')));
+    // Third review of 5363f52c3: through updateLinkedQuoteEvent (day and time only while on hold).
+    const start = body.indexOf('await updateLinkedQuoteEvent(editing.eventId');
+    const event = body.slice(start, body.indexOf('});', body.indexOf('start_time: merged.eventTimeStart', start)));
     expect(event).toMatch(/fee: Number\(\(data as any\)\?\.total\) \|\| 0/);
     expect(event).not.toMatch(/fee: q\.total/);
     expect(event).toMatch(/event_date: merged\.eventDate/);

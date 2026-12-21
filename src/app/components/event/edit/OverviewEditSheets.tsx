@@ -945,7 +945,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
       </div>
       {!tbd && bandShare < 0 && (
         <p role="note" className="bw-body-sm text-muted-foreground">
-          {t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.')}
+          {t('The musicians cost more than the gig fee. The client’s price moves only by what you change.')}
         </p>
       )}
       {agreed && !tbd && (
