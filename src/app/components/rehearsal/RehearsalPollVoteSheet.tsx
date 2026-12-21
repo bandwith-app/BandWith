@@ -29,6 +29,7 @@ import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
 import { markAsRead, type Notification } from '@/lib/services/notifications';
 import { PollDetails } from './PollDetails';
+import { PollSubAnswers } from './PollSubAnswers';
 import { canDeletePoll, canVoteInPoll, canWithdrawProposal } from '@/lib/pollPermissions';
 import { haptic } from '@/lib/haptics';
 import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
@@ -657,6 +658,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   })}
                 </section>
               )}
+
+              <PollSubAnswers pollId={poll.id} options={poll.options || []} />
 
               {/* Admin, or the creator of a proposal: delete poll with confirmation */}
               {canDelete && (

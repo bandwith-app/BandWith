@@ -28,16 +28,17 @@ const together: AreaText = {
           title: "Sur un téléphone",
           items: [
             "Touche **Créer** (le bouton + dans la barre du bas) et choisis **Répétition**. Tu peux aussi ouvrir le **Calendrier**, toucher un jour vide et choisir **Répétition**.",
-            "Laisse **Mode de planification** sur **Planifier**.",
+            "L’assistant pose les questions dans le même ordre qu’un nouveau concert : **Quoi**, **Quand et où**, **Qui et cachets**, puis **Vérifier et créer**.",
+            "Sur **Quoi**, laisse **Mode de planification** sur **Planifier**.",
             "Saisis si tu veux un **Titre de la répétition (facultatif)**. Sans titre, la répétition prend le nom de son type de séance, par exemple « Répétition groupe complet ».",
-            "Choisis un **Type de séance** : **Groupe complet**, **Voix**, **Rythmique**, **Acoustique** ou **Autre**. Voix, Rythmique et Acoustique présélectionnent les membres dont l’instrument correspond ; Autre ouvre tout l’effectif.",
-            "Vérifie l’**Effectif**. Touche un membre pour l’ajouter ou le retirer, ou touche **Tout sélectionner**. Touche **Suivant**.",
-            "Sous **Cherche une salle ou un studio…**, saisis le lieu, ou touche l’un des lieux où ton groupe a répété dernièrement. Touche **Pas encore réservé** si tu n’as pas encore réservé de salle.",
+            "Choisis un **Type de séance** : **Groupe complet**, **Voix**, **Rythmique**, **Acoustique** ou **Autre**. Voix, Rythmique et Acoustique présélectionnent les membres dont l’instrument correspond ; Autre ouvre tout l’effectif. Touche **Suivant**.",
+            "Sur **Quand et où**, sous **Cherche une salle ou un studio…**, saisis le lieu, ou touche l’un des lieux où ton groupe a répété dernièrement. Touche **Pas encore réservé** si tu n’as pas encore réservé de salle.",
             "Règle la **Date de répétition**, le **Début** et la **Fin**.",
-            "Choisis une **Récurrence** : **Une fois**, **Hebdo**, **2 semaines** ou **Mensuel**.",
+            "Choisis une **Récurrence** : **Une fois**, **Hebdo**, **2 semaines** ou **Mensuel**. Touche **Suivant**.",
+            "Sur **Qui et cachets**, vérifie l’**Effectif**. Touche un membre pour l’ajouter ou le retirer, ou touche **Tout sélectionner**. Si personne ne correspond à la séance (personne ne chante pour Voix, par exemple), personne n’est choisi et l’effectif le dit : choisis les personnes une par une.",
             "Sous **Coût de la salle**, choisis **Gratuit** ou **Payé**. Pour une salle payante, saisis le **Coût total du studio** : la carte affiche le montant **Par personne**. Touche **Suivant**.",
-            "Sur **VÉRIFIER ET CONFIRMER**, vérifie le résumé. Touche **Séance et effectif** ou **Date et studio** pour revenir changer quelque chose.",
-            "Ajoute si tu veux des morceaux et des tâches de préparation (voir [[rehearsal-songs-and-prep-tasks]]).",
+            "Sur **Vérifier et créer**, ajoute si tu veux des morceaux et des tâches de préparation (voir [[rehearsal-songs-and-prep-tasks]]).",
+            "En dernier vient le résumé. Touche **Effectif** ou **Date et studio** pour revenir changer quelque chose.",
             "Au-dessus du bouton, une ligne dit combien de membres reçoivent une notification. Touche **Créer la répétition**.",
           ],
         },
@@ -90,7 +91,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Les morceaux et les tâches s’ajoutent à la dernière étape de l’assistant (**VÉRIFIER ET CONFIRMER**) ou plus tard depuis [[edit-a-rehearsal]]. Les morceaux deviennent la setlist de la répétition, que les membres voient sous **MORCEAUX À BOSSER** sur la page de la répétition.",
+          text: "Les morceaux et les tâches s’ajoutent à la dernière étape de l’assistant (**Vérifier et créer**) ou plus tard depuis [[edit-a-rehearsal]]. Les morceaux deviennent la setlist de la répétition, que les membres voient sous **MORCEAUX À BOSSER** sur la page de la répétition.",
         },
         {
           type: "steps",
@@ -431,7 +432,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition avec le titre, le lieu, les notes, le jour et les horaires de la première date que tu as saisis (en passant de la répétition au sondage, ils restent aussi). **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord (Retour demande aussi si d’autres dates, le coût de la salle ou les membres exclus seraient perdus) : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
+          text: "Parti de **Répétition** ? Le sondage garde ce que tu y as réglé : le titre, le lieu, les notes, le jour et les horaires (comme première date), les personnes choisies, les morceaux et le coût de la salle. **Déjà réglé** en haut les liste. Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition avec tout cela, et avec les tâches, la récurrence et le type de séance que tu avais réglés. **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord (Retour demande aussi si d’autres dates que la première seraient perdues) : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
         },
         {
           type: "list",

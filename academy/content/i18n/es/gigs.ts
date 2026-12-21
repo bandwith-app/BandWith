@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "El nombre de la banda, si estás en más de una.",
             "La fecha, la hora de inicio, el lugar y la dirección.",
             "Dos indicadores. A la izquierda: **FORMACIÓN** (conciertos y presupuestos) o **VOY** (ensayos). A la derecha: **CACHÉ** para los admins, **TU CACHÉ** para los miembros, **PRESUPUESTO** en los presupuestos o **DURACIÓN** en los ensayos.",
-            "Un botón de aviso como **Faltan 2 datos** cuando falta el lugar, la fecha o el caché. Tócalo para ver la lista en **Faltan datos** y luego **Editar** para abrir el evento. Los admins también ven avisos como **Sin hora de fin**, **Sin datos del cliente** o **Sin equipo asignado**.",
+            "Un botón de aviso como **Faltan 2 datos** cuando falta el lugar, la fecha o el caché. Tócalo para ver la lista en **Faltan datos**. Los admins tocan una línea para abrir el evento con ese campo listo para rellenar (por ejemplo **Falta la sala** abre **Sala y ubicación**); **Editar** abre el evento. Los admins también ven avisos como **Aún sin hora de inicio**, **Sin hora de fin**, **Sin datos del cliente** o **Sin equipo asignado**.",
             "**Sinc.**, con una flecha que gira, en un evento guardado sin conexión que aún no ha llegado al servidor. Consulta [[live-updates-and-offline]].",
           ],
         },
@@ -128,7 +128,7 @@ const gigs: AreaText = {
     {
       id: "add-from-a-free-day",
       title: "Abre un día o añade un evento desde la cuadrícula",
-      summary: "Toca un día para abrir su evento, elige uno entre varios o empieza un concierto, un ensayo o un presupuesto en un día libre.",
+      summary: "Toca un día para ver sus eventos y lo que puedes añadir: un concierto, un ensayo o un presupuesto, un concierto personal, un ensayo para proponer.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tocar un día", "día libre", "añadir en una fecha", "vista del día", "varios eventos"],
@@ -138,9 +138,9 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "En **Calendario**, toca un día de la cuadrícula del mes.",
-            "Un día con un solo evento abre ese evento.",
-            "Un día con varios eventos abre un panel bajo la cuadrícula con **{count} eventos**. Toca el evento que quieras, o **Cerrar día** para cerrar el panel.",
-            "Un día sin nada abre un panel **Día libre**. Los admins ven **Aún no hay nada programado. Añade algo para la banda:** y tres botones: **Concierto**, **Ensayo** y **Presupuesto**. Toca uno para empezarlo en esa fecha. Con una sola banda a la vista, la etiqueta dice cuántos miembros están libres ese día, por ejemplo 4 de 5 libres. Cualquier miembro puede tocar **Este día no puedo**: la etiqueta pasa a **Estás ocupado**, el día aparece tachado para ti (leyenda **estás ocupado**) y cuenta como ocupado todo el día en los recuentos de libres de la banda, también en los selectores de fecha y en las encuestas. **Al final sí puedo** lo deshace. Con una sola banda mostrada, **Quién está libre** bajo la leyenda abre una semana de miembros × días: un punto si están libres, un círculo con una cruz en los días que marcaron ocupados, y los conciertos y ensayos de la banda. Los demás calendarios nunca se ven por persona: solo cuentan en los totales.",
+            "Un día con eventos abre un panel bajo la cuadrícula con sus eventos arriba (**1 evento** o **{count} eventos**). Toca el que quieras, o **Cerrar día** para cerrar el panel.",
+            "Debajo, los admins tocan **Añadir un evento** para los botones **Concierto**, **Ensayo** y **Presupuesto**; los miembros ven **Concierto personal** y **Proponer ensayo**. Cualquiera puede tocar **Este día no puedo**.",
+            "Un día sin nada abre un panel **Día libre**. Los admins ven **Aún no hay nada programado. Añade algo para la banda:** y tres botones: **Concierto**, **Ensayo** y **Presupuesto**. Toca uno para empezarlo en esa fecha. Los miembros ven en cambio **Concierto personal** y **Proponer ensayo**: el concierto personal se abre en esa fecha y la propuesta con ese día de la semana ya elegido. Con una sola banda a la vista, la etiqueta dice cuántos miembros están libres ese día, por ejemplo 4 de 5 libres. Cualquier miembro puede tocar **Este día no puedo**: la etiqueta pasa a **Estás ocupado**, el día aparece tachado para ti (leyenda **estás ocupado**) y cuenta como ocupado todo el día en los recuentos de libres de la banda, también en los selectores de fecha y en las encuestas. **Al final sí puedo** lo deshace. **Quién está libre** bajo la leyenda abre una semana de miembros × días (con **Todas las bandas** a la vista, los chips de arriba cambian de banda): un punto si están libres, un círculo con una cruz en los días que marcaron ocupados, y los conciertos y ensayos de la banda. Los demás calendarios nunca se ven por persona: solo cuentan en los totales. Toca un día ahí para ver cuántos están libres (por ejemplo **jue 19 nov · 5 libres**); los admins de esa banda tienen **Nuevo ensayo** y **Nuevo concierto** en ese día.",
             "Toca **Descartar fecha seleccionada** (la X) o el mismo día otra vez para cerrar el panel.",
           ],
         },
@@ -148,7 +148,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Los botones abren el asistente de concierto ([[create-a-gig]]), el de ensayo ([[create-a-rehearsal]]) o el de presupuesto ([[create-a-quote]]) con la fecha ya puesta." },
-            { role: "member", text: "Un día libre muestra **No hay nada programado este día.** sin botones. Para añadir una fecha tuya, usa **Crear** y **Añadir concierto personal** ([[personal-gigs]])." },
+            { role: "member", text: "Un día libre muestra **No hay nada programado este día.**, luego **Concierto personal** ([[personal-gigs]]) y **Proponer ensayo**, ambos en esa fecha." },
           ],
         },
         { type: "note", tone: "tip", text: "Un día discontinuo y apagado es uno de tus borradores guardados. Al tocarlo se abre el borrador, no un evento nuevo. Consulta [[gig-drafts]]." },
@@ -207,7 +207,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Crea un concierto",
-      summary: "Usa el asistente de concierto en dos pasos: cuándo y dónde, y luego quién toca, con los extras opcionales.",
+      summary: "Usa el asistente de concierto en cuatro pasos: qué, cuándo y dónde, quién y cachés, y luego revisar y crear.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuevo concierto", "añadir concierto", "reservar bolo", "asistente de concierto", "programar concierto", "crear evento", "bolo"],
@@ -219,13 +219,21 @@ const gigs: AreaText = {
           title: "Abre el asistente",
           items: [
             "Toca **Crear** (el botón + de la barra inferior) y elige **Nuevo concierto**. También puedes tocar un día libre del calendario y elegir **Concierto**, o tocar **Concierto** en un calendario vacío.",
-            "El asistente se abre en **Paso 1 de 2 · Cuándo y dónde**. Los dos segmentos de arriba muestran dónde estás: toca un segmento para saltar a un paso al que ya hayas llegado.",
+            "El asistente pregunta en el mismo orden que un ensayo nuevo: **Qué**, **Cuándo y dónde**, **Quién y cachés** y luego **Revisa y crea**. Se abre en **Paso 1 de 4 · Qué**. Los cuatro segmentos de arriba muestran dónde estás: toca un segmento para saltar a un paso al que ya hayas llegado.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: fecha, horarios y sala." },
         {
           type: "steps",
-          title: "Paso 1 · Cuándo y dónde",
+          title: "Paso 1 · Qué",
+          items: [
+            "Elige **Una noche** o **Residencia** (una residencia reserva la misma sala cada semana de una vez: consulta [[gig-residency]]).",
+            "Escribe un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» con el tipo y el cliente, «Concierto en Blue Lantern» con la sala, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (**Club** al principio). Los tres son opcionales. Toca **Siguiente**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: el título, el cliente y el tipo de evento." },
+        {
+          type: "steps",
+          title: "Paso 2 · Cuándo y dónde",
           items: [
             "Elige la **Fecha del evento**: el calendario está abierto sin ningún día elegido, así que toca el día del concierto. Es el único campo obligatorio de este paso; **Siguiente** sin fecha lo avisa. Debajo de la fecha, el día elegido muestra cuántos miembros están libres ([[free-slots-and-conflicts]]).",
             "Fija el **Inicio** y el **Fin** (de entrada, 20:00 y 23:30). La duración aparece junto a **Fin**.",
@@ -236,15 +244,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Paso 2 · Quién toca",
+          title: "Paso 3 · Quién y cachés",
           items: [
             "La formación empieza con la habitual de la banda: la del último concierto que creaste, o si no la formación base de la banda. En **Quién toca**, elige **Solo**, **Dúo**, **Trío** o **Banda completa**. La tarjeta Músicos muestra quién está en la formación: toca **Ajustar** para marcar los músicos uno a uno y revisar el caché de cada uno junto a su nombre, y **Listo** para plegarla.",
-            "Revisa la tarjeta de resumen: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
-            "Todo lo de abajo es opcional y está plegado. Abre **Nombre, cliente y tipo** para escribir un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» a partir del tipo y del cliente, «Concierto en Blue Lantern» a partir del lugar, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (de entrada, **Club**).",
-            "Abre **Cachés** para activar **Caché por definir**, o para añadir un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]].",
-            "Abre **Setlist y canciones** para añadir canciones. Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
+            "Abre **Cachés** para activar **Caché por definir**, o para añadir un **Extra de la banda / servicios** para lo que se queda la banda además de los cachés de los músicos: los miembros no lo ven. Consulta [[gig-lineup-and-fees]]. Toca **Siguiente**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Paso 4 · Revisa y crea",
+          items: [
+            "Aquí todo es opcional y está plegado. Abre **Setlist y canciones** para añadir canciones. Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
             "Abre **Logística, invitados y espacio**: **Espacio** (**Interior** o **Exterior**), **Invitados estimados** y **Duración de la actuación**.",
             "Abre **Tareas y notas para la banda**: carga una lista en **Cargar una lista de tareas**, escribe tareas y toca **Añadir**, y escribe **Notas para la banda** con indicaciones o detalles.",
+            "Al final va la tarjeta de resumen, el concierto tal como se guardará: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
             "Lee la línea bajo la tarjeta de resumen: dice quién recibe una notificación y debe decir si se apunta, y que cada músico ve solo su propio caché. Luego toca **Crear concierto**.",
           ],
         },
@@ -263,8 +276,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un concierto nuevo se abre como un editor en una sola pantalla con vista previa en directo, en lugar de los dos pasos. Consulta [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "En el paso 1, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes. En el paso 2, el calendario se queda en la página izquierda." },
+            { devices: ["tablet"], text: "Un concierto nuevo se abre como un editor en una sola pantalla con vista previa en directo, en lugar de los cuatro pasos. Consulta [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "En los pasos 1 y 2, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes. En los pasos 3 y 4, el calendario se queda en la página izquierda." },
             { devices: ["duoClosed"], text: "**Cerrar asistente de concierto** está en la barra lateral, bajo el reloj." },
             { devices: ["android"], text: "El gesto de volver cierra primero el selector de canciones abierto y luego pregunta si guardar un borrador." },
           ],
@@ -1731,7 +1744,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
-            { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins. Los días sin nada dicen **Nada este día.**" },
+            { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Quién está libre**. Los días sin nada dicen **Nada este día.**" },
             { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En el asistente de concierto, la página izquierda muestra una vista previa en directo en el paso 1." },
             { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Cerrar asistente de concierto**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],

@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+/**
+ * Dec 20 feedback 78 and 79: after Try again the gig's page reads what saved.
+ * It said "No musicians on the lineup yet" under "Saved".
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { UnsavedPartsCard } from '../UnsavedPartsCard';
+import { clearUnsavedPartsForTests, keepUnsavedParts, retryUnsavedParts } from '@/lib/unsavedEventParts';
+import { showAppToast } from '@/lib/appToast';
+
+vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  clearUnsavedPartsForTests();
+});
+
+const tryAgain = () => act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+
+describe('UnsavedPartsCard', () => {
+  it('tells the page to read the parts again once they saved', async () => {
+    const onRetried = vi.fn();
+    const saved: string[] = [];
+    act(() => keepUnsavedParts('e1', [{ key: 'lineup', count: 3, retry: async () => !!saved.push('lineup') }]));
+    render(<UnsavedPartsCard eventId="e1" onRetried={() => onRetried([...saved])} />);
+    await tryAgain();
+    expect(onRetried).toHaveBeenCalledTimes(1);
+    expect(onRetried).toHaveBeenCalledWith(['lineup']);
+    expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
+  });
+
+  it('also when only some saved: the rest stays on the card', async () => {
+    const onRetried = vi.fn();
+    act(() =>
+      keepUnsavedParts('e1', [
+        { key: 'lineup', count: 3, retry: async () => true },
+        { key: 'tasks', count: 1, retry: async () => false },
+      ]),
+    );
+    render(<UnsavedPartsCard eventId="e1" onRetried={onRetried} />);
+    await tryAgain();
+    expect(onRetried).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="lineup"]')).toBeNull();
+    expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="tasks"]')).not.toBeNull();
+  });
+
+  // Review M1: a slow Try again, the gig closed and opened again, Try again: invited twice.
+  it('a slow Try again runs once, also from the card of a reopened page', async () => {
+    let done!: (ok: boolean) => void;
+    const retry = vi.fn(() => new Promise<boolean>((r) => { done = r; }));
+    const onRetried = vi.fn();
+    act(() => keepUnsavedParts('e1', [{ key: 'lineup', count: 3, retry }]));
+    const first = render(<UnsavedPartsCard eventId="e1" />);
+    await tryAgain();
+    first.unmount();
+    render(<UnsavedPartsCard eventId="e1" onRetried={onRetried} />);
+    const again = screen.getByRole('button', { name: /Try again/ }) as HTMLButtonElement;
+    expect(again.disabled).toBe(true);
+    await act(async () => { void retryUnsavedParts('e1'); });
+    expect(retry).toHaveBeenCalledTimes(1);
+    await act(async () => done(true));
+    // The reopened page reads what the first press saved.
+    expect(onRetried).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
+  });
+
+  // Review M3: the lineup saved, its invites refused.
+  it('invites not sent are said, and sent again', async () => {
+    act(() => keepUnsavedParts('e1', [{ key: 'invites', count: 2, retry: async () => true }]));
+    render(<UnsavedPartsCard eventId="e1" />);
+    expect(screen.getByTestId('ed-unsaved-parts').textContent).toContain('Lineup saved, but the invites were not sent.');
+    expect(screen.getByTestId('ed-unsaved-parts').textContent).toContain('2 not sent');
+    await tryAgain();
+    expect(showAppToast).toHaveBeenCalledWith('Invites sent', 'success');
+  });
+});

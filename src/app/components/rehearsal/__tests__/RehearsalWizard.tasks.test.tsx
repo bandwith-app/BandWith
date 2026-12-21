@@ -79,6 +79,7 @@ async function toTasks(props: Partial<React.ComponentProps<typeof RehearsalCreat
   fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
   fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
   fireEvent.click(await screen.findByRole('button', { name: /^Prep tasks/ }));
   return onCreate;
 }

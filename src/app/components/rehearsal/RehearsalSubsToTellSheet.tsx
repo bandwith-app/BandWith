@@ -3,25 +3,18 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { TellSubButtons } from '@/app/components/band/TellSubButtons';
 import { deputyReplyUrl, listDeputies, type Deputy } from '@/lib/services/deputies';
-import type { InvitedSub } from '@/lib/services/rehearsalSubs';
+import type { RehearsalTell } from '@/lib/rehearsalTell';
 import { useT } from '@/lib/i18n';
 
 /**
- * After "Create and invite": the subs with no account who were not emailed
- * (292's gate said no, or there is no address). Never a silent miss: the
- * invitation is ready, with the sub's own reply link, for the admin to send.
+ * After "Create and invite", a date taken off a repeating rehearsal or a new
+ * poll: the subs with no account who were not emailed (292's gate said no, or
+ * there is no address). Never a silent miss: the message is ready, with the
+ * sub's own reply link, for the admin to send.
  * Why it was not emailed is never said.
  */
-export const RehearsalSubsToTellSheet: React.FC<{
-  bandId: string;
-  bandName: string;
-  gigTitle: string;
-  whenLabel: string;
-  invited: InvitedSub[];
-  onClose: () => void;
-}> = ({ bandId, bandName, gigTitle, whenLabel, invited, onClose }) => {
+export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () => void }> = ({ what, bandId, bandName, gigTitle, whenLabel, subs: toTell, onClose }) => {
   const t = useT();
-  const toTell = invited.filter((i) => i.channel === 'link');
   const open = toTell.length > 0;
   const [deputies, setDeputies] = useState<Deputy[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -72,23 +65,37 @@ export const RehearsalSubsToTellSheet: React.FC<{
         <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
           {toTell.map((sub) => {
             const deputy = deputies.find((d) => d.id === sub.deputy_id);
+            const link = deputyReplyUrl(sub.token);
+            const news = {
+              invite: {
+                said: t('{name} was not emailed. Send them the rehearsal yourself.', { name: sub.name }),
+                subject: t('{band}: rehearsal for {gig}', { band: bandName, gig: gigTitle }),
+                text: t('We are rehearsing for {gig}: {date}. Can you make it? Answer here: {link}', { gig: gigTitle, date: whenLabel, link }),
+              },
+              skipped: {
+                said: t('{name} was not emailed. Tell them the date is off.', { name: sub.name }),
+                subject: t('{band}: no rehearsal on {date}', { band: bandName, date: whenLabel }),
+                text: t('There is no rehearsal on {date}. The other dates stay the same: {link}', { date: whenLabel, link }),
+              },
+              poll: {
+                said: t('{name} was not emailed. Ask them for their dates yourself.', { name: sub.name }),
+                subject: t('{band}: when can you rehearse?', { band: bandName }),
+                text: t('We are picking a rehearsal date for {gig}. Tell us when you can: {link}', { gig: gigTitle, link }),
+              },
+            }[what];
             return (
               <li key={sub.request_id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
                 <p className="bw-body-md text-sheet-foreground">
-                  {t('{name} was not emailed. Send them the rehearsal yourself.', { name: sub.name })}
+                  {news.said}
                 </p>
                 <TellSubButtons
                   name={sub.name}
                   phone={deputy?.phone}
                   email={deputy?.email}
-                  subject={t('{band}: rehearsal for {gig}', { band: bandName, gig: gigTitle })}
+                  subject={news.subject}
                   text={[
                     t("Hi {name}, it's {band}.", { name: sub.name.split(/\s+/)[0], band: bandName }),
-                    t('We are rehearsing for {gig}: {date}. Can you make it? Answer here: {link}', {
-                      gig: gigTitle,
-                      date: whenLabel,
-                      link: deputyReplyUrl(sub.token),
-                    }),
+                    news.text,
                   ].join('\n')}
                 />
               </li>

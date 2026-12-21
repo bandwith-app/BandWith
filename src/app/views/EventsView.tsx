@@ -41,6 +41,8 @@ import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import { isSkippedOccurrence, occurrenceOn } from '@/lib/recurrenceSkips';
 import { useSystemBack } from '@/lib/backStack';
 import { eventWarningKeys, isQuoteEvent } from '@/lib/eventVisibility';
+import { requestEventEdit } from '@/lib/pendingEventEdit';
+import type { EditCard } from '@/lib/eventOverviewEdit';
 import { ALL_BANDS, PERSONAL, bandFilterCanCreate, bandFilterShowsFees, feeForViewer, matchesBandFilter, type BandFilterOption } from '@/lib/bandFilter';
 import { repeatDates } from '@/lib/recurrence';
 import { residencyDaysText } from '@/lib/residency';
@@ -62,10 +64,13 @@ interface EventsViewProps {
   allEvents: EventData[];
   rawEvents?: EventData[];
   onEventClick: (event: EventData) => void;
-  onCreateEvent?: (type: 'gig' | 'rehearsal' | 'quote', date?: string) => void;
+  /** `bandId`: create in that band (made active), whatever the filter shows (Who's free, 110). */
+  onCreateEvent?: (type: 'gig' | 'rehearsal' | 'quote', date?: string, bandId?: string) => void;
   onOpenPastEvents?: () => void;
-  /** Members: open the "Propose rehearsal" flow (empty-schedule hero). */
-  onProposeRehearsal?: () => void;
+  /** Members: open the "Propose rehearsal" flow (empty-schedule hero; a day of the calendar: that day). */
+  onProposeRehearsal?: (date?: string) => void;
+  /** Who can't create band events: a personal gig on a day of the calendar (Dec 20 feedback 83). */
+  onAddPersonalGig?: (date: string) => void;
   isAdmin?: boolean;
   onDayPickerOpen?: (open: boolean) => void;
   userFeeMap?: Record<string, number>;
@@ -118,7 +123,8 @@ const getEventTags = (event: EventData): string[] => {
   const status = event.status?.toUpperCase();
   if (status === 'CONFIRMED' || status === 'COMPLETED') {
     tags.push('GIG');
-    tags.push(event.indoorOutdoor?.toUpperCase() || 'INDOOR');
+    // Only a setting someone chose (Dec 20 feedback 92); personal gigs have none.
+    if (event.band_id && event.indoorOutdoor) tags.push(event.indoorOutdoor.toUpperCase());
   } else if (status === 'REHEARSAL') {
     tags.push('REHEARSAL');
     const cadence = getRehearsalCadence(event);
@@ -224,13 +230,17 @@ const formatBandTotal = (price: string): string => {
   return `${sym()}${num}`;
 };
 
-/** Card warnings; "Missing fee" only for who manages the event (the fee is admin-only). */
-const getEventWarnings = (event: EventData, managesFee: boolean): string[] =>
-  // t('Missing venue') t('Missing date') t('Missing fee')
-  eventWarningKeys(event, managesFee).map((k) => t(k));
+/** What is missing on a card, and the event's editor that fills it in (Dec 20 feedback 91). */
+type EventIssue = { label: string; card: EditCard };
+const WARNING_CARD: Record<string, EditCard> = { 'Missing venue': 'venue', 'Missing date': 'event', 'Missing fee': 'fee' };
 
-const getEventSuggestions = (event: EventData): string[] => {
-  const suggestions: string[] = [];
+/** Card warnings; "Missing fee" only for who manages the event (the fee is admin-only). */
+const getEventWarnings = (event: EventData, managesFee: boolean): EventIssue[] =>
+  // t('Missing venue') t('Missing date') t('Missing fee')
+  eventWarningKeys(event, managesFee).map((k) => ({ label: t(k), card: WARNING_CARD[k] ?? 'event' }));
+
+const getEventSuggestions = (event: EventData): EventIssue[] => {
+  const suggestions: EventIssue[] = [];
   const type = event.eventType?.toLowerCase() || event.status?.toLowerCase();
   const status = event.status?.toUpperCase();
   if (status === 'DRAFT' || status === 'PENDING') return suggestions;
@@ -244,23 +254,37 @@ const getEventSuggestions = (event: EventData): string[] => {
   const hasLocation = event.location && event.location !== 'TBD';
 
   if (isGig) {
-    if (!hasAddress && !hasLocation) suggestions.push(t('No venue address'));
-    if (!hasMembers) suggestions.push(t('No team assigned'));
-    if (!event.endTime) suggestions.push(t('No end time'));
-    if (!event.clientName) suggestions.push(t('No client info'));
+    if (!hasAddress && !hasLocation) suggestions.push({ label: t('No venue address'), card: 'venue' });
+    if (!hasMembers) suggestions.push({ label: t('No team assigned'), card: 'lineup' });
+    if (!event.time) suggestions.push({ label: t('No start time yet'), card: 'event' });
+    if (!event.endTime) suggestions.push({ label: t('No end time'), card: 'event' });
+    if (!event.clientName) suggestions.push({ label: t('No client info'), card: 'notes' });
   }
 
   if (isRehearsal) {
-    if (!hasAddress && !hasLocation) suggestions.push(t('No venue address'));
-    if (!hasMembers) suggestions.push(t('No team assigned'));
+    if (!hasAddress && !hasLocation) suggestions.push({ label: t('No venue address'), card: 'venue' });
+    if (!hasMembers) suggestions.push({ label: t('No team assigned'), card: 'lineup' });
   }
 
   if (isQuote) {
-    if (!event.clientName) suggestions.push(t('No client info'));
-    if (!hasMembers) suggestions.push(t('No team assigned'));
+    if (!event.clientName) suggestions.push({ label: t('No client info'), card: 'notes' });
+    if (!hasMembers) suggestions.push({ label: t('No team assigned'), card: 'lineup' });
   }
 
   return suggestions;
+};
+
+/**
+ * A popover that opens under a card the page scrolled to the edge: brought in
+ * view, clear of the sticky header and the tab bar (its scroll margins), so
+ * what is in it can be tapped (Dec 20 feedback 91).
+ */
+// Its own scroll must not close it (the page closes popovers when the user scrolls).
+let popoverOwnScrollUntil = 0;
+const keepPopoverInView = (el: HTMLElement | null) => {
+  if (!el) return;
+  popoverOwnScrollUntil = Date.now() + 700;
+  el.scrollIntoView({ block: 'nearest' });
 };
 
 export const EventsView: React.FC<EventsViewProps> = ({
@@ -277,6 +301,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onCreateEvent,
   onOpenPastEvents,
   onProposeRehearsal,
+  onAddPersonalGig,
   isAdmin = true,
   userFeeMap = {},
   bands = [],
@@ -399,6 +424,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   useEffect(() => {
     if (warningPopoverId === null && suggestionPopoverId === null) return;
     const handleScroll = () => {
+      if (Date.now() < popoverOwnScrollUntil) return;
       setWarningPopoverId(null);
       setSuggestionPopoverId(null);
     };
@@ -640,7 +666,86 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // A day with several events opens an inline panel under the grid (like the
   // free-day panel), so the bottom navigation stays put.
   const openDayPicker = (events: EventData[]) => {
+    setDayAddOpen(false);
     setDayPickerEvents(events);
+  };
+  // "Add an event" on a day that has some: the three tiles, once asked for.
+  const [dayAddOpen, setDayAddOpen] = useState(false);
+
+  /**
+   * Under a day of the calendar (Dec 20 feedback 82, 83): what this person
+   * can add on it, then "I can't make this day". Admins: gig, rehearsal or
+   * quote (a day that already has events: behind "Add an event"). Everyone
+   * else: a personal gig, a rehearsal to propose.
+   */
+  const dayActions = (dateKey: string, hasEvents: boolean, close: () => void) => {
+    const tiles: Array<{ type: 'gig' | 'rehearsal' | 'quote'; label: string }> = [
+      { type: 'gig', label: t('Gig') },
+      { type: 'rehearsal', label: t('Rehearsal') },
+      { type: 'quote', label: t('Quote') },
+    ];
+    const ahead = dateKey >= todayStr;
+    return (
+      <>
+        {canCreate && onCreateEvent ? (
+          hasEvents && !dayAddOpen ? (
+            <PillButton variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setDayAddOpen(true)}>
+              {t('Add an event')}
+            </PillButton>
+          ) : (
+            <>
+              <p className="bw-body-md">{hasEvents ? t('Add an event on this day:') : t('Nothing scheduled yet. Add something for the band:')}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {tiles.map((tile) => (
+                  <button
+                    key={tile.type}
+                    type="button"
+                    onClick={() => { onCreateEvent(tile.type, dateKey); close(); }}
+                    className="h-[76px] rounded-[16px] px-3 py-4 flex flex-col justify-between text-left cursor-pointer active:scale-[0.97] transition-transform"
+                    style={{ backgroundColor: `var(--accent-${tile.type})`, color: `var(--accent-${tile.type}-fg)` }}
+                  >
+                    <span className="flex items-center justify-between">
+                      <EventMark kind={tile.type} size={20} bare />
+                      <Plus className="w-4 h-4" />
+                    </span>
+                    <span className="bw-button-sm">{tile.label}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )
+        ) : (
+          <>
+            {!hasEvents && <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>}
+            {ahead && (onAddPersonalGig || onProposeRehearsal) && (
+              // Side by side while the words fit, one under the other when they don't.
+              <div className="flex flex-wrap gap-2" data-testid="day-member-actions">
+                {onAddPersonalGig && (
+                  <PillButton variant="primary" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onAddPersonalGig(dateKey); close(); }}>
+                    {t('Personal gig')}
+                  </PillButton>
+                )}
+                {onProposeRehearsal && (
+                  <PillButton variant="outline" size="sm" fullWidth={false} className="flex-1 min-w-max" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => { onProposeRehearsal(dateKey); close(); }}>
+                    {t('Propose rehearsal')}
+                  </PillButton>
+                )}
+              </div>
+            )}
+          </>
+        )}
+        {currentUserId && ahead && (
+          <PillButton
+            variant="outline"
+            size="sm"
+            aria-pressed={myBusyDays.has(dateKey)}
+            onClick={() => void onToggleBusy(dateKey)}
+          >
+            {myBusyDays.has(dateKey) ? t("I'm free after all") : t("I can't make this day")}
+          </PillButton>
+        )}
+      </>
+    );
   };
 
   const getMonthForOffset = (offset: number) => {
@@ -718,7 +823,22 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
   const [whoOpen, setWhoOpen] = useState(false);
-  const whoBand = countBandId ? bandCtx?.bands.find((b) => b.id === countBandId) : undefined;
+  // Dec 20 feedback 110: with "All bands" the sheet is still there, on a band
+  // with 2+ members (one I run first), and chips switch band inside it.
+  const [whoPicked, setWhoPicked] = useState<string | null>(null);
+  const activeMembersOf = (b: { members?: Array<{ is_active?: boolean | null; left_at?: string | null }> }) =>
+    (b.members || []).filter((m) => m.is_active !== false && !m.left_at).length;
+  const whoChoices = useMemo(
+    () =>
+      (bandCtx?.bands || [])
+        .filter((b) => activeMembersOf(b as never) >= 2)
+        .sort((a, b) => Number(adminOfBand(b.id)) - Number(adminOfBand(a.id)))
+        .map((b) => ({ id: b.id, name: b.name })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adminOfBand follows isAdminOfBand/isAdmin
+    [bandCtx?.bands, isAdminOfBand, isAdmin],
+  );
+  const whoBandId = countBandId ?? (whoChoices.some((b) => b.id === whoPicked) ? whoPicked : whoChoices[0]?.id ?? null);
+  const whoBand = whoBandId ? bandCtx?.bands.find((b) => b.id === whoBandId) : undefined;
   const whoMembers = useMemo(
     () =>
       (whoBand?.members || [])
@@ -936,9 +1056,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const chipBg = `color-mix(in srgb, ${cardFg} 12%, transparent)`;
     const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? t('DRAFT') : '');
     const issues = [...warnings, ...(isAdmin ? suggestions : [])];
+    // Its editors are a band gig's or rehearsal's, for that band's admins.
+    const canEditIssues = !!event.band_id && adminOfBand(event.band_id) && !isQuote && !draftOf && (isGig || isRehearsal);
     const venue = (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || t('TBD');
     const address = event.venueAddress || event.location?.split(',').slice(1).join(',').trim();
-    const dateLabel = [event.date ? formatEventDate(event.date) : t('TBD'), event.time ? formatEventTime(event.time) : null].filter(Boolean).join(' · ');
+    const dateLabel = [event.date ? formatEventDate(event.date) : t('TBD'), event.time ? formatEventTime(event.time) : event.date && !isPast ? t('Time TBD') : null].filter(Boolean).join(' · ');
 
     const hours = (() => {
       const m1 = event.time?.match(/^(\d{1,2}):(\d{2})/);
@@ -1034,18 +1156,33 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: -4 }}
                         className="absolute top-full left-0 mt-2 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 min-w-[210px] shadow-lg cursor-pointer"
+                        data-testid="missing-info"
+                        ref={keepPopoverInView}
+                        style={{ scrollMarginTop: 128, scrollMarginBottom: 128 }}
                         onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
                       >
                         <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
                           <span className="bw-label-xs text-warning">{t('Missing info')}</span>
                           <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
                         </div>
-                        <div className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-0.5">
                           {issues.map((w, wi) => (
-                            <div key={wi} className="flex items-center gap-2">
+                            // Dec 20 feedback 91: each one opens the event on the field it needs.
+                            <button
+                              key={wi}
+                              type="button"
+                              className="flex items-center gap-2 min-h-8 text-left cursor-pointer active:opacity-70"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setWarningPopoverId(null);
+                                if (canEditIssues && event.eventId) requestEventEdit(event.eventId, w.card);
+                                onEventClick(event);
+                              }}
+                            >
                               <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
-                              <span className="bw-body-sm">{w}</span>
-                            </div>
+                              <span className="bw-body-sm flex-1">{w.label}</span>
+                              {canEditIssues && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
+                            </button>
                           ))}
                         </div>
                       </motion.div>
@@ -1181,9 +1318,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
               onClick={() => {
                 if (!isInteractive) return;
                 if (hasEvents) {
+                  // Dec 20 feedback 82: the day opens, its events on top and
+                  // what can be added under them (one event too).
                   setSelectedEmptyDate(null);
-                  if (multipleEvents) openDayPicker(eventsOnDay);
-                  else { setDayPickerEvents(null); onEventClick(eventsOnDay[0]); }
+                  openDayPicker(eventsOnDay);
                 } else {
                   setDayPickerEvents(null);
                   setSelectedEmptyDate(isSelected ? null : dateKeyStr);
@@ -1345,7 +1483,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Tag variant="subtle">{t('{count} events', { count: dayPickerEvents.length })}</Tag>
+                              <Tag variant="subtle">{dayPickerEvents.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayPickerEvents.length })}</Tag>
                               <IconButton label={t('Close day')} variant="sheet" size="sm" icon={<X />} onClick={() => setDayPickerEvents(null)} />
                             </div>
                           </div>
@@ -1380,6 +1518,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               );
                             })}
                           </div>
+                          {dayActions(key, true, () => setDayPickerEvents(null))}
                         </div>
                       );
                     })()}
@@ -1400,11 +1539,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     {(() => {
                       const [yy, mm, dd] = selectedEmptyDate.split('-').map(Number);
                       const sel = new Date(yy, mm - 1, dd);
-                      const tiles: Array<{ type: 'gig' | 'rehearsal' | 'quote'; label: string }> = [
-                        { type: 'gig', label: t('Gig') },
-                        { type: 'rehearsal', label: t('Rehearsal') },
-                        { type: 'quote', label: t('Quote') },
-                      ];
                       return (
                         <div className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
@@ -1426,40 +1560,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               <IconButton label={t('Dismiss date selection')} variant="sheet" size="sm" icon={<X />} onClick={() => setSelectedEmptyDate(null)} />
                             </div>
                           </div>
-                          {canCreate && onCreateEvent ? (
-                            <>
-                              <p className="bw-body-md">{t('Nothing scheduled yet. Add something for the band:')}</p>
-                              <div className="grid grid-cols-3 gap-2">
-                                {tiles.map((tile) => (
-                                  <button
-                                    key={tile.type}
-                                    type="button"
-                                    onClick={() => { onCreateEvent(tile.type, selectedEmptyDate); setSelectedEmptyDate(null); }}
-                                    className="h-[76px] rounded-[16px] px-3 py-4 flex flex-col justify-between text-left cursor-pointer active:scale-[0.97] transition-transform"
-                                    style={{ backgroundColor: `var(--accent-${tile.type})`, color: `var(--accent-${tile.type}-fg)` }}
-                                  >
-                                    <span className="flex items-center justify-between">
-                                      <EventMark kind={tile.type} size={20} bare />
-                                      <Plus className="w-4 h-4" />
-                                    </span>
-                                    <span className="bw-button-sm">{tile.label}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            </>
-                          ) : (
-                            <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
-                          )}
-                          {currentUserId && selectedEmptyDate >= todayStr && (
-                            <PillButton
-                              variant="outline"
-                              size="sm"
-                              aria-pressed={myBusyDays.has(selectedEmptyDate)}
-                              onClick={() => void onToggleBusy(selectedEmptyDate)}
-                            >
-                              {myBusyDays.has(selectedEmptyDate) ? t("I'm free after all") : t("I can't make this day")}
-                            </PillButton>
-                          )}
+                          {dayActions(selectedEmptyDate, false, () => setSelectedEmptyDate(null))}
                         </div>
                       );
                     })()}
@@ -1525,6 +1626,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 startDay={selectedEmptyDate || todayStr}
                 today={todayStr}
                 currentUserId={currentUserId}
+                bandChoices={countBandId ? undefined : whoChoices}
+                onPickBand={setWhoPicked}
+                onCreate={onCreateEvent && adminOfBand(whoBand.id) ? (type, date, bandId) => onCreateEvent(type, date, bandId) : undefined}
               />
             </div>
           )}
@@ -1582,7 +1686,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     </>
                   )}
                   {!isAdmin && onProposeRehearsal && (
-                    <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={onProposeRehearsal}>
+                    <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onProposeRehearsal()}>
                       {t('Propose rehearsal')}
                     </PillButton>
                   )}
@@ -1789,6 +1893,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           }}
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
+          // The day panel's actions, in this pose too (Dec 20 feedback 82, 83, 110).
+          onAddPersonalGig={canCreate && onCreateEvent ? undefined : onAddPersonalGig}
+          onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
+          isBusy={(date) => myBusyDays.has(date)}
+          onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
+          onWhoIsFree={whoBand && whoMembers.length >= 2 ? () => setWhoOpen(true) : undefined}
           filters={
             <>
               {bandPills}

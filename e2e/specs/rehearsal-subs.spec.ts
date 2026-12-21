@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openCreate, eventDetail, escapeRe, SEED } from '../support/flows';
+import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { openPollDetails, toPollCards } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
 
 /**
@@ -11,7 +12,9 @@ import { openHubPage } from '../support/hub';
  *     "I'll be there" / "Can't make it".
  * 231 New rehearsal starts from a saved setlist: its songs enter.
  * 234 a rehearsal is edited on its own page, never on the old Edit page.
- * 285 the sub answers the rehearsal poll for the gig.
+ * 285 the sub answers the rehearsal poll for the gig; the admin picks the gig
+ *     in the poll form and sees the subs' answers.
+ * 284 a date taken off: a sub with no account and no email is listed for the admin.
  * Demo band (New York): Leo M. (me); subs Luca T., Noa B., Ivo M.
  */
 async function shot(app: App, name: string) {
@@ -40,6 +43,15 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
   await shot(app, '190-gig');
   await section.getByRole('button', { name: app.t('Add a rehearsal'), exact: true }).click();
   await app.settle();
+  // Phones: the gig and its subs are with who is coming.
+  const next = app.button('Next', { exact: true }).last();
+  if (await next.isVisible()) {
+    await next.click();
+    await app.settle();
+    await app.button('Not booked yet', { exact: true }).first().click();
+    await app.button('Next', { exact: true }).last().click();
+    await app.settle();
+  }
   const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
   await expect(forGig).toHaveValue(/.+/);
   const subs = app.page.getByRole('group', { name: app.t('Subs') }).filter({ visible: true }).first();
@@ -75,6 +87,8 @@ test('231: New rehearsal starts from a saved setlist @smoke', async ({ app }) =>
     await app.button('Not booked yet', { exact: true }).first().click();
     await app.button('Next', { exact: true }).last().click();
     await app.settle();
+    await app.button('Next', { exact: true }).last().click();
+    await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}`) }).first().click();
   }
   await app.page.getByRole('button', { name: app.t('Start from a saved setlist') }).filter({ visible: true }).first().click();
@@ -97,4 +111,50 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
   await expect(app.page.getByText(app.t('Edit rehearsal'), { exact: true })).toHaveCount(0);
   await app.check('rehearsal: setlist edit stays on the page');
   await shot(app, '234-rehearsal');
+});
+
+test('285: the poll form asks the gig’s subs too, and the band sees their answers @smoke', async ({ app }) => {
+  await openCreate(app, 'New rehearsal');
+  await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
+  await app.settle();
+  const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
+  await forGig.scrollIntoViewIfNeeded();
+  const wedding = await forGig.locator('option', { hasText: SEED.wedding }).first().getAttribute('value');
+  await forGig.selectOption(wedding!);
+  const asked = app.page.getByText(app.t('{name} is asked for dates too.', { name: 'Ivo M.' })).filter({ visible: true }).first();
+  await expect(asked).toBeVisible();
+  await asked.scrollIntoViewIfNeeded();
+  await app.check('poll form: for a gig');
+  await shot(app, '285-poll-form');
+});
+
+test('285: the band sees what the gig’s subs answered @smoke', async ({ app }) => {
+  await toPollCards(app);
+  await openPollDetails(app, SEED.poll);
+  const subs = app.page.getByRole('region', { name: app.t('Subs') }).filter({ visible: true }).first();
+  await subs.scrollIntoViewIfNeeded();
+  await expect(subs).toContainText('Ivo M.');
+  await expect(subs).not.toContainText(app.t('No answer yet'));
+  await app.check('poll: the subs’ answers');
+  await shot(app, '285-admin');
+});
+
+test('284: a date taken off, a sub we could not email is listed with the message ready @smoke', async ({ app }) => {
+  await app.editDb((db) => {
+    const rows = db as Record<string, Record<string, unknown>[]>;
+    const ev = rows.events.find((e) => e.title === SEED.rehearsalTomorrow)!;
+    ev.is_recurring = true;
+    ev.recurrence_rule = { frequency: 'weekly', interval: 1 };
+    // Noa: a sub with a phone and no email.
+    const noa = rows.band_deputies.find((d) => d.name === 'Noa B.')!;
+    rows.deputy_requests.push({ ...rows.deputy_requests[0], id: '100005dc-0000-4000-8000-000000002299', event_id: ev.id, deputy_id: noa.id, deputy_name: 'Noa B.', role: 'Drums', token: '9'.repeat(64), status: 'available' });
+  });
+  await openEvent(app, SEED.rehearsalTomorrow);
+  await eventOption(app, 'Delete this rehearsal');
+  await app.page.getByRole('dialog', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
+  const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('{name} was not emailed. Tell them the date is off.', { name: 'Noa B.' }) });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  await app.check('skipped date: who to tell');
+  await shot(app, '284-tell');
 });

@@ -23,7 +23,11 @@ export function composerStageOf(data: { _stage?: unknown; _createRider?: unknown
   return stage || createRider ? { stage, createRider } : null;
 }
 
-/** Saves what the composer set. Returns the first error message, or null. */
+/**
+ * Saves what the composer set. Returns the first error message, or null.
+ * What saved is taken off the payload, so trying again with it saves only
+ * the rest (a second rider was made otherwise).
+ */
 export async function persistComposerStage(
   eventId: string,
   bandId: string,
@@ -34,6 +38,7 @@ export async function persistComposerStage(
   if (payload.stage) {
     const { error } = await saveEventStage(eventId, bandId, payload.stage);
     if (error) failed = error.message;
+    else payload.stage = null;
   }
   if (payload.createRider) {
     // The band's own hospitality & notes when its rider has them (plan R6).
@@ -48,7 +53,8 @@ export async function persistComposerStage(
       content: terms || standardTerms('rider', getLocale(), gig.stageUnits ?? 'metric'),
       eventId,
     });
-    if (error && !failed) failed = error.message;
+    if (!error) payload.createRider = false;
+    else if (!failed) failed = error.message;
   }
   return failed;
 }

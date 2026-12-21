@@ -1693,7 +1693,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = (args.p_request_ids as string[]).flatMap((rid) => {
         const request = table('deputy_requests').find((r) => r.id === rid);
         const deputy = request && table('band_deputies').find((d) => d.id === request.deputy_id);
-        return deputy ? [{ request_id: rid, kind: 'withdrawn', emailed: !!deputy.email && !deputy.user_id, created_at: new Date().toISOString() }] : [];
+        const emailed = !!deputy?.email && !deputy.user_id;
+        return deputy ? ['withdrawn', 'rehearsal'].map((kind) => ({ request_id: rid, kind, emailed, created_at: new Date().toISOString() })) : [];
       });
       break;
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
@@ -2780,6 +2781,20 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_deputy_request_rehearsal': {
       const g = table('demo_deputy_gigs').find((x) => x.token === args.p_token && x.event_type === 'rehearsal');
       data = g ? { for_title: g.for_title ?? null, for_date: null, songs: clone(g.setlist ?? []) } : null;
+      break;
+    }
+    // 285: what the gig's booked subs answered to the poll for its rehearsal.
+    case 'bw_poll_sub_answers': {
+      const poll = table('rehearsal_polls').find((x) => x.id === args.p_poll_id);
+      const answers = table('rehearsal_poll_sub_answers');
+      data = !poll?.for_event_id
+        ? []
+        : table('deputy_requests')
+            .filter((r) => r.event_id === poll.for_event_id && r.status === 'available')
+            .map((r) => {
+              const a = answers.find((x) => x.poll_id === poll.id && x.request_id === r.id);
+              return { name: r.deputy_name, role: r.role ?? null, option_ids: a?.option_ids ?? [], answered: !!a };
+            });
       break;
     }
     case 'bw_deputy_polls': {

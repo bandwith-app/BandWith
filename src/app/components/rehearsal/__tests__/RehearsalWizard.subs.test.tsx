@@ -90,17 +90,21 @@ afterEach(() => {
 
 const sent = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0];
 
-/** Phone steps: from step 1 to the last one. */
-async function toLastStep() {
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+/** Phone steps: from step 1, past date and place, to who is coming (the gig and its subs). */
+async function toWho() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
   fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 }
+const toLastStep = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+};
 
 describe('189: the gig’s subs come to its rehearsal', () => {
   it('phone: pick the gig, its booked sub is ticked, Create and invite sends them', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    await toWho();
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     const group = await screen.findByRole('group', { name: 'Subs' });
     const nina = await within(group).findByRole('button', { name: /Nina Alvarez/ });
@@ -115,6 +119,7 @@ describe('189: the gig’s subs come to its rehearsal', () => {
   it('a sub unticked is not invited, and the button says Create rehearsal again', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    await toWho();
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     fireEvent.click(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ }));
     await toLastStep();
@@ -146,6 +151,7 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
         forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: ['s3', 's1'] }}
       />,
     );
+    await toWho();
     expect(((await screen.findByLabelText('For a gig (optional)')) as HTMLSelectElement).value).toBe('gig-1');
     expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
     await toLastStep();
@@ -159,10 +165,10 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
 });
 
 describe('231: start from a saved setlist', () => {
-  it('phone, step 3: the saved setlist’s songs enter the rehearsal', async () => {
+  it('phone, last step: the saved setlist’s songs enter the rehearsal', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
-    await screen.findByRole('button', { name: 'Next' });
+    await toWho();
     await toLastStep();
     fireEvent.click(await screen.findByRole('button', { name: /^Setlist/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Start from a saved setlist' }));

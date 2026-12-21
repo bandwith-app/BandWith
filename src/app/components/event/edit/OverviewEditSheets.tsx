@@ -464,9 +464,8 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
           <div className="flex flex-col gap-2">
             <Label>{t('Setting')}</Label>
             <div className="flex gap-2">
-              {/* No setting saved reads as indoor, as on the calendar card and
-                  the old Edit page; only a tap saves one. */}
-              <Selector size="md" selected={(v.setting || 'indoor') === 'indoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'indoor' }))}>
+              {/* No setting saved: neither is picked (Dec 20 feedback 92); only a tap saves one. */}
+              <Selector size="md" selected={v.setting === 'indoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'indoor' }))}>
                 {t('Indoor')}
               </Selector>
               <Selector size="md" selected={v.setting === 'outdoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'outdoor' }))}>

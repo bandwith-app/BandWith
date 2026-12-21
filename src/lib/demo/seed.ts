@@ -423,12 +423,16 @@ export const buildSeed = (): DemoDB => {
   ].map((n) => ({ archived: false, read_at: null, ...n }));
 
   const rehearsal_polls: Row[] = [
-    { id: id(1500), band_id: IDS.band, created_by: IDS.jonah, creator_role: 'member', title: 'Extra rehearsal next week', notes: 'Need to tighten the wedding set.', status: 'polling', confirmed_event_id: null, created_at: ago(60 * 20), updated_at: ago(60 * 20) },
+    { id: id(1500), band_id: IDS.band, created_by: IDS.jonah, creator_role: 'member', title: 'Extra rehearsal next week', notes: 'Need to tighten the wedding set.', status: 'polling', for_event_id: id(602), confirmed_event_id: null, created_at: ago(60 * 20), updated_at: ago(60 * 20) },
   ];
   const rehearsal_poll_options: Row[] = [
     { id: id(1510), poll_id: id(1500), proposed_date: day(9), start_time: '19:00', end_time: '22:00', created_at: ago(60 * 20) },
     { id: id(1511), poll_id: id(1500), proposed_date: day(10), start_time: '19:00', end_time: '22:00', created_at: ago(60 * 20) },
     { id: id(1512), poll_id: id(1500), proposed_date: day(12), start_time: '15:00', end_time: '18:00', created_at: ago(60 * 20) },
+  ];
+  // 285: the wedding's booked sub answered too.
+  const rehearsal_poll_sub_answers: Row[] = [
+    { poll_id: id(1500), request_id: id(2200), option_ids: [id(1510), id(1511)], answered_at: ago(60 * 6) },
   ];
   const rehearsal_poll_votes: Row[] = [
     { id: id(1520), poll_id: id(1500), option_id: id(1510), user_id: IDS.jonah, created_at: ago(60 * 19) },
@@ -697,7 +701,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [], member_payout_prefs,
   };
 };

@@ -839,8 +839,9 @@ export const notifyEventMembersCreated = async (
     // Build per-member notification body (shows their personal fee, not total)
     const tentative = !!additionalData?.tentative;
     // The English clock (309: "at 8 PM", as the app says it); data.event_time keeps HH:MM for 090.
+    // No start time yet: it says so (Dec 20 feedback 72), never an hour made up.
     const clock = englishClock(eventTime);
-    const when = clock ? `${formattedDate} at ${clock}` : formattedDate;
+    const when = clock ? `${formattedDate} at ${clock}` : `${formattedDate} (time TBD)`;
     const buildBody = (userId: string) => {
       let b = tentative
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`

@@ -105,25 +105,32 @@
   <p class="steps-title">Start</p>
   <ol class="steps">
     <li><b class="ui">Create</b> (the + in the bottom bar) → <b class="ui">New gig</b>; or a free day → <b class="ui">Gig</b>, or <b class="ui">Gig</b> on an empty calendar.</li>
-    <li><b class="ui">Step 1 of 2 · When &amp; where</b> opens. The two segments at the top show the step; tap one to go back to a step you have already reached.</li>
+    <li>The wizard asks in the same order as a new rehearsal: <b class="ui">What</b>, <b class="ui">When and where</b>, <b class="ui">Who and fees</b>, then <b class="ui">Check and create</b>. <b class="ui">Step 1 of 4 · What</b> opens. The four segments at the top show the step; tap one to go back to a step you have already reached.</li>
   </ol>
-  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Step 1 of the gig wizard: date, times and venue.</figcaption></figure>
-  <p class="steps-title">Step 1 · When &amp; where</p>
+  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Step 1 of the gig wizard: one night or residency, title, client and type.</figcaption></figure>
+  <p class="steps-title">Step 1 · What</p>
+  <ol class="steps">
+    <li><b class="ui">One night</b> or <b class="ui">Residency</b> (a residency books the same venue every week in one go: <a data-ref="gig-residency">residency</a>).</li>
+    <li><b class="ui">Event title</b> (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), <b class="ui">Client / promoter</b> and <b class="ui">Event type</b> (<b class="ui">Club</b> to start with). All three are optional. Then <b class="ui">Next</b>.</li>
+  </ol>
+  <p class="steps-title">Step 2 · When &amp; where</p>
   <ol class="steps">
     <li><b class="ui">Event date</b>: the calendar opens with no day picked; it is the only field the step needs, and <b class="ui">Next</b> without it says so. The picked day shows how many members are free (<a data-ref="free-slots-and-conflicts">availability</a>).</li>
     <li><b class="ui">Start time</b> and <b class="ui">End time</b> (8 PM and 11:30 PM to start with); the length shows next to <b class="ui">End time</b>.</li>
     <li><b class="ui">Add</b> under <b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> for call times.</li>
     <li><b class="ui">Venue / location</b>: search and pick a result, or <b class="ui">TBD</b>, or one of the band’s recent venues (from its gigs and quotes, latest first), which fills in the address and city too. Then <b class="ui">Next</b>.</li>
   </ol>
-  <p class="steps-title">Step 2 · Who’s playing</p>
+  <p class="steps-title">Step 3 · Who and fees</p>
   <ol class="steps">
     <li>The lineup starts as the band’s usual one: the lineup of the last gig created, or else the band’s core lineup. <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> or <b class="ui">Full band</b> under <b class="ui">Who’s playing</b>; <b class="ui">Customize</b> opens the musicians, each with their fee next to the name, <b class="ui">Done</b> folds it (<a data-ref="gig-lineup-and-fees">lineup and fees</a>).</li>
-    <li>The summary card (title, date and times, venue, lineup); <b class="ui">Edit date &amp; venue</b> goes back.</li>
-    <li><b class="ui">Name, client &amp; type</b> (optional): <b class="ui">Event title</b> (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), <b class="ui">Client / promoter</b> and <b class="ui">Event type</b> (<b class="ui">Club</b> to start with).</li>
-    <li><b class="ui">Fees</b> (optional): <b class="ui">Fee to be discussed (TBD)</b>, or an <b class="ui">Extra band fee / services</b> the band keeps on top of the musicians’ fees, which members don’t see.</li>
+    <li><b class="ui">Fees</b> (optional): <b class="ui">Fee to be discussed (TBD)</b>, or an <b class="ui">Extra band fee / services</b> the band keeps on top of the musicians’ fees, which members don’t see. Then <b class="ui">Next</b>.</li>
+  </ol>
+  <p class="steps-title">Step 4 · Check and create</p>
+  <ol class="steps">
     <li><b class="ui">Setlist &amp; songs</b> (optional): a saved setlist with <b class="ui">Start from a saved setlist</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">New set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (optional): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
     <li><b class="ui">Tasks &amp; band notes</b> (optional): a list from <b class="ui">Load a to-do list</b>, tasks typed and added with <b class="ui">Add</b>, <b class="ui">Band notes</b> for directions.</li>
+    <li>The summary card (title, date and times, venue, lineup); <b class="ui">Edit date &amp; venue</b> goes back.</li>
     <li>The line under the summary says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. <b class="ui">Create gig</b>.</li>
   </ol>
   <p class="steps-title">After Create gig</p>
@@ -134,8 +141,8 @@
     <li>With no connection the gig is saved on the device: <b class="ui">Saved offline • Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Closing the wizard after typing something asks <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">drafts</a>).</aside>
-  <div class="devnote" data-devices="tablet">A new gig opens as a one-screen composer with a live preview instead of the two steps (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
-  <div class="devnote" data-devices="duoBook,duoLand">On step 1 the left page shows the gig as the band will see it, filling in as you type; on step 2 the calendar stays on the left.</div>
+  <div class="devnote" data-devices="tablet">A new gig opens as a one-screen composer with a live preview instead of the four steps (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
+  <div class="devnote" data-devices="duoBook,duoLand">On steps 1 and 2 the left page shows the gig as the band will see it, filling in as you type; on steps 3 and 4 the calendar stays on the left.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> sits in the rail, under the clock.</div>
   <div class="devnote" data-devices="android">The back gesture closes the open song picker first, then offers to save a draft.</div>
 

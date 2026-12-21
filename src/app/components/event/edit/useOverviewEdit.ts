@@ -5,6 +5,7 @@ import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
+import { dropUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFields, saveLineupEdit, saveTasksEdit } from '@/lib/services/eventEdits';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
@@ -107,13 +108,21 @@ export function useOverviewEdit(opts: {
         if (res.error) return userMessage(res.error, t('Could not save the lineup.'));
         if (eventPatch) onPatched(eventDataPatch(eventPatch, event) as Partial<EventData>);
         reloadMembers();
+        // Filled in by hand: "Lineup not saved" must not write the old one back.
+        dropUnsavedPart(event.eventId, 'lineup');
+        if (res.invitesFailed) {
+          haptic.confirm();
+          onToast?.(t('Lineup saved, but the invites were not sent.'), 'error');
+          onSaved?.();
+          return null;
+        }
         done(res.offline);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the lineup.'));
       }
     },
-    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, t],
+    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, t, onToast, onSaved],
   );
 
   const saveTasks = useCallback<OverviewEditApi['saveTasks']>(
@@ -122,6 +131,10 @@ export function useOverviewEdit(opts: {
       try {
         const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title);
         if (res.error) return userMessage(res.error, t('Could not save the tasks.'));
+        // The kept to-dos typed again by hand: Try again would add them twice.
+        const kept = unsavedParts(event.eventId).find((p) => p.key === 'tasks')?.titles;
+        const saved = new Set(drafts.map((d) => d.title.trim()));
+        if (kept && kept.every((title) => saved.has(title.trim()))) dropUnsavedPart(event.eventId, 'tasks');
         reloadTasks();
         done(res.offline);
         return null;

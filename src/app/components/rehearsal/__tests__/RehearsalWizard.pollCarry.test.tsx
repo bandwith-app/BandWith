@@ -18,8 +18,11 @@ vi.mock('@/lib/supabase', () => {
     get: (_t, prop) => (prop === 'then' ? result.then.bind(result) : chain),
     apply: () => chain,
   });
-  return { supabase: chain };
+  const auth = { getUser: async () => ({ data: { user: account.id ? { id: account.id } : null } }) };
+  return { supabase: new Proxy(chain, { get: (_t, prop) => (prop === 'auth' ? auth : chain[prop]) }) };
 });
+/** The signed-in account the wizard reads; null: not known yet. */
+const account = vi.hoisted(() => ({ id: null as string | null }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: [], error: null })),
   getSetlists: vi.fn(async () => ({ data: [], error: null })),
@@ -87,5 +90,62 @@ describe('New rehearsal ↔ poll keeps what was typed', () => {
 
   it('nothing typed: no draft', () => {
     expect(carryDraft({}, { userId: 'me' })).toBeNull();
+  });
+});
+
+describe('back from the poll, everything set comes back (Dec 20 feedback 104)', () => {
+  it('people, songs, tasks, cost, repeat and session are in the draft', () => {
+    const song = { id: 's1', title: 'Golden Hour', artist: '', duration: '3:30', priority: 'medium' as const, type: 'song' as const };
+    const task = { id: 't1', text: 'Bring the new charts', type: 'bring' as const, assignedTo: ['all'], completed: false };
+    const draft = carryDraft(
+      {
+        date: '2099-11-27',
+        audienceIds: ['me', 'u2'],
+        setlist: [song],
+        tasks: [task],
+        cost: { venueType: 'paid', showCost: true, totalCost: '40', splitMethod: 'equal' },
+        recurrence: 'weekly',
+        type: 'vocals',
+      },
+      { userId: 'me', bandId: 'band-1' },
+    );
+    expect(draft?.state.data).toMatchObject({
+      date: '2099-11-27',
+      audienceIds: ['me', 'u2'],
+      setlist: [song],
+      tasks: [task],
+      venueType: 'paid',
+      totalCost: '40',
+      recurrence: 'weekly',
+      type: 'vocals',
+    });
+  });
+});
+
+// Nobody picked (106): an empty list would mean the whole band.
+describe('a rehearsal created with nobody picked', () => {
+  const create = async () => {
+    const onCreate = vi.fn(async () => true);
+    const draft = carryDraft({ title: 'Just me', location: 'Brooklyn Rehearsal Lab', date: '2099-11-27', audienceNone: true }, { userId: 'me', bandId: 'band-1' });
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} draft={draft} />);
+    for (let i = 0; i < 4 && !screen.queryByRole('button', { name: 'Create rehearsal' }); i++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
+    return onCreate;
+  };
+
+  it('is for you alone, never the whole band', async () => {
+    account.id = 'me';
+    const onCreate = await create();
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect((onCreate.mock.calls[0] as unknown[])[0]).toMatchObject({ audienceIds: ['me'], audienceNone: true });
+  });
+
+  it('is not sent before the account is known', async () => {
+    account.id = null;
+    const onCreate = await create();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(onCreate).not.toHaveBeenCalled();
   });
 });

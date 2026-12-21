@@ -21,27 +21,36 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 
 import { RehearsalSubsToTellSheet } from '../RehearsalSubsToTellSheet';
 
-const invited = [
-  { request_id: 'r1', deputy_id: 'd1', name: 'Sam Okafor', token: 'tok-sam', status: 'pending', channel: 'link' as const },
-  { request_id: 'r2', deputy_id: 'd2', name: 'Nina Alvarez', token: 'tok-nina', status: 'pending', channel: 'push' as const },
-  { request_id: 'r3', deputy_id: 'd3', name: 'Ivo M.', token: 'tok-ivo', status: 'pending', channel: 'email' as const },
-];
+const sam = { request_id: 'r1', deputy_id: 'd1', name: 'Sam Okafor', token: 'tok-sam' };
 const props = {
-  bandId: 'band-1', bandName: 'The Hudson Line', gigTitle: 'Rooftop Session', whenLabel: 'Tue, Jan 12 · 7 PM', invited, onClose: vi.fn(),
+  what: 'invite' as const, bandId: 'band-1', bandName: 'The Hudson Line', gigTitle: 'Rooftop Session', whenLabel: 'Tue, Jan 12 · 7 PM', subs: [sam], onClose: vi.fn(),
 };
+const sams = { data: [{ id: 'd1', name: 'Sam Okafor', email: 'sam@example.com', phone: null, user_id: null }], error: null };
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('rehearsal: subs who were not emailed', () => {
-  it('offers the ready message, with the reply link, only for who was not told', async () => {
-    listDeputies.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email: 'sam@example.com', phone: null, user_id: null }], error: null });
+  it('offers the ready message, with the reply link, ready to send', async () => {
+    listDeputies.mockResolvedValue(sams);
     render(<RehearsalSubsToTellSheet {...props} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Email' }));
-    expect(screen.queryByText(/Nina|Ivo/)).toBeNull();
     const url = decodeURIComponent(String(open.mock.calls[0][0]));
     expect(url).toContain('sam@example.com');
     expect(url).toContain('Rooftop Session');
     expect(url).toContain('deputy.html?t=tok-sam');
+  });
+
+  it.each([
+    ['skipped' as const, 'Tell them the date is off', 'no rehearsal on Tue, Jan 12'],
+    ['poll' as const, 'Ask them for their dates yourself', 'rehearsal date for Rooftop Session'],
+  ])('284 and 285: %s has its own message', async (what, said, sent) => {
+    listDeputies.mockResolvedValue(sams);
+    render(<RehearsalSubsToTellSheet {...props} what={what} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Email' }));
+    expect(screen.getByText(new RegExp(said))).toBeTruthy();
+    const url = decodeURIComponent(String(open.mock.calls[0][0]));
+    expect(url).toContain(sent);
+    expect(url).toContain('t=tok-sam');
   });
 
   it('says the subs could not be loaded, with Try again', async () => {
@@ -52,7 +61,7 @@ describe('rehearsal: subs who were not emailed', () => {
   });
 
   it('stays closed when everyone was told', () => {
-    render(<RehearsalSubsToTellSheet {...props} invited={invited.slice(1)} />);
+    render(<RehearsalSubsToTellSheet {...props} subs={[]} />);
     expect(screen.queryByText(/Sam/)).toBeNull();
     expect(listDeputies).not.toHaveBeenCalled();
   });

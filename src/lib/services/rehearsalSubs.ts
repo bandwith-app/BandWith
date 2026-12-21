@@ -232,3 +232,73 @@ export async function loadRehearsalGigSeed(gigId: string, title: string, date: s
   }
   return seed;
 }
+
+/** The gig a poll is for, or null (none, or a database before 291). A failed read throws: never "no gig". */
+export async function readPollGig(pollId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('rehearsal_polls').select('for_event_id').eq('id', pollId).maybeSingle();
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === '42703' || code === 'PGRST204') return null;
+    throw error;
+  }
+  return (data as { for_event_id?: string | null } | null)?.for_event_id ?? null;
+}
+
+/**
+ * The poll is for this gig: 291's trigger then asks its booked subs, once.
+ * Written after the poll's dates, so whoever is asked finds them.
+ */
+export async function linkPollToGig(pollId: string, gigId: string): Promise<{ error: unknown }> {
+  const { data, error } = await supabase.from('rehearsal_polls').update({ for_event_id: gigId }).eq('id', pollId).select('id');
+  if (error) return { error };
+  return { error: Array.isArray(data) && data.length > 0 ? null : new Error('refused') };
+}
+
+/** A sub with no account who was not emailed: the admin writes, the message is ready. */
+export interface SubToWrite {
+  request_id: string;
+  deputy_id: string;
+  name: string;
+  token: string;
+}
+
+/**
+ * Who of the subs asked on this event (a rehearsal, or the gig a poll is for)
+ * was not emailed about its latest rehearsal news. 292's gate can refuse (a
+ * limit, no address, stopped); why is never said. The email of a rehearsal is
+ * counted on the sub's request for the gig it is for, when there is one.
+ * No answer about an email counts as "not emailed": the admin then writes.
+ * Throws when the subs themselves cannot be read.
+ */
+export async function rehearsalSubsNotEmailed(eventId: string, forEventId?: string | null): Promise<SubToWrite[]> {
+  const ids = [...new Set([eventId, forEventId].filter((x): x is string => !!x))];
+  const { data, error } = await supabase
+    .from('deputy_requests')
+    .select('id, event_id, deputy_id, deputy_name, token, status')
+    .in('event_id', ids);
+  if (error) throw error;
+  const rows = ((data ?? []) as { id: string; event_id: string; deputy_id: string | null; deputy_name: string; token: string; status: string }[]).filter(
+    (r) => !!r.deputy_id && ['pending', 'available', 'maybe'].includes(r.status),
+  );
+  const asked = rows.filter((r) => r.event_id === eventId);
+  if (asked.length === 0) return [];
+  const { data: deps, error: depsErr } = await supabase.from('band_deputies').select('id, user_id').in('id', asked.map((r) => r.deputy_id as string));
+  if (depsErr) throw depsErr;
+  const onApp = new Set(((deps ?? []) as { id: string; user_id: string | null }[]).filter((d) => d.user_id).map((d) => d.id));
+  const noAccount = asked.filter((r) => !onApp.has(r.deputy_id as string));
+  if (noAccount.length === 0) return [];
+  const people = new Set(noAccount.map((r) => r.deputy_id));
+  const theirs = rows.filter((r) => people.has(r.deputy_id));
+  const { data: results, error: resErr } = await supabase.rpc('bw_sub_email_results', { p_request_ids: theirs.map((r) => r.id) });
+  const latest = new Map<string, { at: string; emailed: boolean }>();
+  for (const r of (resErr ? [] : (results ?? [])) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
+    if (r.kind !== 'rehearsal') continue;
+    const who = theirs.find((x) => x.id === r.request_id)?.deputy_id;
+    if (!who) continue;
+    const seen = latest.get(who);
+    if (!seen || r.created_at > seen.at) latest.set(who, { at: r.created_at, emailed: r.emailed });
+  }
+  return noAccount
+    .filter((r) => !latest.get(r.deputy_id as string)?.emailed)
+    .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id as string, name: r.deputy_name, token: r.token }));
+}

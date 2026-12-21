@@ -90,6 +90,8 @@ test('236: New rehearsal saves the task typed but not added @smoke', async ({ ap
   if (phoneSteps) {
     await app.button('Next', { exact: true }).last().click();
     await app.settle();
+    await app.button('Next', { exact: true }).last().click();
+    await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Prep tasks')}`) }).first().click();
   }
   const field = app.page.getByLabel(app.t('New task'), { exact: true }).filter({ visible: true }).first();

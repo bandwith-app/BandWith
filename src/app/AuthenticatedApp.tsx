@@ -1,4 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, tellSubsNotEmailed, useRehearsalTell } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
@@ -261,6 +262,9 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { dropUnsavedPart, putUnsavedPart, type UnsavedPart } from '@/lib/unsavedEventParts';
+import { sendOrKeepInvites } from '@/lib/eventInvites';
+import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -274,6 +278,10 @@ const mapEventStatus = (event: Event): EventStatus => {
   return "CONFIRMED";
 };
 
+/** persistMembers' answer: the lineup was not written (Dec 20 feedback 78). */
+const lineupSaveFailed = (result: string): boolean =>
+  result.startsWith('insert errors') || result.startsWith('delete failed') || result.startsWith('verify failed');
+
 const eventToEventItem = (event: Event): EventItem => {
   const status = mapEventStatus(event);
   return {
@@ -284,7 +292,9 @@ const eventToEventItem = (event: Event): EventItem => {
     // As the server reads it: coalesce(event_date, date).
     date: event.event_date || event.date || new Date().toISOString().split("T")[0],
     // The start time as the server reads it: coalesce(start_time, "time") (older rows have only "time": Codex rev2 of #703 #12).
-    time: eventStartTime(event as { start_time?: string | null; time?: string | null }) || "19:00",
+    // No start time yet: empty, so every screen says "Time TBD" instead of
+    // inventing 7 PM (Dec 20 feedback 72).
+    time: eventStartTime(event as { start_time?: string | null; time?: string | null }) || "",
     timeSet: !!eventStartTime(event as { start_time?: string | null; time?: string | null }),
     location: event.venue_name || event.venue_city || "TBD",
     price: event.fee?.toString() || "0",
@@ -596,7 +606,7 @@ export default function AuthenticatedApp() {
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
   // 284: the rehearsal's subs who could not be emailed: the message is ready.
-  const [rehearsalTell, setRehearsalTell] = useState<{ bandId: string; bandName: string; gigTitle: string; whenLabel: string; invited: InvitedSub[] } | null>(null);
+  const rehearsalTell = useRehearsalTell();
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -2943,6 +2953,9 @@ export default function AuthenticatedApp() {
     setIsCreateEventOpen(true);
   };
 
+  // A day of the calendar a rehearsal is proposed from (Dec 20 feedback 83): its weekday is picked.
+  const [proposalDay, setProposalDay] = useState<string | null>(null);
+
   const handleConvertProposal = (proposal: RehearsalPoll) => {
     setPollModalInitialProposal(proposal);
     setShowRehearsalPollModal(true);
@@ -3667,6 +3680,7 @@ export default function AuthenticatedApp() {
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
       ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
       : prev);
+    if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, whenLabel: rehearsalWhen(date) });
     setSaveToast({
       message: t('Rehearsal date cancelled'),
       type: 'success',
@@ -3707,6 +3721,7 @@ export default function AuthenticatedApp() {
         // series' "Deleted dates".
         const seriesId = selectedEvent.eventId;
         const deletedDay = selectedEvent.date;
+        if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, whenLabel: rehearsalWhen(deletedDay) });
         setSaveToast({
           message: t('Rehearsal date deleted'),
           type: 'success',
@@ -3837,7 +3852,6 @@ export default function AuthenticatedApp() {
           status: 'CONFIRMED',
           eventType: nextEventType,
           color: 'bg-accent-gig text-accent-gig-foreground',
-          indoorOutdoor: prev.indoorOutdoor || 'indoor',
         };
       });
 
@@ -4780,6 +4794,7 @@ export default function AuthenticatedApp() {
             updates: { ...eventData, _isPendingSync: true },
             extras: offlineExtras(true),
           });
+          if (queuedMembers.length > 0) dropUnsavedPart(editingId, 'lineup');
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
               const next = { ...prev, [editingId]: optimisticMembers };
@@ -4864,26 +4879,57 @@ export default function AuthenticatedApp() {
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers }));
           }
-          if ((addedOnEdit.length > 0 || removedOnEdit.length > 0) && user?.id) {
+          // Dec 20 feedback 78: who was added is invited only once the lineup is saved.
+          const lineupSaved = !lineupSaveFailed(memberResult);
+          const editId: string = data._editingEventId;
+          // False: refused, and kept on the event's page to send again (never "updated" alone).
+          const tellAddedOnEdit = async (added: string[]): Promise<boolean> => {
+            if (added.length === 0 || !user?.id) return true;
+            const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
+            // Each new musician's own fee, as on a new gig.
+            const perMemberFees: Record<string, number> = {};
+            (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
+            return sendOrKeepInvites(editId, added, (ids) => notifyEventMembersCreated(realBand.id, editId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
+          };
+          const invited = lineupSaved ? await tellAddedOnEdit(addedOnEdit) : true;
+          if (removedOnEdit.length > 0 && user?.id) {
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              if (addedOnEdit.length > 0) {
-                // Each new musician's own fee, as on a new gig.
-                const perMemberFees: Record<string, number> = {};
-                (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || null, eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
-              }
-              if (removedOnEdit.length > 0) {
-                await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
-              }
+              await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
             } catch (err) { console.error("Notify error:", err); }
           }
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
-          const memberFailed = memberResult.startsWith('insert errors') || memberResult.startsWith('delete failed') || memberResult.startsWith('verify failed');
+          const memberFailed = !lineupSaved;
+          // Saved now: what an earlier try kept is not to be written over it.
+          if (memberResult.startsWith('OK')) dropUnsavedPart(editId, 'lineup');
+          if (tasksSaved && taskDrafts().length > 0) dropUnsavedPart(editId, 'tasks');
+          // Dec 20 feedback 79: what did not save stays ready on the page, with Try again.
+          const unsavedOnEdit: UnsavedPart[] = [];
           if (memberFailed) {
             console.error('Member persist issue:', memberResult);
-            setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
+            const added = addedOnEdit;
+            const plan = lineupToSave(true);
+            unsavedOnEdit.push({
+              key: 'lineup',
+              count: added.length,
+              retry: lineupRetry({
+                eventId: editId,
+                ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
+                before: await readLineup(editId),
+                expected: (Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds as string[] : []).filter((id) => !removedOnEdit.includes(id)),
+                write: async () => !lineupSaveFailed(await persistMembers(editId, true)),
+                after: async () => {
+                  await tellAddedOnEdit(added);
+                  setMembersRefreshKey(k => k + 1);
+                },
+              }),
+            });
+          }
+          if (!tasksSaved) unsavedOnEdit.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(editId) });
+          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
+          if (unsavedOnEdit.length > 0 || !invited) {
+            void navigateToEvent(editId, date);
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
             // Any other conflict (another setlist linked meanwhile) says so (233 review, item 5).
@@ -4892,8 +4938,6 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistFailed) {
             setSaveToast({ message: t('Event updated, but the setlist was not saved.'), type: 'error' });
-          } else if (!tasksSaved) {
-            setSaveToast({ message: t('Event updated, but the tasks were not saved.'), type: 'error' });
           } else {
             setSaveToast({ message: t('Event updated!'), type: 'success' });
           }
@@ -4914,21 +4958,16 @@ export default function AuthenticatedApp() {
           const memberResult = await persistMembers(saved.id, false);
           const tasksSaved = await persistTasks(saved.id);
           // 189: the gig's subs asked to this rehearsal (they hear it, with or without an account).
-          let subsInviteFailed = false;
-          if (isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) && data.subIds.length > 0) {
-            const { data: invited, error: subErr } = await inviteRehearsalSubs(saved.id, data.subIds);
-            if (subErr) { console.error('Invite subs error:', subErr); subsInviteFailed = true; }
-            else if (invited.some((i) => i.channel === 'link')) {
-              const day = new Date(`${String(date).slice(0, 10)}T00:00:00`);
-              setRehearsalTell({
-                bandId: realBand.id,
-                bandName: realBand.name,
-                gigTitle: events.find((e: any) => e.eventId === data.forEventId)?.title || t('Gig'),
-                whenLabel: [Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }), time || ''].filter(Boolean).join(' · '),
-                invited,
-              });
-            }
-          }
+          // Each is told once, so a try again after a lost answer never asks twice.
+          const subIds: string[] = isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) ? data.subIds : [];
+          const inviteSubs = async (): Promise<boolean> => {
+            if (subIds.length === 0) return true;
+            const { data: asked, error: subErr } = await inviteRehearsalSubs(saved.id, subIds);
+            if (subErr) { console.error('Invite subs error:', subErr); return false; }
+            void openRehearsalTell({ what: 'invite', bandId: realBand.id, gigId: data.forEventId, whenLabel: rehearsalWhen(date, time), subs: asked.filter((i) => i.channel === 'link') });
+            return true;
+          };
+          const subsAsked = await inviteSubs().catch(() => false);
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
           const stageError = composerStage
@@ -4939,31 +4978,75 @@ export default function AuthenticatedApp() {
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => ({ ...prev, [saved.id]: optimisticMembers }));
           }
-          if (user?.id) {
+          // Dec 20 feedback 78: the lineup is saved first, then invited; not saved, nobody is invited.
+          const memberFailed2 = lineupSaveFailed(memberResult);
+          const createdId: string = saved.id;
+          // False: refused, and kept on the event's page to send again (never "Gig created" alone).
+          const inviteLineup = async (): Promise<boolean> => {
+            if (!user?.id) return true;
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              const invitedIds = data.audienceIds?.length > 0 ? data.audienceIds : data.members?.map((m: any) => m.id) || [];
+              const invitedIds: string[] = data.audienceIds?.length > 0 ? data.audienceIds : data.members?.map((m: any) => m.id) || [];
               const perMemberFees: Record<string, number> = {};
               (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
               // A gig with nobody on it invites no one (an empty list would mean the whole band).
               const invites = newEventInvites(!!isRehearsalWizard, invitedIds, user.id, realBand.member_count || 1);
-              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || null, eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+              const told = !invites.send || await sendOrKeepInvites(createdId, invitedIds, (ids) => notifyEventMembersCreated(realBand.id, createdId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
               const invitedCount = invites.pendingCount;
-              if (invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, saved.id, title || "Event", eventType, invitedCount);
-            } catch (err) { console.error("Notify error:", err); }
-          }
-          const memberFailed2 = memberResult.startsWith('insert errors') || memberResult.startsWith('delete failed') || memberResult.startsWith('verify failed');
+              if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
+              return told;
+            } catch (err) {
+              console.error("Notify error:", err);
+              return true;
+            }
+          };
+          const invited = memberFailed2 ? true : await inviteLineup();
+          // Dec 20 feedback 79: each part that did not save is named on the new
+          // event's page and kept ready, with Try again (no toast that loses it).
+          const unsavedOnCreate: UnsavedPart[] = [];
           if (memberFailed2) {
             console.error('Member persist issue:', memberResult);
-            setSaveToast({ message: t('Event created, but there was a problem saving members.'), type: 'error' });
-          } else if (setlistFailed) {
-            setSaveToast({ message: t('Event created, but the setlist was not saved.'), type: 'error' });
-          } else if (!tasksSaved) {
-            setSaveToast({ message: t('Event created, but the tasks were not saved.'), type: 'error' });
-          } else if (subsInviteFailed) {
-            setSaveToast({ message: t('Rehearsal created, but the subs were not invited.'), type: 'error' });
-          } else if (stageError) {
-            setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
+            const plan = lineupToSave(false);
+            unsavedOnCreate.push({
+              key: 'lineup',
+              count: 'skip' in plan ? 0 : plan.members.filter((m: any) => m.id !== user?.id).length,
+              retry: lineupRetry({
+                eventId: createdId,
+                ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
+                before: [],
+                write: async () => !lineupSaveFailed(await persistMembers(createdId, false)),
+                after: async () => {
+                  await inviteLineup();
+                  setMembersRefreshKey(k => k + 1);
+                },
+              }),
+            });
+          }
+          if (!subsAsked) unsavedOnCreate.push({ key: 'subs', count: subIds.length, retry: inviteSubs });
+          if (!tasksSaved) unsavedOnCreate.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(createdId) });
+          if (setlistFailed && !setlistConflict) {
+            // Kept between tries: a link that fails does not make a second setlist.
+            let made: string | null = null;
+            unsavedOnCreate.push({
+              key: 'setlist',
+              retry: async () => {
+                made ??= await persistSetlist().catch(() => null);
+                if (!made) return false;
+                const { error: linkErr } = await updateEvent(createdId, { setlist_id: made });
+                return !linkErr;
+              },
+            });
+          }
+          if (stageError && composerStage) {
+            unsavedOnCreate.push({
+              key: 'stage',
+              retry: async () =>
+                !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) })),
+            });
+          }
+          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));
+          if (unsavedOnCreate.length > 0 || !invited) {
+            void navigateToEvent(createdId, date);
           } else {
             // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
             const savedId = saved.id;
@@ -5298,7 +5381,7 @@ export default function AuthenticatedApp() {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string) => {
+            <EventsView key="events" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
               if (date) {
                 setCreateEventInitialDate(date);
               } else {
@@ -5306,7 +5389,8 @@ export default function AuthenticatedApp() {
               }
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
-              const switchTo = bandToActivateForCreate(selectedBandPill, realBand?.id);
+              // Who's free names its band (110).
+              const switchTo = inBand ? (inBand !== realBand?.id ? inBand : null) : bandToActivateForCreate(selectedBandPill, realBand?.id);
               const adminHere = switchTo ? isAdminOfBand(switchTo) : isAdmin;
               if (switchTo && adminHere && !isSolo) selectBand(switchTo);
               if (!adminHere || isSolo) {
@@ -5317,7 +5401,7 @@ export default function AuthenticatedApp() {
                 setEditingEventData(null);
                 setIsCreateEventOpen(true);
               }
-            }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : () => handleCreateEvent('rehearsal')} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })}
+            }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : (day?: string) => { setProposalDay(day ?? null); handleCreateEvent('rehearsal'); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })}
               rehearsalPolls={rehearsalPolls}
               onConvertProposal={handleConvertProposal}
               onPollUpdated={() => {
@@ -5330,7 +5414,7 @@ export default function AuthenticatedApp() {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 
@@ -5759,7 +5843,9 @@ export default function AuthenticatedApp() {
               onClose={() => {
                 setShowProposeRehearsalModal(false);
                 setProposalTargetBand(null);
+                setProposalDay(null);
               }}
+              initialDay={proposalDay}
               bandId={(proposalTargetBand || realBand)!.id}
               bandName={(proposalTargetBand || realBand)!.name}
               userId={user.id}
@@ -6109,7 +6195,7 @@ export default function AuthenticatedApp() {
       </AnimatePresence>
 
       <BandSwitchPrompt request={bandSwitchRequest} onChoose={chooseBandSwitch} />
-      {rehearsalTell && <RehearsalSubsToTellSheet {...rehearsalTell} onClose={() => setRehearsalTell(null)} />}
+      {rehearsalTell && <RehearsalSubsToTellSheet {...rehearsalTell} onClose={closeRehearsalTell} />}
 
       {eventLoadError && (
         <div className="bw-pane-detail fixed inset-0 z-[100] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>

@@ -108,9 +108,9 @@ FROM (VALUES
   -- 268 re-creates 246's Home cards without a cancelled or deleted gig (246 → 268, hard: its
   -- guard raises without 246); 246's lines stay, so the marker is 268's own.
   ('bw_my_quote_reminders', '268', '246', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
-  -- 273 re-creates 090's text trigger: an invite with no start time gives the day only (090 is
-  -- live, no order to keep); the marker is 273's own.
-  ('bw_trg_app_notification_text', '273', '090', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
+  -- 273 re-creates 090's text trigger: an invite with no start time gives the day only; 288 re-creates it again
+  -- with "(time TBD)" in the reader's language (090 is live, no order to keep: 273 → 288 soft); the marker is 288's own.
+  ('bw_trg_app_notification_text', '288', '090, 273', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
   -- 269 re-creates 265's answer RPC: a cancelled event takes no answer (265 → 269, hard: its
   -- guard raises without 265); 265's lines stay, so the marker is 269's own.
   ('bw_answer_own_invite', '269', '265', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw';
 import { t, intlLocale } from '@/lib/i18n';
@@ -20,6 +20,8 @@ export interface RehearsalSubsCardProps {
   /** Unset: every booked sub of the gig. */
   subIds: string[] | undefined;
   onChange: (next: { forEventId: string | undefined; subIds: string[] | undefined }) => void;
+  /** A poll: every booked sub is asked for dates, so there is nothing to tick. */
+  askAll?: boolean;
   className?: string;
 }
 
@@ -40,7 +42,8 @@ const DotTick: React.FC<{ on: boolean }> = ({ on }) => (
   </span>
 );
 
-export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fixedGig, forEventId, subIds, onChange, className }) => {
+export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fixedGig, forEventId, subIds, onChange, askAll, className }) => {
+  const selectId = useId();
   const [gigs, setGigs] = useState<UpcomingGig[] | null>(null);
   const [gigsFailed, setGigsFailed] = useState(false);
   const [gigsTick, setGigsTick] = useState(0);
@@ -84,7 +87,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         setSubs(data);
         // First time for this gig: every booked sub is ticked.
         const cur = latest.current;
-        if (cur.forEventId === forEventId && cur.subIds === undefined) {
+        if (cur.forEventId === forEventId && cur.subIds === undefined && !askAll) {
           cur.onChange({ forEventId, subIds: data.map((s) => s.deputy_id) });
         }
       })
@@ -106,14 +109,14 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="rehearsal-for-gig" className="bw-label-sm text-muted-foreground">
+        <label htmlFor={selectId} className="bw-label-sm text-muted-foreground">
           {t('For a gig (optional)')}
         </label>
         {gigs === null && !fixedGig ? (
           <p className="bw-body-sm text-muted-foreground h-12 flex items-center">{t('Loading…')}</p>
         ) : (
         <select
-          id="rehearsal-for-gig"
+          id={selectId}
           value={forEventId ?? ''}
           onChange={(e) => onChange({ forEventId: e.target.value || undefined, subIds: undefined })}
           className="h-12 w-full min-w-0 px-4 rounded-full bg-field border border-border bw-body-md text-foreground truncate"
@@ -150,6 +153,8 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
             <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
           ) : subs.length === 0 ? (
             <p className="bw-body-sm text-muted-foreground">{t('No sub is booked for this gig yet.')}</p>
+          ) : askAll ? (
+            <p className="bw-body-sm">{subs.length === 1 ? t('{name} is asked for dates too.', { name: subs[0].name }) : t('{names} are asked for dates too.', { names: subs.map((s) => s.name).join(', ') })}</p>
           ) : (
             <ul className="flex flex-col">
               {subs.map((s) => {

@@ -38,12 +38,18 @@ export const SubNotEmailedActions: React.FC<{
   const event = gigs[0].title;
   const kind = str(d.email_kind);
   const off = kind === 'cancelled' || kind === 'withdrawn';
-  const subject = off
+  // A rehearsal for the gig (291): invited, a date off or a poll. The notice does not say which.
+  const rehearsal = kind === 'rehearsal';
+  const subject = rehearsal
+    ? t('{band}: rehearsals for {gig}', { band, gig: event })
+    : off
     ? t('{band}: {event} is off', { band, event })
     : kind === 'changed'
       ? t('{band}: {event} has changed', { band, event })
       : `${band}: ${event}`;
-  const text = off
+  const text = rehearsal
+    ? t('Hi {name}, it\'s {band}: there is news about our rehearsals for "{event}". Write back and I\'ll send you the details.', { name: name.split(' ')[0], band, event })
+    : off
     ? deputyWithdrawnText({ deputyName: name, bandName: band, gigs })
     : kind === 'changed'
       ? gigs.map((g) => deputyUpdateText({ deputyName: name, bandName: band, eventTitle: g.title, dateLabel: g.dateLabel, venue: g.venue, role: str(d.role) || null })).join('\n\n')

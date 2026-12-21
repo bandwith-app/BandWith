@@ -24,16 +24,17 @@ const together: AreaText = {
           title: "En un móvil",
           items: [
             "Toca **Crear** (el botón + de la barra inferior) y elige **Nuevo ensayo**. También puedes abrir el **Calendario**, tocar un día vacío y elegir **Ensayo**.",
-            "Deja el **Modo de programación** en **Programar ya**.",
+            "El asistente pregunta en el mismo orden que un concierto nuevo: **Qué**, **Cuándo y dónde**, **Quién y cachés** y luego **Revisa y crea**.",
+            "En **Qué**, deja el **Modo de programación** en **Programar ya**.",
             "Si quieres, escribe un **Título del ensayo (opcional)**. Sin título, el ensayo se nombra según su tipo de sesión, por ejemplo «Ensayo · Banda completa».",
-            "Elige un **Tipo de sesión**: **Banda completa**, **Voces**, **Rítmica**, **Acústico** u **Otro**. Voces, Rítmica y Acústico preseleccionan a los miembros cuyo instrumento encaja; Otro abre la plantilla entera.",
-            "Revisa la **Plantilla**. Toca un miembro para añadirlo o quitarlo, o toca **Seleccionar todo**. Toca **Siguiente**.",
-            "En **Busca sala o estudio…** escribe el lugar, o toca uno de los lugares donde la banda ha ensayado últimamente. Toca **Aún sin reservar** si aún no has reservado una sala.",
+            "Elige un **Tipo de sesión**: **Banda completa**, **Voces**, **Rítmica**, **Acústico** u **Otro**. Voces, Rítmica y Acústico preseleccionan a los miembros cuyo instrumento encaja; Otro abre la plantilla entera. Toca **Siguiente**.",
+            "En **Cuándo y dónde**, en **Busca sala o estudio…** escribe el lugar, o toca uno de los lugares donde la banda ha ensayado últimamente. Toca **Aún sin reservar** si aún no has reservado una sala.",
             "Fija la **Fecha del ensayo**, el **Inicio** y el **Fin**.",
-            "Elige una **Repetición**: **Una vez**, **Semanal**, **Quincenal** o **Mensual**.",
+            "Elige una **Repetición**: **Una vez**, **Semanal**, **Quincenal** o **Mensual**. Toca **Siguiente**.",
+            "En **Quién y cachés**, revisa la **Plantilla**. Toca un miembro para añadirlo o quitarlo, o toca **Seleccionar todo**. Si nadie encaja en la sesión (nadie canta para Voces, por ejemplo), no se elige a nadie y la plantilla lo dice: elige a las personas una por una.",
             "En **Coste de la sala**, elige **Gratis** o **Pagado**. Para una sala de pago, escribe el **Coste total de sala**: la tarjeta muestra el importe **Por persona**. Toca **Siguiente**.",
-            "En **REVISAR Y CONFIRMAR**, revisa el resumen. Toca **Sesión y plantilla** o **Fecha y sala** para volver y cambiar algo.",
-            "Si quieres, añade canciones y tareas previas (consulta [[rehearsal-songs-and-prep-tasks]]).",
+            "En **Revisa y crea**, si quieres, añade canciones y tareas previas (consulta [[rehearsal-songs-and-prep-tasks]]).",
+            "Al final va el resumen. Toca **Plantilla** o **Fecha y sala** para volver y cambiar algo.",
             "Sobre el botón, una línea dice cuántos miembros reciben un aviso. Toca **Crear ensayo**.",
           ],
         },
@@ -69,7 +70,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Las canciones y las tareas se añaden en el último paso del asistente (**REVISAR Y CONFIRMAR**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo.",
+          text: "Las canciones y las tareas se añaden en el último paso del asistente (**Revisa y crea**) o más tarde desde [[edit-a-rehearsal]]. Las canciones pasan a ser la setlist del ensayo, que los miembros ven como **CANCIONES A ENSAYAR** en la página del ensayo.",
         },
         {
           type: "steps",
@@ -353,7 +354,7 @@ const together: AreaText = {
           ],
         },
         { type: "p", text: "Cada miembro al que se le pide votar recibe una notificación y una push para votar los horarios del ensayo. La encuesta aparece en Inicio, en **Te toca**, como **Elige la fecha del ensayo**, y en el **Calendario**, en **Organización de ensayos**, como **Encuesta · Activa**." },
-        { type: "p", text: "¿Cambiaste de idea? **Atrás** (arriba o abajo, o el botón Atrás del teléfono) vuelve al formulario del ensayo con el título, el lugar, las notas y el día y horario de la primera fecha que escribiste (al pasar del ensayo a la encuesta también se conservan). **Cerrar** sale de la encuesta. Si cambiaste algo, primero se te pregunta (Atrás también pregunta si se perderían más fechas, el costo de la sala o los miembros excluidos): **¿Descartar esta encuesta?** Toca **Seguir editando** o **Descartar**. Sin cambios, simplemente se cierra. Las encuestas no tienen borradores." },
+        { type: "p", text: "¿Empezaste desde **Nuevo ensayo**? La encuesta conserva lo que fijaste allí: el título, el lugar, las notas, el día y el horario (como primera fecha), las personas elegidas, las canciones y el costo de la sala. **Ya definido** arriba los enumera. ¿Cambiaste de idea? **Atrás** (arriba o abajo, o el botón Atrás del teléfono) vuelve al formulario del ensayo con todo eso, y con las tareas, la repetición y el tipo de sesión que habías fijado. **Cerrar** sale de la encuesta. Si cambiaste algo, primero se te pregunta (Atrás también pregunta si se perderían más fechas además de la primera): **¿Descartar esta encuesta?** Toca **Seguir editando** o **Descartar**. Sin cambios, simplemente se cierra. Las encuestas no tienen borradores." },
         {
           type: "list",
           title: "Qué impide publicar",
