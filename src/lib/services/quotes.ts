@@ -682,7 +682,9 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
 
     // Review 12-20 #1: a copy is a new offer, valid from today for the original's validity
     // (an expired original's date, copied, sent the copy out already expired).
-    const days = Number((quoteData as { validity_days?: number }).validity_days) > 0 ? Number((quoteData as { validity_days?: number }).validity_days) : 30;
+    // The validity lives in presentation.validityDays (PRESENTATION_KEYS), not in a column.
+    const savedDays = Number((quoteData.presentation as { validityDays?: unknown } | null | undefined)?.validityDays);
+    const days = Number.isFinite(savedDays) && savedDays > 0 ? Math.round(savedDays) : 30;
     const until = new Date();
     until.setDate(until.getDate() + days);
     const validUntil = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`;

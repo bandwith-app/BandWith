@@ -247,8 +247,10 @@ test.describe('125, review: an expired quote is offered a renewal before it reac
     await app.editDb((db) => {
       const q = db.quotes.find((r) => r.id === GALA)!;
       q.valid_until = expired;
+      // The validity lives in presentation.validityDays (no validity_days column).
+      q.presentation = { ...(q.presentation ?? {}), validityDays: 21 };
     });
-    const days = Number((await quoteRow(app, GALA)).validity_days) || 30;
+    const days = 21;
     await editQuote(app, GALA);
     await openSection(app, '04');
     const renewToday = wizard(app).getByRole('button', { name: app.t('Renew from today') });

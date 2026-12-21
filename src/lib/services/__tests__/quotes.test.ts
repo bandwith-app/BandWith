@@ -139,7 +139,7 @@ describe('Quote Service', () => {
       vi.setSystemTime(new Date(2026, 11, 20, 12));
       try {
         mockRpc.mockResolvedValue({ data: 'BW-2026-0012', error: null });
-        const original = { id: QUOTE_ID, band_id: BAND_ID, quote_number: 'BW-2026-0004', status: 'sent', client_name: 'Riverside Events', valid_until: '2026-11-01', validity_days: 14 };
+        const original = { id: QUOTE_ID, band_id: BAND_ID, quote_number: 'BW-2026-0004', status: 'sent', client_name: 'Riverside Events', valid_until: '2026-11-01', presentation: { validityDays: 14 } };
         const insert = vi.fn().mockReturnValue({ select: () => ({ single: () => Promise.resolve({ data: { id: 'new' }, error: null }) }) });
         mockFrom.mockImplementation((table: string) =>
           table === 'quote_musicians'
@@ -147,7 +147,8 @@ describe('Quote Service', () => {
             : { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: original, error: null }) }) }), insert },
         );
         await duplicateQuote(QUOTE_ID);
-        expect(insert.mock.calls[0][0]).toMatchObject({ valid_until: '2027-01-03', validity_days: 14 });
+        // The validity lives in presentation.validityDays (there is no validity_days column).
+        expect(insert.mock.calls[0][0]).toMatchObject({ valid_until: '2027-01-03', presentation: { validityDays: 14 } });
       } finally {
         vi.useRealTimers();
       }
