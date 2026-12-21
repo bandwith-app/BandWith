@@ -23,3 +23,27 @@ export function useAfterClose(open: boolean) {
   }, []);
   return { later, cancel };
 }
+
+const waysBack = new Map<string, (arg: unknown) => void>();
+
+/**
+ * What `useAfterClose` calls back on a page that may have been rebuilt since: a
+ * gig from a notification over Pricing takes the first gig's page off screen,
+ * and Back draws it anew. `key` names the page (its gig, its quote); the
+ * returned function reaches whichever copy of it is on screen, or nothing.
+ */
+export function useWayBack(key: string, reopen: () => void): () => void;
+export function useWayBack<T>(key: string, reopen: (arg: T) => void): (arg: T) => void;
+export function useWayBack<T>(key: string, reopen: (arg: T) => void): (arg: T) => void {
+  const latest = useRef(reopen);
+  latest.current = reopen;
+  useEffect(() => {
+    const run = (arg: unknown) => latest.current(arg as T);
+    waysBack.set(key, run);
+    return () => {
+      // A newer copy has taken the name: it stays.
+      if (waysBack.get(key) === run) waysBack.delete(key);
+    };
+  }, [key]);
+  return useCallback((arg: T) => waysBack.get(key)?.(arg), [key]);
+}

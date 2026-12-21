@@ -2097,7 +2097,13 @@ export default function AuthenticatedApp() {
   // From inside a page (a gig, a quote, its share sheet, Analytics): pricing in front,
   // that page as it was beneath, sheets and edits kept (review H2).
   const openPricingOver = (tab: PricingModalTabType, afterClose?: () => void) => {
-    pricingAfterClose.later(afterClose);
+    // Only back on the page that asked: a menu item leaves it too, and nothing opens over what comes next.
+    const from = topOf(nav.now());
+    const asker = (from.detail ?? from.hub)?.key;
+    pricingAfterClose.later(afterClose && (() => {
+      const top = topOf(nav.now());
+      if (asker === undefined || top.detail?.key === asker || top.hub?.key === asker) afterClose();
+    }));
     setPricingModalInitialTab(tab);
     nav.openHub('pricing', undefined, { over: true });
   };

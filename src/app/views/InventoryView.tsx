@@ -706,7 +706,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     hubShell &&
     createPortal(
       <AnimatePresence>
-        {editing && (
+        {/* A gig opened from a notification is in front: the item waits beneath, as it was. */}
+        {editing && !detailInFront && (
           <motion.div
             key={editing === 'new' ? 'new' : editing.id}
             initial={{ x: '100%' }}
@@ -762,7 +763,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     hubShell &&
     createPortal(
       <AnimatePresence>
-        {viewing && (
+        {viewing && !detailInFront && (
           <motion.div
             key={`view-${viewing.id}`}
             initial={{ x: '100%' }}

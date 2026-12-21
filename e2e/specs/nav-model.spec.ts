@@ -437,6 +437,21 @@ test.describe('navigation model', () => {
   test('18/1: a gig opened from the Inbox is in front; Back returns to the list (review B1)', async ({ app }) => gigFromInbox(app));
   test('18/1: a gig opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => gigFromInbox(app));
 
+  test('16/1: a gig from a notification is in front of an item open in Gear; Back returns to the item', async ({ app }) => {
+    test.skip(!(await isWide(app)), 'the item is a pane only beside the list');
+    await openHubPage(app, 'Gear');
+    await app.page.getByRole('button', { name: /XR18 mixer/ }).filter({ visible: true }).first().click();
+    const item = app.page.getByTestId('gear-item-detail').or(app.page.getByTestId('gear-item-view'));
+    await expect(item).toBeVisible();
+    await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
+    await app.settle();
+    await expect(eventDetail(app)).toBeVisible();
+    await expect.poll(() => middleIsClear(eventDetail(app))).toBe(true);
+    await systemBack(app);
+    await expect(eventDetail(app)).toBeHidden();
+    await expect(item).toBeVisible();
+  });
+
   test('10: a gig opened from a kit in Gear closes back to Gear', async ({ app }) => {
     await openHubPage(app, 'Gear');
     const kits = app.page.getByRole('tab', { name: new RegExp(app.t('Kits'), 'i') }).filter({ visible: true });

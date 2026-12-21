@@ -72,6 +72,8 @@ test('183: a gig from a notification over Pricing keeps the balance sheet away u
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
   await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
   await expect(balanceSheet(app)).toBeHidden();
+  // The first gig's page is really gone (its fade over): Back draws it anew.
+  await expect(app.page.locator('.bw-event-detail').filter({ has: app.page.getByRole('heading', { name: SEED.wedding }) })).toHaveCount(0);
 
   // Back: Pricing again, over the first gig; closing it brings the sheet back.
   await systemBack(app);

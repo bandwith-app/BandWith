@@ -229,6 +229,8 @@ describe('merge with #720 and #741', () => {
   it('183: the balance sheet comes back when Pricing leaves the stack, not when a page covers it', () => {
     expect(app).toContain("[p.hub, p.over, p.under].some((l) => l?.id === 'pricing')");
     expect(app).toContain('useAfterClose(pricingInStack)');
+    // Only over the page that asked: a menu item tapped on Pricing leaves that page too.
+    expect(block(app, 'const openPricingOver = ', "nav.openHub('pricing'")).toContain('top.detail?.key === asker || top.hub?.key === asker');
   });
 
   it('178: a gig opened from Analytics opens in front of it, and closing it returns there', () => {
