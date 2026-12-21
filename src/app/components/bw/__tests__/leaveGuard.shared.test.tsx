@@ -1,0 +1,151 @@
+/**
+ * Dec 20 feedback, block 2 "Leaving a form" (19-24, 94-267): the shared
+ * guard. A sheet with something typed asks the same question before it
+ * closes, by any way out; an empty one just closes.
+ */
+import React, { useState } from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { BwSheet } from '../Screen';
+import { useLeaveGuard } from '../LeaveGuard';
+import { confirmLeave, hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
+import { handleBackFromStack } from '@/lib/backStack';
+
+afterEach(cleanup);
+
+const ExpenseSheet: React.FC<{ onSave?: () => Promise<void>; onClosed?: () => void }> = ({ onSave, onClosed }) => {
+  const [open, setOpen] = useState(true);
+  const [what, setWhat] = useState('');
+  return (
+    <BwSheet
+      open={open}
+      onClose={() => {
+        setOpen(false);
+        onClosed?.();
+      }}
+      title="Add expense"
+      leaveGuard={{ dirty: what !== '', onSave }}
+    >
+      <input aria-label="What" value={what} onChange={(e) => setWhat(e.target.value)} />
+    </BwSheet>
+  );
+};
+
+const lastOf = <T,>(a: T[]): T => a[a.length - 1];
+const closeButton = () => screen.getAllByRole('button', { name: 'Close' })[0];
+
+describe('BwSheet leaveGuard (case 23)', () => {
+  it('closes at once when nothing was typed', async () => {
+    const onClosed = vi.fn();
+    render(<ExpenseSheet onClosed={onClosed} />);
+    fireEvent.click(closeButton());
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Leave without saving?')).toBeNull();
+  });
+
+  it('a tap outside asks first when something was typed, and Keep editing keeps it', async () => {
+    const onClosed = vi.fn();
+    render(<ExpenseSheet onClosed={onClosed} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    // The scrim (tap outside) is the element right before the dialog.
+    const scrim = document.querySelector('.bw-rail-sheet.bg-black\\/60') as HTMLElement;
+    fireEvent.click(scrim);
+    expect(onClosed).not.toHaveBeenCalled();
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument();
+    fireEvent.click(lastOf(screen.getAllByRole('button', { name: 'Keep editing' })));
+    await waitFor(() => expect(screen.queryByText('Leave without saving?')).toBeNull());
+    expect(screen.getByLabelText('What')).toHaveValue('Parking');
+  });
+
+  it('X then Discard closes; system Back asks too', async () => {
+    const onClosed = vi.fn();
+    render(<ExpenseSheet onClosed={onClosed} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    act(() => {
+      handleBackFromStack();
+    });
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument();
+    expect(onClosed).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+  });
+
+  it('navigation through runGuarded asks while dirty, and runs after Save', async () => {
+    const onSave = vi.fn(() => Promise.resolve());
+    const navigate = vi.fn();
+    render(<ExpenseSheet onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    expect(hasUnsavedChanges()).toBe(true);
+    act(() => runGuarded(navigate));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await screen.findByText('Save your changes?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed save keeps the question open with the error and Try again', async () => {
+    const onSave = vi.fn(() => Promise.reject({ message: 'new row violates row-level security policy', code: '42501' }));
+    const navigate = vi.fn();
+    render(<ExpenseSheet onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText('What'), { target: { value: 'Parking' } });
+    act(() => runGuarded(navigate));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Not saved\. Only band admins can do this\./)).toBeInTheDocument();
+    expect(screen.queryByText(/row-level security/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+const Page: React.FC<{ dirty: boolean; onLeave: () => void }> = ({ dirty, onLeave }) => {
+  const guard = useLeaveGuard({ dirty, kind: 'draft', onSave: () => undefined });
+  return (
+    <div>
+      <button type="button" onClick={() => guard.leave(onLeave)}>
+        Back
+      </button>
+      {guard.sheet}
+    </div>
+  );
+};
+
+describe('useLeaveGuard on a page', () => {
+  it('long forms ask "Save as a draft?" with Save draft / Keep editing / Discard', async () => {
+    const onLeave = vi.fn();
+    render(<Page dirty onLeave={onLeave} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Save as a draft?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Keep editing' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
+  });
+
+  it('confirmLeave answers false after Keep editing', async () => {
+    render(<Page dirty onLeave={() => {}} />);
+    let answer: boolean | undefined;
+    act(() => {
+      void confirmLeave().then((a) => (answer = a));
+    });
+    fireEvent.click(lastOf(await screen.findAllByRole('button', { name: 'Keep editing' })));
+    await waitFor(() => expect(answer).toBe(false));
+  });
+
+  it('the browser asks before a reload while dirty, not when clean', () => {
+    const { rerender } = render(<Page dirty onLeave={() => {}} />);
+    const e1 = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e1);
+    expect(e1.defaultPrevented).toBe(true);
+    rerender(<Page dirty={false} onLeave={() => {}} />);
+    const e2 = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e2);
+    expect(e2.defaultPrevented).toBe(false);
+  });
+});

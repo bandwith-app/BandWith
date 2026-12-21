@@ -6634,6 +6634,15 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Este editor estava mostrando outro orçamento, então nada foi salvo. Abra o orçamento e faça a alteração de novo.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Os músicos custam mais do que o cachê do show. Para mudar o que o cliente paga, use Editar cachê.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Os músicos custam mais do que o cachê do show. O preço do cliente muda só no que você mudar.",
+  "Leave without saving?": "Sair sem salvar?",
+  "Save as a draft?": "Salvar como rascunho?",
+  "You have unsaved changes. If you leave now, they are lost.": "Você tem alterações não salvas. Se sair agora, elas se perdem.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Guarde o que você escreveu como rascunho e termine depois, ou descarte.",
+  "Save to keep your changes, or discard them.": "Salve para manter as alterações, ou descarte-as.",
+  "Not saved. You can’t change this any more: ask a band admin.": "Não salvo. Você não pode mais alterar isto: peça a um admin da banda.",
+  "Couldn’t load": "Não foi possível carregar",
+  "Couldn’t update. Saved copy from {when}.": "Não foi possível atualizar. Cópia salva de {when}.",
+  "Couldn’t update. This is a saved copy.": "Não foi possível atualizar. Esta é uma cópia salva.",
 };
 
 export default dict;

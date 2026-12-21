@@ -1,15 +1,24 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Edits waiting for Save (a gig's setlist, a setlist in the library) must not
- * vanish when the user moves elsewhere through a control that lives outside
- * the editing screen: the tab bar, another event in the list, another
- * setlist. Each screen with changes registers a guard; navigation runs
- * through `runGuarded`, and the first guard with changes asks first
- * (Save / Discard / Keep editing) and runs the navigation only once the user
- * chooses to leave.
+ * Leaving a form with something typed in it (Dec 20 feedback, cases 19-24,
+ * 94-267): the app always asks the same question first, whatever the way
+ * out (the sheet's X, a tap outside, a swipe down, system Back, the tab bar,
+ * another row in the list, a notification).
+ *
+ * Each screen with changes registers a guard while it is dirty (normally
+ * through `useLeaveGuard`, src/app/components/bw/LeaveGuard.tsx). Every
+ * navigation the user starts runs through `runGuarded`: the most recent guard
+ * with changes asks (Save / Keep editing / Discard) and runs the navigation
+ * only once the user chooses to leave; "Keep editing" runs `cancel`.
+ *
+ * Seam with the navigation model (b2-nav, Dec 21): the navigation code calls
+ * `runGuarded(() => navigate())` for every move the user starts (tabs, rail,
+ * list rows that replace the open page, notification and inbox taps, deep
+ * links, back-stack pops). Forms never touch navigation; navigation never
+ * looks inside forms.
  */
-type Guard = (proceed: () => void) => boolean;
+export type Guard = (proceed: () => void, cancel: () => void) => boolean;
 
 const guards = new Set<Guard>();
 
@@ -21,26 +30,43 @@ export function registerUnsavedGuard(guard: Guard): () => void {
   };
 }
 
-/** Runs `action` now, or hands it to the screen with unsaved changes to run after it asks. */
-export function runGuarded(action: () => void): void {
+/** True while any open screen has changes it would ask about. */
+export function hasUnsavedChanges(): boolean {
+  return guards.size > 0;
+}
+
+/**
+ * Runs `action` now, or hands it to the screen with unsaved changes to run
+ * after it asks. `onCancel` runs if the user keeps editing.
+ */
+export function runGuarded(action: () => void, onCancel?: () => void): void {
   for (const guard of [...guards].reverse()) {
-    if (guard(action)) return;
+    if (guard(action, onCancel ?? (() => {}))) return;
   }
   action();
 }
 
 /**
- * While `dirty`, navigation through `runGuarded` calls `ask(proceed)` instead
- * of leaving; the screen shows its "Unsaved changes" sheet and calls
- * `proceed` after Save or Discard.
+ * The same question as a promise, for a step that must know the answer
+ * before it goes on: true once the user saved or discarded (or there was
+ * nothing to ask about), false if they kept editing.
  */
-export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void) => void): void {
+export function confirmLeave(): Promise<boolean> {
+  return new Promise((resolve) => runGuarded(() => resolve(true), () => resolve(false)));
+}
+
+/**
+ * While `dirty`, navigation through `runGuarded` calls `ask(proceed, cancel)`
+ * instead of leaving; the screen shows its "Unsaved changes" sheet and calls
+ * `proceed` after Save or Discard, `cancel` after Keep editing.
+ */
+export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void, cancel: () => void) => void): void {
   const askRef = useRef(ask);
   askRef.current = ask;
   useEffect(() => {
     if (!dirty) return;
-    return registerUnsavedGuard((proceed) => {
-      askRef.current(proceed);
+    return registerUnsavedGuard((proceed, cancel) => {
+      askRef.current(proceed, cancel);
       return true;
     });
   }, [dirty]);

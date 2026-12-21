@@ -6634,6 +6634,15 @@ const dict: Dictionary = {
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Cet éditeur affichait un autre devis, rien n’a donc été enregistré. Ouvre le devis et refais la modification.",
   "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Les musiciens coûtent plus que le cachet du concert. Pour changer ce que paie le client, utilise Modifier le cachet.",
   "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Les musiciens coûtent plus que le cachet du concert. Le prix du client ne change que de ce que tu modifies.",
+  "Leave without saving?": "Quitter sans enregistrer ?",
+  "Save as a draft?": "Enregistrer comme brouillon ?",
+  "You have unsaved changes. If you leave now, they are lost.": "Tu as des modifications non enregistrées. Si tu quittes maintenant, elles sont perdues.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Garde ce que tu as écrit comme brouillon et termine-le plus tard, ou abandonne-le.",
+  "Save to keep your changes, or discard them.": "Enregistre pour garder tes modifications, ou abandonne-les.",
+  "Not saved. You can’t change this any more: ask a band admin.": "Non enregistré. Tu ne peux plus modifier ceci : demande à un admin du groupe.",
+  "Couldn’t load": "Chargement impossible",
+  "Couldn’t update. Saved copy from {when}.": "Mise à jour impossible. Copie enregistrée de {when}.",
+  "Couldn’t update. This is a saved copy.": "Mise à jour impossible. C’est une copie enregistrée.",
 };
 
 export default dict;

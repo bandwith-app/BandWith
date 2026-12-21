@@ -177,8 +177,16 @@ export const setLocalePref = (next: LocalePref): Promise<void> => {
   return loadLocale(target).then(apply);
 };
 
+// A value that already ends the sentence ("Omar K.") before the text's own
+// full stop gives one, not two (case 312: "Invite sent again to Omar K..").
 const interpolate = (text: string, vars?: TranslateVars) =>
-  vars ? text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : text;
+  vars
+    ? text.replace(/\{(\w+)\}(\.(?!\.))?/g, (m, k: string, stop?: string) => {
+        if (!(k in vars)) return m;
+        const v = String(vars[k]);
+        return stop && /[.!?…]$/.test(v) ? v : v + (stop ?? '');
+      })
+    : text;
 
 /**
  * Translates in the current language. In components use `useT()` so the screen updates when the language changes.
