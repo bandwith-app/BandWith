@@ -94,8 +94,11 @@ describe('the app picks the notice from the answer before (B-13)', () => {
     const start = src.indexOf('const tellAdminsOfAnswer');
     expect(start).toBeGreaterThan(-1);
     const body = src.slice(start, src.indexOf('\n  };\n', start));
+    // 12-20 #288: through src/lib/answerNotice.ts, which reports whether the admins were told.
+    expect(body).toMatch(/sendAnswerNotice\(\{[^}]*previousStatus: r\.previousStatus, requestId: r\.requestId/);
     // Each with the answer's request, told once (Codex rev4 of #703 #7).
-    expect(body).toMatch(/if \(declineNotice\(r\.previousStatus\) === "dropout"\) \{\s*await notifyMemberDroppedOut\([^;]*\{ answerRequest: r\.requestId \}\);\s*\} else \{\s*await notifyMemberDeclined\([^;]*\{ answerRequest: r\.requestId \}\);/);
-    expect(body.match(/notifyMemberDroppedOut\(/g)).toHaveLength(1);
+    const helper = (await import('@/lib/answerNotice.ts?raw')).default;
+    expect(helper).toMatch(/declineNotice\(r\.previousStatus\) === 'dropout'\s*\? await notifyMemberDroppedOut\([^;]*once\)\s*: await notifyMemberDeclined\([^;]*once\);/);
+    expect(helper.match(/notifyMemberDroppedOut\(/g)).toHaveLength(1);
   });
 });

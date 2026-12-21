@@ -84,7 +84,8 @@ describe('the app keeps notifications it opens (B-16)', () => {
   it('"Mark all read" leaves invites and polls that still need an answer', () => {
     const markAll = appSource.slice(appSource.indexOf('onMarkAllAsRead={'), appSource.indexOf('onDelete={(id)'));
     expect(markAll).not.toMatch(/markAllNotificationsAsRead\(/);
-    expect(markAll).toMatch(/event_invite/);
+    // The inbox's own rule (src/lib/inboxClear.ts): invites, polls, anything asking for an RSVP.
+    expect(markAll).toMatch(/needsYourAnswer\(n\)/);
   });
 
   it('opening the urgent pop-up is not an answer: the invite stays unread', () => {

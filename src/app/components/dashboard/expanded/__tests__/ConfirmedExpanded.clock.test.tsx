@@ -36,3 +36,20 @@ describe('Confirmed gigs card: time tiles', () => {
     }
   });
 });
+
+// Review M4 (180): "Booked" added a gig saved in euros into the dollars, and its row read "$2,100".
+describe('Confirmed gigs card: one total per currency', () => {
+  it('Booked is the dollars; the euro gig is apart and reads in euros', async () => {
+    const { setActiveCurrency } = await import('@/lib/currency');
+    setActiveCurrency('USD', 'band-1', true);
+    const events = [
+      { ...gig, fee: 800, currency: 'USD' },
+      { ...gig, id: '10000259-0000-4000-8000-000000000702', title: 'Festival Lyon', date: '2099-12-12', fee: 2100, currency: 'EUR' },
+    ];
+    render(<ConfirmedExpanded bandId="band-1" onClose={vi.fn()} events={events as never} />);
+    expect(screen.getByRole('img', { name: /^Booked: / }).getAttribute('aria-label')).toBe('Booked: $800');
+    expect(screen.getByTestId('confirmed-booked-other').textContent).toBe('Also on gigs in other currencies: €2,100');
+    expect(screen.getByText('€2,100')).toBeTruthy();
+  });
+});
+

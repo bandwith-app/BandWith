@@ -482,7 +482,7 @@ export const liveV2Articles: Article[] = [
           ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **Tempo** step."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Tempo changes.” opens **Tempo changes**. The app can find it in the track."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
-          ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after the timing, the lines need it again: that is a fix.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
+          ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
           ["**Track length**", "The track is not much shorter than the lyrics, or the song parts it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.", "“Mark the song parts this track plays, under Song parts on the recording.” opens **Song parts on the recording**."],
         ],
       },
@@ -524,7 +524,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Tap along with the track",
-        items: ["Tap **Play**. On the big button you see the next line to tap. On a dual-screen device folded like a laptop, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
+        items: ["Tap **Play**. On the big button you see the next line to tap. On a dual-screen device folded like a laptop, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**. The step shows **Done** at once.", "Need a break? Close it (X, Back or a tap outside): it asks, for example, “Save 12 lines?”. **Save and finish later** keeps your taps on this device, and opening **Lyrics timing** again picks up at the next line. **Keep going** stays, **Discard** drops them."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Lyrics timing while the track plays: three lines tapped, the next one on the big button." },
       {
@@ -535,7 +535,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing. The step needs the lyrics: without them it says “Needs the lyrics (Lyrics & chords).”",
+        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says “Needs the lyrics (Lyrics & chords).”",
       },
       {
         type: "note",

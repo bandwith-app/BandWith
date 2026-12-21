@@ -72,3 +72,20 @@ describe('one total per currency (180)', () => {
     expect(all.otherTotals).toEqual([]);
   });
 });
+
+/**
+ * Block 7 review M6: "Clients who owe" was built from this year's gigs only,
+ * so on January 1 every unpaid December balance vanished from the list.
+ */
+describe('M6: clients who owe, whatever the gig’s year', () => {
+  it('in January, December’s unpaid balance is still owed; a paid one is not', () => {
+    const jan = moneyOverview(rows, { year: 2027, today: '2027-01-02', currency: 'USD' });
+    // Nothing is booked in 2027 yet: the tiles are empty…
+    expect(jan.totals.booked).toBe(0);
+    // …but the clients of 2026 who have not paid still owe.
+    const owed = Object.fromEntries(jan.owing.map((c) => [c.eventId, c]));
+    expect(owed.nocur).toMatchObject({ due: 500, currency: null, late: true });
+    expect(owed.lyon).toMatchObject({ due: 1500, currency: 'EUR' });
+    expect(owed.brooklyn).toBeUndefined();
+  });
+});

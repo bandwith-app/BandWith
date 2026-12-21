@@ -6,7 +6,7 @@ import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { moneyByCurrency, moneyIn, statementRange, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
-import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, isUndoRefused, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
+import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
 import { getMemberStatementYears } from '@/lib/services/memberStatementYears';
 import { Capacitor } from '@capacitor/core';
@@ -65,7 +65,14 @@ export const MyMoneySheet: React.FC<{
   const focusYear = Number(String(focusDate || '').slice(0, 4));
   const openYear = Number.isInteger(focusYear) && focusYear > 1900 ? focusYear : thisYear;
   const [year, setYear] = useState(openYear);
-  const bandList = useMemo(() => (bands && bands.length > 1 ? bands : []), [bands]);
+  // Review L5: the band it was opened for is always one of the chips (and in All bands), even when
+  // the list handed in does not have it.
+  const bandList = useMemo(() => {
+    if (!bands || bands.length === 0) return [];
+    // Review L12: a band with no name known here still has a chip that says something.
+    const list = bands.some((b) => b.id === bandId) ? bands : [{ id: bandId, name: bandName || t('This band'), currency: null }, ...bands];
+    return list.length > 1 ? list : [];
+  }, [bands, bandId, bandName, t]);
   const [scope, setScope] = useState<string>(bandId);
   const scopeIds = useMemo(() => (scope === ALL_BANDS ? bandList.map((b) => b.id) : [scope]), [scope, bandList]);
   const scopeKey = scopeIds.join(',');
@@ -151,12 +158,16 @@ export const MyMoneySheet: React.FC<{
   };
 
   /** Undo of "Received": the payout reads "sent" again. */
-  const undoReceived = async (eventId: string) => {
+  const undoReceived = async (eventId: string, retry = false) => {
     const res = await undoPayoutReceived(eventId);
-    if (res.error) {
-      // Review 12-21: refused by the server → an admin; not reached (offline) → Try again.
-      if (isUndoRefused(res.error)) showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
-      else showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => undoReceived(eventId) });
+    // Review 12-21: refused by the server → an admin; not reached (offline) → Try again.
+    const outcome = undoOutcome(res.error, retry);
+    if (outcome === 'refused') {
+      showAppToast(t('Couldn’t undo. Ask an admin of the band to fix it.'), 'error');
+      return;
+    }
+    if (outcome === 'retry') {
+      showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => undoReceived(eventId, true) });
       return;
     }
     setRows((prev) => prev?.map((r) => (r.eventId === eventId ? { ...r, receivedAt: null } : r)) ?? prev);
@@ -292,14 +303,22 @@ export const MyMoneySheet: React.FC<{
                 {String(y)}
               </Selector>
             ))}
-            <button
-              type="button"
-              onClick={() => setOtherPeriod(true)}
-              className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
-            >
-              {t('Another period')}
-            </button>
+            {/* A custom range is one band's statement (review L5): in All bands, pick a band first. */}
+            {scope !== ALL_BANDS && (
+              <button
+                type="button"
+                onClick={() => setOtherPeriod(true)}
+                className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
+              >
+                {t('Another period')}
+              </button>
+            )}
           </div>
+          {scope === ALL_BANDS && (
+            <p className="-mt-2 bw-body-sm text-muted-foreground" data-testid="my-money-period-hint">
+              {t('For another period, pick one band.')}
+            </p>
+          )}
 
           {loadError && <FormError>{loadError}</FormError>}
           {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
@@ -354,6 +373,7 @@ export const MyMoneySheet: React.FC<{
                   onFlag={notes ? (id) => void flag(id) : undefined}
                   flagging={flagging}
                   focusEventId={focusEventId}
+                  bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
                 />
               )}
               {(totals.due > 0 || totals.upcoming > 0) && (

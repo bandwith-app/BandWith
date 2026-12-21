@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
-import { ArrowUpRight, Check, Send, X } from '@/app/components/icons';
+import { AlertTriangle, ArrowUpRight, Check, Send, X } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
@@ -28,7 +29,7 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   error = null,
 }) => {
   const t = useT();
-  const { bandData, bandId, invites, sentInvites, songs, profileData, path, inviteNow } = useOnboarding();
+  const { bandData, bandId, invites, sentInvites, songs, savedSongIds = [], failedSongIds = [], failedInvites = [], profileData, path, inviteNow, retryUnsaved } = useOnboarding();
   const { user } = useAuth();
   const [showContent, setShowContent] = useState(false);
   // A band of one (UX review 12-13, #7): the bandmates are what's missing, so
@@ -36,6 +37,7 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   const canInvite = path === 'creator' && !!bandId;
   const askToInvite = canInvite && invites.length === 0 && !error;
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   // Full-bleed dark surface → light status-bar icons in both themes.
   useEffect(() => setStatusBarTone('dark'), []);
@@ -48,7 +50,23 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
 
   // You plus everyone invited.
   const memberCount = invites.length + 1;
-  const songCount = songs.length;
+  // Dec 20 feedback 222: with the band made, only the songs really saved count;
+  // the others are named below with Try again. (Without a band yet they are
+  // all saved at the end.)
+  const songCount = bandId ? songs.filter((s) => savedSongIds.includes(s.id)).length : songs.length;
+  const unsavedSongs = bandId ? songs.filter((s) => failedSongIds.includes(s.id) && !savedSongIds.includes(s.id)).length : 0;
+  const unsentInvites = bandId ? invites.filter((i) => failedInvites.includes(i.email) && !sentInvites[i.email]).length : 0;
+  // 200: the email line is true only when every email went.
+  const someEmailMissing = invites.some((i) => !sentInvites[i.email] || !sentInvites[i.email].emailSent);
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await retryUnsaved();
+    } finally {
+      setRetrying(false);
+    }
+  };
   // Meter = 4×12 dots; one dot per member / song.
   const METER_DOTS = 48;
   const signedInAs = user?.email || profileData?.fullName;
@@ -150,18 +168,43 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
         />
       </motion.div>
 
+      {/* 222 / 200: what did not save, with Try again (never "all set" in silence). */}
+      {(unsavedSongs > 0 || unsentInvites > 0) && (
+        <div role="alert" className="flex items-center gap-3 rounded-[20px] bg-muted px-4 py-3 min-w-0" data-testid="onboarding-unsaved">
+          <AlertTriangle className="w-[18px] h-[18px] shrink-0 text-warning" aria-hidden />
+          <p className="flex-1 min-w-0 bw-label-md text-foreground">
+            {[
+              unsavedSongs > 0 ? (unsavedSongs === 1 ? t('1 song not saved') : t('{count} songs not saved', { count: unsavedSongs })) : null,
+              unsentInvites > 0 ? (unsentInvites === 1 ? t('1 invite not sent') : t('{count} invites not sent', { count: unsentInvites })) : null,
+            ].filter(Boolean).join(' · ')}
+          </p>
+          <PillButton variant="outline" size="sm" fullWidth={false} loading={retrying} onClick={() => void retry()}>
+            {t('Try again')}
+          </PillButton>
+        </div>
+      )}
+
       {/* Who was invited: one row each, with the link to share where there is one */}
       {canInvite && invites.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label={t('Invited ({count})', { count: invites.length })}>
           {invites.map((invite) => (
-            <InvitedRow key={invite.email} email={invite.email} sent={!!sentInvites[invite.email]} url={sentInvites[invite.email]?.inviteUrl ?? null} band={bandData?.name} />
+            <InvitedRow
+              key={invite.email}
+              email={invite.email}
+              state={sentInvites[invite.email] ? (sentInvites[invite.email].emailSent ? 'sent' : 'no-email') : failedInvites.includes(invite.email) ? 'failed' : 'pending'}
+              url={sentInvites[invite.email]?.inviteUrl ?? null}
+              detailsLost={sentInvites[invite.email]?.detailsSaved === false && !!(invite.name || invite.instruments?.length)}
+              band={bandData?.name}
+            />
           ))}
         </ul>
       )}
       {/* What happens next for the people invited. */}
       {canInvite && invites.length > 0 && (
         <p className="bw-body-sm text-muted-foreground">
-          {t('They get an email with a link to join. Until then they show as Invited in Band members.')}
+          {someEmailMissing
+            ? t('Share the link with anyone whose email didn’t go. Until they join they show as Invited in Band members.')
+            : t('They get an email with a link to join. Until then they show as Invited in Band members.')}
         </p>
       )}
 
@@ -212,14 +255,30 @@ async function shareInvite(text: string, title: string): Promise<boolean> {
   return false;
 }
 
-const InvitedRow: React.FC<{ email: string; sent: boolean; url: string | null; band?: string }> = ({ email, sent, url, band }) => {
+const InvitedRow: React.FC<{
+  email: string;
+  state: 'sent' | 'no-email' | 'failed' | 'pending';
+  url: string | null;
+  /** 220: the name and instrument typed did not save: they type them when they join. */
+  detailsLost?: boolean;
+  band?: string;
+}> = ({ email, state, url, detailsLost, band }) => {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <li className="flex items-center gap-3 rounded-[20px] bg-muted px-4 py-3 min-w-0">
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <p className="text-[15px] leading-[1.4] text-foreground truncate">{email}</p>
-        <p className="bw-label-sm text-muted-foreground">{sent ? t('Invite sent') : t('Sending at the end')}</p>
+        <p className={cn('bw-label-sm', state === 'sent' || state === 'pending' ? 'text-muted-foreground' : 'text-foreground')}>
+          {state === 'sent'
+            ? t('Invite sent')
+            : state === 'no-email'
+              ? t('Email not sent')
+              : state === 'failed'
+                ? t('Not sent')
+                : t('Sending at the end')}
+          {detailsLost ? ` · ${t('name and instrument not saved')}` : ''}
+        </p>
       </div>
       {url && (
         <PillButton
@@ -253,7 +312,7 @@ const InviteSheet: React.FC<{
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ email: string; url: string | null } | null>(null);
+  const [sent, setSent] = useState<{ email: string; url: string | null; emailSent: boolean } | null>(null);
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   const send = async () => {
@@ -263,7 +322,7 @@ const InviteSheet: React.FC<{
     const address = email.trim().toLowerCase();
     try {
       const result = await onInvite(address);
-      setSent({ email: address, url: result.inviteUrl });
+      setSent({ email: address, url: result.inviteUrl, emailSent: result.emailSent });
       setEmail('');
     } catch {
       setError(t('We couldn’t send the invite. Check your connection and try again.'));
@@ -295,8 +354,14 @@ const InviteSheet: React.FC<{
             {sent && (
               <div role="status" className="flex flex-col gap-3 p-4 rounded-[16px] bg-white/[0.08]">
                 <span className="flex items-center gap-2 bw-body-sm">
-                  <Check className="w-4 h-4 shrink-0 text-accent" strokeWidth={2.5} />
-                  {t('Invite sent to {email}.', { email: sent.email })}
+                  {sent.emailSent ? (
+                    <Check className="w-4 h-4 shrink-0 text-accent" strokeWidth={2.5} />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+                  )}
+                  {sent.emailSent
+                    ? t('Invite sent to {email}.', { email: sent.email })
+                    : t('Email not sent to {email}. Share the link so they can join.', { email: sent.email })}
                 </span>
                 {sent.url && (
                   <PillButton

@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet den Schritt **Tempo**."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "„Leg fest, wo Takt 1 ist – unter Tempowechsel.“ öffnet **Tempowechsel**. Die App kann ihn im Track finden."],
           ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
-          ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Ändert sich der Text nach dem Timing, brauchen die Zeilen es neu: Das ist zu beheben.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
+          ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Änderst du den Text, bleibt das Timing jeder Zeile, die noch da ist (ein korrigiertes Wort behält alles); eine neue Zeile braucht ihren Einsatz neu: Das ist zu beheben, zum Beispiel „Zeile 9 · Tippe ihren Einsatz neu“.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
           ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Songteile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "„Markiere die Songteile, die diese Spur spielt – unter Songteile auf der Aufnahme.“ öffnet **Songteile auf der Aufnahme**."],
         ],
       },
@@ -526,7 +526,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf einem wie ein Laptop gefalteten Dual-Screen-Gerät stehen die Zeilen oben und die Tasten unten, unter deinen Händen.",
           "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.",
           "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.",
-          "Sind alle Zeilen getippt, tippe auf **Speichern**.",
+          "Sind alle Zeilen getippt, tippe auf **Speichern**. Der Schritt zeigt sofort **Fertig**.",
+          "Brauchst du eine Pause? Schließe es (X, Zurück oder ein Tipp daneben): Die App fragt zum Beispiel „12 Zeilen sichern?“. **Sichern und später fertig machen** behält deine Taps auf diesem Gerät, und öffnest du **Text-Timing** wieder, geht es bei der nächsten Zeile weiter. **Weitermachen** bleibt, **Verwerfen** löscht sie.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Text-Timing, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },
@@ -541,7 +542,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Das Timing zählt ab Takt 1 und folgt den Tempowechseln: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempowechsel** fest. Ein späterer Tempowechsel behält das Timing. Der Schritt braucht den Songtext: Ohne ihn zeigt er „Braucht den Text (Text & Akkorde).“",
+        text: "Das Timing zählt ab Takt 1 und folgt den Tempowechseln: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempowechsel** fest. Ein späterer Tempowechsel behält das Timing, und auch das Ändern des Textes: Beim Sichern sagt die App „Gespeichert. Timing bleibt“ oder nennt die neuen Zeilen, die neu getippt werden müssen. Der Schritt braucht den Songtext: Ohne ihn zeigt er „Braucht den Text (Text & Akkorde).“",
       },
       {
         type: "note",

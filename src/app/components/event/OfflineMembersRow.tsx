@@ -5,9 +5,11 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { haptic } from '@/lib/haptics';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
+import { clockLabel } from '@/lib/clock';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
 import { fetchEventPackStatus, remindPackDownload, type MemberPackStatus } from '@/lib/livePackStatus';
+import { lastRemindAt, recordRemind, remindState } from '@/lib/livePackRemind';
 import type { ResolvedMember } from './parts';
 
 /** Who counts: the lineup with an account, minus those who declined. */
@@ -20,24 +22,47 @@ export function offlineCounts(members: ResolvedMember[], status: MemberPackStatu
   return { total: lineup.length, ready: lineup.length - notReady.length, notReady };
 }
 
+/** "Jan 8" for a YYYY-MM-DD day, in the app's language. */
+const shortDay = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+
+/** "3:10 PM" / "15:10" for an ISO time, on this device's clock. */
+const shortTime = (iso: string) => {
+  const d = new Date(iso);
+  return clockLabel(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+};
+
 /**
  * Admins' readiness (plan §3.4): "Offline: 4 of 5 members ready". Each
  * member's phone reports the pack it holds (live_pack_status, 170). Tapping
- * it lists who is not ready, each with "Remind" (one push).
+ * it lists who is not ready, each with "Remind" (one push), only when the
+ * server can say yes (12-20 #247, src/lib/livePackRemind.ts).
  */
 const OfflineMembersRowInner: React.FC<{
   eventId: string;
+  /** The gig's day (YYYY-MM-DD): Remind works from 7 days before. */
+  eventDate?: string | null;
   members: ResolvedMember[];
   online: boolean;
   /** The viewer: never reminded; counted as ready when this device holds the setlist. */
   currentUserId?: string;
   selfReady?: boolean;
   className?: string;
-}> = ({ eventId, members, online, currentUserId, selfReady, className }) => {
+}> = ({ eventId, eventDate, members, online, currentUserId, selfReady, className }) => {
   const t = useT();
   const [status, setStatus] = useState<MemberPackStatus[] | null>(null);
   const [open, setOpen] = useState(false);
-  const [reminded, setReminded] = useState<Record<string, 'sending' | 'sent' | 'failed'>>({});
+  // 'refused': the server said no by its own rule (another admin, another device reminded them).
+  const [reminded, setReminded] = useState<Record<string, 'sending' | 'refused' | 'failed'>>({});
+  // Reminders this device sent (time), read when the list opens: they hold for 6 hours.
+  const [stamps, setStamps] = useState<Record<string, string>>({});
+  // While the list is open, "Reminded at 3:10 PM" gives way to Remind once its 6 hours are up.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, [open]);
 
   useEffect(() => {
     let alive = true;
@@ -68,11 +93,30 @@ const OfflineMembersRowInner: React.FC<{
   const remind = async (userId: string) => {
     haptic.tap();
     setReminded((r) => ({ ...r, [userId]: 'sending' }));
-    const ok = await remindPackDownload(eventId, userId);
-    setReminded((r) => ({ ...r, [userId]: ok ? 'sent' : 'failed' }));
+    const outcome = await remindPackDownload(eventId, userId);
+    if (outcome === 'sent') {
+      const at = recordRemind(eventId, userId);
+      setStamps((s) => ({ ...s, [userId]: at }));
+      setReminded((r) => {
+        const next = { ...r };
+        delete next[userId];
+        return next;
+      });
+    } else {
+      // A "no" is the server's rule, never something to try again (#247); no answer is.
+      setReminded((r) => ({ ...r, [userId]: outcome === 'refused' ? 'refused' : 'failed' }));
+      // A "no" can also mean their phone got the setlist meanwhile: read the list again.
+      if (outcome === 'refused') void fetchEventPackStatus(eventId).then((rows) => rows && setStatus(rows));
+    }
   };
 
+  const now = new Date();
+  // The gig's own window first (the same for everyone): too early or over.
+  const gigState = remindState({ eventDate, now });
+  const memberState = (userId: string) => remindState({ eventDate, now, last: stamps[userId] ?? lastRemindAt(eventId, userId) });
   const all = counts.ready === counts.total;
+  // Someone the viewer could remind (never themselves).
+  const othersNotReady = counts.notReady.some((m) => m.userId !== currentUserId);
   return (
     <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Offline')}>
       <div className="flex items-center gap-2">
@@ -94,17 +138,29 @@ const OfflineMembersRowInner: React.FC<{
         </button>
         <AcademyHelpButton article="offline-members-ready" size="sm" />
       </div>
+      {othersNotReady && gigState.kind === 'early' && (
+        // More than 7 days before the gig: when it will work, not a button that fails (#247).
+        <p className="bw-body-sm text-muted-foreground flex items-center gap-2">
+          <Bell className="w-4 h-4 shrink-0" aria-hidden />
+          {t('Remind from {date}', { date: shortDay(gigState.from) })}
+        </p>
+      )}
       {open && !all && (
         <ul className="flex flex-col gap-2" aria-label={t('Not ready yet')}>
           {counts.notReady.map((m) => {
             const r = reminded[m.userId!];
             const me = m.userId === currentUserId;
+            const state = memberState(m.userId!);
             return (
               <li key={m.userId} className="flex items-center gap-3 min-h-11">
                 <span className="bw-body-md flex-1 min-w-0 truncate">{me ? t('You') : m.name}</span>
-                {me ? null : r === 'sent' ? (
-                  <span className="bw-label-sm text-muted-foreground" role="status">
-                    {t('Reminded')}
+                {me || state.kind === 'early' || state.kind === 'closed' ? null : state.kind === 'reminded' ? (
+                  <span className="bw-label-sm text-muted-foreground text-right" role="status">
+                    {t('Reminded at {time}', { time: shortTime(state.at) })}
+                  </span>
+                ) : r === 'refused' ? (
+                  <span className="bw-label-sm text-muted-foreground text-right" role="status">
+                    {t('Already reminded in the last 6 hours')}
                   </span>
                 ) : (
                   <PillButton
@@ -131,6 +187,8 @@ const OfflineMembersRowInner: React.FC<{
 /** Hidden, and nothing runs, while the live pack is switched off (app_flags live_pack, docs/flags.md). */
 export const OfflineMembersRow: React.FC<{
   eventId: string;
+  /** The gig's day (YYYY-MM-DD): Remind works from 7 days before (#247). */
+  eventDate?: string | null;
   members: ResolvedMember[];
   online: boolean;
   /** The viewer: never reminded; counted as ready when this device holds the setlist. */
