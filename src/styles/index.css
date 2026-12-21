@@ -832,11 +832,18 @@
    on, like the hubs' bottom bars. With the room left on the Deck instead, the
    form scrolled on under the bar, and the editor's Save & share lay under the
    pill's Close (urgent 12-20). */
-:root .bw-fold-split:not(.bw-fold-split--stage) .bw-fold-deck:has(.bw-deck-actions) {
+:root .bw-fold-split.bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
   padding-bottom: 0;
-  /* Focus, VoiceOver or a script's scrollIntoView keep a field clear of the
-     pinned bar (its buttons + their 12px + the room under them). */
-  scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + 72px);
+}
+/* Focus, VoiceOver or a script's scrollIntoView keep a field clear of the
+   pinned bar: its 56px buttons, the 12px above them, 12px more, and the room
+   under them (the mini player's, when it is up). Not with the keyboard up:
+   then the bar is at the end of the form (below). */
+:root:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+  scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + 80px);
+}
+:root[data-bw-mini-player]:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+  scroll-padding-bottom: calc(max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px)) + 80px);
 }
 .bw-fold-deck .bw-deck-actions {
   padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));

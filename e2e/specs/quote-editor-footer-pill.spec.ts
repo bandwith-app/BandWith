@@ -121,11 +121,15 @@ test('@smoke the quote editor on the Deck: the actions follow the form while typ
   await app.settle();
   const bar = app.page.locator('.bw-fold-deck .bw-deck-actions').filter({ visible: true });
   test.skip((await bar.count()) === 0, 'No Deck on this profile (only Laptop pose and tent split the screen).');
+  const deckRoom = await bar.first().evaluate((el) => getComputedStyle(el.closest('.bw-fold-deck')!).paddingBottom);
+  expect(parseFloat(deckRoom), 'the Deck ends at its bottom edge: the pinned bar paints the strip under the pill').toBe(0);
   const deckPadding = await bar.first().evaluate((el) => getComputedStyle(el.closest('.bw-fold-deck')!).scrollPaddingBottom);
   expect(parseFloat(deckPadding), 'the Deck keeps a focused field above its pinned actions').toBeGreaterThan(40);
   await app.page.evaluate(() => document.documentElement.setAttribute('data-keyboard', 'open'));
   try {
     expect(await bar.first().evaluate((el) => getComputedStyle(el).position), 'with the keyboard up the actions are not pinned over the field').toBe('static');
+    const typing = await bar.first().evaluate((el) => getComputedStyle(el.closest('.bw-fold-deck')!).scrollPaddingBottom);
+    expect(parseFloat(typing) || 0, 'with the keyboard up no room is kept for a bar that is no longer pinned').toBe(0);
   } finally {
     await app.page.evaluate(() => document.documentElement.removeAttribute('data-keyboard'));
   }
