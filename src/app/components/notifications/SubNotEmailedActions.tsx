@@ -9,7 +9,9 @@ import { intlLocale, useT } from '@/lib/i18n';
  * The admin's notice (292: 'system' + data.kind 'sub_not_emailed') opens the
  * message ready for that sub.
  */
-export const isSubNotEmailed = (n: { data?: Record<string, unknown> }): boolean => n.data?.kind === 'sub_not_emailed';
+// 'system' only (L4): a member can write an event_update to an admin, never this.
+export const isSubNotEmailed = (n: { type?: string | null; data?: Record<string, unknown> }): boolean =>
+  n.type === 'system' && n.data?.kind === 'sub_not_emailed';
 
 interface Gig {
   title?: string | null;

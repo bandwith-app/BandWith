@@ -1,4 +1,4 @@
-import { navigateToNotificationTarget, notificationBandId, notificationTarget } from '@/lib/notificationRouting';
+import { navigateToNotificationTarget, notificationBandId, pushTarget } from '@/lib/notificationRouting';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import {
@@ -185,7 +185,7 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
     if (data.notification_id) void markAsRead(String(data.notification_id));
 
     // Same routing as tapping the notification in the in-app inbox.
-    navigateToNotificationTarget(notificationTarget(String(data.type || ''), data), notificationBandId({ data }));
+    navigateToNotificationTarget(pushTarget(String(data.type || ''), data), notificationBandId({ data }));
   };
 
   return {

@@ -175,7 +175,21 @@ test('196: a sub asked for Marta moves to Jonah’s spot in one step @smoke', as
     for (const m of db.event_members) if (m.event_id === EVENT_IDS.wedding && m.user_id === IDS.jonah) m.status = 'declined';
   });
   const sheet = await findSubFor(app, 'Jonah R.');
+  // It can't be moved: the first spot stays theirs, and Try again does it.
+  const faults = (v: string | null) => app.page.evaluate((f) => {
+    if (f === null) localStorage.removeItem('bw-e2e-rpc-faults');
+    else localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_deputy_request_move: f }));
+  }, v);
+  await faults('fail');
   await sheet.getByRole('button', { name: app.t('Ask for this spot instead') }).click();
+  const notMoved = sheet.getByRole('alert').filter({ hasText: app.t('Not moved. {name} keeps the first spot.', { name: 'Noa B.' }) });
+  await expect(notMoved).toBeVisible();
+  expect((await app.readDb()).deputy_requests.map((r) => r.replaces_user_id)).toEqual([IDS.marta]);
+  await notMoved.scrollIntoViewIfNeeded();
+  await shot(app, '196-not-moved');
+  await faults(null);
+  await notMoved.getByRole('button', { name: app.t('Try again') }).click();
+  await expect(notMoved).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: app.t('Ask for this spot instead') })).toHaveCount(0);
   const db = await app.readDb();
   const live = db.deputy_requests.filter((r) => r.status !== 'cancelled');
@@ -192,6 +206,31 @@ test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ ap
   await expect(sheet).toContainText(app.t('Send recap'));
   await app.check('Find a sub: the agreed fee');
   await shot(app, '197');
+});
+
+// Security review of #736, M2: our email never went. A tap on the push opens the
+// notice itself, with the message ready.
+test('"We couldn’t email Noa": the push opens the notice with the message ready @smoke', async ({ app }) => {
+  const id = '1000ab09-0000-4000-8000-000000000009';
+  await app.editDb((db) => {
+    db.notifications = [
+      {
+        id, user_id: db.band_members.find((m) => m.role === 'admin')?.user_id, band_id: '10000064-0000-4000-8000-000000000100', type: 'system',
+        title: 'We couldn’t email Noa B.', body: 'Hudson Valley Wedding: send them a message.', read: false, priority: 'high', created_at: '2026-11-16T14:00:00.000Z',
+        data: {
+          kind: 'sub_not_emailed', server: true, email_kind: 'cancelled', event_id: EVENT_IDS.wedding, band_id: '10000064-0000-4000-8000-000000000100', band_name: 'Velvet Static',
+          deputy_id: IDS.noa, deputy_name: 'Noa B.', email: null, phone: '+10000000002', event_title: 'Hudson Valley Wedding', event_date: '2026-11-21', venue: 'Glenwood Manor', role: 'Drums',
+        },
+      },
+      ...(db.notifications ?? []),
+    ];
+  });
+  await app.page.evaluate((noticeId) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'notice', noticeId } })), id);
+  const message = app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) });
+  await expect(message).toBeVisible();
+  await expect(message.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  await app.check('the notice opened from its push');
+  await shot(app, 'sub-not-emailed');
 });
 
 // Review of #736 (b45-H2-GATE.md, 7): "Stop these emails" opens a page that

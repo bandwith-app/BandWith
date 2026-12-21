@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
+import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
 
 /**
@@ -272,7 +273,7 @@ export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: Depu
   try {
     const { data, error } = await supabase
       .from('deputy_requests')
-      .select('id, event_id, status, events(title, event_date)')
+      .select('id, event_id, status, events(title, event_date, is_recurring, recurrence_rule)')
       .eq('deputy_id', deputyId)
       .in('status', ['pending', 'maybe', 'available']);
     if (error) return { data: [], error };
@@ -282,7 +283,8 @@ export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: Depu
         requestId: String(r.id),
         eventId: String(r.event_id),
         title: String(r.events?.title || t('Gig')),
-        date: (r.events?.event_date || null) as string | null,
+        // A gig that repeats counts by its next date, as 292 does.
+        date: nextDayOf(r.events, today) || null,
         status: r.status as DeputyRequestStatus,
       }))
       .filter((g) => !g.date || g.date.slice(0, 10) >= today)

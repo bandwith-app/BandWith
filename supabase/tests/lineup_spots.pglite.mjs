@@ -908,11 +908,135 @@ await age('11 minutes');
 await db.exec(`UPDATE events SET status = 'confirmed' WHERE id = '${tev}'`);
 await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${tev}'`);
 ok((await sentFor(twice.req)).length === 2, `10: restored and called off again 11 minutes later: a second email (${(await sentFor(twice.req)).length})`);
+
+// ── re-review of #736 (b45-H2-SECREVIEW2) ──
+{
+  const isoDay = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const weeklyGig = async (from) => {
+    const e = await gig(isoDay(from));
+    await db.exec(`UPDATE events SET is_recurring = true, recurrence_rule = '{"freq":"weekly"}' WHERE id = '${e}'`);
+    return e;
+  };
+  const status = async (rid) => (await one(`SELECT status FROM deputy_requests WHERE id = $1`, [rid])).status;
+
+  // M2: a sub deleted from Subs while booked on a gig that repeats.
+  await fresh();
+  const delRep = await sub('delrep@example.com', { event: await weeklyGig(-18) });
+  const delPast = await mkReq(delRep.dep, { event: await gig(isoDay(-18)) });
+  await db.exec(`DELETE FROM band_deputies WHERE id = '${delRep.dep}'`);
+  ok((await status(delRep.req)) === 'cancelled' && (await sentFor(delRep.req)).length === 1,
+    `M2: deleted from Subs while on a repeating gig: withdrawn and told (${await status(delRep.req)}, ${(await sentFor(delRep.req)).length})`);
+  ok((await status(delPast)) === 'available', 'M2: a gig already played keeps its booking');
+
+  // M3: the notice is read only while the reader is an admin of that band.
+  await fresh();
+  const priv3 = await sub('private@example.com', { event: await gig('2027-10-01') });
+  await reserve(priv3.req, 'cancelled');
+  await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+  await flush();
+  await db.exec(`INSERT INTO notifications (user_id, band_id, type, title, data) VALUES
+    ('${GADMIN2}', '${GB}', 'system', 'Joined', '{"kind":"join_request"}'), ('${GADMIN2}', '${GB}', 'system', 'Declined', '{"kind":"invite_declined"}'),
+    ('${GADMIN2}', '${GB}', 'event_update', 'Moved', '{}')`);
+  await db.exec(`ALTER TABLE notifications ENABLE ROW LEVEL SECURITY; GRANT SELECT ON notifications TO authenticated`);
+  const kinds = async (uid) => {
+    await as(uid); await db.exec(`SET ROLE authenticated`);
+    const r = await rows(`SELECT coalesce(data ->> 'kind', type) AS k FROM notifications ORDER BY 1`);
+    await db.exec(`RESET ROLE`); await as(GADMIN);
+    return r.map((x) => x.k).join();
+  };
+  const asAdmin = await kinds(GADMIN2);
+  await db.exec(`UPDATE band_members SET role = 'member' WHERE user_id = '${GADMIN2}' AND band_id = '${GB}'`);
+  const asMember = await kinds(GADMIN2);
+  await db.exec(`UPDATE band_members SET role = 'admin' WHERE user_id = '${GADMIN2}' AND band_id = '${GB}'`);
+  await db.exec(`ALTER TABLE notifications DISABLE ROW LEVEL SECURITY`);
+  ok(asAdmin === 'event_update,invite_declined,join_request,sub_not_emailed' && asMember === 'event_update',
+    `M3: a former admin no longer reads the admins' private notices (${asAdmin} / ${asMember})`);
+
+  // L1: the push names the notice, it does not carry the sub's address or phone.
+  await fresh();
+  await db.exec(`CREATE TABLE test_push (d jsonb); CREATE FUNCTION bw_invite_role_push(u uuid, t text, b text, d jsonb) RETURNS void LANGUAGE sql AS $f$ INSERT INTO test_push VALUES (d) $f$`);
+  const push = await sub('pushed@example.com', { event: await gig('2027-10-02') });
+  await db.exec(`UPDATE band_deputies SET phone = '+12015550199' WHERE id = '${push.dep}'`);
+  await reserve(push.req, 'cancelled');
+  await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+  // An admin who left the band is not told (L6).
+  await db.exec(`UPDATE band_members SET is_active = false WHERE user_id = '${GADMIN2}' AND band_id = '${GB}'`);
+  await flush();
+  await db.exec(`UPDATE band_members SET is_active = true WHERE user_id = '${GADMIN2}' AND band_id = '${GB}'`);
+  const pushes = await rows(`SELECT d FROM test_push`);
+  ok(pushes.length > 0 && pushes.every((p) => Object.keys(p.d).sort().join() === 'band_id,event_id,kind,notification_id,request_id,server,type'),
+    `L1: the push carries ids only (${Object.keys(pushes[0]?.d ?? {})})`);
+  const toldNow = await rows(`SELECT user_id, data FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
+  ok(toldNow.length > 0 && toldNow.every((n) => n.data.phone === '+12015550199') && !toldNow.some((n) => n.user_id === GADMIN2),
+    'L1 / L6: the notice itself does, and only for admins still in the band');
+  await db.exec(`DROP FUNCTION bw_invite_role_push(uuid, text, text, jsonb); DROP TABLE test_push`);
+
+  // L2: off, back on with news, off again within 10 minutes.
+  await fresh();
+  const flip = await sub('flip@example.com', { event: await gig('2027-10-03') });
+  const off1 = await why(flip.req, 'cancelled');
+  const on = await why(flip.req, 'changed');
+  await db.exec(`UPDATE sub_email_outbox SET created_at = created_at - interval '3 minutes' WHERE request_id = '${flip.req}' AND kind = 'cancelled'`);
+  const off2 = await why(flip.req, 'cancelled');
+  const off3 = await why(flip.req, 'cancelled');
+  ok([off1, on, off2, off3].join() === 'ok,ok,ok,duplicate', `L2: off, changed, off again: told each time, a repeat is not (${[off1, on, off2, off3]})`);
+
+  // L3: the call-off went to an address that was then corrected.
+  await fresh();
+  const fixed = await sub('wrong@example.com', { event: await gig('2027-10-04') });
+  const fev = (await one(`SELECT event_id FROM deputy_requests WHERE id = $1`, [fixed.req])).event_id;
+  await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${fev}'`);
+  await db.exec(`UPDATE band_deputies SET email = 'right@example.com' WHERE id = '${fixed.dep}'`);
+  await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${fixed.req}'`);
+  const fres = await results([fixed.req]);
+  ok(fres[0]?.kind === 'withdrawn' && fres[0]?.emailed === false, `L3: the call-off went to the old address: the admin reads "not emailed" (${JSON.stringify(fres.map((r) => [r.kind, r.emailed]))})`);
+
+  // L5: a day with no sending says nothing about emails that no longer matter.
+  await fresh();
+  const moot = await sub('moot@example.com', { event: await gig('2027-10-05') });
+  await reserve(moot.req, 'reminder');
+  await db.exec(`UPDATE deputy_requests SET closed_reason = 'covered', status = 'cancelled' WHERE id = '${moot.req}'`);
+  await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+  await flush();
+  const mootRow = (await outboxOf(moot.req)).find((r) => r.kind === 'reminder');
+  ok((await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length === 0 && mootRow?.reason === 'obsolete',
+    `L5: an expired reminder for a withdrawn request tells nobody (${mootRow?.reason})`);
+
+  // L6: what a group takes in.
+  await fresh();
+  const grp = await dep('group@example.com');
+  const gr = [];
+  for (let i = 0; i < 3; i++) gr.push(await mkReq(grp, { event: await gig(`2027-10-1${i}`) }));
+  await db.exec(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ('${id(595)}', '${GB2}', 'Same Inbox', 'group@example.com');
+    INSERT INTO events (id, band_id, title, event_date, date, status) VALUES ('${id(596)}', '${GB2}', 'Other band', '2027-10-20', '2027-10-20', 'confirmed');
+    INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, status) VALUES ('${id(597)}', '${GB2}', '${id(596)}', '${id(595)}', 'Same Inbox', 'pending')`);
+  await db.exec('BEGIN');
+  const m1 = await reserveGig(gr[0], 'changed', { title: 'One' });
+  const m2 = await reserveGig(gr[1], 'changed', { title: 'Two' });
+  const kindR = await reserveGig(gr[2], 'cancelled', { title: 'Three' });
+  const bandR = await reserveGig(id(597), 'changed', { title: 'Theirs' });
+  await db.exec('COMMIT');
+  ok(m2.joined === true && kindR.id && kindR.joined === false && kindR.id !== m1.id, 'L6: another kind never joins a group');
+  ok(bandR.joined !== true && bandR.id !== m1.id, `L6: another band's gig never joins a group (${JSON.stringify(bandR)})`);
+  await fresh();
+  await db.exec('BEGIN');
+  await reserveGig(gr[0], 'cancelled', { title: 'One' }); await reserveGig(gr[1], 'cancelled', { title: 'Two' });
+  await db.exec('COMMIT');
+  ok((await reserveGig(gr[1], 'cancelled', { title: 'Two' })).reason === 'duplicate', 'L6: called off again, a gig inside a group is a duplicate');
+  // A call-off that was given up lets the withdrawal through.
+  await fresh();
+  const given = await sub('givenup@example.com', { event: await gig('2027-10-21') });
+  const gev = (await one(`SELECT event_id FROM deputy_requests WHERE id = $1`, [given.req])).event_id;
+  await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${gev}'`);
+  await trySql(`UPDATE sub_email_outbox SET attempts = 5, created_at = created_at - interval '11 minutes'`);
+  await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${given.req}'`);
+  ok((await outboxOf(given.req)).length === 2, `L6: a call-off that was given up lets the withdrawal go (${(await outboxOf(given.req)).length})`);
+}
 }
 
 // ── no client role reaches the internals or the tables ──
 const INTERNAL = ['bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)', 'bw_sub_email_update(uuid, jsonb)', 'bw_sub_email_drop(uuid)',
-  'bw_sub_email_flush()', 'bw_sub_email_unsent(uuid)', 'bw_sub_email_last_day(jsonb)', 'bw_sub_email_reserve_gig(uuid, text, jsonb, jsonb, timestamptz, text)', 'bw_sub_email_waiting(uuid, text)', 'bw_sub_email_drop_gig(uuid, text)', 'bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
+  'bw_sub_email_flush()', 'bw_sub_email_unsent(uuid)', 'bw_sub_email_moot(public.sub_email_outbox)', 'bw_sub_email_last_day(jsonb)', 'bw_sub_email_reserve_gig(uuid, text, jsonb, jsonb, timestamptz, text)', 'bw_sub_email_waiting(uuid, text)', 'bw_sub_email_drop_gig(uuid, text)', 'bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
 const priv = async (role, fn) => (await tryOne(`SELECT has_function_privilege($1, $2, 'EXECUTE') AS v`, [role, `public.${fn}`])).row?.v;
 const open2 = [];
 for (const fn of INTERNAL) for (const role of ['anon', 'authenticated']) if ((await priv(role, fn)) !== false) open2.push(`${role}:${fn}`);

@@ -432,7 +432,7 @@ export const DeputiesSection: React.FC<{
             ) : (
               <p>{t("{name} is removed from the band's list. You can add them again later.", { name: deletingName })}</p>
             )}
-            {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="bw-body-sm text-sheet-destructive">{error}</p>}
           </div>
         ) : confirm === 'unlink' ? (
           <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">

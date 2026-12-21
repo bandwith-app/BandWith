@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { nextDayOf } from '@/lib/recurrenceSkips';
 
 /**
  * Dec 20 feedback, case 192: before a member leaves the lineup of the band
@@ -29,7 +30,7 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
   try {
     const { data, error } = await supabase
       .from('event_members')
-      .select('event_id, role, status, events!inner(id, title, event_date, status, event_type, band_id)')
+      .select('event_id, role, status, events!inner(id, title, event_date, is_recurring, recurrence_rule, status, event_type, band_id)')
       .eq('user_id', userId)
       // Only this band's events are read (review of #736, L2).
       .eq('events.band_id', bandId);
@@ -43,7 +44,8 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
       .map((r) => ({
         eventId: String(r.event_id),
         title: String(r.events.title || ''),
-        date: (r.events.event_date as string | null) ?? null,
+        // A gig that repeats counts by its next date, as 292 does.
+        date: nextDayOf(r.events, today),
         role: (r.role as string | null) || null,
       }))
       .filter((g) => !g.date || g.date.slice(0, 10) >= today)

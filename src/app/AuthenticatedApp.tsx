@@ -1752,7 +1752,7 @@ export default function AuthenticatedApp() {
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
-      if (d.bandId && d.screen !== "invites" && d.screen !== "home" && d.screen !== "bandFiles") {
+      if (d.bandId && d.screen !== "invites" && d.screen !== "home" && d.screen !== "bandFiles" && d.screen !== "notice") {
         const viewable = d.screen === "event" || d.screen === "chat" || d.screen === "poll";
         const choice = await askBandForRef.current(
           d.bandId,
@@ -1795,6 +1795,11 @@ export default function AuthenticatedApp() {
           closeLayersFor("card");
           setExpandedCard("finance");
         } else setActiveTab("Home");
+      } else if (d.screen === "notice" && d.noticeId) {
+        // "We couldn't email Sam" (292): the notice holds the message ready to send.
+        const { data: row } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
+        if (row) setSelectedNotification(row);
+        else setActiveTab("Home");
       } else if (d.screen === "invites") {
         setActiveTab("Home");
         window.dispatchEvent(new CustomEvent("bw:refresh-invites"));
