@@ -1,5 +1,6 @@
 import { isFlagOn } from '@/lib/appFlags';
 import { englishClock } from '@/lib/noticeText';
+import { inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol } from '@/lib/currency';
@@ -802,6 +803,8 @@ export const notifyEventMembersCreated = async (
     feeTbd?: boolean;
     /** Quote stage: asks for availability before the client confirms. */
     tentative?: boolean;
+    /** One notification per person on the event's lineup, however often this is sent (inviteIds). */
+    once?: boolean;
   }
 ): Promise<{ error: Error | null }> => {
   try {
@@ -886,10 +889,27 @@ export const notifyEventMembersCreated = async (
       read: false,
     }));
     
-    const { error: insertError } = await supabase
+    if (additionalData?.once) {
+      const { data: rows, error: rowsError } = await supabase.from('event_members').select('id, user_id').eq('event_id', eventId);
+      if (rowsError) throw rowsError;
+      const placeOf = new Map(((rows || []) as { id: string; user_id: string }[]).map((r) => [r.user_id, r.id]));
+      for (const n of notifications) Object.assign(n, { id: inviteRowId(eventId, n.user_id, placeOf.get(n.user_id) ?? '') });
+    }
+
+    let { error: insertError } = await supabase
       .from('notifications')
       .insert(notifications);
-    
+
+    // Some were written by an earlier try (its answer was lost). One statement, so
+    // none of this one was: the rest go one by one, and a duplicate counts as sent.
+    if (additionalData?.once && (insertError as { code?: string } | null)?.code === '23505') {
+      insertError = null;
+      for (const n of notifications) {
+        const { error } = await supabase.from('notifications').insert([n]);
+        if (error && (error as { code?: string }).code !== '23505') insertError = error;
+      }
+    }
+
     if (insertError) throw insertError;
     
     

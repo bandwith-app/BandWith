@@ -258,8 +258,9 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
-import { dropUnsavedPart, putUnsavedPart, type UnsavedPart } from '@/lib/unsavedEventParts';
+import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { sendOrKeepInvites } from '@/lib/eventInvites';
+import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 
 const mapEventStatus = (event: Event): EventStatus => {
@@ -4527,11 +4528,14 @@ export default function AuthenticatedApp() {
           };
         });
       };
-      const persistTasks = async (eventId: string): Promise<boolean> => {
-        const drafts = taskDrafts();
-        if (drafts.length === 0 && originalTaskIds.length === 0) return true;
+      const taskTitles = (): string[] => taskDrafts().map((d) => d.title).filter((title) => title.trim());
+      /** `only`: some were saved by hand since; just the new ones left are added. */
+      const persistTasks = async (eventId: string, only?: string[]): Promise<boolean> => {
+        const some = !!only && only.length < taskTitles().length;
+        const drafts = some ? taskDrafts().filter((d) => !d.id && only!.includes(d.title)) : taskDrafts();
+        if (drafts.length === 0 && (some || originalTaskIds.length === 0)) return true;
         try {
-          const { error } = await syncEventTasks(eventId, drafts, date, originalTaskIds);
+          const { error } = await syncEventTasks(eventId, drafts, date, some ? [] : originalTaskIds);
           if (error) console.error('Task persist error:', error);
           return !error;
         } catch (err) {
@@ -4543,6 +4547,8 @@ export default function AuthenticatedApp() {
       let addedOnEdit: string[] = [];
       // Taken off the lineup on edit (not the editor, not who had declined): told so.
       let removedOnEdit: string[] = [];
+      // Everyone taken off, declined ones too: who should no longer be there.
+      let takenOffOnEdit: string[] = [];
       /** The lineup this save writes, or why none is written. */
       const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
         // Editing a gig down to nobody (the admin took themselves off too).
@@ -4566,6 +4572,7 @@ export default function AuthenticatedApp() {
         try {
           const { before, removed } = await takeOutRemoved(eventId, plan.members.map((m: any) => m.id));
           const statusOf = new Map(before.map((r) => [r.user_id, String(r.status ?? '')]));
+          takenOffOnEdit = removed;
           removedOnEdit = removed.filter((id) => id !== user?.id && statusOf.get(id) !== 'declined');
           lineupReadFirst = statusOf;
         } catch (err) {
@@ -4596,6 +4603,7 @@ export default function AuthenticatedApp() {
             .eq('event_id', eventId)
             .in('user_id', removed);
           if (delErr) return `delete failed: ${delErr.message}`;
+          takenOffOnEdit = removed;
           removedOnEdit = removed.filter((id) => id !== user?.id && existingStatus.get(id) !== 'declined');
         }
 
@@ -4742,6 +4750,22 @@ export default function AuthenticatedApp() {
           // Only the change from the lineup the wizard opened with (A3).
           if (Array.isArray(data._loadedMemberIds)) extras.lineupBase = data._loadedMemberIds;
         }
+        // The invites go with the sync, once the lineup is saved (#742 R4).
+        const listed: string[] = queuedMembers.map((m: any) => m.id);
+        const loaded: string[] | null = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
+        const added = isEdit && loaded ? listed.filter((id) => id !== user?.id && !loaded.includes(id)) : [];
+        const invited = isEdit ? added.length > 0 : newEventInvites(!!isRehearsalWizard, listed, user?.id ?? '', realBand.member_count || 1).send;
+        if (user?.id && invited) {
+          extras.invite = {
+            bandId: realBand.id,
+            eventType,
+            actorId: user.id,
+            actorName: personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone"),
+            ...(isEdit ? { ids: added } : { wholeBand: !!isRehearsalWizard && listed.length === 0 }),
+            memberFees: Object.fromEntries(queuedMembers.filter((m: any) => m.fee).map((m: any) => [m.id, m.fee])),
+            feeTbd: !!data.feeTbd,
+          };
+        }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {
           extras.stage = { bandId: realBand.id, payload: composerStage, gig: { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) } };
@@ -4852,7 +4876,7 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids) => notifyEventMembersCreated(realBand.id, editId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
+            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, memberFees: perMemberFees, feeTbd: !!data.feeTbd, once: true }), user.id);
           };
           const invited = lineupSaved ? await tellAddedOnEdit(addedOnEdit) : true;
           if (removedOnEdit.length > 0 && user?.id) {
@@ -4866,7 +4890,7 @@ export default function AuthenticatedApp() {
           const memberFailed = !lineupSaved;
           // Saved now: what an earlier try kept is not to be written over it.
           if (memberResult.startsWith('OK')) dropUnsavedPart(editId, 'lineup');
-          if (tasksSaved && taskDrafts().length > 0) dropUnsavedPart(editId, 'tasks');
+          if (tasksSaved) tasksSavedByHand(editId, taskTitles());
           // Dec 20 feedback 79: what did not save stays ready on the page, with Try again.
           const unsavedOnEdit: UnsavedPart[] = [];
           if (memberFailed) {
@@ -4880,7 +4904,8 @@ export default function AuthenticatedApp() {
                 eventId: editId,
                 ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
                 before: await readLineup(editId),
-                expected: (Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds as string[] : []).filter((id) => !removedOnEdit.includes(id)),
+                loaded: Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds as string[] : [],
+                removed: takenOffOnEdit,
                 write: async () => !lineupSaveFailed(await persistMembers(editId, true)),
                 after: async () => {
                   await tellAddedOnEdit(added);
@@ -4889,7 +4914,7 @@ export default function AuthenticatedApp() {
               }),
             });
           }
-          if (!tasksSaved) unsavedOnEdit.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(editId) });
+          if (!tasksSaved) unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only)));
           unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
           if (unsavedOnEdit.length > 0 || !invited) {
             void navigateToEvent(editId, date);
@@ -4943,7 +4968,10 @@ export default function AuthenticatedApp() {
               (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
               // A gig with nobody on it invites no one (an empty list would mean the whole band).
               const invites = newEventInvites(!!isRehearsalWizard, invitedIds, user.id, realBand.member_count || 1);
-              const told = !invites.send || await sendOrKeepInvites(createdId, invitedIds, (ids) => notifyEventMembersCreated(realBand.id, createdId, title || "Event", date, time || null, eventType, user.id, creatorName, ids, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd }), user.id);
+              // The whole band is listed here, so who is still to be told can be kept.
+              const wholeBand = invitedIds.length === 0;
+              const to: string[] = wholeBand ? (realBand.members || []).map((m: any) => m.user_id).filter(Boolean) : invitedIds;
+              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, memberFees: perMemberFees, feeTbd: !!data.feeTbd, once: true }), user.id, { wholeBand });
               const invitedCount = invites.pendingCount;
               if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
               return told;
@@ -4974,7 +5002,7 @@ export default function AuthenticatedApp() {
               }),
             });
           }
-          if (!tasksSaved) unsavedOnCreate.push({ key: 'tasks', count: taskDrafts().length, titles: taskDrafts().map((d) => d.title), retry: () => persistTasks(createdId) });
+          if (!tasksSaved) unsavedOnCreate.push(tasksPart(taskTitles(), (only) => persistTasks(createdId, only)));
           if (setlistFailed && !setlistConflict) {
             // Kept between tries: a link that fails does not make a second setlist.
             let made: string | null = null;
@@ -4983,16 +5011,19 @@ export default function AuthenticatedApp() {
               retry: async () => {
                 made ??= await persistSetlist().catch(() => null);
                 if (!made) return false;
-                const { error: linkErr } = await updateEvent(createdId, { setlist_id: made });
-                return !linkErr;
+                // Only while the gig has none: one saved by hand since stays (#742 R3).
+                const linked = await linkSetlistIfNone(createdId, made);
+                if (linked === 'taken') void deleteSetlist(made).catch(() => {});
+                return linked !== 'failed';
               },
             });
           }
           if (stageError && composerStage) {
             unsavedOnCreate.push({
               key: 'stage',
+              riderToo: composerStage.createRider,
               retry: async () =>
-                !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) })),
+                !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) }, { onlyIfNone: true })),
             });
           }
           unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));

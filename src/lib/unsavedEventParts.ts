@@ -25,6 +25,12 @@ export interface UnsavedPart {
   ids?: string[];
   /** tasks: their titles, to see when the page saved them by hand. */
   titles?: string[];
+  /** tasks: sends only these (the rest were saved by hand). */
+  save?: (titles: string[]) => Promise<boolean>;
+  /** lineup: someone else changed it meanwhile; ours was not written. */
+  changed?: boolean;
+  /** stage: a rider document is still to be made too. */
+  riderToo?: boolean;
   /** Saves the part again (the lineup: then sends its invites). True once saved. */
   retry: () => Promise<boolean>;
 }
@@ -55,6 +61,26 @@ export function putUnsavedPart(eventId: string, part: UnsavedPart): void {
 export function dropUnsavedPart(eventId: string, key: UnsavedPartKey): void {
   const parts = unsavedParts(eventId);
   if (parts.some((p) => p.key === key)) keepUnsavedParts(eventId, parts.filter((p) => p.key !== key));
+}
+
+/** The to-dos not saved with the event: `save` sends those of `titles`. */
+export function tasksPart(titles: string[], save: (titles: string[]) => Promise<boolean>): UnsavedPart {
+  return { key: 'tasks', count: titles.length, titles, save, retry: () => save(titles) };
+}
+
+/** To-dos saved by hand: those leave the kept ones, the others stay. */
+export function tasksSavedByHand(eventId: string, saved: readonly string[]): void {
+  const part = unsavedParts(eventId).find((p) => p.key === 'tasks');
+  if (!part?.titles) return;
+  const done = new Set(saved.map((title) => title.trim()));
+  const left = part.titles.filter((title) => !done.has(title.trim()));
+  if (left.length === 0) dropUnsavedPart(eventId, 'tasks');
+  else if (left.length < part.titles.length && part.save) putUnsavedPart(eventId, tasksPart(left, part.save));
+}
+
+/** Rider & stage saved by hand: Try again has only a rider still to make, if any. */
+export function stageSavedByHand(eventId: string): void {
+  if (!unsavedParts(eventId).find((p) => p.key === 'stage')?.riderToo) dropUnsavedPart(eventId, 'stage');
 }
 
 export function unsavedParts(eventId: string | null | undefined): UnsavedPart[] {

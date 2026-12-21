@@ -17,7 +17,9 @@ export const UnsavedPartsCard: React.FC<{
   className?: string;
   /** After each Try again: the page reads the parts that saved. */
   onRetried?: () => void;
-}> = ({ eventId, className, onRetried }) => {
+  /** The page's Edit lineup: for a lineup someone else changed meanwhile. */
+  onEditLineup?: () => void;
+}> = ({ eventId, className, onRetried, onEditLineup }) => {
   const t = useT();
   const parts = useUnsavedParts(eventId);
   const { busy, finished } = useUnsavedRetry(eventId);
@@ -33,13 +35,18 @@ export const UnsavedPartsCard: React.FC<{
   const lineup = parts.find((p) => p.key === 'lineup');
   const invites = parts.find((p) => p.key === 'invites');
   // Nobody new on it (an edit of a fee or a role): the others were invited before.
-  const title = lineup
+  const changed = !!lineup?.changed;
+  const title = changed
+    ? t('The lineup changed meanwhile. Yours was not saved.')
+    : lineup
     ? lineup.count === 0 ? t('Lineup not saved') : t('Lineup not saved. Nobody was invited.')
     : invites ? t('Lineup saved, but the invites were not sent.') : t('Some parts were not saved');
   const value = (p: UnsavedPart): string => {
     switch (p.key) {
       case 'lineup':
+        // Nobody missing: what was not saved is a removal, a role or a fee.
         if (p.count === 0) return t('Not saved yet');
+        if (p.changed) return p.count === 1 ? t('1 not on it') : t('{count} not on it', { count: p.count ?? 0 });
         return p.count === 1 ? t('1 person ready to invite') : t('{count} people ready to invite', { count: p.count ?? 0 });
       case 'invites':
         return p.count === 1 ? t('1 not sent') : t('{count} not sent', { count: p.count ?? 0 });
@@ -80,9 +87,19 @@ export const UnsavedPartsCard: React.FC<{
           </div>
         ))}
       </dl>
-      <PillButton size="sm" fullWidth={false} variant="dark" className="self-start" loading={busy} icon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => void retry()}>
-        {t('Try again')}
-      </PillButton>
+      <div className="flex flex-wrap gap-2">
+        {changed && onEditLineup && (
+          <PillButton size="sm" fullWidth={false} variant="dark" onClick={onEditLineup}>
+            {t('Edit lineup')}
+          </PillButton>
+        )}
+        {/* A changed lineup is not tried again; the other parts are. */}
+        {(!changed || parts.length > 1) && (
+          <PillButton size="sm" fullWidth={false} variant="dark" loading={busy} icon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => void retry()}>
+            {t('Try again')}
+          </PillButton>
+        )}
+      </div>
     </section>
   );
 };

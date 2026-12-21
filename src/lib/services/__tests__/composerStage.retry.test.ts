@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const saveEventStage = vi.fn();
 const createContract = vi.fn();
+const hasRider = vi.fn(async () => false);
+vi.mock('@/lib/supabase', () => ({
+  supabase: { from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: (await hasRider()) ? [{ id: 'c' }] : [], error: null }) }) }) }) }) },
+}));
 vi.mock('../eventStage', () => ({ saveEventStage: (...a: unknown[]) => saveEventStage(...a) }));
 vi.mock('../bandStage', () => ({ getBandTerms: vi.fn(async () => ({ data: null })) }));
 vi.mock('../contracts', () => ({ createContract: (...a: unknown[]) => createContract(...a), standardTerms: () => 'terms' }));
@@ -38,5 +42,16 @@ describe('persistComposerStage, tried again', () => {
     expect(await persistComposerStage('e1', 'b1', p, gig)).toBeNull();
     expect(saveEventStage).toHaveBeenCalledTimes(1);
     expect(createContract).toHaveBeenCalledTimes(2);
+  });
+});
+
+// R3: Try again after the stage was saved by hand.
+describe('tried again only while there is none', () => {
+  it('asks the stage to be written only if the gig has none, and makes no second rider', async () => {
+    saveEventStage.mockResolvedValue(ok);
+    hasRider.mockResolvedValueOnce(true);
+    expect(await persistComposerStage('e1', 'b1', payload(), gig, { onlyIfNone: true })).toBeNull();
+    expect(saveEventStage.mock.calls[0][3]).toEqual({ onlyIfNone: true });
+    expect(createContract).not.toHaveBeenCalled();
   });
 });

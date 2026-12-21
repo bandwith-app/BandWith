@@ -17,6 +17,7 @@ import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
 import { saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
 import { persistComposerStage, type ComposerStagePayload } from '@/lib/services/composerStage';
+import { sendQueuedInvite, type QueuedInvite } from './queuedInvite';
 
 export interface QueuedSetlist {
   bandId: string;
@@ -45,6 +46,8 @@ export interface QueuedEventExtras {
   lineupBase?: string[];
   /** iPad composer: stage and rider document. */
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
+  /** The lineup's invites, sent once it is saved. */
+  invite?: QueuedInvite;
 }
 
 /** The extras in a queued payload, or null when there are none. */
@@ -261,6 +264,11 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       });
     }
   }
+  // Last: only once the lineup is saved.
+  if (extras.invite) {
+    if (failed.includes('lineup')) failed.push('invite');
+    else await step('invite', () => sendQueuedInvite(eventId, extras.invite!));
+  }
   return Object.defineProperty(failed, 'error', { value: firstError, enumerable: false }) as ExtrasFailures;
 }
 
@@ -275,6 +283,7 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   // SETLIST_WAITING (#292): no room in the refused list, the setlist stays queued too.
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
   if (failed.includes('tasks') && extras.tasks) left.tasks = extras.tasks;
+  if (failed.includes('invite') && extras.invite) left.invite = extras.invite;
   if (extras.stage && (failed.includes('stage') || failed.includes('rider'))) {
     left.stage = {
       ...extras.stage,
@@ -293,6 +302,8 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, lineupBase: _base, ...rest } = update || {};
-  return { ...(create || {}), ...rest };
+  const { lineup: _lineup, lineupBase: _base, invite: later, ...rest } = update || {};
+  // The create invites everyone on the lineup, the edited one too.
+  const invite = create?.invite ?? later;
+  return { ...(create || {}), ...rest, ...(invite ? { invite } : {}) };
 };

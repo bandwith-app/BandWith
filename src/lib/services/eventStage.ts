@@ -90,13 +90,20 @@ export async function listEventStages(bandId: string, eventIds: string[]): Promi
  * carries them, so a save from a screen that never loaded them does not wipe
  * them; on a database without those columns the save goes through without.
  */
-export async function saveEventStage(eventId: string, bandId: string, stage: StageData): Promise<{ error: Error | null }> {
+export async function saveEventStage(
+  eventId: string,
+  bandId: string,
+  stage: StageData,
+  /** Try again: written only while the gig has none, one saved since stays. */
+  options: { onlyIfNone?: boolean } = {},
+): Promise<{ error: Error | null }> {
   const { input_details: details, plot_extras, show_info, ...stageRow } = toStageRow(stage);
   const row: Record<string, unknown> = { event_id: eventId, band_id: bandId, ...stageRow };
   if (stage.inputDetails !== undefined) row.input_details = details ?? {};
   if (plot_extras !== undefined) row.plot_extras = plot_extras;
   if (show_info !== undefined) row.show_info = show_info;
-  const upsert = (r: Record<string, unknown>) => supabase.from('event_stage').upsert(r, { onConflict: 'event_id' }).select('event_id');
+  const upsert = (r: Record<string, unknown>) =>
+    supabase.from('event_stage').upsert(r, { onConflict: 'event_id', ignoreDuplicates: !!options.onlyIfNone }).select('event_id');
   let { data, error } = await upsert(row);
   for (let drop = dropAfter(error); drop && drop.some((c) => c in row); drop = dropAfter(error)) {
     for (const c of drop) delete row[c];
@@ -104,6 +111,7 @@ export async function saveEventStage(eventId: string, bandId: string, stage: Sta
   }
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
+    if (options.onlyIfNone && (await getEventStage(eventId)).data?.saved) return { error: null };
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
   }
   return { error: null };

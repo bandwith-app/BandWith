@@ -2402,6 +2402,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <UnsavedPartsCard
                 eventId={event.eventId}
                 className={spanAll}
+                onEditLineup={canEditOverview ? () => openEdit('lineup') : onEdit}
                 onRetried={() => {
                   void reloadMembers();
                   void reloadTasks();

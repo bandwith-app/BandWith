@@ -5,7 +5,7 @@ import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
-import { dropUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
+import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFields, saveLineupEdit, saveTasksEdit } from '@/lib/services/eventEdits';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
@@ -124,9 +124,7 @@ export function useOverviewEdit(opts: {
         const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title);
         if (res.error) return userMessage(res.error, t('Could not save the tasks.'));
         // The kept to-dos typed again by hand: Try again would add them twice.
-        const kept = unsavedParts(event.eventId).find((p) => p.key === 'tasks')?.titles;
-        const saved = new Set(drafts.map((d) => d.title.trim()));
-        if (kept && kept.every((title) => saved.has(title.trim()))) dropUnsavedPart(event.eventId, 'tasks');
+        tasksSavedByHand(event.eventId, drafts.map((d) => d.title));
         reloadTasks();
         done(res.offline);
         return null;

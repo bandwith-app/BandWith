@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
@@ -190,6 +191,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
         return false;
       }
+      stageSavedByHand(eventId);
       return true;
     },
     [eventId, bandId, stage, saved],

@@ -10,6 +10,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { lineupRetry, type LineupRetry } from '@/lib/lineupRetry';
+import { clearUnsavedPartsForTests, keepUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
 
 const row = (user_id: string, role: string | null = null) => ({ user_id, role });
 const run = (over: Partial<LineupRetry> = {}) => {
@@ -22,6 +23,8 @@ const run = (over: Partial<LineupRetry> = {}) => {
 beforeEach(() => {
   server.rows = [];
   server.error = null;
+  clearUnsavedPartsForTests();
+  keepUnsavedParts('e1', [{ key: 'lineup', count: 1, retry: async () => false }]);
 });
 
 describe('lineupRetry', () => {
@@ -32,11 +35,28 @@ describe('lineupRetry', () => {
     expect(after).toHaveBeenCalledTimes(1);
   });
 
-  it('a newer lineup is on the server: neither written over nor invited, and the part is over', async () => {
+  // R1: it said "Saved" with nothing written and nobody invited.
+  it('a newer lineup without ours: nothing written, nothing said to be saved, the card says it changed', async () => {
     server.rows = [row('me'), row('nina', 'Vocals')];
+    const { done, write, after } = run();
+    expect(await done).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
+    expect(unsavedParts('e1')[0]).toMatchObject({ key: 'lineup', changed: true, count: 1 });
+  });
+
+  it('everyone of ours is on it already, roles changed by someone else: over, and the invites go', async () => {
+    server.rows = [row('me'), row('sam', 'Drums'), row('nina')];
     const { done, write, after } = run();
     expect(await done).toBe(true);
     expect(write).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('someone the edit took off is still on it: not over', async () => {
+    server.rows = [row('me'), row('nina'), row('lee')];
+    const { done, after } = run({ before: [row('me'), row('nina')], removed: ['nina'], ours: [row('me')] });
+    expect(await done).toBe(false);
     expect(after).not.toHaveBeenCalled();
   });
 
@@ -66,12 +86,20 @@ describe('lineupRetry', () => {
 
   it('not read when it failed: compared by who should be on it', async () => {
     server.rows = [row('me'), row('nina')];
-    const newer = run({ before: null, expected: ['me'] });
-    expect(await newer.done).toBe(true);
+    const newer = run({ before: null, loaded: ['me'] });
+    expect(await newer.done).toBe(false);
     expect(newer.write).not.toHaveBeenCalled();
     server.rows = [row('me', 'Guitar')];
-    const same = run({ before: null, expected: ['me'] });
+    const same = run({ before: null, loaded: ['me'] });
     expect(await same.done).toBe(true);
     expect(same.write).toHaveBeenCalledTimes(1);
+  });
+
+  // R1: a musician who had declined, swapped for another with the signal lost.
+  it('not read when it failed: who was taken off, declined included, is not expected', async () => {
+    server.rows = [row('me')];
+    const { done, write } = run({ before: null, loaded: ['me', 'declined'], removed: ['declined'] });
+    expect(await done).toBe(true);
+    expect(write).toHaveBeenCalledTimes(1);
   });
 });
