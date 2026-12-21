@@ -7,7 +7,7 @@ import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
-import { founderLines, useFounderStatus } from '@/lib/founding';
+import { founderCheckoutNote, founderLines, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
@@ -193,10 +193,8 @@ export const PlanSection: React.FC = () => {
               <div className="flex flex-col gap-1">
                 <span className="bw-label-md">{o.plan === 'pro' ? t('Choose Pro for this band') : t('Choose Bandleader')}</span>
                 <span className="bw-body-sm">{planIncludes(o.plan, ent, leader?.cap)}</span>
-                <span className="bw-body-sm text-muted-foreground">
-                  {o.offering === 'founder'
-                    ? t('Your founding price applies. The price and any taxes show before you pay.')
-                    : t('The price and any taxes show before you pay.')}
+                <span className="bw-body-sm text-muted-foreground" data-testid="plan-checkout-price-note">
+                  {founderCheckoutNote(o.offering, founderStatus, ent, new Date())}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">

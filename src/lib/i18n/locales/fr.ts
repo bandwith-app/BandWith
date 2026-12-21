@@ -6178,6 +6178,7 @@ const dict: Dictionary = {
   "Everything in Free, plus more room for client events, admins and storage.": "Tout ce qu’offre Free, avec plus de place pour les événements clients, les admins et le stockage.",
   "Pro on the bands you run, with one payment: more room for client events, admins and storage.": "Pro pour les groupes que tu gères, en un seul paiement : plus de place pour les événements clients, les admins et le stockage.",
   "Your founding price applies. The price and any taxes show before you pay.": "Ton prix fondateur s’applique. Le prix et les taxes éventuelles s’affichent avant de payer.",
+  "The founding price stays for as long as you subscribe. Subscribing ends the free months: the first payment is today. The price and any taxes show before you pay.": "Le prix fondateur reste tant que tu es abonné. T’abonner met fin aux mois gratuits : le premier paiement est aujourd’hui. Le prix et les taxes éventuelles s’affichent avant de payer.",
   "The price and any taxes show before you pay.": "Le prix et les taxes éventuelles s’affichent avant de payer.",
   "Yearly": "Annuel",
   "Test checkout (sandbox)": "Paiement de test (sandbox)",

@@ -1380,7 +1380,10 @@ function demoCheckoutOffer(band: string, plan: string) {
   if (plan === 'pro') {
     const row = table('band_plans').find((r) => r.band_id === band);
     const grace = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
-    if (row && ['paddle', 'apple', 'google'].includes(String(row.source)) && resolvePlan(row as BandPlanRow, new Date(), typeof grace === 'number' ? grace : null) !== 'free') reason = 'already_paid';
+    const held = !!row && resolvePlan(row as BandPlanRow, new Date(), typeof grace === 'number' ? grace : null) !== 'free';
+    if (held && ['paddle', 'apple', 'google'].includes(String(row!.source))) reason = 'already_paid';
+    // 244 (F15): never over an offer from BandWith; 280 (12-20 #174): except a founding band's free months.
+    else if (held && row!.source === 'grant' && !(row!.grant_reason === 'founding' && demoFoundingWindowOpen(band))) reason = 'granted';
   } else if (table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false).length < 2) {
     reason = 'needs_two_bands';
   } else if (table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'bandleader' && live.includes(String(a.status)))) {
@@ -1411,6 +1414,12 @@ function demoCheckout(band: string, plan: string, period: string, source: 'paddl
   }
   persist();
   return true;
+}
+
+/** 280 bw_founding_window_open: the band's founding months are not over. */
+function demoFoundingWindowOpen(band: string) {
+  const f = table('plan_founders').find((r) => r.band_id === band);
+  return !!f && f.reason === 'founding' && !f.ended_at && Date.parse(String(f.window_until)) > Date.now();
 }
 
 /** 220 bw_founder_status: the band's admins only. */
