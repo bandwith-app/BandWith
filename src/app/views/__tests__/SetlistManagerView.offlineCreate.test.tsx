@@ -103,7 +103,8 @@ describe('317: Repertoire with no signal', () => {
     await screen.findByDisplayValue('Asbury Park Friday');
     const picked = await screen.findAllByText('Jersey Shore Shuffle');
     fireEvent.click(picked[picked.length - 1]);
-    const done = screen.getAllByRole('button').filter((b) => /^(add|done)\b/i.test((b.textContent || '').trim()));
+    // The picker's confirm ("Add 1 song"), not the editor's own "Add songs".
+    const done = screen.getAllByRole('button').filter((b) => /^(add \d+ songs?|done)\b/i.test((b.textContent || '').trim()));
     await act(async () => {
       fireEvent.click(done[done.length - 1]);
     });

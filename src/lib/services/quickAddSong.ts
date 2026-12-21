@@ -12,7 +12,8 @@
  *     again when the song isn't saved.
  */
 import { supabase } from '@/lib/supabase';
-import { createSong, NOT_ARCHIVED, type Song } from '@/lib/services/songs';
+import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
+import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
 import { notifySongAdded } from '@/lib/services/notifications';
 import { removeSongFiles, safeHttpsUrl, uploadSongFile } from '@/lib/services/songFiles';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -81,10 +82,16 @@ export interface QuickAddInput {
   catalog?: { title: string; artist: string } | null;
   /** Asked again after "already in your library": add a second copy. */
   allowDuplicate?: boolean;
+  /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
+  waitingId?: string;
 }
 
 export interface QuickAddResult {
   song?: Song;
+  /** Kept on the phone, sent when the signal is back (317): no signal, a network error, or no answer in 4 s. */
+  queued?: Song;
+  /** Kept because the server didn't answer in time. */
+  timedOut?: boolean;
   duplicateOf?: string;
   error?: Error;
 }
@@ -98,10 +105,17 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   const lyrics = input.lyrics?.trim() ? normalizeLyrics(input.lyrics) : '';
   if (lyrics && lyricsTooLong(lyrics)) return { error: new UserError(t('The lyrics are too long to save. Shorten them on the song’s page.')) };
 
-  if (!input.allowDuplicate) {
-    const dup = await findDuplicateSong(input.bandId, title, artist);
+  // 317: an answer within 4 s from the tap, or the song is kept on the phone.
+  const cutoffAt = Date.now() + SEND_CUTOFF_MS;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (!input.allowDuplicate && !input.waitingId) {
+    const asked = offline ? ({ done: false } as const) : await beforeCutoff(findDuplicateSong(input.bandId, title, artist), cutoffAt);
+    // No answer: the songs kept on this phone and the ones waiting are asked instead.
+    const dup = asked.done ? asked.value : await findDuplicateNearby(input.userId, input.bandId, title, artist);
     if (dup) return { duplicateOf: dup };
   }
+  // Files need a connection (the sheet offers "Add without the file" first).
+  if (offline && (input.recording || input.chart)) return { error: new UserError(t('Files need a connection. Add the song now and the file later.')) };
 
   const uploaded: string[] = [];
   try {
@@ -134,8 +148,26 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
       priority: 'medium',
       source: fromCatalog ? 'catalog' : 'manual',
     };
-    const { data, error } = await createSong(row);
-    if (error || !data) throw error ?? new Error('not saved');
+    if (input.waitingId) {
+      // A waiting song edited: its waiting copy changes, still sent once.
+      if (await editQueuedSong(input.waitingId, row as Partial<Song> & { title: string }, input.userId)) {
+        return { queued: { ...row, id: input.waitingId } as Song };
+      }
+      throw new UserError(t('This song was sent meanwhile. Open it from the list to change it.'));
+    }
+    const sent = await createSongOrQueue(row as Partial<Song> & { title: string }, {
+      bandId: input.bandId,
+      owner: input.userId,
+      suggested: !input.isAdmin,
+      byName: input.byName,
+      cutoffAt,
+    });
+    if (sent.queued) {
+      uploaded.length = 0; // the waiting song names its file: it stays
+      return { queued: sent.queued, ...(sent.timedOut ? { timedOut: true } : {}) };
+    }
+    const data = sent.song;
+    if (sent.error || !data) throw sent.error ?? new Error('not saved');
     uploaded.length = 0; // saved: the file belongs to the song now
     // Inbox note to the rest of the band (no push). A suggested song reaches
     // the admins from the server instead (108: push + review).

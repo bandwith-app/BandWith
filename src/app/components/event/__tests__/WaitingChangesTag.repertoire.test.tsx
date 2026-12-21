@@ -29,7 +29,7 @@ const refusedSong = {
   itemId: '0b9d1a52-3c55-4a43-9c2e-2b8f0c4f9e11',
   title: 'Brooklyn Bridge Blues',
   words: 'Brooklyn Bridge Blues · The Ferries\n\nCross the river slow',
-  mutation: { type: 'create_song', payload: { clientId: '0b9d1a52-3c55-4a43-9c2e-2b8f0c4f9e11', bandId: 'band-1', row: { id: '0b9d1a52-3c55-4a43-9c2e-2b8f0c4f9e11', title: 'Brooklyn Bridge Blues' } } },
+  mutation: { type: 'create_song' as const, payload: { clientId: '0b9d1a52-3c55-4a43-9c2e-2b8f0c4f9e11', bandId: 'band-1', row: { id: '0b9d1a52-3c55-4a43-9c2e-2b8f0c4f9e11', title: 'Brooklyn Bridge Blues' } } },
 };
 
 beforeEach(() => {
@@ -62,7 +62,9 @@ describe('317: a new song the server refused', () => {
     const sheet = openSheet();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(sync.enqueueMutation).toHaveBeenCalledTimes(1));
-    expect(sync.enqueueMutation.mock.calls[0]).toMatchObject(['create_song', refusedSong.mutation.payload]);
+    const [type, payload] = sync.enqueueMutation.mock.calls[0] as unknown as [string, unknown];
+    expect(type).toBe('create_song');
+    expect(payload).toEqual(refusedSong.mutation.payload);
     await waitFor(() => expect(sync.processSyncQueue).toHaveBeenCalled());
     expect(readRefusedLiveOps('u-1')).toEqual([]);
   });

@@ -6728,6 +6728,16 @@ const dict: Dictionary = {
   "Keep the band": "Tieni la band",
   "Your name · from your invite": "Il tuo nome · dal tuo invito",
   "Your instrument * · from your invite": "Il tuo strumento * · dal tuo invito",
+  // 317: songs and setlists made with no signal.
+  "Waiting to send": "In attesa di invio",
+  "No answer from the server. Saved on this phone, it will be sent when the signal is back.": "Nessuna risposta dal server. Salvato su questo telefono, verrà inviato quando torna il segnale.",
+  "Files need a connection. Add the song now and the file later.": "I file richiedono una connessione. Aggiungi ora il brano e il file più tardi.",
+  "Add without the file": "Aggiungi senza il file",
+  "Setlist changes": "Modifiche alla scaletta",
+  "Someone changed this setlist meanwhile, so yours wasn’t saved.": "Nel frattempo qualcuno ha modificato questa scaletta, quindi la tua non è stata salvata.",
+  "Couldn’t send it. Try again.": "Impossibile inviarlo. Riprova.",
+  "This song was sent meanwhile. Open it from the list to change it.": "Nel frattempo questo brano è stato inviato. Aprilo dall’elenco per modificarlo.",
+  "“{title}” added.": "“{title}” aggiunto.",
 };
 
 export default dict;

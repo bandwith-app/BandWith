@@ -2144,6 +2144,7 @@ const music: AreaText = {
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
+            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später.",
           ],
         },
         {
@@ -2157,6 +2158,7 @@ const music: AreaText = {
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
             "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
             "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",
+            "Ein neuer Song oder eine neue Setlist, die der Server ablehnt, zeigt **Nicht gespeichert** im Repertoire: Tippe darauf, um zu sehen, was es war, mit **Kopieren**, **Erneut versuchen** und **Entfernen**. Bei schwachem Signal bleibt ein Song oder eine Setlist ohne Antwort innerhalb von 4 Sekunden auf dem Handy, und das Blatt zum Hinzufügen eines Songs lässt sich immer schließen.",
           ],
         },
         {

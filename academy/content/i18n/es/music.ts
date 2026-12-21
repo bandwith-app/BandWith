@@ -2095,6 +2095,7 @@ const music: AreaText = {
             "Una **Nota para la banda** y los cambios sugeridos a una canción.",
             "Las notas y las marcas de ensayo.",
             "El nuevo orden de la setlist del líder en el Live.",
+            "Las canciones y setlists nuevos creados en Repertorio, y los cambios en las setlists: cada uno muestra **Pendiente de envío** en la lista hasta que llega a la banda. Los archivos necesitan conexión: **Añadir sin el archivo** añade la canción ahora y el archivo después.",
           ],
         },
         {
@@ -2108,6 +2109,7 @@ const music: AreaText = {
             "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios** y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Para enviar al momento, toca **Enviar ahora** en la barra: envía los dos tipos. Si un cambio en un concierto o un ensayo espera otro intento, la barra dice **De nuevo en línea · envío de 1 cambio en breve**. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
             "Una nota, una sugerencia o un nuevo orden que el servidor rechaza se queda en el teléfono: la etiqueta dice **1 cambio no se guardó**. Tócala para verlo, con **Copiar** (dice **Copiado**), **Reintentar** y **Quitar** (dice **Quitada** con **Deshacer**).",
             "Un nuevo orden de canciones hecho mientras otra persona cambiaba la setlist (también si tocas Salir justo después de mover) dice “Tu nuevo orden de canciones no se guardó. Alguien cambió la setlist.”: **Usar mi orden** guarda el tuyo, con las canciones que añadieron después de las tuyas; **Quedarme con el suyo** descarta el tuyo.",
+            "Una canción o setlist nueva que el servidor rechaza muestra **No guardado** en Repertorio: tócala para ver qué era, con **Copiar**, **Reintentar** y **Quitar**. Con poca señal, una canción o setlist sin respuesta en 4 segundos se queda en el teléfono, y la hoja para añadir una canción siempre se puede cerrar.",
           ],
         },
         {

@@ -19,6 +19,8 @@ import {
   FileText,
   Upload,
   MessageSquare,
+  Clock,
+  AlertCircle,
 } from '@/app/components/icons';
 import {
   countPendingSuggestions,
@@ -42,6 +44,7 @@ import {
   getSongUsage, getUpcomingGigsForSetlists,
 } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
@@ -76,6 +79,9 @@ import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
+import { createSetlistOrQueue, saveSetlistOrQueue, usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { removeQueuedMutations } from '@/lib/offline/syncQueue';
+import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
 
@@ -193,6 +199,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [songsFor, setSongsFor] = useState<string | null>(null);
   /** The band whose songs and setlists were both last read from the server, and when. */
   const [fresh, setFresh] = useState<{ bandId: string; at: number } | null>(null);
+  // 317: songs and setlists made or saved with no signal, waiting on this phone (or refused).
+  const pending = usePendingRepertoire(selectedBand?.id, user?.id);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  /** A waiting setlist deleted, during its Undo: hidden. */
+  const [hiddenWaiting, setHiddenWaiting] = useState<Set<string>>(() => new Set());
+  /** A waiting song opened: its sheet, to change it before it goes. */
+  const [waitingSong, setWaitingSong] = useState<Song | null>(null);
+  const shownSongs = useMemo(() => {
+    const here = new Set(songs.map((s) => s.id));
+    const extra = [...pending.songs, ...pending.refusedSongs].filter((s) => !here.has(s.id) && (here.add(s.id), true));
+    return extra.length ? [...extra, ...songs] : songs;
+  }, [songs, pending.songs, pending.refusedSongs]);
+  const shownSetlists = useMemo(() => {
+    const base = setlists.map((sl) => {
+      const save = pending.saves[sl.id];
+      return save ? { ...sl, name: save.name, song_count: save.songs.length } : sl;
+    });
+    const here = new Set(base.map((s) => s.id));
+    const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));
+    return extra.length ? [...extra, ...base] : base;
+  }, [setlists, pending.saves, pending.setlists, pending.refusedSetlists, hiddenWaiting]);
+  /** "Waiting to send" / "Not saved" on a row. */
+  const rowState = (id: string): 'waiting' | 'notSaved' | null =>
+    pending.notSaved.has(id) ? 'notSaved' : pending.waiting.has(id) ? 'waiting' : null;
   const [searchQuery, setSearchQuery] = useState('');
   // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
   const hubShell = useHubShell();
@@ -322,6 +353,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
 
+  // 317: something waiting was sent (it left the queue, not refused): the lists are read again.
+  const waitingBefore = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const before = waitingBefore.current;
+    waitingBefore.current = pending.waiting;
+    if ([...before].some((id) => !pending.waiting.has(id) && !pending.notSaved.has(id))) void fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the queue's changes only
+  }, [pending.waiting]);
+
   // What the server gave, with the changes made here since, kept for offline.
   useEffect(() => {
     if (!fresh || fresh.bandId !== selectedBand?.id || songsFor !== fresh.bandId) return;
@@ -333,18 +373,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setAddingSetlist(true);
     setAddSetlistError(null);
 
-    const { data, error } = await createSetlist({
-      band_id: selectedBand.id,
-      name: newSetlistName.trim(),
-      is_template: false
-    });
+    // 317: its id is made here; with no signal (or no answer in 4 s) it waits on the phone.
+    const made = await createSetlistOrQueue({ bandId: selectedBand.id, name: newSetlistName.trim(), owner: user?.id });
     setAddingSetlist(false);
+    const data = made.setlist ?? made.queued;
 
-    if (error || !data) {
-      setAddSetlistError(errorText(error, t('Could not create the setlist')));
+    if (made.error || !data) {
+      setAddSetlistError(errorText(made.error, t('Could not create the setlist')));
       return;
     }
-    setSetlists(prev => [data, ...prev]);
+    if (made.setlist) setSetlists(prev => [made.setlist!, ...prev]);
+    // A waiting one is listed from the queue; the list shows it at once all the same.
+    else if (made.queued) pendingRef.current = { ...pendingRef.current, setlists: [made.queued, ...pendingRef.current.setlists] };
     setNewSetlistName('');
     setShowAddSetlist(false);
     // A new setlist is empty: open it and its song picker, so the next step
@@ -588,16 +628,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // 317: a waiting song opens its sheet (to change it before it goes); a refused one, the not-saved list.
+  const openSongRow = (song: Song, open: boolean) => {
+    const state = rowState(song.id);
+    if (state === 'waiting') setWaitingSong(song);
+    else if (state === 'notSaved') window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT));
+    else setOpenSongId(open ? null : song.id);
+  };
+
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
-  const repCta = !loading && (viewMode === 'songs' ? songs.length > 0 : canEditSetlists && setlists.length > 0);
-  const filteredSongs = songs.filter(song =>
+  const repCta = !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
+  const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       song.artist?.toLowerCase().includes(searchQuery.toLowerCase())) &&
     // The status chips live in the tablet rail only; the phone lists every song.
     (!hubShell || songFilter === 'all' || song.status === songFilter)
   );
 
-  const filteredSetlists = setlists.filter(setlist =>
+  const filteredSetlists = shownSetlists.filter(setlist =>
     setlist.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -635,9 +683,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // No signal: the copy kept on this device. Saving still compares with the server's (188).
   const keptRef = useRef({ userId: user?.id, bandId: selectedBand?.id });
+  const shownSongsRef = useRef(shownSongs);
+  shownSongsRef.current = shownSongs;
   keptRef.current = { userId: user?.id, bandId: selectedBand?.id };
   const getSetlistOrKept = useCallback(async (setlistId: string): Promise<Awaited<ReturnType<typeof getSetlist>>> => {
     const { userId, bandId } = keptRef.current;
+    // 317: a setlist waiting to be sent (new, or saved with no signal): as it waits here.
+    const p = pendingRef.current;
+    const waitingNew = p.setlists.find((s) => s.id === setlistId);
+    const saved = p.saves[setlistId];
+    if (waitingNew || saved) {
+      const kept = waitingNew ?? (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null) ?? setlists.find((s) => s.id === setlistId);
+      if (kept) {
+        const rows = saved
+          ? saved.songs.map((x, i) => ({ id: x.id ?? '', setlist_id: setlistId, song_id: x.song_id, set_number: x.set_number, position: i + 1, created_at: '' }))
+          : (waitingNew?.rows ?? []);
+        const byId = new Map(shownSongsRef.current.map((s) => [s.id, s]));
+        return { data: { ...kept, name: saved?.name ?? kept.name, songs: rows.map((r) => ({ ...r, song: byId.get(r.song_id) })) } as never, error: null };
+      }
+    }
     const copy = async () => (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null);
     if (navigator.onLine === false) {
       const kept = await copy();
@@ -790,7 +854,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const rows = editorItems.map((it, i) => ({ ...(it.rowId ? { id: it.rowId } : {}), song_id: it.songId, set_number: sets[i] ?? 1 }));
       // Only over the setlist as loaded: another admin's songs are never dropped unseen.
       const expected = over ?? editorLoadedStateRef.current ?? undefined;
-      const { error: songsError, previous, conflict, rows: savedRows } = await replaceSetlistSongs(editingSetlistId, rows, { name, ...(expected ? { expected } : {}) });
+      // 317: with no signal (or no answer in 4 s, or a song of it still waiting) it waits on the phone.
+      const titles = new Map(shownSongs.map((x) => [x.id, x.title]));
+      const res = await saveSetlistOrQueue({
+        setlistId: editingSetlistId,
+        bandId: selectedBand?.id ?? '',
+        name,
+        songs: rows.map((r) => ({ ...r, ...(titles.get(r.song_id) ? { title: titles.get(r.song_id) } : {}) })),
+        ...(expected ? { expected } : {}),
+        previousName: setlists.find((sl) => sl.id === editingSetlistId)?.name,
+        owner: user?.id,
+      });
+      if (res.queued) {
+        if (res.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
+        setEditorConflict(null);
+        closeSetlistEditor();
+        return true;
+      }
+      const { error: songsError, conflict } = res;
+      const previous = res.saved?.previous;
+      const savedRows = res.saved?.rows;
       if (songsError) {
         setEditorError(errorText(songsError, t('Could not save the setlist')));
         return false;
@@ -829,7 +912,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     } finally {
       setSetlistEditorSaving(false);
     }
-  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, t]);
+  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, shownSongs, selectedBand?.id, user?.id, t]);
   const handleSaveSetlist = useCallback(() => saveSetlist(), [saveSetlist]);
 
   /**
@@ -839,6 +922,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const requestDeleteSetlist = async () => {
     if (!editingSetlistId) return;
     const id = editingSetlistId;
+    // 317: a new setlist still waiting isn't on the server: it leaves the queue (after its Undo).
+    if (pending.setlists.some((s) => s.id === id)) {
+      setHiddenWaiting((prev) => new Set(prev).add(id));
+      closeSetlistEditor();
+      scheduleDelete({
+        key: `setlist:${id}`,
+        label: editingSetlistName.trim() || t('Setlist'),
+        run: async () => {
+          await removeQueuedMutations((m) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id);
+          return { error: null };
+        },
+        restore: () => setHiddenWaiting((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        }),
+      });
+      return;
+    }
     const { data: gigs } = await getUpcomingGigsForSetlists([id]);
     if (needsDeleteConfirm(gigs)) {
       setConfirmDelete({
@@ -911,7 +1013,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     openEditorPicker(uid);
   };
 
-  const songsById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
+  const songsById = useMemo(() => new Map(shownSongs.map((s) => [s.id, s])), [shownSongs]);
 
   /** Editor rows whose song is in the library (with their position in `editorItems`). */
   const editorRows = useMemo(
@@ -1054,6 +1156,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   const repBody = (
     <>
+        {/* 317: a song or setlist the server refused: "1 change wasn't saved" opens what it was. */}
+        {pending.notSaved.size > 0 && <WaitingChangesTag userId={user?.id} />}
         {notice && (
           notice.error ? (
             <FormError>{notice.text}</FormError>
@@ -1072,10 +1176,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <>
             {/* View toggle (Figma Selector MD) */}
             <div className="flex gap-2">
-              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songs.length}>
+              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={shownSongs.length}>
                 {t('Songs')}
               </Selector>
-              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlists.length}>
+              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={shownSetlists.length}>
                 {t('Setlists')}
               </Selector>
             </div>
@@ -1162,9 +1266,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           // the portrait table columns, a status dot in landscape.
                           <button
                             type="button"
-                            onClick={() => setOpenSongId(open ? null : song.id)}
+                            onClick={() => openSongRow(song, open)}
                             aria-current={open ? 'true' : undefined}
                             data-testid="rep-song-row"
+                            data-repertoire-row={rowState(song.id) ?? ''}
                             className={cn(
                               'w-full min-h-[64px] flex items-center gap-4 px-4 py-3 rounded-[20px] text-left transition-colors',
                               open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
@@ -1177,6 +1282,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                   ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
                                   : song.artist || t('Unknown artist')}
                               </span>
+                              <RowState state={rowState(song.id)} />
                             </span>
                             {hubShell === 'top' ? (
                               <>
@@ -1190,7 +1296,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
                           </button>
                         ) : (
-                          <div className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
+                          <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
                             <IconButton
                               label={t('Play {title}', { title: song.title })}
                               size="sm"
@@ -1200,7 +1306,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             />
                             <button
                               type="button"
-                              onClick={() => setOpenSongId(song.id)}
+                              onClick={() => openSongRow(song, false)}
                               data-testid="rep-song-row"
                               className="flex-1 min-w-0 flex items-center gap-3 text-left"
                             >
@@ -1213,6 +1319,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="bw-body-sm text-muted-foreground truncate">
                                   {[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}
                                 </span>
+                                <RowState state={rowState(song.id)} />
                               </span>
                               <span className="flex flex-col items-end gap-1 shrink-0">
                                 <span className="bw-label-md">{formatClock(song.duration_seconds)}</span>
@@ -1253,7 +1360,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   >
                     <button
                       type="button"
-                      onClick={() => (setlist.id === editingSetlistId ? undefined : guardEditor(() => void openSetlistEditor(setlist.id)))}
+                      data-repertoire-row={rowState(setlist.id) ?? ''}
+                      onClick={() =>
+                        // 317: a new setlist the server refused isn't there to open: the not-saved list says what it was.
+                        rowState(setlist.id) === 'notSaved' && pending.refusedSetlists.some((x) => x.id === setlist.id)
+                          ? window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT))
+                          : setlist.id === editingSetlistId
+                            ? undefined
+                            : guardEditor(() => void openSetlistEditor(setlist.id))
+                      }
                       aria-current={hubShell && setlist.id === editingSetlistId ? 'true' : undefined}
                       className={cn(
                         'w-full flex items-center gap-3 p-4 rounded-[24px] text-left active:scale-[0.99] transition-transform',
@@ -1268,6 +1383,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           <span className="bw-h3 truncate">{setlist.name}</span>
                         </span>
                         <span className="bw-body-sm text-muted-foreground">{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
+                        <RowState state={rowState(setlist.id)} />
                       </span>
                       <span className="bw-label-md shrink-0 text-right">
                         {setlist.total_duration_seconds ? formatHoursMinutes(setlist.total_duration_seconds) : '—'}
@@ -1398,6 +1514,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <SongPicker
             isOpen
             multiSelect
+            withWaiting
             zIndex={95}
             bandId={selectedBand?.id}
             overline={editorBlocks.length > 1 ? t('Set {n}', { n: editorPickerIndex + 1 }) : editingSetlistName.trim() || t('Setlist')}
@@ -1453,6 +1570,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             setOpenSongId(song.id);
             void fetchData();
           }}
+          // 317: kept on the phone (listed from the queue, "Waiting to send"), or saved after the sheet was closed.
+          onKept={(song) => {
+            setShowAddSong(false);
+            setViewMode('songs');
+            if (!pendingRef.current.waiting.has(song.id) && !song.id.startsWith('offline')) void fetchData();
+          }}
+        />
+      )}
+      {/* 317: a song waiting to be sent, changed before it goes. */}
+      {selectedBand?.id && (
+        <AddSongSheet
+          open={!!waitingSong}
+          onClose={() => setWaitingSong(null)}
+          bandId={selectedBand.id}
+          isAdmin={isAdmin}
+          waiting={waitingSong}
+          onSaved={() => setWaitingSong(null)}
+          onKept={() => setWaitingSong(null)}
         />
       )}
 
@@ -1697,8 +1832,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: songs.length },
-      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: setlists.length },
+      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },
@@ -1849,3 +1984,20 @@ function putBack<T extends { id: string }>(list: T[], row: T, index: number): T[
   const at = index < 0 ? list.length : Math.min(index, list.length);
   return [...list.slice(0, at), row, ...list.slice(at)];
 }
+
+/** 317: a row's "Waiting to send" (kept on this phone) or "Not saved" (refused: in the not-saved list). */
+const RowState: React.FC<{ state: 'waiting' | 'notSaved' | null }> = ({ state }) => {
+  const t = useT();
+  if (!state) return null;
+  return state === 'waiting' ? (
+    <span className="inline-flex items-center gap-1 bw-label-xs text-muted-foreground">
+      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      {t('Waiting to send')}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 bw-label-xs text-destructive">
+      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      {t('Not saved')}
+    </span>
+  );
+};

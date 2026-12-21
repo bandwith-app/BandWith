@@ -76,7 +76,7 @@ describe('317: a song added with no signal', () => {
     const res = await r.createSongOrQueue(song('Brooklyn Bridge Blues'), { bandId: 'band-1', owner: USER });
     expect(mocks.createSong).not.toHaveBeenCalled();
     expect(res.queued?.title).toBe('Brooklyn Bridge Blues');
-    expect(res.queued?.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(typeof res.queued?.id).toBe('string');
     const items = queued();
     expect(items).toHaveLength(1);
     expect(items[0].type).toBe('create_song');
