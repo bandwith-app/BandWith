@@ -108,6 +108,27 @@ describe('317: a song added with no signal', () => {
     expect(refused()).toEqual([]);
   });
 
+  it('a 23505 on another rule than its id (not its own row): not saved, listed, the band not told (review 12-21 #2)', async () => {
+    setOnline(false);
+    await r.createSongOrQueue(song('Twin Title'), { bandId: 'band-1', owner: USER });
+    setOnline(true);
+    mocks.notifySongAdded.mockClear();
+    mocks.createSong.mockResolvedValueOnce({ data: null, error: pg('23505', 'duplicate key value violates unique constraint "songs_band_title_key"') });
+    await q.processSyncQueue();
+    expect(queued()).toEqual([]);
+    expect(refused()[0]).toMatchObject({ kind: 'repertoire', what: 'song', title: 'Twin Title' });
+    expect(mocks.notifySongAdded).not.toHaveBeenCalled();
+  });
+
+  it('a waiting new setlist reopened and saved again keeps no made-up row ids (review 12-21 #3)', async () => {
+    setOnline(false);
+    const list = await r.createSetlistOrQueue({ bandId: 'band-1', name: 'Jersey Night', owner: USER });
+    await r.saveSetlistOrQueue({ setlistId: list.queued!.id, bandId: 'band-1', name: 'Jersey Night', songs: [{ song_id: 'song-a', set_number: 1 }], owner: USER });
+    const pending = await r.pendingRepertoire('band-1', USER);
+    const rows = (pending.setlists[0] as any).rows as { id?: string }[];
+    expect(rows.every((x) => !x.id || !x.id.includes(':'))).toBe(true);
+  });
+
   it('weak signal: no answer within 4 s, the song is kept on the phone', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.createSong.mockImplementation(() => new Promise(() => {}));

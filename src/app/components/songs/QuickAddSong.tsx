@@ -36,6 +36,9 @@ import { showAppToast } from '@/lib/appToast';
  * "New song" (useQuickAddSong + QuickAddSongFields), saved by quickAddSong.
  */
 
+/** How a song left the sheet (317): kept on the phone, and/or after the sheet was closed. */
+export type KeptHow = { late?: boolean; queued?: boolean };
+
 export interface QuickAddOptions {
   bandId: string;
   isAdmin: boolean;
@@ -45,7 +48,7 @@ export interface QuickAddOptions {
    * 317: the song is kept on the phone (no signal, or no answer in 4 s), or it
    * was saved after the sheet was closed: it goes in the list, its page isn't opened.
    */
-  onKept?: (song: Song) => void;
+  onKept?: (song: Song, how?: KeptHow) => void;
   /** A title to start from (the picker's search). */
   initialTitle?: string;
   /** Layers opened from the form (the import sheet) sit above this. */
@@ -56,8 +59,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
   const t = useT();
   const { user, profile } = useAuth();
   const online = useOnline();
-  /** 317: closed while saving (the add goes on); the result goes to the list, not to the song's page. */
-  const leftRef = React.useRef(false);
+  /**
+   * 317: each opening of the sheet, counted. A save that ends in a later one (the
+   * sheet closed while saving, maybe opened again) only tells: it never closes
+   * the sheet now open nor opens a page.
+   */
+  const openingRef = React.useRef(0);
   /** 317: a song waiting to be sent, opened to change it. */
   const [waitingId, setWaitingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState(initialTitle);
@@ -163,7 +170,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
       return;
     }
     savingRef.current = true;
-    leftRef.current = false;
+    const opening = openingRef.current;
     setSaving(true);
     setError(null);
     const res = await quickAddSong({
@@ -181,8 +188,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
       allowDuplicate: duplicateOf !== null,
       ...(waitingId ? { waitingId } : {}),
     });
-    savingRef.current = false;
-    setSaving(false);
+    const late = openingRef.current !== opening;
+    if (!late) {
+      savingRef.current = false;
+      setSaving(false);
+    }
     if (res.queued) {
       showAppToast(
         res.timedOut
@@ -190,13 +200,19 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
           : t('Saved on this phone, sent when you’re back online.'),
         'info',
       );
-      onKept?.(res.queued);
+      onKept?.(res.queued, { late, queued: true });
       return;
     }
-    // Closed while it was saving: in the list, without opening its page.
-    if (leftRef.current && res.song) {
-      showAppToast(t('“{title}” added.', { title: res.song.title }), 'success');
-      onKept?.(res.song);
+    // Closed while it was saving: said in a toast, in the list, without opening its page.
+    if (late) {
+      if (res.song) {
+        showAppToast(t('“{title}” added.', { title: res.song.title }), 'success');
+        onKept?.(res.song, { late });
+      } else if (res.duplicateOf) {
+        showAppToast(t('“{title}” wasn’t added: it’s already in your library.', { title: res.duplicateOf }), 'error');
+      } else {
+        showAppToast(userMessage(res.error, isAdmin ? t('Could not add the song.') : t('Could not send the suggestion.')), 'error');
+      }
       return;
     }
     if (res.duplicateOf) {
@@ -211,6 +227,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
   };
 
   const reset = (from = initialTitle, waiting?: Song | null) => {
+    // A new opening: a save still running from the last one no longer acts on this one.
+    openingRef.current += 1;
+    savingRef.current = false;
+    setSaving(false);
     startTitle.current = waiting ? waiting.title : from;
     setWaitingId(waiting?.id ?? null);
     setTitle(waiting ? waiting.title : from);
@@ -378,7 +398,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, initialTitle
 
   /** Closed while saving: the add goes on, its result goes to the list (317). */
   const leave = () => {
-    leftRef.current = true;
+    openingRef.current += 1;
+    savingRef.current = false;
+    setSaving(false);
   };
   return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId };
 }
@@ -434,7 +456,7 @@ export const AddSongSheet: React.FC<{
   /** A title to start from (the song picker's search). */
   initialTitle?: string;
   /** 317: kept on the phone (or saved after closing): into the list, its page isn't opened. */
-  onKept?: (song: Song) => void;
+  onKept?: (song: Song, how?: KeptHow) => void;
   /** 317: a song waiting to be sent, to change before it goes. */
   waiting?: Song | null;
 }> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, waiting = null, zIndex = 110, initialTitle = '' }) => {
@@ -444,9 +466,9 @@ export const AddSongSheet: React.FC<{
     isAdmin,
     zIndex,
     onSaved,
-    onKept: (song) => {
-      onKept?.(song);
-      onClose();
+    onKept: (song, how) => {
+      onKept?.(song, how);
+      if (!how?.late) onClose();
     },
   });
   // Each opening starts afresh, from the title given (or the waiting song).

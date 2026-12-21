@@ -126,6 +126,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     const rid = refusedId(item);
     setUndo(null);
     if (item.kind === 'repertoire') {
+      // 317: back in the offline queue as it was (same ids: still one song, one setlist), sent now.
       setBusy(rid);
       try {
         // Queued first; only then out of this list. Once queued it goes with the next pass anyway.

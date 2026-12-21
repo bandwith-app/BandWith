@@ -80,7 +80,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
 import { createSetlistOrQueue, saveSetlistOrQueue, usePendingRepertoire } from '@/lib/offline/repertoireQueue';
-import { removeQueuedMutations } from '@/lib/offline/syncQueue';
+import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
@@ -385,6 +385,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (made.setlist) setSetlists(prev => [made.setlist!, ...prev]);
     // A waiting one is listed from the queue; the list shows it at once all the same.
     else if (made.queued) pendingRef.current = { ...pendingRef.current, setlists: [made.queued, ...pendingRef.current.setlists] };
+    if (made.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
     setNewSetlistName('');
     setShowAddSetlist(false);
     // A new setlist is empty: open it and its song picker, so the next step
@@ -926,18 +927,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (pending.setlists.some((s) => s.id === id)) {
       setHiddenWaiting((prev) => new Set(prev).add(id));
       closeSetlistEditor();
+      // Out of the queue at once (the signal coming back can't send it meanwhile); Undo puts it back.
+      const mine = (m: OfflineMutation) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id;
+      const taken = (await getPendingMutations().catch(() => [] as OfflineMutation[])).filter(mine);
+      await removeQueuedMutations(mine);
       scheduleDelete({
         key: `setlist:${id}`,
         label: editingSetlistName.trim() || t('Setlist'),
-        run: async () => {
-          await removeQueuedMutations((m) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id);
-          return { error: null };
+        run: async () => ({ error: null }),
+        restore: () => {
+          void (async () => {
+            for (const m of taken) await enqueueMutation(m.type, m.payload, undefined, { owner: user?.id ?? null }).catch(() => undefined);
+          })();
+          setHiddenWaiting((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
         },
-        restore: () => setHiddenWaiting((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        }),
       });
       return;
     }
@@ -1571,10 +1578,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             void fetchData();
           }}
           // 317: kept on the phone (listed from the queue, "Waiting to send"), or saved after the sheet was closed.
-          onKept={(song) => {
-            setShowAddSong(false);
-            setViewMode('songs');
-            if (!pendingRef.current.waiting.has(song.id) && !song.id.startsWith('offline')) void fetchData();
+          onKept={(_song, how) => {
+            // Late (the sheet was closed meanwhile): a sheet opened since stays as it is.
+            if (!how?.late) {
+              setShowAddSong(false);
+              setViewMode('songs');
+            }
+            // Saved on the server (not waiting here): read the list again.
+            if (!how?.queued) void fetchData();
           }}
         />
       )}
@@ -1587,7 +1598,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           isAdmin={isAdmin}
           waiting={waitingSong}
           onSaved={() => setWaitingSong(null)}
-          onKept={() => setWaitingSong(null)}
+          onKept={(_song, how) => {
+            if (!how?.late) setWaitingSong(null);
+          }}
         />
       )}
 

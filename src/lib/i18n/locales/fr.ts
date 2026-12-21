@@ -6738,6 +6738,7 @@ const dict: Dictionary = {
   "Couldn’t send it. Try again.": "Envoi impossible. Réessaie.",
   "This song was sent meanwhile. Open it from the list to change it.": "Ce morceau a été envoyé entre-temps. Ouvre-le depuis la liste pour le modifier.",
   "“{title}” added.": "« {title} » ajouté.",
+  "“{title}” wasn’t added: it’s already in your library.": "« {title} » n’a pas été ajouté : il est déjà dans ta bibliothèque.",
 };
 
 export default dict;

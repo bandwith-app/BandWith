@@ -62,9 +62,14 @@ export interface QueuedSetlist {
 export type ReplayOutcome = { ok: true } | { ok: false; error: unknown; refused?: boolean; reason?: 'changed' };
 
 const code = (err: unknown): string => String((err as { code?: unknown } | null)?.code ?? '');
-const isDuplicate = (err: unknown) => code(err) === '23505';
-/** Never going to pass as it is: no longer allowed, the band or a song gone, the setlist changed. */
-const isRefusal = (err: unknown) => ['42501', '23503', 'BW_SETLIST_CHANGED'].includes(code(err));
+/** Its own id met (a send whose reply was lost): already saved. Another unique rule is a refusal. */
+const isDuplicate = (err: unknown) => {
+  if (code(err) !== '23505') return false;
+  const e = err as { message?: unknown; details?: unknown; constraint?: unknown } | null;
+  return /_pkey\b/.test(`${e?.message ?? ''} ${e?.details ?? ''} ${e?.constraint ?? ''}`);
+};
+/** Never going to pass as it is: no longer allowed, the band or a song gone, the setlist changed, a unique rule. */
+const isRefusal = (err: unknown) => ['42501', '23503', '23505', 'BW_SETLIST_CHANGED'].includes(code(err));
 
 const sendable = (songs: QueuedSetlistSong[]) => songs.map(({ title: _title, ...s }) => s);
 const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: number }[] }, b: { name: string; songs: { song_id: string; set_number?: number }[] }) =>
@@ -105,6 +110,8 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
       const { id: _id, band_id: _band, status: _status, ...fields } = p.row as Record<string, unknown>;
       const res = await supabase.from('songs').update(fields as never).eq('id', p.clientId).select('id');
       if (res.error) return fail(res.error);
+      // Nothing written (no longer allowed to change it): refused, kept in the not-saved list.
+      if (!res.data?.length) return { ok: false, error: { code: '42501', message: 'not written' }, refused: true };
     }
     tellSongAdded(p);
     return { ok: true };

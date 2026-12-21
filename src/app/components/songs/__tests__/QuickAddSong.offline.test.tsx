@@ -141,4 +141,28 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back.', 'info');
     expect(queued().map((m) => m.type)).toEqual(['create_song']);
   });
+
+  it('closed while saving and opened again: the late answer never closes the new sheet (review 12-21 #5)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setOnline(true);
+    net.hang = true;
+    const onClose = vi.fn();
+    const onKept = vi.fn();
+    const el = (open: boolean) => <AddSongSheet open={open} onClose={onClose} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />;
+    const { rerender } = render(el(true));
+    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    rerender(el(false));
+    rerender(el(true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4500);
+    });
+    await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
+    expect(onKept.mock.calls[0][1]).toMatchObject({ late: true, queued: true });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back.', 'info');
+  });
 });

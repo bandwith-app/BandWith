@@ -111,7 +111,9 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   if (!input.allowDuplicate && !input.waitingId) {
     const asked = offline ? ({ done: false } as const) : await beforeCutoff(findDuplicateSong(input.bandId, title, artist), cutoffAt);
     // No answer: the songs kept on this phone and the ones waiting are asked instead.
-    const dup = asked.done ? asked.value : await findDuplicateNearby(input.userId, input.bandId, title, artist);
+    // An answer that is a title (or none); a failed check asks the phone's songs instead.
+    const answered = asked.done && (asked.value === null || typeof asked.value === 'string');
+    const dup = answered ? (asked.value as string | null) : await findDuplicateNearby(input.userId, input.bandId, title, artist);
     if (dup) return { duplicateOf: dup };
   }
   // Files need a connection (the sheet offers "Add without the file" first).
@@ -160,7 +162,8 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
       owner: input.userId,
       suggested: !input.isAdmin,
       byName: input.byName,
-      cutoffAt,
+      // After a file upload the 4 s start at the send (the upload took its own time).
+      ...(uploaded.length ? {} : { cutoffAt }),
     });
     if (sent.queued) {
       uploaded.length = 0; // the waiting song names its file: it stays
