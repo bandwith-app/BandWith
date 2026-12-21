@@ -647,18 +647,19 @@ const music: AreaText = {
     {
       id: "who-sings-what",
       title: "Dire qui chante quoi",
-      summary: "Attribue chaque partie vocale aux membres qui la chantent, pour tous les concerts ou pour une seule setlist.",
+      summary: "Donne à chaque chanteur une couleur, sa partie et les lignes qu’il chante, pour tous les concerts ou pour une seule setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["attribuer les chanteurs", "parties vocales", "choristes", "chanteur remplaçant", "qui chante", "chanteurs", "chanteuses"],
+      keywords: ["attribuer les chanteurs", "parties vocales", "choristes", "chanteur remplaçant", "qui chante", "chanteurs", "chanteuses", "couleurs des chanteurs", "ajouter une voix", "harmonie au-dessus"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
             "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live.",
-            "Dans la légende en haut des paroles, touche **Qui chante quoi**.",
-            "Sous chaque partie, touche les membres qui la chantent. Touche de nouveau un nom pour le retirer.",
+            "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
+            "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
+            "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",
             "Sur un concert, choisis **Chaque concert** pour l’enregistrer sur le morceau, ou **Ce concert seulement** pour cette setlist, par exemple quand un remplaçant chante.",
             "Touche **Enregistrer**.",
           ],
@@ -666,45 +667,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La première fois, les parties sont remplies d’après l’instrument de chaque membre : « Choriste » va à Chœurs, « Chant » à Voix principale. Change ce qu’il faut et enregistre.",
+            "La première fois, les chanteurs sont remplis d’après l’instrument de chaque membre : « Choriste » va à Chœurs, « Chant » à Lead. Change ce qu’il faut et enregistre.",
+            "Une ligne que tu ne donnes à personne va aux chanteurs de sa partie. Les lignes que tout le monde chante affichent Tout le monde.",
+            "Pour retirer un chanteur, touche la croix à côté de son nom.",
             "Pour revenir aux parties du morceau sur un concert, ouvre **Ce concert seulement** et touche **Utiliser les parties du morceau**.",
-            "Les noms s’affichent dans la légende, et chaque chanteur voit sa propre partie mise en avant ([[highlight-my-part]]).",
+            "Dans les paroles, chaque ligne affiche le nom de qui la chante, à sa couleur, et chaque chanteur peut garder seules ses lignes bien visibles ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Dit qui chante quoi, pour le morceau ou pour un concert." },
-            { role: "member", text: "Voit les noms dans la légende. Ne peut pas les changer." },
+            { role: "member", text: "Voit les noms dans la légende et à côté de chaque ligne. Ne peut pas les changer." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, et les membres sous chaque partie." },
+        { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, chaque chanteur à sa couleur, et Ajouter une voix." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Mettre ta partie en avant",
-      summary: "Garde bien visibles les lignes que tu chantes et atténue un peu les autres, sur ton propre appareil.",
+      title: "Ne voir que ta partie",
+      summary: "Choisis Tout le monde pour voir toutes les lignes pareil, ou Ma partie pour garder tes lignes bien visibles et atténuer un peu les autres, sur ton propre appareil.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ma partie", "atténuer", "mettre en avant", "surligner", "chanteur", "choriste", "lignes atténuées", "lignes grisées"],
+      keywords: ["ma partie", "tout le monde", "atténuer", "mettre en avant", "surligner", "chanteur", "choriste", "lignes atténuées", "lignes grisées"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Ouvre un morceau avec des parties vocales dans le lecteur, dans le Live.",
-            "**Mettre ma partie en avant** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
-            "La première fois, un message indique « Les lignes que tu ne chantes pas sont atténuées. » Touche **Compris**.",
-            "Pour voir toutes les lignes de la même façon, touche **Mettre ma partie en avant** pour le désactiver. Touche-le de nouveau pour le réactiver.",
+            "Ouvre un morceau avec des parties vocales dans le lecteur de morceau, ou dans le Live.",
+            "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
+            "La première fois, un message indique « Les lignes que vous ne chantez pas sont atténuées. Touchez Tout le monde pour toutes les voir. » Touche **Compris**.",
+            "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
           ],
         },
         {
           type: "list",
           items: [
             "Ta partie vient de **Qui chante quoi**. Si rien n’y est réglé, elle vient de ton instrument dans le groupe : avec « Choriste », tu vois Chœurs mis en avant.",
+            "Quand le morceau dit qui chante quoi, chaque ligne commence par le nom de qui la chante, à sa couleur, avec **Tout le monde** comme avec **Ma partie**.",
             "Les lignes que tout le monde chante (**Tous**) restent toujours bien visibles.",
-            "L’interrupteur n’apparaît que si le morceau a une partie pour toi. Il est gardé sur cet appareil et vaut pour tous les morceaux.",
+            "**Tout le monde** et **Ma partie** n’apparaissent que si tu chantes dans le morceau. Ton choix est gardé sur cet appareil et vaut pour tous les morceaux.",
           ],
         },
       ],
@@ -2267,7 +2271,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi certaines lignes des paroles sont-elles atténuées ?",
-      a: "Mettre ma partie en avant est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Mettre ma partie en avant en haut du morceau pour toutes les voir.",
+      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde en haut du morceau pour toutes les voir.",
     },
     {
       q: "Est-ce que j’entends le clic ?",
@@ -2317,7 +2321,7 @@ const music: AreaText = {
     { term: "Retour de scène", definition: "Le Live sur un appareil à double écran plié comme un ordinateur portable : le morceau sur la moitié verticale ; les accords, les sections et les boutons sur la moitié à plat.", see: "stage-mode-on-devices" },
     { term: "Setlist hors ligne", definition: "La copie de la setlist d’un concert ou d’une répétition gardée sur ton téléphone pour quand il n’y a pas de réseau : paroles, accords, parties vocales et tes propres notes.", see: "live-mode-offline" },
     { term: "Partie vocale", definition: "Qui chante une ligne ou quelques mots : Voix principale, Seconde voix, Chœurs, Tous ou Parlé, chacune avec son propre aspect.", see: "voice-parts" },
-    { term: "Mettre ma partie en avant", definition: "Un interrupteur sur chaque appareil qui garde bien visibles les lignes que tu chantes et atténue un peu les autres.", see: "highlight-my-part" },
+    { term: "Ma partie", definition: "Le choix dans la légende d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
     { term: "Décompte", definition: "Le compte à rebours sur chaque téléphone, au tempo et dans la mesure du morceau, qui finit par TOP là où le groupe entre.", see: "count-in" },
     { term: "Surlignage mobile", definition: "Dans le Live, l’accord à jouer maintenant et la ligne chantée s’allument, calés sur le leader. Activé au départ ; chaque appareil peut le masquer dans Options.", see: "follow-the-tempo" },
   ],

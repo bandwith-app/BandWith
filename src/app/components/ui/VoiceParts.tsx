@@ -3,9 +3,10 @@ import { Check } from '@/app/components/icons';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
-import { assignedParts, instrumentVoicePart, isMyPart, type VocalParts, type VoicePart } from '@/lib/voiceParts';
+import { assignedParts, instrumentVoicePart, isMyPart, singersOf, whoSingsLine, type VocalParts, type VoicePart } from '@/lib/voiceParts';
 import { cn } from './utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import '@/styles/singers.css';
 
 /**
  * Voice parts on screen (plan §5.1). Each part is a shape plus a colour
@@ -88,6 +89,50 @@ export function useMemberNames(): Map<string, string> {
   }, [members]);
 }
 
+/** Singers' colors (src/styles/singers.css): the n-th singer of the song, eight then round again. */
+export const SINGER_COLORS = 8;
+export const singerColor = (index: number): number => (index % SINGER_COLORS) + 1;
+
+/** Who sings a line, as the reader names it (case 54): their color and their names, or Everyone. */
+export interface LineSinger {
+  label: string;
+  /** The first singer's color (1…8); null for Everyone. */
+  color: number | null;
+  ids: string[];
+  everyone: boolean;
+}
+
+/**
+ * The singer of each line, once the song says who sings what (null before:
+ * the parts' own styles and the legend say it then).
+ */
+export function useLineSingers(): ((line: string) => LineSinger | null) | null {
+  const t = useT();
+  const assignment = useVoiceAssignment();
+  const names = useMemberNames();
+  const parts = assignment?.parts ?? null;
+  return React.useMemo(() => {
+    const singers = singersOf(parts);
+    if (!singers.length) return null;
+    const order = new Map(singers.map((s, i) => [s.id, i]));
+    return (line: string) => {
+      const who = whoSingsLine(parts, line);
+      if (who.everyone) return { label: t('Everyone'), color: null, ids: [], everyone: true };
+      const known = who.ids.filter((id) => names.has(id));
+      if (!known.length) return null;
+      const first = order.get(known[0]);
+      return { label: known.map((id) => names.get(id)!).join(', '), color: first === undefined ? null : singerColor(first), ids: known, everyone: false };
+    };
+  }, [parts, names, t]);
+}
+
+/** A singer's color and name before their line (case 54); the color never alone. */
+export const SingerTag: React.FC<{ who: LineSinger }> = ({ who }) => (
+  <span data-singer="" data-singer-color={who.color ?? undefined} className="bw-singer-tag">
+    {who.label}
+  </span>
+);
+
 export const VOICE_HIGHLIGHT_KEY = 'bw-voice-highlight';
 const highlightListeners = new Set<() => void>();
 const readHighlight = () => {
@@ -98,7 +143,7 @@ const readHighlight = () => {
   }
 };
 
-/** "Highlight my part": per device, on by default; every reader on screen follows one switch. */
+/** My part (Everyone / My part chips): per device, on by default; every reader on screen follows one switch. */
 export function useVoiceHighlight(): [boolean, (on: boolean) => void] {
   const [on, setOn] = React.useState(readHighlight);
   React.useEffect(() => {
@@ -132,7 +177,7 @@ const hintSeen = () => {
 
 /**
  * The legend at the top of a song that uses parts ("Lead · 2nd voice ·
- * Backing"), each name drawn in its own style, with the "Highlight my part"
+ * Backing"), each name drawn in its own style, with the Everyone / My part
  * switch when I sing one of them.
  */
 export const VoiceLegend: React.FC<{
@@ -189,28 +234,34 @@ export const VoiceLegend: React.FC<{
           {t('Who sings what')}
         </button>
       )}
+      {/* Everyone / My part (case 54): every line alike, or mine bright and the others dimmed. */}
       {mine && (
-        <button
-          type="button"
-          aria-pressed={highlight}
-          onClick={() => {
-            markSeen();
-            onHighlight(!highlight);
-          }}
-          className={cn(
-            'ml-auto min-h-9 px-3 rounded-full border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors',
-            highlight ? 'border-current' : cn('border-current/30', muted),
-          )}
-        >
-          {highlight && <Check className="w-4 h-4" aria-hidden />}
-          {t('Highlight my part')}
-        </button>
+        <span className="ml-auto inline-flex gap-1.5">
+          {([false, true] as const).map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              aria-pressed={highlight === on}
+              onClick={() => {
+                markSeen();
+                onHighlight(on);
+              }}
+              className={cn(
+                'min-h-9 px-3 rounded-full border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors',
+                highlight === on ? 'border-current' : cn('border-current/30', muted),
+              )}
+            >
+              {highlight === on && <Check className="w-4 h-4" aria-hidden />}
+              {on ? t('My part') : t('Everyone')}
+            </button>
+          ))}
+        </span>
       )}
-      {/* Someone with a part: what Highlight my part does; otherwise the marks themselves. */}
+      {/* Someone with a part: what My part does; otherwise the marks themselves. */}
       <AcademyHelpButton article={mine ? 'highlight-my-part' : 'voice-parts'} size="sm" variant="event" className={cn(!mine && 'ml-auto', muted)} />
       {dims && !seen && (
         <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
-          <span className={muted}>{t('Lines you don’t sing are dimmed. Tap “Highlight my part” to see them all.')}</span>
+          <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>
           <button type="button" onClick={markSeen} className="min-h-9 px-3 rounded-full border border-current/30 bw-label-sm">
             {t('Got it')}
           </button>

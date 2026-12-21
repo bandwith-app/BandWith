@@ -20,7 +20,7 @@ describe('50 share links play like a file', () => {
 
   it('OneDrive: the share link is read through its download address', () => {
     const url = 'https://1drv.ms/u/s!AkPq9xYz';
-    const b64 = Buffer.from(url).toString('base64').replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+    const b64 = btoa(url).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
     expect(directAudioUrl(url)).toBe(`https://api.onedrive.com/v1.0/shares/u!${b64}/root/content`);
   });
 

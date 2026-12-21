@@ -22,7 +22,9 @@ import { createPortal } from 'react-dom';
 import { Play, Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { StageClickFrame } from '@/app/components/dashboard/StageClick';
-import { StageCountInOverlay, useBandCountInStyle, useCountInUi, type CountInSong, type StageCountInControls } from '@/app/components/dashboard/StageCountIn';
+import { useBandCountInStyle, useCountInUi, type CountInSong, type StageCountInControls } from '@/app/components/dashboard/StageCountIn';
+import { PracticeCountInStrip } from './PracticeCountIn';
+import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { useFollowTempo, type FollowSong, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { pausePlayer, playerClock, usePlayer } from '@/lib/audioPlayer';
 import { stopCountIn, type CountInState } from '@/lib/countIn';
@@ -53,6 +55,10 @@ export interface PracticeFollow {
   showSwitch: boolean;
   /** Tempo mode: counting in or playing. */
   running: boolean;
+  /** Tempo mode: counting in (the strip is up; the first line is lit before bar 1). */
+  counting: boolean;
+  /** The count-in strip (case 48), for the top of the reader: null when not counting. */
+  strip: React.ReactNode;
   bpm: number | null;
   start: () => void;
   stop: () => void;
@@ -66,7 +72,7 @@ const nothing = () => undefined;
  * The reader's follow for `doc` (null: closed). `lyrics` is the song as the
  * reader draws it (normalizeLyrics), so the line keys match the screen.
  */
-export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: { big?: boolean } = {}): PracticeFollow {
+export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: { big?: boolean; onEnded?: () => void } = {}): PracticeFollow {
   const songId = doc?.songId ?? null;
   const ps = songId ? (doc?.practice ?? null) : null;
   const bpm = ps?.bpm && ps.bpm > 0 ? ps.bpm : null;
@@ -154,12 +160,25 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const [tempoState, setTempoState] = React.useState<PlayheadState | null>(null);
   const [countState, setCountState] = React.useState<CountInState | null>(null);
   const [clickState, setClickState] = React.useState<ClickState | null>(null);
+  // Bars (off, 1, 2) and sound chosen in the strip, on this device (case 48).
+  const countPrefs = usePracticeCountIn();
+  const bars = practiceBars(countPrefs, ps?.countInBars);
+  // The order played: an intro with its own tempo left out of it doesn't set the count-in's (case 68).
   const countSong = React.useMemo<CountInSong | null>(
     () =>
       songId && ps
-        ? { id: songId, title: doc?.title, bpm, timeSignature: ps.timeSignature ?? null, chart, countInBars: ps.countInBars ?? null, pickupBeats: ps.pickupBeats ?? null }
+        ? {
+            id: songId,
+            title: doc?.title,
+            bpm,
+            timeSignature: ps.timeSignature ?? null,
+            chart,
+            countInBars: bars || 1,
+            pickupBeats: ps.pickupBeats ?? null,
+            arrangement: ps.arrangement ?? null,
+          }
         : null,
-    [songId, ps, doc?.title, chart, bpm],
+    [songId, ps, doc?.title, chart, bpm, bars],
   );
   /** The beat light from `startAt` (the count-in's first beat), at bar 1's tempo. */
   const startClick = React.useCallback(
@@ -199,21 +218,23 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     setTempoState((s) => (s?.on ? stopPlayhead(s) : s));
     setClickState((s) => (s?.on ? { ...s, seq: nextSeq(s.seq), on: false } : s));
   }, []);
-  const start = () => {
+  const begin = (n: 0 | 1 | 2) => {
     if (!tempoOffered || !songId || !bpm) return;
     // Another song's recording in the mini player (this one's would be the clock): it pauses, not two
     // songs at once; one asked to resume and still buffering too ("paused" until it plays).
     pausePlayer();
-    if (countUi.forceable) {
-      countUi.start();
+    if (n > 0 && countUi.forceable && countSong) {
+      countUi.startFor({ ...countSong, countInBars: n });
       return;
     }
-    // Count-in switched off (app_flags count_in): the song starts at once, with the beat light.
+    // No count-in chosen here, or switched off (app_flags count_in): the song starts at once, with the beat light.
+    setCountState((s) => (s?.on ? stopCountIn(s) : s));
     haptic.medium();
     const startAt = nowMs() + START_LEAD_MS;
     setTempoState((prev) => startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, startAt, prev }));
     startClick(startAt);
   };
+  const start = () => begin(bars);
 
   // Another song, the reader closed or opened without Practice (the mini player's Lyrics): the tempo
   // run stops. So it does when it isn't offered any more: the recording starts playing, or the
@@ -225,9 +246,15 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   }, [tempoOffered, stop]);
   // The song's end: the click and the follow stop (a second after its last bar).
   const timeline = follow.ctx?.timeline ?? null;
+  // Practising a setlist, the next song starts by itself (case 52).
+  const onEnded = React.useRef(opts.onEnded);
+  onEnded.current = opts.onEnded;
   React.useEffect(() => {
     if (!tempoState?.on || !timeline) return;
-    const id = window.setTimeout(stop, Math.max(0, songEndsAt(timeline, tempoState) - nowMs()) + 1000);
+    const id = window.setTimeout(() => {
+      stop();
+      onEnded.current?.();
+    }, Math.max(0, songEndsAt(timeline, tempoState) - nowMs()) + 1000);
     return () => window.clearTimeout(id);
   }, [tempoState, timeline, stop]);
 
@@ -237,9 +264,6 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const layers =
     typeof document === 'undefined' ? null : (
       <>
-        {tempoOffered && countState?.on && (
-          <StageCountInOverlay key={countState.seq} state={countState} offset={0} title={doc?.title} accent={PRACTICE_ACCENT} canStop onStop={stop} big={opts.big} />
-        )}
         {tempoOffered &&
           clickState?.on &&
           // Over the reader (z 150), under the count-in (186); never takes a tap.
@@ -247,8 +271,26 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
       </>
     );
 
+  const countBpm = (countSong && firstBarBpm(countSong, { marks: true })) ?? bpm ?? 0;
+  const strip =
+    tempoOffered && countState?.on && counting ? (
+      <PracticeCountInStrip
+        state={countState}
+        bpm={countBpm}
+        bars={bars}
+        accent={PRACTICE_ACCENT}
+        onStop={stop}
+        onBars={(n) => {
+          setPracticeCountIn({ bars: n });
+          begin(n);
+        }}
+      />
+    ) : null;
+
   return {
     follow,
+    counting: tempoOffered && counting,
+    strip,
     mode: recording ? 'recording' : tempoOffered ? 'tempo' : null,
     showSwitch: !!ps && follow.available && (follow.canFollow ? recording || tempoOffered : follow.needsBpm && (!!ps.audio || !!lyrics.trim() || !!doc?.chart)),
     running,

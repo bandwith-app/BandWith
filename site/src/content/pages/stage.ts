@@ -80,7 +80,7 @@ export const page: ChannelPage = {
       {
         label: 'On your own screen',
         items: [
-          { title: 'Your lines, lit', line: '2nd voice, Backing, All and Spoken each look their own way. Highlight my part dims the rest.' },
+          { title: 'Your lines, lit', line: '2nd voice, Backing, All and Spoken each look their own way. My part dims the rest; Everyone shows it all.' },
           { title: 'Your key, your screen', line: 'Transpose for yourself with − key +. Nobody else’s chart changes.' },
           { title: 'Full screen, same screen', line: 'Full screen gives Live the whole display. The strip and the three buttons stay.' },
           { title: 'Hands on the instrument', line: 'Three big buttons: Prev, Play or Following, Next. Swipes, arrow keys and page-turner pedals step too.' },

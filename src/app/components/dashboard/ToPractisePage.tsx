@@ -14,7 +14,7 @@ import { markPlaceSeen } from '@/lib/whatsNew';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
 import { closeToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
-import { openSongPage } from '@/lib/services/rehearsalNotes';
+import { openPracticeSong } from '@/lib/practiceOpen';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
@@ -90,9 +90,9 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
   }, []);
   const openSong = (g: PractiseGroup) => {
     if (!bandId) return;
-    // The song page opens on its own (its "All notes to practise" comes back here).
-    closeToPractise();
-    void openSongPage(g.songId, bandId);
+    // The song opens over this list at once (loading, then the song; offline, the copy on this
+    // phone; or why not, with Try again): closing it comes back here (case 57).
+    void openPracticeSong(g.songId, bandId, { title: g.title, userId });
   };
 
   return (

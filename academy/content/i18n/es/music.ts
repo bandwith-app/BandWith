@@ -632,18 +632,19 @@ const music: AreaText = {
     {
       id: "who-sings-what",
       title: "Indica quién canta qué",
-      summary: "Asigna cada parte vocal a los miembros que la cantan, para todos los conciertos o solo para una setlist.",
+      summary: "Da a cada cantante un color, su parte y las líneas que canta, para todos los conciertos o solo para una setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["asignar cantantes", "partes vocales", "voces", "coristas", "sustituto que canta", "quién canta", "cantantes"],
+      keywords: ["asignar cantantes", "partes vocales", "voces", "coristas", "sustituto que canta", "quién canta", "cantantes", "colores de los cantantes", "añadir una voz", "armonía arriba"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
             "Abre una canción que tenga partes vocales: en el lector de canciones, o en el Live.",
-            "En la leyenda de arriba de la letra, toca **Quién canta qué**.",
-            "Debajo de cada parte, toca los miembros que la cantan. Toca otra vez un nombre para quitarlo.",
+            "En la leyenda de arriba de la letra, toca **Quién canta qué**. Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
+            "Para añadir un cantante, toca **Añadir una voz**, toca un miembro, escribe su parte en **Su parte**, por ejemplo «Armonía arriba», y toca **Añadir**. Una canción puede tener todas las voces que necesite.",
+            "Toca un nombre y luego toca debajo las partes que canta y las líneas de la letra que canta: cada línea que tocas toma el color de ese cantante. Toca otra vez una línea para quitársela.",
             "En un concierto, elige **Cada concierto** para guardarlo en la canción, o **Solo este concierto** para esta setlist, por ejemplo cuando canta un sustituto.",
             "Toca **Guardar**.",
           ],
@@ -651,45 +652,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La primera vez, las partes se rellenan según el instrumento de cada miembro: «Coros» va a Coros, «Voz principal» a Voz principal. Cambia lo que haga falta y guarda.",
+            "La primera vez, los cantantes se rellenan según el instrumento de cada miembro: «Coros» va a Coros, «Voz principal» a Principal. Cambia lo que haga falta y guarda.",
+            "Una línea que no das a nadie va a los cantantes de su parte. Las líneas que cantan todos muestran Todos.",
+            "Para quitar un cantante, toca la cruz junto a su nombre.",
             "Para volver a las partes de la propia canción en un concierto, abre **Solo este concierto** y toca **Usar las partes de la canción**.",
-            "Los nombres aparecen en la leyenda, y cada cantante ve su propia parte resaltada ([[highlight-my-part]]).",
+            "En la letra, cada línea muestra el nombre de quien la canta en su color, y cada cantante puede dejar brillantes solo sus propias líneas ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica quién canta qué, para la canción o para un concierto." },
-            { role: "member", text: "Ve los nombres en la leyenda. No puede cambiarlos." },
+            { role: "member", text: "Ve los nombres en la leyenda y junto a cada línea. No puede cambiarlos." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Quién canta qué en un concierto: Cada concierto o Solo este concierto, y los miembros debajo de cada parte." },
+        { type: "shot", id: "who-sings-what", caption: "Quién canta qué en un concierto: Cada concierto o Solo este concierto, cada cantante con su color, y Añadir una voz." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Resalta tu propia parte",
-      summary: "Mantén brillantes las líneas que cantas y atenúa un poco las demás, en tu propio dispositivo.",
+      title: "Ve solo tu parte",
+      summary: "Elige Todos para ver todas las líneas igual, o Mi parte para mantener brillantes tus líneas y atenuar un poco las demás, en tu propio dispositivo.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["mi parte", "atenuar", "resaltar", "cantante", "corista", "líneas atenuadas", "coros"],
+      keywords: ["mi parte", "todos", "atenuar", "resaltar", "cantante", "corista", "líneas atenuadas", "coros"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Abre una canción con partes vocales en el lector, en el Live.",
-            "**Resaltar mi parte** está activado en la leyenda: tus líneas se quedan brillantes y las demás se atenúan un poco.",
-            "La primera vez, un aviso dice «Las líneas que no cantas aparecen atenuadas.» Toca **Entendido**.",
-            "Para ver todas las líneas igual, toca **Resaltar mi parte** para desactivarlo. Tócalo otra vez para volver a activarlo.",
+            "Abre una canción con partes vocales en el lector de canciones, o en el Live.",
+            "**Mi parte** está activado en la leyenda: tus líneas se quedan brillantes y las demás se atenúan un poco.",
+            "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Entendido**.",
+            "Para ver todas las líneas igual, toca **Todos**. Toca **Mi parte** para atenuar otra vez las demás.",
           ],
         },
         {
           type: "list",
           items: [
             "Tu parte sale de **Quién canta qué**. Si ahí no hay nada, sale de tu instrumento en la banda: con «Coros» ves resaltados los Coros.",
+            "Cuando la canción dice quién canta qué, cada línea empieza con el nombre de quien la canta en su color, con **Todos** y con **Mi parte**.",
             "Las líneas que canta todo el mundo (**Todos**) siempre se quedan brillantes.",
-            "El interruptor solo aparece cuando la canción tiene una parte para ti. Se guarda en este dispositivo y vale para todas las canciones.",
+            "**Todos** y **Mi parte** solo aparecen cuando cantas en la canción. Tu elección se guarda en este dispositivo y vale para todas las canciones.",
           ],
         },
       ],
@@ -2196,7 +2200,7 @@ const music: AreaText = {
     },
     {
       q: "¿Por qué algunas líneas de la letra aparecen atenuadas?",
-      a: "Resaltar mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Resaltar mi parte arriba de la canción para verlas todas.",
+      a: "Mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Todos arriba de la canción para verlas todas.",
     },
     {
       q: "¿Puedo oír el clic?",
@@ -2246,7 +2250,7 @@ const music: AreaText = {
     { term: "Monitor de suelo", definition: "El Live en un dispositivo de doble pantalla plegado como un portátil: la canción en la mitad vertical; los acordes, las secciones y los botones en la mitad plana.", see: "stage-mode-on-devices" },
     { term: "Setlist sin conexión", definition: "La copia de la setlist de un concierto o un ensayo guardada en tu teléfono para cuando no hay señal: letras, acordes, partes vocales y tus propias notas.", see: "live-mode-offline" },
     { term: "Parte vocal", definition: "Quién canta una línea o unas palabras: Voz principal, Segunda voz, Coros, Todos o Hablado, cada una con su propio aspecto.", see: "voice-parts" },
-    { term: "Resaltar mi parte", definition: "Un interruptor en cada dispositivo que mantiene brillantes las líneas que cantas y atenúa un poco las demás.", see: "highlight-my-part" },
+    { term: "Mi parte", definition: "La opción de la leyenda de una canción que mantiene brillantes las líneas que cantas y atenúa un poco las demás. Todos muestra todas las líneas igual. Se guarda en cada dispositivo.", see: "highlight-my-part" },
     { term: "Cuenta de entrada", definition: "La cuenta atrás en todos los teléfonos, al tempo y en el compás de la canción, que termina con YA donde entra la banda.", see: "count-in" },
     { term: "Resaltado en movimiento", definition: "En el Live, el acorde que toca ahora y la línea que se canta se iluminan a tempo con el líder. Viene activado; cada dispositivo puede ocultarlo en Opciones.", see: "follow-the-tempo" },
   ],

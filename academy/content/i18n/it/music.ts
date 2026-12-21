@@ -647,18 +647,19 @@ const music: AreaText = {
     {
       id: "who-sings-what",
       title: "Indica chi canta cosa",
-      summary: "Assegna ogni parte vocale ai membri che la cantano, per tutti i gig o solo per una scaletta.",
+      summary: "Dai a ogni cantante un colore, la sua parte e le righe che canta, per tutti i gig o solo per una scaletta.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["assegnare i cantanti", "parti vocali", "coristi", "cantante sostituto", "chi canta", "cantanti", "voci"],
+      keywords: ["assegnare i cantanti", "parti vocali", "coristi", "cantante sostituto", "chi canta", "cantanti", "voci", "colori dei cantanti", "aggiungi una voce", "armonia sopra"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
             "Apri un brano che ha le parti vocali: nel lettore del brano, oppure in Live.",
-            "Nella legenda in cima al testo, tocca **Chi canta cosa**.",
-            "Sotto ogni parte, tocca i membri che la cantano. Tocca di nuovo un nome per toglierlo.",
+            "Nella legenda in cima al testo, tocca **Chi canta cosa**. Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
+            "Per aggiungere un cantante, tocca **Aggiungi una voce**, tocca un membro, scrivi la sua parte in **La sua parte**, per esempio “Armonia sopra”, e tocca **Aggiungi**. Un brano può avere tutte le voci che servono.",
+            "Tocca un nome, poi tocca sotto il nome le parti che canta e le righe del testo che canta: ogni riga che tocchi prende il colore di quel cantante. Tocca di nuovo una riga per toglierla.",
             "In un gig, scegli **Ogni gig** per salvarlo sul brano, oppure **Solo questo gig** per questa scaletta, per esempio quando canta un sostituto.",
             "Tocca **Salva**.",
           ],
@@ -666,45 +667,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La prima volta, le parti vengono riempite in base allo strumento di ogni membro: “Cori” va a Cori, “Voce principale” a Voce principale. Cambia quello che serve e salva.",
+            "La prima volta, i cantanti vengono riempiti in base allo strumento di ogni membro: “Cori” va a Cori, “Voce principale” a Lead. Cambia quello che serve e salva.",
+            "Una riga che non dai a nessuno va ai cantanti della sua parte. Le righe cantate da tutti mostrano Tutti.",
+            "Per togliere un cantante, tocca la croce accanto al suo nome.",
             "Per tornare alle parti del brano in un gig, apri **Solo questo gig** e tocca **Usa le parti del brano**.",
-            "I nomi compaiono nella legenda, e ogni cantante vede la propria parte evidenziata ([[highlight-my-part]]).",
+            "Nel testo, ogni riga mostra il nome di chi la canta nel suo colore, e ogni cantante può tenere accese solo le proprie righe ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica chi canta cosa, per il brano o per un solo gig." },
-            { role: "member", text: "Vede i nomi nella legenda. Non può cambiarli." },
+            { role: "member", text: "Vede i nomi nella legenda e accanto a ogni riga. Non può cambiarli." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Chi canta cosa in un gig: Ogni gig o Solo questo gig, e i membri sotto ogni parte." },
+        { type: "shot", id: "who-sings-what", caption: "Chi canta cosa in un gig: Ogni gig o Solo questo gig, ogni cantante con il suo colore, e Aggiungi una voce." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Evidenzia la tua parte",
-      summary: "Tieni accese le righe che canti e attenua un po’ le altre, sul tuo dispositivo.",
+      title: "Vedi solo la tua parte",
+      summary: "Scegli Tutti per vedere ogni riga uguale, o La mia parte per tenere accese le tue righe e attenuare un po’ le altre, sul tuo dispositivo.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["la mia parte", "attenuare", "evidenziare", "cantante", "corista", "righe attenuate", "righe sbiadite"],
+      keywords: ["la mia parte", "tutti", "attenuare", "evidenziare", "cantante", "corista", "righe attenuate", "righe sbiadite"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Apri un brano con le parti vocali nel lettore, in Live.",
-            "**Evidenzia la mia parte** nella legenda è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
-            "La prima volta, un suggerimento dice “Le righe che non canti sono attenuate.” Tocca **Ho capito**.",
-            "Per vedere tutte le righe uguali, tocca **Evidenzia la mia parte** per spegnerlo. Toccalo di nuovo per riaccenderlo.",
+            "Apri un brano con le parti vocali nel lettore del brano, oppure in Live.",
+            "**La mia parte** nella legenda è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
+            "La prima volta, un suggerimento dice “Le righe che non canti sono attenuate. Tocca Tutti per vederle tutte.” Tocca **Ho capito**.",
+            "Per vedere tutte le righe uguali, tocca **Tutti**. Tocca **La mia parte** per attenuare di nuovo le altre.",
           ],
         },
         {
           type: "list",
           items: [
             "La tua parte viene da **Chi canta cosa**. Se lì non c’è niente, viene dal tuo strumento nella band: con “Cori” vedi evidenziati i Cori.",
+            "Quando il brano dice chi canta cosa, ogni riga comincia con il nome di chi la canta, nel suo colore, sia con **Tutti** sia con **La mia parte**.",
             "Le righe che cantano tutti (**Tutti**) restano sempre accese.",
-            "L’interruttore compare solo se il brano ha una parte per te. Resta salvato su questo dispositivo e vale per tutti i brani.",
+            "**Tutti** e **La mia parte** compaiono solo se canti nel brano. La scelta resta salvata su questo dispositivo e vale per tutti i brani.",
           ],
         },
       ],
@@ -2271,7 +2275,7 @@ const music: AreaText = {
     },
     {
       q: "Perché alcune righe del testo sono attenuate?",
-      a: "È attivo Evidenzia la mia parte: le righe che non canti sono un po’ attenuate. Tocca Evidenzia la mia parte in cima al brano per vederle tutte.",
+      a: "È attivo La mia parte: le righe che non canti sono un po’ attenuate. Tocca Tutti in cima al brano per vederle tutte.",
     },
     {
       q: "Posso sentire il click?",
@@ -2321,7 +2325,7 @@ const music: AreaText = {
     { term: "Spia da palco", definition: "Live su un dispositivo a doppio schermo piegato come un laptop: il brano sulla metà verticale; gli accordi, le sezioni e i pulsanti sulla metà piana.", see: "stage-mode-on-devices" },
     { term: "Scaletta offline", definition: "La copia della scaletta di un gig o di una prova salvata sul tuo telefono per quando non c’è campo: testi, accordi, parti vocali e le tue note.", see: "live-mode-offline" },
     { term: "Parte vocale", definition: "Chi canta una riga o alcune parole: Voce principale, Seconda voce, Cori, Tutti o Parlato, ognuna con il suo aspetto.", see: "voice-parts" },
-    { term: "Evidenzia la mia parte", definition: "Un interruttore su ogni dispositivo che tiene accese le righe che canti e attenua un po’ le altre.", see: "highlight-my-part" },
+    { term: "La mia parte", definition: "La scelta nella legenda di un brano che tiene accese le righe che canti e attenua un po’ le altre. Tutti mostra ogni riga uguale. Resta salvata su ogni dispositivo.", see: "highlight-my-part" },
     { term: "Conteggio", definition: "Il conto alla rovescia su ogni telefono, nel tempo e nel metro del brano, che finisce con VIA dove entra la band.", see: "count-in" },
     { term: "Evidenziazione mobile", definition: "In Live, l’accordo da suonare ora e la riga cantata si accendono a tempo con il leader. All’inizio è attiva; ogni dispositivo può nasconderla in Opzioni.", see: "follow-the-tempo" },
   ],
