@@ -100,7 +100,7 @@ describe('a move during the sheet\'s own Save (shared pieces: busy)', () => {
     const api = { ...mkApi(), saveLineup: vi.fn(() => new Promise<string | null>((r) => { finish = r; })) };
     render(<Host card="lineup" api={api} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!); });
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0]); });
     expect(api.saveLineup).toHaveBeenCalledTimes(1);
     const go = vi.fn();
     act(() => runGuarded(go));
