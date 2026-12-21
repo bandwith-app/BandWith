@@ -1059,7 +1059,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               </>
             ) : null}
             {removeError && (
-              <p role="alert" className="bw-body-sm text-destructive">
+              <p role="alert" className="bw-body-sm text-sheet-destructive">
                 {removeError}
               </p>
             )}
