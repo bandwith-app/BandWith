@@ -108,10 +108,15 @@ export const PayoutSheet: React.FC<{
   const [copied, setCopied] = useState<'recipient' | 'amount' | 'note' | 'failed' | null>(null);
 
   const prefMethod = pay?.pref?.method ?? null;
+  // The method the sheet opened with. Confirming remembers the chosen method for next
+  // time before the save: after a failed save, a method-only change still counts as a
+  // change (review L7: it compared with that stored value and read as clean).
+  const openedMethod = useRef<PayoutMethod | null>(null);
   useEffect(() => {
     if (!open) return;
     // The musician's own method first; else the one used last.
-    setMethod(initial ? initial.method : prefMethod ?? lastMethod());
+    openedMethod.current = initial ? initial.method : prefMethod ?? lastMethod();
+    setMethod(openedMethod.current);
     setPaidOn(initial?.paidOn || today);
     setNote(initial?.note || '');
     setAllMethods(false);
@@ -122,7 +127,11 @@ export const PayoutSheet: React.FC<{
 
   // The preference can arrive after the sheet opened.
   useEffect(() => {
-    if (open && !initial && prefMethod) setMethod(prefMethod);
+    if (open && !initial && prefMethod) {
+      // Arrived late: it is what the sheet starts from, as if it had opened with it.
+      openedMethod.current = prefMethod;
+      setMethod(prefMethod);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefMethod]);
 
@@ -162,7 +171,7 @@ export const PayoutSheet: React.FC<{
 
   // What the sheet opened with (the effect above): anything else is a change to keep or lose.
   const dirty =
-    method !== (initial ? initial.method : prefMethod ?? lastMethod()) ||
+    method !== openedMethod.current ||
     paidOn !== (initial?.paidOn || today) ||
     note !== (initial?.note || '');
 

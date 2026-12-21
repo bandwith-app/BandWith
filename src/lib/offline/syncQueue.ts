@@ -615,8 +615,8 @@ interface ExtrasLeft {
 }
 
 type ExecOutcome =
-  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow };
+  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow; feeRefused?: boolean }
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -819,6 +819,24 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return extrasLeft ? { ok: false, error: extrasLeft.error, extrasLeft } : { ok: true };
     }
     const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
+    // 12-20 #118(b): a fee queued by the fee sheet goes only over the fee it loaded
+    // (bw_set_event_fee). Another admin changed it meanwhile: this fee is dropped
+    // (shown in "Not saved"), the rest of the change still goes through.
+    let feeHandled = false;
+    let feeRefused = false;
+    const expectedFee = mutation.payload?.expectedFee;
+    if ('fee' in cleanUpdates && expectedFee !== undefined) {
+      const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: target.id, p_expected: expectedFee, p_fee: cleanUpdates.fee });
+      if (error) {
+        const e = error as { code?: string; message?: string };
+        // No function (a database before 282): as before, unguarded.
+        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error };
+      } else {
+        delete cleanUpdates.fee;
+        feeHandled = true;
+        feeRefused = Number(data) === 0;
+      }
+    }
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
@@ -829,12 +847,14 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
           console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
         });
       }
-      const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
-      if (error) return { ok: false, error };
+      if (!feeHandled || Object.keys(cleanUpdates).length > 0) {
+        const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
+        if (error) return { ok: false, error, feeHandled };
+      }
     }
     // Lineup, setlist and to-dos edited offline.
     const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
-    return { ok: true, extrasLeft };
+    return { ok: true, extrasLeft, ...(feeRefused ? { feeRefused } : {}) };
   }
 
   if (mutation.type === 'delete_event') {
@@ -1042,6 +1062,15 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
+        if (outcome.feeRefused) {
+          // Only the fee is dropped: reported like any refused change, with its own words.
+          const { _isPendingSync: _p, _tempId: _t, ...rest } = (mutation.payload?.updates || {}) as Record<string, unknown>;
+          result.droppedMutations.push({
+            mutation: { ...mutation, payload: { eventId: mutation.payload?.eventId, updates: { fee: rest.fee } } },
+            error: t('Changed elsewhere. Reload to see the latest.'),
+            reason: 'refused',
+          });
+        }
         if (mutation.type === 'rsvp' && !outcome.quiet) {
           const sent = mutation.payload as QueuedRsvp;
           result.rsvpsSent.push(outcome.previous !== undefined ? { ...sent, previousStatus: outcome.previous ?? undefined } : sent);
@@ -1070,9 +1099,16 @@ export const processSyncQueue = async (
       const message = errorMessage(outcome.error);
       if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
       // Steps that did save are not sent again (a retry would add a second rider).
-      const narrowed: OfflineMutation = outcome.extrasLeft
+      let narrowed: OfflineMutation = outcome.extrasLeft
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
+      // The fee was stored (or refused) already: a retry must not send it again, or it
+      // would meet its own write and be dropped as "changed elsewhere".
+      if (!outcome.ok && outcome.feeHandled) {
+        const { fee: _fee, ...updatesLeft } = (narrowed.payload?.updates || {}) as Record<string, unknown>;
+        const { expectedFee: _exp, ...payloadLeft } = narrowed.payload || {};
+        narrowed = { ...narrowed, payload: { ...payloadLeft, updates: updatesLeft } };
+      }
 
       if (outcome.orphaned || outcome.refused) {
         processed.add(mutation.id);

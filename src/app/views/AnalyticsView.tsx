@@ -338,7 +338,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       </div>
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
-      ) : yearGigs === null ? (
+      ) : yearGigs === null && bandId ? (
         <div className="flex justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
@@ -502,8 +502,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
-      ) : monthlyFees === null ? (
-        // Review L7: the months still loading are not $0 bars.
+      ) : monthlyFees === null && bandId ? (
+        // Review L7: the months still loading are not $0 bars. No band: nothing
+        // will load, so the empty chart shows (it spun forever).
         <div className="flex justify-center py-4" role="status" aria-label={t('Loading…')}>
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-hidden />
         </div>

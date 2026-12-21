@@ -162,4 +162,18 @@ describe('the payout sheet while it saves', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Leave without saving?')).toBeTruthy();
   });
+
+  // Review L7: confirm() remembers the method before the save; after a failed save a
+  // method-only change must still ask before it closes.
+  it('after a failed save, a method-only change still counts as edited', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(sheet(false, onClose));
+    fireEvent.click(screen.getByRole('button', { name: 'Venmo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' })); // stores Venmo as the last method
+    rerender(sheet(true, onClose)); // saving...
+    rerender(sheet(false, onClose)); // ...and the save failed
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Leave without saving?')).toBeTruthy();
+  });
 });

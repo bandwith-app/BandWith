@@ -107,7 +107,7 @@ describe('#71 a total of $0 is saved as $0', () => {
     const a = open('fee', { ...gig, price: '900' }, { lineup: lineup.map((m: object) => ({ ...m, fee: 0 })) });
     fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '' } });
     fireEvent.click(save());
-    expect(a.saveFields).toHaveBeenCalledWith({ fee: 0 }, 900);
+    expect(a.saveFields).toHaveBeenCalledWith({ fee: 0 }, 900, expect.any(Function));
   });
 });
 
@@ -168,7 +168,7 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     expect(row('Total estimate')).toMatch(/1,200/);
     fireEvent.click(save());
     // The fee the sheet loaded goes along: the save is refused if it changed (12-20 #118(b)).
-    expect(a.saveFields).toHaveBeenCalledWith({ fee: 1200 }, 1000);
+    expect(a.saveFields).toHaveBeenCalledWith({ fee: 1200 }, 1000, expect.any(Function));
   });
 
   // Third review of 5363f52c3 (LOW 3): inside Edit fee, its own line (not

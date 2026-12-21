@@ -289,3 +289,60 @@ describe('the fee is saved only over the fee the sheet loaded', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+/** Review M2 / M3 of #118(b). */
+describe('the fee guard: a later failure, and the offline queue', () => {
+  const lineup = [{ user_id: 'u1', fee: 800, status: 'pending' }];
+
+  it('M2: the fee stored, then the follow-up write fails: the result carries the saved fee', async () => {
+    updateEvent.mockResolvedValueOnce({ data: {}, error: new Error('boom') });
+    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
+    expect(res.error?.message).toBe('boom');
+    expect(res.feeSaved).toBe(900);
+  });
+
+  it('M2: the lineup write fails after the fee: the result carries the saved fee', async () => {
+    saveEventLineup.mockResolvedValueOnce({ error: new Error('lineup failed') } as never);
+    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    expect(res.error?.message).toBe('lineup failed');
+    expect(res.feeSaved).toBe(900);
+  });
+
+  it('M2: stale or nothing stored: no feeSaved', async () => {
+    rpc.mockResolvedValue({ data: 0, error: null });
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res.feeSaved).toBeUndefined();
+  });
+
+  it('M3: offline, the queued update carries the expected fee', async () => {
+    setOnline(false);
+    await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(enqueueMutation).toHaveBeenCalledWith('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+  });
+
+  it('M3: the call never answered (network error): queued with the expected fee', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res.offline).toBe(true);
+    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 }));
+  });
+
+  it('M3: the call answered (1 row) and the next write lost the signal: the fee is not queued again', async () => {
+    updateEvent.mockResolvedValueOnce({ data: {}, error: new Error('Failed to fetch') });
+    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
+    expect(res.offline).toBe(true);
+    const payload = enqueueMutation.mock.calls[0][1] as any;
+    expect(payload.updates).toEqual({ payment_status: 'pending', _isPendingSync: true });
+    expect(payload.expectedFee).toBeUndefined();
+  });
+
+  it('M3: a lineup save offline carries the expected fee with the lineup', async () => {
+    setOnline(false);
+    await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    const payload = enqueueMutation.mock.calls[0][1] as any;
+    expect(payload.updates.fee).toBe(900);
+    expect(payload.expectedFee).toBe(1000);
+    expect(payload.extras.lineup).toEqual(lineup);
+  });
+});
+
