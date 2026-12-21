@@ -192,6 +192,18 @@ describe('an expired quote, sent or renewed (review #1)', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalled());
     expect((onCreate.mock.calls[0][0] as { validUntil: string }).validUntil).toBe(localDatePlus(new Date(), 30));
   });
+  // Second review LOW 2: the app's own rule (quoteExpiry, 099) calls a quote expired only
+  // once its date is more than a day past; the day after it, the client still has it.
+  it('the day after its date it is not expired yet: Save & share saves without asking', async () => {
+    const onCreate = vi.fn();
+    const yesterday = localDatePlus(new Date(), -1);
+    render(<QuoteCreationWizard initialData={{ ...expired, validUntil: yesterday } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('Editing');
+    fireEvent.click(screen.getAllByRole('button', { name: /save & share/i })[0]);
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(screen.queryByText(/Renew it for/)).toBeNull();
+    expect((onCreate.mock.calls[0][0] as { validUntil: string }).validUntil).toBe(yesterday);
+  });
   it('"Renew from today" counts the shown validity from today', async () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={expired as never} onClose={vi.fn()} onCreate={onCreate} />);

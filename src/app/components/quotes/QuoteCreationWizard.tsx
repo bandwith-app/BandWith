@@ -54,6 +54,7 @@ import {
 } from '@/app/data/quotes';
 import { useBand } from '@/lib/BandContext';
 import { todayLocal } from '@/lib/dates';
+import { isValidityPast } from '@/lib/quoteExpiry';
 import {
   calculateQuoteTotals,
   calculateTotalsFromSubtotal,
@@ -1974,7 +1975,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     // of one the client has) is offered a renewal first: kept on an edit, its date had passed.
     if (
       !renewAnsweredRef.current &&
-      validUntilDate < todayLocal() &&
+      // The app's expiry rule (quoteExpiry, 099): more than a day past, whatever the status
+      // (a draft being shared expires the same way once it is out).
+      isValidityPast(validUntilDate) &&
       (sendImmediately || sendToClient || clientHasQuote)
     ) {
       setRenewAsk({ share: sendImmediately, send: sendToClient });

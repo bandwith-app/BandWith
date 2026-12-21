@@ -17,7 +17,13 @@ export function isQuoteExpired(
 ): boolean {
   const s = String(status || '').toLowerCase();
   if (s === 'expired') return true;
-  if (!OPEN.has(s) || !validUntil) return false;
+  if (!OPEN.has(s)) return false;
+  return isValidityPast(validUntil, today);
+}
+
+/** The date rule alone, whatever the status: `validUntil` is more than a day past (099). */
+export function isValidityPast(validUntil: string | null | undefined, today: string = todayLocal()): boolean {
+  if (!validUntil) return false;
   const until = String(validUntil).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return false;
   const lastDay = parseLocalDate(until);
