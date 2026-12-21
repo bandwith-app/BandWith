@@ -645,7 +645,7 @@ const business: AreaModule = {
         {
           type: 'list',
           items: [
-            '**Pipeline potential**: the value of the open quotes (drafts, and quotes sent, viewed or in discussion that have not expired), one total per currency with its number of quotes: dollars and euros are never added together. Below it, one dot column per open quote (up to seven): taller is bigger, bright means closer to a yes. Tap a column to see its amount.',
+            '**Pipeline potential**: the value of the open quotes (drafts, and quotes sent, viewed or in discussion that have not expired; a quote whose gig day has passed is left out), one total per currency with its number of quotes: dollars and euros are never added together. Below it, one dot column per open quote (up to seven): taller is bigger, bright means closer to a yes. Tap a column to see its amount.',
             '**All quotes**: search by client or event, and show **All**, **Sent** (out with the client) or **Accepted**. One card per quote with its title, status tag, the gig\'s date and when it was sent. Tap a card to open it. With no quotes yet, **Create quote** starts the first one.',
             '**+** (**New quote**) at the top right starts a quote.',
           ],
@@ -856,7 +856,7 @@ const business: AreaModule = {
           head: ['On Home', 'What it counts'],
           rows: [
             ['**REVENUE** (admins)', "This year's fees of the band's confirmed and completed gigs. Your own personal gigs are not in it: they get their own line under the numbers. Tap it to open **Money flow**."],
-            ['**ACTIVE QUOTES** (admins)', 'Quote events still to come. Tap it to open Quotes.'],
+            ['**ACTIVE QUOTES** (admins)', 'The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as **Pipeline potential** in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.'],
             ['**PAY COMING UP** (members)', 'Your own fees for confirmed gigs coming up. Tap it to open **My money**.'],
             ['**PLAYED · {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],

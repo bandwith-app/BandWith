@@ -7,7 +7,7 @@
  * - #126: Duplicate made a copy that did not open.
  */
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import { act, render, cleanup, screen, fireEvent, within, waitFor } from '@testing-library/react';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   updateQuote: vi.fn(),
   holdQuoteDate: vi.fn(),
   syncQuoteHoldEvent: vi.fn(),
+  deleteQuote: vi.fn().mockResolvedValue({ error: null, eventError: null }),
   wizardPayload: null as any,
 }));
 vi.mock('@/lib/supabase', () => {
@@ -35,6 +36,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   updateQuote: mocks.updateQuote,
   holdQuoteDate: mocks.holdQuoteDate,
   syncQuoteHoldEvent: mocks.syncQuoteHoldEvent,
+  deleteQuote: mocks.deleteQuote,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn().mockResolvedValue({ error: null }) }));
 vi.mock('@/lib/BandContext', () => ({
@@ -42,10 +44,15 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => null,
 }));
 vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
-  QuoteCreationWizard: (p: { onCreate: (q: any) => void; initialData?: any }) => (
-    <button type="button" data-quote-id={p.initialData?.id ?? 'new'} onClick={() => p.onCreate({ ...(p.initialData || {}), ...mocks.wizardPayload })}>
-      wizard save
-    </button>
+  QuoteCreationWizard: (p: { onCreate: (q: any) => void; onClose: () => void; initialData?: any }) => (
+    <>
+      <button type="button" data-quote-id={p.initialData?.id ?? 'new'} onClick={() => p.onCreate({ ...(p.initialData || {}), ...mocks.wizardPayload })}>
+        wizard save
+      </button>
+      <button type="button" onClick={p.onClose}>
+        wizard close
+      </button>
+    </>
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
@@ -97,6 +104,14 @@ const clickAndSettle = async (el: HTMLElement) => {
     await new Promise((r) => setTimeout(r, 50));
   });
 };
+
+// The pipeline drops quotes whose gig is past: the fixtures' dates (Nov, Dec of this year)
+// are in the future of this fixed day, whenever the test runs.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${Y}-01-10T12:00:00`));
+});
+afterAll(() => vi.useRealTimers());
 
 const card = (title: string) => screen.getByText(title).closest('button') as HTMLElement;
 
@@ -209,5 +224,101 @@ describe('#126: Duplicate opens the copy', () => {
     await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
     expect(mocks.holdQuoteDate.mock.calls[0][0]).toBe(COPY.id);
     expect(mocks.holdQuoteDate.mock.calls[0][2]).toMatchObject({ eventDate: `${Y + 1}-02-14` });
+  });
+});
+
+describe('review H1: the copy’s date is held on the save after a failed try', () => {
+  const HELD = '33333333-3333-4333-8333-333333333333';
+  // The first try failed after the quote's date was saved: it has its date and no event.
+  const COPY_WITH_DATE = quote(8, {
+    status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: `${Y + 1}-02-14`,
+    valid_until: `${Y + 1}-01-20`, total: 4700,
+  });
+  const open = async (extra: Record<string, unknown> = {}) => {
+    mocks.updateQuote.mockResolvedValue({ data: COPY_WITH_DATE, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+    renderList([COPY_WITH_DATE], { onCreateNew: vi.fn(), onShowToast: extra.onShowToast ?? vi.fn(), focusQuoteId: COPY_WITH_DATE.id, onFocusConsumed: vi.fn() });
+    return screen;
+  };
+  const edit = async () => {
+    // The detail's Edit is not mocked: the list's own card opens the editor through the detail mock.
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+  };
+
+  it('a quote that already has its date (and no event) is held again', async () => {
+    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null });
+    mocks.duplicateQuote.mockResolvedValue({ data: COPY_WITH_DATE, error: null });
+    await open();
+    await edit();
+    await act(async () => {
+      fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 }));
+    });
+    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
+    expect(mocks.holdQuoteDate.mock.calls[0][0]).toBe(COPY_WITH_DATE.id);
+  });
+
+  it('the lineup failing says so, apart from the date', async () => {
+    const toast = vi.fn();
+    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
+    mocks.duplicateQuote.mockResolvedValue({ data: COPY_WITH_DATE, error: null });
+    await open({ onShowToast: toast });
+    await edit();
+    await act(async () => {
+      fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 }));
+    });
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith('Quote updated and its date held, but the lineup was not added to the gig. Save the quote again to add it.', 'error'),
+    );
+  });
+});
+
+describe('review H2 + L5: Duplicate', () => {
+  const COPY = quote(9, {
+    status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: null,
+    valid_until: `${Y + 1}-01-20`, total: 4700,
+  });
+  const duplicate = async () => {
+    mocks.duplicateQuote.mockResolvedValue({ data: COPY, error: null });
+    mocks.deleteQuote.mockResolvedValue({ error: null, eventError: null });
+    renderList([GALA], { focusQuoteId: GALA.id, onFocusConsumed: vi.fn() });
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+    return screen.findByText('wizard save', undefined, { timeout: 10_000 });
+  };
+
+  it('a copy whose editor is closed without saving is deleted and leaves the list', async () => {
+    await duplicate();
+    expect(screen.getAllByText('Year-End Gala (copy)').length).toBeGreaterThan(0);
+    await clickAndSettle(screen.getByText('wizard close'));
+    expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id);
+    await waitFor(() => expect(screen.queryByText('Year-End Gala (copy)')).toBeNull());
+  });
+
+  it('a copy that was saved stays when the editor closes', async () => {
+    mocks.updateQuote.mockResolvedValue({ data: { ...COPY, client_name: 'Northwind' }, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+    await duplicate();
+    await act(async () => {
+      fireEvent.click(screen.getByText('wizard save'));
+    });
+    await waitFor(() => expect(mocks.updateQuote).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(mocks.deleteQuote).not.toHaveBeenCalled();
+  });
+
+  it('the detail stays open while the copy is made, and after a failure', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.duplicateQuote.mockReturnValue(new Promise((res) => (finish = res)));
+    renderList([GALA], { focusQuoteId: GALA.id, onFocusConsumed: vi.fn() });
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+    // Nothing closed beneath while the network call runs.
+    expect(screen.getByText('detail duplicate')).toBeTruthy();
+    await act(async () => finish({ data: null, error: new Error('offline') }));
+    expect(screen.getByText('detail duplicate')).toBeTruthy();
+    expect(screen.queryByText('wizard save')).toBeNull();
+  });
+
+  it('the detail closes only once the copy’s editor is open', async () => {
+    await duplicate();
+    expect(screen.queryByText('detail duplicate')).toBeNull();
   });
 });

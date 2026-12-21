@@ -637,7 +637,7 @@ const business: AreaText = {
         {
           type: "list",
           items: [
-            "**Potentiel en cours** : la valeur des devis ouverts (brouillons, et devis envoyés, vus ou en discussion qui n’ont pas expiré), un total par devise avec son nombre de devis : dollars et euros ne s’additionnent jamais. En dessous, une colonne de points par devis ouvert (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche. Touche une colonne pour voir son montant.",
+            "**Potentiel en cours** : la valeur des devis ouverts (brouillons, et devis envoyés, vus ou en discussion qui n’ont pas expiré ; un devis dont le jour du concert est passé est exclu), un total par devise avec son nombre de devis : dollars et euros ne s’additionnent jamais. En dessous, une colonne de points par devis ouvert (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche. Touche une colonne pour voir son montant.",
             "**Tous les devis** : cherche par client ou événement et affiche **Tout**, **Envoyé** (chez le client) ou **Accepté**. Une carte par devis avec son titre, son étiquette d’état, la date du concert et la date d’envoi. Touche une carte pour l’ouvrir. Sans devis, **Créer le devis** lance le premier.",
             "**+** (**Nouveau devis**) en haut à droite lance un devis.",
           ],
@@ -848,7 +848,7 @@ const business: AreaText = {
           head: ["Sur l’accueil", "Ce que ça compte"],
           rows: [
             ["**RECETTES** (admins)", "Les cachets de l’année des concerts confirmés et terminés du groupe. Tes concerts perso n’y sont pas : ils ont leur propre ligne sous les chiffres. Touche-le pour ouvrir **Trésorerie**."],
-            ["**DEVIS EN COURS** (admins)", "Les événements de devis encore à venir. Touche-le pour ouvrir les devis."],
+            ["**DEVIS EN COURS** (admins)", "Les devis encore ouverts : les brouillons et ceux envoyés au client qui n’ont pas expiré, selon la même règle que le **Potentiel en cours** dans Devis. Un devis dont le jour du concert est passé n’est pas compté. Touche-le pour ouvrir les devis."],
             ["**PAIE À VENIR** (membres)", "Tes propres cachets pour les concerts confirmés à venir. Touche-le pour ouvrir **Mon argent**."],
             ["**JOUÉ · {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],

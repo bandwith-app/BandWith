@@ -636,7 +636,7 @@ const business: AreaText = {
         {
           type: "list",
           items: [
-            "**Potencial en curso**: el valor de los presupuestos abiertos (borradores, y presupuestos enviados, vistos o en conversación que no han caducado), un total por moneda con su número de presupuestos: dólares y euros nunca se suman. Debajo, una columna de puntos por presupuesto abierto (hasta siete): más alta es más grande, más brillante significa más cerca de un sí. Toca una columna para ver su importe.",
+            "**Potencial en curso**: el valor de los presupuestos abiertos (borradores, y presupuestos enviados, vistos o en conversación que no han caducado; un presupuesto cuyo día de concierto ya pasó queda fuera), un total por moneda con su número de presupuestos: dólares y euros nunca se suman. Debajo, una columna de puntos por presupuesto abierto (hasta siete): más alta es más grande, más brillante significa más cerca de un sí. Toca una columna para ver su importe.",
             "**Todos los presupuestos**: busca por cliente o evento y muestra **Todo**, **Enviado** (al cliente) o **Aceptado**. Una tarjeta por presupuesto con su título, su etiqueta de estado, la fecha del concierto y cuándo se envió. Toca una tarjeta para abrirla. Sin presupuestos, **Crear presupuesto** empieza el primero.",
             "**+** (**Presupuesto**) arriba a la derecha empieza un presupuesto.",
           ],
@@ -843,7 +843,7 @@ const business: AreaText = {
           head: ["En Inicio", "Qué cuenta"],
           rows: [
             ["**INGRESOS** (admins)", "Los cachés de este año de los conciertos confirmados y completados de la banda. Tus conciertos personales no están incluidos: tienen su propia línea debajo de los números. Tócalo para abrir **Flujo de caja**."],
-            ["**PRESUPUESTOS ACTIVOS** (admins)", "Los eventos de presupuesto que están por llegar. Tócalo para abrir Presupuestos."],
+            ["**PRESUPUESTOS ACTIVOS** (admins)", "Los presupuestos todavía abiertos: borradores y los enviados al cliente que no han caducado, con la misma regla que el **Potencial en curso** en Presupuestos. Un presupuesto cuyo día de concierto ya pasó no cuenta. Tócalo para abrir Presupuestos."],
             ["**PAGO POR VENIR** (miembros)", "Tus propios cachés de los próximos conciertos confirmados. Tócalo para abrir **Mi dinero**."],
             ["**TOCADO · {year}** (miembros)", "Tus propios cachés de los conciertos de la banda tocados este año, pagados o no. Tócalo para abrir **Mi dinero**."],
           ],

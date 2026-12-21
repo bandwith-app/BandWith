@@ -90,3 +90,34 @@ describe('#122: a renamed extra reaches the saved quote, its detail and the clie
     expect(line).toMatchObject({ name: 'Cocktail hour set', description: '45 min, acoustic' });
   });
 });
+
+describe('review M2: a line saved before #123 gets its service’s name back', () => {
+  const services = [
+    { id: 'srv-ceremony', name: 'Ceremony Live Music', description: 'Entrance, ceremony highlights & exit (30-45 mins)' },
+    { id: 'srv-dj', name: 'DJ Set', description: undefined },
+  ];
+  // As every quote saved before: only `description`, and it was the service's description.
+  const old = (id: string, description: string) => stored([{ id, description, amount: 900, quantity: 1 }]);
+
+  it('no name, the id of a service and its description: the service’s name, the description under it', () => {
+    const [line] = dbQuoteToAppQuote(old('srv-ceremony', 'Entrance, ceremony highlights & exit (30-45 mins)'), services).customItems;
+    expect(line.name).toBe('Ceremony Live Music');
+    expect(line.description).toBe('Entrance, ceremony highlights & exit (30-45 mins)');
+  });
+
+  it('a different text (the line was changed in the quote), another id, or no list: read as before', () => {
+    const asBefore = (q: DbQuote, list?: typeof services) => dbQuoteToAppQuote(q, list).customItems[0];
+    expect(asBefore(old('srv-ceremony', 'Custom text'), services).name).toBe('Custom text');
+    expect(asBefore(old('other', 'Entrance, ceremony highlights & exit (30-45 mins)'), services).name).toBe(
+      'Entrance, ceremony highlights & exit (30-45 mins)',
+    );
+    expect(asBefore(old('srv-ceremony', 'Entrance, ceremony highlights & exit (30-45 mins)')).name).toBe(
+      'Entrance, ceremony highlights & exit (30-45 mins)',
+    );
+  });
+
+  it('a row with a name of its own is never renamed', () => {
+    const q = stored([{ id: 'srv-ceremony', name: 'Garden ceremony', description: 'Entrance, ceremony highlights & exit (30-45 mins)', amount: 900, quantity: 1 }]);
+    expect(dbQuoteToAppQuote(q, services).customItems[0].name).toBe('Garden ceremony');
+  });
+});

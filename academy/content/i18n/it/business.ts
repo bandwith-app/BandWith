@@ -637,7 +637,7 @@ const business: AreaText = {
         {
           type: "list",
           items: [
-            "**Potenziale in corso**: il valore dei preventivi aperti (bozze, e preventivi inviati, visti o in discussione non scaduti), un totale per valuta con il numero di preventivi: dollari ed euro non si sommano mai. Sotto, una colonna di punti per preventivo aperto (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì. Tocca una colonna per vederne l’importo.",
+            "**Potenziale in corso**: il valore dei preventivi aperti (bozze, e preventivi inviati, visti o in discussione non scaduti; un preventivo con il giorno del gig già passato resta fuori), un totale per valuta con il numero di preventivi: dollari ed euro non si sommano mai. Sotto, una colonna di punti per preventivo aperto (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì. Tocca una colonna per vederne l’importo.",
             "**Tutti i preventivi**: cerca per cliente o evento e mostra **Tutto**, **Inviato** (al cliente) o **Accettato**. Una scheda per preventivo con titolo, etichetta di stato, data del gig e data di invio. Tocca una scheda per aprirla. Senza preventivi, **Crea preventivo** avvia il primo.",
             "**+** (**Nuovo preventivo**) in alto a destra avvia un preventivo.",
           ],
@@ -848,7 +848,7 @@ const business: AreaText = {
           head: ["Nella Home", "Cosa conta"],
           rows: [
             ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati della band. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Flusso di cassa**."],
-            ["**PREVENTIVI ATTIVI** (admin)", "Gli eventi dei preventivi ancora da venire. Toccalo per aprire Preventivi."],
+            ["**PREVENTIVI ATTIVI** (admin)", "I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola del **Potenziale in corso** in Preventivi. Un preventivo con il giorno del gig già passato non conta. Toccalo per aprire Preventivi."],
             ["**PAGA IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo. Toccalo per aprire **I miei compensi**."],
             ["**SUONATO · {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],

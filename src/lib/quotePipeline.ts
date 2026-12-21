@@ -8,8 +8,11 @@
  * (sent, viewed, discussing) and not past its "valid until" (lib/quoteExpiry,
  * as the client's page shows it). Accepted, declined, expired and archived
  * quotes are settled. Its value is one total per currency, never added up.
+ * Review 12-20 H2: a quote whose gig date is already past is not pipeline
+ * (Home's old rule was `date >= today`), nor is a draft past its "valid until".
  */
-import { isQuoteExpired } from '@/lib/quoteExpiry';
+import { isQuoteExpired, isValidityPast } from '@/lib/quoteExpiry';
+import { todayLocal } from '@/lib/dates';
 
 const OPEN = new Set(['draft', 'sent', 'viewed', 'negotiating']);
 
@@ -18,6 +21,9 @@ export interface PipelineQuoteLike {
   /** App quotes (camelCase) or `quotes` rows (snake_case). */
   validUntil?: string | null;
   valid_until?: string | null;
+  /** The gig's day (YYYY-MM-DD): none yet for a copy waiting for its date. */
+  eventDate?: string | null;
+  event_date?: string | null;
   total?: number | string | null;
   currency?: string | null;
 }
@@ -34,7 +40,12 @@ export interface PipelineTotal {
 export function isPipelineQuote(q: PipelineQuoteLike, today?: string): boolean {
   const status = String(q.status || '').toLowerCase();
   if (!OPEN.has(status)) return false;
-  return !isQuoteExpired(status, q.validUntil ?? q.valid_until ?? null, today);
+  const now = today ?? todayLocal();
+  const validUntil = q.validUntil ?? q.valid_until ?? null;
+  // Sent ones are Expired (quoteExpiry); a draft was never sent, but one past its date is stale too.
+  if (isQuoteExpired(status, validUntil, now) || isValidityPast(validUntil, now)) return false;
+  const day = String(q.eventDate ?? q.event_date ?? '').slice(0, 10);
+  return !(/^\d{4}-\d{2}-\d{2}$/.test(day) && day < now);
 }
 
 const currencyOf = (q: PipelineQuoteLike, fallback: string): string => {

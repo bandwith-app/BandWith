@@ -61,7 +61,7 @@ const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; st
     ) : detail ? (
       // 12-20 #123: a line's name, and its description under it (as on the client's page).
       <span className="flex flex-col gap-0.5 min-w-0">
-        <span className="bw-body-md text-foreground [overflow-wrap:anywhere]">{label}</span>
+        <span className="bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{label}</span>
         <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{detail}</span>
       </span>
     ) : (

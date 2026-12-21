@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -67,6 +67,7 @@ import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { parseLocalDate } from '@/lib/dates';
+import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -180,8 +181,24 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     (selectedBand?.id && isUuid(selectedBand.id) ? selectedBand.id : null) ||
     (isUuid(bandId) ? bandId : null);
 
+  // Review 12-20 M2: the band's price list names the lines of quotes saved before #122/#123
+  // (they stored a service's description only). Read once; without it they read as before.
+  const [services, setServices] = useState<Pick<CustomService, 'id' | 'name' | 'description'>[] | null>(null);
+  useEffect(() => {
+    if (!currentBandId) return;
+    let current = true;
+    getBandPricing(currentBandId)
+      .then((p) => {
+        if (current && Array.isArray(p?.custom_services)) setServices(p.custom_services);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [currentBandId]);
+
   // Convert real quotes to display format (real quote number, VAT, discount etc. from the DB)
-  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq.map(dbQuoteToAppQuote);
+  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq.map((q) => dbQuoteToAppQuote(q, services));
 
   // Quote data state - use real quotes only
   const [quotes, setQuotes] = useState<MockQuote[]>(
@@ -193,7 +210,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (realQuotes) {
       setQuotes(convertRealQuotes(realQuotes));
     }
-  }, [realQuotes]);
+  }, [realQuotes, services]);
 
   // Feedback: app toast if provided, otherwise an inline banner
   const [inlineMessage, setInlineMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -228,6 +245,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   // Round 6: bumped to open the wizard again on a quote reloaded after a refused save.
   const [wizardKey, setWizardKey] = useState(0);
+  // Review 12-20 H2: a Duplicate is inserted before its editor opens; one closed without a save
+  // is no quote (it would stay a draft in the list and the pipeline), so it is taken back.
+  const unsavedCopyRef = useRef<string | null>(null);
+  // Review 12-20 H1: quotes whose date is held but whose gig has no lineup yet (a failed try):
+  // the next save puts it on.
+  const lineupPendingRef = useRef<Set<string>>(new Set());
+  const duplicatingRef = useRef(false);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
@@ -277,6 +301,27 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<QuoteListFilter>('all');
   const shownQuotes = quotes.filter((q) => quoteInFilter(shownStatus(q), listFilter) && quoteMatches(q, query));
+
+  /** The editor closed: a copy that was never saved is deleted (and leaves the list). */
+  const onQuotesChangedRef = useRef(onQuotesChanged);
+  onQuotesChangedRef.current = onQuotesChanged;
+  const discardUnsavedCopy = useCallback(() => {
+    const id = unsavedCopyRef.current;
+    if (!id) return;
+    unsavedCopyRef.current = null;
+    setQuotes((prev) => prev.filter((q) => q.id !== id));
+    void (async () => {
+      try {
+        const { error } = await deleteQuoteDB(id);
+        if (error) console.warn('[quotes] unsaved copy not deleted:', error);
+        onQuotesChangedRef.current?.();
+      } catch (e) {
+        console.warn('[quotes] unsaved copy not deleted:', e);
+      }
+    })();
+  }, []);
+  // Leaving Quotes with the copy still in the editor.
+  useEffect(() => () => discardUnsavedCopy(), [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
   const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
@@ -355,6 +400,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           return; // keep the wizard open so nothing is lost
         }
 
+        // Saved: a copy is a quote now (kept even when something after this fails).
+        if (unsavedCopyRef.current === existing.id) unsavedCopyRef.current = null;
         // The lineup is saved with the quote (185): the screens show what is stored.
         let roster = existing.musicians;
         let savedLineup: QuoteLineupSaved['musicians'] | null = null;
@@ -376,14 +423,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const saved = { ...quoteData, ...dbQuoteToAppQuote(data), musicians: roster } as MockQuote;
         // The date on hold follows the quote (date, place, fee, lineup), so
         // accepting it confirms the gig as quoted. The quote stays saved.
-        let hold: { data: string | null; error: Error | null; confirmed?: boolean } = gigConfirmed
+        // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
+        const lineupRetry = lineupPendingRef.current.has(existing.id) && !lineupEdit ? appMusiciansToDb(saved.musicians) : null;
+        let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
-          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
-        // 12-20 #126: a quote that had no date (a copy) gets one: its date is held now, as a
-        // new quote's is (only through the app's own save path, which holds dates).
-        if (onCreateNew && !hold.data && !hold.error && !hold.confirmed && !baseline.eventDate && saved.eventDate && saved.status === 'DRAFT') {
+          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup ?? lineupRetry, (baseline.musicians || []).map((m) => m.userId));
+        if (hold.data && !hold.error) lineupPendingRef.current.delete(existing.id);
+        // 12-20 #126: a quote that has a date and no gig on hold (a copy, whose date is picked
+        // now) gets it held, as a new quote's is (only through the app's own save path). Review
+        // H1: whether it is held follows the stored quote (holdQuoteDate reads it), never what the
+        // editor opened with: a first try that failed leaves a date and no hold, and the next
+        // save holds it.
+        if (onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
           if (hold.data) saved.convertedToEventId = hold.data;
+          if (hold.lineupError) lineupPendingRef.current.add(existing.id);
         }
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
@@ -391,6 +445,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         if (hold.error) {
           console.warn('[quotes] date on hold not updated:', hold.error);
           notify(t('Quote updated, but its calendar event was not. Save the quote again to update it.'), 'error');
+        } else if (hold.lineupError) {
+          console.warn('[quotes] lineup not added to the gig on hold:', hold.lineupError);
+          notify(t('Quote updated and its date held, but the lineup was not added to the gig. Save the quote again to add it.'), 'error');
         } else if (hold.confirmed) notify(t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), 'success');
         else notify(t('Quote updated'), 'success');
         onQuotesChanged?.();
@@ -485,21 +542,32 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const handleDuplicateQuote = async (quote: Quote) => {
-    setSelectedQuote(null);
-    const { data, error } = await duplicateQuoteDB(quote.id);
-    if (error || !data) {
-      notify(errorText(error, t('Failed to duplicate quote')), 'error');
-      return;
+    if (duplicatingRef.current) return;
+    duplicatingRef.current = true;
+    try {
+      // Review L5: the detail stays open until the copy's editor is open; on a failure the
+      // user is still on the quote they were looking at.
+      const { data, error } = await duplicateQuoteDB(quote.id);
+      if (error || !data) {
+        notify(errorText(error, t('Failed to duplicate quote')), 'error');
+        return;
+      }
+      // 12-20 #126: the copy opens at once in the editor, to pick its date (it has none yet)
+      // and send it, valid from today; the list has it as a draft meanwhile. Review H2: until
+      // it is saved it is only a copy being written: closing the editor takes it back.
+      const copy = { ...dbQuoteToAppQuote(data, services), musicians: quote.musicians } as MockQuote;
+      unsavedCopyRef.current = copy.id;
+      setQuotes(prev => [copy, ...prev]);
+      // Review L4: its title ends in "(copy)", which the client would read.
+      notify(t('Quote duplicated as {number}. Its title ends in “(copy)”: rename it before you send it.', { number: String(data.quote_number) }), 'success');
+      onQuotesChanged?.();
+      setEditingQuote(copy);
+      setWizardKey(k => k + 1);
+      setIsCreating(true);
+      setSelectedQuote(null);
+    } finally {
+      duplicatingRef.current = false;
     }
-    // 12-20 #126: the copy opens at once in the editor, to pick its date (it has none yet)
-    // and send it, valid from today; the list has it as a draft meanwhile.
-    const copy = { ...dbQuoteToAppQuote(data), musicians: quote.musicians } as MockQuote;
-    setQuotes(prev => [copy, ...prev]);
-    notify(t('Quote duplicated as {number}', { number: String(data.quote_number) }), 'success');
-    onQuotesChanged?.();
-    setEditingQuote(copy);
-    setWizardKey(k => k + 1);
-    setIsCreating(true);
   };
 
   // Delete asks first in the app's own sheet, like every other delete.
@@ -844,6 +912,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
+                  discardUnsavedCopy();
                   setIsCreating(false);
                   setEditingQuote(null);
                 }}
@@ -875,6 +944,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onDiscard={() => {
               const next = focusWhileEditing;
               setFocusWhileEditing(null);
+              discardUnsavedCopy();
               setIsCreating(false);
               setEditingQuote(null);
               if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);

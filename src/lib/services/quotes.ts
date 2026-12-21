@@ -13,6 +13,7 @@ import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { bandCurrencyIfActive } from '@/lib/currency';
+import type { CustomService } from './pricing';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -837,18 +838,36 @@ export const syncQuoteHoldEvent = async (
  * 12-20 #126: a quote saved without a date (a copy, which waits for its own
  * date) gets one in the editor: its date is held now, as a new quote's is
  * (AuthenticatedApp saveNewQuote): a tentative event linked to the quote,
- * with the quote's lineup (the server tells them, 178). Only when the quote
- * holds no date yet; an event made and not linked is taken back.
- * `data`: the event holding the date, null when nothing was held.
+ * with the quote's lineup (the server tells them, 178).
+ *
+ * Review 12-20 H1: whether to hold is decided from the quote as stored, not
+ * from what the editor opened with: a draft with a date and no event linked
+ * (a first try that failed leaves exactly that) is held on the next save.
+ * The quote editor and the quote wizard both call this after their save,
+ * when syncQuoteHoldEvent found no event to keep in step.
+ *
+ * An event made and not linked is taken back. `data`: the event holding the
+ * date, null when nothing was held. `lineupError`: the date IS held (`data`),
+ * but the lineup could not be put on the gig: reported on its own, the lineup
+ * is tried again once here, and again on the next save (syncQuoteHoldEvent).
  */
 export const holdQuoteDate = async (
   quoteId: string,
   bandId: string,
   q: Partial<AppQuote>,
   musicians?: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null,
-): Promise<{ data: string | null; error: Error | null }> => {
+): Promise<{ data: string | null; error: Error | null; lineupError?: Error | null }> => {
   try {
     if (!q.eventDate || !isUuid(quoteId)) return { data: null, error: null };
+    // The stored quote decides: a draft, no event linked yet.
+    const { data: stored, error: storedErr } = await supabase
+      .from('quotes')
+      .select('converted_to_event_id, status')
+      .eq('id', quoteId)
+      .maybeSingle();
+    if (storedErr) throw storedErr;
+    const row = stored as { converted_to_event_id?: string | null; status?: string | null } | null;
+    if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') return { data: null, error: null };
     const currency = String(q.currency || '');
     const { data: ev, error: evErr } = await createEvent({
       band_id: bandId,
@@ -879,12 +898,19 @@ export const holdQuoteDate = async (
       if (linkErr) throw linkErr;
       return { data: null, error: null };
     }
+    // From here the date is held. A lineup that fails is its own report (the quote's date is fine).
     if (Array.isArray(musicians) && musicians.length > 0) {
-      const { data: { user } } = await getSafeUser();
-      const rows = lineupFromQuoteMusicians(musicians, user?.id);
-      if (rows.length > 0) {
-        const { error: lineupErr } = await saveEventLineup(ev.id, rows);
-        if (lineupErr) throw lineupErr;
+      try {
+        const { data: { user } } = await getSafeUser();
+        const rows = lineupFromQuoteMusicians(musicians, user?.id);
+        if (rows.length > 0) {
+          let { error: lineupErr } = await saveEventLineup(ev.id, rows);
+          if (lineupErr) ({ error: lineupErr } = await saveEventLineup(ev.id, rows));
+          if (lineupErr) throw lineupErr;
+        }
+      } catch (lineupFailure: any) {
+        const lineupError = lineupFailure instanceof Error ? lineupFailure : new Error(lineupFailure?.message || String(lineupFailure));
+        return { data: ev.id, error: null, lineupError };
       }
     }
     return { data: ev.id, error: null };
@@ -1162,7 +1188,7 @@ export const getQuoteStats = async (
   try {
     const { data: quotes, error } = await supabase
       .from('quotes')
-      .select('status, total, valid_until, currency')
+      .select('status, total, valid_until, currency, event_date')
       .eq('band_id', bandId)
       .neq('status', 'archived');
 
@@ -1252,10 +1278,27 @@ export const customItemToDb = (ci: QuoteCustomItem): NonNullable<Quote['custom_i
   };
 };
 
-/** A stored line back to the app: its name, and its description only when it has one of its own. */
-export const customItemFromDb = (ci: NonNullable<Quote['custom_items']>[number]): QuoteCustomItem => {
+/**
+ * A stored line back to the app: its name, and its description only when it has one of its own.
+ * `services` (the band's price list): a row saved before #122/#123 has only `description`, which for
+ * a price-list service was the service's description, not its name. A row with no name of its own,
+ * whose id is a service of the list and whose text is that service's description, is that service:
+ * it shows the service's name with the description under it (12-20 review M2).
+ */
+export const customItemFromDb = (
+  ci: NonNullable<Quote['custom_items']>[number],
+  services?: readonly Pick<CustomService, 'id' | 'name' | 'description'>[] | null,
+): QuoteCustomItem => {
   const ownName = textOrUndefined(ci.name)?.trim();
   const stored = textOrUndefined(ci.description)?.trim();
+  if (!ownName && stored && services) {
+    const srv = services.find((s) => s.id === ci.id);
+    const srvText = textOrUndefined(srv?.description)?.trim();
+    const srvName = textOrUndefined(srv?.name)?.trim();
+    if (srv && srvName && srvText && srvText === stored) {
+      return { ...ci, name: srvName, description: srvText, price: ci.amount };
+    }
+  }
   return {
     ...ci,
     // A row saved before #122/#123 has only `description`: that was its name.
@@ -1480,7 +1523,11 @@ export const changedQuoteLineup = (
 };
 
 /** Maps a `quotes` row to the app's camelCase quote used by the list, detail modal and PDF. */
-export const dbQuoteToAppQuote = (q: Quote & { musicians?: QuoteMusician[] }): AppQuote => ({
+export const dbQuoteToAppQuote = (
+  q: Quote & { musicians?: QuoteMusician[] },
+  /** The band's price list, to name the lines saved before #122/#123 (customItemFromDb). */
+  services?: readonly Pick<CustomService, 'id' | 'name' | 'description'>[] | null,
+): AppQuote => ({
   ...((q.presentation as Partial<AppQuote>) || {}),
   quoteOptions: Array.isArray(q.options) && q.options.length > 0 ? (q.options as AppQuote['quoteOptions']) : undefined,
   depositAmount: q.deposit_amount != null ? Number(q.deposit_amount) : undefined,
@@ -1540,7 +1587,7 @@ export const dbQuoteToAppQuote = (q: Quote & { musicians?: QuoteMusician[] }): A
   lightsFee: Number(q.lights_fee || 0),
   backlineIncluded: q.backline_included ?? true,
   backlineFee: Number(q.backline_fee || 0),
-  customItems: (q.custom_items || []).map(customItemFromDb),
+  customItems: (q.custom_items || []).map((ci) => customItemFromDb(ci, services)),
   discountType: (q.discount_type || 'none') as AppQuote['discountType'],
   discountValue: Number(q.discount_value || 0),
   discountReason: q.discount_reason,

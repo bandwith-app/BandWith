@@ -21,6 +21,8 @@ import { builtinText } from '@/lib/i18n/builtins';
 export interface QuoteDeskLine {
   id: string;
   description: string;
+  /** A custom line's own description, under its name (as on the client's page). */
+  detail?: string;
   quantity: number;
   unitPrice: number;
   /** False for lines whose quantity cannot change (e.g. a set or moment). */
@@ -47,6 +49,8 @@ export function quoteDeskLinesFromQuote(q: Partial<Pick<AppQuote, 'lineItems' | 
     ...(q.customItems || []).map((c) => ({
       id: `c-${c.id}`,
       description: builtinText(c.name || c.description) || t('Custom item'),
+      // The description under the name, only when it says more than the name (12-20 review L6).
+      detail: c.name && c.description && c.description !== c.name ? builtinText(c.description) : undefined,
       quantity: c.quantity || 1,
       unitPrice: c.amount ?? c.price ?? 0,
     })),
@@ -198,6 +202,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
                 <span className="bw-body-md min-w-0 [overflow-wrap:anywhere]">
                   {l.description}
                   {l.quantity > 1 && <span className="opacity-60"> × {l.quantity}</span>}
+                  {l.detail && <span className="block bw-body-sm opacity-60">{l.detail}</span>}
                 </span>
                 <span className="bw-body-md tabular-nums shrink-0">{money(l.unitPrice * l.quantity, 'auto')}</span>
               </li>
@@ -252,6 +257,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
               >
                 <button type="button" onClick={() => focus(l.id)} className="flex-1 min-w-0 text-left cursor-pointer">
                   <span className="block bw-body-md font-semibold truncate">{l.description}</span>
+                  {l.detail && <span className="block bw-body-sm text-muted-foreground truncate">{l.detail}</span>}
                   <span className="block bw-body-sm text-muted-foreground tabular-nums">{t('{price} each', { price: money(l.unitPrice, 'auto') })}</span>
                 </button>
                 {adjustable ? (

@@ -66,22 +66,21 @@ describe('#126: Duplicate', () => {
 });
 
 describe('#126: holdQuoteDate', () => {
-  const quotesTable = (linked: unknown[]) => {
+  /** The quotes table: the stored row it reads, and what linking the event answers. */
+  const quotesTable = (linked: unknown[], stored: Record<string, unknown> = { converted_to_event_id: null, status: 'draft' }) => {
     const update = vi.fn().mockReturnValue({ eq: () => ({ is: () => ({ select: () => Promise.resolve({ data: linked, error: null }) }) }) });
     const del = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-    return { update, delete: del };
+    const select = vi.fn().mockReturnValue({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: stored, error: null }) }) });
+    return { update, delete: del, select };
   };
+  const GALA = { eventName: 'Year-End Gala (copy)', eventDate: '2027-02-14', eventTimeStart: '20:00', venueName: 'Liberty Hall', total: 4700, currency: 'usd' };
 
   it('holds the date with a tentative event linked to the quote, with its lineup', async () => {
     mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
     mockSaveLineup.mockResolvedValue({ error: null });
     const quotes = quotesTable([{ id: QUOTE }]);
     mockFrom.mockImplementation(() => quotes);
-    const { data, error } = await holdQuoteDate(
-      QUOTE, BAND,
-      { eventName: 'Year-End Gala (copy)', eventDate: '2027-02-14', eventTimeStart: '20:00', venueName: 'Liberty Hall', total: 4700, currency: 'usd' },
-      [{ user_id: USER2, instrument: 'Drums', fee: 400 }],
-    );
+    const { data, error } = await holdQuoteDate(QUOTE, BAND, GALA, [{ user_id: USER2, instrument: 'Drums', fee: 400 }]);
     expect(error).toBeNull();
     expect(data).toBe(EVENT);
     expect(mockCreateEvent.mock.calls[0][0]).toMatchObject({ band_id: BAND, status: 'tentative', event_date: '2027-02-14', currency: 'USD', fee: 4700 });
@@ -104,6 +103,52 @@ describe('#126: holdQuoteDate', () => {
     const { data } = await holdQuoteDate(QUOTE, BAND, { eventDate: '' });
     expect(data).toBeNull();
     expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
+  // Review H1: the stored quote decides, so a save after a failed first try holds the date.
+  it('the stored quote already linked to an event: nothing is created', async () => {
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }], { converted_to_event_id: EVENT, status: 'draft' }));
+    const { data, error } = await holdQuoteDate(QUOTE, BAND, GALA);
+    expect(data).toBeNull();
+    expect(error).toBeNull();
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
+  it('a quote that is no draft any more: nothing is created', async () => {
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }], { converted_to_event_id: null, status: 'sent' }));
+    await holdQuoteDate(QUOTE, BAND, GALA);
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
+  it('a first try that failed (the stored quote has its date, no event): the next save holds it', async () => {
+    mockCreateEvent.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }]));
+    const first = await holdQuoteDate(QUOTE, BAND, GALA);
+    expect(first.data).toBeNull();
+    expect(first.error?.message).toBe('network');
+    mockCreateEvent.mockResolvedValueOnce({ data: { id: EVENT }, error: null });
+    const second = await holdQuoteDate(QUOTE, BAND, GALA);
+    expect(second).toMatchObject({ data: EVENT, error: null });
+  });
+
+  it('the lineup failing is reported on its own: the date is held, the lineup tried twice', async () => {
+    mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
+    mockSaveLineup.mockResolvedValue({ error: new Error('lineup refused') });
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }]));
+    const out = await holdQuoteDate(QUOTE, BAND, GALA, [{ user_id: USER2, instrument: 'Drums', fee: 400 }]);
+    expect(out.data).toBe(EVENT);
+    expect(out.error).toBeNull();
+    expect(out.lineupError?.message).toBe('lineup refused');
+    expect(mockSaveLineup).toHaveBeenCalledTimes(2);
+  });
+
+  it('a lineup that works on the second try is no error', async () => {
+    mockCreateEvent.mockResolvedValue({ data: { id: EVENT }, error: null });
+    mockSaveLineup.mockResolvedValueOnce({ error: new Error('blip') }).mockResolvedValueOnce({ error: null });
+    mockFrom.mockImplementation(() => quotesTable([{ id: QUOTE }]));
+    const out = await holdQuoteDate(QUOTE, BAND, GALA, [{ user_id: USER2, instrument: 'Drums', fee: 400 }]);
+    expect(out).toMatchObject({ data: EVENT, error: null });
+    expect(out.lineupError ?? null).toBeNull();
   });
 });
 
@@ -159,6 +204,21 @@ describe('#155: one rule for the pipeline', () => {
       { currency: 'USD', count: 2, total: 6600 },
       { currency: 'EUR', count: 1, total: 1000 },
     ]);
+  });
+
+  it('getQuoteStats leaves out quotes whose gig is past and drafts past their date (review H2)', async () => {
+    statsDb(
+      [
+        { status: 'draft', total: 1900, currency: 'USD', valid_until: null, event_date: '2020-01-05' },
+        { status: 'draft', total: 700, currency: 'USD', valid_until: '2020-01-01', event_date: null },
+        { status: 'sent', total: 4700, currency: 'USD', valid_until: '2999-01-01', event_date: '2999-12-31' },
+        { status: 'draft', total: 300, currency: 'USD', valid_until: null, event_date: null },
+      ],
+      'USD',
+    );
+    const { data } = await getQuoteStats(BAND);
+    expect(data?.pendingQuotes).toBe(2);
+    expect(data?.totalPipeline).toBe(5000);
   });
 
   it('getQuoteStats: accepted revenue in the band currency, the others listed apart (never added in)', async () => {

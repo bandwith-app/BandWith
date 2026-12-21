@@ -603,8 +603,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     );
   }
 
-  /** `next`: the prices to save when they were just changed (the state is not updated yet). */
-  const handleSave = async (next?: BandPricingSettings) => {
+  /**
+   * `servicesOnly`: the services list to save alone (a service edited in its sheet): everything
+   * else typed on this screen and not saved yet stays unsaved, as typed (12-20 review M4).
+   */
+  const handleSave = async (servicesOnly?: CustomService[]) => {
     // Never the app's defaults over the band's prices: only what was read can be saved.
     if (!pricesReady) return;
     setSaving(true);
@@ -612,14 +615,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     setSavePricesFailed(false);
     let saved: BandPricingSettings;
     let originChanged = false;
+    const loadedBefore = loadedPricesRef.current;
     try {
       // Only what was changed here, over the band's prices read again now: a copy on this
       // device (or one changed meanwhile on another) is never written back whole.
-      const edited = { ...(next ?? settings), band_id: effectiveBandId };
+      const edited = servicesOnly
+        ? { ...(loadedPricesRef.current ?? settings), custom_services: servicesOnly, band_id: effectiveBandId }
+        : { ...settings, band_id: effectiveBandId };
       const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
       // Empty in the prices and left alone here: the band's details as saved now (another
       // device may have changed them), written only where the prices are still empty.
-      const toFill = emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
+      const toFill = servicesOnly ? [] : emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
       const fillIfEmpty: Partial<BandPricingSettings> = {};
       if (toFill.length > 0 && effectiveBandId !== 'default') {
         const { data: band } = await getBandBrandingDetails(effectiveBandId);
@@ -636,8 +642,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       else setSaveError(true);
       return;
     }
+    // What was typed on the screen and is not saved yet (a services-only save keeps it).
+    const unsaved = servicesOnly && loadedBefore ? changedPricingKeys(loadedBefore, settingsRef.current) : {};
+    delete (unsaved as Record<string, unknown>).custom_services;
     showPrices(saved);
-    if (effectiveBandId && effectiveBandId !== 'default') {
+    if (Object.keys(unsaved).length > 0) setSettings((cur) => ({ ...cur, ...unsaved }));
+    if (!servicesOnly && effectiveBandId && effectiveBandId !== 'default') {
       try {
         // Name, tagline and logo are not written here: they are edited in the band's details only.
         // The home base only when it was changed here: the quotes' own starting point can differ.
@@ -676,25 +686,27 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const saveServiceEdit = () => {
     const edit = serviceEdit;
     if (!edit || !edit.name.trim()) return;
-    const shown = Math.max(0, parseFloat(edit.price) || 0);
-    const next: BandPricingSettings = {
-      ...settings,
-      custom_services: settings.custom_services.map((s) =>
-        s.id === edit.id
-          ? {
-              ...s,
-              name: edit.name.trim(),
-              description: edit.description.trim() || undefined,
-              price: edit.unit === 'per_km' ? ratePerKm(shown, distanceUnit) : shown,
-              unit: edit.unit,
-              category: edit.category,
-            }
-          : s,
-      ),
-    };
-    setSettings(next);
+    const services = settings.custom_services.map((s) => {
+      if (s.id !== edit.id) return s;
+      // Only what was changed in the sheet is written (12-20 review M3, L1): the sheet shows
+      // the built-in texts in the app's language, and a price shown rounded; saving those back
+      // untouched would freeze the language of a built-in service, and move a per-km rate.
+      const name = edit.name.trim();
+      const description = edit.description.trim();
+      const shownPriceText = String(shownPrice(s, distanceUnit));
+      const shown = Math.max(0, parseFloat(edit.price) || 0);
+      return {
+        ...s,
+        name: name === builtinText(s.name) ? s.name : name,
+        description: description === builtinText(s.description || '') ? s.description : description || undefined,
+        price: edit.price === shownPriceText && edit.unit === s.unit ? s.price : edit.unit === 'per_km' ? ratePerKm(shown, distanceUnit) : shown,
+        unit: edit.unit,
+        category: edit.category,
+      };
+    });
+    setSettings((cur) => ({ ...cur, custom_services: services }));
     setServiceEdit(null);
-    void handleSave(next);
+    void handleSave(services);
   };
 
   // Only rates and services go back to the defaults; currency, tax, bank and band details stay (131).

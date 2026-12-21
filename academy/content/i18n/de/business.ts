@@ -637,7 +637,7 @@ const business: AreaText = {
         {
           type: "list",
           items: [
-            "**Pipeline-Potenzial**: der Wert der offenen Angebote (Entwürfe sowie gesendete, gesehene oder besprochene Angebote, die nicht abgelaufen sind), eine Summe pro Währung mit der Zahl der Angebote: Dollar und Euro werden nie zusammengezählt. Darunter eine Punktsäule pro offenem Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage. Tippe auf eine Säule, um ihren Betrag zu sehen.",
+            "**Pipeline-Potenzial**: der Wert der offenen Angebote (Entwürfe sowie gesendete, gesehene oder besprochene Angebote, die nicht abgelaufen sind; ein Angebot, dessen Gig-Tag vorbei ist, bleibt außen vor), eine Summe pro Währung mit der Zahl der Angebote: Dollar und Euro werden nie zusammengezählt. Darunter eine Punktsäule pro offenem Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage. Tippe auf eine Säule, um ihren Betrag zu sehen.",
             "**Alle Angebote**: Suche nach Kunde oder Event und zeige **Alle**, **Gesendet** (beim Kunden) oder **Angenommen**. Eine Karte pro Angebot mit Titel, Status-Tag, dem Datum des Gigs und wann es gesendet wurde. Tippe auf eine Karte, um sie zu öffnen. Ohne Angebote beginnt **Angebot erstellen** das erste.",
             "**+** (**Neues Angebot**) oben rechts beginnt ein Angebot.",
           ],
@@ -848,7 +848,7 @@ const business: AreaText = {
           head: ["Auf Start", "Was es zählt"],
           rows: [
             ["**EINNAHMEN** (Admins)", "Die Gagen der bestätigten und abgeschlossenen Gigs der Band in diesem Jahr. Deine privaten Gigs sind nicht dabei: Sie bekommen eine eigene Zeile unter den Zahlen. Tippe darauf, um **Cashflow** zu öffnen."],
-            ["**OFFENE ANGEBOTE** (Admins)", "Angebotstermine, die noch bevorstehen. Tippe darauf, um Angebote zu öffnen."],
+            ["**OFFENE ANGEBOTE** (Admins)", "Die noch offenen Angebote: Entwürfe und beim Kunden liegende Angebote, die nicht abgelaufen sind, nach derselben Regel wie das **Pipeline-Potenzial** in Angebote. Ein Angebot, dessen Gig-Tag vorbei ist, zählt nicht. Tippe darauf, um Angebote zu öffnen."],
             ["**KOMMENDE GAGE** (Mitglieder)", "Deine eigenen Gagen für anstehende bestätigte Gigs. Tippe darauf, um **Mein Geld** zu öffnen."],
             ["**GESPIELT · {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],

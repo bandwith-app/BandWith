@@ -637,7 +637,7 @@ const business: AreaText = {
         {
           type: "list",
           items: [
-            "**Potencial em aberto**: o valor dos orçamentos em aberto (rascunhos, e orçamentos enviados, vistos ou em conversa que não expiraram), um total por moeda com o número de orçamentos: dólares e euros nunca se somam. Abaixo, uma coluna de pontos por orçamento em aberto (até sete): mais alta é maior, mais clara significa mais perto de um sim. Toque numa coluna para ver o valor.",
+            "**Potencial em aberto**: o valor dos orçamentos em aberto (rascunhos, e orçamentos enviados, vistos ou em conversa que não expiraram; um orçamento cujo dia do show já passou fica de fora), um total por moeda com o número de orçamentos: dólares e euros nunca se somam. Abaixo, uma coluna de pontos por orçamento em aberto (até sete): mais alta é maior, mais clara significa mais perto de um sim. Toque numa coluna para ver o valor.",
             "**Todos os orçamentos**: busque por cliente ou evento e mostre **Tudo**, **Enviado** (para o cliente) ou **Aceito**. Um cartão por orçamento com título, etiqueta de status, a data do show e quando foi enviado. Toque num cartão para abri-lo. Sem orçamentos, **Criar orçamento** começa o primeiro.",
             "**+** (**Novo orçamento**), no canto superior direito, começa um orçamento.",
           ],
@@ -848,7 +848,7 @@ const business: AreaText = {
           head: ["Na tela Início", "O que conta"],
           rows: [
             ["**RECEITA** (admins)", "Os cachês deste ano dos shows confirmados e concluídos da banda. Os seus shows pessoais não entram aqui: eles têm uma linha própria embaixo dos números. Toque para abrir **Fluxo de caixa**."],
-            ["**ORÇAMENTOS ATIVOS** (admins)", "Eventos de orçamento que ainda vão acontecer. Toque para abrir Orçamentos."],
+            ["**ORÇAMENTOS ATIVOS** (admins)", "Os orçamentos ainda em aberto: rascunhos e os enviados ao cliente que não venceram, pela mesma regra do **Potencial em aberto** em Orçamentos. Um orçamento cujo dia do show já passou não conta. Toque para abrir Orçamentos."],
             ["**PAGAMENTO A VIR** (membros)", "Os seus cachês dos próximos shows confirmados. Toque para abrir **Meu dinheiro**."],
             ["**TOCADO · {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],

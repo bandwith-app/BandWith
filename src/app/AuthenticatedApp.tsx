@@ -3808,6 +3808,8 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      // Home's quote figures read the quotes list (12-20 #155): it follows the new status too.
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to confirm quote:', err);
       setSaveToast({
@@ -3857,6 +3859,7 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to revert quote:', err);
       setSaveToast({ message: t('Could not turn it back into a quote. Check your connection and try again.'), type: 'error' });

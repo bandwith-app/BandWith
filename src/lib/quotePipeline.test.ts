@@ -3,7 +3,7 @@
  * in the band's currency; the other currencies are listed apart.
  */
 import { describe, expect, it } from 'vitest';
-import { acceptedQuoteTotals, homeQuoteStats } from './quotePipeline';
+import { acceptedQuoteTotals, homeQuoteStats, isPipelineQuote, quotePipeline } from './quotePipeline';
 
 const QUOTES = [
   { status: 'accepted', total: 3600, currency: 'USD', validUntil: null },
@@ -53,5 +53,34 @@ describe('#155: Home quote figures, one total per currency', () => {
     expect(
       acceptedQuoteTotals([{ status: 'accepted', total: 500, currency: null }, { status: 'accepted', total: 250, currency: 'usd' }], { firstCurrency: 'USD' }),
     ).toEqual([{ currency: 'USD', count: 2, total: 750 }]);
+  });
+});
+
+describe('review H2: stale quotes are not pipeline', () => {
+  const today = '2026-12-21';
+  it('a quote whose gig date is past is out (Home’s old rule was date >= today)', () => {
+    expect(isPipelineQuote({ status: 'sent', event_date: '2026-11-21', valid_until: '2999-01-01' }, today)).toBe(false);
+    expect(isPipelineQuote({ status: 'draft', eventDate: '2026-12-20' }, today)).toBe(false);
+    // Today, a later day, and no date yet (a copy waiting for its date) stay in.
+    expect(isPipelineQuote({ status: 'draft', eventDate: '2026-12-21' }, today)).toBe(true);
+    expect(isPipelineQuote({ status: 'sent', event_date: '2027-02-14T20:00:00Z', valid_until: '2999-01-01' }, today)).toBe(true);
+    expect(isPipelineQuote({ status: 'draft', eventDate: null }, today)).toBe(true);
+  });
+
+  it('a draft past its valid-until date is out', () => {
+    expect(isPipelineQuote({ status: 'draft', validUntil: '2026-10-01' }, today)).toBe(false);
+    expect(isPipelineQuote({ status: 'draft', valid_until: '2026-12-21' }, today)).toBe(true);
+  });
+
+  it('the totals leave them out', () => {
+    const rows = quotePipeline(
+      [
+        { status: 'draft', total: 1900, currency: 'USD', event_date: '2026-11-21' },
+        { status: 'draft', total: 700, currency: 'USD', valid_until: '2026-09-01' },
+        { status: 'negotiating', total: 4700, currency: 'USD', event_date: '2026-12-31', valid_until: '2999-01-01' },
+      ],
+      { firstCurrency: 'USD', today },
+    );
+    expect(rows).toEqual([{ currency: 'USD', count: 1, total: 4700 }]);
   });
 });
