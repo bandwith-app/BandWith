@@ -306,7 +306,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edits, changes the status of and deletes every band song." },
-            { role: "member", text: "Cannot edit or delete band songs and has no **Editor**. Uses **Suggest a change** at the bottom of the song's page instead (see [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Cannot edit or delete band songs and has no **Editor**. Uses **Suggest a change** on the song's page instead (see [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -1048,7 +1048,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, then tap **Suggest a change** at the bottom of its page.",
+            "In the Repertoire, tap the song, then tap **Suggest a change** at the bottom of its page. On a narrow screen it is in **Options** (•••).",
             "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**.",
             "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",

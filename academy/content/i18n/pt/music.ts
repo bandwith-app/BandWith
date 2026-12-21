@@ -302,7 +302,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita, muda o status e exclui todas as músicas da banda." },
-            { role: "member", text: "Não pode editar nem excluir músicas da banda e não tem **Editor**. Usa **Sugerir uma alteração**, embaixo na página da música (veja [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Não pode editar nem excluir músicas da banda e não tem **Editor**. Usa **Sugerir uma alteração**, na página da música (veja [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -1049,7 +1049,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na música e depois em **Sugerir uma alteração**, embaixo na página dela.",
+            "No Repertório, toque na música e depois em **Sugerir uma alteração**, embaixo na página dela. Em uma tela estreita, fica em **Opções** (•••).",
             "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**.",
             "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",

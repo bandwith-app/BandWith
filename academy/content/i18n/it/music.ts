@@ -302,7 +302,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifica, cambia stato ed elimina ogni brano della band." },
-            { role: "member", text: "Non può modificare né eliminare i brani della band e non ha l’**Editor**. Usa invece **Suggerisci una modifica** in fondo alla pagina del brano (vedi [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Non può modificare né eliminare i brani della band e non ha l’**Editor**. Usa invece **Suggerisci una modifica** nella pagina del brano (vedi [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -1049,7 +1049,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** in fondo alla sua pagina.",
+            "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** in fondo alla sua pagina. Su uno schermo stretto è in **Opzioni** (•••).",
             "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**.",
             "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",

@@ -302,7 +302,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Bearbeitet jeden Song der Band, ändert seinen Status und löscht ihn." },
-            { role: "member", text: "Kann Songs der Band nicht bearbeiten oder löschen und hat keinen **Editor**. Nutzt stattdessen **Änderung vorschlagen** unten auf der Seite des Songs (siehe [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Kann Songs der Band nicht bearbeiten oder löschen und hat keinen **Editor**. Nutzt stattdessen **Änderung vorschlagen** auf der Seite des Songs (siehe [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -1049,7 +1049,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, dann unten auf seiner Seite auf **Änderung vorschlagen**.",
+            "Tippe im Repertoire auf den Song, dann unten auf seiner Seite auf **Änderung vorschlagen**. Auf einem schmalen Bildschirm steht es unter **Optionen** (•••).",
             "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**.",
             "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",

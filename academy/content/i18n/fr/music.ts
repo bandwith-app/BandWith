@@ -302,7 +302,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifie, change le statut et supprime tous les morceaux du groupe." },
-            { role: "member", text: "Ne peut ni modifier ni supprimer les morceaux du groupe et n’a pas d’**Éditeur**. Utilise plutôt **Suggérer une modification** en bas de la page du morceau (voir [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Ne peut ni modifier ni supprimer les morceaux du groupe et n’a pas d’**Éditeur**. Utilise plutôt **Suggérer une modification** sur la page du morceau (voir [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -1049,7 +1049,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** en bas de sa page.",
+            "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** en bas de sa page. Sur un écran étroit, c’est dans **Options** (•••).",
             "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**.",
             "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
