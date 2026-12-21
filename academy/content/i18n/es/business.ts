@@ -121,7 +121,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Los totales se calculan igual en la pantalla, en el PDF, en la página del cliente y en la base de datos: subtotal, menos el descuento, más el IVA, y luego el anticipo como parte del total." },
-        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Marcar anticipo recibido** en el presupuesto aceptado y elige cómo llegó: el concierto queda confirmado. El presupuesto muestra luego el anticipo como recibido, con la fecha; en la hoja, **Cambiar** corrige el importe o lo marca como no recibido." },
+        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Marcar anticipo recibido** en el presupuesto aceptado y elige cómo llegó. La hoja indica si el concierto está confirmado; si aún no lo está, **Reintentar** lo confirma. El presupuesto muestra luego el anticipo como recibido, con la fecha; en la hoja, **Cambiar** corrige el importe o lo marca como no recibido." },
       ],
     },
     {

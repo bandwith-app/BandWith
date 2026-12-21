@@ -9,10 +9,10 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ gig: vi.fn(), state: vi.fn(), record: vi.fn() }));
+const mocks = vi.hoisted(() => ({ gig: vi.fn(), state: vi.fn(), record: vi.fn(), confirm: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/services/quoteLinks', () => ({ getBalanceGig: mocks.gig, getQuoteLinkState: mocks.state }));
-vi.mock('@/lib/services/quotes', () => ({ recordQuoteDeposit: mocks.record }));
+vi.mock('@/lib/services/quotes', () => ({ recordQuoteDeposit: mocks.record, gigFromAcceptedQuote: mocks.confirm }));
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -35,6 +35,7 @@ beforeEach(() => {
   mocks.gig.mockReset();
   mocks.state.mockReset();
   mocks.record.mockReset();
+  mocks.confirm.mockReset();
   mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
 });
 afterEach(cleanup);
@@ -73,12 +74,47 @@ describe('306 · a deposit already recorded opens as it is', () => {
 });
 
 describe('142 · "confirmed" only when it is', () => {
-  it('deposit recorded but the gig not confirmed: says so', async () => {
+  it('deposit recorded but the gig not confirmed: says so, with Try again that confirms it', async () => {
     mocks.gig.mockResolvedValue(gig());
     mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
     render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
-    expect(await screen.findByText('Deposit recorded. The gig is not confirmed yet: confirm it from the quote.')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Deposit recorded. The gig is not confirmed yet.');
     expect(screen.queryByText('Deposit recorded. The gig is confirmed.')).toBeNull();
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledWith(quote.id));
+    expect(await screen.findByText('Deposit recorded. The gig is confirmed.')).toBeTruthy();
+    expect(screen.queryByText('Deposit recorded. The gig is not confirmed yet.')).toBeNull();
+  });
+
+  it('confirmed only when the server says so (confirmed === true)', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Deposit recorded. The gig is not confirmed yet.');
+    expect(screen.queryByText(/The gig is confirmed/)).toBeNull();
+  });
+
+  it('the server confirmed it: "The gig is confirmed."', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: true, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    expect(await screen.findByText('Deposit recorded. The gig is confirmed.')).toBeTruthy();
+  });
+
+  it('before saving, the sheet never promises the gig will be confirmed', async () => {
+    mocks.gig.mockResolvedValueOnce(gig());
+    const { unmount } = render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByRole('button', { name: 'Mark deposit received' });
+    expect(screen.queryByText(/confirmed/i)).toBeNull();
+    unmount();
+    mocks.gig.mockResolvedValueOnce({ data: null, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByRole('button', { name: 'Mark deposit received' });
+    expect(screen.queryByText(/confirmed/i)).toBeNull();
   });
 });

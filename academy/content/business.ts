@@ -130,7 +130,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.' },
-        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Mark deposit received** on the accepted quote and pick how it came: the gig is confirmed. The quote then shows the deposit as received, with the date; in the sheet, **Change** corrects the amount or marks it not received." },
+        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Mark deposit received** on the accepted quote and pick how it came. The sheet says whether the gig is confirmed; if it is not yet, **Try again** confirms it. The quote then shows the deposit as received, with the date; in the sheet, **Change** corrects the amount or marks it not received." },
       ],
     },
     {

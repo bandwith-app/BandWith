@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Die Summen werden auf dem Bildschirm, im PDF, auf der Kundenseite und in der Datenbank gleich berechnet: Zwischensumme, minus Rabatt, plus MwSt., dann die Anzahlung als Anteil an der Gesamtsumme." },
-        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung als erhalten markieren** und wähle, wie es kam: Der Gig wird bestätigt. Das Angebot zeigt die Anzahlung dann als erhalten, mit Datum; im Fenster korrigiert **Ändern** den Betrag oder markiert sie als nicht erhalten." },
+        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung als erhalten markieren** und wähle, wie es kam. Das Fenster zeigt, ob der Gig bestätigt ist; wenn noch nicht, bestätigt ihn **Erneut versuchen**. Das Angebot zeigt die Anzahlung dann als erhalten, mit Datum; im Fenster korrigiert **Ändern** den Betrag oder markiert sie als nicht erhalten." },
       ],
     },
     {

@@ -10,15 +10,16 @@ import { getBalanceGig, getQuoteLinkState, type BalanceGigRow, type QuoteActivit
 import { useLoad } from '@/lib/loadState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { amountKeys, parseAmount } from '@/lib/amount';
-import { recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
+import { gigFromAcceptedQuote, recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 
 /**
  * "Deposit received" of an accepted quote (migration 168, deposit tweaks).
  * Admins only. The admin says the deposit arrived and how (bank transfer,
  * cash, other): the gig records it (deposit_paid, amount, payment_status
- * 'partial', as payouts, readiness and analytics read it) and is confirmed
- * through the shared step; a quote with no gig yet gets one first, with its
- * lineup. The client's page then says the deposit was received. Undo puts
+ * 'partial', as payouts, readiness and analytics read it) and the shared
+ * step confirms the gig when it can (the sheet says "confirmed" only when the
+ * server does); a quote with no gig yet gets one first, with its lineup. The client's page then says the deposit was received. Undo puts
  * it back. BandWith never moves money.
  */
 export interface DepositReceivedSheetProps {
@@ -51,6 +52,9 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState<'save' | 'undo' | null>(null);
   const [flash, setFlash] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+  // 142: the deposit is recorded but the gig is not confirmed: Try again confirms it.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   // Round 5: the deposit is recorded in the quote's currency (the RPC), so
   // the sheet names that one; the gig's only for a quote without one.
@@ -94,6 +98,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   useEffect(() => {
     if (open) {
       setFlash(null);
+      setUnconfirmed(false);
       setChanging(false);
     }
   }, [open, quote.id]);
@@ -115,6 +120,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     if (busy) return;
     setBusy(on ? 'save' : 'undo');
     setFlash(null);
+    setUnconfirmed(false);
     const { data, error } = await recordQuoteDeposit(String(quote.id), { method, amount: on ? value : null, received: on });
     setBusy(null);
     if (error || !data) {
@@ -131,25 +137,47 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setGig((g) => ({
       ...(g ?? { id: data.eventId || '', status: 'confirmed', currency, event_date: quote.eventDate || null, fee: null, deposit_amount: null, payment_status: null }),
       id: data.eventId || g?.id || '',
-      status: data.confirmed ? 'confirmed' : g?.status ?? null,
+      status: data.confirmed === true ? 'confirmed' : g?.status ?? null,
       deposit_paid: data.received,
       deposit_amount: on && value ? value : g?.deposit_amount ?? null,
       payment_status: g?.payment_status === 'paid' ? 'paid' : data.received ? 'partial' : 'pending',
     }));
     onChanged?.({ ...data, amount: on ? value : null });
+    if (!on) {
+      setFlash({ text: t('Deposit marked as not received.'), tone: 'ok' });
+      return;
+    }
+    if (data.lineupError) {
+      setFlash({ text: t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.'), tone: 'error' });
+      return;
+    }
+    // 142: "confirmed" only when the server says the gig is.
+    if (data.confirmed !== true) {
+      setUnconfirmed(true);
+      return;
+    }
     setFlash({
-      text: !on
-        ? t('Deposit marked as not received.')
-        : data.lineupError
-          ? t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.')
-          : // 142: "confirmed" only when the server says the gig is.
-            !data.confirmed
-            ? t('Deposit recorded. The gig is not confirmed yet: confirm it from the quote.')
-            : data.created
-              ? t('Deposit recorded. The gig was created from the quote and is confirmed.')
-              : t('Deposit recorded. The gig is confirmed.'),
-      tone: data.lineupError || !data.confirmed ? 'error' : 'ok',
+      text: data.created ? t('Deposit recorded. The gig was created from the quote and is confirmed.') : t('Deposit recorded. The gig is confirmed.'),
+      tone: 'ok',
     });
+  };
+
+  // 142: Try again confirms the quote's gig (the shared step), and says so only once it is.
+  const confirmGig = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    const res = await gigFromAcceptedQuote(String(quote.id));
+    setConfirming(false);
+    const confirmed = !res.error && !!res.data && (res.data as { confirmed?: boolean }).confirmed !== false;
+    if (!confirmed || !res.data) return; // still not confirmed: the error stays, with Try again
+    setUnconfirmed(false);
+    setGig((g) => (g ? { ...g, id: res.data!.eventId || g.id, status: 'confirmed' } : g));
+    onChanged?.({ eventId: res.data.eventId, received: true, confirmed: true, created: res.data.created, lineupError: res.data.lineupError, amount: gig?.deposit_amount ?? value });
+    setFlash(
+      res.data.lineupError
+        ? { text: t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.'), tone: 'error' }
+        : { text: t('Deposit recorded. The gig is confirmed.'), tone: 'ok' },
+    );
   };
 
   const footer = !loaded ? undefined : received && changing ? (
@@ -229,10 +257,14 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                 <p className="flex gap-2 bw-body-sm text-muted-foreground">
                   <Info className="w-4 h-4 shrink-0 mt-0.5" />
                   {gig
-                    ? t('The gig is confirmed, and the deposit shows as received in payouts, readiness and on the client’s page.')
-                    : t('The gig is created from the quote, with its lineup, and confirmed. The client’s page says the deposit was received.')}
+                    ? t('The deposit shows as received in payouts, readiness and on the client’s page.')
+                    : t('The gig is created from the quote, with its lineup. The client’s page says the deposit was received.')}
                 </p>
               </>
+            )}
+
+            {unconfirmed && (
+              <ActionError message={t('Deposit recorded. The gig is not confirmed yet.')} onRetry={() => void confirmGig()} retrying={confirming} />
             )}
 
             {flash && (

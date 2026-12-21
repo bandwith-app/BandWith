@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Os totais são calculados do mesmo jeito na tela, no PDF, na página do cliente e no banco de dados: subtotal, menos o desconto, mais o IVA, e depois o sinal como parte do total." },
-        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Quando o dinheiro chegar, toque em **Marcar sinal recebido** no orçamento aceito e escolha como chegou: o show fica confirmado. O orçamento passa a mostrar o sinal como recebido, com a data; na janela, **Trocar** corrige o valor ou marca como não recebido." },
+        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Quando o dinheiro chegar, toque em **Marcar sinal recebido** no orçamento aceito e escolha como chegou. A janela diz se o show está confirmado; se ainda não estiver, **Tentar de novo** confirma. O orçamento passa a mostrar o sinal como recebido, com a data; na janela, **Trocar** corrige o valor ou marca como não recebido." },
       ],
     },
     {

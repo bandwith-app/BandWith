@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Les totaux sont calculés de la même façon à l’écran, dans le PDF, sur la page du client et dans la base de données : sous-total, moins la remise, plus la TVA, puis l’acompte comme part du total." },
-        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Marquer l’acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé. Le devis affiche ensuite l’acompte comme reçu, avec la date ; dans la fiche, **Changer** corrige le montant ou le marque comme non reçu." },
+        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Marquer l’acompte reçu** sur le devis accepté et choisis comment il est arrivé. La fiche indique si le concert est confirmé ; s’il ne l’est pas encore, **Réessayer** le confirme. Le devis affiche ensuite l’acompte comme reçu, avec la date ; dans la fiche, **Changer** corrige le montant ou le marque comme non reçu." },
       ],
     },
     {

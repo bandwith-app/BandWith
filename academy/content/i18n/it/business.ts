@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "I totali si calcolano allo stesso modo sullo schermo, nel PDF, nella pagina del cliente e nel database: subtotale, meno lo sconto, più l’IVA, poi l’acconto come quota del totale." },
-        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati: il concerto viene confermato. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
+        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati. Il foglio dice se il concerto è confermato; se non lo è ancora, **Riprova** lo conferma. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
       ],
     },
     {
