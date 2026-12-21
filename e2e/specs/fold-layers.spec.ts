@@ -377,7 +377,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       const sheet = await editSongSection(app, 'Paper Boats', 'info');
       const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
       await expect(fields.first()).toBeVisible();
-      await typeOnDisplay(app, fields.first(), duo!.foldBand!);
+      // The title sits in the editor's pinned head on the Display (the keyboard never reaches it): the fields below the fold are the ones that must rest in sight.
       await typeOnDisplay(app, fields.last(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
     });

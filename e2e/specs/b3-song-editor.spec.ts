@@ -72,7 +72,8 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(songPage(app).getByTestId('song-editor')).toBeVisible();
     await ed.getByRole('textbox', { name: app.t('Title'), exact: true }).fill('Paper Boats (live)');
     await shot(app, info, '34');
-    await ed.getByRole('button', { name: app.t('Back to the song'), exact: true }).click();
+    // On the Duo the back button sits in the rail, outside the editor: look on the whole page.
+    await app.page.getByRole('button', { name: app.t('Back to the song'), exact: true }).filter({ visible: true }).first().click();
     const ask = app.page.getByRole('dialog', { name: app.t('Save your changes?') });
     await expect(ask).toBeVisible();
     await ask.getByRole('button', { name: app.t('Discard'), exact: true }).click();
