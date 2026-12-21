@@ -456,5 +456,39 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(leo.length === 1, `the venue change is not dropped (${leo.length})`);
 }
 
+// Review 12-21 r3 (M1): the question a save asks and that save's own "updated"
+// (195's "only this date": no event row changes) stay one notice, one push.
+{
+  const ev = await gig();
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS test_fire2 (ev uuid, u uuid);
+    CREATE OR REPLACE FUNCTION test_fire2_fn() RETURNS trigger LANGUAGE plpgsql AS $f$
+    BEGIN
+      PERFORM set_config('bw.reask', NEW.ev::text || ':' || NEW.u::text, true);
+      INSERT INTO public.notifications (user_id, band_id, type, title, body, data, reference_id, reference_type)
+      VALUES (NEW.u, '${BAND}', 'event_invite', 'Rehearsal moved: Weekly', 'are you still in?',
+              jsonb_build_object('server', 'true', 'reask', true, 'event_id', NEW.ev::text), NEW.ev, 'event');
+      PERFORM public.bw_notify(ARRAY[NEW.u], '${BAND}', 'event_update', 'Gig updated', 'new date',
+        jsonb_build_object('event_id', NEW.ev::text, 'changes', '["date"]'::jsonb), NEW.ev, 'event');
+      RETURN NULL;
+    END $f$;
+    DROP TRIGGER IF EXISTS test_fire2_t ON test_fire2;
+    CREATE TRIGGER test_fire2_t AFTER INSERT ON test_fire2 FOR EACH ROW EXECUTE FUNCTION test_fire2_fn();`);
+  await db.query(`UPDATE event_members SET status = 'pending' WHERE event_id = $1 AND user_id = $2`, [ev, LEO]);
+  await db.exec(`INSERT INTO test_fire2 VALUES ('${ev}', '${LEO}')`);
+  const leo = await notices(LEO, ev);
+  ok(leo.length === 1 && leo[0]?.type === 'event_invite' && !leo[0]?.data?.replaces,
+     `one question, not sent twice (${leo.map((n) => `${n.type}${n.data?.replaces ? ' replaces' : ''}`).join(', ')})`);
+}
+
+// Review 12-21 r3 (L1): a change queued for Sam, then the gig turns back into a private quote: no email.
+{
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+  ok((await queue(await req(ev, SAM_D))).length === 1, 'a change is queued for Sam');
+  await as(JONAH, `UPDATE events SET status = 'pending', quote_id = gen_random_uuid() WHERE id = $1`, [ev]);
+  ok((await queue(await req(ev, SAM_D))).length === 0, 'and dropped when the gig turns private');
+}
+
 console.log(fails ? `\n${fails} FAIL` : '\nall ok');
 process.exit(fails ? 1 : 0);
