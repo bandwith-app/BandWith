@@ -6659,7 +6659,6 @@ const dict: Dictionary = {
   "Save as a draft?": "¿Guardar como borrador?",
   "You have unsaved changes. If you leave now, they are lost.": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Guarda lo que escribiste como borrador y termínalo después, o descártalo.",
-  "Save to keep your changes, or discard them.": "Guarda para conservar los cambios, o descártalos.",
   "Not saved. You can’t change this anymore: ask a band admin.": "No guardado. Ya no puedes cambiar esto: pídeselo a un admin de la banda.",
   "Couldn’t load": "No se pudo cargar",
   "Couldn’t update. Saved copy from {when}.": "No se pudo actualizar. Copia guardada de {when}.",
