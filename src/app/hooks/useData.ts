@@ -1280,7 +1280,12 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   const savedAt = loaded.key === cacheKey ? loaded.savedAt : null;
   const setData = (next: FinanceData, at: number | null = null) => setLoaded({ key: cacheKey, data: next, savedAt: at });
 
+  // The band `loading` and `error` speak of: until the effects have run for a new one,
+  // they are still the old band's.
+  const [statusKey, setStatusKey] = useState(cacheKey);
+  const sameKey = statusKey === cacheKey;
   useEffect(() => {
+    setStatusKey(cacheKey);
     setError(null);
   }, [cacheKey]);
 
@@ -1340,7 +1345,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
 
-  return { data, loading, error, savedAt, refetch: fetchData };
+  return { data, loading: sameKey ? loading : true, error: sameKey ? error : null, savedAt, refetch: fetchData };
 };
 
 export const useExpandedEventsData = (bandId: string | null, statusFilter?: string[]) => {

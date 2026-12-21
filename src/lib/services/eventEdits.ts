@@ -45,6 +45,7 @@ async function queueEdit(
   _title: string,
   extras?: QueuedEventExtras,
   expectedFee?: number | null,
+  feeMaybeSent?: boolean,
 ): Promise<EditSaveResult> {
   const hasExtras = !!extras && Object.keys(extras).length > 0;
   const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
@@ -54,7 +55,7 @@ async function queueEdit(
     ...(onlyExtras ? { extrasOnly: true } : {}),
     ...(hasExtras ? { extras } : {}),
     // The replay writes the fee only over this one (bw_set_event_fee), as online.
-    ...('fee' in updates && expectedFee !== undefined ? { expectedFee } : {}),
+    ...('fee' in updates && expectedFee !== undefined ? { expectedFee, ...(feeMaybeSent ? { feeMaybeSent } : {}) } : {}),
   });
   return { error: null, offline: true };
 }
@@ -64,11 +65,13 @@ type FeeGuard = { done: true; result: EditSaveResult } | { done: false; patch: R
 /**
  * 12-20 #118(b): the fee goes first, and only over the fee the sheet loaded
  * (282's bw_set_event_fee: events.fee is not readable by clients, so the check
- * lives in the database). 0 rows: another admin changed it, nothing else is
- * written. 1: the rest of the patch goes on without `fee`. No function (a
- * database before 282): as before, unguarded. Offline (or the call never
- * answered): the queue carries the expected fee and replays through the same
- * function. A call that answered is never queued again.
+ * lives in the database). 1: the rest of the patch goes on without `fee`. 0 or
+ * 2 (the fee already is this one, saved by someone else): another admin changed
+ * it, nothing else is written. No function (a database before 282): as before,
+ * unguarded. Offline (or the call never answered): the queue carries the
+ * expected fee and replays through the same function, marked `feeMaybeSent`
+ * when the call itself failed (it may have been saved). A call that answered is
+ * never queued again.
  */
 async function guardFee(eventId: string, patch: Record<string, unknown>, expectedFee: number | null | undefined, title: string, extras?: QueuedEventExtras): Promise<FeeGuard> {
   if (expectedFee === undefined || !('fee' in patch)) return { done: false, patch };
@@ -76,10 +79,10 @@ async function guardFee(eventId: string, patch: Record<string, unknown>, expecte
   if (error) {
     const e = error as { code?: string; message?: string };
     if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
-    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee) };
+    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, true) };
     return { done: true, result: { error: error as unknown as Error } };
   }
-  if (Number(data) === 0) return { done: true, result: { error: staleFeeError() } };
+  if (Number(data) !== 1) return { done: true, result: { error: staleFeeError() } };
   const { fee: _saved, ...rest } = patch;
   return { done: false, patch: rest, feeSaved: (patch.fee as number | null | undefined) ?? null };
 }

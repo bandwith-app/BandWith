@@ -6,7 +6,8 @@
 // payout_received_undo.pglite.mjs, then the migration under test (282 or /dev/null).
 // Failing first: with /dev/null as the migration the function does not exist.
 //
-//   cp this supabase/tests/pglite-runner/_t.mjs; cd there; node _t.mjs <repo> [282-file]
+//   cd <dir with @electric-sql/pglite@0.5.15> && node event_fee_expected.pglite.mjs <repo> <282-file>
+//   node event_fee_expected.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
@@ -74,7 +75,12 @@ ok(r7.code === '42501' && Number(await fee(GIG)) === 1200, `someone outside the 
 // 12-21 M3: a call that committed but whose reply was lost is replayed with the old expected fee.
 await db.exec(`UPDATE public.events SET fee = 1200 WHERE id = '${GIG}'`);
 const r8 = await tryAs(ADMIN, SET, [GIG, 1000, 1200]);
-ok(!r8.error && r8.rows[0]?.n === 1 && Number(await fee(GIG)) === 1200, 'the same fee again (a replay after a lost reply): 1 row, fee unchanged');
+ok(!r8.error && r8.rows[0]?.n === 2 && Number(await fee(GIG)) === 1200, `the fee already is this one over a stale expected: 2, fee unchanged (got ${r8.rows[0]?.n})`);
+const r8b = await tryAs(ADMIN, SET, [GIG, 1200, 1200]);
+ok(r8b.rows[0]?.n === 1, 'the same fee over the right expected one is a normal save: 1');
+await db.exec(`INSERT INTO public.events VALUES ('${id(8)}', '${BAND}', '${ADMIN}', 'Cleared', NULL)`);
+const r8c = await tryAs(ADMIN, SET, [id(8), 500, null]);
+ok(r8c.rows[0]?.n === 2 && (await fee(id(8))) == null, `clearing a fee already cleared over a stale expected: 2 (got ${r8c.rows[0]?.n})`);
 const r9 = await tryAs(ADMIN, SET, [GIG, 1000, 700]);
 ok(r9.rows[0]?.n === 0 && Number(await fee(GIG)) === 1200, 'a different fee over a stale expected one is still refused');
 

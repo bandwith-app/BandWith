@@ -78,4 +78,25 @@ describe('useExpandedFinanceData error', () => {
     expect(result.current.data.financialStats).toBeNull();
     expect(result.current.savedAt).toBeNull();
   });
+
+  it('switching band: the very first render is loading, without the old band error (L2)', async () => {
+    getStats.mockResolvedValue({ data: null, error: new Error('band A unreadable') });
+    getTx.mockResolvedValue(okTx);
+    const renders: { id: string; loading: boolean; error: Error | null }[] = [];
+    const { result, rerender } = renderHook(
+      ({ id }) => {
+        const r = useExpandedFinanceData(id);
+        renders.push({ id, loading: r.loading, error: r.error });
+        return r;
+      },
+      { initialProps: { id: 'bandA' } },
+    );
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    getStats.mockResolvedValue(okStats);
+    rerender({ id: 'bandB' });
+    expect(renders.find((r) => r.id === 'bandB')).toEqual({ id: 'bandB', loading: true, error: null });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+  });
 });

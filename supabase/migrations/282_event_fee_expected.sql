@@ -9,9 +9,11 @@
 --
 -- Adds bw_set_event_fee(p_event_id, p_expected, p_fee): sets the gig's fee only
 -- if it is still p_expected (NULL matches an empty fee, and so does 0: the app shows
--- an empty fee as $0) and answers how many
--- rows it changed: 1 saved (also when the fee already is p_fee: a replay), 0 changed
--- elsewhere (nothing written). Only an
+-- an empty fee as $0) and answers:
+-- 1 saved, 2 not written because the fee already is p_fee (but no longer
+-- p_expected), 0 changed elsewhere (nothing written). The app takes 2 as saved
+-- only for a queued call it may already have sent (a lost reply); everywhere else
+-- 2 is refused like 0, since another admin may have saved that same fee. Only an
 -- admin of the gig's band (bw_can_manage_event, as every event write) may call
 -- it; anyone else gets 42501.
 -- A new function, signed-in users only; no table, column, policy or table
@@ -42,14 +44,15 @@ BEGIN
   END IF;
   -- 12-20 #118(b): only over the fee the sheet loaded. The app shows an empty
   -- fee as 0, so an expected 0 matches a NULL fee too (else it could never save).
-  -- Idempotent: a fee that already is p_fee counts as saved (1 row, nothing changes), so a
-  -- call that committed but whose reply was lost, replayed later, is not refused as stale.
   UPDATE events SET fee = p_fee
    WHERE id = p_event_id
-     AND (fee IS NOT DISTINCT FROM p_expected OR (fee IS NULL AND p_expected = 0)
-          OR fee IS NOT DISTINCT FROM p_fee);
+     AND (fee IS NOT DISTINCT FROM p_expected OR (fee IS NULL AND p_expected = 0));
   GET DIAGNOSTICS n = ROW_COUNT;
-  RETURN n;
+  IF n > 0 THEN RETURN 1; END IF;
+  -- The fee already is p_fee: a call that committed but lost its reply, or someone else's
+  -- same fee. Nothing is written; only the app knows whether it may have sent this one.
+  IF EXISTS (SELECT 1 FROM events WHERE id = p_event_id AND fee IS NOT DISTINCT FROM p_fee) THEN RETURN 2; END IF;
+  RETURN 0;
 END;
 $$;
 

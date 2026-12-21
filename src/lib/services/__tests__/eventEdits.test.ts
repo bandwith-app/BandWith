@@ -324,7 +324,24 @@ describe('the fee guard: a later failure, and the offline queue', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
     const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
     expect(res.offline).toBe(true);
-    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 }));
+    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000, feeMaybeSent: true }));
+  });
+
+  it('L1: online, the fee already is this one (2): changed elsewhere, nothing else is written', async () => {
+    rpc.mockResolvedValue({ data: 2, error: null });
+    const res = await saveEventFields('e1', { fee: 900, notes: 'x' }, 'Wedding', 1000);
+    expect((res.error as any)?.stale).toBe(true);
+    expect(res.feeSaved).toBeUndefined();
+    expect(updateEvent).not.toHaveBeenCalled();
+    expect(enqueueMutation).not.toHaveBeenCalled();
+  });
+
+  it('L1: the same on a lineup save: no lineup write', async () => {
+    rpc.mockResolvedValue({ data: 2, error: null });
+    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    expect((res.error as any)?.stale).toBe(true);
+    expect(saveEventLineup).not.toHaveBeenCalled();
+    expect(updateEvent).not.toHaveBeenCalled();
   });
 
   it('M3: the call answered (1 row) and the next write lost the signal: the fee is not queued again', async () => {

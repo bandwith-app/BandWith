@@ -143,4 +143,61 @@ describe('offline fee edit replay (bw_set_event_fee)', () => {
     expect(feeCalls()).toHaveLength(0);
     expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { fee: 900 });
   });
+
+  it('2 (the fee is already there) on an entry never sent: refused whole, another admin saved it (L1)', async () => {
+    mocks.rpcResult = { data: 2, error: null };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 1200, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    const res = await q.processSyncQueue();
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+    expect(res.droppedMutations.map((d) => d.reason)).toEqual(['refused']);
+    expect(res.droppedMutations[0].error).toBe('Changed elsewhere. Reload to see the latest.');
+  });
+
+  const lost = { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+
+  it.each([1, 2])('the reply to the fee call is lost, the replay gets %i: the rest is saved (M3, L1)', async (answer) => {
+    mocks.rpcResult = lost;
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    const left = (await q.getPendingMutations()) as any[];
+    expect(left).toHaveLength(1);
+    expect(left[0].payload).toMatchObject({ expectedFee: 1000, feeMaybeSent: true, updates: { fee: 900 } });
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+
+    mocks.rpcResult = { data: answer, error: null };
+    const res = await q.processSyncQueue();
+    expect(res.synced).toBe(1);
+    expect(res.dropped).toBe(0);
+    expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
+  it('a lost reply, then the next write fails: the stored fee and its mark leave the entry', async () => {
+    mocks.rpcResult = lost;
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    mocks.rpcResult = { data: 2, error: null };
+    mocks.updateEvent.mockResolvedValueOnce({ data: null, error: { message: 'constraint', code: '23514' } });
+    await q.processSyncQueue();
+    const [left] = (await q.getPendingMutations()) as any[];
+    expect(left.payload.updates.fee).toBeUndefined();
+    expect(left.payload.expectedFee).toBeUndefined();
+    expect(left.payload.feeMaybeSent).toBeUndefined();
+  });
+
+  it('given up after the 5th failure: dropped as max_retries, then the held entries of the event run (L3)', async () => {
+    mocks.rpcResult = { data: null, error: { message: 'boom', code: '500' } };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { title: 'held', _isPendingSync: true } });
+    for (let i = 1; i < q.MAX_RETRIES; i++) {
+      const res = await q.processSyncQueue(undefined, { force: true });
+      expect(res.dropped).toBe(0);
+    }
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+    const last = await q.processSyncQueue(undefined, { force: true });
+    expect(last.droppedMutations.map((d) => d.reason)).toEqual(['max_retries']);
+    expect((last.droppedMutations[0].mutation.payload as any).updates.fee).toBe(900);
+    expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { title: 'held' });
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
 });

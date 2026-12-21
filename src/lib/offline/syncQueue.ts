@@ -616,7 +616,7 @@ interface ExtrasLeft {
 
 type ExecOutcome =
   | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean };
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean; feeCallFailed?: boolean };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -830,9 +830,11 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (error) {
         const e = error as { code?: string; message?: string };
         // No function (a database before 282): as before, unguarded.
-        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error };
+        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error, feeCallFailed: true };
       } else {
-        if (Number(data) === 0) {
+        // 2: the fee already is this one. Saved by this entry only if it may have been sent
+        // before (its reply was lost); otherwise it is another admin's save.
+        if (Number(data) !== 1 && !(Number(data) === 2 && mutation.payload?.feeMaybeSent)) {
           return { ok: false, refused: true, error: new Error(t('Changed elsewhere. Reload to see the latest.')) };
         }
         delete cleanUpdates.fee;
@@ -1102,7 +1104,7 @@ export const processSyncQueue = async (
       // would meet its own write and be dropped as "changed elsewhere".
       if (!outcome.ok && outcome.feeHandled) {
         const { fee: _fee, ...updatesLeft } = (narrowed.payload?.updates || {}) as Record<string, unknown>;
-        const { expectedFee: _exp, ...payloadLeft } = narrowed.payload || {};
+        const { expectedFee: _exp, feeMaybeSent: _sent, ...payloadLeft } = narrowed.payload || {};
         narrowed = { ...narrowed, payload: { ...payloadLeft, updates: updatesLeft } };
       }
 
@@ -1115,6 +1117,8 @@ export const processSyncQueue = async (
 
       if (isTransientSyncError(outcome.error)) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
+        // A fee call that failed this way may have been saved: the replay accepts its own fee.
+        if (!outcome.ok && outcome.feeCallFailed) narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
         if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;
       }
