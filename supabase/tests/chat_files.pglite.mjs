@@ -322,21 +322,45 @@ ok(same(r, [wiped]), `deleted for everyone and still stored (the app's own remov
 await db.exec(`DELETE FROM public.chats WHERE id = '${GONE_CHAT}'`);
 r = await orphans();
 ok(same(r, [wiped, goneFile]), `the band is deleted: its chat's files go, at once (${JSON.stringify(r)})`);
-// Anna deletes her account: direct messages go, band chat messages stay as a former member's (180).
-await db.exec(`DELETE FROM public.messages WHERE chat_id = '${DM}';
+// Anna deletes her account: her direct messages go, Ben's stay (180); band chat messages stay as a former member's (180).
+await db.exec(`DELETE FROM public.messages WHERE chat_id = '${DM}' AND sender_id = '${ANNA}';
   UPDATE public.messages SET sender_id = NULL WHERE sender_id = '${ANNA}'; DELETE FROM public.profiles WHERE id = '${ANNA}'`);
 r = await orphans();
 ok(same(r, [wiped, goneFile, dmAnna]), `the account is deleted: its direct chats' files go, at once (${JSON.stringify(r)})`);
 ok(!r.includes(bandFile) && (await canRead(BEN, bandFile)), 'its file in a band chat others still read stays, as the message does');
-// The other person's file in that direct chat, and an upload never sent: a day after the upload.
-await db.exec(`UPDATE storage.objects SET created_at = now() - interval '23 hours' WHERE name IN ('${dmBen}', '${justUp}')`);
+ok(!r.includes(dmBen) && (await canRead(BEN, dmBen)), 'and so does the file Ben sent in their direct chat');
+// An upload never sent: a day after the upload.
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '23 hours' WHERE name = '${justUp}'`);
 ok(!(await orphans()).includes(justUp), 'an upload not sent yet has a day for its Try again');
 await db.exec(`UPDATE storage.objects SET created_at = now() - interval '25 hours' WHERE name IN ('${dmBen}', '${justUp}', '${bandFile}')`);
 r = await orphans();
-ok(same(r, [wiped, goneFile, dmAnna, dmBen, justUp]), `after a day both go, and only they (${JSON.stringify(r)})`);
+ok(same(r, [wiped, goneFile, dmAnna, justUp]), `after a day it goes, and only it (${JSON.stringify(r)})`);
 await db.exec(`UPDATE storage.objects SET created_at = NULL WHERE name = '${justUp}'`);
 ok(!(await orphans()).includes(justUp), 'an upload of unknown age is never listed');
 ok((await orphans(2)).length === 2, 'it is listed in pages');
+{
+  const all = await orphans();
+  const next = (await db.query(`SELECT * FROM public.bw_chat_files_orphans(1000, $1) AS n`, [all[0]]).catch((e) => ({ rows: [{ n: `ERROR ${e.message}` }] }))).rows.map((x) => x.n);
+  ok(same(next, all.slice(1)), `and a page starts after a name, so one that can't be removed never holds the rest (${JSON.stringify(next)})`);
+}
+// A message with no "deleted" set is a live one.
+await db.exec(`UPDATE public.messages SET deleted = NULL WHERE file_path = '${bandFile}'`);
+ok(!(await orphans()).includes(bandFile), 'a message whose "deleted" is empty keeps its file');
+// A file that may be on the list never starts a new message (listed, sent, then removed).
+const old = `${BAND_CHAT}/${BEN}/old.pdf`;
+await put(BEN, old, 100, 'application/pdf');
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '23 hours 30 minutes' WHERE name = '${old}'`);
+r = await send(BEN, BAND_CHAT, old, 'old.pdf', 100, 'application/pdf');
+ok(/chat_file_missing/.test(r.error ?? ''), `an upload about to be cleaned up can't be sent any more: the app uploads it again (${r.error ?? 'saved'})`);
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '22 hours' WHERE name = '${old}'`);
+r = await send(BEN, BAND_CHAT, old, 'old.pdf', 100, 'application/pdf');
+ok(!r.error, `one of the last 22 hours can (${r.error ?? ''})`);
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '3 days' WHERE name = '${old}'`);
+r = await send(BEN, BAND_CHAT, old, 'old.pdf', 100, 'application/pdf');
+ok(!r.error, `Try again of a message already saved is not refused for its age (${r.error ?? ''})`);
+await db.exec(`UPDATE public.messages SET deleted = true WHERE file_path = '${old}'; UPDATE storage.objects SET created_at = now() WHERE name = '${old}'`);
+r = await send(BEN, BAND_CHAT, old, 'old.pdf', 100, 'application/pdf');
+ok(/chat_file_missing/.test(r.error ?? ''), `a file whose message was deleted for everyone is not sent again (${r.error ?? 'saved'})`);
 await db.exec(`UPDATE storage.objects SET archived_at = now() WHERE name = '${wiped}'`);
 ok(!(await orphans()).includes(wiped), 'an archived version is not a file to remove');
 // The job: delete-account's sweep, with the dispatch secret, only when there is something.
@@ -351,8 +375,9 @@ r = await as(BEN, `SELECT * FROM public.bw_chat_files_orphans(10)`);
 ok(/permission denied/.test(r.error ?? ''), `the app can't list them (${r.error ?? 'listed'})`);
 r = await as(BEN, `SELECT public.bw_chat_files_cleanup_dispatch()`);
 ok(/permission denied/.test(r.error ?? ''), `nor start the job (${r.error ?? 'started'})`);
-const svc = (await db.query(`SELECT to_regprocedure('public.bw_chat_files_orphans(integer)') IS NOT NULL
-  AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer)'), 'EXECUTE') AS ok`)).rows[0].ok;
+const svc = (await db.query(`SELECT to_regprocedure('public.bw_chat_files_orphans(integer,text)') IS NOT NULL
+  AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE')
+  AND (SELECT bool_and(prosecdef) FROM pg_proc WHERE proname IN ('bw_chat_files_orphans', 'bw_chat_files_cleanup_dispatch')) AS ok`)).rows[0].ok;
 ok(svc === true, 'delete-account (service role) can');
 
 // Safe to run twice.

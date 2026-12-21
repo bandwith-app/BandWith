@@ -245,6 +245,27 @@ describe('ChatDetailModal: files and links', () => {
     expect(second[6]).toEqual(first[6]);
   });
 
+  it('223: Try again after the clean-up took the upload: it goes up again, for the same message', async () => {
+    svc.sendMessage
+      .mockResolvedValueOnce({ data: null, error: new Error('Request timed out') })
+      .mockResolvedValueOnce({ data: null, error: Object.assign(new Error('chat_file_missing'), { code: '23514' }) })
+      .mockResolvedValueOnce({ data: { ...msg(200, 'me'), id: 'saved-1' }, error: null });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await settle();
+    expect(store.upload).toHaveBeenCalledTimes(2);
+    const [first, second] = store.upload.mock.calls.map((c: unknown[]) => c[0]);
+    expect(second).not.toBe(first); // a new name: the old one may still be there for a while
+    const calls = svc.sendMessage.mock.calls;
+    expect(calls).toHaveLength(3);
+    expect(calls[2][4]).toBe(calls[0][4]);
+    expect(calls[2][6].file.path).toBe(second);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('223: a refused file says so without a Try again that would fail the same way', async () => {
     svc.sendMessage.mockResolvedValueOnce({ data: null, error: Object.assign(new Error('chat_file_missing'), { code: '23514' }) });
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
