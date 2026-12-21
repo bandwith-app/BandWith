@@ -321,13 +321,13 @@ test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past
 
   await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
   const search = app.page.getByRole('dialog', { name: app.t('Search events') }).last();
-  await search.getByRole('textbox').fill('Hudson');
+  await search.getByPlaceholder(app.t('Search title, venue, city, client…')).fill('Hudson');
   const result = search.getByRole('listitem').filter({ hasText: SEED.wedding });
   await expect(result).toContainText(word);
   await expect(result).not.toContainText(app.t('Draft'));
   await expect(result).not.toContainText(app.t('Quote'));
   await shot(app, '75-cancelled-search');
-  await search.getByRole('textbox').fill('Montauk');
+  await search.getByPlaceholder(app.t('Search title, venue, city, client…')).fill('Montauk');
   await expect(search.getByRole('listitem').filter({ hasText: 'Montauk' })).toContainText(word);
   await search.getByRole('button', { name: app.t('Close search') }).click();
   await expect(search).toBeHidden();
