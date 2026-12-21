@@ -52,6 +52,11 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 
 export interface ResidencyScreenProps {
   seriesId: string;
+  /**
+   * Opened over the page it came from (a gig, which stays beneath): in front
+   * of that page's hub too (a Home card, the Inbox list), 12-20 review 2 H2.
+   */
+  front?: boolean;
   isAdmin: boolean;
   currentUserId?: string | null;
   /**
@@ -71,7 +76,7 @@ export interface ResidencyScreenProps {
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp }) => {
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, front = false, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp }) => {
   const t = useT();
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
@@ -148,7 +153,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
 
   if (!data || !s) {
     return (
-      <Shell onClose={onClose} title={t('Residency')}>
+      <Shell front={front} onClose={onClose} title={t('Residency')}>
         <p className="bw-body-md text-muted-foreground px-1">{loadError ?? t('Loading…')}</p>
         {/* Codex 12-18 F6: a failed read (the lineup's included) is retried from here. */}
         {loadError && (
@@ -214,7 +219,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   );
 
   return (
-    <Shell onClose={onClose} title={s.title} summary={summary}>
+    <Shell front={front} onClose={onClose} title={s.title} summary={summary}>
 
       {past.length > 0 && (
         <Selector size="sm" selected={showPast} onClick={() => setShowPast((v) => !v)}>
@@ -395,7 +400,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, isAd
   );
 };
 
-const Shell: React.FC<{ onClose: () => void; title: string; summary?: React.ReactNode; children: React.ReactNode }> = ({ onClose, title, summary, children }) => {
+const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; summary?: React.ReactNode; children: React.ReactNode }> = ({ front, onClose, title, summary, children }) => {
   const laptop = useLaptopPose();
   return (
   <motion.div
@@ -403,7 +408,7 @@ const Shell: React.FC<{ onClose: () => void; title: string; summary?: React.Reac
     animate={{ x: 0 }}
     exit={{ x: '100%' }}
     transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-    className="bw-pane-hub fixed inset-0 z-[95] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+    className={`bw-pane-hub fixed inset-0 ${front ? 'z-[102]' : 'z-[95]'} bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden`}
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"
   >

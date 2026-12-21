@@ -18,6 +18,8 @@ export interface ErrorStateProps {
   backLabel?: string;
   /** Shows a spinner on "Try again" while the retry is in flight. */
   retrying?: boolean;
+  /** More ways on, between Try again and Back ("Message the admin", "Remove notice"). */
+  actions?: { label: string; onClick: () => void; busy?: boolean }[];
   icon?: React.ReactNode;
   className?: string;
 }
@@ -71,6 +73,7 @@ const ErrorStateView: React.FC<ErrorStateProps> = ({
   retryLabel = t('Try again'),
   backLabel = t('Go back'),
   retrying = false,
+  actions,
   icon,
   className,
 }) => (
@@ -93,13 +96,18 @@ const ErrorStateView: React.FC<ErrorStateProps> = ({
         {body && <p className="bw-body-md text-muted-foreground max-w-[300px] [overflow-wrap:anywhere]">{body}</p>}
       </div>
     </div>
-    {(onRetry || onBack) && (
+    {(onRetry || onBack || !!actions?.length) && (
       <div className="flex flex-col gap-2 w-full max-w-[320px]">
         {onRetry && (
           <PillButton variant="dark" onClick={onRetry} loading={retrying}>
             {retryLabel}
           </PillButton>
         )}
+        {actions?.map((a) => (
+          <PillButton key={a.label} variant="outline" onClick={a.onClick} loading={a.busy}>
+            {a.label}
+          </PillButton>
+        ))}
         {onBack && (
           <PillButton variant="outline" onClick={onBack}>
             {backLabel}

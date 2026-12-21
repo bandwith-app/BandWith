@@ -166,7 +166,9 @@ export const GuidedTour: React.FC<{
     if (current > 0) setCurrent((n) => n - 1);
     else close();
     return true;
-  });
+    // Drawn over every page: asked even when a page opened after it (Home's
+    // next gig beside it on wide screens); later layers still come first.
+  }, { always: true });
 
   // Tapping the ringed control is the step done: the app reacts as usual
   // (opens Calendar, the create menu…) and the tour moves on.
