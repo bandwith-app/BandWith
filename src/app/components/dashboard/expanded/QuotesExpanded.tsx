@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -35,8 +35,10 @@ import {
   deleteQuote as deleteQuoteDB,
   duplicateQuote as duplicateQuoteDB,
   sendQuote as sendQuoteDB,
-  acceptQuote as acceptQuoteDB,
-  declineQuote as declineQuoteDB,
+  markQuoteOutcome,
+  undoQuoteOutcome,
+  isAnsweredMeanwhileError,
+  type QuoteOutcomeUndo,
   appQuoteToDbRecord,
   quoteUpdateRecord,
   appMusiciansToDb,
@@ -62,6 +64,8 @@ import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { showAppToast } from '@/lib/appToast';
+import { outcomeMessage, clientAnswerNotice, type GigStep } from '@/lib/quoteAnswer';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -100,6 +104,11 @@ interface QuotesExpandedProps {
     close: () => void,
     openShare: (quote: Partial<Quote>, autoSend: boolean) => void,
   ) => Promise<void>;
+  /**
+   * 12-20 #308: a quote's gig was confirmed (or put back on hold) from here:
+   * the calendar and an open gig page follow at once, no reload.
+   */
+  onGigChanged?: (eventId: string) => void;
 }
 
 export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
@@ -116,6 +125,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   focusQuoteId,
   onFocusConsumed,
   onCreateNew,
+  onGigChanged,
 }) => {
   const t = useT();
   useCurrency(); // re-render money labels when the band currency changes
@@ -401,36 +411,153 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onQuotesChanged?.();
   };
 
-  const handleSetOutcome = async (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => {
-    const previous = quotes;
-    setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, status: outcome as QuoteStatus } : q)));
-    setSelectedQuote(null);
-    const { data, error } = outcome === 'ACCEPTED' ? await acceptQuoteDB(quote.id) : await declineQuoteDB(quote.id);
+  // 12-20 #142 #144: the band's record of the client's answer. Two steps with
+  // their results (the quote, then its gig), and an Undo for a mistaken tap.
+  // The quote stays open, showing the answer.
+  const [answerSteps, setAnswerSteps] = useState<Record<string, { gig: GigStep; undo: QuoteOutcomeUndo | null }>>({});
+  const [answering, setAnswering] = useState(false);
+  const [retryingGig, setRetryingGig] = useState(false);
+  const replaceQuote = (id: string, next: (q: MockQuote) => MockQuote) => {
+    setQuotes(prev => prev.map(q => (q.id === id ? next(q) : q)));
+    setSelectedQuote(prev => (prev && prev.id === id ? (next(prev as MockQuote) as Quote) : prev));
+  };
+
+  const undoOutcome = async (quoteId: string, undo: QuoteOutcomeUndo) => {
+    const { data, error } = await undoQuoteOutcome(quoteId, undo);
     if (error || !data) {
-      setQuotes(previous);
-      notify(errorText(error, t('Could not update the quote')), 'error');
+      notify(errorText(error, t('Could not undo it. Try again.')), 'error');
       return;
     }
-    setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, ...dbQuoteToAppQuote(data), musicians: q.musicians } : q)));
-    notify(
-      outcome === 'DECLINED'
-        ? t('Quote marked as declined')
-        : data.converted_to_event_id
-          ? t('Quote accepted. The gig is confirmed.')
-          : t('Quote accepted. Open it to create the gig.'),
-      'success',
-    );
+    if (!data.undone || !data.quote) {
+      notify(t('Can’t undo it: the quote changed meanwhile.'), 'error');
+      return;
+    }
+    const back = data.quote;
+    replaceQuote(quoteId, q => ({ ...q, ...dbQuoteToAppQuote(back), musicians: q.musicians } as MockQuote));
+    setAnswerSteps(prev => {
+      const { [quoteId]: _gone, ...rest } = prev;
+      return rest;
+    });
+    notify(t('Answer undone'), 'success');
+    const gig = (undo as { event?: { id?: string } | null }).event?.id;
+    if (gig) onGigChanged?.(gig);
     onQuotesChanged?.();
   };
 
+  const handleSetOutcome = async (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => {
+    if (answering) return;
+    const previous = quotes;
+    replaceQuote(quote.id, q => ({ ...q, status: outcome as QuoteStatus }));
+    setAnswering(true);
+    const { data, error } = await markQuoteOutcome(quote.id, outcome === 'ACCEPTED' ? 'accepted' : 'declined');
+    setAnswering(false);
+    if (error || !data) {
+      setQuotes(previous);
+      setSelectedQuote(prev => (prev && prev.id === quote.id ? quote : prev));
+      if (isAnsweredMeanwhileError(error)) {
+        // The client (or another admin) answered first: show their answer.
+        const fresh = await getQuote(quote.id);
+        if (fresh.data) {
+          const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
+          replaceQuote(quote.id, () => now);
+        }
+        notify(t('The client answered meanwhile: the quote now shows their answer.'), 'error');
+        onQuotesChanged?.();
+        return;
+      }
+      notify(errorText(error, t('Could not update the quote')), 'error');
+      return;
+    }
+    const saved = { ...quote, ...dbQuoteToAppQuote(data.quote), musicians: quote.musicians } as MockQuote;
+    replaceQuote(quote.id, () => saved);
+    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo } }));
+    const msg = outcomeMessage(outcome, data.gig, t);
+    const undo = data.undo;
+    if (undo) showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) });
+    else notify(msg.message, msg.type);
+    if (data.gig?.confirmed) onGigChanged?.(data.gig.eventId);
+    onQuotesChanged?.();
+  };
+
+  // "Try again" on the gig's step (12-20 #142): the shared confirm step again.
+  const handleRetryGig = async (quote: Quote) => {
+    if (retryingGig) return;
+    setRetryingGig(true);
+    const { data, error } = await gigFromAcceptedQuote(quote.id);
+    setRetryingGig(false);
+    if (error || !data) {
+      notify(deletionRefusalMessage(error) ?? errorText(error, t('The gig is still not confirmed. Try again.')), 'error');
+      return;
+    }
+    replaceQuote(quote.id, q => ({ ...q, convertedToEventId: data.eventId, eventId: data.eventId } as MockQuote));
+    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: prev[quote.id]?.undo ?? null } }));
+    notify(t('Gig confirmed'), 'success');
+    onGigChanged?.(data.eventId);
+    onQuotesChanged?.();
+  };
+
+  // 12-20 #145: the client answered on their page while the quote is open
+  // here: the status at once, then the quote as stored (an option they chose
+  // changes its total and deposit). Open in the editor: the app says so.
+  const handleClientStatus = async (q: Quote, status: string) => {
+    const next = (status === 'discussing' ? 'NEGOTIATING' : status.toUpperCase()) as QuoteStatus;
+    if (!['SENT', 'VIEWED', 'NEGOTIATING', 'ACCEPTED', 'DECLINED'].includes(next)) return;
+    if (next === q.status) return;
+    replaceQuote(q.id, x => ({ ...x, status: next }));
+    const fresh = await getQuote(q.id);
+    if (fresh.data) {
+      const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
+      replaceQuote(q.id, () => now);
+      const editing = isCreating && editingQuote?.id === q.id;
+      const msg = clientAnswerNotice(q, now, editing, t, (n) => quoteMoney({ total: n, currency: now.currency }));
+      if (msg) notify(msg, editing ? 'error' : 'success');
+    }
+    onQuotesChanged?.();
+  };
+
+  // 12-20 #145: the quote in the editor, answered by the client meanwhile
+  // (the quote's page is not open beside it to see it): checked every 30 s
+  // and when the app comes back, told once.
+  const editingSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const open = editingQuote && isCreating && isUuid(editingQuote.id) && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(editingQuote.status);
+    if (!open || !editingQuote) return;
+    const base = editingQuote;
+    let alive = true;
+    const check = async () => {
+      if (document.hidden) return;
+      const fresh = await getQuote(base.id);
+      if (!alive || !fresh.data) return;
+      const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
+      const msg = clientAnswerNotice(base, now, true, t, (n) => quoteMoney({ total: n, currency: now.currency }));
+      const key = `${base.id}:${now.status}:${now.acceptedOptionId ?? ''}`;
+      if (!msg || editingSeen.current === key) return;
+      editingSeen.current = key;
+      setQuotes(prev => prev.map(x => (x.id === base.id ? now : x)));
+      notify(msg, 'error');
+      onQuotesChanged?.();
+    };
+    const timer = window.setInterval(() => void check(), 30_000);
+    const onFocus = () => void check();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingQuote?.id, editingQuote?.status, isCreating]);
+
   const handleDuplicateQuote = async (quote: Quote) => {
-    setSelectedQuote(null);
     const { data, error } = await duplicateQuoteDB(quote.id);
     if (error || !data) {
       notify(errorText(error, t('Failed to duplicate quote')), 'error');
       return;
     }
-    setQuotes(prev => [dbQuoteToAppQuote(data), ...prev]);
+    const copy = dbQuoteToAppQuote(data) as MockQuote;
+    setQuotes(prev => [copy, ...prev]);
+    // 12-20 #144 ("Make a copy"): the copy opens in place of the original, ready to edit.
+    setSelectedQuote(copy);
     notify(t('Quote duplicated as {number}', { number: String(data.quote_number) }), 'success');
     onQuotesChanged?.();
   };
@@ -475,6 +602,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       return;
     }
     setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, convertedToEventId: data.eventId, eventId: data.eventId } : q)));
+    onGigChanged?.(data.eventId);
     notify(
       data.lineupError
         ? t('Gig created, but its lineup was not added. Add the musicians in the gig.')
@@ -793,19 +921,23 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onDuplicate={handleDuplicateQuote}
                 onDelete={handleDeleteQuote}
                 onSetOutcome={handleSetOutcome}
+                answering={answering}
+                gigStep={selectedQuote.status === 'ACCEPTED' ? answerSteps[selectedQuote.id]?.gig ?? null : null}
+                onRetryGig={handleRetryGig}
+                retryingGig={retryingGig}
+                onUndoOutcome={
+                  answerSteps[selectedQuote.id]?.undo && ['ACCEPTED', 'DECLINED'].includes(selectedQuote.status)
+                    ? () => undoOutcome(selectedQuote.id, answerSteps[selectedQuote.id]!.undo!)
+                    : undefined
+                }
                 onOpenBandSettings={onOpenBandSettings}
-                onClientStatus={(q, status) => {
-                  // The client opened, answered or wrote: the list follows.
-                  const next = (status === 'discussing' ? 'NEGOTIATING' : status.toUpperCase()) as QuoteStatus;
-                  if (!['SENT', 'VIEWED', 'NEGOTIATING', 'ACCEPTED', 'DECLINED'].includes(next)) return;
-                  if (next === q.status) return;
-                  setQuotes(prev => prev.map(x => (x.id === q.id ? { ...x, status: next } : x)));
-                  setSelectedQuote(prev => (prev && prev.id === q.id ? { ...prev, status: next } : prev));
-                  onQuotesChanged?.();
-                }}
+                // The client opened, answered or wrote: the list and this quote follow.
+                onClientStatus={(q, status) => void handleClientStatus(q, status)}
                 onCreateGig={handleCreateGig}
                 onDepositChanged={(q, eventId) => {
                   if (eventId) setQuotes(prev => prev.map(x => (x.id === q.id ? { ...x, convertedToEventId: eventId, eventId } : x)));
+                  // 12-20 #308: the gig the deposit confirmed is on the calendar at once.
+                  if (eventId) onGigChanged?.(eventId);
                   onQuotesChanged?.();
                 }}
                 creatingGig={creatingGig}

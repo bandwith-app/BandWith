@@ -59,8 +59,8 @@ stateDiagram-v2
 | --- | --- |
 | `OPEN_DRAFT_QUOTE` | Home → Drafts → the quote draft → Quotes → "40th birthday party". |
 | `MARK_SENT` | Tap Mark as sent (the quote closes to the list), open it again. |
-| `CLIENT_DECLINES` | The client says no by phone: tap Declined ("Quote marked as declined"), open the quote again. |
-| `CLIENT_ACCEPTS` | The client says yes by phone: tap Accepted ("Quote accepted. Open it to create the gig."), open the quote again. |
+| `CLIENT_DECLINES` | The client says no by phone: tap Declined ("Marked as declined", with Undo); the quote stays open. |
+| `CLIENT_ACCEPTS` | The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open. |
 | `CREATE_GIG` | Tap Create gig from quote. |
 | `PREPARE_CONTRACT` | Tap Prepare contract. |
 | `CREATE_CONTRACT` | Tap Create contract. |

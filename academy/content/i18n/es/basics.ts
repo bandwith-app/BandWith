@@ -542,7 +542,7 @@ const basics: AreaText = {
           head: ["Línea", "Quién la ve", "Su botón"],
           rows: [
             ["**Presupuesto aceptado – crea el concierto**", "Los admins, cuando un cliente acepta un presupuesto, hasta que se crea el concierto", "**Crear concierto** abre el presupuesto"],
-            ["**Fecha confirmada**", "Los miembros, cuando un cliente acepta un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
+            ["**Fecha confirmada**", "Los miembros, cuando se confirma el concierto de un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
             ["**¿Te apuntas?**", "Quien está en la formación y aún no ha respondido", "**Responder** abre el concierto o el ensayo"],
             ["**Posible concierto**", "Los músicos a los que se pidió reservar una fecha y que no han respondido", "**Responder** abre la tarjeta con **Estoy libre** y **No puedo**"],
             ["**Pagos pendientes**", "Admins, cuando el cliente ha pagado todo", "**Pagar** abre el caché y los pagos del concierto"],

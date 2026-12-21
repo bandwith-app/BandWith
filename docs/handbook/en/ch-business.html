@@ -242,7 +242,8 @@
     <li>Open the quote from the Quotes screen.</li>
     <li>Under <b class="ui">Client answered by phone or in person?</b>, tap <b class="ui">Accepted</b> or <b class="ui">Declined</b>.</li>
   </ol>
-  <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig (<b class="ui">Quote accepted. The gig is confirmed.</b>) and the lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. The admin who records the answer gets no notification.</p>
+  <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig, and each step says its result: <b class="ui">Quote accepted. The gig is confirmed.</b> only when it is. If the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows <b class="ui">Gig: Not confirmed yet</b> with <b class="ui">Try again</b>. The lineup is told <b class="ui">Date confirmed</b> once the gig is confirmed, never before. The client page then shows the quote as accepted and stops offering accept and decline. The admin who records the answer gets no notification.</p>
+  <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote while it shows that answer. An answered quote can't be edited (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
   <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, use <b class="ui">Mark as sent</b> first; it only changes the status and sends nothing.</p>
 
   <h2>From quote to gig, and managing quotes</h2>
@@ -321,7 +322,8 @@
     <li>Tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Revert to quote</b>.</li>
     <li>Read the warning and tap <b class="ui">Revert to quote</b>, or <b class="ui">Keep the gig</b>.</li>
   </ol>
-  <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> The linked quote goes back to where it was before the yes: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared.</p>
+  <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> If you recorded the yes yourself, the linked quote goes back to where it was before it: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared. If the client said yes on their page, their yes stays and the date is on hold again.</p>
+  <p>When it can't go back, the app says why, for example <b class="ui">Can’t go back: the deposit is already paid</b>; the same when the client already paid in full or the gig was already played.</p>
   <p>Rehearsals and personal gigs have no <b class="ui">Revert to quote</b>: they never were quotes.</p>
   <aside class="note tip">A member who opens a link to the gig in the meantime sees <b class="ui">Not confirmed yet</b>; the gig comes back to their calendar as soon as it is confirmed again.</aside>
 

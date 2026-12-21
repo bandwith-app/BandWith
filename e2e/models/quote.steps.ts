@@ -151,12 +151,13 @@ export const quoteSteps = stepsFor(quote, {
     },
     CLIENT_DECLINES: async ({ app }) => {
       await btn(app, 'Declined').click();
-      await expect(app.page.getByText(app.t('Quote marked as declined'))).toBeVisible();
+      await expect(app.page.getByText(app.t('Marked as declined'), { exact: true })).toBeVisible();
       await reopenQuote(app);
     },
     CLIENT_ACCEPTS: async ({ app }) => {
       await btn(app, 'Accepted').click();
-      await expect(app.page.getByText(app.t('Quote accepted. Open it to create the gig.'))).toBeVisible();
+      // 12-20 #142: no gig yet, so none is said to be confirmed; the quote stays open on its answer.
+      await expect(app.page.getByText(app.t('Quote accepted. Next: create the gig.'))).toBeVisible();
       await reopenQuote(app);
     },
     CREATE_GIG: async ({ app }) => {

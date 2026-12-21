@@ -130,6 +130,9 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 294 (12-20 #142 #144 #161: Accepted / Declined as one server step with each result and an Undo,
+-- "Date confirmed" only for a confirmed gig, "Revert to quote" that says why not; a line of 246's
+-- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -366,6 +369,12 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_bandleader_offer', 'public.bw_founding_sole_admin(b.id, v_uid)'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('294', 'bw_trg_quote_accepted_notify', 'PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);'),
+  ('294', 'bw_my_quote_reminders', 'AND (p.k <> ''date_confirmed'' OR coalesce(p.gstatus, '''') IN (''confirmed'', ''completed''))'),
+  ('294', 'bw_trg_quote_gig_confirmed_notify', 'PERFORM public.bw_quote_tell_date_confirmed(r.id, auth.uid());'),
+  ('294', 'bw_quote_mark_outcome', 'RAISE EXCEPTION ''This quote was answered meanwhile'' USING ERRCODE = ''BWQ21'';'),
+  ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''changed'');'),
+  ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -456,7 +465,8 @@ source(m, pr) AS (VALUES
   ('270', '#718'),
   ('271', '#718'),
   ('280', '#720'),
-  ('281', '#720')
+  ('281', '#720'),
+  ('294', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -891,7 +901,15 @@ FROM (VALUES
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
-          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 294 (12-20 #142 #144 #161): the band's record of an answer in one step with an Undo, the members
+  -- told only for a confirmed gig, a revert that says why not (the proof is its lines, markers above).
+  ('294', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_mark_outcome' AND strpos(src, '12-20 #142 #144') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_outcome_undo' AND strpos(src, '12-20 #144') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_revert_to_quote' AND strpos(src, '12-20 #144 #161') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_confirmed_notify' AND tg.tgrelid = to_regclass('public.events'))
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_mark_outcome(uuid, text, text)'), 'EXECUTE'),
+          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_quote_gig_confirmed_notify on events')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -115,7 +115,8 @@ describe('Undo of this confirm only (r7 #6 #7)', () => {
   it('a refused Undo says the quote changed meanwhile', () => {
     const at = appSource.indexOf('const handleRevertQuote');
     const body = appSource.slice(at, appSource.indexOf('setSelectedEvent(', at));
-    expect(body).toMatch(/if \(undo\) setSaveToast\(\{ message: t\('This quote changed meanwhile \(another client, or another admin\)\. Close this and open the quote again\.'\), type: 'error' \}\)/);
+    // 12-20 #161: without an Undo record (Event Detail's own revert) the server's reason is said instead.
+    expect(body).toMatch(/message: undo\s*\? t\('This quote changed meanwhile \(another client, or another admin\)\. Close this and open the quote again\.'\)\s*: revertRefusalText\(/);
   });
 });
 

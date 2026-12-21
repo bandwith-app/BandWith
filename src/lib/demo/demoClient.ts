@@ -18,6 +18,7 @@ import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
+import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -1091,6 +1092,8 @@ function demoQuoteReminders(): Row[] {
     if (String(q.status).toLowerCase() !== 'accepted' || (date && date < today)) return null;
     if (kind === 'date_confirmed' && !date) return null;
     if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294 (12-20 #142): "Date confirmed" only once the gig is confirmed.
+    if (kind === 'date_confirmed' && !['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
     const admin = kind === 'create_gig';
     return {
       kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',
@@ -1588,6 +1591,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   });
   if (residency.handled) {
     const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // 294: Accepted / Declined with its Undo, and "Revert to quote" (12-20 #142 #144 #161).
+  const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (answer.handled) {
+    const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   switch (fn) {

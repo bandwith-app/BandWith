@@ -1624,7 +1624,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return {
         icon: <XCircle className="w-5 h-5" />,
         title: qs === 'expired' ? t('The quote expired') : t('The client said no'),
-        body: t('Members were told the date is free again. Edit it and share a new version, or delete the quote.'),
+        // 12-20 #144: an answered quote is not edited (Edit is off): a copy is quoted again.
+        body: t('Members were told the date is free again. To quote it again, open the quote and make a copy, or delete it.'),
       };
     return {
       icon: <Send className="w-5 h-5" />,

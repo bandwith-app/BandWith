@@ -1,0 +1,181 @@
+/**
+ * 294 (12-20 #142 #144 #161) in the demo, on the demo tables, with the server's rules: the band's
+ * record of a client's answer (bw_quote_mark_outcome), its Undo (bw_quote_outcome_undo) and Event
+ * Detail's "Revert to quote" (bw_event_revert_to_quote). The e2e suite goes through these.
+ */
+import type { Row } from './seed';
+
+export interface DemoQuoteAnswerCtx {
+  table: (name: string) => Row[];
+  persist: () => void;
+  uuid: () => string;
+  uid: string;
+  isAdmin: (bandId: string) => boolean;
+}
+
+type Result = { handled: boolean; data?: unknown; error?: { message: string; code: string } };
+
+const lower = (v: unknown) => String(v ?? '').toLowerCase();
+const OPEN = ['sent', 'viewed', 'negotiating'];
+
+const gigOf = (ctx: DemoQuoteAnswerCtx, q: Row): Row | undefined =>
+  ctx.table('events').find((e) => e.band_id === q.band_id && (e.id === q.converted_to_event_id || e.quote_id === q.id));
+
+/** The client's own yes on their page: the link says accepted, and its last "accepted" had no band member as actor. */
+const clientSaidYes = (ctx: DemoQuoteAnswerCtx, quoteId: string) => {
+  const link = ctx.table('quote_links').find((l) => l.quote_id === quoteId);
+  if (link?.status !== 'accepted') return false;
+  const last = ctx.table('quote_activity')
+    .filter((a) => a.quote_id === quoteId && a.kind === 'accepted')
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  return !last || !last.actor_id;
+};
+
+function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
+  const q = ctx.table('quotes').find((x) => x.id === args.p_quote_id);
+  if (!q || !ctx.isAdmin(q.band_id)) return { handled: true, error: { message: 'Not allowed', code: '42501' } };
+  const outcome = lower(args.p_outcome);
+  if (outcome !== 'accepted' && outcome !== 'declined') return { handled: true, error: { message: 'Outcome must be accepted or declined', code: '22023' } };
+  if (!OPEN.includes(lower(q.status))) return { handled: true, error: { message: 'This quote was answered meanwhile', code: 'BWQ21' } };
+  const reason = String(args.p_reason ?? '').trim().slice(0, 1000) || null;
+  const now = new Date().toISOString();
+  const before = { status: q.status ?? null, responded_at: q.responded_at ?? null, response_type: q.response_type ?? null, accepted_at: q.accepted_at ?? null, rejection_reason: q.rejection_reason ?? null };
+  q.status = outcome;
+  q.responded_at = now;
+  q.response_type = outcome;
+  if (outcome === 'accepted') q.accepted_at = now;
+  else q.rejection_reason = reason;
+  q.updated_at = now;
+
+  const l = ctx.table('quote_links').find((x) => x.quote_id === q.id);
+  let linkBefore: Row | null = null;
+  let activityId: string | null = null;
+  if (l && l.status !== 'draft' && l.status !== 'accepted' && l.status !== outcome) {
+    linkBefore = { status: l.status, responded_at: l.responded_at ?? null, decline_reason: l.decline_reason ?? null };
+    l.status = outcome;
+    l.responded_at = now;
+    l.updated_at = now;
+    if (outcome === 'accepted') {
+      l.accepted_name = q.client_name || null;
+      l.accepted_version = l.version;
+      l.decline_reason = null;
+    } else l.decline_reason = reason;
+    activityId = ctx.uuid();
+    ctx.table('quote_activity').push({ id: activityId, quote_id: q.id, band_id: q.band_id, kind: outcome, channel: null, version: l.version, body: outcome === 'accepted' ? l.accepted_name : reason, actor_id: ctx.uid, created_at: now });
+  }
+
+  const g = gigOf(ctx, q);
+  let gig: Row | null = null;
+  let eventBefore: Row | null = null;
+  if (g) {
+    const st = lower(g.status);
+    let confirmed = st === 'confirmed' || st === 'completed';
+    if (outcome === 'accepted' && !confirmed && ['tentative', 'quoted', 'quote'].includes(st)) {
+      eventBefore = { id: g.id, status: st, fee: g.fee ?? null, currency: g.currency ?? null };
+      g.status = 'confirmed';
+      if (q.total != null) g.fee = q.total;
+      if (/^[A-Za-z]{3}$/.test(String(q.currency || ''))) g.currency = String(q.currency).toUpperCase();
+      g.updated_at = now;
+      eventBefore.at = now;
+      confirmed = true;
+    }
+    gig = { event_id: g.id, confirmed: outcome === 'accepted' ? confirmed : st === 'confirmed' || st === 'completed', failed: null };
+  }
+  ctx.persist();
+  return {
+    handled: true,
+    data: {
+      quote: { ...q },
+      gig,
+      undo: { outcome, at: now, quote: before, link: linkBefore, activity_id: activityId, event: eventBefore },
+    },
+  };
+}
+
+function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
+  const q = ctx.table('quotes').find((x) => x.id === args.p_quote_id);
+  if (!q || !ctx.isAdmin(q.band_id)) return { handled: true, error: { message: 'Not allowed', code: '42501' } };
+  const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Row | null;
+  const b = (u?.quote && typeof u.quote === 'object' ? u.quote : null) as Row | null;
+  const outcome = lower(u?.outcome);
+  if (!u || !b || !['accepted', 'declined'].includes(outcome) || !u.at || !OPEN.includes(lower(b.status))) {
+    return { handled: true, error: { message: 'Nothing to undo', code: '22023' } };
+  }
+  const l = ctx.table('quote_links').find((x) => x.quote_id === q.id);
+  const bl = (u.link && typeof u.link === 'object' ? u.link : null) as Row | null;
+  const be = (u.event && typeof u.event === 'object' ? u.event : null) as Row | null;
+  const g = be ? ctx.table('events').find((e) => e.id === be.id && e.band_id === q.band_id) : undefined;
+  const changed =
+    lower(q.status) !== outcome || (q.responded_at ?? null) !== u.at ||
+    (bl && (!l || l.status !== outcome || (l.responded_at ?? null) !== u.at)) ||
+    (be && (!g || lower(g.status) !== 'confirmed' || (g.updated_at ?? null) !== be.at || gigOf(ctx, q)?.id !== g.id));
+  if (changed) return { handled: true, data: { undone: false, reason: 'changed' } };
+
+  q.status = lower(b.status);
+  q.responded_at = b.responded_at ?? null;
+  q.response_type = b.response_type || null;
+  q.accepted_at = b.accepted_at ?? null;
+  q.rejection_reason = b.rejection_reason ?? null;
+  q.updated_at = new Date().toISOString();
+  if (bl && l) {
+    const st = lower(bl.status);
+    l.status = ['sent', 'viewed', 'discussing', 'declined'].includes(st) ? st : l.first_viewed_at ? 'viewed' : 'sent';
+    l.responded_at = bl.responded_at ?? null;
+    l.decline_reason = bl.decline_reason ?? null;
+    l.accepted_name = null;
+    l.accepted_version = null;
+    l.updated_at = new Date().toISOString();
+    const acts = ctx.table('quote_activity');
+    const i = acts.findIndex((a) => a.id === u.activity_id && a.quote_id === q.id);
+    if (i >= 0) acts.splice(i, 1);
+  }
+  if (be && g) {
+    g.status = ['quoted', 'quote'].includes(String(be.status)) ? be.status : 'tentative';
+    g.fee = be.fee ?? g.fee;
+    if (/^[A-Za-z]{3}$/.test(String(be.currency || ''))) g.currency = be.currency;
+    g.updated_at = new Date().toISOString();
+  }
+  ctx.persist();
+  return { handled: true, data: { undone: true, quote: { ...q } } };
+}
+
+function revert(ctx: DemoQuoteAnswerCtx, args: Row): Result {
+  const g = ctx.table('events').find((e) => e.id === args.p_event_id);
+  if (!g || !ctx.isAdmin(g.band_id)) return { handled: true, error: { message: 'Only band admins can change a gig', code: '42501' } };
+  const st = lower(g.status);
+  const refuse = (reason: string): Result => ({ handled: true, data: { event_id: g.id, undone: false, reason } });
+  if (st === 'completed') return refuse('played');
+  if (st !== 'confirmed') return refuse('not_confirmed');
+  if (lower(g.payment_status) === 'paid') return refuse('paid');
+  if (g.deposit_paid || lower(g.payment_status) === 'partial') return refuse('deposit_paid');
+  g.status = 'tentative';
+  g.updated_at = new Date().toISOString();
+  let kept = false;
+  const ofDate = (q: Row) => q.band_id === g.band_id && (q.converted_to_event_id === g.id || q.id === g.id || q.id === g.quote_id);
+  for (const q of ctx.table('quotes').filter((x) => ofDate(x) && lower(x.status) === 'accepted' && gigOf(ctx, x)?.id === g.id)) {
+    if (clientSaidYes(ctx, q.id)) {
+      kept = true;
+      continue;
+    }
+    q.status = q.viewed_at ? 'viewed' : q.sent_at ? 'sent' : 'draft';
+    q.responded_at = null;
+    q.response_type = null;
+    q.accepted_at = null;
+    const l = ctx.table('quote_links').find((x) => x.quote_id === q.id && x.status === 'accepted');
+    if (l) {
+      l.status = l.first_viewed_at ? 'viewed' : 'sent';
+      l.responded_at = null;
+      l.accepted_name = null;
+      l.accepted_version = null;
+    }
+  }
+  ctx.persist();
+  return { handled: true, data: { event_id: g.id, undone: true, quote_kept: kept } };
+}
+
+export function demoQuoteAnswersRpc(fn: string, args: Row, ctx: DemoQuoteAnswerCtx): Result {
+  if (fn === 'bw_quote_mark_outcome') return mark(ctx, args);
+  if (fn === 'bw_quote_outcome_undo') return undo(ctx, args);
+  if (fn === 'bw_event_revert_to_quote') return revert(ctx, args);
+  return { handled: false };
+}
