@@ -398,17 +398,17 @@
   <ol class="steps">
     <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
     <li>Under <b class="ui">Document type</b>, keep <b class="ui">Contract</b>.</li>
-    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. Picking a gig <b class="ui">Fills in the event, date and client from the gig.</b></li>
+    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. Picking a gig <b class="ui">Fills in the event, date and client from the gig.</b> Picking another gig replaces what the first one filled, its client's email and the title included (a gig with no email says <b class="ui">Not in the gig, add it</b>); what you typed yourself stays.</li>
     <li>Check the <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> and <b class="ui">Client email</b>.</li>
     <li>Set the <b class="ui">Event date</b> and, if you want, <b class="ui">Valid until</b>.</li>
     <li>Write the <b class="ui">Notes &amp; terms</b>, or tap <b class="ui">Use standard terms</b> to start from the standard clauses (performance, fee and payment, cancellation, venue, hospitality, breaks, recordings, force majeure) and edit them.</li>
-    <li>Tap <b class="ui">Create contract</b>.</li>
+    <li>Tap <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: the new contract opens at once, under a tab that shows it.</li>
   </ol>
-  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>.</p>
-  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>). Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
+  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.</p>
+  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
   <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.</figcaption></figure>
-  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited.</p>
-  <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. The standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed in the quote.</aside>
+  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has puts it back to <b class="ui">Draft</b>: it says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
+  <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. Without a quote, the standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
   <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
@@ -416,20 +416,23 @@
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
   <p class="steps-title">Send to the client</p>
   <ol class="steps">
-    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>).</li>
-    <li>Check the <b class="ui">Client email</b> and pick the <b class="ui">Client language</b>; the <b class="ui">Message</b> field shows the text that goes with the PDF.</li>
-    <li>Tap <b class="ui">Share PDF</b>: the share sheet opens with the PDF and the message; pick Mail or any app and send it.</li>
-    <li>Once shared, the contract is marked <b class="ui">Sent</b>.</li>
+    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> shows what the client gets.</li>
+    <li>Pick the <b class="ui">Client language</b>: the contract's page, its PDF and the message are in that language. Only <b class="ui">Email</b> needs the <b class="ui">Client email</b>.</li>
+    <li><b class="ui">Email</b>: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract's page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way (<b class="ui">Email sent to {email}</b>).</li>
+    <li><b class="ui">Copy link</b> puts the message with the link on the clipboard (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> opens with the same message. The contract is marked <b class="ui">Sent</b> as it goes out (<b class="ui">Marked as sent</b>).</li>
   </ol>
-  <div class="devnote" data-devices="web">On a computer there is no share sheet: the PDF is downloaded and your mail app opens with the message. Attach the PDF, send the email, then tap <b class="ui">Mark as sent</b> (or <b class="ui">Not sent yet</b> to leave it as it is).</div>
+  <p>The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows <b class="ui">Viewed</b>. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract (<b class="ui">An email was just sent. Wait a minute and try again.</b>). A band can email at most 30 contracts a day (<b class="ui">The band reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), a person can email at most 60 a day across all their bands (<b class="ui">You reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), and a signed contract is not emailed again. Email the contract to a different address and the link the first address got stops working. When BandWith has emailed it, a <b class="ui">Draft</b> contract is marked <b class="ui">Sent</b> by itself, unless the band has no client events left on its plan that month: then the email still goes out, the contract stays <b class="ui">Draft</b>, the plan screen opens and <b class="ui">Mark as sent</b> is still there.</p>
+  <p>A rider keeps its PDF: on a phone or tablet <b class="ui">Email</b> and <b class="ui">WhatsApp</b> open the share sheet with the PDF, and its <b class="ui">Copy link</b> is the venue's web link.</p>
   <p class="steps-title">Export or print</p>
   <ol class="steps">
     <li>Tap the contract, then <b class="ui">PDF</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>). In the phone and tablet apps the PDF opens in the device's own viewer (a PDF app on Android, Quick Look on iPhone and iPad): save, share or print it from there. On a computer it is downloaded: print it from the saved file.</li>
   </ol>
   <p class="steps-title">Record the signature</p>
   <ol class="steps">
-    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off.</li>
+    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
+    <li>Tap <b class="ui">Attach the signed copy</b> and pick the PDF or a photo of it. It stays with the contract (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, or <b class="ui">Replace</b>), where only the band's admins can open it, and it goes when the contract is deleted.</li>
   </ol>
+  <p>When the gig moves to another day, its contract says <b class="ui">The gig moved to {date}.</b> Tap <b class="ui">Update and send again</b>: the contract takes the new date and goes back to <b class="ui">Draft</b>, and the send screen opens; <b class="ui">Date updated</b> has <b class="ui">Undo</b>. A signed contract asks first (<b class="ui">Update the signed contract?</b>): it needs signing again, and its <b class="ui">Signed copy of the earlier version</b> stays. A rider becomes its next version. Tap <b class="ui">Keep this date</b> to leave the document as it is: the warning goes until the gig moves again. If the old date isn't in the text, the app says <b class="ui">Check the date in Notes &amp; terms</b>.</p>
   <p class="steps-title">Delete</p>
   <ol class="steps">
     <li>Tap <b class="ui">⋯</b> &gt; <b class="ui">Delete</b> and confirm: <b class="ui">The document is removed for the whole band. Copies already sent to the client are not affected.</b></li>
@@ -457,8 +460,10 @@
       <tr><td><b class="ui">Sent</b></td><td>Shared with the client.</td></tr>
       <tr><td><b class="ui">Signed</b></td><td>You tapped <b class="ui">Mark as signed</b>. Final: it can be viewed, downloaded or deleted, not edited.</td></tr>
       <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown.</td></tr>
+      <tr><td><b class="ui">Changed</b></td><td>Edited after it was sent: the client still has the version sent before. Tap <b class="ui">Send again</b>.</td></tr>
     </tbody>
   </table>
+  <p>The client's PDF never shows the status, only the date it was made.</p>
   <p>Your account hub counts the documents still to sign and the drafts.</p>
 
   <h2>The band's money</h2>

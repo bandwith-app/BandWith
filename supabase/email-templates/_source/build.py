@@ -619,8 +619,32 @@ def quote_balance(variant="lime"):
     )
 
 
+
+# The client's contract (12-20 review M1, #167): the band's mark, the
+# contract's ticket with its event and date, the button to its page
+# (/contract.html, where the PDF is), what to do next. No attachment: the
+# page makes the PDF. The page's address comes in as QuoteURL (the ticket's
+# button), validated by send-email like the quote's.
+def contract_link(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            band_mark(),
+            ticket("quote", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}")]), ""),
+            info_card([
+                info_block("{{PdfTitle}}", "{{PdfText}}"),
+                info_block("{{NoteTitle}}", "{{NoteText}}"),
+                link_fallback("{{FallbackTitle}}", "{{FallbackText}}", "{{QuoteURL}}"),
+            ]),
+            footer("{{FooterReason}}", APP),
+        ],
+    )
+
+
 TEMPLATES = {
     "quote-link": quote_link,
+    "contract-link": contract_link,
     "quote-balance": quote_balance,
     "quote-reply": quote_reply,
     "reauthentication": reauthentication,
@@ -681,6 +705,7 @@ APP_EMAILS = {
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
+    "contract-link": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"

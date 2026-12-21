@@ -135,6 +135,11 @@
 -- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs, and its Undo's server-side table),
 -- 295 (12-20 #139: an email that did not go out takes back its send; a line of its new
 -- bw_quote_link_send_failed),
+-- 297 (12-20 review M3 and M1, block 6 #170 #167: a contract keeps its date when its gig moves, its
+-- column and grant; the client's contract link and its server-side guard, a line of each new function:
+-- bw_contract_share_link, bw_contract_view, bw_contract_email_begin, bw_contract_email_release,
+-- bw_contract_email_done, bw_plan_guard_core (161's guard without its role test) and the
+-- server-only columns' trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -401,6 +406,18 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_quote_mark_outcome', 'DELETE FROM public.quote_outcome_undo u WHERE u.band_id = v_band AND u.created_at < v_now - interval ''1 hour'';'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('295', 'bw_quote_link_send_failed', 'v_link.last_emailed_at >= v_act.created_at - interval ''5 seconds'' THEN'),
+  ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
+  ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap'),
+  ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1 + v_inflight);'),
+  ('297', 'bw_contract_email_begin', 'SELECT count(DISTINCT COALESCE(o.event_id::text, ''contract:'' || o.id::text))::integer INTO v_inflight'),
+  ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
+  ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
+  ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
+  ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
+  ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
+  ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -495,6 +512,7 @@ source(m, pr) AS (VALUES
   ('281', '#720'),
   ('294', '#748'),
   ('295', '#749')
+  ('297', '#750')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -960,7 +978,30 @@ FROM (VALUES
   -- 295 (12-20 #139): an email that did not go out takes back its send (the proof is its line, markers above).
   ('295', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_send_failed' AND strpos(src, '12-20 #139') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_link_send_failed(uuid,integer)'), 'EXECUTE'),
-          'bw_quote_link_send_failed: the caller''s own email send, its newest event, within 10 minutes; signed-in users only')
+          'bw_quote_link_send_failed: the caller''s own email send, its newest event, within 10 minutes; signed-in users only'),
+  -- 297 (12-20 review M3 and M1, block 6 #170 #167): "Keep this date" on a contract whose gig moved (its column and grant);
+  -- the client's contract link (its two functions, the page for anyone with the token, the link for admins; markers above).
+  ('297', EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept')
+          AND has_column_privilege('authenticated', 'public.contracts', 'gig_date_kept', 'UPDATE')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'emailed_at')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_share_link' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_contract_view(text,boolean)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_share_link(uuid)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'view_token_email')
+          AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols' AND tgrelid = to_regclass('public.contracts') AND NOT tgisinternal)
+          AND to_regclass('public.contract_email_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_daily', 'SELECT'), false)
+          AND to_regclass('public.contract_email_user_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_user_daily', 'SELECT'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('service_role', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND to_regprocedure('public.bw_contract_email_release(uuid,timestamptz,timestamptz,text,text,text,uuid)') IS NOT NULL
+          AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false),
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band and per-person daily cap tables contract_email_daily and contract_email_user_daily (no access for signed-in users); bw_plan_guard_core, the plan check without 161''s role test, for nobody (internal)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

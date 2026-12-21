@@ -8,6 +8,7 @@ import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type Plo
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
+import { APP_URL } from '@/lib/appUrl';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Contracts & riders (table `contracts`, migration 006).
@@ -42,6 +43,8 @@ export interface Contract {
   version?: number | null;
   /** Riders: the venue's read-only web link token (093). */
   view_token?: string | null;
+  /** 12-20 review M3 (297): the gig's date the admin chose not to follow ("Keep this date"). */
+  gig_date_kept?: string | null;
   created_by?: string | null;
   created_at: string;
   updated_at?: string | null;
@@ -172,14 +175,27 @@ export async function updateContract(id: string, patch: Partial<Contract>): Prom
   return { data: row as Contract, error: null };
 }
 
-/** Saves the edit form; same checks as on creation. */
-export async function saveContractEdits(id: string, input: ContractEdits): Promise<Result<Contract>> {
+/** One contract as the server has it now (after send-email changed it), or null. */
+export async function fetchContract(id: string): Promise<Result<Contract>> {
+  const { data, error } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle();
+  if (error) return { data: null, error: asError(error, t('Could not load documents.')) };
+  if (!data) return { data: null, error: new Error(noRowsMessage()) };
+  return { data: data as Contract, error: null };
+}
+
+/**
+ * Saves the edit form; same checks as on creation. 12-20 #168: a contract
+ * the client already has (sent or seen) and whose printed text changes goes
+ * back to Draft, keeping its first send date: the app then says "Changed
+ * after sending" and offers to send it again (`prev`: the row as loaded).
+ */
+export async function saveContractEdits(id: string, input: ContractEdits, prev?: Contract | null): Promise<Result<Contract>> {
   const title = input.title.trim();
   const clientName = input.clientName.trim();
   if (!title || !clientName) return { data: null, error: new Error(t('Add a title and a client.')) };
   const email = blankToNull(input.clientEmail);
   if (email && !isValidEmail(email)) return { data: null, error: new Error(t('Enter a valid client email.')) };
-  return updateContract(id, {
+  const patch = {
     type: input.type,
     title,
     client_name: clientName,
@@ -189,7 +205,33 @@ export async function saveContractEdits(id: string, input: ContractEdits): Promi
     expires_at: blankToNull(input.expiresOn),
     content: blankToNull(input.content),
     event_id: input.eventId || null,
-  });
+  };
+  const outdated =
+    !!prev && prev.type !== 'rider' && input.type !== 'rider' && (prev.status === 'sent' || prev.status === 'viewed') &&
+    (['type', 'title', 'client_name', 'client_email', 'event_name', 'event_date', 'expires_at', 'content'] as const).some(
+      (k) => (prev[k] ?? '').toString().trim().slice(0, k === 'event_date' || k === 'expires_at' ? 10 : undefined) !== (patch[k] ?? '').toString().trim().slice(0, k === 'event_date' || k === 'expires_at' ? 10 : undefined),
+    );
+  // Review 2 M2: "Keep this date" was for one gig date of one gig; the document's own date or gig changing ends it.
+  const dateKey = (v: string | null | undefined) => (v ?? '').toString().trim().slice(0, 10);
+  const gigChanged = !!prev && (dateKey(prev.event_date) !== dateKey(patch.event_date) || (prev.event_id ?? null) !== (patch.event_id ?? null));
+  const next = gigChanged && prev?.gig_date_kept ? { ...patch, gig_date_kept: null } : patch;
+  return updateContract(id, outdated ? { ...next, status: 'draft' } : next);
+}
+
+/**
+ * 12-20 #170: the dates of the gigs these documents are linked to (id →
+ * date), to tell when a gig moved. Empty on any failure: no warning then.
+ */
+export async function linkedGigDates(eventIds: string[]): Promise<Record<string, string | null>> {
+  const ids = [...new Set(eventIds.filter(Boolean))];
+  if (!ids.length) return {};
+  try {
+    const { data, error } = await supabase.from('events').select('id, event_date').in('id', ids);
+    if (error || !data) return {};
+    return Object.fromEntries((data as { id: string; event_date: string | null }[]).map((e) => [e.id, e.event_date ?? null]));
+  } catch {
+    return {};
+  }
 }
 
 /** Upcoming band events a document can be linked to (gigs, no rehearsals). */
@@ -319,11 +361,187 @@ export const markContractSent = (id: string, clientEmail?: string | null, now = 
 export const markContractSigned = (id: string, now = new Date()) =>
   updateContract(id, { status: 'signed', signed_at: now.toISOString() });
 
-export async function deleteContract(id: string): Promise<{ error: Error | null }> {
+/* ── The client's link (12-20 review M1, case #167; migration 297) ─────── */
+
+/** The client's web page of a contract (/contract.html): its token, and the language unless English. */
+export const contractPageUrl = (token: string, lang?: string | null) =>
+  `${APP_URL}/contract.html?t=${token}${lang && lang !== 'en' ? `&l=${lang}` : ''}`;
+
+/**
+ * The contract's client link (admins only, server side): made the first
+ * time, then the same, so a link already sent keeps working. Riders keep
+ * their own (riderShareLink).
+ */
+export async function contractShareLink(id: string, lang?: Locale | null): Promise<{ data: string | null; error: Error | null }> {
+  const { data, error } = await supabase.rpc('bw_contract_share_link', { p_contract_id: id });
+  if (error) return { data: null, error: asError(error, t('Could not create the link.')) };
+  const token = typeof data === 'string' && /^[0-9a-f]{64}$/.test(data) ? data : null;
+  if (!token) return { data: null, error: new Error(t('Could not create the link.')) };
+  return { data: contractPageUrl(token, lang), error: null };
+}
+
+/**
+ * BandWith emails the client a link to the contract's page (send-email,
+ * type `contract`): to the contract's client email, in `lang`. No
+ * attachment: the page offers the PDF. The server decides (migration 297):
+ * `code`: 'too_soon' (one a minute, `retryAfter` seconds), 'daily_limit'
+ * (30 a band a day), 'contract_signed', 'plan_limit', 'no_client_email',
+ * 'rider', 'email_not_configured', 'email_refused'. `marked`: the server
+ * marked a Draft contract Sent after the email (false: it went out but the
+ * contract is still Draft: the app offers "Mark as sent"; with `code: 'plan_limit'` the plan's
+ * client allowance ran out meanwhile and the app shows the plan prompt).
+ */
+export async function sendContractEmail(
+  id: string,
+  lang: Locale,
+): Promise<{ ok: boolean; marked?: boolean; code?: string; retryAfter?: number; error?: Error }> {
+  const { data, error } = await supabase.functions.invoke('send-email', { body: { type: 'contract', data: { contractId: id, lang } } });
+  if (error) {
+    let code: string | undefined;
+    let retryAfter: number | undefined;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const body = ctx && typeof ctx.json === 'function' ? await ctx.clone().json() : null;
+      code = typeof body?.code === 'string' ? body.code : undefined;
+      const wait = Number(body?.retry_after);
+      if (Number.isFinite(wait) && wait > 0) retryAfter = Math.ceil(wait);
+    } catch {
+      /* no body */
+    }
+    return { ok: false, code, error: error instanceof Error ? error : new Error(String(error)), ...(retryAfter ? { retryAfter } : {}) };
+  }
+  const body = data as { success?: boolean; marked?: boolean; code?: string } | null;
+  if (body?.success === false) return { ok: false, code: typeof body.code === 'string' ? body.code : undefined };
+  // marked false with code 'plan_limit': it went out, but the plan's client allowance ran out meanwhile (parallel first sends).
+  return { ok: true, marked: body?.marked !== false, ...(body?.marked === false && body.code === 'plan_limit' ? { code: 'plan_limit' } : {}) };
+}
+
+/** The message that goes with the link (WhatsApp, Copy link), in the client's language. */
+export const buildLinkMessage = (c: Contract, bandName: string | null | undefined, lang: Locale, url: string) => {
+  const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
+  const date = c.event_date ? formatContractDate(c.event_date, intlLocale(lang)) : '';
+  const vars = { title: c.title, event: c.event_name || '', date };
+  // Whole sentences per case: word order and articles differ between languages.
+  const here = date
+    ? c.event_name
+      ? tr('Here is the contract "{title}" for {event} on {date}.', vars)
+      : tr('Here is the contract "{title}" for the event on {date}.', vars)
+    : c.event_name
+      ? tr('Here is the contract "{title}" for {event}.', vars)
+      : tr('Here is the contract "{title}".', vars);
+  const lines = [
+    c.client_name ? tr('Hi {name},', { name: c.client_name }) : tr('Hi,'),
+    '',
+    here,
+    tr('Read it and download the PDF here: {url}', { url }),
+    tr('Please review it and send it back signed.'),
+    '',
+    tr('Best regards,'),
+    bandName || '',
+  ];
+  return { subject: `${c.title}${bandName ? ` — ${bandName}` : ''}`, body: lines.join('\n').trimEnd() };
+};
+
+/**
+ * Deletes the document. Review B1: its signed copy (`signedCopy`, the row's
+ * file_url) goes with it; a removal that fails leaves a file only the band's
+ * admins can read, listed nowhere.
+ */
+export async function deleteContract(id: string, signedCopy?: { band_id: string; file_url?: string | null } | null): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('contracts').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the document.')) };
   if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(noRowsMessage()) };
+  if (signedCopy) {
+    await removeSignedCopy({ id, band_id: signedCopy.band_id }, signedCopy.file_url);
+    await removeEarlierSignedCopies({ id, band_id: signedCopy.band_id });
+  }
   return { error: null };
+}
+
+// ───────────────────────── 12-20 #166 the signed copy ─────────────────────────
+//
+// Review B1: the copy the client signed is the contract's, not the band's.
+// It goes in the band's private bucket under signed-contracts/ with NO
+// band_files row: Band files never lists it, and storage (264,
+// bw_band_files_member_select) lets a member read an object of the bucket
+// only while its band_files row exists, so only the band's admins can open
+// it, as they alone see contracts (075).
+
+const SIGNED_BUCKET = 'band-files';
+const SIGNED_REF = `sb://${SIGNED_BUCKET}/`;
+const SIGNED_TYPES: Record<string, string> = {
+  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', heic: 'image/heic', webp: 'image/webp',
+};
+export const SIGNED_COPY_MAX_BYTES = 25 * 1024 * 1024;
+
+/** The type the bucket takes for a signed copy (a PDF or a picture), or null. */
+export const signedCopyType = (file: Pick<File, 'name' | 'type'>): string | null => {
+  const ext = file.name.toLowerCase().split('.').pop() ?? '';
+  return SIGNED_TYPES[ext] ?? (Object.values(SIGNED_TYPES).includes(file.type) ? file.type : null);
+};
+
+const fileSafeName = (name: string) =>
+  name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
+
+/** Where a contract's signed copy is kept: `<band>/signed-contracts/<contract>-…`. */
+export const signedCopyFolder = (c: Pick<Contract, 'id' | 'band_id'>) => `${c.band_id}/signed-contracts/${c.id}-`;
+
+/** The stored path of this contract's signed copy, or null for any other ref (never someone else's file). */
+const signedCopyPath = (c: Pick<Contract, 'id' | 'band_id'>, ref?: string | null): string | null => {
+  if (!ref || !ref.startsWith(SIGNED_REF)) return null;
+  const path = ref.slice(SIGNED_REF.length);
+  return path.startsWith(signedCopyFolder(c)) && !path.includes('..') ? path : null;
+};
+
+/** The stored signed copy removed (true), or nothing to remove. */
+export async function removeSignedCopy(c: Pick<Contract, 'id' | 'band_id'>, ref?: string | null): Promise<boolean> {
+  const path = signedCopyPath(c, ref);
+  if (!path) return true;
+  try {
+    const { error } = await supabase.storage.from(SIGNED_BUCKET).remove([path]);
+    if (error) console.warn('[contracts] signed copy not removed:', error.message);
+    return !error;
+  } catch (err) {
+    console.warn('[contracts] signed copy not removed:', err);
+    return false;
+  }
+}
+
+/** Every signed copy still stored for a deleted contract (the ones a Replace left under their own paths). Best effort. */
+async function removeEarlierSignedCopies(c: Pick<Contract, 'id' | 'band_id'>): Promise<void> {
+  try {
+    const folder = `${c.band_id}/signed-contracts`;
+    const bucket = supabase.storage.from(SIGNED_BUCKET);
+    if (typeof bucket.list !== 'function') return;
+    const { data, error } = await bucket.list(folder, { search: c.id, limit: 100 });
+    if (error || !data) return;
+    const paths = data.filter((f) => f.name.startsWith(`${c.id}-`)).map((f) => `${folder}/${f.name}`);
+    if (paths.length) await bucket.remove(paths);
+  } catch (err) {
+    console.warn('[contracts] earlier signed copies not removed:', err);
+  }
+}
+
+/**
+ * Keeps `file` as the contract's signed copy (named `name`); a copy it
+ * replaces stays in storage under its own path (review 2 L4). Never a
+ * band_files row (review B1).
+ */
+export async function saveSignedCopy(c: Contract, file: File, name: string): Promise<Result<Contract>> {
+  const mime = signedCopyType({ name, type: file.type });
+  if (!mime) return { data: null, error: new Error('type') };
+  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : `${Date.now()}`;
+  const path = `${signedCopyFolder(c)}${id}-${fileSafeName(name)}`;
+  const up = await supabase.storage.from(SIGNED_BUCKET).upload(path, file, { contentType: mime, upsert: false });
+  if (up.error) return { data: null, error: asError(up.error, t('Could not update the document.')) };
+  const saved = await updateContract(c.id, { file_url: `${SIGNED_REF}${path}` });
+  if (saved.error || !saved.data) {
+    await removeSignedCopy(c, `${SIGNED_REF}${path}`);
+    return saved;
+  }
+  // Review 2 L4: the copy it replaces stays, under its own path: Undo (of Mark as signed, or of a date update) puts
+  // the earlier file_url back, and that file must still be there. Deleting the contract removes them all.
+  return saved;
 }
 
 /** Band name for the PDF header (optional: returns null on any failure). */
@@ -654,8 +872,9 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
     rule();
   } else {
     y -= 4;
-    const status = effectiveStatus(c, toLocalDateString(now));
-    text(toWinAnsi(tr('Status: {status}', { status: tr(STATUS_LABEL[status]) })), MARGIN, 11, false, 0.35);
+    // 12-20 #163: the client gets a final document, never the band's own
+    // status ("Status: Draft" on the first send): the document's date instead.
+    text(toWinAnsi(date(toLocalDateString(now))), MARGIN, 11, false, 0.35);
     y -= 18;
     rule();
     y -= 26;

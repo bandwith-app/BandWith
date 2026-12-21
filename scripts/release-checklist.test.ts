@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '294', '295'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '294', '295', '297'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -232,6 +232,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 295 takes back a quote's email send recorded by 242's bw_quote_link_mark_sent (12-20 #139): its guard raises without 242.
     before('242', '295');
     expect(checklist).toMatch(/\*\*242 → 295\*\*, \*\*hard\*\*/);
+    // 297 adds contracts.gig_date_kept ("Keep this date", 12-20 review M3): soft, 006 is live.
+    expect(checklist).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -401,6 +403,27 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '295' && k.fn === 'bw_quote_link_send_failed')).toBe(true);
     expect(checkSql).toMatch(/\('295', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_send_failed' AND strpos\(src, '12-20 #139'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
+    // 297 (12-20 review M3 and M1): its column and grant, and a line of each new contract-link function.
+    for (const fn of ['bw_contract_share_link', 'bw_contract_view', 'bw_contract_email_begin', 'bw_contract_email_release', 'bw_contract_email_done', 'bw_plan_guard_core', 'bw_trg_contract_server_cols']) {
+      expect(markers.some((k) => k.m === '297' && k.fn === fn), fn).toBe(true);
+    }
+    // Review 4 M1 and L1: begin counts first sends in flight; done answers a reason (jsonb), not a bare boolean.
+    expect(markers.some((k) => k.m === '297' && k.fn === 'bw_contract_email_begin' && k.txt.includes('1 + v_inflight'))).toBe(true);
+    expect(markers.some((k) => k.m === '297' && k.fn === 'bw_contract_email_done' && k.txt.includes("'plan_limit'"))).toBe(true);
+    // Review 2 H1: the contract email's limits live in the database, for the service role only; emailed_at is the server's.
+    expect(checkSql).toMatch(/AND EXISTS \(SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols'/);
+    expect(checkSql).toMatch(/has_function_privilege\('service_role', to_regprocedure\('public\.bw_contract_email_begin\(uuid,uuid\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('authenticated', to_regprocedure\('public\.bw_contract_email_begin\(uuid,uuid\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', 'public\.contract_email_daily', 'SELECT'\)/);
+    // Review 3: the person's daily cap table, and the plan check the service role can reach (internal, no grants).
+    expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', 'public\.contract_email_user_daily', 'SELECT'\)/);
+    for (const role of ['authenticated', 'anon', 'service_role']) {
+      expect(checkSql, role).toMatch(new RegExp(`NOT has_function_privilege\\('${role}', to_regprocedure\\('public\\.bw_plan_guard_core\\(uuid,text,integer\\)'\\), 'EXECUTE'\\)`));
+    }
+    expect(checkSql).toMatch(/\('297', EXISTS \(SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept'\)/);
+    expect(checkSql).toMatch(/has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_view\(text,boolean\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_share_link\(uuid\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/has_column_privilege\('authenticated', 'public\.contracts', 'gig_date_kept', 'UPDATE'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
@@ -955,6 +978,15 @@ describe('old builds (383f15b): what the release notes and the Academy must say'
     expect(after).toMatch(/383f15b[\s\S]*Stage Bluetooth key[\s\S]*until[^\n]*(updates|update)[^\n]*sign(s)? out/);
     expect(after).toMatch(/without a PDF[^\n]*"Update BandWith"/);
     expect(after).toMatch(/release notes[\s\S]*Academy/);
+  });
+});
+
+describe('send-email is deployed again after 297 (12-20 review M1: the contract email)', () => {
+  const doc = read('docs/release-checklist.md');
+  it('right after 297, with its proof, and the order is a constraint', () => {
+    expect(doc).toMatch(/^\s+- right after 297: deploy `send-email` again[^\n]*`contract` type[^\n]*contracts\.emailed_at[^\n]*Proof: 297's row is `true`/m);
+    expect(doc).toMatch(/^- 297 → `send-email`/m);
+    expect(doc).toMatch(/\/contract\.html/);
   });
 });
 
