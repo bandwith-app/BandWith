@@ -1357,6 +1357,12 @@ function demoBandleaderOffer() {
       covered_until: mine ? row?.covered_until ?? null : null,
       other_ends_at: plan !== 'free' && paidRow && other?.payer_user_id !== DEMO_USER.id ? other?.cancel_at ?? other?.current_period_end ?? null : null,
       grant_until: row?.source === 'grant' && plan !== 'free' ? row?.grant_until ?? null : null,
+      // 280: founding months a Bandleader would take (the caller is the band's only admin).
+      founding_until:
+        row?.source === 'grant' && plan !== 'free' && row?.grant_reason === 'founding' && demoFoundingWindowOpen(band) &&
+        !table('band_members').some((r) => r.band_id === band && r.role === 'admin' && r.is_active !== false && r.user_id !== DEMO_USER.id)
+          ? row?.grant_until ?? null
+          : null,
       needs_pro: (plan !== 'free' && row?.source !== 'grant') || at('client_events_month', false) || at('admins', true) || at('storage_mb', true),
     };
   });

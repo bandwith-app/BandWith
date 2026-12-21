@@ -374,7 +374,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 271 (urgent 12-20 #294): 185's lineup save re-created, a band member stored once.
     expect(markers.some((k) => k.m === '271' && k.fn === 'bw_quote_save_musicians')).toBe(true);
     // 280 (12-20 #174): a line of each function it re-creates, and its helpers.
-    for (const fn of ['bw_checkout_offer', 'bw_billing_apply', 'bw_billing_attach_waiting', 'bw_bandleader_sync', 'bw_billing_reconcile'])
+    for (const fn of ['bw_checkout_offer', 'bw_billing_apply', 'bw_billing_attach_waiting', 'bw_bandleader_sync', 'bw_billing_reconcile', 'bw_bandleader_offer'])
       expect(markers.some((k) => k.m === '280' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('280', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_founding_window_open'\)/);
     expect(checkSql).toMatch(/\('271', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos\(src, 'urgent 12-20 #294'\) > 0\)/);

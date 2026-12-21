@@ -9,8 +9,13 @@
 // band goes to Free. Every other offer from BandWith still answers 'granted'.
 // Tables: supabase/tests/fixtures/billing_base.sql; 222, 220, 224, 225, 240,
 // 241, 243 and 244 are loaded from the repository first.
+// Review 12-21: a Bandleader takes founding months only at the founding price
+// and only from its payer's own bands (a co-admin's founding band keeps them),
+// covers them after Free bands, says so before paying; a band it stops
+// covering gets them back; a restore moves the founding price only to a
+// founding band.
 // Failing first: with /dev/null as the migration the offer, payment, Bandleader
-// and early-end checks fail.
+// and early-end checks fail; with 280 before the review the review checks fail.
 //
 //   node supabase/tests/pglite-runner/run.mjs . plans_founding_in_window.pglite.mjs
 //   node plans_founding_in_window.pglite.mjs <repo> <280>
@@ -61,7 +66,8 @@ async function fresh() {
 const ev = (o) => ({ event_id: `e_${++n}`, type: 'RENEWAL', kind: 'subscription', occurred_at: iso(-1 + n / 1000),
   status: 'active', period_end: iso(30), ...o });
 const [A, B, C] = [1, 2, 3].map(id);
-const [ALICE, BOB] = [10, 11].map(id);
+const [ALICE, BOB, CAROL] = [10, 11, 12].map(id);
+const [X, Y] = [4, 5].map(id);
 
 const offer = async (h, u, b, p) => {
   await h.db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${u}"}', false)`);
@@ -159,6 +165,88 @@ const windowOver = (h, b) => h.db.exec(`
   await h.apply('paddle', ev({ type: 'subscription.canceled', subscription_id: 'sub_bl', payer_user_id: ALICE, price_id: 'pri_bl_f', status: 'ended' }));
   ok((await h.row(A)).source === 'grant' && (await h.row(B)).source === 'grant' && (await h.plan(B)) === 'pro',
     'Bandleader ended inside the window: both bands go back to their founding months');
+}
+
+// ------------------- review M1: a co-admin's founding band is not taken --
+{
+  const h = await fresh();
+  await h.people(ALICE, CAROL);
+  // Alice runs two ordinary bands and is co-admin of Carol's founding band C.
+  await h.band(X, 120, ALICE); await h.band(Y, 110, ALICE); await h.band(C, 90, CAROL, ALICE);
+  await founding(h, C, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_std', payer_user_id: ALICE, price_id: 'pri_bl_m' }));
+  const rc = await h.row(C);
+  ok(rc.source === 'grant' && rc.grant_reason === 'founding', `a standard Bandleader leaves a co-admin's founding band on its founding months (got ${rc.source}, ${rc.plan})`);
+  ok((await h.row(X)).plan === 'bandleader', 'it covers the payer\u2019s ordinary bands');
+  const o = await offer(h, CAROL, C, 'pro');
+  ok(o?.ok === true && o?.offering === 'founder', `Carol can still subscribe C at the founding price (got ${JSON.stringify(o)})`);
+}
+{
+  const h = await fresh();
+  await h.people(ALICE, CAROL);
+  // Alice runs her own founding band A and is co-admin of Carol's founding band C.
+  await h.band(A, 120, ALICE); await h.band(C, 90, CAROL, ALICE);
+  await founding(h, A, 60); await founding(h, C, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_fbl', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  const [ra, rc] = [await h.row(A), await h.row(C)];
+  ok(ra.plan === 'bandleader' && ra.founding === true, `a founding Bandleader takes its payer's own founding band (got ${ra.plan}, ${ra.founding})`);
+  ok(rc.source === 'grant', `but not a co-admin's founding band (got ${rc.source}, ${rc.plan})`);
+}
+{
+  const h = await fresh();
+  await h.people(ALICE, CAROL);
+  // Only founding bands, every one shared with another admin: nothing to cover yet.
+  await h.band(A, 120, ALICE, CAROL); await h.band(B, 90, ALICE, CAROL);
+  await founding(h, A, 60); await founding(h, B, 60);
+  const o = await offer(h, ALICE, A, 'bandleader');
+  ok(o?.reason === 'nothing_to_cover', `Bandleader over co-admins' founding months: nothing to cover (got ${JSON.stringify(o)})`);
+}
+
+// ------------------------ review M2: Free bands before founding months --
+{
+  const h = await fresh();
+  await h.db.exec(`UPDATE public.plan_settings SET value = '2' WHERE key = 'bandleader_band_cap'`);
+  await h.people(ALICE);
+  await h.band(A, 200, ALICE); await h.band(B, 100, ALICE); await h.band(C, 50, ALICE);
+  await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_cap', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  const [ra, rb, rc] = [await h.row(A), await h.row(B), await h.row(C)];
+  ok(rb.plan === 'bandleader' && rc.plan === 'bandleader' && ra.source === 'grant',
+    `cap 2: the two Free bands are covered, the founding band keeps its free months (got ${ra.source}/${rb.plan}/${rc.plan})`);
+  // What the app shows before paying: which bands' founding months it would take.
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '{"sub":"${ALICE}"}', false)`);
+  const off = (await h.q1(`SELECT public.bw_bandleader_offer() AS o`)).o;
+  await h.db.exec(`SELECT set_config('request.jwt.claims', '', false)`);
+  const fa = off?.bands?.find((b) => b.band_id === A);
+  ok(!!fa?.founding_until, `the offer marks A's founding months (got ${JSON.stringify(fa)})`);
+}
+
+// ------------- review M3: a band no longer covered gets its months back --
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  await h.band(A, 120, ALICE); await h.band(B, 90, ALICE);
+  await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_m3', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
+  ok((await h.row(A)).plan === 'bandleader', 'the Bandleader covers A');
+  // Coverage ran out (the payer left A, or the cap went down) inside A's window.
+  await h.db.exec(`UPDATE public.band_plans SET covered_until = now() - interval '1 hour' WHERE band_id = '${A}'`);
+  await h.q1(`SELECT public.bw_billing_reconcile() AS n`);
+  const ra = await h.row(A);
+  ok(ra.source === 'grant' && (await h.plan(A)) === 'pro', `the daily job gives A back its founding months (got ${ra.source}, ${await h.plan(A)})`);
+}
+
+// --------- review L1: a restore moves the founding price to founding bands only --
+{
+  const h = await fresh();
+  await h.people(ALICE, BOB);
+  await h.band(A, 120, ALICE); await h.band(X, 90, BOB);
+  await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_mv', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  const rx = await h.row(X);
+  ok(rx.sub === 'sub_mv' && rx.founding === false, `moved to Bob's ordinary band: no founding price there (got ${rx.sub}, ${rx.founding}, ${r.note})`);
+  ok((await h.row(A)).source === 'grant', 'A gets its founding months back');
 }
 
 // ------------------------------------------- what stays refused --

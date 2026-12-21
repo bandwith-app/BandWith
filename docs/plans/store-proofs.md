@@ -23,7 +23,7 @@ In the app, **Settings › Plan** on the test band must read the same plan.
 |---|---|
 | Paddle sandbox (sandbox-vendors.paddle.com) | Products and prices (monthly, yearly, founding monthly, founding yearly, for Pro and Bandleader); a notification destination to `…/functions/v1/paddle-webhook` with `subscription.*`, `transaction.completed`, `adjustment.created`, `adjustment.updated` |
 | Supabase › Edge Functions › Secrets | `PADDLE_ENV=sandbox`, `PADDLE_API_KEY_SANDBOX`, `PADDLE_CLIENT_TOKEN_SANDBOX`, `PADDLE_WEBHOOK_SECRET_SANDBOX`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_API_KEY`, `REVENUECAT_PROJECT_ID` |
-| Database (SQL editor, by hand) | `plan_settings.billing_products` (each SKU with its plan, offering, period and Paddle price id) and `plan_settings.billing_sandbox` (`{"band_ids": [<test band>], "user_ids": [<owner>]}`) |
+| Database (SQL editor, by hand) | `plan_settings.billing_products` (each SKU with its plan, offering, period and Paddle price id) and `plan_settings.billing_sandbox` (`{"band_ids": [<test band>], "user_ids": [<owner>, <second test account>]}`); the second account is an admin of the test band, for the restore step |
 | App Store Connect › Users and Access › Sandbox | A sandbox Apple Account; on the iPhone, Settings › App Store › Sandbox Account |
 | Google Play Console › Settings › License testing | The tester's Google account; install the app from the internal testing track |
 | RevenueCat | Webhook to `…/functions/v1/revenuecat-webhook` with the `Authorization` value above; the App Store and Play products mapped to the SKUs |
@@ -36,7 +36,7 @@ In the app, **Settings › Plan** on the test band must read the same plan.
 | 2 | Renewal | Paddle sandbox › Developer tools › Simulations › a renewal to the webhook (or wait a cycle) | Sandbox renews monthly plans every 5 minutes | Test subscriptions renew every 5 minutes |
 | 3 | Cancel | Settings › Plan › Manage billing › Cancel | Settings › Plan › Manage subscription › Cancel | Settings › Plan › Manage subscription › Cancel |
 | 4 | Refund | Paddle sandbox › the transaction › Refund (full) | Apple's sandbox has no refund button: the server side is proven by the recorded-event tests (CANCELLATION by customer support); the first real refund is watched with this query | Play Console › Order management › Refund and revoke |
-| 5 | Restore | — (the subscription lives on the Paddle customer) | Delete and reinstall, sign in, Settings › Plan › Restore purchases | Same, on a second test account: Restore purchases moves it (TRANSFER) |
+| 5 | Restore | — (the subscription lives on the Paddle customer) | On a second test account that is also an admin of the test band: Settings › Plan › Restore purchases moves it (TRANSFER). The same account restoring sends no TRANSFER | Same, on a second test account that is also an admin of the test band |
 
 A founding band (12-20 #174) repeats step 1 with the founding window open: the
 plan screen says the first payment is today, the account is saved with the

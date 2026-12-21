@@ -19,12 +19,20 @@
 --       once (no 'band_granted' flag): the subscription pays from that day
 --       and keeps the founding price (220/224: founding is set while the
 --       window is open, and kept while the subscription is live).
---   bw_bandleader_sync  a founder's Bandleader covers a band in its
---       founding months.
+--   bw_founding_sole_admin(band, user)  new, internal: the user is the
+--       band's only active admin.
+--   bw_bandleader_sync  a Bandleader at the founding price covers a band in
+--       its founding months when its payer is the band's only admin (a
+--       co-admin's founding band keeps its months, and the founding price,
+--       for that admin to choose); those bands are covered after Free ones.
+--   bw_bandleader_offer  tells the app which bands a Bandleader would take
+--       from their founding months ('founding_until').
 --   bw_billing_attach_waiting  a band that falls to Free while its founding
 --       months are not over goes back to them (cancelled or refunded early).
---   bw_billing_reconcile  the daily job does the same for the accounts it ends.
--- Same signatures and grants; no table, column, policy or grant change; no row
+--   bw_billing_reconcile  the daily job does the same for the accounts it
+--       ends, and for bands a Bandleader stopped covering.
+--   A founding price moves with a restore only to a founding band.
+-- Same signatures and grants (222's offer keeps its grant to authenticated); no table, column, policy or grant change; no row
 -- is changed by the migration itself.
 
 BEGIN;
@@ -51,6 +59,19 @@ AS $function$
   SELECT COALESCE(p_reason = 'founding', false) AND public.bw_founding_window_open(p_band_id, p_at);
 $function$;
 REVOKE ALL ON FUNCTION public.bw_founding_grant_open(text, uuid, timestamptz) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_founding_sole_admin(p_band_id uuid, p_user_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT p_user_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM band_members m
+     WHERE m.band_id = p_band_id AND m.role = 'admin' AND COALESCE(m.is_active, true)
+       AND m.user_id IS DISTINCT FROM p_user_id);
+$function$;
+REVOKE ALL ON FUNCTION public.bw_founding_sole_admin(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
 -- 244, plus (280) the founding months come back when nothing waits.
 CREATE OR REPLACE FUNCTION public.bw_billing_attach_waiting(p_band_id uuid)
@@ -84,7 +105,9 @@ BEGIN
      WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())
     ON CONFLICT (band_id) DO UPDATE
       SET billing_account_id = NULL, plan = 'pro', source = 'grant', status = 'active', grant_reason = 'founding',
-          grant_until = EXCLUDED.grant_until, trial_ends_at = NULL, past_due_since = NULL, covered_until = NULL, updated_at = now();
+          grant_until = EXCLUDED.grant_until, trial_ends_at = NULL, past_due_since = NULL, covered_until = NULL, updated_at = now()
+      -- A plan that took the band meanwhile (a purchase at the same time) is kept.
+      WHERE p.billing_account_id IS NULL OR public.bw_band_effective_plan(p.band_id, now()) = 'free';
     RETURN NULL;
   END IF;
   INSERT INTO band_plans AS p (band_id, billing_account_id, plan, source, status, past_due_since, updated_at)
@@ -176,8 +199,11 @@ BEGIN
          AND (bp.band_id IS NULL OR bp.plan = 'free' OR bp.source = 'trial'
               OR o.payer_user_id = v_uid
               OR public.bw_band_effective_plan(m.band_id, now()) = 'free'
-              -- 280 (12-20 #174): a founding band's free months can be paid for.
-              OR (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, m.band_id, now())))
+              -- 280 (12-20 #174): a founding band's free months can be paid for,
+              -- at the founding price, by its only admin (as bw_bandleader_sync).
+              OR (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, m.band_id, now())
+                  AND COALESCE((v_status ->> 'bandleader_founder')::boolean, false)
+                  AND public.bw_founding_sole_admin(m.band_id, v_uid)))
     ) THEN
       v_reason := 'nothing_to_cover';
     END IF;
@@ -205,7 +231,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.bw_checkout_offer(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_checkout_offer(uuid, text) TO authenticated;
 
--- 241, plus (280) a founder's Bandleader covers a band in its founding months.
+-- 241, plus (280) a founding-price Bandleader covers its payer's own founding bands.
 CREATE OR REPLACE FUNCTION public.bw_bandleader_sync(p_account_id uuid)
  RETURNS integer
  LANGUAGE plpgsql
@@ -277,13 +303,18 @@ BEGIN
         OR bp.plan = 'free'
         OR bp.source = 'trial'
         OR (bp.source = 'grant' AND public.bw_band_effective_plan(b.id, now()) = 'free')
-        -- 280 (12-20 #174): a founding band's free months are taken by the founder's plan.
-        OR (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now()))
+        -- 280 (12-20 #174): a founding band's free months are taken by a plan at
+        -- the founding price whose payer is the band's only admin; a co-admin's
+        -- founding band keeps them, and its founding price, for that admin.
+        OR (bp.source = 'grant' AND a.founding AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
+            AND public.bw_founding_sole_admin(b.id, a.payer_user_id))
         OR (bp.source NOT IN ('trial', 'grant') AND bp.billing_account_id IS DISTINCT FROM a.id
             AND (o.payer_user_id = a.payer_user_id OR public.bw_band_effective_plan(b.id, now()) = 'free')))
      ORDER BY (bp.billing_account_id = a.id AND bp.covered_until IS NULL) DESC NULLS LAST,
               (bp.billing_account_id = a.id) DESC NULLS LAST,
               (o.payer_user_id = a.payer_user_id) DESC NULLS LAST,
+              -- 280: a band with Pro free for its founding months comes after the Free ones.
+              (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())) NULLS FIRST,
               b.created_at NULLS LAST, b.id
   LOOP
     IF v_n >= v_cap THEN
@@ -514,6 +545,14 @@ BEGIN
   ELSIF prod.offering = 'standard' THEN
     v_founding := false;
   END IF;
+  -- 280: a restore that moves Pro to another band takes the founding price
+  -- along only to a founding band.
+  IF v_founding AND v_moved_from IS NOT NULL AND prod.plan = 'pro' AND NOT EXISTS (
+       SELECT 1 FROM plan_founders pf
+        WHERE pf.band_id = v_band AND pf.reason = 'founding' AND pf.ended_at IS NULL) THEN
+    v_founding := false;
+    v_flags := array_append(v_flags, 'founding_not_moved');
+  END IF;
 
   INSERT INTO billing_accounts AS ba (payer_user_id, plan, status, provider, provider_customer_id, provider_subscription_id,
                                       current_period_end, cancel_at, last_event_at, sku, band_id, founding, sandbox, updated_at)
@@ -653,9 +692,97 @@ BEGIN
       RAISE WARNING 'bw_billing_reconcile attach %: %', r.band_id, SQLERRM;
     END;
   END LOOP;
+  -- 280: a band a Bandleader stopped covering (its payer left it, the cap went
+  -- down) goes back to its founding months when those are not over.
+  FOR r IN
+    SELECT bp.band_id FROM band_plans bp
+     WHERE bp.covered_until IS NOT NULL AND bp.covered_until <= now()
+       AND public.bw_founding_window_open(bp.band_id, now())
+  LOOP
+    BEGIN
+      PERFORM public.bw_billing_attach_waiting(r.band_id);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'bw_billing_reconcile founding %: %', r.band_id, SQLERRM;
+    END;
+  END LOOP;
   RETURN v_n;
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.bw_billing_reconcile() FROM PUBLIC, anon, authenticated;
+
+-- 222, plus (280) the bands whose founding months a Bandleader would take.
+CREATE OR REPLACE FUNCTION public.bw_bandleader_offer()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_acct billing_accounts%ROWTYPE;
+  v_bands jsonb;
+  v_count integer;
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT * INTO v_acct FROM billing_accounts
+   WHERE payer_user_id = v_uid AND plan = 'bandleader' AND status IN ('active', 'trialing', 'past_due')
+   ORDER BY created_at DESC LIMIT 1;
+
+  SELECT count(*), COALESCE(jsonb_agg(x.j ORDER BY x.created_at NULLS LAST, x.id), '[]'::jsonb)
+    INTO v_count, v_bands
+    FROM (
+      SELECT b.id, b.created_at, jsonb_build_object(
+        'band_id', b.id,
+        'name', b.name,
+        'plan', e.plan,
+        'paid_by', CASE
+          WHEN bp.source IN ('trial') THEN NULL
+          WHEN bp.source = 'grant' THEN CASE WHEN e.plan <> 'free' THEN 'bandwith' END
+          WHEN e.plan = 'free' THEN NULL
+          WHEN o.payer_user_id = v_uid THEN 'me'
+          ELSE 'other' END,
+        'covered', v_acct.id IS NOT NULL AND bp.billing_account_id = v_acct.id AND bp.covered_until IS NULL AND e.plan <> 'free',
+        'covered_until', CASE WHEN v_acct.id IS NOT NULL AND bp.billing_account_id = v_acct.id THEN bp.covered_until END,
+        'other_ends_at', CASE WHEN e.plan <> 'free' AND bp.source NOT IN ('trial', 'grant')
+                                   AND o.payer_user_id IS DISTINCT FROM v_uid
+                              THEN COALESCE(o.cancel_at, o.current_period_end) END,
+        'grant_until', CASE WHEN bp.source = 'grant' AND e.plan <> 'free' THEN bp.grant_until END,
+        -- 280 (12-20 #174): a Bandleader at the founding price takes these
+        -- founding months (bw_bandleader_sync): said before paying.
+        'founding_until', CASE WHEN bp.source = 'grant' AND e.plan <> 'free'
+                                    AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
+                                    AND public.bw_founding_sole_admin(b.id, v_uid)
+                               THEN bp.grant_until END,
+        'needs_pro', (e.plan <> 'free' AND bp.source <> 'grant') OR EXISTS (
+          SELECT 1 FROM plan_limits l
+           WHERE l.plan = 'free' AND l.value IS NOT NULL
+             AND CASE l.key
+                   WHEN 'client_events_month' THEN COALESCE((u.usage ->> l.key)::numeric, 0) >= l.value
+                   WHEN 'admins' THEN COALESCE((u.usage ->> l.key)::numeric, 0) > l.value
+                   WHEN 'storage_mb' THEN COALESCE((u.usage ->> l.key)::numeric, 0) > l.value
+                   ELSE false
+                 END)
+      ) AS j
+        FROM bands b
+        JOIN band_members m ON m.band_id = b.id AND m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)
+        LEFT JOIN band_plans bp ON bp.band_id = b.id
+        LEFT JOIN billing_accounts o ON o.id = bp.billing_account_id
+        CROSS JOIN LATERAL (SELECT public.bw_band_effective_plan(b.id, now()) AS plan) e
+        CROSS JOIN LATERAL (SELECT public.bw_band_plan_usage(b.id) AS usage) u
+    ) x;
+
+  RETURN jsonb_build_object(
+    'eligible', v_count >= 2,
+    'cap', public.bw_bandleader_cap(),
+    'account', CASE WHEN v_acct.id IS NOT NULL THEN jsonb_build_object(
+      'status', v_acct.status, 'current_period_end', v_acct.current_period_end, 'cancel_at', v_acct.cancel_at) END,
+    'bands', v_bands
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.bw_bandleader_offer() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_bandleader_offer() TO authenticated;
 
 COMMIT;

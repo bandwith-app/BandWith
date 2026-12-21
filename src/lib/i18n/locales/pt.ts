@@ -4992,6 +4992,7 @@ const dict: Dictionary = {
   "Every tool, with limits on how many.": "Todas as ferramentas, com limites de quantidade.",
   "Trial: 1 day left.": "Período experimental: falta 1 dia.",
   "Trial: {count} days left.": "Período experimental: faltam {count} dias.",
+  "Founding months until {date}. Bandleader covers it from the first payment, and they end then.": "Meses grátis de banda fundadora até {date}. O Bandleader cobre a banda desde o primeiro pagamento, e esses meses terminam aí.",
   "Offered by BandWith until {date}.": "Oferecido pela BandWith até {date}.",
   "Offered by BandWith.": "Oferecido pela BandWith.",
   "The last payment didn’t go through. Update the card to keep {plan}.": "O último pagamento não foi concluído. Atualiza o cartão para manter o {plan}.",
