@@ -70,9 +70,10 @@ describe('voice parts in the lyrics', () => {
     const dimmed = dim().join('|');
     for (const t of ['Paper boats on the', 'Hudson lights', 'Count it, Brooklyn', 'Lead and']) expect(dimmed).toContain(t);
     for (const t of ['All the way home', 'ooh', 'echo']) expect(dimmed).not.toContain(t);
-    const toggle = screen.getByRole('button', { name: 'Highlight my part' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(toggle);
+    // Everyone / My part (12-20 #54): My part is on.
+    expect(screen.getByRole('button', { name: 'My part' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+    expect(screen.getByRole('button', { name: 'Everyone' })).toHaveAttribute('aria-pressed', 'true');
     expect(dim()).toEqual([]);
     expect(localStorage.getItem(VOICE_HIGHLIGHT_KEY)).toBe('off');
   });
@@ -83,7 +84,8 @@ describe('voice parts in the lyrics', () => {
         <LyricsText lyrics={LYRICS} size={20} />
       </MyVoicePartProvider>,
     );
-    expect(screen.queryByRole('button', { name: 'Highlight my part' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'My part' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Everyone' })).toBeNull();
     expect(container.querySelectorAll('[data-voice-dim="true"]')).toHaveLength(0);
   });
 
@@ -110,13 +112,13 @@ describe('voice parts in the lyrics', () => {
     expect(screen.queryByRole('note')).toBeNull();
   });
 
-  it('the hint goes away when the singer turns the highlight off, and never shows when nothing is dimmed', () => {
+  it('the hint goes away when the singer picks Everyone, and never shows when nothing is dimmed', () => {
     render(
       <MyVoicePartProvider value="bv">
         <LyricsText lyrics={LYRICS} size={20} />
       </MyVoicePartProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Highlight my part' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }));
     expect(screen.queryByRole('note')).toBeNull();
     cleanup();
     localStorage.removeItem(VOICE_DIM_HINT_KEY);

@@ -66,6 +66,7 @@ describe('Repertoire setlist editor: set blocks', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');
     expect(screen.queryByText(/add songs from library/i)).toBeNull();
 
@@ -89,6 +90,7 @@ describe('Repertoire setlist editor: set blocks', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');
     fireEvent.click(screen.getByRole('button', { name: 'New set' }));
     fireEvent.click(await screen.findByRole('button', { name: 'picker: add Empire State of Mind' }));

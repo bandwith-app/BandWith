@@ -76,6 +76,6 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
     }),
   ).toBe(true);
   await app.check('mini player, Drive error');
-  await player.getByRole('button', { name: app.t('Stop') }).click();
+  await player.getByRole('button', { name: app.t('Close the player') }).click();
   await expect(player).toHaveCount(0);
 });

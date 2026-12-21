@@ -57,6 +57,8 @@ const openAndSave = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop Session'));
+  // An opened setlist reads first; Edit changes it (case 51).
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
   const name = (await screen.findByDisplayValue('Rooftop Session')) as HTMLInputElement;
   fireEvent.change(name, { target: { value: 'Rooftop Session · Saturday' } });
   fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
@@ -100,6 +102,7 @@ describe('SetlistManagerView: saved only over the setlist as loaded', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     fireEvent.change(await screen.findByDisplayValue('Rooftop Session'), { target: { value: 'Rooftop Session · Saturday' } });
     act(() => {
       handleBackFromStack();
@@ -162,6 +165,7 @@ describe('SetlistManagerView: saved only over the setlist as loaded', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');
     // 12-11 set blocks: the rows are the shared SortableSongList (✕ "Remove song").
     const removes = await screen.findAllByRole('button', { name: 'Remove song' });

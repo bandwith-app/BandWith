@@ -80,6 +80,7 @@ describe('Repertoire with no signal', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(await screen.findByDisplayValue('Rooftop Session')).toBeTruthy();
     expect((await screen.findAllByText('Harlem Nocturne')).length).toBeGreaterThan(0);
   });
