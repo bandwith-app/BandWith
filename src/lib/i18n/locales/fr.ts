@@ -6716,6 +6716,7 @@ const dict: Dictionary = {
   "Couldn’t load the song": "Impossible de charger le morceau",
   "Draft: {text}": "Brouillon : {text}",
   "Couldn’t load your gigs": "Impossible de charger tes concerts",
+  "Quote not saved": "Devis non enregistré",
 };
 
 export default dict;

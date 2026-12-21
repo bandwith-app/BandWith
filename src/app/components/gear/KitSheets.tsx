@@ -77,6 +77,7 @@ export const KitEditorSheet: React.FC<{
       zIndex={110}
       leaveGuard={{
         dirty,
+        busy,
         onSave: canSave ? async () => (await onSave({ name, notes, itemIds })) !== false : undefined,
         saveError: error,
         title: kit ? t('Save {name}?', { name: kit.name }) : undefined,

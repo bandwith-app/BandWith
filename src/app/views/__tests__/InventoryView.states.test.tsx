@@ -8,6 +8,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({
@@ -33,6 +34,8 @@ const svc = vi.hoisted(() => ({
   list: vi.fn(),
   update: vi.fn(),
   kits: { kits: [] as unknown[], links: [] as unknown[], uses: [] as unknown[] },
+  createKit: vi.fn(),
+  updateKit: vi.fn(),
 }));
 vi.mock('@/lib/services/inventory', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/inventory')>()),
@@ -42,7 +45,7 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
 vi.mock('@/lib/services/gearKits', () => ({
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
   listKitGigs: vi.fn(async () => ({ data: [], error: null })),
-  createKit: vi.fn(), deleteKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
+  createKit: svc.createKit, deleteKit: vi.fn(), updateKit: svc.updateKit, addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
 }));
 
 globalThis.ResizeObserver = class {
@@ -198,5 +201,34 @@ describe('kits when the gear did not load (313)', () => {
     svc.list.mockResolvedValue({ data: [pa], error: null });
     fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Club kit')).toBeTruthy();
+  });
+});
+
+describe('review: saves that are already running', () => {
+  it('during the form\'s own Save, a tap outside waits: no question, one write', async () => {
+    let finish!: (v: unknown) => void;
+    svc.update.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    const where = await openPa();
+    fireEvent.change(where, { target: { value: 'Room 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(scrim());
+    expect(screen.queryByRole('dialog', { name: 'Save PA speakers?' })).toBeNull();
+    await act(async () => finish({ data: { ...pa, location: 'Room 2' }, error: null }));
+    await waitFor(() => expect(sheetOpen()).toBe(false));
+    expect(svc.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new kit whose items failed: Try again updates that kit, no second kit', async () => {
+    const kit = { id: 'kit-1', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' };
+    svc.createKit.mockResolvedValueOnce({ data: kit, error: RLS });
+    svc.updateKit.mockResolvedValueOnce({ data: kit, error: null });
+    renderGear();
+    fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New kit' }))[0]);
+    fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(svc.updateKit).toHaveBeenCalledTimes(1));
+    expect(svc.createKit).toHaveBeenCalledTimes(1);
   });
 });

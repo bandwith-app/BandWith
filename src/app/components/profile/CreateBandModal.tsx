@@ -45,8 +45,9 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
 
   // Dec 20 feedback 215: something typed asks before X or Back lose it
   // ("Leave without saving?"; creating a band stays its own button).
-  const dirty = isOpen && !success && !saving && (name.trim() !== '' || city.trim() !== '' || description.trim() !== '');
-  const guard = useLeaveGuard({ dirty, onDiscard: () => resetForm() });
+  const dirty = isOpen && !success && (name.trim() !== '' || city.trim() !== '' || description.trim() !== '');
+  // While the band is being created, a way out waits for it (busy).
+  const guard = useLeaveGuard({ dirty, busy: saving, onDiscard: () => resetForm() });
   const close = () => {
     if (!saving) guard.leave(onClose);
   };

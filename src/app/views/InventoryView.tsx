@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Check, Pencil, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
@@ -150,6 +150,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [kitsLoading, setKitsLoading] = useState(true);
   const [openKitId, setOpenKitId] = useState<string | null>(null);
   const [kitEditor, setKitEditor] = useState<GearKit | 'new' | null>(null);
+  // A new kit created on the server whose item links failed: its retry updates it.
+  const partialKitRef = useRef<GearKit | null>(null);
+  useEffect(() => {
+    if (kitEditor !== 'new') partialKitRef.current = null;
+  }, [kitEditor]);
   const [kitSaving, setKitSaving] = useState(false);
   const [kitDeleting, setKitDeleting] = useState(false);
   const [kitFormError, setKitFormError] = useState<string | null>(null);
@@ -273,14 +278,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (!kitEditor || kitSaving) return false;
     setKitSaving(true);
     setKitFormError(null);
-    const res =
-      kitEditor === 'new'
-        ? await createKit(bandId, name, notes, itemIds)
-        : await updateKit(kitEditor, name, notes, kitItemIds(kitEditor.id), itemIds);
+    const target = kitEditor === 'new' ? partialKitRef.current : kitEditor;
+    const res = !target
+      ? await createKit(bandId, name, notes, itemIds)
+      : await updateKit(target, name, notes, kitItemIds(target.id), itemIds);
     setKitSaving(false);
     if (res.data) setKits((prev) => [...prev.filter((k) => k.id !== res.data!.id), res.data!].sort((a, b) => a.name.localeCompare(b.name)));
     if (res.error) {
       setKitFormError(userMessage(res.error, t('Not saved')));
+      // Review: the kit exists though its items failed; Try again updates it
+      // instead of creating a second one (the sheet stays as typed).
+      if (res.data && kitEditor === 'new') partialKitRef.current = res.data;
       if (res.data) fetchKits();
       return false;
     }
@@ -352,6 +360,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Back, another row or kit beside it) asks first when something changed.
   const guard = useLeaveGuard({
     dirty,
+    // Review: while the form's own Save runs, a way out waits for it (no second write).
+    busy: saving,
     onSave: formValid
       ? async () => {
           await writeItem();

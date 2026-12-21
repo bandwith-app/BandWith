@@ -19,6 +19,8 @@ globalThis.ResizeObserver = class {
 
 import { CreateBandModal } from '../CreateBandModal';
 import { handleBackFromStack } from '@/lib/backStack';
+import { runGuarded } from '@/lib/unsavedGuard';
+import { createBand } from '@/lib/services/bands';
 
 afterEach(cleanup);
 
@@ -45,5 +47,25 @@ describe('New band: leaving (215)', () => {
     });
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('New band: a move while it is being created (review)', () => {
+  it('waits for the create; if it fails, it asks, and Keep editing keeps the typed band', async () => {
+    let finish!: (v: unknown) => void;
+    vi.mocked(createBand).mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
+    render(<CreateBandModal isOpen onClose={vi.fn()} />);
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Hudson Line' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
+    const go = vi.fn();
+    const cancel = vi.fn();
+    act(() => runGuarded(go, cancel));
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).toBeNull();
+    await act(async () => finish({ data: null, error: new Error('Failed to fetch') }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Keep editing' }));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+    expect((screen.getAllByRole('textbox')[0] as HTMLInputElement).value).toBe('Hudson Line');
   });
 });

@@ -751,9 +751,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               setMemberAlert({ memberId: m.id, message: chatErrorMessage(error, t('Could not open the chat. Try again.')), retry: () => void message() });
               return;
             }
-            setDetailId(null);
-            onClose();
-            window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
+            // Review: an unsaved change on her page asks first.
+            runGuarded(() => {
+              setDetailId(null);
+              onClose();
+              window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
+            });
           };
           return (
             <MemberDetail
