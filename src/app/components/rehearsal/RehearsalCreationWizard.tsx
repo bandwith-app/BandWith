@@ -524,7 +524,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     title: data.title.trim() || undefined,
     location: data.location.trim() || undefined,
     notes: data.notes?.trim() || undefined,
-    date: data.date || undefined,
+    // Only a day picked (or seen on step 2): tomorrow's default is not a date the poll offers.
+    date: data.date && (data.date !== initialDateRef.current || step >= 1 || !!ds?.dated || !!initialDate) ? data.date : undefined,
     start: data.time || undefined,
     end: endTime || undefined,
     // Dec 20 feedback 104: people, songs, tasks, the room, the repeat, the session.
