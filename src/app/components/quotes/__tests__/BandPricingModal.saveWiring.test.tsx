@@ -12,20 +12,31 @@ const h = vi.hoisted(() => ({
   answers: [] as Answer[],
   band: { id: 'band-1', name: 'Velvet Static', logo_url: 'https://cdn.example.com/vs.png', home_base_address: '48 Ingraham St, Brooklyn, NY' } as Record<string, unknown>,
   saveFails: 0,
+  // The band's row as read again at Save (another device may have changed it meanwhile).
+  bandRow: null as Record<string, unknown> | null,
 }));
 const pricing = vi.hoisted(() => {
   class PricesNotReadError extends Error {}
   return { PricesNotReadError };
 });
 const saveBandPricingChanges = vi.hoisted(() => vi.fn());
+const updateBand = vi.hoisted(() => vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => ({ data: null, error: null })));
 
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ value }: { value?: string }) => <input aria-label="Home base (test)" readOnly value={value ?? ''} />,
+  VenueAutocomplete: ({ value, onChange }: { value?: string; onChange?: (v: string) => void }) => (
+    <input aria-label="Home base (test)" value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />
+  ),
 }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ isAdmin: true, selectedBand: h.band, refreshBands: vi.fn(async () => {}) }),
 }));
-vi.mock('@/lib/services/bands', () => ({ updateBand: vi.fn(async () => ({})) }));
+vi.mock('@/lib/services/bands', () => ({
+  updateBand,
+  getBandBrandingDetails: vi.fn(async () => {
+    const row = h.bandRow ?? h.band;
+    return { data: { logo_url: row.logo_url ?? null, home_base_address: row.home_base_address ?? null }, error: null };
+  }),
+}));
 vi.mock('@/lib/services/pricing', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/services/pricing')>();
   return {
@@ -55,6 +66,8 @@ beforeEach(() => {
   h.answers = [];
   h.band = { id: 'band-1', name: 'Velvet Static', logo_url: 'https://cdn.example.com/vs.png', home_base_address: '48 Ingraham St, Brooklyn, NY' };
   h.saveFails = 0;
+  h.bandRow = null;
+  updateBand.mockClear();
   saveBandPricingChanges.mockReset();
   saveBandPricingChanges.mockImplementation(
     async (bandId: string, changes: Record<string, unknown>, opts?: { fillIfEmpty?: Record<string, unknown> }) => {
@@ -147,5 +160,48 @@ describe('Pricing › the logo and home base shown from the band (review 3 of 13
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
     await screen.findByRole('button', { name: /^saved$/i });
     expect(home().value).toBe('48 Ingraham St, Brooklyn, NY');
+  });
+});
+
+describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
+  const home = () => screen.getByLabelText('Home base (test)') as HTMLInputElement;
+
+  it('the home base cleared here stays empty after Save, and a later Save does not bring it back', async () => {
+    h.answers.push(BAND);
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="production" />);
+    await waitFor(() => expect(home().value).toBe('48 Ingraham St, Brooklyn, NY'));
+    fireEvent.change(home(), { target: { value: '' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
+    expect(saveBandPricingChanges.mock.calls[0][2]?.fillIfEmpty ?? {}).not.toHaveProperty('band_origin_address');
+    await screen.findByRole('button', { name: /^saved$/i });
+    expect(home().value).toBe('');
+    // Saved again (any other change): the cleared home base is not written back to the quotes.
+    await waitFor(() => expect(saveButton().textContent).toMatch(/save changes/i), { timeout: 3000 });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));
+    expect(saveBandPricingChanges.mock.calls[1][1]).not.toHaveProperty('band_origin_address');
+    expect(saveBandPricingChanges.mock.calls[1][2]?.fillIfEmpty ?? {}).not.toHaveProperty('band_origin_address');
+  });
+
+  it('another device removed the logo while the sheet was open: the old logo does not come back', async () => {
+    await openWithFee();
+    h.bandRow = { ...h.band, logo_url: null };
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
+    const fill = saveBandPricingChanges.mock.calls[0][2]?.fillIfEmpty ?? {};
+    expect(fill).not.toHaveProperty('band_logo_url');
+    // The home base is still the band's: it still fills an empty price list.
+    expect(fill).toMatchObject({ band_origin_address: '48 Ingraham St, Brooklyn, NY' });
+  });
+
+  it('a rate saved on a price list with its own starting point leaves the band\'s home base alone', async () => {
+    h.answers.push({ ...BAND, band_origin_address: '1 Main St, Hoboken, NJ' });
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
+    await waitFor(() => expect(fee()?.value).toBe('333'));
+    fireEvent.change(fee()!, { target: { value: '400' } });
+    fireEvent.click(saveButton());
+    await screen.findByRole('button', { name: /^saved$/i });
+    for (const [, updates] of updateBand.mock.calls) expect(updates).not.toHaveProperty('home_base_address');
   });
 });

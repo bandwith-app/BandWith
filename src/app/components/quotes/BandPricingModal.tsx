@@ -25,7 +25,7 @@ import { HeaderAction, IconButton, Tag, Card } from '@/app/components/bw/Screen'
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { useBand } from '@/lib/BandContext';
-import { updateBand } from '@/lib/services/bands';
+import { getBandBrandingDetails, updateBand } from '@/lib/services/bands';
 import { CURRENCIES, COUNTRY_TAX_PRESETS, countryName, currencySymbol as symbolFor, findCountryPreset, type CurrencyCode } from '@/lib/currency';
 import type { PerformanceType } from '@/app/data/quotes';
 import {
@@ -74,6 +74,10 @@ interface BandPricingModalProps {
 
 type TabType = PricingModalTabType;
 const TAB_ORDER: TabType[] = ['rates', 'services', 'production', 'commercial', 'branding'];
+
+// The price list's copy of the band's details: shown from the band when empty.
+const BAND_DETAIL_KEYS = ['band_logo_url', 'band_origin_address'] as const;
+type BandDetailKey = (typeof BAND_DETAIL_KEYS)[number];
 
 import { formatDistance, fromUnit, ratePerKm, ratePerUnit, toUnit, unitSingular, useDistanceUnit, type DistanceUnit } from '@/lib/units';
 import { BrandColorPicker } from './BrandColorPicker';
@@ -363,22 +367,33 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   }, [isOpen, activeTab, tabOrder]);
 
   // The form fills an empty logo and home base from the band's details. Save compares with
-  // this same object, so only what was changed here is written; the filled-in values go to
-  // the quotes only where the price list still has none (fillIfEmpty), as in a first setup.
-  const withBandDetails = (res: BandPricingSettings): BandPricingSettings => ({
-    ...res,
-    band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
-    band_origin_address: res.band_origin_address || selectedBand?.home_base_address || '',
-  });
-  const filledFromBandRef = useRef<Partial<BandPricingSettings>>({});
+  // this same object, so only what was changed here is written. A key the user touched in this
+  // sheet is theirs: never filled in again (a home base cleared on purpose stays empty).
+  const touchedBandKeysRef = useRef<Set<BandDetailKey>>(new Set());
+  // Keys the band's prices had empty at the last read: at Save they get the band's details as
+  // saved then, only where the price list is still empty (fillIfEmpty), as in a first setup.
+  const emptyInPricesRef = useRef<BandDetailKey[]>([]);
+  const withBandDetails = (res: BandPricingSettings): BandPricingSettings => {
+    const fromBand = (key: BandDetailKey, value: string | null | undefined) =>
+      res[key] || (touchedBandKeysRef.current.has(key) ? '' : value || '');
+    return {
+      ...res,
+      band_logo_url: fromBand('band_logo_url', selectedBand?.logo_url),
+      band_origin_address: fromBand('band_origin_address', selectedBand?.home_base_address),
+    };
+  };
   const showPrices = (res: BandPricingSettings) => {
     const shown = withBandDetails(res);
-    filledFromBandRef.current = Object.fromEntries(
-      (['band_logo_url', 'band_origin_address'] as const).filter((key) => !res[key] && shown[key]).map((key) => [key, shown[key]]),
-    ) as Partial<BandPricingSettings>;
+    emptyInPricesRef.current = BAND_DETAIL_KEYS.filter((key) => !res[key]);
     loadedPricesRef.current = shown;
     setSettings(shown);
   };
+  // Touched, not only changed: typed into and put back still counts.
+  useEffect(() => {
+    const base = loadedPricesRef.current;
+    if (pricesLoad !== 'ready' || !base) return;
+    for (const key of BAND_DETAIL_KEYS) if (settings[key] !== base[key]) touchedBandKeysRef.current.add(key);
+  }, [pricesLoad, settings.band_logo_url, settings.band_origin_address]);
 
   // The band whose prices this sheet has read since it opened: a later read (after a save,
   // or the band's details changing) keeps the form on screen instead of "Loading".
@@ -386,6 +401,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   useEffect(() => {
     if (!isOpen || !effectiveBandId) {
       pricesReadForRef.current = null;
+      touchedBandKeysRef.current = new Set();
       setPricesLoad('loading');
       setSavePricesFailed(false);
       return;
@@ -393,6 +409,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     let current = true;
     const reread = pricesReadForRef.current === effectiveBandId;
     if (!reread) {
+      touchedBandKeysRef.current = new Set();
       setPricesLoad('loading');
       setSavePricesFailed(false);
     }
@@ -573,16 +590,23 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     setSaveError(false);
     setSavePricesFailed(false);
     let saved: BandPricingSettings;
+    let originChanged = false;
     try {
       // Only what was changed here, over the band's prices read again now: a copy on this
       // device (or one changed meanwhile on another) is never written back whole.
       const edited = { ...settings, band_id: effectiveBandId };
       const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
-      // Shown from the band's details and left as they were: filled only where still empty.
-      const fillIfEmpty = Object.fromEntries(
-        Object.entries(filledFromBandRef.current).filter(([key]) => !(key in changes)),
-      ) as Partial<BandPricingSettings>;
+      // Empty in the prices and left alone here: the band's details as saved now (another
+      // device may have changed them), written only where the prices are still empty.
+      const toFill = emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
+      const fillIfEmpty: Partial<BandPricingSettings> = {};
+      if (toFill.length > 0 && effectiveBandId !== 'default') {
+        const { data: band } = await getBandBrandingDetails(effectiveBandId);
+        if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
+        if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
+      }
       saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
+      originChanged = 'band_origin_address' in changes;
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.
       console.warn('[BandPricingModal] pricing not saved:', err);
@@ -594,13 +618,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     showPrices(saved);
     if (effectiveBandId && effectiveBandId !== 'default') {
       try {
-        const { error: bandError } = await updateBand(effectiveBandId, {
-          // Name, tagline and logo are not written here: they are edited in the band's details only.
-          home_base_address: saved.band_origin_address || undefined,
+        // Name, tagline and logo are not written here: they are edited in the band's details only.
+        // The home base only when it was changed here: the quotes' own starting point can differ.
+        const bandUpdates = {
+          ...(originChanged && saved.band_origin_address ? { home_base_address: saved.band_origin_address } : {}),
           ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
-        });
-        // updateBand answers a failure instead of throwing it.
-        if (bandError) throw bandError;
+        };
+        if (Object.keys(bandUpdates).length > 0) {
+          const { error: bandError } = await updateBand(effectiveBandId, bandUpdates);
+          // updateBand answers a failure instead of throwing it.
+          if (bandError) throw bandError;
+        }
         await refreshBands();
       } catch (err) {
         console.warn('[BandPricingModal] Failed to sync band details:', err);

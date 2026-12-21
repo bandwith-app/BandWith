@@ -13,7 +13,7 @@ vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () 
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ isAdmin: true, selectedBand: reads.band, refreshBands: vi.fn() }),
 }));
-vi.mock('@/lib/services/bands', () => ({ updateBand: vi.fn(async () => ({})) }));
+vi.mock('@/lib/services/bands', () => ({ updateBand: vi.fn(async () => ({})), getBandBrandingDetails: vi.fn(async () => ({ data: null, error: null })) }));
 vi.mock('@/lib/services/pricing', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/services/pricing')>();
   return {
