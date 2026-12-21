@@ -9,7 +9,7 @@
 --
 -- New: bw_answer_gig_series_seen(p_series_id, p_event_ids, p_cant, p_today,
 -- p_seen). p_seen is the day each night had on the member's screen
--- ({event_id: 'YYYY-MM-DD'}). The series' nights are locked first (FOR UPDATE,
+-- ({event_id: 'YYYY-MM-DD'}). The series' nights are locked first (FOR NO KEY UPDATE,
 -- so a move waits for the answer or the answer sees the move); when one of
 -- the nights in p_seen is on another day now, nothing is written and the
 -- answer is {"moved": [{"id", "date", "was"}]}: the app shows the new day and
@@ -55,7 +55,7 @@ BEGIN
     RAISE EXCEPTION 'residency_seen' USING ERRCODE = '22023';
   END IF;
   -- A move of one of these nights waits for this answer, or this answer sees it.
-  PERFORM 1 FROM events e WHERE e.series_id = p_series_id AND e.band_id = v_band ORDER BY e.id FOR UPDATE;
+  PERFORM 1 FROM events e WHERE e.series_id = p_series_id AND e.band_id = v_band ORDER BY e.id FOR NO KEY UPDATE;
   SELECT jsonb_agg(jsonb_build_object('id', e.id, 'date', to_char(e.event_date, 'YYYY-MM-DD'), 'was', s.value) ORDER BY e.event_date)
     INTO v_moved
     FROM jsonb_each_text(coalesce(p_seen, '{}'::jsonb)) s
