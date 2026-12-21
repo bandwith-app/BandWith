@@ -736,6 +736,86 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(refused.length === 1 && refused[0]?.kind === 'cancelled' && refused[0]?.reason === 'cap', `the 11th in 7 days is refused, reminders counted (${JSON.stringify(refused)})`);
 }
 
+// 284: one date of a repeating rehearsal skipped, moved or put back: a sub with
+// no account hears of it by email (291 tells the ones with an account).
+{
+  const day = async (n) => (await q(`SELECT ((now() AT TIME ZONE public.bw_band_time_zone('${BAND}'))::date + $1::int)::text AS d`, [n]))[0].d;
+  const [d1, d2, d3, past] = [await day(7), await day(14), await day(15), await day(-7)];
+  const word = async (d) => (await q(`SELECT public.bw_series_date($1::date, 'en') AS w`, [d]))[0].w;
+  const [w1, w2, w3] = [await word(d1), await word(d2), await word(d3)];
+  const weekly = async (rule = '{"frequency":"weekly"}') => {
+    const ev = await gig();
+    await db.query(`UPDATE events SET title = 'Monday Rehearsal', event_type = 'rehearsal', event_date = $2, start_time = '19:00', is_recurring = true, recurrence_rule = $3 WHERE id = $1`,
+      [ev, past, rule]);
+    await db.query('DELETE FROM sub_email_outbox');
+    return { ev, samReq: await req(ev, SAM_D) };
+  };
+  const skips = (ev, days, flag = '') => as(JONAH, `WITH f AS (SELECT set_config('bw.restore_skip', $3, true))
+    UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('skip_dates', $2::jsonb) FROM f WHERE id = $1`, [ev, JSON.stringify(days), flag]);
+  const one = (rows) => rows[0]?.payload?.gigs?.[0];
+  const sent = (reqId) => q(`UPDATE sub_email_outbox SET sent_at = now(), attempts = 1 WHERE request_id = $1`, [reqId]);
+
+  const a = await weekly();
+  const r = await skips(a.ev, [d1]);
+  let sam = await queue(a.samReq);
+  ok(!r.error && sam.length === 1 && sam[0]?.kind === 'changed' && one(sam)?.headline === `Nothing on ${w1}.`,
+     `284: a date skipped: one email, "${one(sam)?.headline ?? r.error}"`);
+  ok(one(sam)?.intro === `Velvet Static changed Monday Rehearsal: nothing on ${w1}. The other dates stay.` && one(sam)?.when === `${w1} · 7 PM`,
+     `… "${one(sam)?.intro}" (${one(sam)?.when})`);
+  ok(sam[0]?.payload?.subject === 'A rehearsal you were asked to play has changed' && sam[0]?.payload?.kicker === 'Rehearsal changed', `… about a rehearsal, not a gig (${sam[0]?.payload?.subject})`);
+  ok((await q(`SELECT 1 FROM sub_email_outbox WHERE band_id = $1`, [BAND])).length === 1, '… and nobody with an account is emailed');
+
+  // A second date and a new time within two minutes: the same email says it all.
+  await skips(a.ev, [d1, d2]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [a.ev]);
+  sam = await queue(a.samReq);
+  ok(sam.length === 1 && Object.keys(one(sam)?.dates ?? {}).join() === [d1, d2].join() && one(sam)?.headline === 'New time.'
+     && one(sam)?.intro.endsWith(`Nothing on ${w1}; nothing on ${w2}.`), `two dates and the time: one email (${sam.length}; ${one(sam)?.intro})`);
+
+  // Put back before it went: that date is not named; the only thing in it: no email.
+  const b = await weekly();
+  await skips(b.ev, [d1]);
+  await skips(b.ev, [], 'on');
+  ok((await queue(b.samReq)).length === 0, 'skipped and put back within two minutes: no email');
+  await skips(b.ev, [d1]);
+  await sent(b.samReq);
+  await skips(b.ev, [], 'on');
+  sam = (await queue(b.samReq)).filter((o) => !o.sent_at);
+  ok(sam.length === 1 && one(sam)?.headline === `${w1} is back on.`, `put back after the email went: they are told (${one(sam)?.headline})`);
+
+  // "Only this date" moved: where it went, not "nothing on".
+  const c = await weekly();
+  const moved = id(seq++);
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, venue_name, venue_city, created_by)
+                  VALUES ($1, $2, 'Monday Rehearsal', 'rehearsal', 'confirmed', $3, '20:00', 'https://evil.example/x', NULL, $4)`, [moved, BAND, d3, JONAH]);
+  await as(JONAH, `WITH f AS (SELECT set_config('bw.skip_moved_to', $3, true))
+    UPDATE events SET recurrence_rule = recurrence_rule || jsonb_build_object('skip_dates', jsonb_build_array($2::text)) FROM f WHERE id = $1`, [c.ev, d2, moved]);
+  sam = await queue(c.samReq);
+  ok(sam.length === 1 && one(sam)?.intro.includes(`${w2} is now ${w3} · 8 PM`), `one date moved: the new day and time (${one(sam)?.intro})`);
+  ok(!!sam.length && !/https?:|evil\.example/.test(JSON.stringify(sam[0]?.payload)), '… and no link typed as its place');
+
+  // The last date of a series skipped: told too, though nothing is left to play.
+  const e = await weekly();
+  await db.exec(`CREATE OR REPLACE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$ SELECT NULL::date $f$;`);
+  await skips(e.ev, [d1]);
+  ok((await queue(e.samReq)).length === 1, 'the last date of a series skipped: one email');
+  await db.exec(`CREATE OR REPLACE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$
+    SELECT CASE WHEN p_from <= p_start THEN p_start ELSE p_start + (((p_from - p_start) + 6) / 7) * 7 END $f$;`);
+
+  // Nothing to tell: a date gone by, a private quote, a series that moved its day, no longer asked.
+  const f = await weekly();
+  await skips(f.ev, [past]);
+  ok((await queue(f.samReq)).length === 0, 'a date gone by: no email');
+  await db.query(`UPDATE events SET event_type = 'gig', status = 'pending', quote_id = gen_random_uuid() WHERE id = $1`, [f.ev]);
+  await skips(f.ev, [past, d1]);
+  ok((await queue(f.samReq)).length === 0, 'a private quote: no email');
+  const g = await weekly();
+  await as(JONAH, `UPDATE deputy_requests SET status = 'declined' WHERE id = $1`, [g.samReq]);
+  await db.query('DELETE FROM sub_email_outbox');
+  await skips(g.ev, [d1]);
+  ok((await queue(g.samReq)).length === 0, 'a sub who said no: no email');
+}
+
 // 292's "We couldn't email Sam" to the admins: one for each email, never joined by the merge of 298.
 {
   const ids = [];

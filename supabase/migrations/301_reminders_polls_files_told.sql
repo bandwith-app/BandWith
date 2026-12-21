@@ -27,7 +27,7 @@ BEGIN;
 
 DO $g$
 BEGIN
-  IF to_regprocedure('public.bw_b8_text(text, text, jsonb)') IS NULL OR to_regprocedure('public.bw_sub_email_enqueue(uuid, text, text[], date)') IS NULL THEN
+  IF to_regprocedure('public.bw_b8_text(text, text, jsonb)') IS NULL OR to_regprocedure('public.bw_sub_email_enqueue(uuid, text, text[], date, jsonb)') IS NULL THEN
     RAISE EXCEPTION '301 needs 298';
   END IF;
   IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NULL OR to_regprocedure('public.bw_calendar_is_occurrence(jsonb, date, date)') IS NULL THEN

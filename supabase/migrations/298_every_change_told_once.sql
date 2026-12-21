@@ -1,6 +1,6 @@
 -- ============================================================================
 -- 298 · Every change reaches who must know, once (block 8 of the 12-20 plan,
--- cases 278, 279, 280, 281, 299, 300).
+-- cases 278, 279, 280, 281, 284, 299, 300).
 --
 -- 278  A gig's date / time / place moves: the subs who have not answered yet
 --      (with an account) are told too, and the subs without an account get an
@@ -28,6 +28,8 @@
 -- 281  A gig cancelled or deleted: subs without an account get an email.
 --      (iPhone off when the push fires: send-push now gives Apple time to
 --      deliver it later, apns-expiration; edge function, not here.)
+-- 284  One date of a repeating rehearsal skipped, moved or put back: subs
+--      without an account get an email too (291 pushes the others).
 -- 299  Only the start time moves, same day: "New time: Rooftop Session ·
 --      Was 8 PM · now 9 PM" (and the question asked again says "the old
 --      time", not "the old date").
@@ -36,7 +38,7 @@
 --      which already goes to the admins only).
 --
 -- Texts in the reader's language (en, it, es, fr, de, pt): bw_b8_text.
--- Additive: no table, new functions, three new triggers; redefines
+-- Additive: no table, new functions, four new triggers; redefines
 -- bw_event_recipient_ids (175), bw_notify (046),
 -- bw_trg_deputy_gig_changed (086) and bw_deputy_request_extras (253) with
 -- their old behaviour kept. Nothing past is touched. Safe to run more than once.
@@ -56,6 +58,7 @@ BEGIN
   IF to_regprocedure('public.bw_sub_email_reserve(uuid, text, text, date, timestamp with time zone, jsonb)') IS NULL
      OR to_regprocedure('public.bw_sub_email_update(uuid, jsonb)') IS NULL OR to_regprocedure('public.bw_sub_email_drop(uuid)') IS NULL
      OR to_regprocedure('public.bw_sub_email_reserve_gig(uuid, text, jsonb, jsonb, timestamp with time zone, text)') IS NULL
+     OR to_regprocedure('public.bw_sub_email_gate(uuid, text, text, date, timestamp with time zone, jsonb, jsonb)') IS NULL
      OR to_regprocedure('public.bw_sub_email_waiting(uuid, text)') IS NULL OR to_regprocedure('public.bw_sub_email_drop_gig(uuid, text)') IS NULL
      OR to_regprocedure('public.bw_sub_email_text(text, integer)') IS NULL OR to_regclass('public.sub_email_outbox') IS NULL THEN
     RAISE EXCEPTION '298 needs 292 (the subs'' email outbox)';
@@ -116,6 +119,15 @@ DECLARE
     "mail.when": "When", "mail.where": "Where",
     "mail.why": "You’re getting this because {band} asked you to play {title}.",
     "mail.stop": "Stop these emails",
+    "mail.rehearsal.changed.subject": "A rehearsal you were asked to play has changed",
+    "mail.rehearsal.changed.kicker": "Rehearsal changed",
+    "mail.rehearsal.cancelled.subject": "A rehearsal you were asked to play is cancelled",
+    "mail.rehearsal.cancelled.kicker": "Rehearsal cancelled",
+    "mail.dates.headline": "Dates changed.",
+    "mail.dates.intro": "{band} changed {title}: {dates}. The other dates stay.",
+    "mail.date.off": "nothing on {day}",
+    "mail.date.moved": "{day} is now {to}",
+    "mail.date.back": "{day} is back on",
     "mail.many.changed.subject": "Gigs you were asked to play have changed",
     "mail.many.changed.headline": "Gigs changed.",
     "mail.many.changed.intro": "{band} changed these gigs. The button opens the first one; your own links for the others still work.",
@@ -159,6 +171,15 @@ DECLARE
     "mail.when": "Quando", "mail.where": "Dove",
     "mail.why": "Ricevi questa email perché {band} ti ha chiesto di suonare a {title}.",
     "mail.stop": "Non ricevere più queste email",
+    "mail.rehearsal.changed.subject": "Una prova per cui ti hanno chiesto di suonare è cambiata",
+    "mail.rehearsal.changed.kicker": "Prova cambiata",
+    "mail.rehearsal.cancelled.subject": "Una prova per cui ti hanno chiesto di suonare è annullata",
+    "mail.rehearsal.cancelled.kicker": "Prova annullata",
+    "mail.dates.headline": "Date cambiate.",
+    "mail.dates.intro": "{band} ha cambiato {title}: {dates}. Le altre date restano.",
+    "mail.date.off": "{day} non si suona",
+    "mail.date.moved": "{day} diventa {to}",
+    "mail.date.back": "{day} si suona di nuovo",
     "mail.many.changed.subject": "Alcuni gig per cui ti hanno chiesto di suonare sono cambiati",
     "mail.many.changed.headline": "Gig cambiati.",
     "mail.many.changed.intro": "{band} ha cambiato questi gig. Il pulsante apre il primo; i tuoi link per gli altri funzionano ancora.",
@@ -202,6 +223,15 @@ DECLARE
     "mail.when": "Cuándo", "mail.where": "Dónde",
     "mail.why": "Recibes este email porque {band} te pidió tocar en {title}.",
     "mail.stop": "No recibir más estos emails",
+    "mail.rehearsal.changed.subject": "Un ensayo en el que te pidieron tocar ha cambiado",
+    "mail.rehearsal.changed.kicker": "Ensayo cambiado",
+    "mail.rehearsal.cancelled.subject": "Un ensayo en el que te pidieron tocar se ha cancelado",
+    "mail.rehearsal.cancelled.kicker": "Ensayo cancelado",
+    "mail.dates.headline": "Fechas cambiadas.",
+    "mail.dates.intro": "{band} cambió {title}: {dates}. Las demás fechas siguen.",
+    "mail.date.off": "{day} no se toca",
+    "mail.date.moved": "{day} pasa a {to}",
+    "mail.date.back": "{day} vuelve a estar en pie",
     "mail.many.changed.subject": "Varios gigs en los que te pidieron tocar han cambiado",
     "mail.many.changed.headline": "Gigs cambiados.",
     "mail.many.changed.intro": "{band} cambió estos gigs. El botón abre el primero; tus enlaces para los demás siguen funcionando.",
@@ -245,6 +275,15 @@ DECLARE
     "mail.when": "Quand", "mail.where": "Où",
     "mail.why": "Tu reçois cet email parce que {band} t’a demandé de jouer à {title}.",
     "mail.stop": "Ne plus recevoir ces emails",
+    "mail.rehearsal.changed.subject": "Une répétition où on t’a demandé de jouer a changé",
+    "mail.rehearsal.changed.kicker": "Répétition modifiée",
+    "mail.rehearsal.cancelled.subject": "Une répétition où on t’a demandé de jouer est annulée",
+    "mail.rehearsal.cancelled.kicker": "Répétition annulée",
+    "mail.dates.headline": "Dates modifiées.",
+    "mail.dates.intro": "{band} a modifié {title} : {dates}. Les autres dates restent.",
+    "mail.date.off": "rien le {day}",
+    "mail.date.moved": "{day} devient {to}",
+    "mail.date.back": "{day} est maintenu, finalement",
     "mail.many.changed.subject": "Des gigs où on t’a demandé de jouer ont changé",
     "mail.many.changed.headline": "Gigs modifiés.",
     "mail.many.changed.intro": "{band} a modifié ces gigs. Le bouton ouvre le premier ; tes liens pour les autres marchent toujours.",
@@ -288,6 +327,15 @@ DECLARE
     "mail.when": "Wann", "mail.where": "Wo",
     "mail.why": "Du bekommst diese E-Mail, weil {band} dich gefragt hat, bei {title} zu spielen.",
     "mail.stop": "Diese E-Mails abbestellen",
+    "mail.rehearsal.changed.subject": "Eine Probe, für die du angefragt wurdest, hat sich geändert",
+    "mail.rehearsal.changed.kicker": "Probe geändert",
+    "mail.rehearsal.cancelled.subject": "Eine Probe, für die du angefragt wurdest, ist abgesagt",
+    "mail.rehearsal.cancelled.kicker": "Probe abgesagt",
+    "mail.dates.headline": "Termine geändert.",
+    "mail.dates.intro": "{band} hat {title} geändert: {dates}. Die anderen Termine bleiben.",
+    "mail.date.off": "{day} fällt aus",
+    "mail.date.moved": "{day} wird zu {to}",
+    "mail.date.back": "{day} findet doch statt",
     "mail.many.changed.subject": "Gigs, für die du angefragt wurdest, haben sich geändert",
     "mail.many.changed.headline": "Gigs geändert.",
     "mail.many.changed.intro": "{band} hat diese Gigs geändert. Der Button öffnet den ersten; deine Links für die anderen funktionieren weiter.",
@@ -331,6 +379,15 @@ DECLARE
     "mail.when": "Quando", "mail.where": "Onde",
     "mail.why": "Você recebeu este email porque {band} pediu para você tocar em {title}.",
     "mail.stop": "Não receber mais estes emails",
+    "mail.rehearsal.changed.subject": "Um ensaio em que pediram para você tocar mudou",
+    "mail.rehearsal.changed.kicker": "Ensaio alterado",
+    "mail.rehearsal.cancelled.subject": "Um ensaio em que pediram para você tocar foi cancelado",
+    "mail.rehearsal.cancelled.kicker": "Ensaio cancelado",
+    "mail.dates.headline": "Datas alteradas.",
+    "mail.dates.intro": "{band} alterou {title}: {dates}. As outras datas continuam.",
+    "mail.date.off": "nada em {day}",
+    "mail.date.moved": "{day} passa para {to}",
+    "mail.date.back": "{day} está de pé de novo",
     "mail.many.changed.subject": "Gigs em que pediram para você tocar mudaram",
     "mail.many.changed.headline": "Gigs alterados.",
     "mail.many.changed.intro": "{band} alterou estes gigs. O botão abre o primeiro; seus links para os outros continuam funcionando.",
@@ -878,11 +935,24 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_drop_waiting(uuid) FROM PUBLIC, anon, authenticated;
 
+-- 284: the single dates of a repeating event that changed, in words. p_dates:
+-- {"2026-12-28": {"k": "off" | "moved" | "back", "to": "Tue, Dec 29 · 8 PM"}}.
+CREATE OR REPLACE FUNCTION public.bw_b8_date_words(p_dates jsonb, p_lang text)
+RETURNS text LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT string_agg(public.bw_b8_text('mail.date.' || (v ->> 'k'), p_lang,
+                      jsonb_build_object('day', public.bw_series_date(d::date, p_lang), 'to', v ->> 'to')), '; ' ORDER BY d)
+         FILTER (WHERE n <= 5)
+      || CASE WHEN count(*) > 5 THEN '; ' || public.bw_b8_text('mail.many.more', p_lang, jsonb_build_object('n', count(*) - 5)) ELSE '' END
+    FROM (SELECT key AS d, value AS v, row_number() OVER (ORDER BY key) AS n
+            FROM jsonb_each(CASE WHEN jsonb_typeof(p_dates) = 'object' THEN p_dates ELSE '{}'::jsonb END)) x
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_date_words(jsonb, text) FROM PUBLIC, anon, authenticated;
+
 -- One email for a sub without an account (nothing when they have one, or the
 -- request is closed). 292 may still say no (limits, no address, stopped): the
 -- admin sees that in the app (292's bw_sub_email_results).
 CREATE OR REPLACE FUNCTION public.bw_sub_email_enqueue(p_request uuid, p_kind text, p_changes text[] DEFAULT NULL,
-                                                        p_day date DEFAULT NULL)
+                                                        p_day date DEFAULT NULL, p_dates jsonb DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
   -- b8 12-20 #278: a sub without an account gets an email, through 292's outbox.
 DECLARE
@@ -897,10 +967,17 @@ DECLARE
   v_band text;
   v_vars jsonb;
   v_changes jsonb;
+  v_dates jsonb;
+  v_dates_before jsonb;
+  v_dates_text text;
+  v_dates_line text;
+  v_only_dates boolean;
+  v_words text;
+  v_send_after timestamptz := CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END;
   v_gig jsonb;
   v_payload jsonb;
 BEGIN
-  SELECT q.status, q.event_id, q.created_by, d.user_id AS deputy_user, b.name AS band_name, e.title,
+  SELECT q.status, q.event_id, q.band_id, q.created_by, lower(coalesce(e.event_type::text, '')) = 'rehearsal' AS rehearsal, d.user_id AS deputy_user, b.name AS band_name, e.title,
          -- A repeating event: its next date, not the series' first.
          coalesce(p_day,
                   CASE WHEN coalesce(e.is_recurring, false) AND e.recurrence_rule IS NOT NULL AND coalesce(e.event_date, e.date) IS NOT NULL
@@ -931,10 +1008,11 @@ BEGIN
   -- What every gig of the email shares; "many": gigs changed or cancelled
   -- together (a residency) are one email with a list.
   v_vars := jsonb_build_object('band', v_band);
+  v_words := CASE WHEN r.rehearsal AND p_kind IN ('changed', 'cancelled') THEN 'mail.rehearsal.' ELSE 'mail.' END || p_kind;
   v_payload := jsonb_build_object(
     'lang', v_lang, 'band', v_band,
-    'subject', public.bw_b8_text('mail.' || p_kind || '.subject', v_lang),
-    'kicker', public.bw_b8_text('mail.' || p_kind || '.kicker', v_lang),
+    'subject', public.bw_b8_text(v_words || '.subject', v_lang),
+    'kicker', public.bw_b8_text(v_words || '.kicker', v_lang),
     'button', public.bw_b8_text('mail.button', v_lang),
     'when_label', public.bw_b8_text('mail.when', v_lang), 'where_label', public.bw_b8_text('mail.where', v_lang),
     'stop', public.bw_b8_text('mail.stop', v_lang));
@@ -951,23 +1029,48 @@ BEGIN
   -- Still waiting: this change joins it (one email for a burst of edits).
   IF p_kind = 'changed' THEN
     SELECT w.id, w.payload INTO v_waiting, v_waits FROM public.bw_sub_email_waiting(p_request, 'changed') w LIMIT 1;
-    SELECT g -> 'changes' INTO v_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+    SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
   END IF;
 
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
     v_changes := public.bw_b8_change_union(CASE WHEN pass = 1 THEN v_before END, to_jsonb(coalesce(p_changes, '{}'::text[])));
-    v_vars := jsonb_build_object('band', v_band, 'title', v_title, 'when', v_when,
+    -- 284: single dates of a series. Off, then back on before the email went: not named.
+    SELECT coalesce(jsonb_object_agg(x.d, x.v), '{}'::jsonb) INTO v_dates
+      FROM (SELECT coalesce(n.key, b.key) AS d, coalesce(n.value, b.value) AS v
+              FROM jsonb_each(CASE WHEN pass = 1 AND jsonb_typeof(v_dates_before) = 'object' THEN v_dates_before ELSE '{}'::jsonb END) b
+              FULL JOIN jsonb_each(coalesce(p_dates, '{}'::jsonb)) n ON n.key = b.key
+             WHERE NOT (coalesce(b.value ->> 'k', '') = 'off' AND coalesce(n.value ->> 'k', '') = 'back')) x;
+    IF pass = 1 AND p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
+      IF public.bw_sub_email_drop_gig(p_request, 'changed') THEN RETURN; END IF;
+      CONTINUE;
+    END IF;
+    v_only_dates := v_dates <> '{}'::jsonb AND jsonb_array_length(v_changes) = 0;
+    v_dates_text := public.bw_b8_date_words(v_dates, v_lang);
+    v_dates_line := upper(left(v_dates_text, 1)) || substr(v_dates_text, 2) || '.';
+    IF v_only_dates THEN
+      -- The dates it is about, not the series' next one.
+      SELECT min(d)::date, string_agg(public.bw_series_date(d::date, v_lang), ', ' ORDER BY d) FILTER (WHERE n <= 5)
+             || coalesce(' · ' || public.bw_b8_time(r.start, v_lang), '')
+        INTO r.day, v_when
+        FROM (SELECT key AS d, row_number() OVER (ORDER BY key) AS n FROM jsonb_each(v_dates)) x;
+    END IF;
+    v_vars := jsonb_build_object('band', v_band, 'title', v_title, 'when', v_when, 'dates', v_dates_text,
       'changes', public.bw_b8_change_words(v_changes, v_lang),
       'details', concat_ws(' · ',
         CASE WHEN r.load_in_time IS NOT NULL THEN public.bw_b8_text('remind.loadin', v_lang, jsonb_build_object('t', public.bw_b8_time(r.load_in_time, v_lang))) END,
         CASE WHEN r.start IS NOT NULL THEN public.bw_b8_text('remind.start', v_lang, jsonb_build_object('t', public.bw_b8_time(r.start, v_lang))) END,
         v_place));
     v_gig := jsonb_build_object('request_id', p_request, 'title', v_title, 'date', r.day, 'venue', v_place, 'when', v_when,
-      'headline', public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars),
-      'intro', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars),
+      'headline', CASE WHEN NOT v_only_dates THEN public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars)
+                       WHEN length(v_dates_line) <= 60 THEN v_dates_line
+                       ELSE public.bw_b8_text('mail.dates.headline', v_lang) END,
+      'intro', CASE WHEN v_only_dates THEN public.bw_b8_text('mail.dates.intro', v_lang, v_vars)
+                    ELSE concat_ws(' ', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars), v_dates_line) END,
       'why', public.bw_b8_text('mail.why', v_lang, v_vars),
-      'changes', v_changes, 'note', CASE WHEN jsonb_array_length(v_changes) > 0 THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END);
+      'changes', v_changes, 'note', nullif(concat_ws(' · ',
+        CASE WHEN jsonb_array_length(v_changes) > 0 THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END, v_dates_text), ''))
+      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
       IF public.bw_sub_email_update(v_waiting, jsonb_set(v_waits, '{gigs}', (
@@ -981,17 +1084,89 @@ BEGIN
     -- Once for each day.
     PERFORM public.bw_sub_email_reserve(p_request, p_kind, r.day::text, r.day, now(),
       v_payload || jsonb_build_object('gigs', jsonb_build_array(v_gig)));
+  ELSIF p_dates IS NOT NULL THEN
+    -- The date it is about says if it is past: with the last date of a series
+    -- off, the series has no next one, and they must hear of it all the same.
+    PERFORM public.bw_sub_email_gate(p_request, p_kind, NULL,
+      greatest(r.day, (now() AT TIME ZONE public.bw_band_time_zone(r.band_id))::date), v_send_after, v_payload, v_gig);
   ELSE
     -- Gigs of the same save, for the same sub: one email.
-    PERFORM public.bw_sub_email_reserve_gig(p_request, p_kind, v_gig, v_payload,
-      CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END);
+    PERFORM public.bw_sub_email_reserve_gig(p_request, p_kind, v_gig, v_payload, v_send_after);
   END IF;
 EXCEPTION WHEN others THEN
   IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   RAISE WARNING 'bw_sub_email_enqueue: %', SQLERRM;
 END;
 $f$;
-REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- 284: one date of a repeating event skipped, moved ("only this date") or put
+-- back (195): the subs with no account, by email. The others have a push (291,
+-- for a rehearsal). A date put back only counts from 195's own step, and a
+-- series moved to another day has its own notice.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_dates_sub_email()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+  -- b8 12-20 #284: a date skipped, moved or put back reaches the subs with no account.
+DECLARE
+  v_old jsonb := CASE WHEN jsonb_typeof(OLD.recurrence_rule -> 'skip_dates') = 'array' THEN OLD.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END;
+  v_new jsonb := CASE WHEN jsonb_typeof(NEW.recurrence_rule -> 'skip_dates') = 'array' THEN NEW.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END;
+  v_moved text := coalesce(current_setting('bw.skip_moved_to', true), '');
+  v_restoring boolean := coalesce(current_setting('bw.restore_skip', true), '') = 'on';
+  v_today date;
+  v_days text[];
+  v_dates jsonb;
+  -- Where a moved date went.
+  v_to_day date;
+  v_to_start time;
+  v_to_place text;
+  v_usual text;
+  v_lang text;
+  r record;
+BEGIN
+  IF NEW.band_id IS NULL OR coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+     OR coalesce(NEW.status, '') IN ('draft', 'cancelled', 'completed')
+     OR public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN
+    RETURN NULL;
+  END IF;
+  v_today := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;
+  SELECT array_agg(x ORDER BY x) INTO v_days
+    FROM jsonb_array_elements_text(CASE WHEN v_restoring THEN v_old ELSE v_new END) AS x
+   WHERE x ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND NOT (CASE WHEN v_restoring THEN v_new ELSE v_old END ? x)
+     AND x >= to_char(v_today, 'YYYY-MM-DD');
+  IF v_days IS NULL THEN RETURN NULL; END IF;
+  IF NOT v_restoring AND v_moved ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    SELECT coalesce(e.event_date, e.date) AS day, coalesce(e.start_time, e."time") AS start,
+           concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')) AS place,
+           concat_ws(', ', nullif(btrim(coalesce(NEW.venue_name, NEW.venue)), ''), nullif(btrim(NEW.venue_city), '')) AS usual
+      INTO v_to_day, v_to_start, v_to_place, v_usual FROM public.events e WHERE e.id = v_moved::uuid AND e.band_id = NEW.band_id;
+  END IF;
+
+  FOR r IN SELECT q.id, q.created_by FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+            WHERE q.event_id = NEW.id AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
+    -- The email's language, as in bw_sub_email_enqueue.
+    v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE coalesce(nullif(public.bw_series_lang(r.created_by), ''), 'en') END;
+    SELECT jsonb_object_agg(x, CASE
+             WHEN v_restoring THEN '{"k":"back"}'::jsonb
+             WHEN v_to_day IS NULL THEN '{"k":"off"}'::jsonb
+             ELSE jsonb_build_object('k', 'moved', 'to', concat_ws(' · ', public.bw_series_date(v_to_day, v_lang), public.bw_b8_time(v_to_start, v_lang),
+                    CASE WHEN v_to_place IS DISTINCT FROM v_usual THEN nullif(public.bw_sub_email_text(v_to_place, 80), '') END)) END)
+      INTO v_dates FROM unnest(v_days) AS x;
+    PERFORM public.bw_sub_email_enqueue(r.id, 'changed', NULL, NULL, v_dates);
+  END LOOP;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_event_dates_sub_email: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_dates_sub_email() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_event_dates_sub_email ON public.events;
+CREATE TRIGGER bw_event_dates_sub_email
+  AFTER UPDATE OF recurrence_rule ON public.events
+  FOR EACH ROW WHEN (NEW.recurrence_rule IS DISTINCT FROM OLD.recurrence_rule)
+  EXECUTE FUNCTION public.bw_trg_event_dates_sub_email();
 
 -- ── 5. Subs: who is told (278, 280, 281) ────────────────────────────────────
 -- 086's trigger, plus: a sub with an account who has not answered yet hears of
