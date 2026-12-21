@@ -224,6 +224,9 @@ describe('SongPage: first-time clarity (ux-band 12-15)', () => {
     const p = props({ isAdmin: false, song: { ...song, lyrics: null, chord_chart: null } as unknown as Song });
     render(<SongPage {...p} />);
     expect(screen.queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+    // Shown on every width; only the bar's Suggest a change gives way (it is in Options too).
+    expect(screen.getByRole('button', { name: 'Suggest the lyrics' }).className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(screen.getByRole('button', { name: 'Suggest a change' }).className).toMatch(/(^|\s)hidden(\s|$)/);
     fireEvent.click(screen.getByRole('button', { name: 'Suggest the lyrics' }));
     expect(p.onSuggestChange).toHaveBeenCalledWith(p.song);
   });

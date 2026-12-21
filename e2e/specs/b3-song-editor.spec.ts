@@ -18,7 +18,12 @@ async function shot(app: App, info: TestInfo, name: string) {
 
 /** The song page's bar: every button whole on the screen (a click alone would scroll to one pushed off the side). */
 async function barFits(app: App, names: string[]) {
-  for (const name of names) await expect(songPage(app).getByRole('button', { name: new RegExp(`^${app.t(name)}`) }).filter({ visible: true }).last(), name).toBeInViewport({ ratio: 0.99 });
+  for (const name of names) {
+    const button = songPage(app).getByRole('button', { name: new RegExp(`^${app.t(name)}`) }).filter({ visible: true }).last();
+    await expect(button, name).toBeInViewport({ ratio: 0.99 });
+    // Its label inside it, not spilling over the next button.
+    expect(await button.evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(1);
+  }
 }
 
 const editor = (app: App) => app.page.getByTestId('song-editor').filter({ visible: true });
@@ -72,7 +77,7 @@ test.describe('Block 3 · song page and editor', () => {
     await barFits(app, ['Practice', 'Options', ...((await suggest.count()) ? ['Suggest a change'] : [])]);
     await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
     await app.settle();
-    await expect(app.page.getByRole('dialog').getByRole('button', { name: app.t('Suggest a change'), exact: true })).toBeInViewport({ ratio: 0.99 });
+    await expect(app.page.locator('[data-action="suggest"]')).toBeInViewport({ ratio: 0.99 });
   });
 
   test('@smoke 34 the editor opens in the song page; X asks, then back on the song', async ({ app }, info) => {

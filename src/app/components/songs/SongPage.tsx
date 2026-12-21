@@ -572,7 +572,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 {t('Add lyrics & chords')}
               </PillButton>
             ) : (
-              <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4 hidden @min-[460px]:inline-flex" icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+              <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
                 {t('Suggest the lyrics')}
               </PillButton>
             ))}
@@ -637,7 +637,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             {t('Editor')}
           </PillButton>
         ) : (
-          <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+          <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4 hidden @min-[520px]:inline-flex" icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
             {t('Suggest a change')}
           </PillButton>
         )}

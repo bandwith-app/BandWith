@@ -774,6 +774,17 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   const tabLabel: Record<EditorTab, string> = { words: t('Words'), chords: t('Chords'), structure: t('Structure'), voices: t('Voices'), timing: t('Timing') };
   const picking = placer.picking && (mode === 'easy' ? !wordsText : tab === 'chords' || tab === 'voices');
+  // Opened on a later section (Open in the Live check), its tab shows whole. Only the strip moves, never the page.
+  const tabsRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const strip = tabsRef.current;
+    const on = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !on) return;
+    const s = strip.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    if (r.right > s.right) strip.scrollLeft += r.right - s.right + 16;
+    else if (r.left < s.left) strip.scrollLeft += r.left - s.left - 16;
+  }, [mode, tab]);
   // The picker opens at the foot, over what was just tapped on a short screen: bring that word above it.
   const footRef = React.useRef<HTMLDivElement>(null);
   const at = picking ? placer.picked : null;
@@ -787,7 +798,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       if (foot && word) showAboveFoot(word, foot);
     });
     return () => cancelAnimationFrame(frame);
-  }, [atLine, atWord]);
+    // Again after each chord put: a tap right after the pick cuts the scroll short.
+  }, [atLine, atWord, draft.lyrics]);
 
   return (
     <div className="bw-song-editor contents" data-testid="song-editor">
@@ -808,7 +820,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
             ))}
           </div>
           {mode === 'expert' && (
-            <div role="tablist" aria-label={t('Editor sections')} className="flex gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 border-b border-border">
+            <div ref={tabsRef} role="tablist" aria-label={t('Editor sections')} className="flex gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 border-b border-border">
               {TABS.map((x) => (
                 <button
                   key={x}
@@ -895,8 +907,9 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
               >
                 {t('Use mine')}
               </PillButton>
-              <PillButton variant="outline" className="border-current text-current" onClick={() => resolve('theirs')}>
-                {by ? t('Use {name}’s', { name: by }) : t('Use theirs')}
+              {/* A long name is cut with …, never past the button. */}
+              <PillButton variant="outline" className="border-current text-current min-w-0 [&>span]:min-w-0" onClick={() => resolve('theirs')}>
+                <span className="truncate leading-normal">{by ? t('Use {name}’s', { name: by }) : t('Use theirs')}</span>
               </PillButton>
             </div></div>
           </div>
