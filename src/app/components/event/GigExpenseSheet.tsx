@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
 import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
@@ -61,8 +63,6 @@ export const GigExpenseSheet: React.FC<{
   const [rate, setRate] = useState('');
   const [pct, setPct] = useState('');
   const [amount, setAmount] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -72,7 +72,7 @@ export const GigExpenseSheet: React.FC<{
     setRate(irsRate != null ? String(irsRate) : '');
     setPct('');
     setAmount('');
-    setError(null);
+    persist.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -84,23 +84,28 @@ export const GigExpenseSheet: React.FC<{
 
   // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
   const online = useOnline();
-  const save = async () => {
-    if (total <= 0 || saving || !online) return;
-    setSaving(true);
-    setError(null);
+  // Something typed: every way out asks first (Dec 20 feedback 23).
+  const dirty =
+    open &&
+    (category !== 'TRAVEL' || title.trim() !== '' || distance.trim() !== '' || pct.trim() !== '' || amount.trim() !== '' ||
+      rate !== (irsRate != null ? String(irsRate) : ''));
+  const write = async () => {
+    if (total <= 0) throw new Error('Nothing to save');
     const name = title.trim() || (category === 'COMMISSION' && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
     const row =
       category === 'TRAVEL'
         ? expenseRow({ bandId, eventId, date, category, title: name, distance: num(distance), unit, rate: num(rate) })
         : expenseRow({ bandId, eventId, date, category, title: name, amount: total });
     const { error: err } = await addGigExpense(row);
-    setSaving(false);
-    if (err) {
-      setError(t('The expense was not saved. Check your connection and try again.'));
-      return;
-    }
+    if (err) throw err;
     onSaved();
-    onClose();
+  };
+  // The sheet closes on save: "Saved" as the app toast; a failure stays by the button.
+  // Closing in onSaved: Try again closes the sheet too once it saves.
+  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, onSaved: () => onClose() });
+  const save = () => {
+    if (total <= 0 || !online) return;
+    void persist.run();
   };
 
   return (
@@ -109,12 +114,14 @@ export const GigExpenseSheet: React.FC<{
       onClose={onClose}
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
+      leaveGuard={{ dirty, onSave: total > 0 && online ? write : undefined }}
       overline={t('Admin only')}
       title={t('Add expense')}
       footer={
         <div className="flex flex-col gap-2">
           {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
-          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online} loading={saving}>
+          <SaveStatus save={persist} />
+          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online} loading={persist.saving}>
             {total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
           </PillButton>
         </div>
@@ -178,7 +185,6 @@ export const GigExpenseSheet: React.FC<{
           <span className="bw-label-sm text-muted-foreground">{t('Expense')}</span>
           <span className="bw-h2 tabular-nums">{formatMoney(total)}</span>
         </div>
-        {error && <FormError>{error}</FormError>}
       </div>
     </BwSheet>
   );

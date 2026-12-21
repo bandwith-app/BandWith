@@ -11,7 +11,7 @@ import { showAppToast } from './appToast';
  * tries again or changes something; what they typed is not touched.
  *
  *   const save = useSaveAction(() => saveBand(form), { fallback: t('Band details not saved') });
- *   <PillButton onClick={() => save.run()} loading={save.saving}>{t('Save')}</PillButton>
+ *   <PillButton onClick={async () => (await save.run()) && onClose()} loading={save.saving}>…</PillButton>
  *   <SaveStatus save={save} />
  *
  * The write itself must fail when nothing was saved: use `requireWritten`
@@ -29,10 +29,10 @@ export interface SaveAction<A extends unknown[], R> {
   saving: boolean;
   /** The error text, in the app's language, or null. */
   error: string | null;
-  /** Runs the save. Never throws: resolves with the result, or undefined when it failed. */
-  run: (...args: A) => Promise<R | undefined>;
+  /** Runs the save. Never throws: resolves true when it saved, false when it failed (or one was already running). */
+  run: (...args: A) => Promise<boolean>;
   /** Runs the last save again, with the same arguments. */
-  retry: () => Promise<R | undefined>;
+  retry: () => Promise<boolean>;
   /** Back to idle (e.g. when the user edits again). */
   reset: () => void;
 }
@@ -68,8 +68,8 @@ export function useSaveAction<A extends unknown[], R>(
     };
   }, []);
 
-  const run = useCallback(async (...args: A): Promise<R | undefined> => {
-    if (inFlight.current) return undefined;
+  const run = useCallback(async (...args: A): Promise<boolean> => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     lastArgs.current = args;
     setState({ status: 'saving' });
@@ -80,10 +80,10 @@ export function useSaveAction<A extends unknown[], R>(
       if (alive.current) setState(message ? { status: 'saved', message } : { status: 'idle' });
       if (message && o.toast) showAppToast(message, 'success');
       o.onSaved?.(result);
-      return result;
+      return true;
     } catch (e) {
       if (alive.current) setState({ status: 'error', message: userMessage(e, optsRef.current.fallback) });
-      return undefined;
+      return false;
     } finally {
       inFlight.current = false;
     }
