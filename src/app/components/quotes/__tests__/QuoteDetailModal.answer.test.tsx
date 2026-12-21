@@ -20,7 +20,7 @@ vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'b1', name: 'The Night Shift' }, bands: [] }),
   useOptionalBand: () => null,
 }));
-vi.mock('../QuoteClientLink', () => ({ QuoteClientLink: () => null }));
+vi.mock('../QuoteClientLink', () => ({ QuoteClientLink: (p: { refreshKey?: number }) => <i data-testid="link" data-refresh={String(p.refreshKey)} /> }));
 vi.mock('../QuoteShareModal', () => ({ QuoteShareModal: () => null }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({ BalanceRequestSheet: () => null }));
 vi.mock('@/app/components/quotes/DepositReceivedSheet', () => ({ DepositReceivedSheet: () => null }));
@@ -100,6 +100,18 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     render(<QuoteDetailModal quote={{ ...quote, status: 'ACCEPTED' }} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} answering />);
     expect(screen.queryByTestId('quote-edit-off')).toBeNull();
     expect(screen.queryByText('Make a copy')).toBeNull();
+  });
+
+  it.each(['answering', 'retryingGig'] as const)('review F1: once %s ends, the link row reads the gig again (Tentative must not stay under "Confirmed")', (busy) => {
+    const accepted = { ...quote, id: '22222222-2222-4222-8222-222222222222', status: 'ACCEPTED' } as Quote;
+    const ui = (on: boolean) => <QuoteDetailModal quote={accepted} onClose={vi.fn()} {...{ [busy]: on }} />;
+    const { rerender } = render(ui(true));
+    const key = () => screen.getByTestId('link').getAttribute('data-refresh');
+    const before = key();
+    rerender(ui(true));
+    expect(key()).toBe(before);
+    rerender(ui(false));
+    expect(key()).not.toBe(before);
   });
 
   it('review M1: Undo waits for the one in flight', () => {

@@ -9,11 +9,21 @@ const createEvent = vi.fn();
 const saveEventLineup = vi.fn();
 const quoteUpdate = vi.fn();
 const eventDelete = vi.fn();
+const eventUpdate = vi.fn();
+const held = { id: null as string | null };
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      update: (v: unknown) => ({ eq: (_c: string, id: string) => ({ select: async () => quoteUpdate(table, v, id) }) }),
+      update: (v: unknown) => ({
+        eq: (_c: string, id: string) => ({
+          // The quote: linked only while no gig holds its date.
+          is: () => ({ select: async () => quoteUpdate(table, v, id) }),
+          // The gig found again: only while it is still on hold.
+          eq: () => ({ select: async () => eventUpdate(id, v) }),
+        }),
+      }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { converted_to_event_id: held.id }, error: null }) }) }),
       delete: () => ({ eq: async (_c: string, id: string) => eventDelete(table, id) }),
     }),
   },
@@ -23,12 +33,15 @@ vi.mock('@/lib/services/eventMemberMoney', () => ({ saveEventLineup: (id: string
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import { savedQuoteMessage, retryQuoteHold } from '../quoteSaveSteps';
+import { holdEventId, markQuoteHoldFailed, quoteHoldFailed } from '../quoteHoldFailed';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
 const hold = { event: { band_id: 'b1', title: 'Year-End Gala', status: 'tentative' }, lineup: [{ user_id: 'u2', status: 'pending' }] as any };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  held.id = null;
   quoteUpdate.mockResolvedValue({ data: [{ id: 'q1' }], error: null });
   eventDelete.mockResolvedValue({ error: null });
 });
@@ -64,6 +77,40 @@ describe('#160: what was saved, and what was not', () => {
     expect(await retryQuoteHold('q1', 'date', hold)).toEqual({ miss: 'date', eventId: null });
     expect(eventDelete).toHaveBeenCalledWith('events', 'e9');
     expect(saveEventLineup).not.toHaveBeenCalled();
+  });
+
+  it('review M6: the gig was made and its reply lost: the next try finds the same gig, never a second one', async () => {
+    markQuoteHoldFailed('q1', 'e1');
+    createEvent.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    eventUpdate.mockResolvedValueOnce({ data: [{ id: 'e1' }], error: null });
+    saveEventLineup.mockResolvedValue({ error: null });
+    expect(await retryQuoteHold('q1', 'date', hold)).toEqual({ miss: null, eventId: 'e1' });
+    expect(createEvent.mock.calls[0][0]).toMatchObject({ id: 'e1' });
+    expect(eventUpdate).toHaveBeenCalledWith('e1', { title: 'Year-End Gala', status: 'tentative' });
+    expect(quoteUpdate).toHaveBeenCalledWith('quotes', { converted_to_event_id: 'e1' }, 'q1');
+    // Held: the next save has nothing left to hold.
+    expect(quoteHoldFailed('q1')).toBe(false);
+  });
+
+  it('review M6: every try of the same quote uses one id', async () => {
+    createEvent.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    await retryQuoteHold('q1', 'date', hold);
+    await retryQuoteHold('q1', 'date', hold);
+    const [a, b] = createEvent.mock.calls.map(([e]) => e.id);
+    expect(a).toBeTruthy();
+    expect(b).toBe(a);
+    expect(holdEventId('q2')).not.toBe(a);
+  });
+
+  it('review F3: the quote’s own save held the date meanwhile: that gig stays, the extra one is taken back', async () => {
+    markQuoteHoldFailed('q1');
+    createEvent.mockResolvedValueOnce({ data: { id: 'e9' }, error: null });
+    quoteUpdate.mockResolvedValueOnce({ data: [], error: null });
+    held.id = 'e1';
+    expect(await retryQuoteHold('q1', 'date', hold)).toEqual({ miss: null, eventId: 'e1' });
+    expect(eventDelete).toHaveBeenCalledWith('events', 'e9');
+    expect(saveEventLineup).not.toHaveBeenCalled();
+    expect(quoteHoldFailed('q1')).toBe(false);
   });
 
   it('Try again (lineup): only the lineup', async () => {

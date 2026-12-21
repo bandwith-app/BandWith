@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
+import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, syncPassDone, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
 import { SYNC_NOW_EVENT } from './syncNow';
 import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
@@ -161,7 +161,9 @@ export const useNetworkStatus = (
 
   // A save kept behind an earlier waiting change, with signal: both go now (eventEdits, 282).
   useEffect(() => {
-    const now = () => { void runSync(true); };
+    // Not forced: other changes keep their retry times (each try counts towards giving up). A pass
+    // already running is waited for: it started before this save was kept.
+    const now = () => { void syncPassDone(30_000).then(() => runSync(false)); };
     window.addEventListener(SYNC_NOW_EVENT, now);
     return () => window.removeEventListener(SYNC_NOW_EVENT, now);
   }, [runSync]);

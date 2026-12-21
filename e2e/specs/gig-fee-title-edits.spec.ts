@@ -123,8 +123,12 @@ const martaGets = (app: App, fee: number) =>
     },
     { id: EVENT_IDS.wedding, amount: fee },
   );
-const feesOnWedding = async (app: App) =>
-  (await app.readDb()).event_members.filter((m) => m.event_id === EVENT_IDS.wedding).map((m) => Number(m.fee)).sort((a, b) => a - b);
+/** What the demo's database has now (the other admin's change was made in it, not saved to the device). */
+const feesOnWedding = (app: App) =>
+  app.page.evaluate((id) => {
+    const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
+    return db.event_members.filter((m) => m.event_id === id).map((m) => Number(m.fee)).sort((a, b) => a - b);
+  }, EVENT_IDS.wedding);
 
 test('118: a musician’s fee someone else changed meanwhile is not overwritten @smoke', async ({ app }) => {
   await weddingAt1500(app);

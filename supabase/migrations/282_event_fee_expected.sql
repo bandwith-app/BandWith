@@ -81,39 +81,40 @@ BEGIN
 
   -- One save of this gig's fees at a time: the same request sent twice at once
   -- (two tabs) waits here, then finds itself saved.
-  SELECT e.fee INTO v_fee FROM events e WHERE e.id = p_event_id FOR UPDATE;
+  -- (NO KEY UPDATE: a musician being added at the same time does not wait on it.)
+  SELECT e.fee INTO v_fee FROM events e WHERE e.id = p_event_id FOR NO KEY UPDATE;
   IF EXISTS (SELECT 1 FROM event_fee_saves s
               WHERE s.request_id = p_request AND s.event_id = p_event_id AND s.user_id = v_uid) THEN
     RETURN 2;
   END IF;
 
   -- 12-20 #118(b): only over the fees the sheet loaded. The app shows an empty
-  -- fee as 0, so the two are the same here.
+  -- fee as 0, so the two are the same here. Fees are stored in cents.
   IF p_save ? 'expected_fee'
-     AND COALESCE(v_fee, 0) <> COALESCE((p_save ->> 'expected_fee')::numeric, 0) THEN
+     AND COALESCE(v_fee, 0) <> round(COALESCE((p_save ->> 'expected_fee')::numeric, 0), 2) THEN
     RETURN 0;
   END IF;
-  PERFORM 1 FROM event_members m WHERE m.event_id = p_event_id ORDER BY m.user_id FOR UPDATE;
+  PERFORM 1 FROM event_members m WHERE m.event_id = p_event_id ORDER BY m.user_id FOR NO KEY UPDATE;
   IF EXISTS (SELECT 1
                FROM jsonb_to_recordset(v_members) AS r(user_id uuid, expected numeric, fee numeric)
                JOIN event_members m ON m.event_id = p_event_id AND m.user_id = r.user_id
-              WHERE COALESCE(m.fee, 0) <> COALESCE(r.expected, 0)) THEN
+              WHERE COALESCE(m.fee, 0) <> round(COALESCE(r.expected, 0), 2)) THEN
     RETURN 0;
   END IF;
 
   IF p_save ?| ARRAY['fee', 'payment_status', 'internal_notes'] THEN
     UPDATE events e
-       SET fee = CASE WHEN p_save ? 'fee' THEN (p_save ->> 'fee')::numeric ELSE e.fee END,
+       SET fee = CASE WHEN p_save ? 'fee' THEN round((p_save ->> 'fee')::numeric, 2) ELSE e.fee END,
            payment_status = CASE WHEN p_save ? 'payment_status' THEN p_save ->> 'payment_status' ELSE e.payment_status END,
            internal_notes = CASE WHEN p_save ? 'internal_notes' THEN p_save ->> 'internal_notes' ELSE e.internal_notes END
      WHERE e.id = p_event_id;
   END IF;
   -- Only the fees that change (each one that does tells its musician, 068).
   UPDATE event_members m
-     SET fee = COALESCE(r.fee, 0)
+     SET fee = round(COALESCE(r.fee, 0), 2)
     FROM jsonb_to_recordset(v_members) AS r(user_id uuid, expected numeric, fee numeric)
    WHERE m.event_id = p_event_id AND m.user_id = r.user_id
-     AND COALESCE(m.fee, 0) <> COALESCE(r.fee, 0);
+     AND COALESCE(m.fee, 0) <> round(COALESCE(r.fee, 0), 2);
 
   -- Someone else's request with this id fails here (23505) and nothing is saved.
   INSERT INTO event_fee_saves (request_id, event_id, user_id) VALUES (p_request, p_event_id, v_uid);

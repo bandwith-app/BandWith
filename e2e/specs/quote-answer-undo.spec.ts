@@ -23,6 +23,9 @@ async function openQuote(app: App, quoteId: string) {
   await app.settle();
 }
 
+/** The open quote's own Accepted: the list beneath it has an "Accepted" filter and cards (#150). */
+const acceptButton = (app: App) => app.page.getByRole('button', { name: app.t('Accepted'), exact: true }).filter({ visible: true }).last();
+
 const quoteRow = async (app: App, id: string) => (await app.readDb()).quotes.find((q) => q.id === id)!;
 
 test('#144: Declined by mistake is undone from the toast; Edit off says why', async ({ app }) => {
@@ -37,7 +40,7 @@ test('#144: Declined by mistake is undone from the toast; Edit off says why', as
 
   await app.button('Undo').first().click();
   await expect(app.page.getByText(app.t('Answer undone'), { exact: true })).toBeVisible();
-  await expect(app.button('Accepted').first()).toBeVisible();
+  await expect(acceptButton(app)).toBeVisible();
   expect((await quoteRow(app, GALA)).status).toBe('negotiating');
   const link = (await app.readDb()).quote_links.find((l) => l.quote_id === GALA)!;
   expect(link.status).toBe('discussing');
@@ -56,10 +59,10 @@ test('#142: Accepted, but the gig was cancelled: two steps, the reason, no Try a
     q.converted_to_event_id = GALA_GIG;
   });
   await openQuote(app, GALA);
-  await app.button('Accepted').first().click();
+  await acceptButton(app).click();
   await expect(app.page.getByText(`${app.t('Quote accepted.')} ${app.t('The gig was cancelled, so it can’t be confirmed.')}`)).toBeVisible();
   const step = app.page.getByTestId('quote-gig-step');
-  await expect(step.getByText(app.t('Can’t be confirmed'))).toBeVisible();
+  await expect(step.getByText(app.t('Can’t be confirmed'), { exact: true })).toBeVisible();
   await expect(step.getByRole('button', { name: app.t('Try again') })).toHaveCount(0);
   await expect(app.page.getByText(app.t('Quote accepted. The gig is confirmed.'))).toHaveCount(0);
   await app.check('quote accepted, gig cancelled: why it is not confirmed');

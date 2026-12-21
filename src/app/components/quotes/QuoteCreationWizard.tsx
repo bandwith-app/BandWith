@@ -472,6 +472,8 @@ export interface QuoteCreationWizardProps {
    * the parent's own copy (the baseline its save compares with) moves to it.
    */
   onReloaded?: (quote: Partial<Quote>) => void;
+  /** The client answered while the quote is open here: the quote as saved now, for the parent's list. */
+  onAnswerSeen?: (quote: Quote) => void;
   /**
    * Review M2: the parent discards this editor from outside (another quote opened over
    * it): it calls this first, so the draft kept on the device goes with it (the editor
@@ -553,6 +555,7 @@ const QuoteWizardForm: React.FC<
   initialData: initialDataProp,
   bandMembers,
   holdsDate = true,
+  onAnswerSeen,
   onReloadQuote,
   onStartOver,
   onOpenDraft,
@@ -756,6 +759,11 @@ const QuoteWizardForm: React.FC<
     ['ACCEPTED', 'DECLINED'].includes(String(initialData?.status || '').toUpperCase())
   );
   const clientAnswer = clientWatch.answer;
+  const answerSeenRef = useRef(onAnswerSeen);
+  answerSeenRef.current = onAnswerSeen;
+  useEffect(() => {
+    if (clientAnswer) answerSeenRef.current?.(clientAnswer.quote);
+  }, [clientAnswer]);
   // "Keep editing" was chosen: saving now keeps the band's version over the answer (review M5).
   const [keptOverAnswer, setKeptOverAnswer] = useState<null | 'accepted' | 'declined'>(null);
   const clientAnswerBanner = clientAnswer ? (

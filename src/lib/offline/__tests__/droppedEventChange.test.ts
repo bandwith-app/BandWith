@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { t } from '@/lib/i18n';
-import { refusedEventChange, eventChangeText } from '../droppedEventChange';
+import { feesChangedOf, refusedEventChange, eventChangeText } from '../droppedEventChange';
 import { keepRefused, readRefusedLiveOps } from '@/lib/liveOutbox';
 import { RefusedLiveChanges, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -69,8 +69,34 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
     expect(text(refused({ updates: { fee: 0, payment_status: 'tbd' }, feeSave: { requestId: 'r', expectedFee: 1000, members: [] } }))).toBe('Friday at The Loft · fee: TBD');
     expect(text(refused({
       updates: {}, extrasOnly: true, extras: { lineup: [], lineupBase: [], lineupOnlyNew: true },
-      feeSave: { requestId: 'r', symbol: '$', members: [{ user_id: 'b', expected: 200, fee: 250, name: 'Leo Park' }], lineup: ['Leo Park', 'Sam Ortiz'] },
+      feeSave: { requestId: 'r', symbol: '$', members: [{ user_id: 'b', expected: 200, fee: 250, name: 'Leo Park' }], lineup: [{ user_id: 'b', name: 'Leo Park' }, { user_id: 'c', name: 'Sam Ortiz' }] },
     }))).toBe('Friday at The Loft · Leo Park: $250 · lineup: Leo Park, Sam Ortiz');
+  });
+
+  it('review M5: the fee typed for someone added in the same sheet is kept too', () => {
+    expect(text(refused({
+      updates: {}, extrasOnly: true,
+      extras: { lineup: [{ user_id: 'b', fee: 250 }, { user_id: 'c', fee: 180 }], lineupBase: ['b'], lineupOnlyNew: true },
+      feeSave: { requestId: 'r', symbol: '$', members: [{ user_id: 'b', expected: 200, fee: 250, name: 'Leo Park' }], lineup: [{ user_id: 'b', name: 'Leo Park' }, { user_id: 'c', name: 'Sam Ortiz' }] },
+    }))).toBe('Friday at The Loft · Leo Park: $250 · Sam Ortiz: $180 · lineup: Leo Park, Sam Ortiz');
+  });
+
+  it('review M1: the same save refused twice (the app closed in between) is kept once, with the gig named by the save', () => {
+    const d = refused({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', title: 'Friday at The Loft', expectedFee: 1000, members: [] } });
+    const op = refusedEventChange(d, t, () => undefined);
+    expect(op.title).toBe('Friday at The Loft');
+    expect(keepRefused('u1', op, 'refused', 'changed')).toBe(true);
+    expect(keepRefused('u1', op, 'refused', 'changed')).toBe(true);
+    expect(readRefusedLiveOps('u1')).toHaveLength(1);
+  });
+
+  it('review L3: two fee changes of the same gig refused: the toast still says why; anything else in it, it does not', () => {
+    const one = refused({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', members: [] } });
+    const two = refused({ updates: { fee: 1070 }, feeSave: { requestId: 'r2', members: [] } });
+    const title = (id: string) => (id === 'e1' ? 'Friday at The Loft' : undefined);
+    expect(feesChangedOf([one, two], t, title)).toBe('Friday at The Loft');
+    expect(feesChangedOf([one, dropped('delete_event', { eventId: 'e1' })], t, title)).toBeNull();
+    expect(feesChangedOf([], t, title)).toBeNull();
   });
 
   it('Settings and the gig’s tag both say why', () => {

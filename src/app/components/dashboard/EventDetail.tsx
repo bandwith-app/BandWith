@@ -154,6 +154,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
+import { useWaitingFees } from '@/app/hooks/useWaitingFees';
+import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
@@ -651,6 +653,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     reloadMembers,
     reloadTasks,
   });
+  // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
+  const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
+  const sheetLineup = useMemo(() => withWaitingFees<ResolvedMember>(dbMembers || [], feesWaiting), [dbMembers, feesWaiting]);
+  const sheetEvent = useMemo(
+    () =>
+      feesWaiting
+        ? {
+            ...event,
+            ...(feesWaiting.gig !== undefined ? { price: feesWaiting.gig == null ? '' : String(feesWaiting.gig) } : {}),
+            ...(feesWaiting.paymentStatus ? { paymentStatus: feesWaiting.paymentStatus as typeof event.paymentStatus } : {}),
+          }
+        : event,
+    [event, feesWaiting],
+  );
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
@@ -3991,10 +4007,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           switchTo={switchTo}
           onSwitch={onEditSwitch}
-          event={event}
+          event={sheetEvent}
           kind={editKind}
           api={editApi}
-          lineup={resolvedMembers}
+          lineup={sheetLineup}
           tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}

@@ -295,8 +295,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
   // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
   const lineupPendingRef = useRef<Set<string>>(new Set());
+  const lineupOwedOnUndoRef = useRef<Set<string>>(new Set());
   // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the hold,
-  // or before it, when the sync that comes first failed) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
+  // or before it, when the sync that comes first failed) are remembered per quote in this device (lib/quoteHoldFailed), so the next
   // save tries again even after Quotes was closed and opened (session-only, not durable).
   // Review (3) L5 + (4) H1: the editor closed (or Quotes left) while a copy's save ran: the id of
   // that copy is recorded, and if the save fails the copy is discarded when it ends, only if
@@ -788,6 +789,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         return rest;
       });
       clearQuoteConfirmFailed(quoteId);
+      if (lineupOwedOnUndoRef.current.delete(quoteId)) lineupPendingRef.current.add(quoteId);
       notify(t('Answer undone'), 'success');
       const gig = (undo as { event?: { id?: string } | null }).event?.id;
       if (gig) onGigChanged?.(gig);
@@ -823,7 +825,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       return;
     }
     // Review (2) L5: accepting confirms the gig: nothing is left to put on it.
-    if (outcome === 'ACCEPTED') lineupPendingRef.current.delete(quote.id);
+    // Undone, the gig is on hold again and still owed its lineup.
+    if (outcome === 'ACCEPTED' && data.gig?.confirmed && lineupPendingRef.current.delete(quote.id)) lineupOwedOnUndoRef.current.add(quote.id);
     const saved = { ...quote, ...dbQuoteToAppQuote(data.quote), musicians: quote.musicians } as MockQuote;
     replaceQuote(quote.id, () => saved);
     const msg = outcomeMessage(outcome, data.gig, t);
@@ -1345,6 +1348,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onReloaded={(fresh) => {
                   setEditingQuote(fresh as Quote);
                   setQuotes(prev => prev.map(q => (q.id === fresh.id ? ({ ...q, ...fresh } as MockQuote) : q)));
+                }}
+                // Answered while it is open here: the list says so even if the editor is closed without saving.
+                onAnswerSeen={(fresh) => {
+                  setQuotes(prev => prev.map(q => (q.id === fresh.id ? ({ ...q, ...fresh } as MockQuote) : q)));
+                  onQuotesChanged?.();
                 }}
                 // A new quote saved through the app (onCreateNew) holds its
                 // date with a tentative event; the bare create does not.

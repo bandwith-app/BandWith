@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   syncQuoteHoldEvent: vi.fn(),
   deleteQuote: vi.fn().mockResolvedValue({ error: null, eventError: null }),
   markQuoteOutcome: vi.fn(),
+  undoQuoteOutcome: vi.fn(),
   wizardPayload: null as any,
 }));
 vi.mock('@/lib/supabase', () => {
@@ -39,6 +40,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   syncQuoteHoldEvent: mocks.syncQuoteHoldEvent,
   deleteQuote: mocks.deleteQuote,
   markQuoteOutcome: mocks.markQuoteOutcome,
+  undoQuoteOutcome: mocks.undoQuoteOutcome,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn().mockResolvedValue({ error: null }) }));
 vi.mock('@/lib/BandContext', () => ({
@@ -46,7 +48,7 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => null,
 }));
 vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
-  QuoteCreationWizard: (p: { onCreate: (q: any) => void; onClose: () => void; initialData?: any }) => (
+  QuoteCreationWizard: (p: { onCreate: (q: any) => void; onClose: () => void; onAnswerSeen?: (q: any) => void; initialData?: any }) => (
     <>
       <button type="button" data-quote-id={p.initialData?.id ?? 'new'} onClick={() => p.onCreate({ ...(p.initialData || {}), ...mocks.wizardPayload })}>
         wizard save
@@ -54,11 +56,14 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
       <button type="button" onClick={p.onClose}>
         wizard close
       </button>
+      <button type="button" onClick={() => p.onAnswerSeen?.({ id: p.initialData?.id, status: 'ACCEPTED', total: 6200 })}>
+        wizard sees the answer
+      </button>
     </>
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
-  QuoteDetailModal: (p: { quote: any; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void }) => (
+  QuoteDetailModal: (p: { quote: any; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void; onUndoOutcome?: () => void }) => (
     <>
       <button type="button" onClick={() => p.onDuplicate(p.quote)}>
         detail duplicate
@@ -69,6 +74,11 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
       <button type="button" onClick={() => p.onSetOutcome(p.quote, 'ACCEPTED')}>
         detail accept
       </button>
+      {p.onUndoOutcome && (
+        <button type="button" onClick={p.onUndoOutcome}>
+          detail undo
+        </button>
+      )}
     </>
   ),
 }));
@@ -128,6 +138,7 @@ const card = (title: string) => screen.getByText(title).closest('button') as HTM
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+  localStorage.clear();
   vi.clearAllMocks();
   mocks.wizardPayload = null;
 });
@@ -532,6 +543,62 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     await waitFor(() => expect(mocks.markQuoteOutcome).toHaveBeenCalled());
     await edit();
     expect(lineupArg()).toBeNull();
+  });
+
+  it.each([
+    ['the gig was not confirmed', false, false],
+    ['the gig was confirmed, then the answer undone', true, true],
+  ])('review F4: a lineup still owed to the gig stays owed: %s', async (_when, confirmed, undone) => {
+    const dated = { ...COPY, event_date: `${Y + 1}-02-14` };
+    mocks.updateQuote.mockResolvedValue({ data: dated, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
+    mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...dated, status: 'accepted' }, gig: { eventId: HELD, confirmed }, undo: { outcome: 'accepted', at: new Date().toISOString(), quote: { status: 'draft' } } }, error: null });
+    mocks.undoQuoteOutcome.mockResolvedValue({ data: { undone: true, quote: dated }, error: null });
+    mocks.wizardPayload = { eventDate: `${Y + 1}-02-14` };
+    await duplicate({ onCreateNew: vi.fn() });
+    const saveIt = async () => {
+      await act(async () => { fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 })); });
+      await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    };
+    await saveIt();
+    expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1);
+    const show = async (button: string) => {
+      await clickAndSettle(card('Year-End Gala (copy)'));
+      await clickAndSettle(await screen.findByText(button));
+    };
+    await show('detail accept');
+    expect(mocks.markQuoteOutcome).toHaveBeenCalledWith(COPY.id, 'accepted');
+    if (undone) {
+      await show('detail undo');
+      expect(mocks.undoQuoteOutcome).toHaveBeenCalled();
+    }
+    mocks.syncQuoteHoldEvent.mockClear();
+    await show('detail edit');
+    await saveIt();
+    const { calls } = mocks.syncQuoteHoldEvent.mock;
+    expect(Array.isArray(calls[calls.length - 1][2])).toBe(true);
+  });
+});
+
+describe('review of the merged branch (F2, F4)', () => {
+  const HELD = '33333333-3333-4333-8333-333333333333';
+  const SENT = quote(6, { status: 'sent', client_name: 'Maya Chen', event_name: 'Chen wedding', event_date: `${Y + 1}-02-14`, total: 4700, converted_to_event_id: HELD });
+  const editIt = async () => {
+    await clickAndSettle(card('Chen wedding'));
+    await clickAndSettle(await screen.findByText('detail edit'));
+    await screen.findByText('wizard save', undefined, { timeout: 10_000 });
+  };
+
+  it('F2: answered while it is open in the editor, closed without saving: the list says Accepted', async () => {
+    const onQuotesChanged = vi.fn();
+    renderList([SENT], { onQuotesChanged });
+    await editIt();
+    await clickAndSettle(screen.getByText('wizard sees the answer'));
+    expect(onQuotesChanged).toHaveBeenCalled();
+    await clickAndSettle(screen.getByText('wizard close'));
+    expect(within(card('Chen wedding')).getByText('Accepted')).toBeTruthy();
+    expect(mocks.updateQuote).not.toHaveBeenCalled();
   });
 });
 

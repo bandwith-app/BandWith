@@ -26,35 +26,71 @@ export interface FeeSave {
   /** The gig's fee the sheet loaded (null: empty). Absent: the gig's fee is not part of this save. */
   expectedFee?: number | null;
   members: MemberFeeEdit[];
-  /** Kept on this device only, for "Not saved": the currency's symbol and the lineup as it was set. */
+  /** Kept on this device only, for "Not saved": the gig, the currency's symbol and the lineup as it was set. */
+  title?: string;
   symbol?: string;
-  lineup?: string[];
+  lineup?: { user_id: string; name: string }[];
+  /** Kept on this device only: it follows a change that was given up, whose own fees are not known. */
+  afterGivenUp?: boolean;
 }
 /** What a sheet hands over: the save's id is made with it. */
 export type FeeSheetSave = Omit<FeeSave, 'requestId'>;
 
-export const newFeeSave = (save: FeeSheetSave): FeeSave => ({ requestId: newLocalId(), ...save });
+/** Fees are stored in cents: one typed with more decimals must not look changed at the next save. */
+const cents = (n: number): number => Math.round(n * 100) / 100;
+
+export const newFeeSave = (save: FeeSheetSave): FeeSave => ({
+  requestId: newLocalId(),
+  ...save,
+  ...(typeof save.expectedFee === 'number' ? { expectedFee: cents(save.expectedFee) } : {}),
+  members: save.members.map((m) => ({ ...m, expected: cents(m.expected), fee: cents(m.fee) })),
+});
 
 /** The fees the changes still waiting in the queue will leave, as far as they set them. */
 export interface WaitingFees {
   /** undefined: none of them sets the gig's fee. */
   gig?: number | null;
+  paymentStatus?: string;
   members: Map<string, number>;
 }
 
 /**
  * A save that goes behind changes of the same gig still in the queue: it replaces the fees those
  * will leave, not the ones the server has now (the person's own earlier edit is not "changed
- * elsewhere"). A musician not touched in this sheet, which may not show that edit yet, keeps it.
+ * elsewhere"). What the sheet showed is what is saved: it starts from those fees (withWaitingFees).
  */
 export const behindWaiting = (save: FeeSheetSave, waiting: WaitingFees): FeeSheetSave => ({
   ...save,
   ...(save.expectedFee !== undefined && waiting.gig !== undefined ? { expectedFee: waiting.gig } : {}),
   members: save.members.map((m) => {
     const w = waiting.members.get(m.user_id);
-    return w === undefined ? m : { ...m, expected: w, fee: m.fee === m.expected ? w : m.fee };
+    return w === undefined ? m : { ...m, expected: w };
   }),
 });
+
+/** The lineup with the fees the person's own waiting changes set, so a sheet opened again starts from them. */
+export const withWaitingFees = <M extends { userId?: string | null; fee: number }>(lineup: M[], waiting: WaitingFees | null): M[] =>
+  waiting && waiting.members.size > 0
+    ? lineup.map((m) => (m.userId && waiting.members.has(m.userId) ? { ...m, fee: waiting.members.get(m.userId)! } : m))
+    : lineup;
+
+/**
+ * `next` waited behind `gone`, a change of the same gig that was given up: the fees `gone` would have
+ * left never came, so `next` replaces the ones `gone` was made on. Not known (an entry made before
+ * 282): `next` is marked, and a refusal then is not put down to someone else.
+ */
+export function afterGivenUp(next: FeeSave, gone: { feeSave?: FeeSave; updates?: Record<string, unknown> }): FeeSave {
+  const was = gone.feeSave;
+  if (!was) return { ...next, afterGivenUp: true };
+  const members = new Map(was.members.map((m) => [m.user_id, m]));
+  const gigLeft = gone.updates && 'fee' in gone.updates;
+  return {
+    ...next,
+    ...(gigLeft && next.expectedFee !== undefined && was.expectedFee !== undefined ? { expectedFee: was.expectedFee } : {}),
+    ...(was.afterGivenUp ? { afterGivenUp: true } : {}),
+    members: next.members.map((m) => (members.has(m.user_id) ? { ...m, expected: members.get(m.user_id)!.expected } : m)),
+  };
+}
 
 /** The gig's columns the fee sheet saves, together with the fees. */
 export const FEE_COLUMNS = ['fee', 'payment_status', 'internal_notes'] as const;
@@ -114,5 +150,7 @@ export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<s
     const refusedByGateway = status >= 400 && status < 500 && status !== 408 && status !== 429;
     return error.code || refusedByGateway ? { kind: 'error', error } : { kind: 'noAnswer', error };
   }
-  return Number(data) === 1 || Number(data) === 2 ? { kind: 'saved' } : { kind: 'stale' };
+  if (data === 0) return { kind: 'stale' };
+  // Anything else (an empty reply from something in between) says nothing about the save: sent again.
+  return data === 1 || data === 2 ? { kind: 'saved' } : { kind: 'noAnswer', error: new Error('No answer to the fee save') };
 }

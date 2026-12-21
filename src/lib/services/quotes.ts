@@ -7,7 +7,7 @@ import type {
 } from '@/app/data/quotes';
 import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
-import { createEvent, type Event } from './events';
+import type { Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
@@ -16,6 +16,7 @@ import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
+import { linkHoldEvent, makeHoldEvent } from '@/lib/quoteSaveSteps';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -1149,7 +1150,7 @@ export const holdQuoteDate = async (
       return { data: null, error: null };
     }
     const currency = String(q.currency || '');
-    const { data: ev, error: evErr } = await createEvent({
+    const { id: heldBy, error: evErr } = await makeHoldEvent(quoteId, {
       band_id: bandId,
       title: q.eventName || q.clientName || t('Quote Event'),
       event_type: (q.eventType || 'other') as Event['event_type'],
@@ -1166,16 +1167,10 @@ export const holdQuoteDate = async (
       ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
       client_name: q.clientName || null,
     } as Partial<Event>);
-    if (evErr || !ev?.id) throw evErr || new Error('Event not created');
-    const { data: linked, error: linkErr } = await supabase
-      .from('quotes')
-      .update({ converted_to_event_id: ev.id })
-      .eq('id', quoteId)
-      .is('converted_to_event_id', null)
-      .select('id');
-    if (linkErr || !Array.isArray(linked) || linked.length === 0) {
+    if (!heldBy) throw evErr;
+    const { eventId, error: linkErr } = await linkHoldEvent(quoteId, heldBy);
+    if (eventId !== heldBy) {
       // Not linked (someone held it meanwhile, or refused): no date held without its quote.
-      await supabase.from('events').delete().eq('id', ev.id);
       if (linkErr) throw linkErr;
       clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };
@@ -1186,18 +1181,18 @@ export const holdQuoteDate = async (
         const { data: { user } } = await getSafeUser();
         const rows = lineupFromQuoteMusicians(musicians, user?.id);
         if (rows.length > 0) {
-          let { error: lineupErr } = await saveEventLineup(ev.id, rows);
-          if (lineupErr) ({ error: lineupErr } = await saveEventLineup(ev.id, rows));
+          let { error: lineupErr } = await saveEventLineup(eventId, rows);
+          if (lineupErr) ({ error: lineupErr } = await saveEventLineup(eventId, rows));
           if (lineupErr) throw lineupErr;
         }
       } catch (lineupFailure: any) {
         const lineupError = lineupFailure instanceof Error ? lineupFailure : new Error(lineupFailure?.message || String(lineupFailure));
         clearQuoteHoldFailed(quoteId);
-        return { data: ev.id, error: null, lineupError };
+        return { data: eventId, error: null, lineupError };
       }
     }
     clearQuoteHoldFailed(quoteId);
-    return { data: ev.id, error: null };
+    return { data: eventId, error: null };
   } catch (error: any) {
     markQuoteHoldFailed(quoteId);
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { motion } from 'motion/react';
@@ -118,6 +118,13 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
+  // An answer or a "Try again" just ended: the gig is read again, so its row says what the answer's card says.
+  const working = !!answering || !!retryingGig;
+  const wasWorking = useRef(working);
+  useEffect(() => {
+    if (wasWorking.current && !working) setLinkRefresh((n) => n + 1);
+    wasWorking.current = working;
+  }, [working]);
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
   const [balanceResume, setBalanceResume] = useState(0);

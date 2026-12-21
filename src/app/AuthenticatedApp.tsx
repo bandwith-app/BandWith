@@ -68,7 +68,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
+import { feesChangedOf, isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -737,17 +737,15 @@ export default function AuthenticatedApp() {
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
     const me = user?.id;
-    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type));
+    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type) && !d.kept);
     const kept = me
       ? eventChanges.filter((d) =>
           keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', d.changed ? 'changed' : undefined),
-        ).length + dropped.filter((d) => d.kept).length // 317: songs and setlists, kept by the queue
+        ).length + dropped.filter((d) => d.kept).length // 317, 282: songs, setlists and fees, kept by the queue
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
-    const feesOf = dropped.length === 1 && kept === 1 && dropped[0].changed
-      ? refusedEventChange(dropped[0], t, (id) => eventTitleRef.current(id)).title
-      : null;
+    const feesOf = kept === dropped.length ? feesChangedOf(dropped, t, (id) => eventTitleRef.current(id)) : null;
     setSaveToast({
       message: feesOf
         ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: feesOf, place })
@@ -3469,6 +3467,8 @@ export default function AuthenticatedApp() {
             new Promise<never>((_, reject) => setTimeout(() => reject(new Error('offline_timeout')), 4500)),
           ]);
           if (evErr && isOfflineError(evErr)) {
+            // Its reply may be what was lost: taken back if it landed (no quote holds it).
+            if (clientEventId) void Promise.resolve(supabase.from('events').delete().eq('id', clientEventId)).catch(() => {});
             return await saveQuoteEventOffline();
           }
           if (!ev?.id) {
@@ -3521,7 +3521,7 @@ export default function AuthenticatedApp() {
         } else {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
           // its next save holds the date, even after Quotes was closed and opened.
-          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
+          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate, triedEventId: clientEventId });
           saved = true;
           ctx.close();
           // 12-20 #160: "saved" names what is still missing, with Try again (that step only).

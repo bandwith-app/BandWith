@@ -171,6 +171,18 @@ describe('review M5: after Reload the parent’s copy follows; Keep editing warn
     expect(onReloaded.mock.calls[0][0]).toMatchObject({ id: 'q1', total: 6200, acceptedOptionId: 'opt-b' });
   });
 
+  it('review F2: the parent hears of the answer once, as it is seen, before Reload or Keep editing', async () => {
+    const onAnswerSeen = vi.fn();
+    const onReloaded = vi.fn();
+    await open({ onAnswerSeen, onReloaded });
+    expect(onAnswerSeen).not.toHaveBeenCalled();
+    await clientAnswers();
+    await settle();
+    expect(onAnswerSeen).toHaveBeenCalledTimes(1);
+    expect(onAnswerSeen.mock.calls[0][0]).toMatchObject({ id: 'q1', status: 'ACCEPTED', total: 6200 });
+    expect(onReloaded).not.toHaveBeenCalled();
+  });
+
   it('Keep editing says that saving keeps the band’s version over the client’s choice', async () => {
     await open();
     await clientAnswers();

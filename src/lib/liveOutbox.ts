@@ -153,6 +153,8 @@ export type RefusedEventChange = {
   eventId?: string;
   title: string;
   fields: string[];
+  /** A fee save's own id (282): the same one refused twice (the app was closed in between) is kept once. */
+  feeRequest?: string;
 };
 /**
  * A song or setlist made (or a setlist saved) with no signal that the server
@@ -256,6 +258,7 @@ export function keepRefused(
   reason?: 'changed',
 ): boolean {
   const list = readRefusedLiveOps(userId);
+  if (op.kind === 'eventChange' && op.feeRequest && list.some((o) => o.kind === 'eventChange' && o.feeRequest === op.feeRequest)) return true;
   if (list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;

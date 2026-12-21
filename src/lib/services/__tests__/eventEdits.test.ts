@@ -275,6 +275,17 @@ describe('the fee sheet', () => {
     expect(enqueueMutation).not.toHaveBeenCalled();
   });
 
+  it('a fee typed with more than two decimals is sent in cents, as the database keeps it', async () => {
+    await saveEventFees('e1', { ...patch, fee: 1050 }, 'Wedding', { ...sheet, members: [{ ...LEO, fee: 83.333 }] });
+    expect(feeCalls()[0].p_save.members).toEqual([{ user_id: 'leo', expected: 200, fee: 83.33 }]);
+  });
+
+  it('an empty reply says nothing about the save: kept and sent again, never "Changed elsewhere"', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null, offline: true, online: true });
+    expect(queued().feeSave.requestId).toBe(feeCalls()[0].p_request);
+  });
+
   it('every save has its own id', async () => {
     await saveEventFees('e1', patch, 'Wedding', sheet);
     await saveEventFees('e1', patch, 'Wedding', sheet);
@@ -288,7 +299,7 @@ describe('the fee sheet', () => {
     expect(queued()).toEqual({
       eventId: 'e1',
       updates: { ...patch, _isPendingSync: true },
-      feeSave: { ...sheet, requestId: expect.any(String) },
+      feeSave: { ...sheet, title: 'Wedding', requestId: expect.any(String) },
     });
     expect(requestSync).not.toHaveBeenCalled();
   });
@@ -307,15 +318,14 @@ describe('the fee sheet', () => {
   });
 
   it('an earlier change of this gig still waits: it goes behind it, over the fees that one leaves', async () => {
-    // Leo went to $220 in the edit that waits; this sheet still showed $200 for him, and $300 for Marta.
+    // Leo went to $220 and Marta to $310 in the edit that waits. What this sheet showed is what is saved.
     waiting.fees = { gig: 1020, members: new Map([['leo', 220], ['marta', 310]]) };
     const res = await saveEventFees('e1', patch, 'Wedding', sheet);
     expect(res).toEqual({ error: null, offline: true, online: true });
     expect(rpc).not.toHaveBeenCalled();
     expect(queued().feeSave.expectedFee).toBe(1020);
     expect(queued().feeSave.members).toEqual([
-      // Not touched here: the waiting edit's value stays.
-      { ...MARTA, expected: 310, fee: 310 },
+      { ...MARTA, expected: 310, fee: 300 },
       { ...LEO, expected: 220, fee: 250 },
     ]);
     expect(requestSync).toHaveBeenCalledTimes(1);
@@ -382,8 +392,9 @@ describe('the lineup sheet of a gig', () => {
     expect(queued()).toEqual({
       eventId: 'e1', updates: {}, extrasOnly: true,
       extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true },
-      feeSave: { requestId: expect.any(String), members: [LEO] },
+      feeSave: { requestId: expect.any(String), title: queued().feeSave.title, members: [LEO] },
     });
+    expect(queued().feeSave.title).toBeTruthy();
   });
 
   it('the fees went in and the signal went: the rest is queued without them', async () => {

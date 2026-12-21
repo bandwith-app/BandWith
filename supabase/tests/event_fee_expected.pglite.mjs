@@ -30,8 +30,8 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
-CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, created_by uuid, title text, fee numeric, payment_status text DEFAULT 'pending', internal_notes text);
-CREATE TABLE public.event_members (event_id uuid REFERENCES public.events (id) ON DELETE CASCADE, user_id uuid, role text, fee numeric, status text, PRIMARY KEY (event_id, user_id));
+CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, created_by uuid, title text, fee numeric(10,2), payment_status text DEFAULT 'pending', internal_notes text);
+CREATE TABLE public.event_members (event_id uuid REFERENCES public.events (id) ON DELETE CASCADE, user_id uuid, role text, fee numeric(10,2), status text, PRIMARY KEY (event_id, user_id));
 -- 071: clients read who is on the lineup, never what they get.
 GRANT SELECT (event_id, user_id, role, status) ON public.event_members TO authenticated;
 -- As Supabase's defaults: a new table is open to clients until a migration closes it.
@@ -136,6 +136,13 @@ await db.exec(`UPDATE public.event_fee_saves SET saved_at = now() - interval '91
 await save(ADMIN, EMPTY, { expected_fee: null, fee: 60 });
 const old = await db.query(`SELECT count(*)::int AS n FROM public.event_fee_saves WHERE request_id = '${first.request}'`).then((r) => r.rows[0].n, () => undefined);
 ok(old === 0, 'ids older than 90 days are cleared at the person\u2019s next save');
+
+// A fee with more than two decimals (an amount split by three) is stored in cents: the next save of the same sheet is not stale.
+await reset();
+const d1 = await save(ADMIN, GIG, { expected_fee: 1000, fee: 1000.005, members: both(333.333, 200) });
+ok(d1.n === 1 && (await pay(GIG, MARTA)) === 333.33 && (await fee(GIG)) === 1000.01, `stored in cents (${await pay(GIG, MARTA)}, ${await fee(GIG)})`);
+const d2 = await save(ADMIN, GIG, { expected_fee: 1000.005, members: [{ user_id: MARTA, expected: 333.333, fee: 340 }] });
+ok(d2.n === 1 && (await pay(GIG, MARTA)) === 340, `the same amounts expected again: saved, not "changed elsewhere" (got ${d2.n})`);
 
 // Who may call it, and with what.
 await reset();

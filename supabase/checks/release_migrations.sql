@@ -420,7 +420,7 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
   ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
   ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
-  ('282', 'bw_save_event_fees', 'WHERE COALESCE(m.fee, 0) <> COALESCE(r.expected, 0)) THEN'),
+  ('282', 'bw_save_event_fees', 'WHERE COALESCE(m.fee, 0) <> round(COALESCE(r.expected, 0), 2)) THEN'),
   ('282', 'bw_save_event_fees', 'WHERE s.request_id = p_request AND s.event_id = p_event_id AND s.user_id = v_uid) THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),

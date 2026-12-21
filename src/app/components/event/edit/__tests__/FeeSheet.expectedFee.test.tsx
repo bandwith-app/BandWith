@@ -142,6 +142,22 @@ describe('gap a: a musician’s fee someone else changed meanwhile', () => {
     await waitFor(() => expect(db.members).toEqual({ marta: 300, leo: 270 }));
   });
 
+  it.each([
+    ['added', (l: any[]) => [...l, person('sam', 'Sam Ortiz', 180)], 1000],
+    ['taken off', (l: any[]) => l.slice(0, 1), 1000],
+  ])('review M3: someone %s by B under the open sheet does not move the gig’s fee A saves', async (_what, change, fee) => {
+    start();
+    render(<Harness />);
+    act(() => setLineup(change(startLineup)));
+    fireEvent.change(feeFor('Leo Park'), { target: { value: '220' } });
+    fireEvent.click(save());
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('bw_save_event_fees', expect.anything()));
+    // Leo $20 up on a $1,000 gig with $500 for the band: $1,020, whoever B added or took off.
+    const sent = rpc.mock.calls.find(([n]) => n === 'bw_save_event_fees')![1].p_save;
+    expect(sent.fee).toBe(fee + 20);
+    expect(sent.members.map((m: any) => m.user_id)).toEqual(['marta', 'leo']);
+  });
+
   it('the fee sheet checks the musicians it does not change too: the gig’s fee is their sum', async () => {
     start();
     render(<Harness />);

@@ -224,11 +224,64 @@ describe('offline fee edit replay (bw_save_event_fees)', () => {
     Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
     const { saveEventFees } = await import('@/lib/services/eventEdits');
     await saveEventFees('e1', { fee: 1050 }, 'Wedding', { expectedFee: 1000, members });
-    // The sheet again, still showing Leo at $200 (the server's), now Marta to $320.
-    await saveEventFees('e1', { fee: 1070 }, 'Wedding', { expectedFee: 1050, members: [{ user_id: 'marta', expected: 300, fee: 320 }, { user_id: 'leo', expected: 200, fee: 200 }] });
+    // The sheet again, starting from Leo's $250 (useWaitingFees), now Marta to $320.
+    await saveEventFees('e1', { fee: 1070 }, 'Wedding', { expectedFee: 1050, members: [{ user_id: 'marta', expected: 300, fee: 320 }, { user_id: 'leo', expected: 250, fee: 250 }] });
     Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
     expect(await q.processSyncQueue()).toMatchObject({ synced: 2, dropped: 0 });
     expect(mocks.db).toMatchObject({ fee: 1070, members: { marta: 320, leo: 250 } });
+  });
+
+  it('review M1: refused in any pass (sign-out has no screen behind it), it is in "Not saved" already, once', async () => {
+    const { readRefusedLiveOps } = await import('@/lib/liveOutbox');
+    mocks.db.fee = 1200;
+    await q.enqueueMutation('update_event', edit({ feeSave: { ...edit().feeSave, title: 'Wedding' } }));
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations.map((d) => d.kept)).toEqual([true]);
+    expect(readRefusedLiveOps('u1')).toMatchObject([{ kind: 'eventChange', title: 'Wedding', reason: 'changed', feeRequest: REQ }]);
+  });
+
+  it('review M1: no room in "Not saved": it waits with what was typed, never lost', async () => {
+    const { keepRefused, readRefusedLiveOps } = await import('@/lib/liveOutbox');
+    while (keepRefused('u1', { kind: 'eventChange', action: 'update', title: 'x', fields: [] }, 'refused'));
+    const full = readRefusedLiveOps('u1').length;
+    mocks.db.fee = 1200;
+    await q.enqueueMutation('update_event', edit());
+    expect((await q.processSyncQueue()).droppedMutations).toEqual([]);
+    expect(readRefusedLiveOps('u1')).toHaveLength(full);
+    expect((await q.getPendingMutations()).map((m) => [m.lastError, m.retryCount])).toEqual([['BW_REFUSED_FULL', 0]]);
+  });
+
+  it('review M4: a to-do of the gig that keeps failing does not hold its fees', async () => {
+    mocks.replayExtras.mockResolvedValueOnce(Object.assign(['tasks'], { error: { message: 'boom', code: 'P0001' } }));
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: {}, extrasOnly: true, extras: { tasks: { drafts: [], eventDate: '2027-06-12', initialIds: [] } } });
+    await q.processSyncQueue();
+    expect(await q.getPendingMutations()).toHaveLength(1);
+    expect(await q.waitingFees('e1')).toBeNull();
+    await q.enqueueMutation('update_event', edit());
+    await q.processSyncQueue();
+    expect(mocks.db).toMatchObject({ fee: 1050, members: { leo: 250 } });
+  });
+
+  it('review L4: the first edit given up, the second starts from the fees that one was made on', async () => {
+    const second = { requestId: '22222222-2222-4222-8222-222222222222', expectedFee: 1050, members: [{ user_id: 'marta', expected: 300, fee: 320, name: 'Marta Ruiz' }, { user_id: 'leo', expected: 250, fee: 250, name: 'Leo Park' }] };
+    await q.enqueueMutation('update_event', edit());
+    await q.enqueueMutation('update_event', edit({ updates: { fee: 1070, _isPendingSync: true }, feeSave: second }));
+    for (let i = 0; i < q.MAX_RETRIES; i++) {
+      mocks.answers.push(SERVER_ERROR);
+      await q.processSyncQueue(undefined, { force: true });
+    }
+    // In the pass that gave the first one up, the second went in, over $1,000 and Leo's $200.
+    expect(mocks.db).toMatchObject({ fee: 1070, members: { marta: 320, leo: 250 } });
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
+  it('review L4: the first edit refused because of someone else: the second is not written over them either', async () => {
+    mocks.db.members.leo = 260;
+    await q.enqueueMutation('update_event', edit());
+    await q.enqueueMutation('update_event', edit({ updates: { fee: 1070, _isPendingSync: true }, feeSave: { requestId: '22222222-2222-4222-8222-222222222222', expectedFee: 1050, members: [{ user_id: 'leo', expected: 250, fee: 240, name: 'Leo Park' }] } }));
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations.map((d) => d.changed)).toEqual(['fee', 'fee']);
+    expect(mocks.db).toMatchObject({ fee: 1000, members: { leo: 260 } });
   });
 
   it('a gig still waiting to be created takes the fees with it, everyone keeps their role', async () => {

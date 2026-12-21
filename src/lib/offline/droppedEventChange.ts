@@ -44,7 +44,7 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   const data = (m.type === 'create_event' ? p.eventData : p.updates) ?? {};
   const eventId = p.eventId ?? p.clientId;
   const own = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : undefined;
-  const title = own ?? (eventId ? titleOf(eventId) : undefined) ?? t('A gig or rehearsal');
+  const title = own ?? (eventId ? titleOf(eventId) : undefined) ?? (p.feeSave?.title?.trim() || undefined) ?? t('A gig or rehearsal');
   const seen = new Set<string>();
   const fields: string[] = [];
   const say = (field: string, value: string) => fields.push(t('{field}: {value}', { field, value }));
@@ -67,12 +67,24 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     for (const m of p.feeSave.members) if (m.fee !== m.expected) say(m.name || t('Unknown musician'), money(m.fee));
     const reason = feeNoteOf(data.internal_notes as string | undefined);
     if (reason) say(t('why it differs from the quote'), reason);
-    if (p.feeSave.lineup?.length) say(t('lineup'), p.feeSave.lineup.join(', '));
+    const lineup = p.feeSave.lineup ?? [];
+    const base = (p.extras?.lineupBase as string[] | undefined) ?? [];
+    for (const r of (p.extras?.lineup as { user_id: string; fee?: number }[] | undefined) ?? []) {
+      // Someone added in the same sheet, with the fee typed for them.
+      if (!base.includes(r.user_id)) say(lineup.find((x) => x.user_id === r.user_id)?.name || t('Unknown musician'), money(r.fee));
+    }
+    if (lineup.length) say(t('lineup'), lineup.map((x) => x.name).join(', '));
   }
   const others = Object.keys(p.extras ?? {}).filter((k) => !(p.feeSave?.lineup?.length && k.startsWith('lineup')));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
-  return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields };
+  return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave ? { feeRequest: p.feeSave.requestId } : {}) };
+}
+
+/** The gig these changes are of, when all of them were refused because someone else changed its fees (282): the toast says so. */
+export function feesChangedOf(dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
+  const titles = new Set(dropped.map((d) => (d.changed ? refusedEventChange(d, t, titleOf).title : null)));
+  return titles.size === 1 ? [...titles][0] : null;
 }
 
 /** "Friday at The Loft · start time: 9 PM" (the line to read and copy). */

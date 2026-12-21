@@ -79,7 +79,7 @@ export async function saveEventFields(eventId: string, patch: Record<string, unk
  * they stay) and the musicians' fees, one save, only over the fees the sheet
  * loaded (12-20 #118(b)). Someone else changed one meanwhile: nothing is
  * written. Offline, or the call never answered: queued with the same id. With
- * an earlier change of this gig still in the queue it goes behind it: sent
+ * an earlier fee or lineup change of this gig still in the queue it goes behind it: sent
  * now, the older one would land on top of it later.
  */
 export async function saveEventFees(
@@ -90,7 +90,7 @@ export async function saveEventFees(
 ): Promise<EditSaveResult> {
   const updates = patch || {};
   const waiting = await waitingFees(eventId);
-  const save = newFeeSave(waiting ? behindWaiting(sheet, waiting) : sheet);
+  const save = newFeeSave({ ...(waiting ? behindWaiting(sheet, waiting) : sheet), title });
   if (offlineNow() || waiting) return queueEdit(eventId, updates, title, undefined, save);
   const out = await sendFeeSave(eventId, save, splitFeePatch(updates).fees);
   if (out.kind === 'noAnswer') return queueEdit(eventId, updates, title, undefined, save);
@@ -143,7 +143,7 @@ export async function saveLineupEdit(
     ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
     ...(onlyNew ? { lineupOnlyNew: true } : {}),
   });
-  const feeSave = ctx.fees?.members.length ? newFeeSave(waiting ? behindWaiting(ctx.fees, waiting) : ctx.fees) : undefined;
+  const feeSave = ctx.fees?.members.length ? newFeeSave({ ...(waiting ? behindWaiting(ctx.fees, waiting) : ctx.fees), title: ctx.title }) : undefined;
   const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave);
   if (offlineNow() || waiting) return { ...(await queueAll()), ...none };
 

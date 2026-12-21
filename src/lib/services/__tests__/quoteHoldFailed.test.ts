@@ -1,11 +1,11 @@
 /**
  * Review 12-20 (3) M3: a hold attempt that errors (the sync of the gig on hold, or the hold of
- * the date) is remembered per quote for the session, so the quote's next save tries again; a
+ * the date) is remembered per quote on this device, so the quote's next save tries again; a
  * hold that works clears it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ error: null as null | { message: string }, events: [] as { id: string }[], updateError: null as null | { message: string }, stored: { converted_to_event_id: null, status: 'draft' } as any }));
+const h = vi.hoisted(() => ({ error: null as null | { message: string }, events: [] as { id: string }[], updateError: null as null | { message: string }, found: null as null | { id: string }[], stored: { converted_to_event_id: null, status: 'draft' } as any }));
 vi.mock('@/lib/supabase', () => {
   const make = (table: string) => {
     let one = false;
@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase', () => {
       get: (_t, prop) => {
         if (prop === 'then') return (res: (v: unknown) => void) => {
           const error = h.error || (updating && table === 'events' ? h.updateError : null);
-          res(error ? { data: null, error } : { data: one ? h.stored : table === 'events' ? h.events : [h.stored], error: null });
+          res(error ? { data: null, error } : { data: one ? h.stored : table === 'events' ? (updating && h.found) || h.events : [h.stored], error: null });
         };
         if (prop === 'maybeSingle') return () => { one = true; return chain; };
         if (prop === 'update') return () => { updating = true; return chain; };
@@ -37,10 +37,11 @@ import { markHoldIfEventMissing, markQuoteHoldFailed, quoteHoldFailed } from '@/
 const ID = '22222222-2222-4222-8222-222222222222';
 
 beforeEach(() => {
-  sessionStorage.clear();
+  localStorage.clear();
   h.error = null;
   h.updateError = null;
   h.events = [];
+  h.found = null;
   h.stored = { converted_to_event_id: null, status: 'draft' };
   vi.mocked(createEvent).mockClear();
 });
@@ -91,10 +92,23 @@ describe('review 3 M3: the failed hold is remembered', () => {
   it('review 4 M3: a dated quote saved without its gig is marked; one with a gig, or without a date, is not', () => {
     expect(markHoldIfEventMissing(ID, { createdEventId: null, quoteEventId: null, eventDate: '2027-02-14' })).toBe(true);
     expect(quoteHoldFailed(ID)).toBe(true);
-    sessionStorage.clear();
+    localStorage.clear();
     expect(markHoldIfEventMissing(ID, { createdEventId: 'e1', quoteEventId: null, eventDate: '2027-02-14' })).toBe(false);
     expect(markHoldIfEventMissing(ID, { createdEventId: null, quoteEventId: 'e2', eventDate: '2027-02-14' })).toBe(false);
     expect(markHoldIfEventMissing(ID, { createdEventId: null, quoteEventId: null, eventDate: null })).toBe(false);
+    expect(quoteHoldFailed(ID)).toBe(false);
+  });
+
+  it('review M6: the reply of the gig’s insert is lost: the next save makes the same gig, not a second one', async () => {
+    vi.mocked(createEvent).mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') } as any);
+    expect((await holdQuoteDate(ID, 'band', { eventDate: '2027-02-14' } as any)).error).toBeTruthy();
+    vi.mocked(createEvent).mockResolvedValueOnce({ data: null, error: Object.assign(new Error('duplicate key'), { code: '23505' }) } as any);
+    h.found = [{ id: 'found' }];
+    const again = await holdQuoteDate(ID, 'band', { eventDate: '2027-02-14' } as any);
+    const [first, second] = vi.mocked(createEvent).mock.calls.map(([e]) => (e as any).id);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    expect(again).toMatchObject({ data: first, error: null });
     expect(quoteHoldFailed(ID)).toBe(false);
   });
 

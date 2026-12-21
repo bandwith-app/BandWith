@@ -50,7 +50,7 @@ const hitAndTry = async () => {
 describe('PlanLimitSheet: Pro is on (#141)', () => {
   it('no screen takes it: the app says "Pro is on"', async () => {
     await hitAndTry();
-    await waitFor(() => expect(toasts).toEqual([{ message: 'Pro is on', type: 'success' }]));
+    await waitFor(() => expect(toasts).toEqual([expect.objectContaining({ message: 'Pro is on', type: 'success' })]));
   });
 
   it('the refused screen takes it (the band and the limit): it says so itself, no second toast', async () => {
