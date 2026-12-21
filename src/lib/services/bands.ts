@@ -369,12 +369,16 @@ export const updateBandPricing = async (
 
 export const deleteBand = async (bandId: string): Promise<{ error: Error | null }> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('bands')
       .delete()
-      .eq('id', bandId);
+      .eq('id', bandId)
+      .select('id');
 
     if (error) throw error;
+    // A delete the database refused quietly (not an admin any more) removes
+    // no row: that is not "deleted" (Dec 20 feedback 216).
+    if (Array.isArray(data) && data.length === 0) throw new Error('Band not deleted');
 
     return { error: null };
   } catch (error: any) {

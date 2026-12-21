@@ -20,6 +20,8 @@ export interface DeferredDelete {
   key: string;
   /** What the toast names: "Deleted “Paper Boats”". */
   label: string;
+  /** The toast's own words instead ("Note deleted"). */
+  message?: string;
   /** The real delete. */
   run: () => Promise<{ error: Error | null }>;
   /** Puts the row back on screen (Undo, or the delete failed). */
@@ -29,6 +31,7 @@ export interface DeferredDelete {
 export interface PendingDelete {
   key: string;
   label: string;
+  message?: string;
   /** Date.now() when the real delete runs. */
   dueAt: number;
 }
@@ -51,7 +54,7 @@ const listeners = new Set<() => void>();
 
 function emit() {
   snapshot = {
-    pending: [...entries.values()].map(({ key, label, dueAt }) => ({ key, label, dueAt })),
+    pending: [...entries.values()].map(({ key, label, message, dueAt }) => ({ key, label, dueAt, ...(message ? { message } : {}) })),
     failure,
   };
   listeners.forEach((l) => l());

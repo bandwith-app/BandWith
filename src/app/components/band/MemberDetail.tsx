@@ -56,6 +56,8 @@ export const MemberDetail: React.FC<{
   onRemove?: () => void;
   /** The viewer's own row: leave the band (the parent confirms). */
   onLeave?: () => void;
+  /** Alone in the band (216): leaving deletes it, so the button says so. */
+  leaveDeletesBand?: boolean;
   /** Admins, on a member's page: make them the admin and become a member (E-1, 254). */
   onHandOver?: () => void;
   /** Admins: save the band instrument and default fee; throws when it was not saved. */
@@ -66,7 +68,7 @@ export const MemberDetail: React.FC<{
    * feedback 211): shown here, next to the buttons, until the user acts.
    */
   actionError?: { message: string; onRetry?: () => void } | null;
-}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, onHandOver, onSaveBandDetails, canBeAdmin, actionError }) => {
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, actionError }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -402,8 +404,8 @@ export const MemberDetail: React.FC<{
           </PillButton>
         )}
         {onLeave && (
-          <PillButton variant="danger" size="sm" icon={<LogOut className="w-4 h-4" />} onClick={onLeave}>
-            {t('Leave band')}
+          <PillButton variant="danger" size="sm" icon={leaveDeletesBand ? <Trash2 className="w-4 h-4" /> : <LogOut className="w-4 h-4" />} onClick={onLeave}>
+            {leaveDeletesBand ? t('Delete band') : t('Leave band')}
           </PillButton>
         )}
       </div>

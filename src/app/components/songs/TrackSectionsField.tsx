@@ -34,7 +34,7 @@ export const TrackSectionsField: React.FC<{
   chart: SongChart | null;
   timeSignature: string | null;
   /** After a save: the form's Sync lines row reads the song again. */
-  onSaved?: () => void;
+  onSaved?: (value: TrackArrangement | null) => void;
 }> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, lyrics, chart, timeSignature, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
@@ -101,7 +101,7 @@ export const TrackSectionsField: React.FC<{
             const { error } = await saveTrackArrangement({ songId, value: next });
             if (!error) {
               setStored({ value: next });
-              onSaved?.();
+              onSaved?.(next);
             }
             return { error };
           }}

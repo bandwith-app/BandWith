@@ -221,7 +221,12 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-foreground truncate">{invite.email}</p>
                   <p className="bw-label-sm text-muted-foreground truncate">
-                    {sentInvites[invite.email] ? t('Invite sent') : metaFor(invite)}
+                    {/* Dec 20 feedback 200: "sent" only when the email went. */}
+                    {sentInvites[invite.email]
+                      ? sentInvites[invite.email].emailSent
+                        ? t('Invite sent')
+                        : t('Email not sent · share the link at the end')
+                      : metaFor(invite)}
                   </p>
                 </div>
                 {/* Sent already (Back from a later step): it can't be taken back here. */}

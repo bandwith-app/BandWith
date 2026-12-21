@@ -25,6 +25,7 @@ import {
   type ReadinessKey,
   type SongRowLike,
 } from '@/lib/liveReadiness';
+import { retapLabel } from '@/lib/lineTimingCarry';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -60,6 +61,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Lines need a new sync: the words changed.');
     case 'trackCut':
       return t('Tapped along the whole track: it now plays only some sections.');
+    case 'retap':
+      return retapLabel(c.lines ?? [], t);
     case 'matches':
       return t('Close to the lyrics’ length.');
     case 'sections':
@@ -216,12 +219,28 @@ export const SongReadinessRow: React.FC<{
       </BwSheet>
     </>
   );
-};
+}
 
 /** A setlist's line: how many songs won't follow live well, and which. */
-export const SetlistReadinessRow: React.FC<{ songs: LiveSongLike[]; isAdmin: boolean }> = ({ songs, isAdmin }) => {
+export function SetlistReadinessRow<T extends LiveSongLike>({
+  songs,
+  isAdmin,
+  onOpen,
+}: {
+  songs: T[];
+  isAdmin: boolean;
+  /**
+   * Case 248: opens that song on the step that fixes `key` (its first fix for
+   * the row's Open). Without it the list only says what is missing.
+   */
+  onOpen?: (song: T, key: ReadinessKey) => void;
+}): React.ReactElement | null {
   const t = useT();
   const [open, setOpen] = React.useState(false);
+  const go = (song: T, key: ReadinessKey) => {
+    setOpen(false);
+    onOpen?.(song, key);
+  };
   const { notReady } = React.useMemo(() => setlistReadiness(songs), [songs]);
   if (!songs.length) return null;
   if (!notReady.length) {
@@ -252,15 +271,31 @@ export const SetlistReadinessRow: React.FC<{ songs: LiveSongLike[]; isAdmin: boo
             {isAdmin ? t('Fix these before the gig, so Live follows every song with the band.') : t('Your admins can fix these before the gig.')}
           </p>
           <ul className="flex flex-col gap-5">
-            {notReady.map(({ song, readiness }, i) => (
-              <li key={i} className="flex flex-col gap-3">
-                <span className="bw-body-md font-medium [overflow-wrap:anywhere]">{song.title}</span>
-                <CheckList readiness={readiness} isAdmin={isAdmin} only="fix" />
-              </li>
-            ))}
+            {notReady.map(({ song, readiness }, i) => {
+              const first = readiness.checks.find((c) => c.status === 'fix')?.key;
+              return (
+                <li key={i} className="flex flex-col gap-3">
+                  <span className="flex items-center gap-3">
+                    <span className="flex-1 min-w-0 bw-body-md font-medium [overflow-wrap:anywhere]">{song.title}</span>
+                    {onOpen && first && (
+                      <PillButton
+                        size="sm"
+                        variant="outline"
+                        fullWidth={false}
+                        aria-label={t('Open {title}', { title: song.title })}
+                        onClick={() => go(song, first)}
+                      >
+                        {t('Open', { context: 'verb' })}
+                      </PillButton>
+                    )}
+                  </span>
+                  <CheckList readiness={readiness} isAdmin={isAdmin} only="fix" onFix={onOpen ? (key) => go(song, key) : undefined} />
+                </li>
+              );
+            })}
           </ul>
         </div>
       </BwSheet>
     </>
   );
-};
+}

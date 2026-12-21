@@ -29,6 +29,8 @@ import type { RehearsalNotesControls } from '@/app/components/event/useRehearsal
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { dismissRejected, OUTBOX_EVENT, readRejected, rejectedKey, type RejectedNote } from '@/lib/rehearsalNotesOutbox';
 import type { EarlierNotes } from './FromLastTime';
+import { scheduleDelete } from '@/lib/deferredDelete';
+import { hideNote } from '@/app/components/event/hiddenNotes';
 
 type T = ReturnType<typeof useT>;
 
@@ -102,6 +104,10 @@ const stateLabel = (n: RehearsalNote, userId: string | undefined, t: T) => {
  * structure, text, and who it's for. Members write for the band or for
  * themselves; admins assign anyone (plan §5 Q-A1).
  */
+/** What the editor can change on a note: two equal shapes mean nothing to save. */
+const noteShape = (n: RehearsalNote) =>
+  JSON.stringify([n.songId, n.preset, n.section, n.line ?? null, (n.body ?? '').trim(), n.scope, n.assignees.map((a) => a.userId).sort()]);
+
 export const NoteEditorSheet: React.FC<{
   open: boolean;
   note: RehearsalNote | null;
@@ -113,6 +119,7 @@ export const NoteEditorSheet: React.FC<{
   const t = useT();
   const [draft, setDraft] = useState<RehearsalNote | null>(note);
   const [tried, setTried] = useState(false);
+  /** Closing with something changed (case 62): asked first. */
   // Kill switch voice_parts (docs/flags.md): off, the line picker shows plain lines.
   const voicesOn = useFlag('voice_parts');
   useEffect(() => {
@@ -157,14 +164,40 @@ export const NoteEditorSheet: React.FC<{
     haptic.confirm();
     controls.save({ ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees });
   };
-  const save = () => {
+  const save = (): boolean => {
     setTried(true);
-    if (problem) return;
+    if (problem) return false;
     commit();
     onClose();
+    return true;
+  };
+  // X, a tap outside, a swipe or Back with something changed: the question
+  // first (case 62, Dec 20 feedback 23). One question, the shared one
+  // (leaveGuard below), which also covers the tab bar and notifications.
+  const close = onClose;
+  // Case 62: the note leaves every list at once, "Note deleted · Undo"; it is
+  // deleted for the band when the Undo time is up.
+  const remove = () => {
+    const id = draft.id;
+    haptic.tap();
+    hideNote(id);
+    onClose();
+    scheduleDelete({
+      key: `rehearsal-note:${id}`,
+      label: noteHeadline(note ?? draft, t, lyrics),
+      message: t('Note deleted'),
+      run: async () => {
+        controls.remove(id);
+        // The waiting delete hides it from here on; refused, it shows again (review 12-21 M2).
+        setTimeout(() => hideNote(id, false), 1000);
+        return { error: null };
+      },
+      restore: () => hideNote(id, false),
+    });
   };
   // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
-  const dirty = open && JSON.stringify(draft) !== JSON.stringify(note);
+  // What the editor can change (noteShape): a status or timestamp refresh is not "typed".
+  const dirty = open && (note ? noteShape(draft) !== noteShape(note) : JSON.stringify(draft) !== JSON.stringify(note));
   const problemText =
     problem === 'empty'
       ? t('Pick what to work on or write a few words.')
@@ -177,7 +210,7 @@ export const NoteEditorSheet: React.FC<{
   return (
     <BwSheet
       open={open}
-      onClose={onClose}
+      onClose={close}
       closeLabel={t('Close sheet')}
       leaveGuard={{ dirty, onSave: problem ? undefined : commit }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
@@ -188,16 +221,12 @@ export const NoteEditorSheet: React.FC<{
             <PillButton
               variant="outline"
               icon={<Trash2 className="w-4 h-4" />}
-              onClick={() => {
-                haptic.tap();
-                controls.remove(draft.id);
-                onClose();
-              }}
+              onClick={remove}
             >
               {t('Delete')}
             </PillButton>
           )}
-          <PillButton icon={<Check className="w-4 h-4" />} onClick={save} disabled={tried && !!problem}>
+          <PillButton icon={<Check className="w-4 h-4" />} onClick={() => void save()} disabled={tried && !!problem}>
             {t('Save note')}
           </PillButton>
         </div>

@@ -1,0 +1,135 @@
+/**
+ * Dec 20 feedback, block 5 H3: the invite notices.
+ * 202 Decline on the invite card asks first (the admin is told);
+ * 205 an invite for another email: ask to join with this account;
+ * 206 "Sam wants to join" in the inbox: Approve / Decline / Decide later;
+ * 291 "Ana declined": Invite someone else, Send again.
+ */
+import React from 'react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const svc = vi.hoisted(() => ({
+  pending: vi.fn(),
+  decline: vi.fn(),
+  accept: vi.fn(),
+  preview: vi.fn(),
+  askToJoin: vi.fn(),
+  decide: vi.fn(),
+  invite: vi.fn(),
+}));
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+vi.mock('@/lib/services/invitations', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/invitations')>()),
+  getMyPendingInvitations: svc.pending,
+  declineInvitation: svc.decline,
+  acceptInvitation: svc.accept,
+  previewInvitation: svc.preview,
+  requestJoinWithInvite: svc.askToJoin,
+  decideJoinRequest: svc.decide,
+  inviteToBand: svc.invite,
+}));
+vi.mock('@/lib/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
+}));
+
+import { PendingInvitesPrompt } from '../PendingInvitesPrompt';
+import InviteLinkNotice from '../InviteLinkNotice';
+import { InviteNoticeActions } from '../InviteNoticeActions';
+
+beforeEach(() => {
+  for (const f of Object.values(svc)) f.mockReset();
+  sessionStorage.clear();
+});
+afterEach(cleanup);
+
+describe('202: Decline asks first', () => {
+  it('the first tap asks, Keep the invite keeps it, the second Decline declines', async () => {
+    svc.pending.mockResolvedValue([
+      { id: 'inv-1', bandId: 'b1', bandName: 'Velvet Static', bandLogoUrl: null, inviterName: 'Leo M.', memberCount: 3, role: 'member' },
+    ]);
+    svc.decline.mockResolvedValue(undefined);
+    render(<PendingInvitesPrompt userId="me" onJoined={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    expect(svc.decline).not.toHaveBeenCalled();
+    expect(screen.getByText('Decline Velvet Static? Leo M. will know. To join later you need a new invite.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep the invite' }));
+    expect(screen.getByRole('button', { name: 'Join band' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline invite' }));
+    await waitFor(() => expect(svc.decline).toHaveBeenCalledWith('inv-1'));
+  });
+});
+
+describe('205: an invite for another email', () => {
+  it('offers to ask to join with this account, and says the request went', async () => {
+    svc.preview.mockResolvedValue({ email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    svc.askToJoin.mockResolvedValue({ status: 'pending', requestId: 'r1', bandId: 'b1' });
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask to join with this account' }));
+    await waitFor(() => expect(svc.askToJoin).toHaveBeenCalledWith('tok-1'));
+    expect(await screen.findByText('Request sent to Velvet Static')).toBeTruthy();
+    expect(screen.getByText('An admin of Velvet Static approves it. You’ll get a notification.')).toBeTruthy();
+  });
+
+  it('keeps Sign out for opening it with the right email', async () => {
+    svc.preview.mockResolvedValue({ email: 'leo@example.com', band: { name: 'Velvet Static' } });
+    const onSignOut = vi.fn();
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={onSignOut} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(onSignOut).toHaveBeenCalled();
+  });
+});
+
+const joinRequest = {
+  id: 'n1', type: 'system', band_id: 'b1',
+  data: { kind: 'join_request', request_id: 'r1', name: 'Sam Lee', email: 'sam.work@example.com', band_name: 'Velvet Static' },
+};
+const declined = {
+  id: 'n2', type: 'system', band_id: 'b1',
+  data: { kind: 'invite_declined', invitation_id: 'inv-9', band_id: 'b1', band_name: 'Velvet Static', name: 'Ana Ruiz' },
+};
+
+describe('206: a join request answered from its inbox page', () => {
+  it('Approve approves it and says so', async () => {
+    svc.decide.mockResolvedValue('approved');
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(svc.decide).toHaveBeenCalledWith('r1', true));
+    expect(await screen.findByText('Sam Lee joined Velvet Static')).toBeTruthy();
+  });
+
+  it('Decide later leaves it undecided', () => {
+    const later = vi.fn();
+    render(<InviteNoticeActions notification={joinRequest} onLater={later} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Decide later' }));
+    expect(later).toHaveBeenCalled();
+    expect(svc.decide).not.toHaveBeenCalled();
+  });
+});
+
+describe('291: a declined invite offers the next step', () => {
+  it('Send again renews it by its id and says whether the email went', async () => {
+    svc.invite.mockResolvedValue({ kind: 'invited', token: 't', inviteUrl: null, emailSent: true });
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    // Review L3: no role (the server keeps the invite's own), and the admin's name for the email.
+    await waitFor(() => expect(svc.invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'inv-9', inviterName: 'Leo M.' }));
+    expect(await screen.findByText('Invite sent again to Ana Ruiz.')).toBeTruthy();
+  });
+
+  it('an invite cancelled meanwhile says so (review L3)', async () => {
+    svc.invite.mockRejectedValue(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: { status: 404 } }));
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByText('This invite was cancelled. Invite them again from Band members.')).toBeTruthy();
+  });
+
+  it('Invite someone else opens Band members with its Invite sheet', () => {
+    const open = vi.fn();
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" onOpenMembers={open} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Invite someone else' }));
+    expect(open).toHaveBeenCalled();
+    expect(sessionStorage.getItem('bw:members-open-invite')).toBe('1');
+  });
+});

@@ -4,7 +4,7 @@ import { X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
-import { InviteError, inviteErrorMessage, previewInvitation } from '@/lib/services/invitations';
+import { InviteError, inviteErrorMessage, previewInvitation, requestJoinWithInvite } from '@/lib/services/invitations';
 import { useT } from '@/lib/i18n';
 
 interface InviteLinkNoticeProps {
@@ -18,6 +18,8 @@ interface InviteLinkNoticeProps {
 type State =
   | { kind: 'loading' }
   | { kind: 'other-account'; email: string; band: string }
+  /** Dec 20 feedback 205: asked to join with this account; an admin decides. */
+  | { kind: 'asked'; band: string; member: boolean }
   | { kind: 'error'; message: string };
 
 /**
@@ -57,6 +59,24 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
   }, [token, myEmail]);
 
   const open = state.kind !== 'loading';
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
+  // 205: join with the account you're in, instead of only signing out. The
+  // band's admins approve it (256), so the invite's address stays theirs.
+  const askToJoin = async () => {
+    if (state.kind !== 'other-account' || asking) return;
+    setAsking(true);
+    setAskError(null);
+    try {
+      const r = await requestJoinWithInvite(token);
+      setState({ kind: 'asked', band: state.band, member: r.status === 'member' });
+      if (r.status === 'member') window.dispatchEvent(new Event('bw:refresh-invites'));
+    } catch (e) {
+      setAskError(e instanceof InviteError ? e.message : t('We couldn’t send your request. Try again.'));
+    } finally {
+      setAsking(false);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -79,15 +99,23 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
               <h2 id="invite-link-title" className="bw-h3 [overflow-wrap:anywhere]">
                 {state.kind === 'other-account'
                   ? t('This invite is for {email}', { email: state.email })
-                  : t('This invite can’t be opened')}
+                  : state.kind === 'asked'
+                    ? state.member
+                      ? t('You’re already in {band}', { band: state.band })
+                      : t('Request sent to {band}', { band: state.band })
+                    : t('This invite can’t be opened')}
               </h2>
               <p className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">
                 {state.kind === 'other-account'
-                  ? t('You’re signed in as {account}. To join {band}, sign out and open the invite again with {email}.', {
+                  ? t('You’re signed in as {account}. Ask to join {band} with this account, or sign out and open the invite with {email}.', {
                       account: user?.email || '',
                       band: state.band,
                       email: state.email,
                     })
+                  : state.kind === 'asked'
+                    ? state.member
+                      ? null
+                      : t('An admin of {band} approves it. You’ll get a notification.', { band: state.band })
                   : state.kind === 'error'
                     ? state.message
                     : null}
@@ -95,14 +123,22 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
             </div>
             <IconButton label={t('Close')} variant="ghost" size="sm" icon={<X />} onClick={onDone} className="text-sheet-foreground -mr-1 -mt-1" />
           </div>
+          {askError && (
+            <p role="alert" className="bw-body-sm font-medium text-destructive">{askError}</p>
+          )}
           {state.kind === 'other-account' ? (
-            <div className="flex gap-2">
-              <PillButton variant="outline" size="md" onClick={onDone} className="flex-1 border-sheet-foreground text-sheet-foreground">
-                {t('Not now')}
+            <div className="flex flex-col gap-2">
+              <PillButton size="md" onClick={() => void askToJoin()} loading={asking}>
+                {t('Ask to join with this account')}
               </PillButton>
-              <PillButton size="md" onClick={onSignOut} className="flex-[1.4]">
-                {t('Sign out')}
-              </PillButton>
+              <div className="flex gap-2">
+                <PillButton variant="outline" size="md" onClick={onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
+                  {t('Not now')}
+                </PillButton>
+                <PillButton variant="outline" size="md" onClick={onSignOut} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">
+                  {t('Sign out')}
+                </PillButton>
+              </div>
             </div>
           ) : (
             <PillButton size="md" onClick={onDone}>

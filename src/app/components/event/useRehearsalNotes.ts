@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { supabase } from '@/lib/supabase';
 import { deleteNote, fetchOccurrenceNotes, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { canMarkOk, type RehearsalNote } from '@/lib/rehearsalNotes';
@@ -171,9 +172,12 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     };
   }, [on, eventId]);
 
+  // A note deleted with Undo still open (case 62) is off the list already.
+  const hiddenV = useHiddenNotesVersion();
   const notes = useMemo(
-    () => (on ? applyOps(saved, ops, userId).filter((n) => n.eventId === eventId && n.date === date) : []),
-    [on, saved, ops, userId, eventId, date],
+    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => n.eventId === eventId && n.date === date)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden notes changed
+    [on, saved, ops, userId, eventId, date, hiddenV],
   );
   const rejected = useMemo(
     () => (on ? refused.filter((n) => n.eventId === eventId && n.date === date) : []),

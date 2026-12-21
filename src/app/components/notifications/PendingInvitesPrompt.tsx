@@ -99,6 +99,9 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const myBandsRef = useRef(myBands);
   myBandsRef.current = myBands;
   const loadRef = useRef<(includeDismissed: boolean, notice?: RefreshDetail) => Promise<void>>(async () => {});
+  // Dec 20 feedback 202: Decline asks first (it can't be undone, and the
+  // admin who invited is told).
+  const [confirmDecline, setConfirmDecline] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -181,12 +184,17 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
 
   const handleDecline = async () => {
     if (!current || busy) return;
+    if (!confirmDecline) {
+      setConfirmDecline(true);
+      return;
+    }
     setBusy('decline');
     setError(null);
     try {
       await declineInvitation(current.id);
       rememberAnswered(current.bandId);
       onToast?.(t('Invite from {band} declined', { band: current.bandName }), 'info');
+      setConfirmDecline(false);
       next();
     } catch {
       setError(t('We couldn’t decline the invite. Try again.'));
@@ -303,7 +311,37 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
             </p>
           )}
 
+          {confirmDecline && (
+            <p className="bw-body-sm" data-testid="decline-confirm">
+              {current.inviterName
+                ? t('Decline {band}? {name} will know. To join later you need a new invite.', { band: current.bandName, name: current.inviterName })
+                : t('Decline {band}? The band will know. To join later you need a new invite.', { band: current.bandName })}
+            </p>
+          )}
+
           <div className="flex gap-2">
+            {confirmDecline ? (
+              <>
+                <PillButton
+                  variant="outline"
+                  size="md"
+                  onClick={() => setConfirmDecline(false)}
+                  disabled={!!busy}
+                  className="flex-1 border-sheet-foreground text-sheet-foreground"
+                >
+                  {t('Keep the invite')}
+                </PillButton>
+                <PillButton
+                  size="md"
+                  onClick={handleDecline}
+                  disabled={!!busy}
+                  className="flex-1 bg-destructive-solid text-white"
+                >
+                  {busy === 'decline' ? t('Declining…') : t('Decline invite')}
+                </PillButton>
+              </>
+            ) : (
+              <>
             <PillButton
               variant="outline"
               size="md"
@@ -323,6 +361,8 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
             >
               {busy === 'join' ? t('Joining…') : t('Join band')}
             </PillButton>
+              </>
+            )}
           </div>
         </motion.section>
       )}

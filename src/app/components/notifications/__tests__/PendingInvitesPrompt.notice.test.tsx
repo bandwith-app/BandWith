@@ -60,7 +60,9 @@ describe('band invite notice (203)', () => {
     pending.mockResolvedValueOnce([velvet]);
     render(<PendingInvitesPrompt userId="me" onJoined={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull());
+    // 202: Decline asks first.
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline invite' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Decline/ })).toBeNull());
     await tapNotice();
     expect(await screen.findByRole('dialog', { name: 'You already answered this invite' })).toBeTruthy();
   });
