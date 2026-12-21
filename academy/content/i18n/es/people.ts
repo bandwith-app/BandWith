@@ -389,7 +389,7 @@ const people: AreaText = {
           items: [
             "Toca el sustituto en la lista.",
             "Cambia los campos y toca **Guardar**.",
-            "Para eliminarlo, toca **Eliminar sustituto**. La hoja muestra los conciertos en los que está confirmado o pedido y quién le avisa: la app para un sustituto en BandWith, nuestro email para quien solo tiene email y respondió; para quien solo tiene teléfono, BandWith prepara el mensaje. Toca **Eliminar y avisar a …** (o **Mantener**).",
+            "Para eliminarlo, toca **Eliminar sustituto**. La hoja muestra los conciertos en los que está confirmado o pedido y quién le avisa: la app para un sustituto en BandWith, nuestro email para quien solo tiene email y respondió; para quien solo tiene teléfono, BandWith prepara el mensaje. Toca **Eliminar y avisar a …** (o **Conservar**). Si ese email no puede salir, BandWith lo dice y prepara el mensaje.",
           ],
         },
         {
@@ -434,7 +434,7 @@ const people: AreaText = {
             "Después de un sí, los botones envían en su lugar el resumen (**Enviar resumen**, **Resumen en la app**) con la dirección completa y el enlace del calendario.",
             "Si cambias la fecha, los horarios o la sala después de que haya respondido, el sustituto aparece marcado con «La actuación cambió después de su respuesta: envíale la actualización.» Los botones envían la actualización (**Enviar actualización**, **Actualización en la app**).",
             "BandWith también avisa a los sustitutos por sí solo. Un sustituto en BandWith recibe un push cuando cambian la fecha, los horarios o el lugar, también antes de responder. Un sustituto sin cuenta recibe un email, en la dirección guardada para él, cuando cambian la fecha, los horarios o el lugar, cuando se cancela el concierto y el día antes del concierto si dijo que sí. Después de un sí o un «aún no lo sé», su enlace también muestra las notas de la banda.",
-            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira: un sustituto vinculado recibe una notificación, y quien solo tiene email y respondió recibe nuestro email. Con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes (**¿Cancelar la reserva de …?**); para quien solo tiene teléfono, luego el mensaje está listo. La tarifa acordada se mantiene hasta que canceles.",
+            "**Copiar enlace** copia el enlace de respuesta. **Cancelar solicitud** la retira: un sustituto vinculado recibe una notificación, y quien solo tiene email y respondió recibe nuestro email. Con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes (**¿Cancelar la reserva de …?**); para quien solo tiene teléfono, luego el mensaje está listo. La tarifa acordada se mantiene hasta que canceles. Si ese email no puede salir, BandWith lo dice y prepara el mensaje.",
             "La hoja de la formación muestra todas las solicitudes abiertas en **Sustitutos contactados**.",
           ],
         },

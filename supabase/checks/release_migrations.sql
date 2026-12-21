@@ -126,12 +126,12 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
--- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
--- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
+-- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 298 (b8 12-20 #278 #279 #280 #281 #299 #300: every change told once; a line of its merge and text
 -- triggers, its sub email queue and its details notice, none redefined later; its triggers and table.
 -- It re-creates 046's bw_notify, 175's bw_event_recipient_ids, keeping 175's marker line, 086's
@@ -373,20 +373,6 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
-  ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
-  ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
-  ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
-  ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
-  ('292', 'bw_sub_email_reserve', 'PERFORM pg_advisory_xact_lock(hashtext(''bw_sub_email_outbox''));'),
-  ('292', 'bw_sub_email_claim', 'v_reason := ''obsolete'';'),
-  ('292', 'bw_sub_email_flush', 'DELETE FROM public.sub_email_outbox WHERE greatest(created_at, send_after) < now() - interval ''30 days'';'),
-  ('292', 'bw_sub_email_results', 'AND public.bw_is_band_admin(o.band_id)'),
-  ('292', 'bw_sub_email_stop', 'SET stopped_at = CASE WHEN coalesce(p_stop, true) THEN coalesce(stopped_at, now()) END'),
-  ('292', 'bw_sub_email_text', 'v := regexp_replace(v, ''([^[:space:].])\.(?=[[:alpha:]]{2})'', ''\1. '', ''g'');'),
-  ('292', 'bw_sub_email_withdrawn', 'PERFORM public.bw_sub_email_reserve(v_req.id, ''withdrawn'', ''once'', NULL, now(), jsonb_build_object('),
-  ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
-  ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
-  ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
   ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
   ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
   ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
@@ -402,10 +388,24 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
+  ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
+  ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
+  ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
+  ('292', 'bw_sub_email_gate', 'PERFORM pg_advisory_xact_lock(hashtext(''bw_sub_email_outbox''));'),
+  ('292', 'bw_sub_email_claim', 'v_reason := ''obsolete'';'),
+  ('292', 'bw_sub_email_flush', 'DELETE FROM public.sub_email_outbox WHERE greatest(created_at, send_after) < now() - interval ''30 days'';'),
+  ('292', 'bw_sub_email_results', 'AND public.bw_is_band_admin(o.band_id)'),
+  ('292', 'bw_sub_email_stop', 'SET stopped_at = CASE WHEN coalesce(p_stop, true) THEN coalesce(stopped_at, now()) END'),
+  ('292', 'bw_sub_email_text', 'v := regexp_replace(v, ''([^[:space:].])\.(?=[[:alpha:]]{2})'', ''\1. '', ''g'');'),
+  ('292', 'bw_sub_email_withdrawn', 'PERFORM public.bw_sub_email_reserve_gig(v_req.id, ''withdrawn'','),
+  ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
+  ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
+  ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
   ('298', 'bw_sub_email_enqueue', '-- Gigs of the same save, for the same sub: one email.'),
-  ('298', 'bw_sub_email_drop_waiting', 'WHERE x.request_id = p_request AND x.kind IN (''changed'', ''reminder'') LOOP'),
+  ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_drop_gig(p_request, ''changed'');'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
@@ -500,9 +500,9 @@ source(m, pr) AS (VALUES
   ('269', '#710'),
   ('270', '#718'),
   ('271', '#718'),
-  ('292', '#736'),
   ('280', '#720'),
   ('281', '#720'),
+  ('292', '#736'),
   ('298', '#740'),
   ('301', '#740')
 ),
@@ -940,11 +940,6 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
-  -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
-  -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
-  -- and 178's request open with its line, markers above).
-  ('292', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_left_spots' AND tg.tgrelid = to_regclass('public.band_members'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
           -- 298 takes these two over and drops them.
           AND (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
                OR (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
@@ -973,6 +968,26 @@ FROM (VALUES
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
           'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
+  -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
+  -- and 178's request open with its line, markers above).
+  ('292', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_left_spots' AND tg.tgrelid = to_regclass('public.band_members'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          -- 298 takes these two over and drops them.
+          AND (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
+               OR (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+                   AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_answer_guard' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND to_regclass('public.sub_email_outbox') IS NOT NULL
+          AND to_regclass('public.sub_email_stops') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'deputy_requests' AND c.column_name = 'answered_email')
+          AND (SELECT count(DISTINCT n) FROM fn WHERE n IN ('bw_sub_email_reserve', 'bw_sub_email_update', 'bw_sub_email_drop', 'bw_sub_email_flush', 'bw_sub_email_claim',
+                 'bw_sub_email_sent', 'bw_sub_email_release', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_stop_state', 'bw_sub_email_text', 'bw_sub_email_unsent',
+                 'bw_sub_email_gate', 'bw_sub_email_reserve_gig', 'bw_sub_email_waiting', 'bw_sub_email_drop_gig', 'bw_sub_email_last_day')) = 17
+          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events (until 298 drops them), bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
   -- 298 (b8 12-20): every change told once (the proof is its triggers, and 292's two emails taken over, markers above).
   ('298', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))

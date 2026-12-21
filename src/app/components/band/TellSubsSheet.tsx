@@ -36,20 +36,26 @@ export async function subsToTell(
   bandId: string,
   requests: DeputyRequest[],
   reason: TellReason = 'changed',
-): Promise<{ data: SubToTell[]; linked: number; error: unknown }> {
-  const booked = requests.filter((r) => r.status === 'available' || r.status === 'maybe');
+): Promise<{ data: SubToTell[]; linked: number; error: unknown; byEmail?: SubToTell[] }> {
+  // An asked sub counts too (security review of #736, M3): a moved "will
+  // confirm later" is asked again.
+  const booked = requests.filter((r) => r.status === 'available' || r.status === 'maybe' || (r.status === 'pending' && !r.closed_reason));
   if (booked.length === 0) return { data: [], linked: 0, error: null };
   const { data, error } = await listDeputies(bandId);
   if (error) return { data: [], linked: 0, error };
   const out: SubToTell[] = [];
   let linked = 0;
+  // Called off: those our email should reach, checked after the deletion (M3).
+  const byEmail: SubToTell[] = [];
   for (const request of booked) {
     const deputy = data.find((d) => d.id === request.deputy_id);
     if (!deputy) continue;
     if (deputy.user_id) linked += 1;
-    else if (reason === 'changed' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
+    // Our email about a called-off gig goes only to a sub who answered.
+    else if (reason === 'changed' || request.status === 'pending' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
+    else byEmail.push({ deputy, request });
   }
-  return { data: out, linked, error: null };
+  return { data: out, linked, error: null, byEmail };
 }
 
 /**
@@ -100,7 +106,9 @@ export const TellSubsSheet: React.FC<{
   reason?: TellReason;
   /** The step after telling them (deleting the gig): its button, under the list; Cancel closes. */
   action?: { label: string; onClick: () => void; danger?: boolean; busy?: boolean };
-}> = ({ open, onClose, ctx, subs, reason = 'changed', action }) => {
+  /** M3: after the gig is deleted, the subs our email did not go to. */
+  notEmailed?: boolean;
+}> = ({ open, onClose, ctx, subs, reason = 'changed', action, notEmailed }) => {
   const t = useT();
   const off = reason === 'called_off';
   // As "Find a sub" writes it: the request's own currency, with cents when there are any.
@@ -110,7 +118,7 @@ export const TellSubsSheet: React.FC<{
       open={open}
       onClose={onClose}
       overline={`${ctx.eventTitle} · ${ctx.dateLabel}`}
-      title={subs.length === 1 ? t('Tell {name}', { name: subs[0].deputy.name }) : t('Tell the booked subs')}
+      title={subs.length === 1 ? t('Tell {name}', { name: subs[0].deputy.name }) : subs.some((s) => s.request.status === 'pending') ? t('Tell the subs') : t('Tell the booked subs')}
       zIndex={120}
       footer={
         action ? (
@@ -134,7 +142,9 @@ export const TellSubsSheet: React.FC<{
         {subs.map(({ deputy, request }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
-              {off
+              {notEmailed
+                ? t('We didn’t email {name}. Tell them the gig is off.', { name: deputy.name })
+                : off
                 ? t('{name} has no account. Tell them the gig is off.', { name: deputy.name })
                 : t('{name} has no account. Send them the change.', { name: deputy.name })}
             </p>

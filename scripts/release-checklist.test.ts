@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '292', '280', '281', '298', '301'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '292', '298', '301'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -218,10 +218,6 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 271 re-creates 185's lineup save (urgent 12-20 #294): its guard raises without 185.
     before('185', '271');
     expect(checklist).toMatch(/\*\*185 → 271\*\*, \*\*hard\*\*/);
-    // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
-    before('178', '292');
-    before('270', '292');
-    expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
     // 280 re-creates 244's billing functions and 241's Bandleader sync (12-20 #174): soft, owner's OK.
     before('244', '280');
     before('241', '280');
@@ -229,6 +225,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(checklist).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
+    // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
+    before('178', '292');
+    before('270', '292');
+    expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
     // 298 and 301 (b8 12-20): 298's guard raises without 250, 301's without 298, 182 and 255's table.
     before('250', '298');
     before('253', '298');
@@ -243,6 +243,16 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('255', '301');
     expect(checklist).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
     expect(checklist).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
+  });
+
+  // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
+  it('the sub emails: 293, 292, 291, 298 and 301, then the web app, then one send-email', () => {
+    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
+    const at = ['293', '292', '291', '298', '301', 'web app', 'send-email'].map((w) => line.indexOf(w, line.indexOf('this order')));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(line).toContain('once');
+    expect(line).toContain('nothing is sent before the page exists');
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -401,15 +411,15 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 273 (urgent 12-20 #73): 090's text trigger re-created, an invite with no start time gives the day only.
     expect(markers.some((k) => k.m === '273' && k.fn === 'bw_trg_app_notification_text')).toBe(true);
     expect(checkSql).toMatch(/\('273', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos\(src, 'urgent 12-20 #73'\) > 0\)/);
-    // 292 (block 5 H2): lineup spots; 178's request open re-created, a sub's yes keeps its fee.
-    for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_reserve', 'bw_sub_email_claim', 'bw_sub_email_flush', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_text', 'bw_sub_email_withdrawn', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
-    expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
-    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
-    expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
     // 281 (12-20 #176): the member's undo of their own "Received", signed-in users only.
     expect(markers.some((k) => k.m === '281' && k.fn === 'bw_undo_payout_received')).toBe(true);
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
+    // 292 (block 5 H2): lineup spots; 178's request open re-created, a sub's yes keeps its fee.
+    for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_gate', 'bw_sub_email_claim', 'bw_sub_email_flush', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_text', 'bw_sub_email_withdrawn', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
     // 298 and 301 (b8 12-20): every change told once; the day before, a poll's end, new band files.
     for (const fn of ['bw_trg_notification_merge', 'bw_sub_email_enqueue', 'bw_trg_event_details_notice']) expect(markers.some((k) => k.m === '298' && k.fn === fn)).toBe(true);
     for (const fn of ['bw_event_reminder_sweep', 'bw_trg_poll_gone', 'bw_trg_band_file_added']) expect(markers.some((k) => k.m === '301' && k.fn === fn)).toBe(true);

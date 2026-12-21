@@ -74,6 +74,7 @@ import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
+import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
@@ -464,6 +465,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
   const [tellSubs, setTellSubs] = useState<SubToTell[] | null>(null);
+  const emailSubs = useRef<SubToTell[]>([]);
   // Review of #736, M2: deleting a gig with booked subs the server can't
   // reach (no account, no email): tell them first, then delete.
   const [tellOff, setTellOff] = useState<SubToTell[] | null>(null);
@@ -1358,7 +1360,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       onSelect: () => setAsk('drop'),
     });
   }
+  // M3: every "Confirm delete" goes through here, so the subs our email should
+  // reach are checked once the gig is gone.
+  const deleteGig = () => {
+    if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
+    onDelete?.();
+  };
   const askDelete = async () => {
+    emailSubs.current = [];
     if (!canFindDeputy || !event.eventId || !event.band_id) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
     const seq = ++deleteSeq.current;
@@ -1368,6 +1377,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
     if (seq !== deleteSeq.current) return;
     if (!subs || subs.error) return setDeleteCheck('failed');
+    emailSubs.current = subs.byEmail ?? [];
     setDeleteCheck('idle');
     if (subs.data.length > 0) {
       setAsk(null);
@@ -3738,7 +3748,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onConfirm={() => {
               if (deleteCheck === 'failed') return void askDelete();
               setAsk(null);
-              onDelete?.();
+              deleteGig();
             }}
             onCancel={() => {
               deleteSeq.current += 1;
@@ -3781,7 +3791,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             danger: true,
             onClick: () => {
               setTellOff(null);
-              onDelete?.();
+              deleteGig();
             },
           }}
         />

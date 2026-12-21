@@ -227,10 +227,10 @@ await db.exec(readFileSync(MIG, 'utf8'));
   // Sam: no account, one email with both, after two minutes.
   const samReq = await req(ev, SAM_D);
   const sam = await queue(samReq);
-  ok(sam.length === 1 && sam[0]?.kind === 'changed' && JSON.stringify(sam[0]?.payload?.changes) === '["time","venue"]',
-     `278/279: Sam (no account) gets one email with both changes (${JSON.stringify(sam.map((s) => s.payload?.changes ?? s.error))})`);
+  ok(sam.length === 1 && sam[0]?.kind === 'changed' && JSON.stringify(sam[0]?.payload?.gigs?.[0]?.changes) === '["time","venue"]',
+     `278/279: Sam (no account) gets one email with both changes (${JSON.stringify(sam.map((s) => s.payload?.gigs?.[0]?.changes ?? s.error))})`);
   ok(sam[0]?.payload?.subject === 'A gig you were asked to play has changed', `… with a fixed subject, "${sam[0]?.payload?.subject}"`);
-  ok(/Velvet Static changed Rooftop Session/.test(sam[0]?.payload?.intro ?? ''), `… "${sam[0]?.payload?.intro}"`);
+  ok(/Velvet Static changed Rooftop Session/.test(sam[0]?.payload?.gigs?.[0]?.intro ?? ''), `… "${sam[0]?.payload?.gigs?.[0]?.intro}"`);
   ok(!/token/.test(JSON.stringify(sam[0]?.payload ?? 'token')), 'the link to their page is not in the outbox');
   ok(new Date(sam[0]?.send_after) > new Date(Date.now() + 60_000), 'the email waits (a second change joins it)');
 
@@ -238,8 +238,8 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = $1', [sam[0]?.id]);
   await as(JONAH, `UPDATE events SET load_in_time = '17:00' WHERE id = $1`, [ev]);
   const later = await queue(samReq);
-  ok(later.length === 2 && JSON.stringify(later[1]?.payload?.changes) === '["load-in / soundcheck"]' && JSON.stringify(later[0]?.payload?.changes) === '["time","venue"]',
-     `a change while the first is being sent: a second email (${JSON.stringify(later.map((s) => s.payload?.changes))})`);
+  ok(later.length === 2 && JSON.stringify(later[1]?.payload?.gigs?.[0]?.changes) === '["load-in / soundcheck"]' && JSON.stringify(later[0]?.payload?.gigs?.[0]?.changes) === '["time","venue"]',
+     `a change while the first is being sent: a second email (${JSON.stringify(later.map((s) => s.payload?.gigs?.[0]?.changes))})`);
   // The gig is called off: the change still waiting is not sent, the cancel is.
   await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
   const off = await queue(samReq);
@@ -300,15 +300,15 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const sam = await queue(samReq);
   ok(sam.length === 1 && sam[0]?.kind === 'cancelled' && new Date(sam[0]?.send_after) <= new Date(Date.now() + 1000),
      `281: Sam (no account) gets a cancel email at once (${JSON.stringify(sam.map((s) => s.kind ?? s.error))})`);
-  ok(sam[0]?.payload?.subject === 'A gig you were asked to play is cancelled' && /cancelled Rooftop Session/.test(sam[0]?.payload?.intro ?? ''),
-     `"${sam[0]?.payload?.subject}" / "${sam[0]?.payload?.intro}"`);
+  ok(sam[0]?.payload?.subject === 'A gig you were asked to play is cancelled' && /cancelled Rooftop Session/.test(sam[0]?.payload?.gigs?.[0]?.intro ?? ''),
+     `"${sam[0]?.payload?.subject}" / "${sam[0]?.payload?.gigs?.[0]?.intro}"`);
 
   const ev2 = await gig();
   const sam2 = await req(ev2, SAM_D);
   const d = await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev2]);
   ok(!d.error, `a gig deleted (${d.error ?? 'ok'})`);
   const mail = await queue(sam2);
-  ok(mail.length === 1 && mail[0]?.kind === 'cancelled' && mail[0]?.payload?.day === FUTURE,
+  ok(mail.length === 1 && mail[0]?.kind === 'cancelled' && mail[0]?.payload?.gigs?.[0]?.date === FUTURE,
      `281: Sam is emailed for a deleted gig too, once (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
   ok(!!sam2, 'request existed');
 
@@ -532,7 +532,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const ev = await gig();
   await as(JONAH, `UPDATE events SET start_time = '21:00', venue_address = '212 Water St' WHERE id = $1`, [ev]);
   const sam = await queue(await req(ev, SAM_D));
-  ok(sam.length === 1 && JSON.stringify(sam[0]?.payload?.changes) === '["time","address"]', `Sam: ${JSON.stringify(sam[0]?.payload?.changes)}`);
+  ok(sam.length === 1 && JSON.stringify(sam[0]?.payload?.gigs?.[0]?.changes) === '["time","address"]', `Sam: ${JSON.stringify(sam[0]?.payload?.gigs?.[0]?.changes)}`);
 }
 
 // Review 12-21 r4 (L4): a sub without an account on a weekly rehearsal: the email names its next date.
@@ -547,7 +547,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
   const next = (await q(`SELECT public.bw_calendar_next_occurrence('{}'::jsonb, '2020-01-06', (now() AT TIME ZONE public.bw_band_time_zone('${BAND}'))::date)::text AS d`))[0]?.d;
   const sam = await queue(await req(ev, SAM_D));
-  ok(sam.length === 1 && sam[0]?.payload?.day === next, `Sam's email: ${sam[0]?.payload?.day}, not 2020-01-06 (next ${next})`);
+  ok(sam.length === 1 && sam[0]?.payload?.gigs?.[0]?.date === next, `Sam's email: ${sam[0]?.payload?.gigs?.[0]?.date}, not 2020-01-06 (next ${next})`);
 }
 
 // Review 12-21 r5 (M1): a gig already played, deleted or cancelled later: Sam
@@ -655,6 +655,99 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev4]);
   ok((await queue(req4)).length === 0, 'after "Stop these emails": no email for a change or a cancel');
   await q('SELECT bw_sub_email_stop($1, false)', [got[0]?.stop_token]);
+}
+
+// Security review 12-21 (M1): gigs changed or called off in one save are one email to the sub.
+{
+  const gigsOf = (row) => row?.payload?.gigs ?? [];
+  const send = (rowId) => q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1, sent_at = now() WHERE id = $1', [rowId]);
+  /** n gigs on n days, Sam on each, nothing queued for him yet. */
+  const nights = async (n) => {
+    const evs = [];
+    for (let i = 0; i < n; i++) evs.push(await gig());
+    for (const [i, ev] of evs.entries()) await db.query('UPDATE events SET event_date = $2, title = $3 WHERE id = $1', [ev, `2099-02-${String(i + 1).padStart(2, '0')}`, `Night ${i + 1}`]);
+    const reqs = [];
+    for (const ev of evs) reqs.push(await req(ev, SAM_D));
+    await db.query('DELETE FROM sub_email_outbox');
+    return { evs, reqs };
+  };
+  const all = () => q('SELECT * FROM sub_email_outbox WHERE replaced_at IS NULL ORDER BY created_at, id');
+
+  const eight = await nights(8);
+  const r = await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = ANY ('{${eight.evs.join()}}'::uuid[])`);
+  ok(!r.error, `a residency of 8 nights is cancelled (${r.error ?? 'ok'})`);
+  const off = await all();
+  ok(off.length === 1 && off[0]?.kind === 'cancelled' && gigsOf(off[0]).length === 8,
+     `one email, all 8 gigs in it (${off.map((o) => `${o.kind}/${o.reason}/${gigsOf(o).length}`).join(', ')})`);
+  ok(new Set(gigsOf(off[0]).map((g) => g.date)).size === 8 && gigsOf(off[0]).every((g) => /^Night \d$/.test(g.title) && /Feb/.test(g.when) && g.venue),
+     '… each with its own name, date and place');
+  ok(off[0]?.payload?.many_subject === 'Gigs you were asked to play are cancelled' && off[0]?.payload?.many_more === 'and {n} more', '… and the words for a list');
+  ok((await q('SELECT 1 FROM bw_sub_email_claim($1)', [off[0]?.id])).length === 1, '… which goes');
+
+  // Changed together, then one of them again: it joins the email still waiting.
+  const three = await nights(3);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = ANY ('{${three.evs.join()}}'::uuid[])`);
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [three.evs[1]]);
+  let wait = await all();
+  const changes = (row, n) => JSON.stringify(gigsOf(row).find((g) => g.request_id === three.reqs[n])?.changes);
+  ok(wait.length === 1 && gigsOf(wait[0]).length === 3 && changes(wait[0], 1) === '["time","venue"]' && changes(wait[0], 0) === '["time"]' && changes(wait[0], 2) === '["time"]',
+     `a second change of one gig joins its line, the others stay (${gigsOf(wait[0]).map((g) => JSON.stringify(g.changes)).join(' ')})`);
+  // The gig the email was first for is called off: the other two are still told.
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [three.evs[0]]);
+  wait = await all();
+  const left = wait.find((o) => o.kind === 'changed');
+  ok(wait.length === 2 && gigsOf(left).map((g) => g.request_id).sort().join() === [three.reqs[1], three.reqs[2]].sort().join()
+     && wait.find((o) => o.kind === 'cancelled')?.request_id === three.reqs[0],
+     `one of them called off: a cancel for it, the change for the other two (${wait.map((o) => `${o.kind}/${gigsOf(o).length}`).join(', ')})`);
+  await q('UPDATE sub_email_outbox SET send_after = now() WHERE id = $1', [left?.id]);
+  ok((await q('SELECT 1 FROM bw_sub_email_claim($1)', [left?.id])).length === 1, '… and that change goes');
+
+  // Three changes sent in an hour: a cancel still goes.
+  const ev = await gig();
+  const samReq = await req(ev, SAM_D);
+  for (const t of ['20:30', '21:00', '21:30']) {
+    await as(JONAH, `UPDATE events SET start_time = '${t}' WHERE id = $1`, [ev]);
+    await send((await queue(samReq)).at(-1)?.id);
+  }
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+  ok((await queue(samReq)).map((o) => o.kind).join() === 'changed,changed,changed,cancelled', `after three changes, the cancel goes (${(await queue(samReq)).map((o) => o.kind).join()})`);
+
+  // Called off, back on, deleted later: the second end is told too.
+  const again = await gig();
+  const againReq = await req(again, SAM_D);
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [again]);
+  await q(`UPDATE sub_email_outbox SET created_at = created_at - interval '11 minutes', sent_at = now() WHERE request_id = $1`, [againReq]);
+  await as(JONAH, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [again]);
+  await as(JONAH, 'DELETE FROM events WHERE id = $1', [again]);
+  ok((await queue(againReq)).filter((o) => o.kind === 'cancelled').length === 2, 'called off, back on, deleted 11 minutes later: a second email');
+
+  // Ten in 7 days, reminders counted: the eleventh is refused, a cancel too.
+  const full = await gig();
+  const fullReq = await req(full, SAM_D);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [full]);
+  const [first] = await queue(fullReq);
+  await q(`INSERT INTO sub_email_outbox (request_id, band_id, deputy_id, kind, email, address_key, event_day, answered, payload, stop_token, created_at, send_after, sent_at)
+           SELECT o.request_id, o.band_id, o.deputy_id, CASE WHEN n > 4 THEN 'reminder' ELSE 'changed' END, o.email, o.address_key, o.event_day, true, o.payload, o.stop_token,
+                  now() - (n * interval '14 hours') - interval '1 day', now() - interval '1 day', now() - interval '1 day'
+             FROM sub_email_outbox o, generate_series(1, 9) n WHERE o.id = $1`, [first?.id]);
+  await send(first?.id);
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [full]);
+  const refused = await q(`SELECT kind, reason FROM sub_email_outbox WHERE request_id = $1 AND reason IS NOT NULL`, [fullReq]);
+  ok(refused.length === 1 && refused[0]?.kind === 'cancelled' && refused[0]?.reason === 'cap', `the 11th in 7 days is refused, reminders counted (${JSON.stringify(refused)})`);
+}
+
+// 292's "We couldn't email Sam" to the admins: one for each email, never joined by the merge of 298.
+{
+  const ids = [];
+  for (let i = 0; i < 2; i++) {
+    const ev = await gig();
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+    ids.push((await queue(await req(ev, SAM_D)))[0]?.id);
+  }
+  for (const x of ids) await q('SELECT bw_sub_email_unsent($1)', [x]);
+  const told = await q(`SELECT title, body FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'sub_not_emailed'`, [JONAH]);
+  ok(told.length === 2 && told.every((n) => /Sam$/.test(n.title) && /^Rooftop Session: send them a message\.$/.test(n.body)),
+     `two emails that never went: two notices, their words unchanged (${JSON.stringify(told)})`);
 }
 
 // Server only.

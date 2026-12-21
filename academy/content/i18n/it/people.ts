@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Tocca il sostituto nell’elenco.",
             "Cambia i campi e tocca **Salva**.",
-            "Per eliminarlo, tocca **Elimina sostituto**. Il foglio elenca i concerti per cui è confermato o richiesto e chi lo avvisa: l’app per un sostituto su BandWith, la nostra email per chi ha solo l’email e ha risposto; per chi ha solo il telefono, BandWith prepara il messaggio. Tocca **Elimina e avvisa …** (o **Tieni**).",
+            "Per eliminarlo, tocca **Elimina sostituto**. Il foglio elenca i concerti per cui è confermato o richiesto e chi lo avvisa: l’app per un sostituto su BandWith, la nostra email per chi ha solo l’email e ha risposto; per chi ha solo il telefono, BandWith prepara il messaggio. Tocca **Elimina e avvisa …** (o **Tieni**). Se quell’email non può partire, BandWith lo dice e prepara il messaggio.",
           ],
         },
         {
@@ -437,7 +437,7 @@ const people: AreaText = {
             "Dopo un sì, i pulsanti mandano invece il riepilogo (**Invia riepilogo**, **Riepilogo nell'app**) con l’indirizzo completo e il link al calendario.",
             "Se cambi data, orari o locale dopo la sua risposta, il sostituto viene segnalato con “La data è cambiata dopo la sua risposta: mandagli l’aggiornamento.” I pulsanti mandano l’aggiornamento (**Invia aggiornamento**, **Aggiornamento nell'app**).",
             "BandWith avvisa anche i sostituti da sé. Un sostituto su BandWith riceve un push quando cambiano data, orari o locale, anche prima di rispondere. Un sostituto senza account riceve un’email, all’indirizzo salvato per lui, quando cambiano data, orari o locale, quando il gig viene annullato e il giorno prima del gig se ha detto sì. Dopo un sì o un “non so ancora”, il suo link mostra anche le note della band.",
-            "**Copia link** copia il link di risposta. **Annulla richiesta** la ritira: un sostituto collegato riceve una notifica, e chi ha solo l’email e ha risposto riceve la nostra email. Per un sostituto che ha detto sì o confermerà dopo, BandWith chiede prima (**Annullare la prenotazione di …?**); per chi ha solo il telefono, poi il messaggio è pronto. Il compenso concordato resta com’era finché non annulli.",
+            "**Copia link** copia il link di risposta. **Annulla richiesta** la ritira: un sostituto collegato riceve una notifica, e chi ha solo l’email e ha risposto riceve la nostra email. Per un sostituto che ha detto sì o confermerà dopo, BandWith chiede prima (**Annullare la prenotazione di …?**); per chi ha solo il telefono, poi il messaggio è pronto. Il compenso concordato resta com’era finché non annulli. Se quell’email non può partire, BandWith lo dice e prepara il messaggio.",
             "Il foglio della formazione elenca tutte le richieste aperte sotto **Sostituti contattati**.",
           ],
         },

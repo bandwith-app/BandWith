@@ -43,6 +43,16 @@ describe('sub-withdrawn email (282, 193)', () => {
     expect(many?.vars.GigList.split('\n')[1]).toBe('Date to be confirmed · Gig 1');
   });
 
+  it('GATE 10: at most 5 gigs are listed, then "and N more"', () => {
+    const gigs = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => gig({ title: `Night ${n}`, date: `2027-07-0${n}`, venue: null }));
+    const mail = subWithdrawnEmail(row({}, gigs), APP)!;
+    const lines = mail.vars.GigList.split('\n');
+    expect(lines).toHaveLength(6);
+    expect(lines[4]).toContain('Night 5');
+    expect(lines[5]).toBe('and 3 more');
+    expect(mail.vars.EventName).toBe('Night 1 and 7 other gigs');
+  });
+
   it('N1/N5: the subject is fixed text; many gigs get one row each in the body', () => {
     const one = subWithdrawnEmail(row({}, [gig({ title: 'Click here' })]), APP)!;
     expect(renderEmail('sub-withdrawn', one.vars).subject).toBe('A gig you were asked for is off');

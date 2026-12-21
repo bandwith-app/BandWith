@@ -41,13 +41,16 @@ export function subWithdrawnDate(day: string | null | undefined): string {
 export function subWithdrawnEmail(row: SubWithdrawnRow | null | undefined, appUrl: string): { to: string; vars: Record<string, string> } | null {
   if (!row || row.kind !== "withdrawn" || !row.stop_token) return null;
   const to = String(row.email ?? "").trim().toLowerCase();
-  const gigs = (Array.isArray(row.payload?.gigs) ? row.payload.gigs : []).slice(0, 20);
+  const gigs = Array.isArray(row.payload?.gigs) ? row.payload.gigs : [];
   if (!EMAIL_RE.test(to) || gigs.length === 0) return null;
   const several = gigs.length > 1;
   const first = gigs[0];
-  const lines = [...gigs]
-    .sort((a, b) => String(a.date ?? "9999").localeCompare(String(b.date ?? "9999")))
+  const byDate = [...gigs].sort((a, b) => String(a.date ?? "9999").localeCompare(String(b.date ?? "9999")));
+  // At most 5 listed (GATE section 9, M4), the earliest ones.
+  const lines = byDate
+    .slice(0, 5)
     .map((g) => [subWithdrawnDate(g.date), clean(g.title, "Gig"), clean(g.venue, "")].filter(Boolean).join(" · "));
+  if (byDate.length > 5) lines.push(`and ${byDate.length - 5} more`);
   return {
     to,
     vars: {

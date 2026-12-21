@@ -5,6 +5,7 @@ import { BwSheet, Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import {
   deleteDeputy,
+  emailedRequests,
   deputiesUnavailable,
   deputyWithdrawnText,
   getDeputy,
@@ -145,18 +146,26 @@ export const DeputiesSection: React.FC<{
     if (!editing || editing === 'new') return;
     setSaving(true);
     const { error: e } = await deleteDeputy(editing.id);
-    setSaving(false);
     if (e) {
+      setSaving(false);
       setError(t('Could not delete. Try again.'));
       return;
     }
     void load();
-    // The server cancels their requests (270): one on BandWith hears it in the app,
-    // one with an email gets ours (292). Only a phone: the admin writes to them.
-    if (hasGigs && phoneOnly) {
+    // The server cancels their requests (270): one on BandWith hears it in the app.
+    // One with an email who answered gets ours (292) unless the server holds it
+    // back (M3): then, as with only a phone, the admin writes to them.
+    let unsent = hasGigs && phoneOnly ? liveGigs.gigs : [];
+    if (hasGigs && !editing.user_id && editing.email) {
+      // Asked gigs too (security review of #736, M3).
+      const told = await emailedRequests(liveGigs.gigs.map((g) => g.requestId));
+      unsent = liveGigs.gigs.filter((g) => !told.has(g.requestId));
+    }
+    setSaving(false);
+    if (unsent.length > 0) {
       setTellAfter({
         deputy: editing,
-        text: deputyWithdrawnText({ deputyName: editing.name, bandName: bandName || '', gigs: liveGigs.gigs.map((g) => ({ title: g.title, dateLabel: gigDay(g.date) })) }),
+        text: deputyWithdrawnText({ deputyName: editing.name, bandName: bandName || '', gigs: unsent.map((g) => ({ title: g.title, dateLabel: gigDay(g.date) })) }),
       });
       setConfirm(null);
       return;
@@ -412,7 +421,7 @@ export const DeputiesSection: React.FC<{
                     ? t('We tell {name} in the app. The spots open again.', { name: deletingName })
                     : deleting?.email
                       ? liveGigs.gigs.some((g) => g.status === 'available' || g.status === 'maybe')
-                        ? t('If {name} answered, we let them know by email that they’re no longer needed. The spots open again.', { name: deletingName })
+                        ? t('{name} has no account: after deleting, you’ll see whether we emailed them. The spots open again.', { name: deletingName })
                         : // H1 (review of #736): our email goes only to a sub who answered.
                           t('{name} hasn’t answered yet: their reply link closes. The spots open again.', { name: deletingName })
                       : deleting?.phone

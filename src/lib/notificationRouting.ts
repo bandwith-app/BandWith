@@ -170,6 +170,8 @@ export function isAdminOnlyNotice(type: string | undefined | null, data?: Record
   if (data?.kind === 'join_request') return true;
   // 293's "Ana declined" (Dec 20 feedback 202) names who was invited: admins too.
   if (data?.kind === 'invite_declined') return true;
+  // 292's "We couldn't email Sam" carries a sub's email and phone: admins too.
+  if (data?.kind === 'sub_not_emailed') return true;
   return kind.startsWith('payment_') && !isLineupPaymentNotice(kind, data);
 }
 

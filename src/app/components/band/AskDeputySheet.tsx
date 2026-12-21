@@ -6,6 +6,7 @@ import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
+  emailedRequests,
   deputiesUnavailable,
   deputyRecapText,
   deputyReplyUrl,
@@ -363,22 +364,28 @@ export const AskDeputySheet: React.FC<{
       setConfirmCancel(r);
       return;
     }
-    await doCancel(r);
+    // M3: an asked sub (a moved one is asked again) is told too, unless ours went.
+    if (await doCancel(r)) await offerMessage(r);
+  };
+
+  /** A request withdrawn for a sub with no account whom we did not email: the message is ready. */
+  const offerMessage = async (r: DeputyRequest) => {
+    const d = (deputies || []).find((x) => x.id === r.deputy_id);
+    if (!d || d.user_id || !(d.email || d.phone)) return;
+    // With an email, ask the server whether ours goes to them.
+    if (d.email && (await emailedRequests([r.id])).has(r.id)) return;
+    setTellAfter({
+      deputy: d,
+      text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
+    });
   };
 
   const confirmedCancel = async () => {
     const r = confirmCancel;
     if (!r) return;
-    const d = (deputies || []).find((x) => x.id === r.deputy_id);
     const ok = await doCancel(r);
+    if (ok) await offerMessage(r);
     setConfirmCancel(null);
-    // No account and no email: the band tells them (the server emails the others, 292).
-    if (ok && d && !d.user_id && !d.email && d.phone) {
-      setTellAfter({
-        deputy: d,
-        text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
-      });
-    }
   };
   const cancelling = confirmCancel ? (deputies || []).find((x) => x.id === confirmCancel.deputy_id) ?? null : null;
   const cancellingName = cancelling?.name || confirmCancel?.deputy_name || t('This sub');
@@ -387,7 +394,7 @@ export const AskDeputySheet: React.FC<{
     : cancelling.user_id && !noLinks
       ? t('We tell {name} in the app, and the spot opens again.', { name: cancellingName })
       : cancelling.email
-        ? t('{name} has no account: if they answered, we let them know by email. The spot opens again.', { name: cancellingName })
+        ? t('{name} has no account: after cancelling, you’ll see whether we emailed them. The spot opens again.', { name: cancellingName })
         : t('{name} has no account: tell them yourself.', { name: cancellingName });
   const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 

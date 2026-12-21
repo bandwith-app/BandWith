@@ -11,6 +11,7 @@ import { render, screen, fireEvent, waitFor, within, act } from '@testing-librar
 const list = vi.fn();
 const live = vi.fn();
 const del = vi.fn();
+const emailed = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -18,6 +19,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   deleteDeputy: (...a: unknown[]) => del(...a),
   getDeputy: vi.fn(),
   saveDeputy: vi.fn(),
+  emailedRequests: (...a: unknown[]) => emailed(...a),
   deputiesUnavailable: () => false,
 }));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
@@ -35,6 +37,7 @@ beforeEach(() => {
   list.mockReset();
   live.mockReset().mockResolvedValue({ data: gigs, error: null });
   del.mockReset().mockResolvedValue({ error: null });
+  emailed.mockReset().mockResolvedValue(new Set());
   opened.urls.length = 0;
 });
 
@@ -61,14 +64,42 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(sent).toContain('"Rooftop Session" (');
   });
 
-  it('a sub with an email: the server emails them; Keep deletes nothing', async () => {
+  it('a sub with an email: nothing is promised before; Keep deletes nothing', async () => {
     list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
     render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
     fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
-    expect(await screen.findByText('If Nina Alvarez answered, we let them know by email that they’re no longer needed. The spots open again.')).toBeTruthy();
+    expect(await screen.findByText('Nina Alvarez has no account: after deleting, you’ll see whether we emailed them. The spots open again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('M3: a sub we did not email: after deleting, the message with the booked and the asked gig', async () => {
+    list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
+    render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
+    await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
+    const write = await screen.findByRole('group', { name: 'Message Nina Alvarez' });
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2']);
+    fireEvent.click(within(write).getByRole('button', { name: 'Email' }));
+    const sent = decodeURIComponent(opened.urls[0]);
+    expect(sent).toContain('"Club night" (');
+    expect(sent).toContain('"Rooftop Session" (');
+  });
+
+  it('M3: a sub we emailed: the sheet just closes', async () => {
+    emailed.mockResolvedValue(new Set(['r1', 'r2']));
+    list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
+    render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
+    await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('d2'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBeNull();
   });
 
   it('H1: a sub with an email who never answered is not emailed: their link just closes', async () => {

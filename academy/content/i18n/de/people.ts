@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Tippe in der Liste auf die Vertretung.",
             "Ändere die Felder und tippe auf **Speichern**.",
-            "Zum Löschen tippe auf **Vertretung löschen**. Das Fenster listet die Gigs, für die sie gebucht oder angefragt ist, und wer sie informiert: die App bei einer Vertretung auf BandWith, unsere E-Mail bei nur einer E-Mail-Adresse, wenn sie geantwortet hat; bei nur einer Telefonnummer bereitet BandWith die Nachricht vor. Tippe auf **Löschen und … Bescheid geben** (oder **Behalten**).",
+            "Zum Löschen tippe auf **Vertretung löschen**. Das Fenster listet die Gigs, für die sie gebucht oder angefragt ist, und wer sie informiert: die App bei einer Vertretung auf BandWith, unsere E-Mail bei nur einer E-Mail-Adresse, wenn sie geantwortet hat; bei nur einer Telefonnummer bereitet BandWith die Nachricht vor. Tippe auf **Löschen und … Bescheid geben** (oder **Behalten**). Kann diese E-Mail nicht gesendet werden, sagt BandWith Bescheid und bereitet die Nachricht vor.",
           ],
         },
         {
@@ -437,7 +437,7 @@ const people: AreaText = {
             "Nach einer Zusage senden die Buttons stattdessen die Zusammenfassung (**Zusammenfassung senden**, **Zusammenfassung in der App**) mit der ganzen Adresse und dem Kalenderlink.",
             "Änderst du Datum, Zeiten oder Location nach der Antwort, wird die Vertretung markiert: „Der Gig hat sich nach der Antwort geändert: Schick das Update.“ Die Buttons senden dann das Update (**Update senden**, **Update in der App**).",
             "BandWith informiert Vertretungen auch von selbst. Eine Vertretung auf BandWith bekommt einen Push, wenn sich Datum, Zeiten oder Location ändern, auch vor ihrer Antwort. Eine Vertretung ohne Konto bekommt eine E-Mail an die für sie gespeicherte Adresse, wenn sich Datum, Zeiten oder Location ändern, wenn der Gig abgesagt wird, und am Tag vor dem Gig, wenn sie zugesagt hat. Nach einer Zusage oder „noch unsicher“ zeigt ihr Link auch die Hinweise der Band.",
-            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück: Eine verknüpfte Vertretung bekommt eine Mitteilung, eine mit nur E-Mail-Adresse, die geantwortet hat, unsere E-Mail. Bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst (**Buchung von … stornieren?**); bei nur einer Telefonnummer ist danach die Nachricht bereit. Die vereinbarte Gage bleibt, wie sie war, bis du absagst.",
+            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück: Eine verknüpfte Vertretung bekommt eine Mitteilung, eine mit nur E-Mail-Adresse, die geantwortet hat, unsere E-Mail. Bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst (**Buchung von … stornieren?**); bei nur einer Telefonnummer ist danach die Nachricht bereit. Die vereinbarte Gage bleibt, wie sie war, bis du absagst. Kann diese E-Mail nicht gesendet werden, sagt BandWith Bescheid und bereitet die Nachricht vor.",
             "Das Besetzungsfenster listet jede offene Anfrage unter **Angefragte Aushilfen**.",
           ],
         },

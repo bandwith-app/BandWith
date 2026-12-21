@@ -398,7 +398,7 @@ const people: AreaModule = {
           items: [
             'Tap the sub in the list.',
             'Change the fields and tap **Save**.',
-            'To delete, tap **Delete sub**. The sheet lists the gigs they are booked or asked for and who tells them: the app for a sub on BandWith, our email for one with only an email who answered; for one with only a phone, BandWith gets the message ready. Tap **Delete and tell …** (or **Keep**).',
+            'To delete, tap **Delete sub**. The sheet lists the gigs they are booked or asked for and who tells them: the app for a sub on BandWith, our email for one with only an email who answered; for one with only a phone, BandWith gets the message ready. Tap **Delete and tell …** (or **Keep**). If that email can’t be sent, BandWith says so and gets the message ready.',
           ],
         },
         {
@@ -443,7 +443,7 @@ const people: AreaModule = {
             'After a yes, the buttons send the recap instead (**Send recap**, **Recap in the app**) with the full address and the calendar link.',
             'If you change the date, times or venue after they answered, the sub is flagged “The gig changed after their answer: send them the update.” The buttons send the update (**Send update**, **Update in the app**).',
             'BandWith also tells subs by itself. A sub on BandWith gets a push when the date, times or venue change, also before answering. A sub without an account gets an email, at the address saved for them, when the date, times or venue change, when the gig is canceled, and the day before the gig if they said yes. After a yes or “not sure yet”, their link also shows the band’s notes.',
-            '**Copy link** copies the reply link. **Cancel request** withdraws it: a linked sub gets a notification, and a sub with only an email who answered gets our email. For a sub who said yes or will confirm later, BandWith asks first (**Cancel …’s booking?**); for one with only a phone, the message is then ready to send. Their agreed fee stays as it was until you cancel.',
+            '**Copy link** copies the reply link. **Cancel request** withdraws it: a linked sub gets a notification, and a sub with only an email who answered gets our email. For a sub who said yes or will confirm later, BandWith asks first (**Cancel …’s booking?**); for one with only a phone, the message is then ready to send. Their agreed fee stays as it was until you cancel. If that email can’t be sent, BandWith says so and gets the message ready.',
             'The lineup sheet lists every open request under **Subs asked**.',
           ],
         },
