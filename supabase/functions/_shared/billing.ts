@@ -41,6 +41,12 @@ export interface BillingEvent {
    * of that renewal at the moment it was asked for (owner decision 174).
    */
   requested_sku?: string | null;
+  /**
+   * RevenueCat: why the subscription ended (EXPIRATION's expiration_reason, CUSTOMER_SUPPORT
+   * for a refund). Migration 280 treats only a lapse the band chose (UNSUBSCRIBE) as the end
+   * of the subscription: one starting again after it is a new purchase.
+   */
+  end_reason?: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -191,6 +197,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   let keep = false;
   let sku = storeSku(str(e.product_id));
   let requested: string | null = null;
+  let end_reason: string | null = null;
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -204,7 +211,10 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       // Auto-renew off: Pro to the end of the period. A refund ends it now.
       // 243 (F9): the account keeps its status (a billing error stays past due,
       // an ended subscription stays ended); only its end is set.
-      if (e.cancel_reason === "CUSTOMER_SUPPORT") status = "ended";
+      if (e.cancel_reason === "CUSTOMER_SUPPORT") {
+        status = "ended";
+        end_reason = "CUSTOMER_SUPPORT";
+      }
       else {
         status = live;
         cancel_at = expires;
@@ -222,6 +232,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       break;
     case "EXPIRATION":
       status = "ended";
+      end_reason = str(e.expiration_reason) ?? "UNKNOWN";
       break;
     case "PRODUCT_CHANGE": {
       const from = sku ? products[sku] : undefined;
@@ -259,6 +270,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       period_end: expires,
       cancel_at,
       ...(keep ? { keep_status: true } : {}),
+      ...(end_reason ? { end_reason } : {}),
     },
   };
 }

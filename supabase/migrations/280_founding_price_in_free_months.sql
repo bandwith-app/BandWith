@@ -365,6 +365,7 @@ DECLARE
   v_sku text := p_event ->> 'sku';
   v_decide_at timestamptz;
   v_fresh boolean;
+  v_lapsed boolean;
   v_req_at timestamptz;
   v_req_sku text;
   v_status text := p_event ->> 'status';
@@ -549,9 +550,17 @@ BEGIN
   -- A change of plan on the same subscription (an App Store / Paddle upgrade or
   -- downgrade) is a new purchase: decided again from nothing, in both directions
   -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
-  -- A subscription that had ended and starts again (the App Store keeps its id) is a new
-  -- purchase too (review 12-21 (8)).
-  v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR a.status = 'ended';
+  -- A subscription the band let lapse (it ended, UNSUBSCRIBE) and starts again (the App
+  -- Store keeps its id) is a new purchase too (review 12-21 (8)). Other ends are the same
+  -- subscription going on (review 12-21 (9)): a billing error Apple recovers, a pause, a
+  -- refund reversed; and an event that leaves it ended decides nothing.
+  v_lapsed := a.id IS NOT NULL AND a.status = 'ended' AND v_status IS DISTINCT FROM 'ended'
+    AND (SELECT e.payload ->> 'end_reason' FROM billing_events e
+          WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
+            AND e.payload ->> 'subscription_id' = v_sub AND e.payload ? 'end_reason'
+            AND e.occurred_at <= v_at
+          ORDER BY e.occurred_at DESC LIMIT 1) = 'UNSUBSCRIBE';
+  v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR COALESCE(v_lapsed, false);
   v_founding := CASE WHEN v_fresh THEN false ELSE COALESCE(a.founding, false) END;
   -- Owner decision 174 (review 12-21 (7)): a change the store applies at the next renewal
   -- (an App Store downgrade) is decided when the band asked for it: the subscription's
@@ -559,7 +568,7 @@ BEGIN
   -- older request, or one for another product since, never counts; a change applied at
   -- once, or a subscription starting again after it ended, is decided now).
   v_decide_at := v_at;
-  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan AND a.status <> 'ended'
+  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan AND NOT COALESCE(v_lapsed, false)
      AND v_type <> 'PRODUCT_CHANGE' THEN
     SELECT e.occurred_at, e.payload ->> 'requested_sku' INTO v_req_at, v_req_sku FROM billing_events e
      WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
