@@ -329,7 +329,7 @@ test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past
   await shot(app, '75-cancelled-search');
   await search.getByPlaceholder(app.t('Search title, venue, city, client…')).fill('Montauk');
   await expect(search.getByRole('listitem').filter({ hasText: 'Montauk' })).toContainText(word);
-  await search.getByRole('button', { name: app.t('Close search') }).click();
+  await app.page.getByRole('button', { name: app.t('Close search') }).filter({ visible: true }).last().click();
   await expect(search).toBeHidden();
 
   await app.page.getByRole('button', { name: app.t('Past events archive') }).filter({ visible: true }).last().click();
