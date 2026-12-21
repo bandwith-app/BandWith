@@ -352,6 +352,8 @@ marker(m, f, txt) AS (VALUES
   ('269', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
   ('293', 'bw_trg_member_role_notify', 'IF auth.uid() IS NOT DISTINCT FROM NEW.user_id THEN RETURN NEW; END IF;'),
   ('293', 'bw_trg_invite_declined_notify', 'IF NEW.invited_by IS NOT NULL AND public.bw_is_band_admin(NEW.band_id, NEW.invited_by) THEN'),
+  ('293', 'bw_trg_invite_declined_notify', 'AND lower(btrim(p.full_name)) IS DISTINCT FROM lower(split_part(NEW.email, ''@'', 1))'),
+  ('293', 'bw_trg_invite_accepted_details', 'AND nullif(btrim(m.instrument), '''') IS NULL;'),
   ('270', 'bw_deputy_request_reply', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
   ('270', 'bw_trg_deputy_deleted_free_spots', 'WHERE r.deputy_id = OLD.id AND r.status IN (''pending'', ''maybe'', ''available'', ''unavailable'')'),
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
