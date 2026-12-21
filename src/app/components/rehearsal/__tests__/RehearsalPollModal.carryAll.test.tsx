@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 
 const band = {
   id: 'b1',
@@ -104,6 +104,21 @@ describe('nobody picked stays nobody picked (106)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     const out = back.mock.calls[0][0] as RehearsalCarry;
     expect(out.audienceNone).toBe(true);
+    expect(out.audienceIds).toBeUndefined();
+  });
+
+  // R8: everyone ticked, Schedule directly: it came back as nobody.
+  it('everyone ticked is no longer nobody', async () => {
+    const back = vi.fn();
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} carry={{ title: 'Extra rehearsal', audienceNone: true }} />);
+    await act(async () => {});
+    const who = screen.getByRole('group', { name: 'Who votes' });
+    for (const name of ['Marta', 'Jonah', 'Lena', 'Sam']) {
+      fireEvent.click(within(who).getByRole('button', { name: new RegExp(name) }));
+    }
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    const out = back.mock.calls[0][0] as RehearsalCarry;
+    expect(out.audienceNone).toBeUndefined();
     expect(out.audienceIds).toBeUndefined();
   });
 });

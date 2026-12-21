@@ -142,10 +142,11 @@ describe('a rehearsal created with nobody picked', () => {
     expect((onCreate.mock.calls[0] as unknown[])[0]).toMatchObject({ audienceIds: ['me'], audienceNone: true });
   });
 
-  it('is not sent before the account is known', async () => {
+  // R9: Create did nothing and said nothing.
+  it('is not sent before the account is known, and says why', async () => {
     account.id = null;
     const onCreate = await create();
-    await new Promise((r) => setTimeout(r, 30));
+    expect((await screen.findByRole('alert')).textContent).toContain('Check your connection and try again.');
     expect(onCreate).not.toHaveBeenCalled();
   });
 });

@@ -582,6 +582,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   // One request id per wizard: a retry of "Only this date" creates nothing more.
   const moveRequestRef = useRef<string>(newUuid()); // a real uuid on every browser (Codex #297 r7 M3)
 
+  const [accountError, setAccountError] = useState(false);
+  const accountErrorLine = accountError && (
+    <p role="alert" className="bw-body-sm text-destructive pb-3">
+      {t('Could not save the changes.')} {t('Check your connection and try again.')}
+    </p>
+  );
+
   // Navigation (the buttons pass their click event: only a scope string counts).
   const handleSubmit = async (scopeArg?: unknown) => {
     if (isSubmitting) return;
@@ -593,7 +600,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     setIsSubmitting(true);
     const finalTitle = getEffectiveTitle();
     // Nobody picked (106) before the account was read: an empty list would mean everyone.
-    const me = currentUserId || (data.audienceNone ? (await supabase.auth.getUser()).data?.user?.id : null);
+    const me = currentUserId || (data.audienceNone ? (await supabase.auth.getUser().catch(() => null))?.data?.user?.id : null);
+    setAccountError(!!data.audienceNone && !me);
     if (data.audienceNone && !me) {
       setIsSubmitting(false);
       return;
@@ -614,6 +622,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         // list. Its songs may replace only that (the setlist it opened with,
         // still empty); a setlist with songs is never written over (233, L-A4).
         _setlistExpected: { id: editingEvent.setlistId ?? null, songs: [] },
+        // Who was on it as this page opened: only the change from it is saved.
+        ...(editingEvent.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
     };
@@ -2470,7 +2480,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         label={t('Live preview')}
         caption={t('As the band sees it')}
         className={landscape ? 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]' : undefined}
-        footer={createButton}
+        footer={<>{accountErrorLine}{createButton}</>}
       >
         {previewCard}
         {rsvpCard}
@@ -2591,6 +2601,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
 
           {/* CTA bar */}
           <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            {accountErrorLine}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
               <PillButton variant="outline" onClick={requestEditClose}>
                 {t('Cancel')}
@@ -2662,6 +2673,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           {step === STEPS.length - 1 && (
             <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>
           )}
+          {accountErrorLine}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" onClick={step > 0 ? handleBack : requestClose}>
               {step > 0 ? t('Back') : t('Cancel')}

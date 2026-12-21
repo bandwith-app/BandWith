@@ -242,7 +242,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     // the repeat, the session) goes back as it came; people, songs and the
     // room as they are now here (Dec 20 feedback 104).
     // Still nobody but you, as it came (106): it goes back as nobody.
-    const nobody = !!carry?.audienceNone && excluded.length > 0 && excluded.length === roster.length - 1;
+    // Ticking someone clears it, everyone too; before the roster is in, it stands.
+    const nobody = !!carry?.audienceNone && (excludedFromCarry !== null || roster.every((m) => m.id === adminId || excluded.includes(m.id)));
     const picked = excluded.length > 0 && !nobody ? roster.filter((m) => !excluded.includes(m.id)).map((m) => m.id) : undefined;
     const songIds = focusSongs.map((s) => s.id);
     const keptSongs = (carry?.setlist || []).filter((s) => songIds.includes(s.id));
@@ -261,7 +262,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       start: first?.start_time || (generatorMode === 'custom' ? customStartTime : presetStartTime),
       end: first?.end_time || (generatorMode === 'custom' ? customEndTime : presetEndTime),
       audienceIds: picked,
-      audienceNone: !picked && carry?.audienceNone ? true : undefined,
+      audienceNone: nobody ? true : undefined,
       setlist: setlist.length > 0 ? setlist : undefined,
       tasks: carry?.tasks,
       cost,
