@@ -6610,6 +6610,7 @@ const dict: Dictionary = {
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Abre el presupuesto y guarda las correctas (el concierto se ajusta) y vuelve a enviarlo.",
   "This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Cambia la fecha o la hora desde el propio concierto, o ajusta el presupuesto a las del concierto, y luego envíalo de nuevo.",
   "The gig was confirmed meanwhile: its day and time stay.": "Mientras tanto se confirmó el concierto: su día y su hora se mantienen.",
+  "The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.": "El concierto se confirmó mientras tanto: el presupuesto está guardado; la formación, el día y la hora del concierto se mantienen.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "No se pudo leer la moneda de este concierto, así que no se envió nada. Revisa tu conexión y vuelve a intentarlo.",
   "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",

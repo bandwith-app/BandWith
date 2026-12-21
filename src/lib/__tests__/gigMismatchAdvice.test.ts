@@ -27,5 +27,8 @@ describe('quote and gig on different dates: the advice', () => {
   it('translated in every language, French with tu', () => {
     for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt })) expect((dict as Record<string, string>)[ADVICE], lang).toBeTruthy();
     expect((fr as Record<string, string>)[ADVICE]).not.toMatch(/\bvous\b|changez|envoyez|modifiez/);
+    // Fifth review: Italian says "gig", never "concerto".
+    expect((it_ as Record<string, string>)[ADVICE]).toMatch(/\bgig\b/);
+    expect((it_ as Record<string, string>)[ADVICE]).not.toMatch(/concert/i);
   });
 });

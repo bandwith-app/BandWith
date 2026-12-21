@@ -24,8 +24,10 @@ const hhmm = (v: unknown) => (v ? String(v).slice(0, 5) : '');
  * and nothing is ever half written.
  *
  * moved: the gig took the quote's day and times. heldBack: it kept a day or
- * time other than the quote's (the user is told; the client page will not
- * publish until they match).
+ * time other than one the quote sets (the user is told; the client page will
+ * not publish until they match). A day, start or end the quote leaves empty
+ * is no difference, the same rule as gigScheduleConflict (quoteLinks.ts),
+ * which decides whether the client page publishes.
  */
 export async function updateLinkedQuoteEvent(
   eventId: string,
@@ -47,9 +49,9 @@ export async function updateLinkedQuoteEvent(
   if (error) return { error, moved: false, heldBack: false };
   const g = (gig ?? {}) as { event_date?: string | null; start_time?: string | null; end_time?: string | null };
   const heldBack =
-    (!!when.event_date && String(g.event_date ?? '') !== when.event_date) ||
-    hhmm(g.start_time) !== hhmm(when.start_time) ||
-    hhmm(g.end_time) !== hhmm(when.end_time);
+    (!!when.event_date && String(g.event_date ?? '').slice(0, 10) !== when.event_date.slice(0, 10)) ||
+    (!!when.start_time && hhmm(g.start_time) !== hhmm(when.start_time)) ||
+    (!!when.end_time && hhmm(g.end_time) !== hhmm(when.end_time));
   return { error: null, moved: false, heldBack };
 }
 
@@ -61,10 +63,8 @@ export function linkedQuoteSaveToast(
   t: T,
 ): { message: string; type: 'success' | 'error' } {
   if (r.eventError) return { message: t('Quote updated, but the event was not: {error}', { error: r.eventError.message }), type: 'error' };
-  const lineup = t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.');
-  const day = t('The gig was confirmed meanwhile: its day and time stay.');
-  if (r.lineupKept && r.heldBack) return { message: `${lineup} ${day}`, type: 'success' };
-  if (r.lineupKept) return { message: lineup, type: 'success' };
-  if (r.heldBack) return { message: day, type: 'success' };
+  if (r.lineupKept && r.heldBack) return { message: t('The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.'), type: 'success' };
+  if (r.lineupKept) return { message: t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), type: 'success' };
+  if (r.heldBack) return { message: t('The gig was confirmed meanwhile: its day and time stay.'), type: 'success' };
   return { message: t('Quote updated'), type: 'success' };
 }

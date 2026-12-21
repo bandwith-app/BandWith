@@ -108,6 +108,26 @@ describe('a quote edited from its event', () => {
     const r = await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '20:00', end_time: '23:00' });
     expect(r).toEqual({ error: null, moved: false, heldBack: false });
   });
+
+  // Fifth review (LOW 1): only what the quote sets is compared, as
+  // gigScheduleConflict does (quoteLinks.ts), so a quote with no time is no
+  // difference and the publish it allows is not called held back.
+  it('a quote with no time on a gig confirmed at 20:00: nothing held back, nothing to say', async () => {
+    db.events = [ev('confirmed')];
+    const r = await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: null, end_time: null });
+    expect(r).toEqual({ error: null, moved: false, heldBack: false });
+    expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: r.heldBack }, t)).toEqual({ message: 'Quote updated', type: 'success' });
+  });
+  it('a quote with a start but no end: only the start is compared', async () => {
+    db.events = [ev('confirmed')];
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '20:00', end_time: null })).heldBack).toBe(false);
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '21:00', end_time: null })).heldBack).toBe(true);
+  });
+  it('a quote with an end but no start: only the end is compared', async () => {
+    db.events = [ev('confirmed')];
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: null, end_time: '23:00' })).heldBack).toBe(false);
+    expect((await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: null, end_time: '23:30' })).heldBack).toBe(true);
+  });
 });
 
 // Fourth review (MEDIUM 2): what the user is told after the save.
@@ -120,15 +140,21 @@ import pt from '@/lib/i18n/locales/pt';
 
 const t = (s: string, v?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k] ?? ''));
 const HELD = 'The gig was confirmed meanwhile: its day and time stay.';
+const BOTH = 'The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.';
+const LINEUP = 'The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.';
 
 describe('the message after a quote edited from its event', () => {
   it('the gig kept its day and time: said so', () => {
     expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: true }, t)).toEqual({ message: HELD, type: 'success' });
   });
-  it('the lineup and the day both kept: both said', () => {
+  // Fifth review (LOW 2): one sentence, not the same opening twice.
+  it('the lineup and the day both kept: one sentence says both', () => {
     const m = linkedQuoteSaveToast({ eventError: null, lineupKept: true, heldBack: true }, t).message;
-    expect(m).toContain('the gig’s lineup was not changed');
-    expect(m).toContain('its day and time stay');
+    expect(m).toBe(BOTH);
+    expect(m.split('confirmed meanwhile')).toHaveLength(2);
+  });
+  it('only the lineup kept: said so', () => {
+    expect(linkedQuoteSaveToast({ eventError: null, lineupKept: true, heldBack: false }, t)).toEqual({ message: LINEUP, type: 'success' });
   });
   it('nothing kept: "Quote updated"; an error: the error', () => {
     expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: false }, t)).toEqual({ message: 'Quote updated', type: 'success' });
@@ -137,7 +163,12 @@ describe('the message after a quote edited from its event', () => {
       type: 'error',
     });
   });
-  it('translated in every language, French with tu', () => {
-    for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt })) expect((dict as Record<string, string>)[HELD], lang).toBeTruthy();
+  it('translated in every language, French with tu, Italian says gig', () => {
+    for (const key of [HELD, BOTH, LINEUP]) {
+      for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt })) expect((dict as Record<string, string>)[key], `${lang}: ${key}`).toBeTruthy();
+      expect((fr as Record<string, string>)[key]).not.toMatch(/\bvous\b|\bvotre\b|\bvos\b/i);
+      expect((it_ as Record<string, string>)[key]).toMatch(/\bgig\b/);
+      expect((it_ as Record<string, string>)[key]).not.toMatch(/concert/i);
+    }
   });
 });

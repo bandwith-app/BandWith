@@ -204,3 +204,14 @@ it('Edit fee’s shortfall line is translated, French with tu', () => {
   expect(line).toMatch(/\b(tu|ce que tu)\b/);
   expect(line).not.toMatch(/\bvous\b|changez|modifiez/);
 });
+
+// Fifth review: Italian says "gig", never "concerto".
+it('the Italian shortfall lines say gig', () => {
+  for (const key of [
+    'The musicians cost more than the gig fee. To change what the client pays, use Edit fee.',
+    'The musicians cost more than the gig fee. The client’s price moves only by what you change.',
+  ]) {
+    expect((it_ as Record<string, string>)[key]).toMatch(/\bgig\b/);
+    expect((it_ as Record<string, string>)[key]).not.toMatch(/concert/i);
+  }
+});
