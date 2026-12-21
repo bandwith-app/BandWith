@@ -6076,7 +6076,7 @@ export default function AuthenticatedApp() {
             onEventUpdated={() => { refetchEvents(); if (refetchDashboard) refetchDashboard().catch(() => {}); }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
-            onAddRehearsal={selectedEvent.eventId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(selectedEvent.eventId)) : undefined}
+            onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
             onOpenSeriesDate={handleOpenSeriesDate}

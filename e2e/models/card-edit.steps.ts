@@ -272,7 +272,8 @@ const SONGS: Record<string, SongsDef> = {
     },
     template: /Rooftop set/i,
     newSong: 'Superstition',
-    savedCount: 0,
+    // 120: the demo's Weekly rehearsal has 4 songs of its own.
+    savedCount: 4,
     newCount: 11,
   },
 };

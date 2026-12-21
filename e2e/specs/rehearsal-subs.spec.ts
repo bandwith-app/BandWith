@@ -54,7 +54,7 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
   const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
   await card.scrollIntoViewIfNeeded();
   await expect(card).toContainText(app.t('For {gig}', { gig: 'Summer Wedding' }));
-  await expect(card.getByRole('button', { name: app.t('I'll be there') })).toBeVisible();
+  await expect(card.getByRole('button', { name: app.t("I'll be there") })).toBeVisible();
   await app.check('sub: rehearsal card');
   await shot(app, '191-sub');
   const poll = app.page.getByRole('group', { name: app.t('When can you rehearse?') }).first();

@@ -3568,6 +3568,7 @@ const dict: Dictionary = {
   "Just view": "Juste regarder",
   "To delete this event, switch to {band} first.": "Pour supprimer cet événement, passe d’abord à {band}.",
   "To restore this date, switch to {band} first.": "Pour rétablir cette date, passe d’abord à {band}.",
+  "To add a rehearsal, switch to {band} first.": "Pour ajouter une répétition, passez d’abord à {band}.",
   "To prepare a contract, switch to {band} first.": "Pour préparer un contrat, passe d’abord à {band}.",
   "Jan, Feb, Mar & Nov (off-peak incentive)": "Janv., févr., mars et nov. (incitation basse saison)",
   "May, Jun, Sep & Oct (high-demand months)": "Mai, juin, sept. et oct. (mois très demandés)",
