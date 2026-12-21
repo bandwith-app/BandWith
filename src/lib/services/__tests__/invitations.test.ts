@@ -115,10 +115,65 @@ describe('inviteToBand', () => {
     vi.mocked(sendOnboardingInviteEmail).mockClear();
   });
 
-  it('existing users get an in-app invite, no email', async () => {
+  // Dec 20 feedback 201: an account gets the email too (send-email reads the
+  // address from the invitation by its token).
+  it('existing users get the in-app invite and the email', async () => {
+    mockInvoke.mockResolvedValue({
+      data: { success: true, userExists: true, token: TOKEN, inviteUrl: `https://bandwith.app/?invite=${TOKEN}`, bandName: 'The Lines' },
+      error: null,
+    });
+    const result = await inviteToBand({ bandId: 'b', userId: 'u-1', inviterName: 'Sam' });
+    expect(result).toMatchObject({ kind: 'existing_user', token: TOKEN, emailSent: true });
+    expect(sendOnboardingInviteEmail).toHaveBeenCalledWith('b', '', 'The Lines', 'Sam', `https://bandwith.app/?invite=${TOKEN}`, 'Musician', TOKEN);
+  });
+
+  it('an older server (no token for an account): the app does not claim an email went', async () => {
     mockInvoke.mockResolvedValue({ data: { success: true, userExists: true }, error: null });
-    await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toEqual({ kind: 'existing_user' });
+    await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toMatchObject({ kind: 'existing_user', emailSent: false });
     expect(sendOnboardingInviteEmail).not.toHaveBeenCalled();
+  });
+
+  // 199: the email refused (sent minutes ago, email off): not "sent".
+  it('a refused email is emailSent false', async () => {
+    mockInvoke.mockResolvedValue({
+      data: { success: true, invited: true, token: TOKEN, inviteUrl: `https://bandwith.app/?invite=${TOKEN}`, bandName: 'The Lines' },
+      error: null,
+    });
+    vi.mocked(sendOnboardingInviteEmail).mockResolvedValueOnce({ success: false, error: new Error('429') });
+    await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toMatchObject({ kind: 'invited', emailSent: false });
+  });
+
+  // Review L2: send-email refuses a second email within 10 minutes (429): it did go, minutes ago.
+  it('an email sent a few minutes ago is told apart from one that never went', async () => {
+    mockInvoke.mockResolvedValue({
+      data: { success: true, invited: true, token: TOKEN, inviteUrl: `https://bandwith.app/?invite=${TOKEN}`, bandName: 'The Lines' },
+      error: null,
+    });
+    vi.mocked(sendOnboardingInviteEmail).mockResolvedValueOnce({ success: false, error: Object.assign(new Error('non-2xx'), { context: { status: 429 } }) });
+    await expect(inviteToBand({ bandId: 'b', email: 'x@y.co' })).resolves.toMatchObject({ emailSent: false, emailRecent: true });
+  });
+
+  // Review L3: "Send again" by id keeps the invite's own role (the server reads it).
+  it('renewing by id sends no role, so an Admin invite stays Admin', async () => {
+    mockInvoke.mockResolvedValue({ data: { success: true, invited: true, token: TOKEN, inviteUrl: null, bandName: 'The Lines' }, error: null });
+    await inviteToBand({ bandId: 'b', invitationId: 'inv-1' });
+    expect((mockInvoke.mock.calls[0][1] as { body: { role?: string } }).body.role).toBeUndefined();
+    mockInvoke.mockClear();
+    await inviteToBand({ bandId: 'b', email: 'x@y.co' });
+    expect((mockInvoke.mock.calls[0][1] as { body: { role?: string } }).body.role).toBe('member');
+  });
+
+  // 220: the name and instrument typed go with the invite.
+  it('sends the invitee name and instrument, and says when they did not save', async () => {
+    mockInvoke.mockResolvedValue({
+      data: { success: true, invited: true, token: TOKEN, inviteUrl: null, bandName: 'The Lines', detailsSaved: false },
+      error: null,
+    });
+    const result = await inviteToBand({ bandId: 'b', email: 'marta@example.com', inviteeName: ' Marta Cole ', inviteeInstrument: 'Drums' });
+    expect(mockInvoke).toHaveBeenCalledWith('invite-member', {
+      body: expect.objectContaining({ inviteeName: 'Marta Cole', inviteeInstrument: 'Drums' }),
+    });
+    expect(result).toMatchObject({ detailsSaved: false });
   });
 
   it('new users get the invite link by email', async () => {
@@ -135,6 +190,22 @@ describe('inviteToBand', () => {
 });
 
 // Run-4 #7: a request deleted with its invitation is an answer, not a server failure.
+describe('inviteDetails (220)', () => {
+  it('reads the name and instrument of an invite by its token', async () => {
+    const { inviteDetails } = await import('../invitations');
+    mockRpc.mockResolvedValueOnce({ data: { name: 'Marta Cole', instrument: 'Drums' }, error: null });
+    await expect(inviteDetails(TOKEN)).resolves.toEqual({ name: 'Marta Cole', instrument: 'Drums' });
+    expect(mockRpc).toHaveBeenCalledWith('bw_invite_details', { p_token: TOKEN });
+  });
+  it('nothing (or a failed read) is null', async () => {
+    const { inviteDetails } = await import('../invitations');
+    mockRpc.mockResolvedValueOnce({ data: { name: null, instrument: null }, error: null });
+    await expect(inviteDetails(TOKEN)).resolves.toBeNull();
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'function does not exist' } });
+    await expect(inviteDetails(TOKEN)).resolves.toBeNull();
+  });
+});
+
 describe('decideJoinRequest: a request that is gone', () => {
   it('maps join_request_not_found to its own code', async () => {
     const { decideJoinRequest } = await import('../invitations');

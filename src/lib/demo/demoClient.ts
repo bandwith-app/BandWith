@@ -7,6 +7,7 @@
  * survive a reload; signing out wipes it.
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
+import { demoInvoke } from './demoFunctions';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -3321,7 +3322,8 @@ export const createDemoClient = () => {
     auth,
     storage,
     functions: {
-      invoke: async () => ({ data: { success: true, demo: true }, error: null }),
+      // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
+      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id }),
     },
     channel: (name: string) => {
       const ch = makeChannel(name);

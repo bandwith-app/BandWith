@@ -84,26 +84,26 @@ const people: AreaText = {
           type: "list",
           title: "Ce qui se passe ensuite",
           items: [
-            "Utilisateur existant : il reçoit une notification et une carte **Invitation de groupe** à sa prochaine ouverture de BandWith. Tu vois « Invitation envoyée à {name} ».",
-            "Nouvelle personne : BandWith envoie l’invitation par e-mail quand c’est possible. Tu vois « Invitation envoyée par e-mail à {name} » ou, sans e-mail, « Invitation créée pour {name}. Partage-la pour lui permettre de rejoindre le groupe. »",
+            "Utilisateur existant : il reçoit une notification, une carte **Invitation de groupe** à sa prochaine ouverture de BandWith et l’invitation par e-mail. Tu vois « Invitation envoyée à {name}, dans l’app et par e-mail ». Si l’e-mail n’a pas pu partir, la feuille le dit et montre le code à partager : l’invitation reste visible dans l’app.",
+            "Nouvelle personne : BandWith envoie l’invitation par e-mail. Tu vois « Invitation envoyée par e-mail à {name} », ou « E-mail non envoyé à {name}. Partage l’invitation pour qu’il ou elle puisse rejoindre. » avec le code à partager. La feuille reste ouverte pour la personne suivante, et chaque nouvelle feuille commence sur **Membre**.",
             "Une invitation est valable 7 jours. Au 7e jour, si elle est encore ouverte, BandWith la renouvelle une fois tout seul pour 7 jours de plus et envoie un e-mail de rappel à l’adresse invitée. Si elle expire ensuite, au 14e jour, tu reçois un e-mail.",
             "Inviter de nouveau la même adresse renouvelle l’invitation pour 7 jours.",
-            "Quand la personne rejoint le groupe, tout le monde reçoit « {name} a rejoint {band} ».",
+            "Quand la personne rejoint le groupe, tout le monde reçoit « {name} a rejoint {band} ». Si elle refuse, tu reçois « {name} a refusé », avec **Inviter quelqu’un d’autre** et **Renvoyer**.",
           ],
         },
         {
           type: "list",
           title: "Voir qui n’a pas encore rejoint",
           items: [
-            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expiré** ou **Refusé**.",
-            "Touche ⋯ à côté d’une invitation, puis **Renvoyer** : l’invitation dure 7 jours de plus et repart. Pour une invitation expirée ou refusée, le bouton est **Inviter à nouveau**.",
+            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expiré** ou **Refusé**. Une invitation dont l’e-mail n’est jamais parti indique **E-mail non envoyé**.",
+            "Touche ⋯ à côté d’une invitation, puis **Renvoyer** : l’invitation dure 7 jours de plus et repart. Pour une invitation expirée ou refusée, le bouton est **Inviter à nouveau**. Si l’e-mail ne peut pas partir, une carte indique « E-mail non envoyé à {name} » avec **Partager le lien** et **Réessayer**.",
             "**Copier le lien** copie le lien d’invitation pour que tu l’envoies toi-même à quelqu’un de nouveau sur BandWith.",
             "**Annuler l’invitation**, puis **Oui, l’annuler** : le lien et le code ne marchent plus.",
           ],
         },
         { type: "note", tone: "privacy", text: "Les résultats de recherche masquent en partie les e-mails (par exemple gi•••@…), sauf si tu saisis l’adresse exacte. Les personnes déjà dans le groupe n’apparaissent pas." },
         { type: "shot", id: "people-invite", caption: "La feuille Inviter un membre avec la recherche, les résultats et le choix du rôle." },
-        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée." },
+        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée. Tant que personne n’a répondu, la demande attend dans **Membres du groupe** sous **Demandent à rejoindre**." },
       ],
     },
     {
@@ -121,7 +121,7 @@ const people: AreaText = {
           items: [
             "Ouvre BandWith. Une carte **Invitation de groupe** indique qui t’a invité, le groupe, sa taille et ton rôle (**en tant que membre** ou **en tant qu’admin**).",
             "Touche **Rejoindre**. Tu vois « Tu as rejoint {band} » et le groupe apparaît dans ton sélecteur de groupe.",
-            "Ou touche **Refuser**. Pour décider plus tard, touche le X (**Décider plus tard**) ; la carte reviendra la prochaine fois.",
+            "Ou touche **Refuser** : la carte demande d’abord, puis **Refuser l’invitation** ou **Garder l’invitation** ; la personne qui t’a invité est prévenue. Pour décider plus tard, touche le X (**Décider plus tard**) ; la carte revient la fois suivante.",
           ],
         },
         {
@@ -183,7 +183,7 @@ const people: AreaText = {
             "Touche **Nommer admin** pour lui donner les droits d’admin, ou **Rendre membre** pour les lui retirer.",
           ],
         },
-        { type: "p", text: "Le changement est enregistré tout de suite, sans confirmation. La personne voit son nouveau rôle au prochain chargement de sa liste de groupes. Son téléphone efface alors les données du groupe gardées pour le mode hors ligne et les recharge pour le nouveau rôle : un nouvel admin voit le client et les prix, un ancien admin ne les garde plus sur son téléphone." },
+        { type: "p", text: "Le changement est enregistré tout de suite, sans confirmation. La personne reçoit une notification (« Tu es admin maintenant » ou « Tu es membre maintenant », avec ce qu’elle peut voir) et sa liste de groupes se recharge. Son téléphone supprime ensuite les données du groupe gardées pour le hors-ligne et les recharge pour le nouveau rôle : un nouvel admin voit le client et les prix, un ancien admin ne les garde plus sur son téléphone." },
         { type: "note", tone: "warning", text: "Tu ne peux pas rendre membre le dernier admin. Nomme d’abord quelqu’un d’autre admin." },
         { type: "p", text: "Pour confier le groupe en une seule étape, ouvre la page du membre, touche **Nommer admin et te retirer**, puis confirme : cette personne devient admin et toi membre. Ça marche avec toutes les formules, Free compris, où un groupe n’a de place que pour un admin." },
         { type: "note", tone: "tip", text: "Tu ne peux pas changer ton propre rôle : ta page et le menu **⋯** de ta propre ligne n’ont pas de boutons de rôle. Demande à un autre admin de te rendre membre." },
@@ -231,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Tu peux quitter n’importe quel groupe dont tu fais partie, quand tu veux." },
-            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app ouvre **Confier le groupe** : choisis qui devient admin, tu deviens membre, puis tu pars ([[make-admin]])." },
+            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app ouvre **Confier le groupe** : choisis qui devient admin, tu deviens membre, puis tu pars ([[make-admin]]). Si tu es la seule personne du groupe, **Quitter le groupe** devient **Supprimer le groupe** : tape le nom du groupe pour confirmer ; les concerts, morceaux et devis partent aussi. Un groupe avec une formule payante n’est supprimé qu’après la fin de la formule." },
           ],
         },
         {
