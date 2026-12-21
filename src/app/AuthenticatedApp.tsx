@@ -2738,6 +2738,18 @@ export default function AuthenticatedApp() {
    * so closing that page shows the items still to handle (review 2 H1).
    * With no Inbox open the snapshot goes.
    */
+  // The Inbox left the model (a menu item, Back, Settings): its list goes too,
+  // so it never stays on screen without its layer (review 2 H1 follow-up).
+  const inboxInStack = nav.state.stack.some((p) => p.hub?.id === 'inbox');
+  const inboxWasInStack = useRef(inboxInStack);
+  useEffect(() => {
+    if (inboxWasInStack.current && !inboxInStack) {
+      setSelectedNotifications([]);
+      nav.close('notification');
+    }
+    inboxWasInStack.current = inboxInStack;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
+  }, [inboxInStack]);
   const keepInboxList = () => {
     const inboxOn = topOf(nav.now()).hub?.id === 'inbox' || nav.now().stack.some((p) => p.hub?.id === 'inbox');
     setSelectedNotifications(inboxOn ? collapseInbox(inboxNotificationsRef.current || []) : []);

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { MonthCarousel, type MonthCarouselHandle } from '@/app/components/ui/MonthCarousel';
 import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
 import { 
@@ -374,6 +375,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // The Duo rail's "Open profile" closes the search: the hub opens under it.
   const closeSearchRef = useRef(closeSearch);
   closeSearchRef.current = searchOpen ? closeSearch : () => {};
+  // A menu item (Settings over Calendar too): the search closes with the
+  // section, or it stays over the new one (rail-profile-on-top).
+  useCloseOnNavigate(searchOpen, closeSearch);
   useEffect(() => {
     const close = () => closeSearchRef.current();
     window.addEventListener('bw:close-event-search', close);

@@ -13,7 +13,7 @@ type BackHandler = () => boolean;
 // Each handler with its registration number. Numbers only grow, so a floor
 // taken when a page opened still means "registered since" after handlers
 // beneath it went away (review M2: an index shifted with every removal).
-const stack: Array<{ n: number; run: BackHandler }> = [];
+const stack: Array<{ n: number; run: BackHandler; always?: boolean }> = [];
 let registered = 0;
 
 /**
@@ -22,7 +22,9 @@ let registered = 0;
  * of the page in front, not of a page hidden beneath it, 29).
  */
 export const handleBackFromStack = (floor = 0): boolean => {
-  for (let i = stack.length - 1; i >= 0 && stack[i].n >= floor; i--) {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    // Beneath the page in front: only a layer that is always in front (the tour).
+    if (stack[i].n < floor && !stack[i].always) continue;
     if (stack[i].run()) return true;
   }
   return false;
@@ -35,18 +37,24 @@ export const backDepth = (): number => registered;
  * Registers `onBack` while `active` is true. Return true from it when it handled
  * the press (return false to let the next screen / the app handle it).
  */
-export const useSystemBack = (active: boolean, onBack: () => boolean | void) => {
+export const useSystemBack = (
+  active: boolean,
+  onBack: () => boolean | void,
+  /** `always`: a layer drawn over every page (the guided tour), asked whatever opened after it. */
+  opts?: { always?: boolean },
+) => {
+  const always = !!opts?.always;
   const ref = useRef(onBack);
   ref.current = onBack;
   useEffect(() => {
     if (!active) return;
-    const handler = { n: registered++, run: () => ref.current() !== false };
+    const handler = { n: registered++, run: () => ref.current() !== false, always };
     stack.push(handler);
     return () => {
       const i = stack.lastIndexOf(handler);
       if (i >= 0) stack.splice(i, 1);
     };
-  }, [active]);
+  }, [active, always]);
 };
 
 /**

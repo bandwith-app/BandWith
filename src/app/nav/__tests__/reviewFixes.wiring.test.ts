@@ -99,10 +99,12 @@ describe('31: taken off a gig, I can write to an admin or clear the notice', () 
 
 describe('review 2', () => {
   it('H1: the Inbox keeps its list under what it opens; Back closes it in one press', () => {
-    const close = block(app, 'const closeNotification = () => {', 'const toggleIdentity');
+    const close = block(app, 'const closeNotification = () => {', '};');
     expect(close).toMatch(/keepInboxList\(\);/);
     expect(close).not.toMatch(/setSelectedNotifications\(\[\]\)/);
-    expect(close).toMatch(/collapseInbox\(inboxNotificationsRef\.current/);
+    expect(block(app, 'const keepInboxList = () => {', '};')).toMatch(/collapseInbox\(inboxNotificationsRef\.current/);
+    // Once the Inbox leaves the model (a menu item), its list goes too.
+    expect(app).toMatch(/if \(inboxWasInStack\.current && !inboxInStack\) \{\s*setSelectedNotifications\(\[\]\);/);
     expect(app).toMatch(/if \(top\.hub\?\.id === 'inbox' && !top\.detail && !top\.over\) \{\s*closeInbox\(\);/);
   });
 
@@ -134,5 +136,12 @@ describe('297: a band invite shows on Home on every screen', () => {
     const rule = 'hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}';
     expect(block(app, '<PendingInvitesPrompt', '/>')).toContain(rule);
     expect(block(app, '<JoinRequestsPrompt', '/>')).toContain(rule);
+  });
+});
+
+describe('CI 50864731202', () => {
+  it('Calendar search closes with its section (a menu item)', async () => {
+    const ev = (await import('../../views/EventsView.tsx?raw')).default as string;
+    expect(ev).toMatch(/useCloseOnNavigate\(searchOpen, closeSearch\)/);
   });
 });
