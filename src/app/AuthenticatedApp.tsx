@@ -192,7 +192,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -3268,8 +3268,10 @@ export default function AuthenticatedApp() {
         return;
       }
       if (rows?.[0]) {
+        // Review 12-20 (2) M1: old lines are named here, so the editor saves the service's name.
+        const [named] = await nameOldCustomLines([rows[0] as any]);
         const next = {
-          quote: dbQuoteToAppQuote(rows[0] as any) as unknown as AppQuote,
+          quote: dbQuoteToAppQuote(named as any) as unknown as AppQuote,
           eventId: selectedEvent.eventId,
           bandId: String(selectedEvent.band_id),
         };

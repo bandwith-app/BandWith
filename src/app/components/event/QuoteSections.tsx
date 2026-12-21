@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { dbQuoteToAppQuote } from '@/lib/services/quotes';
+import { dbQuoteToAppQuote, nameOldCustomLines } from '@/lib/services/quotes';
 import type { Quote as AppQuote } from '@/app/data/quotes';
 import { totalsForQuote, formatQuoteMoney } from '@/lib/services/quoteMath';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -31,14 +31,18 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
     const query = quoteId
       ? base.eq('id', quoteId).limit(1)
       : base.eq('converted_to_event_id', eventId as string).order('created_at', { ascending: false }).limit(1);
-    query.then(({ data, error: qErr }) => {
+    query.then(async ({ data, error: qErr }) => {
       if (cancelled) return;
-      setLoading(false);
       if (qErr) {
+        setLoading(false);
         setError(qErr.message);
         return;
       }
-      setQuote(data?.[0] ? dbQuoteToAppQuote(data[0] as any) : null);
+      // Review 12-20 (2) M1: old lines get their service's name (never fails the read).
+      const [row] = data?.[0] ? await nameOldCustomLines([data[0] as any]) : [];
+      if (cancelled) return;
+      setLoading(false);
+      setQuote(row ? dbQuoteToAppQuote(row as any) : null);
     });
     return () => {
       cancelled = true;

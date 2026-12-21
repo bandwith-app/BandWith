@@ -197,8 +197,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     };
   }, [currentBandId]);
 
+  // Review 12-20 (2) L3: copies whose delete failed (offline): out of the list and the pipeline
+  // until the delete is confirmed, retried when the device is back online.
+  const failedCopyDeletesRef = useRef<Set<string>>(new Set());
+
   // Convert real quotes to display format (real quote number, VAT, discount etc. from the DB)
-  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq.map((q) => dbQuoteToAppQuote(q, services));
+  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq
+    .filter((q) => !failedCopyDeletesRef.current.has(q.id))
+    .map((q) => dbQuoteToAppQuote(q, services));
 
   // Quote data state - use real quotes only
   const [quotes, setQuotes] = useState<MockQuote[]>(
@@ -250,7 +256,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const unsavedCopyRef = useRef<string | null>(null);
   // Review 12-20 H1: quotes whose date is held but whose gig has no lineup yet (a failed try):
   // the next save puts it on.
+  // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
+  // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
   const lineupPendingRef = useRef<Set<string>>(new Set());
+  // Review 12-20 (2) M2: quotes whose date hold failed earlier: the next save tries it again.
+  const holdFailedRef = useRef<Set<string>>(new Set());
+  // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
+  const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
@@ -305,21 +317,36 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   /** The editor closed: a copy that was never saved is deleted (and leaves the list). */
   const onQuotesChangedRef = useRef(onQuotesChanged);
   onQuotesChangedRef.current = onQuotesChanged;
+  const deleteCopy = useCallback(async (id: string) => {
+    try {
+      const { error } = await deleteQuoteDB(id);
+      if (error) throw error;
+      failedCopyDeletesRef.current.delete(id);
+      onQuotesChangedRef.current?.();
+    } catch (e) {
+      // Not deleted (offline): kept out of the list until it is, and tried again.
+      console.warn('[quotes] unsaved copy not deleted:', e);
+      failedCopyDeletesRef.current.add(id);
+    }
+  }, []);
+  const retryCopyDeletes = useCallback(() => {
+    for (const id of Array.from(failedCopyDeletesRef.current)) void deleteCopy(id);
+  }, [deleteCopy]);
+  useEffect(() => {
+    window.addEventListener('online', retryCopyDeletes);
+    return () => window.removeEventListener('online', retryCopyDeletes);
+  }, [retryCopyDeletes]);
   const discardUnsavedCopy = useCallback(() => {
     const id = unsavedCopyRef.current;
     if (!id) return;
+    // Review L4: the editor closed while the copy's save is running: the row stays, and is a
+    // quote once the save lands.
+    if (savingRef.current) return;
     unsavedCopyRef.current = null;
     setQuotes((prev) => prev.filter((q) => q.id !== id));
-    void (async () => {
-      try {
-        const { error } = await deleteQuoteDB(id);
-        if (error) console.warn('[quotes] unsaved copy not deleted:', error);
-        onQuotesChangedRef.current?.();
-      } catch (e) {
-        console.warn('[quotes] unsaved copy not deleted:', e);
-      }
-    })();
-  }, []);
+    failedCopyDeletesRef.current.add(id);
+    retryCopyDeletes();
+  }, [retryCopyDeletes]);
   // Leaving Quotes with the copy still in the editor.
   useEffect(() => () => discardUnsavedCopy(), [discardUnsavedCopy]);
 
@@ -354,6 +381,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     const record = appQuoteToDbRecord(quoteData, currentBandId);
     setIsSaving(true);
+    savingRef.current = true;
 
     try {
       if (existing && isUuid(existing.id)) {
@@ -401,7 +429,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         }
 
         // Saved: a copy is a quote now (kept even when something after this fails).
-        if (unsavedCopyRef.current === existing.id) unsavedCopyRef.current = null;
+        const copyFirstSave = unsavedCopyRef.current === existing.id;
+        if (copyFirstSave) unsavedCopyRef.current = null;
         // The lineup is saved with the quote (185): the screens show what is stored.
         let roster = existing.musicians;
         let savedLineup: QuoteLineupSaved['musicians'] | null = null;
@@ -428,14 +457,20 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
           : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup ?? lineupRetry, (baseline.musicians || []).map((m) => m.userId));
-        if (hold.data && !hold.error) lineupPendingRef.current.delete(existing.id);
+        if ((hold.data && !hold.error) || gigConfirmed || hold.confirmed) lineupPendingRef.current.delete(existing.id);
         // 12-20 #126: a quote that has a date and no gig on hold (a copy, whose date is picked
         // now) gets it held, as a new quote's is (only through the app's own save path). Review
         // H1: whether it is held follows the stored quote (holdQuoteDate reads it), never what the
         // editor opened with: a first try that failed leaves a date and no hold, and the next
         // save holds it.
-        if (onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
+        // Review (2) M2: only when it is due: a copy's first save, a hold that failed earlier, or a
+        // date this save set or changed. A draft whose date is as it was, with the event the user
+        // removed, is not held again.
+        const holdDue = copyFirstSave || holdFailedRef.current.has(existing.id) || (baseline.eventDate || '') !== (saved.eventDate || '');
+        if (holdDue && onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
+          if (hold.error) holdFailedRef.current.add(existing.id);
+          else holdFailedRef.current.delete(existing.id);
           if (hold.data) saved.convertedToEventId = hold.data;
           if (hold.lineupError) lineupPendingRef.current.add(existing.id);
         }
@@ -497,6 +532,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       if (opts?.share) setSharingQuote(saved);
     } finally {
       setIsSaving(false);
+      savingRef.current = false;
     }
   };
 
@@ -529,6 +565,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       notify(errorText(error, t('Could not update the quote')), 'error');
       return;
     }
+    // Review (2) L5: accepting confirms the gig: nothing is left to put on it.
+    if (outcome === 'ACCEPTED') lineupPendingRef.current.delete(quote.id);
     setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, ...dbQuoteToAppQuote(data), musicians: q.musicians } : q)));
     notify(
       outcome === 'DECLINED'

@@ -157,6 +157,75 @@ export interface QuoteWithMusicians extends Quote {
 }
 
 // ============================================
+// OLD LINE NAMES (12-20 review 2, M1)
+// ============================================
+
+type StoredCustomItem = NonNullable<Quote['custom_items']>[number];
+type ServiceNames = readonly Pick<CustomService, 'id' | 'name' | 'description'>[];
+
+/**
+ * The band's price-list services, read once per band for the session (a failed read is not kept,
+ * so the next read tries again). Null when the list could not be read: lines stay as they are.
+ */
+const bandServicesCache = new Map<string, Promise<ServiceNames | null>>();
+export const clearQuoteLineNamesCache = (): void => bandServicesCache.clear();
+const bandServiceNames = (bandId: string): Promise<ServiceNames | null> => {
+  let asked = bandServicesCache.get(bandId);
+  if (!asked) {
+    asked = import('./pricing')
+      .then((m) => m.getBandPricing(bandId))
+      .then((p) => (Array.isArray(p?.custom_services) ? p.custom_services : null))
+      .catch(() => null);
+    bandServicesCache.set(bandId, asked);
+    void asked.then((list) => {
+      if (!list && bandServicesCache.get(bandId) === asked) bandServicesCache.delete(bandId);
+    });
+  }
+  return asked;
+};
+
+/** A line saved before #122/#123: no name of its own, and its text is a price-list service's description. */
+const oldLineService = (ci: StoredCustomItem, services: ServiceNames | null | undefined) => {
+  if (!services || textOrUndefined(ci.name)?.trim()) return null;
+  const stored = textOrUndefined(ci.description)?.trim();
+  if (!stored) return null;
+  const srv = services.find((s) => s.id === ci.id);
+  const srvText = textOrUndefined(srv?.description)?.trim();
+  const srvName = textOrUndefined(srv?.name)?.trim();
+  return srv && srvName && srvText && srvText === stored ? { name: srvName, description: srvText } : null;
+};
+
+/**
+ * Review 12-20 (2) M1: old custom lines are named once, here, where quote rows are read for the
+ * app, so every screen and every save gets the named line (a save wrote the description as the
+ * line's name). Rows with no old line never ask for the price list; a price list that cannot be
+ * read leaves the rows as they are (a quote read never fails because of it).
+ */
+export const nameOldCustomLines = async <T extends { band_id?: string | null; custom_items?: Quote['custom_items'] | null }>(
+  rows: T[],
+): Promise<T[]> => {
+  try {
+    const needs = (r: T) => Array.isArray(r?.custom_items) && r.custom_items.some((ci) => ci && !textOrUndefined(ci.name)?.trim() && textOrUndefined(ci.description)?.trim());
+    if (!Array.isArray(rows) || !rows.some(needs)) return rows;
+    const lists = new Map<string, ServiceNames | null>();
+    for (const bandId of new Set(rows.filter(needs).map((r) => String(r.band_id || '')).filter(Boolean))) {
+      lists.set(bandId, await bandServiceNames(bandId));
+    }
+    return rows.map((r) => {
+      if (!needs(r)) return r;
+      const list = lists.get(String(r.band_id || ''));
+      if (!list) return r;
+      return { ...r, custom_items: r.custom_items!.map((ci) => {
+        const srv = oldLineService(ci, list);
+        return srv ? { ...ci, ...srv } : ci;
+      }) };
+    });
+  } catch {
+    return rows;
+  }
+};
+
+// ============================================
 // QUOTES CRUD
 // ============================================
 
@@ -200,7 +269,7 @@ export const getQuotes = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    return { data: data ? await nameOldCustomLines(data as Quote[]) : data, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -231,9 +300,10 @@ export const getQuote = async (quoteId: string): Promise<{ data: QuoteWithMusici
 
     if (musiciansError) throw musiciansError;
 
+    const [named] = await nameOldCustomLines([quote]);
     return {
       data: {
-        ...quote,
+        ...named,
         musicians: musicians || [],
       },
       error: null,
@@ -336,7 +406,7 @@ export const updateQuote = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    return { data: data ? (await nameOldCustomLines([data as Quote]))[0] : data, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -503,7 +573,7 @@ export const saveQuoteWithLineup = async (
   const r = (data || {}) as { quote?: Quote; lineup?: { musicians?: QuoteMusician[]; event_id?: string | null; synced?: boolean; confirmed?: boolean } };
   const l = r.lineup || {};
   return {
-    data: r.quote ?? null,
+    data: r.quote ? (await nameOldCustomLines([r.quote]))[0] : null,
     lineup: { musicians: Array.isArray(l.musicians) ? l.musicians : [], eventId: l.event_id ?? null, synced: !!l.synced, confirmed: !!l.confirmed },
     error: r.quote ? null : new Error('Quote not saved'),
   };
@@ -1291,14 +1361,8 @@ export const customItemFromDb = (
 ): QuoteCustomItem => {
   const ownName = textOrUndefined(ci.name)?.trim();
   const stored = textOrUndefined(ci.description)?.trim();
-  if (!ownName && stored && services) {
-    const srv = services.find((s) => s.id === ci.id);
-    const srvText = textOrUndefined(srv?.description)?.trim();
-    const srvName = textOrUndefined(srv?.name)?.trim();
-    if (srv && srvName && srvText && srvText === stored) {
-      return { ...ci, name: srvName, description: srvText, price: ci.amount };
-    }
-  }
+  const srv = oldLineService(ci, services);
+  if (srv) return { ...ci, ...srv, price: ci.amount };
   return {
     ...ci,
     // A row saved before #122/#123 has only `description`: that was its name.
