@@ -210,6 +210,15 @@ test.describe('E4 home and calendar (admin)', () => {
     await expect(app.page.getByText(/ at 7 PM\./).first()).toBeVisible();
     await expect(app.page.getByText('Pier Social · 9 PM').first()).toBeVisible();
     await expect(app.page.getByText(/19:00|21:00/)).toHaveCount(0);
+    // Review: the notification card is whole on every pose (the Laptop pose cut its top off).
+    const cut = await app.page.evaluate(() => {
+      const h = [...document.querySelectorAll('[role="dialog"] h2')].find((e) => (e as HTMLElement).offsetParent && /New Rehearsal/i.test(e.textContent || '')) as HTMLElement | undefined;
+      const scroller = h?.closest('.overflow-y-auto') as HTMLElement | null;
+      if (!h || !scroller) return 'missing';
+      return h.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    });
+    expect(cut).not.toBe('missing');
+    expect(cut as number).toBeGreaterThanOrEqual(0);
     await shot(app, '309-invite-clock');
   });
 });

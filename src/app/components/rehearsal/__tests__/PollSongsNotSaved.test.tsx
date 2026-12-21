@@ -84,4 +84,20 @@ describe('119: where they are used', () => {
     expect(sheet).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and confirmed!'\), 'success'\)/);
     expect(detail).toMatch(/<PollSongsNotSaved/);
   });
+
+  it('review H2: the Calendar poll card says it too, not a plain "scheduled"', async () => {
+    const card = (await import('../RehearsalPollCard.tsx?raw')).default;
+    expect(card).toMatch(/lockedInMessage\(/);
+    expect(card).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and added to the calendar!'\), 'success'\)/);
+  });
+});
+
+describe('review L4: one song, singular', () => {
+  it('the lock-in message and the rehearsal page say "song"', () => {
+    expect(lockedInMessage({ songs: 1, link: false }).text).toBe('Rehearsal confirmed, but its song wasn’t saved. Open it to try again.');
+    keepPollSongs('e2', { bandId: 'b1', name: 'x', songIds: ['s1'] });
+    render(<PollSongsNotSaved eventId="e2" onSaved={() => {}} />);
+    expect(screen.getByText('1 song not saved yet')).toBeTruthy();
+    forgetPollSongs('e2');
+  });
 });

@@ -53,14 +53,21 @@ describe('81: Client & notes edits guests, length, dress code and the client’s
     fireEvent.click(save());
     expect(a.saveFields).toHaveBeenCalledTimes(1);
     const patch = (a.saveFields.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(patch).toMatchObject({
+    // Only the columns that were edited (review M1).
+    expect(patch).toEqual({
       estimated_guests: 160,
       performance_minutes: 120,
       dress_code: 'Black tie',
       client_phone: '917 555 0199',
-      client_email: 'events@aurora.example',
-      client_name: 'Aurora Events',
     });
+  });
+
+  it('review M1: only the edited column is written (guests 0 stays 0, other columns untouched)', () => {
+    const a = open({ ...gig, guests: 0 });
+    fireEvent.change(field('Client / promoter'), { target: { value: 'Aurora Events NYC' } });
+    fireEvent.click(save());
+    const patch = (a.saveFields.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+    expect(patch).toEqual({ client_name: 'Aurora Events NYC' });
   });
 
   it('nothing changed: nothing to save', () => {
