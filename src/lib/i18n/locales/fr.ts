@@ -6748,7 +6748,6 @@ const dict: Dictionary = {
   "{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.": "{name} ne peut pas être envoyé ici. Envoie un PDF, un Word, un Excel, un PowerPoint, un texte, une image, un audio ou une vidéo.",
   "Send a link instead": "Envoyer un lien",
   "Add a file": "Ajouter un fichier",
-  "Open|verb": "Ouvrir",
   "Play|verb": "Lire",
   "Paste a link to the file…": "Colle un lien vers le fichier…",
 };
