@@ -198,7 +198,8 @@ interface EventDetailProps {
   onConfirmQuote?: (event: EventData) => Promise<void> | void;
   onRevertQuote?: (event: EventData) => Promise<void> | void;
   onShareQuote?: (event: EventData) => void;
-  onOpenBandSettings?: () => void;
+  /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -500,6 +501,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isQuote || isShareQuoteOpen || (isAdmin && eventType === 'gig' && !isPersonalGig),
   );
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
+  const [balanceResume, setBalanceResume] = useState(0);
   // F1 (D5): one amount per gig, the accepted quote's total (admins only).
   const agreed = isAdmin && eventType === 'gig' && !isPersonalGig && event.paymentStatus !== 'tbd' ? agreedFromQuote(linkedQuote) : null;
   const feeAmount = Number(event.price) || 0;
@@ -1349,6 +1352,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
   const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
   const [expenseOpen, setExpenseOpen] = useState(false);
+  // 185: the expense being corrected (the same sheet, filled in).
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   // Plan F3: how and when of a payout (one musician, everyone owed, a correction), and the statements.
   const [payoutFor, setPayoutFor] = useState<{ kind: 'one' | 'edit'; userId: string } | { kind: 'all' } | null>(null);
   // M1 (221): how each musician of this gig wants to be paid. Asked only by
@@ -1681,16 +1686,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       body: e ? `${e.title} · ${formatCurrencyExact(e.amount)}` : undefined,
       confirmLabel: t('Delete'),
       destructive: true,
-      zIndex: 130,
+      // Above the expense sheet (130) it can be asked from (185).
+      zIndex: 140,
     });
-    if (ok) await gigExpenses.remove(id);
+    if (ok && (await gigExpenses.remove(id))) setEditingExpenseId((open) => (open === id ? null : open));
   };
+  const editingExpense = editingExpenseId ? gigExpenses.expenses.find((x) => x.id === editingExpenseId) ?? null : null;
   const expenseProps = canAddExpense
     ? {
         expenses: gigExpenses.expenses,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
+        onEditExpense: (id: string) => {
+          gigExpenses.clearDeleteError();
+          setEditingExpenseId(id);
+        },
         deletingExpense: gigExpenses.deleting,
+        // Review L6: a delete that failed says so where it was asked.
+        // (the expense sheet shows its own while it is open over the list).
+        // Review 12-21 (4): an id whose row is gone (deleted elsewhere) no longer hides the error.
+        expenseError: editingExpense ? null : gigExpenses.deleteError?.message ?? null,
       }
     : {};
   const depositAmount = Number(event.depositAmount) || 0;
@@ -3723,7 +3738,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         bandId={event.band_id || selectedBand?.id}
         bandName={event.band_name || selectedBand?.name}
         onClose={() => setIsShareQuoteOpen(false)}
-        onOpenBandSettings={onOpenBandSettings}
+        onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
       />
 
       {canAskBalance && linkedQuote && (
@@ -3735,11 +3750,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
-                  onOpenBandSettings();
+                  // 183: back from Pricing (saved or not) the balance sheet opens again and reads the new details.
+                  onOpenBandSettings(() => {
+                    setBalanceResume((n) => n + 1);
+                    setIsBalanceOpen(true);
+                  });
                 }
               : undefined
           }
@@ -3864,9 +3884,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       {canAddExpense && (
         <GigExpenseSheet
-          open={expenseOpen}
-          onClose={() => setExpenseOpen(false)}
+          open={expenseOpen || !!editingExpense}
+          onClose={() => {
+            setExpenseOpen(false);
+            setEditingExpenseId(null);
+          }}
           onSaved={gigExpenses.reload}
+          expense={editingExpense}
+          onDelete={deleteExpense}
+          deleting={!!editingExpense && gigExpenses.deleting === editingExpense.id}
+          deleteError={editingExpense && gigExpenses.deleteError?.id === editingExpense.id ? gigExpenses.deleteError.message : null}
           bandId={event.band_id as string}
           eventId={event.eventId as string}
           date={event.date}

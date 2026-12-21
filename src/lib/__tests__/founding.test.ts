@@ -30,8 +30,14 @@ describe('founding: the lines in Settings → Plan (plan §0.4)', () => {
     });
   });
 
-  it('in the window, already on a paid plan: choose before the date', () => {
-    expect(founderLines(status(), ent({ source: 'paddle' }), now)?.body).toMatch(/^Choose a plan before .*2027 and the founding price stays/);
+  it('in the window, on a trial or Free: choose before the date', () => {
+    expect(founderLines(status(), ent({ source: 'trial' }), now)?.body).toMatch(/^Choose a plan before .*2027 and the founding price stays/);
+  });
+
+  it('12-20 #174: in the window, a plan already paid (web or store): the founding price is kept, nothing to choose', () => {
+    for (const source of ['paddle', 'apple', 'google'] as const) {
+      expect(founderLines(status(), ent({ source }), now)?.body).toBe('Your plan keeps the founding price for as long as it stays active.');
+    }
   });
 
   it('after the window, a plan bought at the founding price: kept while active', () => {

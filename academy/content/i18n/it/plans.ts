@@ -251,6 +251,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         items: [
           "Scegli Pro o Bandleader prima di quella data e il prezzo fondatori resta finché il piano resta attivo.",
+          "Puoi abbonarti in qualsiasi momento di quei mesi gratuiti. Il primo pagamento è il giorno in cui ti abboni, e i mesi gratuiti finiscono lì. Se il piano finisce prima di loro, la band torna ai mesi gratuiti fino alla loro data.",
           "Passare da mensile ad annuale, o viceversa, lo mantiene. Anche un pagamento recuperato in tempo lo mantiene.",
           "Tornare a Free lo fa finire.",
           "Un admin di una band fondatrice ha il prezzo fondatori anche su Bandleader.",
