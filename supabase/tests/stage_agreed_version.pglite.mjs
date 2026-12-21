@@ -103,7 +103,8 @@ ok(!twice, `runs twice${twice ? `: ${twice}` : ''}`);
 
 const as = async (user, q, params = []) => {
   await db.exec(`SET ROLE ${user ? 'authenticated' : 'anon'}; SELECT set_config('request.jwt.claims', '${user ? `{"sub":"${user}"}` : ''}', false);`);
-  try { return await db.query(q, params); } finally { await db.exec('RESET ROLE;'); }
+  // Back to the owner, with no user: the setup writes below are the database's own.
+  try { return await db.query(q, params); } finally { await db.exec(`RESET ROLE; SELECT set_config('request.jwt.claims', '', false);`); }
 };
 /** A write expected to go through; a failure shows up in the checks after it. */
 const asSafe = (user, q, params = []) => as(user, q, params).catch((e) => e);
@@ -181,9 +182,15 @@ await asSafe(ADMIN, `UPDATE public.event_stage SET mixer = 'XR18', venue_agreed 
 ok((await row(GIG))?.venue_agreed === true, 'ticking "The venue agreed" while changing the stage keeps the tick');
 await asSafe(ADMIN, `UPDATE public.event_stage SET mixer = 'SQ5' WHERE event_id = $1`, [GIG]);
 ok((await row(GIG))?.agreed_reset_at != null, 'then a change marks it');
-await asSafe(ADMIN, `UPDATE public.event_stage SET venue_agreed = true WHERE event_id = $1`, [GIG]);
+// An app from before 300 sends its stale "agreed" again with its next save: still off, still marked.
+await upsert(ADMIN, GIG, { plots: PLOT_WIDER, brings: ['PA', 'Lights'], provides: ['Power 2x 20A', 'Two wedges'], agreed: true, mixer: 'SQ5' });
 r = await row(GIG);
-ok(r?.venue_agreed === true && r?.agreed_reset_at == null, 'a hand tick afterwards clears the mark');
+ok(r?.venue_agreed === false && r?.agreed_reset_at != null, 'an old app re-sending "agreed" after the reset does not turn it back on');
+await asSafe(ADMIN, `UPDATE public.event_stage SET venue_agreed = true WHERE event_id = $1`, [GIG]);
+ok((await row(GIG))?.venue_agreed === false, 'nor a direct tick while the stage is marked');
+const tickSave = await save(ADMIN, GIG, { venue_agreed: true }, Number((await row(GIG))?.revision));
+r = await row(GIG);
+ok(tickSave?.saved === true && r?.venue_agreed === true && r?.agreed_reset_at == null, 'a hand tick through the save of 300 counts, and clears the mark');
 // The mark is the server's.
 await asSafe(ADMIN, `UPDATE public.event_stage SET agreed_reset_at = now() - interval '1 day' WHERE event_id = $1`, [GIG]);
 ok((await row(GIG))?.agreed_reset_at == null, 'a client cannot set the mark');
@@ -236,6 +243,9 @@ ok(a?.saved === true && b?.saved === false && (await row(GIG3))?.mixer === 'X32'
 // Who may save: admins of the gig's band only.
 const member = await save(MEMBER, GIG3, { mixer: 'Kazoo' }, Number((await row(GIG3))?.revision));
 ok(!!member?.error && (await row(GIG3))?.mixer === 'X32', `a member cannot save the stage (${member?.error?.code})`);
+await db.query(`DELETE FROM public.event_stage WHERE event_id = $1`, [GIG4]);
+await asSafe(ADMIN, `INSERT INTO public.event_stage (event_id, band_id, revision) VALUES ($1, $2, 9223372036854775807)`, [GIG4, BAND]);
+ok(Number((await row(GIG4))?.revision) === 0, 'a new row starts at revision 0, whatever the client sends');
 await db.query(`DELETE FROM public.event_stage WHERE event_id = $1`, [GIG4]);
 const memberNew = await save(MEMBER, GIG4, { mixer: 'Kazoo' }, null);
 ok(!!memberNew?.error && (await row(GIG4)) === null, `nor make one (${memberNew?.error?.code})`);

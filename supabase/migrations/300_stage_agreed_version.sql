@@ -84,10 +84,10 @@ DECLARE
   v_content boolean;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    -- A new row starts unmarked. Its revision is left as given: an upsert's
-    -- conflict branch reads it (EXCLUDED) and must see what the client sent.
+    -- A new row starts unmarked, at revision 0, whatever the client sent (a
+    -- huge revision would make the row impossible to change).
     NEW.agreed_reset_at := NULL;
-    IF NEW.revision IS NULL OR NEW.revision < 0 THEN NEW.revision := 0; END IF;
+    NEW.revision := 0;
     RETURN NEW;
   END IF;
 
@@ -100,6 +100,16 @@ BEGIN
   -- The mark is the server's: a client can clear it, never set it.
   IF NEW.agreed_reset_at IS NOT NULL AND NEW.agreed_reset_at IS DISTINCT FROM OLD.agreed_reset_at THEN
     NEW.agreed_reset_at := OLD.agreed_reset_at;
+  END IF;
+
+  -- 259: an app from before 300 never reads the reset back, so its next save
+  -- sends the old "agreed" again. While the stage is marked, only the save
+  -- of 300 (bw_save_event_stage) or the venue's own answer (210, no account)
+  -- may turn the agreement back on.
+  IF OLD.agreed_reset_at IS NOT NULL AND NOT OLD.venue_agreed AND NEW.venue_agreed
+     AND auth.uid() IS NOT NULL
+     AND coalesce(current_setting('bw.stage_save', true), '') <> '1' THEN
+    NEW.venue_agreed := false;
   END IF;
 
   -- 259: what the venue agrees to.
@@ -203,6 +213,8 @@ BEGIN
   IF v_bad IS NOT NULL THEN
     RAISE EXCEPTION 'These stage fields can''t be saved here: %', array_to_string(v_bad, ', ') USING ERRCODE = '22023';
   END IF;
+  -- The trigger knows this save reads what it writes over (an admin's tick counts).
+  PERFORM set_config('bw.stage_save', '1', true);
 
   -- Locks the row; the update policy applies, so only those who may change it find it.
   SELECT * INTO v_row FROM public.event_stage s WHERE s.event_id = p_event_id FOR UPDATE;

@@ -30,7 +30,7 @@ function summary(f: StageField, s: StageData, t: T): string {
     case 'inputDetails':
       return t('{count} channels with details', { count: Object.keys(s.inputDetails ?? {}).length });
     case 'monitorMixes':
-      return (s.monitorMixes ?? []).map((m) => m.name || m.kind).join(', ') || '—';
+      return (s.monitorMixes ?? []).map((m) => [m.who, m.wants].filter(Boolean).join(': ') || m.kind).join(', ') || '—';
     case 'mixer':
       return s.mixer || '—';
     case 'bandBrings':

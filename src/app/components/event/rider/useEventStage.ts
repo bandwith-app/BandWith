@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
@@ -131,11 +131,19 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [saved, setSaved] = useState(false);
-  // The revision this screen loaded (300), and the server's "changed after the venue agreed" mark.
-  const [revision, setRevision] = useState<number | null>(null);
+  // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
   const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; base: StageData | null; agreedResetAt: string | null }) | null>(null);
-  const [me, setMe] = useState<string | null>(null);
+  // What the next save goes over, current even between two saves of one tap
+  // (Save, then + New layout): the stored revision, and the stage my edits
+  // started from. While a conflict waits, that stays the stage from before
+  // it, so a second try still knows which sections are mine (260).
+  const known = useRef<{ saved: boolean; revision: number | null; base: StageData | null; pendingBase: StageData | null | undefined }>({
+    saved: false,
+    revision: null,
+    base: null,
+    pendingBase: undefined,
+  });
   const [available, setAvailable] = useState(true);
   const [rider, setRider] = useState<EventRider | null>(null);
   const [loading, setLoading] = useState(false);
@@ -162,7 +170,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setAvailable(s.data !== null || !!s.error);
       setStage(s.data?.data ?? null);
       setSaved(!!s.data?.saved);
-      setRevision(s.data?.revision ?? null);
+      known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null, pendingBase: undefined };
       setAgreedResetAt(s.data?.agreedResetAt ?? null);
       setRider(r.data);
       setLoading(false);
@@ -218,17 +226,6 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     [isAdmin, band.loaded, band.available, fromBand, changes, saveFromGig],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    void supabase.auth
-      .getUser()
-      .then(({ data }) => !cancelled && setMe(data.user?.id ?? null))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   /**
    * Saves the stage over the revision this screen loaded (case 260). The
    * screen keeps showing what is stored until the save went through, so a
@@ -242,15 +239,25 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       const res = await saveEventStageChecked(eventId, bandId, next, expected);
       if (res.status === 'saved') {
         // The server decides "venue agreed": a change after the agreement turns it off (300).
-        setStage(res.venueAgreed !== undefined ? { ...next, venueAgreed: res.venueAgreed } : next);
+        const stored = res.venueAgreed !== undefined ? { ...next, venueAgreed: res.venueAgreed } : next;
+        known.current = { saved: true, revision: res.revision, base: stored, pendingBase: undefined };
+        setStage(stored);
         setSaved(true);
-        setRevision(res.revision);
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
         setConflict(null);
         return true;
       }
       if (res.status === 'conflict') {
         // The screen shows what is stored now; mine waits in the question.
+        // The next try still compares with the stage my edits started from.
+        if (known.current.pendingBase === undefined) known.current.pendingBase = base;
+        // Who I am, only when it matters: my own change on another screen.
+        let me: string | null = null;
+        try {
+          me = (await supabase.auth.getUser()).data.user?.id ?? null;
+        } catch {
+          me = null;
+        }
         setStage(res.theirs);
         setSaved(true);
         setAgreedResetAt(res.agreedResetAt);
@@ -271,10 +278,14 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
       return false;
     },
-    [eventId, bandId, me, t],
+    [eventId, bandId, t],
   );
 
-  const save = useCallback((next: StageData) => write(next, saved ? revision : null, saved ? stage : null), [write, saved, revision, stage]);
+  const save = useCallback((next: StageData) => {
+    const k = known.current;
+    const base = k.pendingBase !== undefined ? k.pendingBase : k.base;
+    return write(next, k.saved ? k.revision : null, base);
+  }, [write]);
 
   /** Case 260: "Use mine" writes what I changed over their stage; "Use theirs" drops my edit. */
   const resolveConflict = useCallback(
@@ -283,10 +294,11 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       if (!c) return false;
       if (choice === 'theirs') {
         // Their stage is the one on screen now: the next save goes over it.
-        setRevision(c.revision);
+        known.current = { saved: true, revision: c.revision, base: c.theirs, pendingBase: undefined };
         setConflict(null);
         return true;
       }
+      known.current.pendingBase = undefined;
       return write(mergeMine(c.base, c.mine, c.theirs), c.revision, c.theirs);
     },
     [conflict, write],

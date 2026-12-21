@@ -198,10 +198,13 @@ export async function saveEventStageChecked(eventId: string, bandId: string, sta
  */
 export async function newRiderVersion(rider: EventRider): Promise<Result<EventRider | null>> {
   const version = Math.min(999, (rider.version ?? 1) + 1);
+  // Only over the version this screen read: one already moved on elsewhere
+  // writes nothing (and the screen reloads), never the same number again.
   const { data, error } = await supabase
     .from('contracts')
     .update({ version, status: 'draft', sent_at: null, viewed_at: null })
     .eq('id', rider.id)
+    .eq('version', rider.version)
     .select('id');
   if (error) return { data: null, error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {

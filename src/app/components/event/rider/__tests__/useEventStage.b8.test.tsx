@@ -163,6 +163,51 @@ describe('260: two admins on the same stage', () => {
     expect(result.current.conflict).toBeNull();
   });
 
+  it('two saves of one tap (Save, then + New layout) each go over the latest revision', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    let rev = 4;
+    svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, _s: StageData, expected: number | null) =>
+      expected === rev ? { status: 'saved', revision: ++rev } : { status: 'conflict', theirs: stored, revision: rev, by: 'me', byName: null, agreedResetAt: null },
+    );
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.mixer).toBe('XR18'));
+    let a: boolean | undefined;
+    let b: boolean | undefined;
+    await act(async () => {
+      const save = result.current.save;
+      a = await save({ ...stored, mixer: 'X32' });
+      b = await save({ ...stored, mixer: 'X32', bandBrings: ['PA', 'Lights'] });
+    });
+    expect([a, b]).toEqual([true, true]);
+    expect(svc.saveEventStageChecked.mock.calls.map((c) => c[3])).toEqual([4, 5]);
+    expect(result.current.conflict ?? null).toBeNull();
+  });
+
+  it('a second try after closing the question still knows which sections are mine', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    const theirs: StageData = { ...stored, mixer: 'X32', venueAgreed: true };
+    svc.saveEventStageChecked.mockImplementation(async () => ({ status: 'conflict', theirs, revision: 5, by: 'u-marta', byName: 'Marta Reyes', agreedResetAt: null }));
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.mixer).toBe('XR18'));
+    // The sheet was filled when it opened: the old mixer, my new venue list.
+    const mine = { ...stored, venueProvides: ['Power', 'Two wedges'] };
+    await act(async () => {
+      await result.current.save(mine);
+    });
+    act(() => result.current.closeConflict!());
+    await act(async () => {
+      await result.current.save(mine);
+    });
+    expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
+    svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, s: StageData) => ({ status: 'saved', revision: 6, stage: s }));
+    await act(async () => {
+      await result.current.resolveConflict!('mine');
+    });
+    const merged = svc.saveEventStageChecked.mock.calls.at(-1)![2] as StageData;
+    // Marta's mixer and the venue's agreement stay; my list goes in.
+    expect(merged).toMatchObject({ mixer: 'X32', venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
+  });
+
   it('"Use theirs" keeps their stage and drops my edit', async () => {
     svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
     const theirs: StageData = { ...stored, mixer: 'X32' };
