@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
@@ -55,6 +56,34 @@ async function seedGig(app: App, status: string, notice: 'invite' | 'reask') {
   });
   await app.page.reload();
   await app.settle();
+}
+
+/** The label stays inside its button, and the button inside the screen. */
+async function expectFits(button: Locator) {
+  const r = await button.evaluate((el) => {
+    const label = document.createRange();
+    label.selectNodeContents(el);
+    const l = label.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    return { left: l.left - b.left, right: b.right - l.right, below: window.innerHeight - b.bottom };
+  });
+  expect(r.left, 'label inside the left edge').toBeGreaterThanOrEqual(0);
+  expect(r.right, 'label inside the right edge').toBeGreaterThanOrEqual(0);
+  expect(r.below, 'button not cut by the bottom of the screen').toBeGreaterThanOrEqual(0);
+}
+
+/** The message on screen (if still there) never lies over this button. */
+async function expectToastClear(app: App, button: Locator) {
+  const toast = app.page.locator('.bw-toast').first();
+  await expect(toast).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [a, b] = [await toast.boundingBox(), await button.boundingBox()];
+      if (!a || !b) return 'gone';
+      const apart = a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x;
+      return apart ? 'clear' : 'covered';
+    })
+    .toBe('clear');
 }
 
 test.describe('member', () => {
@@ -141,6 +170,8 @@ test.describe('member', () => {
     const db = await app.readDb();
     expect(db.event_members.filter((m) => String(m.event_id).startsWith('e2e00000-0000-4000-8000-0000000b01') && m.status === 'pending')).toHaveLength(3);
     await expect(inAll).toBeVisible();
+    await expectFits(inAll);
+    await expectFits(app.page.getByRole('button', { name: app.t("Some nights I can't"), exact: true }).filter({ visible: true }).first());
     await shot(app, '103');
   });
 
@@ -172,6 +203,8 @@ test.describe('member', () => {
     await expect(sheet.getByTestId('poll-write-failed').first()).toContainText(app.t('Not sent. Your votes are still here.'));
     // The vote given before is still there.
     expect(await myVotes()).toBe(1);
+    // Not saved, so nothing on screen says it was.
+    await expect(app.page.getByText(app.t('Marked unavailable for all dates.'))).toHaveCount(0);
     await shot(app, '274');
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });
@@ -183,7 +216,9 @@ test.describe('member', () => {
     await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t("You're going")).first()).toBeVisible();
     await expect(app.page.getByRole('button', { name: app.t('Add a note'), exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+    const change = app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first();
+    await expect(change).toBeVisible();
+    await expectToastClear(app, change);
     await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
     await shot(app, '115');
   });
@@ -223,6 +258,7 @@ test.describe('member', () => {
     await expect(app.page.getByTestId('inbox-answer-sending').filter({ visible: true }).first()).toHaveText(app.t('Your answer: {answer}', { answer: app.t("Can't make it") }));
     await inboxItem(app, `Gig invitation: ${TITLE}`).click();
     await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("Can't make it") }));
+    await expectToastClear(app, app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first());
     await shot(app, '298');
     // Back online: the answer and the note are saved together.
     await app.page.context().setOffline(false);
@@ -299,6 +335,10 @@ test.describe('admin', () => {
     expect(after.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id)).toHaveLength(votes);
     expect(after.rehearsal_poll_options.filter((o) => o.poll_id === poll.id)).toHaveLength(options);
     await shot(app, '273');
+    // Try again, now that it works: the poll goes.
+    await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
+    await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
+    await expect.poll(async () => (await app.readDb()).rehearsal_polls.some((p) => p.id === poll.id)).toBe(false);
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });
 
@@ -310,6 +350,7 @@ test.describe('admin', () => {
     await expect(answers).toContainText(app.t('Going'));
     await expect(answers).toContainText(app.t("Can't make it"));
     await expect(answers).not.toContainText(app.t('Maybe'));
+    await answers.scrollIntoViewIfNeeded();
     await shot(app, '310');
   });
 });

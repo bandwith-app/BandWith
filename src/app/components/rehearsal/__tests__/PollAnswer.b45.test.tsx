@@ -26,6 +26,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   setPollVote: vi.fn(async () => ({ error: null })),
 }));
 
+import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
@@ -91,7 +92,42 @@ describe('273: delete poll fails', () => {
   });
 });
 
+describe('273: delete fails from the Calendar card', () => {
+  it('the message has Try again, and it deletes', async () => {
+    svc.deleteError = new Error('Failed to fetch');
+    const said: AppToast[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<AppToast>).detail);
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    const toast = vi.fn();
+    render(<RehearsalPollCard poll={poll()} currentUserId="me" isAdmin defaultExpanded onShowToast={toast} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete poll' }));
+    const deletes = screen.getAllByRole('button', { name: 'Delete poll' });
+    fireEvent.click(deletes[deletes.length - 1]);
+    await waitFor(() => expect(said).toHaveLength(1));
+    window.removeEventListener(APP_TOAST_EVENT, hear);
+    expect(said[0]).toMatchObject({ message: 'Not deleted. Votes are safe.', type: 'error', action: { label: 'Try again' } });
+    svc.deleteError = null;
+    await act(async () => { await said[0].action!.onClick(); });
+    expect(toast).toHaveBeenCalledWith('Rehearsal poll deleted.', 'info');
+  });
+});
+
 describe('274: "None work" fails', () => {
+  it('never says it was marked before it is saved', async () => {
+    svc.poll = poll();
+    svc.noneError = new Error('Failed to fetch');
+    const toast = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onShowToast={toast} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    await screen.findByTestId('poll-write-failed');
+    expect(toast).not.toHaveBeenCalled();
+    // Try again, saved this time: now it says so.
+    svc.noneError = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Marked unavailable for all dates.', 'info'));
+  });
+
   it('says the votes are still here, shows them, and offers Try again', async () => {
     svc.poll = poll();
     svc.noneError = new Error('Failed to fetch');
