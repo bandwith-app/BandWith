@@ -788,6 +788,22 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           locking={isFinalizing}
           onDone={handleDone}
           onClose={onClose}
+          onNoneWork={handleNoneWork}
+          noneWorkOn={declinedAll}
+          notice={
+            failure ? (
+              <div role="alert" data-testid="poll-write-failed" className="flex flex-col gap-2 p-3 rounded-[16px] border-2 border-destructive">
+                <p className="bw-body-md">{failure === 'none' ? t('Not sent. Your votes are still here.') : t('Not deleted. Votes are safe.')}</p>
+                <button
+                  type="button"
+                  className="self-start min-h-11 px-4 rounded-full border-[1.5px] border-foreground bw-button-sm cursor-pointer"
+                  onClick={() => (failure === 'none' ? handleNoneWork() : void handleDeletePoll())}
+                >
+                  {t('Try again')}
+                </button>
+              </div>
+            ) : null
+          }
         />
       )}
     </>

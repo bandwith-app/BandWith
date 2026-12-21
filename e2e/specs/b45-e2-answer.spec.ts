@@ -94,6 +94,8 @@ test.describe('member', () => {
       const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
       const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
       const now = new Date().toISOString();
+      // No urgent popup over the page (as the other cases here).
+      db.notifications = db.notifications.filter((n) => n.priority !== 'high');
       db.gig_series = db.gig_series ?? [];
       db.gig_series_members = db.gig_series_members ?? [];
       db.gig_series.push({
@@ -151,8 +153,11 @@ test.describe('member', () => {
     // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
     await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
-    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
-    await expect(sheet).toBeVisible();
+    const dialog = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
+    await expect(dialog).toBeVisible();
+    // Laptop pose: the sheet is under the split; the pads and "None work" are on its Deck.
+    const deck = app.page.getByRole('region', { name: app.t('Your vote'), exact: true });
+    const sheet = (await deck.count()) > 0 ? deck.last() : dialog;
     await sheet.getByRole('button', { pressed: false, name: /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/ }).first().click();
     const myVotes = async () => {
       const db = await app.readDb();
@@ -162,7 +167,7 @@ test.describe('member', () => {
     await expect.poll(myVotes).toBe(1);
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_poll_unavailable: 'fail' }; });
     await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
-    await expect(sheet.getByTestId('poll-write-failed')).toContainText(app.t('Not sent. Your votes are still here.'));
+    await expect(sheet.getByTestId('poll-write-failed').first()).toContainText(app.t('Not sent. Your votes are still here.'));
     // The vote given before is still there.
     expect(await myVotes()).toBe(1);
     await shot(app, '274');
