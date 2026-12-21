@@ -6803,6 +6803,8 @@ const dict: Dictionary = {
   "“{title}” wasn’t added: it’s already in your library.": "“{title}” não foi adicionada: já está na sua biblioteca.",
   "Could not restore the setlist": "Não foi possível restaurar a setlist",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Needs an uploaded recording: add it in Words, under Files.": "Precisa de uma gravação enviada: adicione-a em Palavras, em Arquivos.",
+  "Needs the lyrics: add them in Words.": "Precisa da letra: adicione-a em Palavras.",
   "Title": "Título",
   "Score": "Arquivo de partitura",
   "Not saved. Nothing is lost.": "Não foi salvo. Nada se perdeu.",

@@ -53,7 +53,7 @@ const liveValuesOf = (song: Song): LiveTempoValues => ({
 export const SongLiveSection: React.FC<{
   song: Song;
   isAdmin: boolean;
-  /** Opens the Audio & files sheet (step 1). */
+  /** Opens where the recording is added (step 1: the editor's Files). */
   onOpenFiles: () => void;
   onSaved: (song: Song) => void;
   /** A step to bring into view (a Ready-for-Live warning). */
@@ -103,7 +103,7 @@ export const SongLiveSection: React.FC<{
   const bpmNum = Number(bpm) > 0 ? Number(bpm) : null;
   const meter = songMeter({ timeSignature: live.timeSignature || null, chart });
   const liveChanged = JSON.stringify(live) !== JSON.stringify(liveValuesOf(song));
-  const needsTrack = <p className="bw-body-sm text-muted-foreground">{t('Needs an uploaded recording (step 1).')}</p>;
+  const needsTrack = <p className="bw-body-sm text-muted-foreground">{t('Needs an uploaded recording: add it in Words, under Files.')}</p>;
 
   const steps: { key: LiveStep; title: string; done: boolean; problem: boolean; body: React.ReactNode; tell?: string }[] = [
     {
@@ -236,7 +236,7 @@ export const SongLiveSection: React.FC<{
       problem: statusOf('lines') === 'fix',
       tell: t('“{title}”: the lyrics need timing again for Live.', { title: song.title }),
       body: !song.lyrics?.trim() ? (
-        <p className="bw-body-sm text-muted-foreground">{t('Needs the lyrics (Lyrics & chords).')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Needs the lyrics: add them in Words.')}</p>
       ) : isAdmin ? (
         <>
           <p className="bw-body-sm text-muted-foreground">{t('When each line starts, so the words light up on time.')}</p>

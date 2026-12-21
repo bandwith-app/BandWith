@@ -179,6 +179,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const [fileError, setFileError] = React.useState<string | null>(null);
   // Chord analyzer prototype (local dev flag): a chart found in the recording, into the draft.
   const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
+  const [beforeAnalysis, setBeforeAnalysis] = React.useState<{ chart: SongChart | null } | null>(null);
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), []);
 
@@ -188,6 +189,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     setDraft(draftOf(song));
     setConflict(null);
     setMoved(0);
+    setBeforeAnalysis(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new song only
   }, [song.id]);
   React.useEffect(() => {
@@ -597,6 +599,24 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         lyrics={draft.lyrics}
         onRemoveLyrics={() => set('lyrics', '')}
       />
+      {draft.chart?.source === 'audio-analysis' && beforeAnalysis && (
+        <div className="flex flex-col gap-2 p-4 rounded-[24px] bg-card" role="status" data-analysis-preview>
+          <p className="bw-body-md">{t('New chords from your recording. Save to keep them.')}</p>
+          <PillButton
+            size="sm"
+            variant="outline"
+            fullWidth={false}
+            className="self-start"
+            icon={<RotateCcw className="w-4 h-4" />}
+            onClick={() => {
+              set('chart', beforeAnalysis.chart);
+              setBeforeAnalysis(null);
+            }}
+          >
+            {beforeAnalysis.chart ? t('Undo: put the previous chart back') : t('Undo')}
+          </PillButton>
+        </div>
+      )}
       {chordAnalyzerOn() && (
         <>
           <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Mic className="w-4 h-4" />} onClick={() => setAnalyzeOpen(true)} data-analyze-audio>
@@ -609,7 +629,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
             bpm={Number(draft.bpm) > 0 ? Number(draft.bpm) : null}
             timeSignature={draft.timeSignature || null}
             hasChart={!!draft.chart}
-            onApply={(c) => set('chart', c)}
+            onApply={(c) => {
+              setBeforeAnalysis((b) => b ?? { chart: draft.chart });
+              set('chart', c);
+            }}
           />
         </>
       )}
@@ -731,7 +754,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </div>
 
       <div ref={bodyRef} className="flex-1 px-4 pt-4 pb-6 w-full" role={mode === 'expert' ? 'tabpanel' : undefined} aria-label={mode === 'expert' ? tabLabel[tab] : t('Easy')}>
-        {mode === 'easy' ? easy : tab === 'words' ? words : tab === 'chords' ? chords : tab === 'structure' ? structure : tab === 'voices' ? voices : timing}
+        {/* Locked while saving: nothing typed meanwhile is dropped when the editor closes. */}
+        <fieldset disabled={persist.saving} className="contents">
+          {mode === 'easy' ? easy : tab === 'words' ? words : tab === 'chords' ? chords : tab === 'structure' ? structure : tab === 'voices' ? voices : timing}
+        </fieldset>
         {fileError && <p role="alert" className="bw-body-sm text-destructive mt-3">{fileError}</p>}
         <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />
       </div>

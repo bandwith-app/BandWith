@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, songPage, songEditor, saveSongSection } from '../support/songs';
 
 /**
  * Ready for Live (docs/plans/live-ready-songs.md §4): with the new Live on
@@ -54,16 +54,19 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
   await expect(sheet).toContainText(app.t('Set where bar 1 is, under Tempo changes.'));
   await app.check('Ready for Live: what to fix');
-  // Song editor (12-15): each fix opens its own step of Get ready for Live.
+  // Block 3: each fix opens the song's editor at its step (the tempo: Expert › Timing).
   await sheet.getByRole('button', { name: app.t('Set the tempo: tap it or take it from the recording.') }).click();
   await app.settle();
-  const step = songPage(app).locator('[data-live-step="tempo"][data-focused]');
+  const editor = songEditor(app);
+  await expect(editor.getByRole('tab', { name: app.t('Timing'), exact: true })).toHaveAttribute('aria-selected', 'true');
+  const step = editor.locator('[data-editor-step="tempo"]');
   await expect(step).toBeVisible();
   await step.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('92');
-  await step.getByRole('button', { name: app.t('Save the tempo'), exact: true }).click();
+  await saveSongSection(app);
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.bpm).toBe(92);
+  // Saved: back on the song, one thing left.
   await expect(songPage(app).getByTestId('live-readiness')).toContainText(app.t('1 thing to fix'));
-  await app.check('Get ready for Live: tempo saved');
+  await app.check('Song page after the tempo is saved');
 });
 
 test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those songs', async ({ app }) => {

@@ -1,0 +1,306 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+/*
+ * Dec 20 feedback, block 3: the song editor opens IN the song page (case 34),
+ * Easy and Expert share one draft (35, 36), one Save writes everything
+ * (41), its error sits right above it (42), and a bandmate's save meanwhile
+ * comes back as a choice (251). It replaces the per-section sheets of 12-15;
+ * the data bugs those sheets fixed are pinned here again (a link recording and
+ * a Spotify track visible and removable, a link over an uploaded score said
+ * before the save, long lyrics never cut).
+ */
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+const band = vi.hoisted(() => ({
+  selectedBand: {
+    id: 'band-1',
+    name: 'Velvet Static',
+    members: [{ user_id: 'marta', is_active: true, stage_name: null, profile: { full_name: 'Marta C.' } }],
+  },
+  isAdmin: true,
+}));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => band, useOptionalBand: () => band }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
+vi.mock('@/lib/services/songs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/songs')>()),
+  getSongUsage: vi.fn(async () => ({ setlists: [], gigs: [] })),
+  getBandGenres: vi.fn(async () => []),
+}));
+const live = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/liveV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/liveV2')>()),
+  useLiveV2: () => live.on,
+}));
+vi.mock('@/lib/services/lineTimings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/lineTimings')>()),
+  loadLineSync: vi.fn(async () => ({ source: null })),
+}));
+const edit = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock('@/lib/songDraftSave', () => ({ saveSongDraft: edit.save }));
+
+import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
+import type { Song } from '@/lib/services/songs';
+import type { SongDraft } from '@/lib/songDraft';
+
+const song = {
+  id: 'song-1',
+  band_id: 'band-1',
+  title: 'Brooklyn Nights',
+  artist: 'Velvet Static',
+  key: 'Bb',
+  bpm: 96,
+  time_signature: '4/4',
+  count_in_bars: 1,
+  duration_seconds: 214,
+  status: 'ready',
+  priority: 'normal',
+  lyrics: '[Bb]Lights on the [F]bridge',
+  notes: 'Watch the ending\nChords: https://tabs.example.com/brooklyn',
+  audio_url: 'https://drive.example.com/brooklyn-demo',
+  spotify_id: '4uLU6hMCjMI75M1A2tKUQC',
+  chart_url: null,
+  youtube_url: null,
+  updated_at: 't1',
+} as unknown as Song;
+
+const props = (over: Partial<SongPageProps> = {}): SongPageProps => ({
+  song,
+  isAdmin: true,
+  pane: false,
+  onClose: vi.fn(),
+  onPlay: vi.fn(),
+  onOpenChart: vi.fn(),
+  onSuggestChange: vi.fn(),
+  onSetStatus: vi.fn(),
+  onDelete: vi.fn(),
+  onOpenExternal: vi.fn(),
+  ...over,
+});
+
+const openEditor = async (mode: 'Easy' | 'Expert' = 'Easy') => {
+  fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Editor' }));
+  const editor = await screen.findByTestId('song-editor');
+  fireEvent.click(within(screen.getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: mode }));
+  return editor;
+};
+const tab = (name: string) => fireEvent.click(within(screen.getByRole('tablist', { name: 'Editor sections' })).getByRole('tab', { name }));
+const saveButton = () => screen.getByRole('button', { name: 'Save' });
+const lastDraft = (): SongDraft => edit.save.mock.calls.at(-1)![1];
+
+afterEach(() => {
+  cleanup();
+  edit.save.mockReset();
+  live.on = false;
+  localStorage.clear();
+});
+
+describe('one editor in the page (cases 34, 35, 36)', () => {
+  it('Easy: title, artist, lyrics and chords with the hint, the recording, one Save', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    expect(within(editor).getByLabelText('Title')).toBeTruthy();
+    expect(within(editor).getByLabelText('Artist')).toBeTruthy();
+    const words = within(editor).getByRole('group', { name: 'Lyrics and chords' });
+    expect(words.textContent).toContain('Tap a word to add a chord');
+    expect(within(editor).getByTestId('slot-recording')).toBeTruthy();
+    expect(within(editor).getAllByRole('button', { name: 'Save' })).toHaveLength(1);
+    // BPM lives in Timing only: one place per datum.
+    expect(within(editor).queryByLabelText('BPM')).toBeNull();
+  });
+
+  it('Expert has Words · Chords · Structure · Voices · Timing; Easy ⇄ Expert keeps the draft', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn Nights (Live)' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: 'Expert' }));
+    const tabs = within(screen.getByRole('tablist', { name: 'Editor sections' })).getAllByRole('tab').map((x) => x.textContent);
+    expect(tabs).toEqual(['Words', 'Chords', 'Structure', 'Voices', 'Timing']);
+    expect((within(editor).getByLabelText('Title') as HTMLInputElement).value).toBe('Brooklyn Nights (Live)');
+    tab('Structure');
+    expect(within(screen.getByRole('list', { name: 'Structure' })).getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: 'Easy' }));
+    expect((within(editor).getByLabelText('Title') as HTMLInputElement).value).toBe('Brooklyn Nights (Live)');
+  });
+
+  it('X with changes asks; Discard goes back to the song with nothing written', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the song' }));
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+    expect(screen.getByRole('heading', { name: 'Brooklyn Nights' })).toBeTruthy();
+    expect(edit.save).not.toHaveBeenCalled();
+  });
+
+  it('Save goes back to the song with it saved', async () => {
+    edit.save.mockImplementation(async (_l: Song, d: SongDraft) => ({ saved: { ...song, title: d.title, updated_at: 't2' } }));
+    const onSaved = vi.fn();
+    render(<SongPage {...props({ onSaved })} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn Nights (Live)' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: 'Brooklyn Nights (Live)' }));
+  });
+});
+
+describe('Timing: one Save for tempo, meter and count-in (case 41)', () => {
+  it('values set, another tab and back: all three written by the one Save', async () => {
+    edit.save.mockImplementation(async () => ({ saved: song }));
+    render(<SongPage {...props()} />);
+    await openEditor('Expert');
+    tab('Timing');
+    fireEvent.change(screen.getByLabelText('BPM'), { target: { value: '133' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Time signature 6/8' }));
+    fireEvent.click(screen.getByRole('button', { name: '2 bars' }));
+    tab('Words');
+    tab('Timing');
+    expect((screen.getByLabelText('BPM') as HTMLInputElement).value).toBe('133');
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(edit.save).toHaveBeenCalledTimes(1));
+    expect(lastDraft()).toMatchObject({ bpm: '133', timeSignature: '6/8', countInBars: 2 });
+  });
+});
+
+describe('a failed save (case 42)', () => {
+  it('says so right above Save, keeps the editor open, Try again saves', async () => {
+    edit.save.mockRejectedValueOnce(new Error('Failed to fetch')).mockImplementation(async () => ({ saved: { ...song, title: 'Brooklyn' } }));
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn' } });
+    fireEvent.click(saveButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Not saved. Nothing is lost.');
+    expect(alert.textContent).not.toContain('Failed to fetch');
+    // Right above Save, in its bar.
+    expect(alert.compareDocumentPosition(saveButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('song-editor')).toBeTruthy();
+    expect((within(editor).getByLabelText('Title') as HTMLInputElement).value).toBe('Brooklyn');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+  });
+
+  it('the status not written (storage full): the error, and the editor stays', async () => {
+    edit.save.mockImplementation(async () => ({ saved: song }));
+    const onSetStatus = vi.fn(async () => false);
+    render(<SongPage {...props({ onSetStatus })} />);
+    await openEditor('Expert');
+    fireEvent.click(screen.getByRole('button', { name: 'Learning' }));
+    fireEvent.click(saveButton());
+    expect((await screen.findByRole('alert')).textContent).toContain('Not saved. Nothing is lost.');
+    expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1' }), 'learning');
+    expect(screen.getByTestId('song-editor')).toBeTruthy();
+  });
+});
+
+describe('two admins (case 251)', () => {
+  it('both changed the notes: names who, shows both, Keep both saves theirs then mine', async () => {
+    const theirs = { ...song, notes: 'Start on the bass\nChords: https://tabs.example.com/brooklyn', updated_at: 't2' } as Song;
+    edit.save
+      .mockImplementationOnce(async (_l: Song, d: SongDraft) => ({
+        conflict: { theirs, draft: d, by: 'marta', conflicts: [{ field: 'bandNotes', mine: d.bandNotes, theirs: 'Start on the bass' }] },
+      }))
+      .mockImplementation(async (_l: Song, d: SongDraft) => ({ saved: { ...theirs, notes: d.bandNotes } }));
+    render(<SongPage {...props()} />);
+    await openEditor('Expert');
+    fireEvent.change(screen.getByLabelText('Band notes'), { target: { value: 'Slow intro' } });
+    fireEvent.click(saveButton());
+    const sheet = await screen.findByRole('dialog', { name: 'Marta C. changed these notes' });
+    expect(within(sheet).getByText('Yours')).toBeTruthy();
+    expect(within(sheet).getByText('Marta C.’s')).toBeTruthy();
+    expect(sheet.textContent).toContain('Slow intro');
+    expect(sheet.textContent).toContain('Start on the bass');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Keep both' }));
+    await waitFor(() => expect(edit.save).toHaveBeenCalledTimes(2));
+    expect(edit.save.mock.calls[1][0]).toMatchObject({ updated_at: 't2' });
+    expect(lastDraft().bandNotes).toBe('Start on the bass\nSlow intro');
+  });
+});
+
+describe('Files in Words: what is there is visible and removable', () => {
+  it('the link recording, the Spotify track and the chords link are there, and their removal is saved', async () => {
+    edit.save.mockImplementation(async () => ({ saved: { ...song, audio_url: null, spotify_id: null } }));
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Expert');
+    const files = within(editor).getByRole('region', { name: 'Files' });
+    const recording = within(files).getByLabelText('Recording link') as HTMLInputElement;
+    expect(recording.value).toBe('https://drive.example.com/brooklyn-demo');
+    const spotify = within(files).getByLabelText('Spotify') as HTMLInputElement;
+    expect(spotify.value).toBe('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+    fireEvent.click(within(within(files).getByTestId('slot-recording')).getByRole('button', { name: 'Remove the link' }));
+    fireEvent.change(spotify, { target: { value: '' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(edit.save).toHaveBeenCalled());
+    expect(lastDraft().audio).toMatchObject({ link: '', ref: null, file: null });
+    expect(lastDraft().spotify).toBe('');
+    // The chords link stays (round trip through the band notes).
+    expect(lastDraft().chordsUrl).toBe('https://tabs.example.com/brooklyn');
+  });
+
+  it('a score link over an uploaded score says it replaces it, before the save', async () => {
+    render(<SongPage {...props({ song: { ...song, chart_url: 'sb://song-files/band-1/chart.pdf' } as Song })} />);
+    const editor = await openEditor('Expert');
+    const slot = within(editor).getByTestId('slot-score');
+    expect(within(slot).getByRole('button', { name: 'Replace score' })).toBeTruthy();
+    fireEvent.click(within(slot).getByRole('button', { name: 'Or paste a link' }));
+    fireEvent.change(within(slot).getByLabelText('Sheet music link'), { target: { value: 'https://charts.example.com/brooklyn.pdf' } });
+    expect(within(slot).getByRole('status').textContent).toBe('The link replaces the uploaded file when you save.');
+  });
+});
+
+// Audit 09 #7, kept from the old song form: long lyrics are never cut.
+describe('long lyrics are never cut', () => {
+  it('too long: says so, saves nothing, keeps every character in the field', async () => {
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Expert');
+    const long = 'Brooklyn nights, the bridge in lights\n'.repeat(700);
+    const field = within(editor).getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: long } });
+    fireEvent.click(saveButton());
+    expect((await screen.findAllByText(/The lyrics are too long to save/)).length).toBeGreaterThan(0);
+    expect(edit.save).not.toHaveBeenCalled();
+    expect(field.value).toBe(long);
+  });
+
+  it('a song whose stored lyrics are over the limit still saves its title', async () => {
+    edit.save.mockImplementation(async () => ({ saved: { ...song, title: 'Brooklyn Nights (Live)' } }));
+    render(<SongPage {...props({ song: { ...song, lyrics: 'x'.repeat(25000) } as Song })} />);
+    const editor = await openEditor('Expert');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn Nights (Live)' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(edit.save).toHaveBeenCalled());
+    expect(lastDraft().title).toBe('Brooklyn Nights (Live)');
+  });
+});
+
+describe('deep links open the editor at the step', () => {
+  it('the chord editor’s "Add the lyrics": the editor on the lyrics', async () => {
+    render(<SongPage {...props()} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_SONG_SECTION, { detail: { id: 'song-1', step: 'lyrics' } }));
+    });
+    const editor = await screen.findByTestId('song-editor');
+    expect(within(editor).getByRole('group', { name: 'Lyrics and chords' })).toBeTruthy();
+  });
+
+  it('openAt Timing: Expert on Timing', async () => {
+    render(<SongPage {...props({ openAt: { id: 'song-1', step: 'tempo' } })} />);
+    await screen.findByTestId('song-editor');
+    expect(within(screen.getByRole('tablist', { name: 'Editor sections' })).getByRole('tab', { name: 'Timing' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByLabelText('BPM')).toBeTruthy();
+  });
+
+  it('members: no editor, the page stays', () => {
+    render(<SongPage {...props({ isAdmin: false })} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_SONG_SECTION, { detail: { id: 'song-1', step: 'lyrics' } }));
+    });
+    expect(screen.queryByTestId('song-editor')).toBeNull();
+  });
+});

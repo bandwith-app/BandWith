@@ -1,6 +1,6 @@
-import React from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -20,55 +20,36 @@ import {
   StickyNote,
   Trash2,
   Youtube,
-} from "@/app/components/icons";
-import { IconButton, ScreenHeader } from "@/app/components/bw/Screen";
-import { OptionsSheet, type SheetAction } from "@/app/components/bw/Sheets";
-import { PillButton } from "@/app/components/bw/Form";
-import { cn } from "@/app/components/ui/utils";
-import { useT } from "@/lib/i18n";
-import { useSystemBack } from "@/lib/backStack";
-import { closeLyrics, openLyrics, useLyricsDoc } from "@/lib/lyrics";
-import { asSongChart } from "@/lib/ireal";
-import {
-  hasInlineChords,
-  normalizeLyrics,
-  availableViews,
-  type SongView,
-} from "@/lib/songFormat";
-import { togglePlay, usePlayer } from "@/lib/audioPlayer";
-import { practiceSongOf } from "@/lib/practiceFollow";
-import { getSongUsage, type Song } from "@/lib/services/songs";
-import { useLyricsSize } from "@/app/components/ui/LyricsViewer";
-import { SongBody, useSongViewPreference } from "@/app/components/ui/SongViews";
-import {
-  TransposeControl,
-  TransposeProvider,
-  useSongTranspose,
-} from "@/app/components/ui/Transpose";
-import { keyLabel } from "@/lib/ireal";
-import { VoiceAssignmentScope } from "@/app/components/songs/WhoSingsWhat";
-import {
-  MyNotesBar,
-  PersonalLayerScope,
-} from "@/app/components/songs/PersonalLayer";
-import { FromRehearsalStrip } from "@/app/components/songs/FromRehearsalStrip";
-import { SongReadinessRow } from "@/app/components/songs/LiveReadiness";
-import {
-  LIVE_STEP_OF_CHECK,
-  type LiveStep,
-} from "@/app/components/songs/SongLiveSection";
-import { fileNameOf, SongEditor } from "@/app/components/songs/SongEditor";
-import { openSuggestChange } from "@/lib/services/songSuggestions";
-import { isStoredSongFile, resolveSongFileUrl } from "@/lib/services/songFiles";
-import {
-  OPEN_SONG_SECTION,
-  splitChordsLink,
-  type SongStep,
-} from "@/lib/songEdit";
-import { openExternal } from "@/lib/nativeFiles";
-import { SavedAudioRow } from "@/app/components/songs/SavedAudioRow";
-import { useKeepAwake } from "@/lib/posture";
-import { useLiveV2 } from "@/lib/liveV2";
+} from '@/app/components/icons';
+import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import { PillButton } from '@/app/components/bw/Form';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { useSystemBack } from '@/lib/backStack';
+import { closeLyrics, openLyrics, useLyricsDoc } from '@/lib/lyrics';
+import { asSongChart } from '@/lib/ireal';
+import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
+import { togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { practiceSongOf } from '@/lib/practiceFollow';
+import { getSongUsage, type Song } from '@/lib/services/songs';
+import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
+import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
+import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { keyLabel } from '@/lib/ireal';
+import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
+import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
+import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
+import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { fileNameOf, SongEditor } from '@/app/components/songs/SongEditor';
+import { openSuggestChange } from '@/lib/services/songSuggestions';
+import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
+import { openExternal } from '@/lib/nativeFiles';
+import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
+import { useKeepAwake } from '@/lib/posture';
+import { useLiveV2 } from '@/lib/liveV2';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -88,31 +69,23 @@ export { OPEN_SONG_SECTION };
  */
 
 /** The old sections, still accepted by callers (they open the editor at their step). */
-export type SongSection = "info" | "lyrics" | "files" | "notes";
+export type SongSection = 'info' | 'lyrics' | 'files' | 'notes';
 /** The views of the page: the three of the song's text and its score file. */
-type PageView = SongView | "score";
+type PageView = SongView | 'score';
 
 /** Where the page opens: a step of the editor (admins), the page itself for members. */
 export type SongOpenAt = {
   id?: string;
   step?: SongStep | LiveStep;
-  section?: SongSection | "live";
+  section?: SongSection | 'live';
 } | null;
 
 /** A legacy section or Live step → the editor's step. */
-export const stepOf = (
-  at: { section?: string; step?: string } | null | undefined
-): SongStep | null => {
+export const stepOf = (at: { section?: string; step?: string } | null | undefined): SongStep | null => {
   if (!at) return null;
   if (at.step) return at.step as SongStep;
-  if (at.section === "live") return "timing";
-  if (
-    at.section === "files" ||
-    at.section === "notes" ||
-    at.section === "lyrics" ||
-    at.section === "info"
-  )
-    return at.section;
+  if (at.section === 'live') return 'timing';
+  if (at.section === 'files' || at.section === 'notes' || at.section === 'lyrics' || at.section === 'info') return at.section;
   return null;
 };
 
@@ -132,10 +105,7 @@ export interface SongPageProps {
   openAt?: SongOpenAt;
   onSuggestChange: (song: Song) => void;
   /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
-  onSetStatus: (
-    song: Song,
-    status: Song["status"]
-  ) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
   /** More options (e.g. "Copy to my bands"), after the page's own. */
@@ -145,10 +115,7 @@ export interface SongPageProps {
 /** The openAt requests already followed (a page opened again doesn't follow it again). */
 const openedAt = new WeakSet<object>();
 
-const formatLength = (s?: number) =>
-  s
-    ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`
-    : null;
+const formatLength = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : null);
 const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
@@ -166,30 +133,19 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   React.useEffect(() => {
     const was = shownId.current;
     shownId.current = song?.id ?? null;
-    if (
-      song &&
-      was &&
-      was !== song.id &&
-      reader?.songId &&
-      reader.songId !== song.id
-    )
-      closeLyrics();
+    if (song && was && was !== song.id && reader?.songId && reader.songId !== song.id) closeLyrics();
   }, [song, reader]);
   return createPortal(
     <AnimatePresence>
       {song && (
         <motion.div
           key={song.id}
-          initial={pane ? { x: "100%" } : { opacity: 0, y: 24 }}
+          initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
-          exit={pane ? { x: "100%" } : { opacity: 0, y: 24 }}
-          transition={
-            pane
-              ? { type: "tween", duration: 0.3, ease: "easeOut" }
-              : { type: "spring", damping: 32, stiffness: 340 }
-          }
+          exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
+          transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
           className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
-          style={{ overscrollBehaviorX: "none", touchAction: "pan-y" }}
+          style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
           aria-label={song.title}
           data-testid="song-page"
@@ -198,7 +154,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
         </motion.div>
       )}
     </AnimatePresence>,
-    document.body
+    document.body,
   );
 };
 
@@ -229,11 +185,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     step: SongStep | null;
     rev: number;
   } | null>(null);
-  const edit = React.useCallback(
-    (step: SongStep | null) =>
-      setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1 })),
-    []
-  );
+  const edit = React.useCallback((step: SongStep | null) => setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1 })), []);
   // The page shows what the editor just saved, before the list catches up.
   const [local, setLocal] = React.useState<Song>(song);
   React.useEffect(() => setLocal(song), [song]);
@@ -267,23 +219,15 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
   const score = current.chart_url || null;
-  const views: PageView[] = [
-    ...textViews,
-    ...(score ? (["score"] as const) : []),
-  ];
+  const views: PageView[] = [...textViews, ...(score ? (['score'] as const) : [])];
   const isThisTrack = player.track?.id === song.id;
-  const playing = isThisTrack && player.status === "playing";
+  const playing = isThisTrack && player.status === 'playing';
 
   // The person's own pick between the views, kept for every song (SongViews).
   const [preferred, setPreferred] = useSongViewPreference();
   const [scoreView, setScoreView] = React.useState(false);
-  const textView: SongView | null = textViews.includes(preferred)
-    ? preferred
-    : textViews.includes("chords") && preferred === "structure"
-    ? "chords"
-    : textViews[0] ?? null;
-  const shownView: PageView | null =
-    scoreView && score ? "score" : textView ?? (score ? "score" : null);
+  const textView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
+  const shownView: PageView | null = scoreView && score ? 'score' : textView ?? (score ? 'score' : null);
   const [semitones, setSemitones] = useSongTranspose(song.id);
   const songKey = current.key || keyLabel(chart?.key) || null;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
@@ -295,33 +239,25 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   }, [song.id]);
 
   // Members land on the page; a step that is about files or notes brings that block into view.
-  const blockRefs = React.useRef<
-    Partial<Record<"files" | "notes", HTMLElement | null>>
-  >({});
+  const blockRefs = React.useRef<Partial<Record<'files' | 'notes', HTMLElement | null>>>({});
   const open = React.useCallback(
     (step: SongStep | null) => {
       if (isAdmin) {
         edit(step);
         return;
       }
-      const block =
-        step === "files" || step === "recording"
-          ? "files"
-          : step === "notes"
-          ? "notes"
-          : null;
+      const block = step === 'files' || step === 'recording' ? 'files' : step === 'notes' ? 'notes' : null;
       if (block)
         blockRefs.current[block]?.scrollIntoView?.({
-          block: "start",
-          behavior: "smooth",
+          block: 'start',
+          behavior: 'smooth',
         });
     },
-    [isAdmin, edit]
+    [isAdmin, edit],
   );
   React.useEffect(() => {
     // Once, and only for its song: the page opened again later starts on the page.
-    if (!openAt || openedAt.has(openAt) || (openAt.id && openAt.id !== song.id))
-      return;
+    if (!openAt || openedAt.has(openAt) || (openAt.id && openAt.id !== song.id)) return;
     openedAt.add(openAt);
     open(stepOf(openAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when asked
@@ -332,7 +268,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       const d = (
         e as CustomEvent<{
           id?: string;
-          section?: SongSection | "live";
+          section?: SongSection | 'live';
           step?: SongStep | LiveStep;
         }>
       ).detail;
@@ -351,48 +287,27 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       title: current.title,
       lyrics,
     }),
-    [song.id, song.band_id, current.title, lyrics]
+    [song.id, song.band_id, current.title, lyrics],
   );
-  const statusLabel =
-    current.status === "ready"
-      ? t("Ready")
-      : current.status === "learning"
-      ? t("Learning")
-      : t("Suggested");
-  const chips = [
-    songKey,
-    current.bpm ? `${current.bpm} BPM` : null,
-    current.time_signature || chart?.time || null,
-    formatLength(current.duration_seconds),
-  ].filter(Boolean) as string[];
-  const overline = [
-    current.artist || t("Unknown artist"),
-    setlists && setlists.length > 0
-      ? setlists.length === 1
-        ? t("In 1 setlist")
-        : t("In {count} setlists", { count: setlists.length })
-      : null,
-  ]
+  const statusLabel = current.status === 'ready' ? t('Ready') : current.status === 'learning' ? t('Learning') : t('Suggested');
+  const chips = [songKey, current.bpm ? `${current.bpm} BPM` : null, current.time_signature || chart?.time || null, formatLength(current.duration_seconds)].filter(Boolean) as string[];
+  const overline = [current.artist || t('Unknown artist'), setlists && setlists.length > 0 ? (setlists.length === 1 ? t('In 1 setlist') : t('In {count} setlists', { count: setlists.length })) : null]
     .filter(Boolean)
-    .join(" · ");
+    .join(' · ');
 
   /* Practice: the song full screen in the reader, its recording playing when it has one. */
   const practice = () => {
     // Its recording, not another file of it still in the player (replaced since it was loaded).
-    if (
-      current.audio_url &&
-      !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)
-    )
-      onPlay(current);
+    if (current.audio_url && !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)) onPlay(current);
     openLyrics({
       songId: song.id,
       bandId: song.band_id,
       title: current.title,
       artist: current.artist,
       songKey: current.key,
-      lyrics: current.lyrics || "",
+      lyrics: current.lyrics || '',
       chart,
-      view: textView ?? "lyrics",
+      view: textView ?? 'lyrics',
       notes: current.notes,
       // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
       practice: practiceSongOf(current),
@@ -410,38 +325,35 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       key: current.key,
       bpm: current.bpm,
       duration_seconds: current.duration_seconds,
-      start: "note",
+      start: 'note',
       note,
     });
 
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
-    ...(isAdmin && current.status !== "ready"
+    ...(isAdmin && current.status !== 'ready'
       ? [
           {
-            key: "ready",
-            label: t("Mark as ready"),
+            key: 'ready',
+            label: t('Mark as ready'),
             icon: <CheckCircle2 />,
-            onSelect: () => onSetStatus(current, "ready"),
+            onSelect: () => onSetStatus(current, 'ready'),
           },
         ]
       : []),
-    ...(isAdmin && current.status !== "learning"
+    ...(isAdmin && current.status !== 'learning'
       ? [
           {
-            key: "learning",
-            label:
-              current.status === "suggested"
-                ? t("Approve · learning")
-                : t("Back to learning"),
+            key: 'learning',
+            label: current.status === 'suggested' ? t('Approve · learning') : t('Back to learning'),
             icon: <Music2 />,
-            onSelect: () => onSetStatus(current, "learning"),
+            onSelect: () => onSetStatus(current, 'learning'),
           },
         ]
       : []),
     {
-      key: "ug",
-      label: t("Open in Ultimate Guitar"),
+      key: 'ug',
+      label: t('Open in Ultimate Guitar'),
       icon: <Guitar />,
       onSelect: () => onOpenExternal(current),
     },
@@ -449,9 +361,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     ...(isAdmin
       ? [
           {
-            key: "delete",
-            label: t("Delete"),
-            hint: t("You can undo for 10 seconds"),
+            key: 'delete',
+            label: t('Delete'),
+            hint: t('You can undo for 10 seconds'),
             icon: <Trash2 />,
             danger: true,
             onSelect: () => onDelete(current),
@@ -461,16 +373,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   ];
 
   const bandNotes = splitChordsLink(current.notes);
-  const viewLabel = (v: PageView) =>
-    v === "lyrics"
-      ? t("Lyrics")
-      : v === "chords"
-      ? t("Chords")
-      : v === "structure"
-      ? t("Chart")
-      : t("Score");
+  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : t('Score'));
   const pickView = (v: PageView) => {
-    if (v === "score") {
+    if (v === 'score') {
       setScoreView(true);
       return;
     }
@@ -479,39 +384,21 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   if (editing && isAdmin) {
-    return (
-      <SongEditor
-        song={current}
-        pane={pane}
-        step={editing.step}
-        stepRev={editing.rev}
-        onDone={() => setEditing(null)}
-        onSaved={saved}
-        onSetStatus={onSetStatus}
-        liveV2={liveV2}
-      />
-    );
+    return <SongEditor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
   }
 
   const files: FileItem[] = [
     ...(current.audio_url
       ? [
           {
-            key: "recording",
+            key: 'recording',
             icon: <Mic className="w-5 h-5" />,
             name: nameOfRef(current.audio_url),
-            use: `${t("Recording")} · ${t("Practice, Live, rehearsals")}`,
+            use: `${t('Recording')} · ${t('Practice, Live, rehearsals')}`,
             action: {
-              label: playing ? t("Pause") : t("Play"),
-              icon: playing ? (
-                <Pause className="w-4 h-4" />
-              ) : (
-                <Play className="w-4 h-4" />
-              ),
-              onClick: () =>
-                isThisTrack && player.status !== "error"
-                  ? togglePlay()
-                  : onPlay(current),
+              label: playing ? t('Pause') : t('Play'),
+              icon: playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />,
+              onClick: () => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current)),
             },
           },
         ]
@@ -519,12 +406,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     ...(score
       ? [
           {
-            key: "score",
+            key: 'score',
             icon: <FileMusic className="w-5 h-5" />,
             name: nameOfRef(score),
-            use: `${t("Score")} · ${t("Practice, Live, rehearsals")}`,
+            use: `${t('Score')} · ${t('Practice, Live, rehearsals')}`,
             action: {
-              label: t("Open"),
+              label: t('Open|verb'),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => onOpenChart(current),
             },
@@ -534,12 +421,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     ...(current.youtube_url
       ? [
           {
-            key: "youtube",
+            key: 'youtube',
             icon: <Youtube className="w-5 h-5" />,
-            name: t("YouTube video"),
-            use: `${t("Link")} · ${t("Opens outside the app")}`,
+            name: t('YouTube video'),
+            use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t("Open"),
+              label: t('Open|verb'),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => void openExternal(current.youtube_url!),
             },
@@ -549,19 +436,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     ...(current.spotify_id
       ? [
           {
-            key: "spotify",
+            key: 'spotify',
             icon: <Music2 className="w-5 h-5" />,
-            name: t("Spotify"),
-            use: `${t("Link")} · ${t("Opens outside the app")}`,
+            name: t('Spotify'),
+            use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t("Open"),
+              label: t('Open|verb'),
               icon: <ArrowUpRight className="w-4 h-4" />,
-              onClick: () =>
-                void openExternal(
-                  `https://open.spotify.com/track/${encodeURIComponent(
-                    current.spotify_id!
-                  )}`
-                ),
+              onClick: () => void openExternal(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`),
             },
           },
         ]
@@ -569,12 +451,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     ...(bandNotes.chordsUrl
       ? [
           {
-            key: "chords",
+            key: 'chords',
             icon: <LinkIcon className="w-5 h-5" />,
-            name: t("Chords link"),
-            use: `${t("Link")} · ${t("Opens outside the app")}`,
+            name: t('Chords link'),
+            use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t("Open"),
+              label: t('Open|verb'),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => void openExternal(bandNotes.chordsUrl),
             },
@@ -589,32 +471,17 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           Display and stays, and the song scrolls on the Deck under it, so no
           line rests across the fold (index.css). */}
       <div className="bw-song-head shrink-0">
-        <ScreenHeader
-          pane={pane}
-          onBack={onClose}
-          backLabel={t("Back")}
-          overline={overline}
-          title={current.title}
-          titleSize="h1"
-        />
+        <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
         <div className="bw-song-head-tabs px-4 flex flex-col gap-3 w-full">
-          <ul className="flex flex-wrap gap-2" aria-label={t("Song details")}>
+          <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
             {chips.map((c) => (
               // The key keeps its case: "Bb" and "F#m" in capitals read as "BB" and a major "F#M".
-              <li
-                key={c}
-                className={cn(
-                  "min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center",
-                  c === songKey && "normal-case"
-                )}
-              >
+              <li key={c} className={cn('min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center', c === songKey && 'normal-case')}>
                 {c}
               </li>
             ))}
             <li className="min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center gap-1.5">
-              {current.status === "ready" && (
-                <Check className="w-3.5 h-3.5" aria-hidden />
-              )}
+              {current.status === 'ready' && <Check className="w-3.5 h-3.5" aria-hidden />}
               {statusLabel}
             </li>
           </ul>
@@ -625,18 +492,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               isAdmin={isAdmin}
               onFix={(key) => {
                 const step = LIVE_STEP_OF_CHECK[key];
-                edit(step === "lyrics" ? "lyrics" : step);
+                edit(step === 'lyrics' ? 'lyrics' : step);
               }}
               onTellAdmin={tellAdmin}
             />
           )}
           {views.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-              <div
-                role="tablist"
-                aria-label={t("Song view")}
-                className="flex flex-wrap items-center gap-1"
-              >
+              <div role="tablist" aria-label={t('Song view')} className="flex flex-wrap items-center gap-1">
                 {views.map((v) => (
                   <button
                     key={v}
@@ -644,24 +507,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                     role="tab"
                     aria-selected={shownView === v}
                     onClick={() => pickView(v)}
-                    className={cn(
-                      "min-h-9 px-3 rounded-full bw-label-sm",
-                      shownView === v
-                        ? "bg-surface-inverse text-surface-inverse-foreground"
-                        : "text-muted-foreground"
-                    )}
+                    className={cn('min-h-9 px-3 rounded-full bw-label-sm', shownView === v ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}
                   >
                     {viewLabel(v)}
                   </button>
                 ))}
               </div>
-              {shownView !== "lyrics" && shownView !== "score" && hasChords && (
-                <TransposeControl
-                  semitones={semitones}
-                  onChange={setSemitones}
-                  songKey={songKey}
-                />
-              )}
+              {shownView !== 'lyrics' && shownView !== 'score' && hasChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
             </div>
           )}
         </div>
@@ -673,24 +525,22 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ref={(el) => {
             blockRefs.current.notes = el;
           }}
-          aria-label={t("Band notes")}
+          aria-label={t('Band notes')}
           className="flex flex-col gap-2"
         >
           {bandNotes.notes ? (
             <div className="flex items-start gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3">
               <StickyNote className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-              <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0">
-                {bandNotes.notes}
-              </p>
+              <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0">{bandNotes.notes}</p>
             </div>
           ) : isAdmin ? (
             <button
               type="button"
-              onClick={() => edit("notes")}
+              onClick={() => edit('notes')}
               className="self-start min-h-11 inline-flex items-center gap-2 px-4 rounded-full border-[1.5px] border-dashed border-foreground/25 bw-label-md"
             >
               <Plus className="w-4 h-4" aria-hidden />
-              {t("Add a band note")}
+              {t('Add a band note')}
             </button>
           ) : null}
           <FromRehearsalStrip
@@ -702,49 +552,26 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           />
         </section>
 
-        <div
-          role="tabpanel"
-          aria-label={shownView ? viewLabel(shownView) : t("Lyrics")}
-          className="flex flex-col gap-4"
-        >
-          {shownView === "score" && score ? (
+        <div role="tabpanel" aria-label={shownView ? viewLabel(shownView) : t('Lyrics')} className="flex flex-col gap-4">
+          {shownView === 'score' && score ? (
             <ScoreView refUrl={score} onOpen={() => onOpenChart(current)} />
           ) : shownView ? (
             <TransposeProvider semitones={semitones} songKey={songKey}>
-              <VoiceAssignmentScope
-                songId={song.id}
-                songTitle={current.title}
-                lyrics={lyrics}
-              >
-                <SongBody
-                  song={content}
-                  view={shownView}
-                  size={size}
-                  className="w-full flex flex-col gap-8"
-                />
+              <VoiceAssignmentScope songId={song.id} songTitle={current.title} lyrics={lyrics}>
+                <SongBody song={content} view={shownView as SongView} size={size} className="w-full flex flex-col gap-8" />
               </VoiceAssignmentScope>
             </TransposeProvider>
           ) : null}
           {/* No words yet: the way to add them (admins) or to send them in (members). */}
-          {!(lyrics || "").trim() &&
+          {!(lyrics || '').trim() &&
             !chart &&
             (isAdmin ? (
-              <PillButton
-                variant="outline"
-                fullWidth={false}
-                icon={<Plus className="w-[18px] h-[18px]" />}
-                onClick={() => edit("lyrics")}
-              >
-                {t("Add lyrics & chords")}
+              <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => edit('lyrics')}>
+                {t('Add lyrics & chords')}
               </PillButton>
             ) : (
-              <PillButton
-                variant="outline"
-                fullWidth={false}
-                icon={<MessageSquare className="w-[18px] h-[18px]" />}
-                onClick={() => onSuggestChange(current)}
-              >
-                {t("Suggest the lyrics")}
+              <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+                {t('Suggest the lyrics')}
               </PillButton>
             ))}
         </div>
@@ -756,127 +583,64 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             }}
             className="flex flex-col gap-3"
           >
-            <h2 className="bw-label-md">{t("Files")}</h2>
+            <h2 className="bw-label-md">{t('Files')}</h2>
             {files.length > 0 && (
-              <ul className="flex flex-col gap-2" aria-label={t("Files")}>
+              <ul className="flex flex-col gap-2" aria-label={t('Files')}>
                 {files.map((f) => (
-                  <li
-                    key={f.key}
-                    className="min-h-14 flex items-center gap-3 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground"
-                  >
+                  <li key={f.key} className="min-h-14 flex items-center gap-3 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
                     <span className="shrink-0 flex">{f.icon}</span>
                     <span className="flex flex-col flex-1 min-w-0">
-                      <span className="bw-label-md normal-case truncate">
-                        {f.name}
-                      </span>
-                      <span className="bw-body-sm text-muted-foreground">
-                        {f.use}
-                      </span>
+                      <span className="bw-label-md normal-case truncate">{f.name}</span>
+                      <span className="bw-body-sm text-muted-foreground">{f.use}</span>
                     </span>
-                    <PillButton
-                      size="sm"
-                      variant="outline"
-                      fullWidth={false}
-                      icon={f.action.icon}
-                      onClick={f.action.onClick}
-                      aria-label={`${f.action.label} · ${f.name}`}
-                    >
+                    <PillButton size="sm" variant="outline" fullWidth={false} icon={f.action.icon} onClick={f.action.onClick} aria-label={`${f.action.label} · ${f.name}`}>
                       {f.action.label}
                     </PillButton>
                   </li>
                 ))}
               </ul>
             )}
-            {current.audio_url && isStoredSongFile(current.audio_url) && (
-              <SavedAudioRow
-                key={current.audio_url}
-                audioUrl={current.audio_url}
-              />
-            )}
+            {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
             {isAdmin && (
-              <PillButton
-                size="md"
-                variant="outline"
-                fullWidth={false}
-                className="self-start"
-                icon={<Plus className="w-4 h-4" />}
-                onClick={() => edit("files")}
-              >
-                {t("Add a file")}
+              <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
+                {t('Add a file')}
               </PillButton>
             )}
           </section>
         )}
 
-        <section
-          className="flex flex-col gap-3"
-          data-testid="just-for-you"
-          aria-label={t("Just for you")}
-        >
+        <section className="flex flex-col gap-3" data-testid="just-for-you" aria-label={t('Just for you')}>
           <div className="flex items-center gap-2">
-            <h2 className="bw-label-md flex-1">{t("Just for you")}</h2>
+            <h2 className="bw-label-md flex-1">{t('Just for you')}</h2>
             {/* Never confused with the band's data: its own label and look. */}
             <span className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-dashed border-foreground/40 bw-label-sm">
               <Lock className="w-3.5 h-3.5" aria-hidden />
-              {t("Only you see this")}
+              {t('Only you see this')}
             </span>
           </div>
           <MyNotesBar />
         </section>
       </div>
 
-      <div
-        className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-3"
-        style={{ paddingBottom: "calc(var(--safe-bottom) + 16px)" }}
-      >
-        <PillButton
-          className="flex-1"
-          icon={<Play className="w-[18px] h-[18px]" />}
-          onClick={practice}
-        >
+      <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practice}>
           <span className="flex flex-col items-start leading-tight">
-            <span>{t("Practice")}</span>
-            <span className="bw-label-xs opacity-80 font-mono normal-case">
-              {current.bpm
-                ? t("Full screen · {bpm} BPM", { bpm: current.bpm })
-                : t("Full screen")}
-            </span>
+            <span>{t('Practice')}</span>
+            <span className="bw-label-xs opacity-80 font-mono normal-case">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}</span>
           </span>
         </PillButton>
         {isAdmin ? (
-          <PillButton
-            variant="outline"
-            fullWidth={false}
-            icon={<Pencil className="w-[18px] h-[18px]" />}
-            onClick={() => edit(null)}
-          >
-            {t("Editor")}
+          <PillButton variant="outline" fullWidth={false} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>
+            {t('Editor')}
           </PillButton>
         ) : (
-          <PillButton
-            variant="outline"
-            fullWidth={false}
-            icon={<MessageSquare className="w-[18px] h-[18px]" />}
-            onClick={() => onSuggestChange(current)}
-          >
-            {t("Suggest a change")}
+          <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+            {t('Suggest a change')}
           </PillButton>
         )}
-        <IconButton
-          label={t("Options")}
-          icon={<MoreHorizontal />}
-          variant="outline"
-          onClick={() => setOptionsOpen(true)}
-          aria-haspopup="dialog"
-        />
+        <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
       </div>
-      <OptionsSheet
-        open={optionsOpen}
-        onClose={() => setOptionsOpen(false)}
-        title={current.title}
-        actions={actions}
-        zIndex={110}
-      />
+      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
     </PersonalLayerScope>
   );
 };
@@ -894,22 +658,15 @@ const nameOfRef = (ref: string): string => {
   if (isStoredSongFile(ref)) return fileNameOf(ref);
   try {
     const u = new URL(ref);
-    const last = decodeURIComponent(
-      u.pathname.split("/").filter(Boolean).pop() || ""
-    );
-    return last
-      ? `${u.hostname.replace(/^www\./, "")} · ${last}`
-      : u.hostname.replace(/^www\./, "");
+    const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+    return last ? `${u.hostname.replace(/^www\./, '')} · ${last}` : u.hostname.replace(/^www\./, '');
   } catch {
     return ref;
   }
 };
 
 /** The Score view: a picture inline, a PDF (or a link) opened full screen. */
-const ScoreView: React.FC<{ refUrl: string; onOpen: () => void }> = ({
-  refUrl,
-  onOpen,
-}) => {
+const ScoreView: React.FC<{ refUrl: string; onOpen: () => void }> = ({ refUrl, onOpen }) => {
   const t = useT();
   const [src, setSrc] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -928,35 +685,16 @@ const ScoreView: React.FC<{ refUrl: string; onOpen: () => void }> = ({
   }, [refUrl, image]);
   return (
     <div className="flex flex-col gap-3">
-      {image && src && (
-        <img
-          src={src}
-          alt={t("Score")}
-          className="w-full rounded-[16px] bg-white"
-          onError={() => setFailed(true)}
-        />
-      )}
-      {image && failed && (
-        <p className="bw-body-md text-muted-foreground">
-          {t("Couldn’t load the score.")}
-        </p>
-      )}
+      {image && src && <img src={src} alt={t('Score')} className="w-full rounded-[16px] bg-white" onError={() => setFailed(true)} />}
+      {image && failed && <p className="bw-body-md text-muted-foreground">{t('Couldn’t load the score.')}</p>}
       {!image && (
         <div className="flex items-center gap-3 rounded-[16px] bg-card text-card-foreground px-4 py-3">
           <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
-          <span className="bw-label-md normal-case flex-1 min-w-0 truncate">
-            {nameOfRef(refUrl)}
-          </span>
+          <span className="bw-label-md normal-case flex-1 min-w-0 truncate">{nameOfRef(refUrl)}</span>
         </div>
       )}
-      <PillButton
-        variant="outline"
-        fullWidth={false}
-        className="self-start"
-        icon={<ArrowUpRight className="w-4 h-4" />}
-        onClick={onOpen}
-      >
-        {t("Open the score")}
+      <PillButton variant="outline" fullWidth={false} className="self-start" icon={<ArrowUpRight className="w-4 h-4" />} onClick={onOpen}>
+        {t('Open the score')}
       </PillButton>
     </div>
   );

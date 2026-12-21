@@ -70,8 +70,9 @@ describe('SongPage (Part U · U2.4)', () => {
     const chips = within(page).getByRole('list', { name: 'Song details' });
     for (const c of ['Ebm', '100 BPM', '4/4', '3:48', 'Ready']) expect(chips.textContent).toContain(c);
     const tabs = within(page).getAllByRole('tab').map((t) => t.textContent);
-    // Song editor (12-15): sections by job; the chart is a view of Lyrics & chords.
-    expect(tabs).toEqual(['Lyrics & chords', 'Audio & files', 'Get ready for Live', 'Band notes', 'Just for you']);
+    // Dec 20 feedback, case 33: the page is for playing: the song's views, only those it has.
+    expect(tabs).toEqual(['Lyrics', 'Chords', 'Chart']);
+    expect(within(page).queryByRole('button', { name: /^Edit/ })).toBeNull();
     // The band's note as a strip above the lyrics.
     expect(page.textContent).toContain('Dana: horn stabs on the 2nd chorus');
   });
@@ -94,9 +95,10 @@ describe('SongPage (Part U · U2.4)', () => {
     );
   });
 
-  it('admins find the status and Delete in Options; editing sits on the sections, not in Options', async () => {
+  it('admins find the status and Delete in Options; editing is the Editor, not in Options', async () => {
     const p = props();
     render(<SongPage {...p} />);
+    expect(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Editor' })).toBeTruthy();
     fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Options' }));
     expect(await screen.findByRole('button', { name: /^Back to learning/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Edit$/ })).toBeNull();
@@ -109,10 +111,10 @@ describe('SongPage (Part U · U2.4)', () => {
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const page = screen.getByTestId('song-page');
-    // In sight on the page, not only in Options; no pencils for members.
+    // In sight on the page, where admins have the Editor; no Editor for members.
     fireEvent.click(within(page).getByRole('button', { name: 'Suggest a change' }));
     expect(p.onSuggestChange).toHaveBeenCalledWith(song);
-    expect(page.querySelector('[data-section-edit]')).toBeNull();
+    expect(within(page).queryByRole('button', { name: 'Editor' })).toBeNull();
     fireEvent.click(within(page).getByRole('button', { name: 'Options' }));
     expect(await screen.findByRole('button', { name: /^Open in Ultimate Guitar/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
@@ -122,30 +124,61 @@ describe('SongPage (Part U · U2.4)', () => {
   it('the Chart view has Transpose too, and the structure follows it', () => {
     localStorage.clear();
     render(<SongPage {...props()} />);
-    const panel = screen.getByRole('tabpanel', { name: 'Lyrics & chords' });
-    fireEvent.click(within(within(panel).getByRole('group', { name: 'Song view' })).getByRole('button', { name: 'Chart' }));
-    const group = within(panel).getByRole('group', { name: 'Transpose' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Chart' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Chart' });
+    const group = screen.getByRole('group', { name: 'Transpose' });
     expect(panel.textContent).toContain('E♭m7');
     fireEvent.click(within(group).getByRole('button', { name: 'Transpose up a semitone' }));
     // Ebm7 → Em7, Ab7 → A7: the key shown and every chord of the structure move.
-    expect(group.textContent).toContain('Em');
+    expect(screen.getByRole('group', { name: 'Transpose' }).textContent).toContain('Em');
     expect(panel.textContent).toContain('Em7');
     expect(panel.textContent).not.toContain('E♭m7');
     expect(panel.textContent).toContain('A7');
     localStorage.clear();
   });
 
-  it('the Band notes tab shows the band’s notes', () => {
+  it('the band’s notes sit before the song, on every view', () => {
     render(<SongPage {...props()} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Band notes' }));
-    expect(screen.getByRole('tabpanel', { name: 'Band notes' }).textContent).toContain('Dana: horn stabs');
+    for (const name of ['Lyrics', 'Chords', 'Chart']) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      expect(screen.getByRole('region', { name: 'Band notes' }).textContent).toContain('Dana: horn stabs');
+    }
+  });
+
+  it('Files: each file says what it is and where it is used; admins can add one (case 45)', () => {
+    render(<SongPage {...props({ song: { ...song, chart_url: 'sb://song-files/band-1/0b6c2a1e-1f43-4a7b-9e43-1b2c3d4e5f60-superstition-horns.pdf' } as unknown as Song })} />);
+    const files = screen.getByRole('list', { name: 'Files' });
+    expect(files.textContent).toContain('superstition.mp3');
+    expect(files.textContent).toContain('Recording · Practice, Live, rehearsals');
+    expect(files.textContent).toContain('superstition-horns.pdf');
+    expect(files.textContent).toContain('Score · Practice, Live, rehearsals');
+    expect(screen.getByRole('button', { name: 'Add a file' })).toBeTruthy();
+    // The score is a view of the song too.
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toContain('Score');
+  });
+
+  it('members see the files but cannot add one', () => {
+    render(<SongPage {...props({ isAdmin: false })} />);
+    expect(screen.getByRole('list', { name: 'Files' }).textContent).toContain('Recording · Practice, Live, rehearsals');
+    expect(screen.queryByRole('button', { name: 'Add a file' })).toBeNull();
+  });
+
+  it('Editor opens in the page, in place of the song; Back to the song returns (case 34)', async () => {
+    render(<SongPage {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Editor' }));
+    const editor = await screen.findByTestId('song-editor');
+    expect(screen.getByTestId('song-page').contains(editor)).toBe(true);
+    expect(screen.queryByRole('dialog', { name: /Edit/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the song' }));
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+    expect(screen.getByRole('button', { name: /^Practice/ })).toBeTruthy();
   });
   // Owner, 12-11: practising a song outside Stage, the screen must not sleep.
   it('keeps the screen on while the song is open, on every tab, and lets it sleep once closed', () => {
     const awake = () => document.documentElement.dataset.bwKeepAwake === '1';
     const { rerender } = render(<SongPage {...props()} />);
     expect(awake()).toBe(true);
-    for (const name of ['Audio & files', 'Get ready for Live', 'Band notes', 'Just for you', 'Lyrics & chords']) {
+    for (const name of ['Chords', 'Chart', 'Lyrics']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       expect(awake()).toBe(true);
     }
@@ -168,12 +201,11 @@ describe('SongPage: first-time clarity (ux-band 12-15)', () => {
     expect(within(screen.getByRole('list', { name: 'Song details' })).getByText('100 BPM').className).not.toContain('normal-case');
   });
 
-  it('no lyrics yet: admins get Add lyrics & chords, which opens the Lyrics & chords sheet', async () => {
+  it('no lyrics yet: admins get Add lyrics & chords, which opens the editor on them', async () => {
     const p = props({ song: { ...song, lyrics: null, chord_chart: null } as unknown as Song });
     render(<SongPage {...p} />);
-    expect(screen.getByText('No lyrics for this song yet.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
-    expect(await screen.findByTestId('song-lyrics-sheet')).toBeTruthy();
+    expect(await screen.findByTestId('song-editor')).toBeTruthy();
   });
 
   it('no lyrics yet: members can suggest them', () => {

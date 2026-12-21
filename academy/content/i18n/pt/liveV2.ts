@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir Mudanças de andamento",
         items: [
-          "No Repertório, toque na música e depois em **Prepare para o Live**.",
-          "No passo 4, toque em **Mudanças de andamento**. A linha mostra o que está salvo: **Nenhum**, **Um só andamento do início ao fim**, o número de mudanças de andamento, ou **Feito para outro playback**.",
+          "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Tempos**.",
+          "Toque em **Mudanças de andamento**. A linha mostra o que está salvo: **Nenhum**, **Um só andamento do início ao fim**, o número de mudanças de andamento, ou **Feito para outro playback**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "O passo precisa de uma gravação enviada: enquanto a música não tem uma, ele diz “Precisa de uma gravação enviada (passo 1).” Adicione-a no passo 1, **Gravação**.",
+        text: "**Mudanças de andamento** precisa de uma gravação enviada e salva com a música. Adicione-a em **Gravação** (em **Fácil**, ou em **Avançado** › **Palavras** › **Arquivos**) e toque antes em **Salvar**; depois abra o **Editor** de novo.",
       },
       {
         type: "steps",
@@ -468,13 +468,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Antes do show, o BandWith confere o que o Live precisa para acompanhar cada música com a banda. Na página da música, a linha **Pronta para o Live** mostra um visto, ou quantas coisas há para corrigir. Toque nela para ver a lista. Para um admin, cada correção é um botão que abre o passo exato.",
+        text: "Antes do show, o BandWith confere o que o Live precisa para acompanhar cada música com a banda. Na página da música, a linha **Pronta para o Live** mostra um visto, ou quantas coisas há para corrigir. Toque nela para ver a lista. Para um admin, cada correção é um botão que abre o **Editor** da música naquele passo.",
       },
       {
         type: "table",
         head: ["Verificação", "Pronta quando", "Como um admin corrige"],
         rows: [
-          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o passo **Andamento**."],
+          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o **BPM** em **Avançado** › **Tempos**."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "“Defina onde fica o compasso 1, em Mudanças de andamento.” abre **Mudanças de andamento**. O app pode encontrá-lo na faixa."],
           ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
           ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Editar a letra mantém o tempo de cada linha que continua lá (uma palavra corrigida mantém tudo); uma linha nova precisa do tempo de novo: isso é para corrigir, por exemplo “Linha 9 · Toque o tempo dela de novo”.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
@@ -494,7 +494,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Os admins veem como corrigir cada verificação, e cada correção abre o passo dela na aba **Prepare para o Live** da música. Os membros veem só o estado, com **Avisar o admin** para mandar ao admin o que falta. Num setlist eles leem “Seus admins podem corrigir isso antes do show.”",
+        text: "Os admins veem como corrigir cada verificação, e cada correção abre o **Editor** da música naquele passo. Os membros veem só o estado, com **Avisar o admin** para mandar ao admin o que falta. Num setlist eles leem “Seus admins podem corrigir isso antes do show.”",
       },
     ],
   },
@@ -515,8 +515,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abra Tempo da letra",
         items: [
-          "No Repertório, toque na música e depois em **Prepare para o Live**.",
-          "No passo 6, toque em **Tempo da letra**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**.",
+          "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Tempos**.",
+          "Toque em **Tempo da letra**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**.",
         ],
       },
       {
@@ -568,8 +568,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marcar as partes da música",
         items: [
-          "No Repertório, toque na música e depois em **Prepare para o Live**.",
-          "No passo 5, toque em **Partes da música na gravação**. A linha mostra **Como está escrito** ou as seções marcadas.",
+          "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Tempos**.",
+          "Toque em **Partes da música na gravação**. A linha mostra **Como está escrito** ou as seções marcadas.",
           "Em **Ordem**, tire com × as seções que a gravação pula e mova as outras com as setas para a ordem da gravação.",
           "Em **Adicionar uma seção**, toque no nome de uma seção para pô-la no fim, por exemplo um refrão que a gravação repete.",
           "Toque em **Salvar**. Fica salvo na música na hora.",
@@ -591,7 +591,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marca as partes da música na aba **Prepare para o Live** da música." },
+          { role: "admin", text: "Marca as partes da música no **Editor** da música, em **Avançado** › **Tempos**." },
           { role: "member", text: "Segue as partes no Live. Vê se o passo está feito, com **Avisar o admin**." },
         ],
       },

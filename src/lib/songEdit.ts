@@ -1,7 +1,8 @@
 /**
- * One save model for the song page (song editor redesign, 12-15). Each
- * section (Info, Lyrics & chords, Audio & files, Get ready for Live, Band
- * notes) edits its own fields in a sheet and saves them there:
+ * Saving a song's parts (12-15), still used by the screens that edit one part
+ * (Song info for suggestions, the chord editor, the steps on the recording).
+ * The song page's own editor saves its one draft with saveSongDraft
+ * (songDraftSave.ts, block 3). Here:
  *   · only the columns that changed are written (a bandmate's edit to another
  *     field of the same song stays);
  *   · lyrics are written only over the lyrics the sheet opened (189), so a
@@ -9,9 +10,7 @@
  *   · the band hears what changed ("Ana changed: key, tempo", 107);
  *   · a stored file the song no longer uses is removed from storage;
  *   · lists and readers patch the song (SONG_SAVED).
- * The old 3-step form saved a few things at once and the rest at the end,
- * and Cancel undid only the second group.
- */
+ * Also: openSongAt, the way to the song page or its editor at a step. */
 import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';

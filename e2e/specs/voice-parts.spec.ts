@@ -129,7 +129,7 @@ test.describe('voice parts in Live mode', () => {
     expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv']);
   });
 
-  test('@smoke the Lyrics & chords sheet shows the words without markers, and the parts stay on their lines', async ({ app }) => {
+  test('@smoke the song editor shows the words without markers, and the parts stay on their lines', async ({ app }) => {
     await app.open();
     await app.editDb((db) => {
       const rows = db as unknown as Record<string, Record<string, unknown>[]>;
@@ -138,14 +138,14 @@ test.describe('voice parts in Live mode', () => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    // Song editor (12-15): the lyrics are edited in the song page's Lyrics & chords sheet.
+    // Block 3: the words are edited in the song page's Editor (Expert › Words).
     const form = await editSongSection(app, 'Paper Boats', 'lyrics');
     const box = form.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
     await expect(box).toBeVisible();
     await expect(box).toHaveValue(/All the way home/);
     expect(await box.inputValue()).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
     await expect(app.page.getByText(app.t('{n} lines have a voice part. They stay on their lines when you edit the words.', { n: 4 }))).toBeVisible();
-    await app.check('Lyrics & chords sheet, voice parts kept');
+    await app.check('Song editor Words, voice parts kept');
 
     // Fix a word in the line everyone sings: it stays "all".
     await box.fill((await box.inputValue()).replace('All the way home', 'All the way back home'));

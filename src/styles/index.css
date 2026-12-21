@@ -658,6 +658,17 @@
   /* The head runs to the Deck: the tabs end at the Display's bottom edge. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h));
 }
+/* The editor while typing (block 3): the keyboard takes the Deck, so its head
+   gives up the Display and the field being typed in comes up there
+   (keyboardInsets.ts), as in the other forms on the page. */
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-song-page > .bw-song-editor > .bw-song-head {
+  position: static;
+  min-height: 0;
+  max-height: none;
+}
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-song-page > .bw-song-editor > .bw-song-head > .bw-song-head-tabs {
+  padding-bottom: 8px;
+}
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-page {
   scroll-padding-top: var(--bw-deck-top);
   scroll-padding-bottom: var(--content-bottom-clearance);
