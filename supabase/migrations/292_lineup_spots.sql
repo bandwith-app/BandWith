@@ -1110,15 +1110,16 @@ BEGIN
     v_n := v_n + 1;
   END LOOP;
   -- M2: given up (5 attempts, or a day with nobody sending): tell the admins.
-  -- What no longer matters is closed in silence (re-review L5).
-  FOR r IN SELECT o.id, public.bw_sub_email_moot(o) AS moot FROM public.sub_email_outbox o
+  -- What no longer matters is closed in silence (re-review L5), never a
+  -- call-off or a withdrawal: the sub heard nothing (third review, L-a).
+  FOR r IN SELECT o.id, o.kind, public.bw_sub_email_moot(o) AS moot FROM public.sub_email_outbox o
             WHERE o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL AND o.told_at IS NULL
               AND o.band_id IS NOT NULL
               AND (o.claimed_at IS NULL OR o.claimed_at <= now() - interval '10 minutes')
               AND (o.attempts >= 5 OR o.send_after <= now() - interval '24 hours')
             ORDER BY o.send_after LIMIT 100
               FOR UPDATE SKIP LOCKED LOOP
-    IF r.moot THEN
+    IF r.moot AND r.kind NOT IN ('cancelled', 'withdrawn') THEN
       UPDATE public.sub_email_outbox SET reason = 'obsolete' WHERE id = r.id;
     ELSE
       PERFORM public.bw_sub_email_unsent(r.id);

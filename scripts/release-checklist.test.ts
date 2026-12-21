@@ -245,6 +245,19 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301 and the web app)/);
   });
 
+  // Third review of #736, M-a: the steps themselves name the sitting, and the earlier check doesn't undo it.
+  it('stage 3’s web step has the sub emails: the migrations before the deploy, send-email and the checks after', () => {
+    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
+    const at = ['292', '291', '298', '301', 'scripts/deploy-web.sh', 'send-email', 'release_migrations.sql', 'redefined_functions.sql'].map((w) => web.indexOf(w));
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    const early = checklist.split('\n').find((l) => l.includes('**After the last one**')) ?? '';
+    const later = [...read('supabase/checks/redefined_functions.sql').matchAll(/^\s*\('(\w+)', '(?:292|291|298|301)',/gm)].map((m) => m[1]);
+    expect(later.length).toBeGreaterThan(0);
+    for (const fn of later) expect(early).toContain(`\`${fn}\``);
+    expect(early).toMatch(/stay `false` until stage 3/);
+  });
+
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
     expect(applyStep).toMatch(/\*\*Not 177\*\*/);
     expect(applyStep).not.toMatch(/stage 3, after the web deploy/);

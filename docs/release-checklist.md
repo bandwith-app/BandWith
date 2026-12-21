@@ -131,7 +131,7 @@ Do it in this order, so every build in use keeps working at every step:
    - 198 reads the switch (no table or no row means on), so 198 before 173 fails safe; it just leaves no way to stop the invites until 173 is in. 198 refuses to run without 170 (`55000`).
    - After each, run its test from `supabase/tests/` (they roll back), or a quick `SELECT` on what it added.
    - **Before each**, its row in `supabase/checks/release_migrations.sql` is `false`; **after it**, `true`. Run the file again after every one: that is the record of what is in (no `schema_migrations` row is added: the table is incomplete before 039 and nothing reads it).
-   - **After the last one** (197): run `supabase/checks/redefined_functions.sql` (read only, as the database owner). It lists each function that more than one of the release's migrations defines, with the migration whose body must be live (the last in this order), and needs every row `ok = true`. A `false` row means an earlier body is live: stop, and apply that function's definition from the final migration's file again.
+   - **After the last one** (197): run `supabase/checks/redefined_functions.sql` (read only, as the database owner). It lists each function that more than one of the release's migrations defines, with the migration whose body must be live (the last in this order), and needs every row `ok = true`. A `false` row means an earlier body is live: stop, and apply that function's definition from the final migration's file again. **Except** the rows of the sub emails (292, stage 3): `bw_deputy_request_reply`, `bw_trg_deputy_deleted_free_spots` and `bw_deputy_request_open` stay `false` until stage 3. Don't apply their functions alone: they call others of 292.
    - 174 schedules one pg_cron job, `bw-prune-client-errors` (hourly, minute 7). Check it shows in `cron.job`.
    - **live_pack stays off until stage 3**, when the new builds reach everyone (see there). While it is off, nobody gets invites or new packs. The trade-off for stages 1 and 2: `app_flags` is global, there is no per-band switch for it. To try the live pack on two phones, the owner turns it on for a short test window and off again after; every band with automatic packs gets invites during that window. A per-band switch would need a follow-up change.
 3. **Builds for stage 1**
@@ -262,12 +262,15 @@ Which functions more than one migration defines comes from `node scripts/fn-rede
      ```
    - `release-android.sh --publish` (without `--prerelease`) uses the same latest check.
 2. **iOS**: add the build to **Amici**.
-3. **Web**:
+3. **Web**, with the sub emails, in one sitting (see "The sub emails (292)" in section 2; don't stop halfway):
+   - first apply 292, 291, 298 and 301, in this order. Until then a build of stages 1 and 2 answers "Not moved" when an admin moves a sub's request, and its list before deleting a sub names repeating gigs the server doesn't withdraw yet.
    - from the `vercel-prod` worktree, on the release commit:
      ```sh
      scripts/deploy-web.sh
      ```
    - Note the deployment URL it prints: you need it to roll back.
+   - then deploy `send-email` again, from a clean worktree on the release commit, with `--no-verify-jwt`.
+   - run `supabase/checks/release_migrations.sql` and `supabase/checks/redefined_functions.sql` again: now every row is `true`, 292's too. Check that `bw-sub-email-flush` shows in `cron.job`.
 4. **Product site** (only if `site/` changed):
    ```sh
    scripts/deploy-site.sh --prod
