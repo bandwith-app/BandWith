@@ -172,14 +172,19 @@ export async function updateContract(id: string, patch: Partial<Contract>): Prom
   return { data: row as Contract, error: null };
 }
 
-/** Saves the edit form; same checks as on creation. */
-export async function saveContractEdits(id: string, input: ContractEdits): Promise<Result<Contract>> {
+/**
+ * Saves the edit form; same checks as on creation. 12-20 #168: a contract
+ * the client already has (sent or seen) and whose printed text changes goes
+ * back to Draft, keeping its first send date: the app then says "Changed
+ * after sending" and offers to send it again (`prev`: the row as loaded).
+ */
+export async function saveContractEdits(id: string, input: ContractEdits, prev?: Contract | null): Promise<Result<Contract>> {
   const title = input.title.trim();
   const clientName = input.clientName.trim();
   if (!title || !clientName) return { data: null, error: new Error(t('Add a title and a client.')) };
   const email = blankToNull(input.clientEmail);
   if (email && !isValidEmail(email)) return { data: null, error: new Error(t('Enter a valid client email.')) };
-  return updateContract(id, {
+  const patch = {
     type: input.type,
     title,
     client_name: clientName,
@@ -189,7 +194,29 @@ export async function saveContractEdits(id: string, input: ContractEdits): Promi
     expires_at: blankToNull(input.expiresOn),
     content: blankToNull(input.content),
     event_id: input.eventId || null,
-  });
+  };
+  const outdated =
+    !!prev && prev.type !== 'rider' && input.type !== 'rider' && (prev.status === 'sent' || prev.status === 'viewed') &&
+    (['type', 'title', 'client_name', 'client_email', 'event_name', 'event_date', 'expires_at', 'content'] as const).some(
+      (k) => (prev[k] ?? '').toString().trim().slice(0, k === 'event_date' || k === 'expires_at' ? 10 : undefined) !== (patch[k] ?? '').toString().trim().slice(0, k === 'event_date' || k === 'expires_at' ? 10 : undefined),
+    );
+  return updateContract(id, outdated ? { ...patch, status: 'draft' } : patch);
+}
+
+/**
+ * 12-20 #170: the dates of the gigs these documents are linked to (id →
+ * date), to tell when a gig moved. Empty on any failure: no warning then.
+ */
+export async function linkedGigDates(eventIds: string[]): Promise<Record<string, string | null>> {
+  const ids = [...new Set(eventIds.filter(Boolean))];
+  if (!ids.length) return {};
+  try {
+    const { data, error } = await supabase.from('events').select('id, event_date').in('id', ids);
+    if (error || !data) return {};
+    return Object.fromEntries((data as { id: string; event_date: string | null }[]).map((e) => [e.id, e.event_date ?? null]));
+  } catch {
+    return {};
+  }
 }
 
 /** Upcoming band events a document can be linked to (gigs, no rehearsals). */
@@ -654,8 +681,9 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
     rule();
   } else {
     y -= 4;
-    const status = effectiveStatus(c, toLocalDateString(now));
-    text(toWinAnsi(tr('Status: {status}', { status: tr(STATUS_LABEL[status]) })), MARGIN, 11, false, 0.35);
+    // 12-20 #163: the client gets a final document, never the band's own
+    // status ("Status: Draft" on the first send): the document's date instead.
+    text(toWinAnsi(date(toLocalDateString(now))), MARGIN, 11, false, 0.35);
     y -= 18;
     rule();
     y -= 26;

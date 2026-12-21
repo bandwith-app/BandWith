@@ -1,0 +1,214 @@
+/**
+ * Contracts & docs, block 6 of the 12-20 feedback (#162 #165 #168 #169 #170):
+ * the pure rules of the document form and of a document's state, kept out of
+ * the screen so they are tested on their own.
+ */
+import { t, intlLocale } from '@/lib/i18n';
+import { clockRange } from '@/lib/clock';
+import { parseLocalDate } from '@/lib/dates';
+import { currencySymbol } from '@/lib/currency';
+import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
+import type { Quote } from '@/app/data/quotes';
+import { isRider, type Contract } from '@/lib/services/contracts';
+
+// ───────────────────────────── #162 the gig's fields ─────────────────────────────
+
+/** What a linked gig writes into the form. */
+export interface GigFill {
+  eventName: string;
+  eventDate: string;
+  clientName: string;
+  clientEmail: string;
+  title: string;
+}
+
+export const GIG_FIELDS: (keyof GigFill)[] = ['eventName', 'eventDate', 'clientName', 'clientEmail', 'title'];
+
+export interface GigLike {
+  title: string;
+  event_date: string | null;
+  client_name: string | null;
+  client_email: string | null;
+  venue_name: string | null;
+}
+
+/**
+ * The form fields a gig fills: its name, date, client (or venue), email and
+ * the title "Performance agreement · {gig}". No gig ("None"): nothing but the
+ * bare title.
+ */
+export const gigFill = (ev: GigLike | null, kindLabel: string): GigFill =>
+  ev
+    ? {
+        eventName: ev.title,
+        eventDate: ev.event_date ? ev.event_date.slice(0, 10) : '',
+        clientName: ev.client_name || ev.venue_name || '',
+        clientEmail: ev.client_email || '',
+        title: `${kindLabel} · ${ev.title}`,
+      }
+    : { eventName: '', eventDate: '', clientName: '', clientEmail: '', title: kindLabel };
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * #162: another gig (or None) picked. Each field the previous gig filled, and
+ * that still reads as it filled it, or is empty, takes the new gig's value,
+ * empty when the new gig has none: the previous client's email or the
+ * previous gig's title never stay. A field the band typed itself stays.
+ */
+export const relinkGig = (form: GigFill, prev: GigFill | null, next: GigFill): GigFill => {
+  const out = { ...form };
+  for (const k of GIG_FIELDS) {
+    const current = form[k];
+    if (!current.trim() || (prev && same(current, prev[k]))) out[k] = next[k];
+  }
+  return out;
+};
+
+// ───────────────────────────── #165 from the quote ─────────────────────────────
+
+/** The quote's terms, shown on the new contract and written into its "Notes & terms". */
+export interface QuoteTerms {
+  fee: string;
+  deposit: string;
+  whenWhere: string;
+  cancellation: string;
+  /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
+  notes: string;
+}
+
+/** Standard clauses kept under the quote's own terms (fee, deposit and cancellation come from the quote). */
+const CLAUSES_BESIDE_QUOTE = [
+  'Performance: the band performs live at the event on the date and times agreed.',
+  'Venue: the client provides safe access for load-in, a stage area, power near the stage and a secure place for equipment.',
+  'Hospitality: meals and soft drinks for the band and crew, plus parking for the band vehicles.',
+  'Breaks & overtime: sets include short breaks; extra time on the day is charged at the agreed rate.',
+  'Recordings: no professional audio or video recording without the band’s written consent.',
+  'Force majeure: neither party is liable for cancellations caused by events beyond their control.',
+];
+
+const shortDate = (value?: string | null): string => {
+  if (!value) return '';
+  const d = parseLocalDate(value.slice(0, 10));
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+};
+
+const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationTerms'>): { label: string; clause: string } => {
+  switch (q.cancellationPolicy) {
+    case 'flexible':
+      return {
+        label: t('Flexible, as in the quote'),
+        clause: t('Cancellation (flexible, as in the quote): if the client cancels, payments made are refunded in full up to 30 days before the event, 50% from 30 to 15 days, 25% in the last 15 days.'),
+      };
+    case 'strict':
+      return {
+        label: t('Strict, as in the quote'),
+        clause: t('Cancellation (strict, as in the quote): if the client cancels more than 60 days before the event, 50% of payments made is refunded; after that, nothing is refunded.'),
+      };
+    case 'custom': {
+      const own = (q.cancellationTerms || '').trim();
+      return {
+        label: t('As in the quote'),
+        clause: own ? t('Cancellation (as in the quote): {terms}', { terms: own }) : t('Cancellation: as agreed in the quote.'),
+      };
+    }
+    default:
+      return {
+        label: t('Moderate, as in the quote'),
+        clause: t('Cancellation (moderate, as in the quote): if the client cancels, payments made are refunded in full more than 60 days before the event, 50% from 60 to 30 days, nothing in the last 30 days.'),
+      };
+  }
+};
+
+/**
+ * #165: "Prepare contract" on an accepted quote. Its fee, deposit, date,
+ * times and place, and its cancellation policy, in the app's language and
+ * the quote's currency, so the contract never says something else than the
+ * quote the client accepted.
+ */
+export const quoteContractTerms = (q: Partial<Quote>): QuoteTerms => {
+  const sym = currencySymbol(q.currency || 'USD');
+  const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
+  const hasMath = (q.subtotal || 0) > 0 || (q.lineItems?.length || 0) > 0;
+  const total = hasMath ? totalsForQuote(q).total : q.total || 0;
+  const dp = quoteDepositPercent(q);
+  const depositAmount = calculateDepositAmount(total, dp);
+  const fee = money(total);
+  const deposit = dp > 0 ? `${dp}% · ${money(depositAmount)}` : t('No deposit');
+  const venue = q.venueName || q.venueCity || '';
+  const date = shortDate(q.eventDate);
+  const time = clockRange(q.eventTimeStart, q.eventTimeEnd);
+  const whenWhere = [date, time, venue].filter(Boolean).join(' · ');
+  const cancel = cancellationClause({ cancellationPolicy: q.cancellationPolicy ?? 'moderate', cancellationTerms: q.cancellationTerms });
+  const balanceDue = shortDate(q.balanceDueDate);
+  const payment =
+    dp > 0
+      ? balanceDue
+        ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.', {
+            fee,
+            percent: dp,
+            deposit: money(depositAmount),
+            balance: money(total - depositAmount),
+            date: balanceDue,
+          })
+        : t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.', {
+            fee,
+            percent: dp,
+            deposit: money(depositAmount),
+            balance: money(total - depositAmount),
+          })
+      : t('Fee & payment: the fee is {fee}, due on the event date.', { fee });
+  const lines = [
+    whenWhere ? t('When and where: {details}.', { details: whenWhere }) : '',
+    payment,
+    cancel.clause,
+    ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
+  ].filter(Boolean);
+  return { fee, deposit, whenWhere, cancellation: cancel.label, notes: lines.join('\n\n') };
+};
+
+// ───────────────────────────── #168 changed after sending ─────────────────────────────
+
+/**
+ * #168: a contract edited after it went to the client goes back to Draft and
+ * keeps its first send date (the server keeps it, 242): "Changed after
+ * sending", to send again. Riders have their own versions.
+ */
+export const changedAfterSending = (c: Pick<Contract, 'status' | 'sent_at' | 'type'>): boolean =>
+  !isRider(c) && c.status === 'draft' && !!c.sent_at;
+
+// ───────────────────────────── #169 the gig's own contract ─────────────────────────────
+
+/** #169: the gig's contract to open: a signed one first, else the newest. Riders are not its contract. */
+export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type' | 'status' | 'created_at'>>(list: C[], eventId: string): C | null => {
+  const own = list.filter((c) => c.event_id === eventId && !isRider(c));
+  if (!own.length) return null;
+  return own.find((c) => c.status === 'signed') ?? [...own].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
+};
+
+// ───────────────────────────── #170 the gig moved ─────────────────────────────
+
+/**
+ * #170: the date the linked gig moved to, when it is not the document's any
+ * more; null otherwise. Computed in the app: the document keeps its own
+ * date and the gig's is read with the list, no server change needed.
+ */
+export const gigMovedTo = (c: Pick<Contract, 'event_id' | 'event_date'>, gigDates: Record<string, string | null | undefined>): string | null => {
+  if (!c.event_id || !c.event_date) return null;
+  const gig = gigDates[c.event_id];
+  if (!gig) return null;
+  const a = c.event_date.slice(0, 10);
+  const b = gig.slice(0, 10);
+  return a === b ? null : b;
+};
+
+/** #170: the old date in the document's text ("Nov 21", "Nov 21, 2026") becomes the new one. */
+export const moveDateInText = (text: string | null | undefined, from: string, to: string): string | null => {
+  if (!text) return text ?? null;
+  const tag = intlLocale();
+  const fmt = (v: string, opts: Intl.DateTimeFormatOptions) => parseLocalDate(v).toLocaleDateString(tag, opts);
+  const long = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+  const short = { month: 'short', day: 'numeric' } as const;
+  // The long form first: it contains the short one.
+  return text.split(fmt(from, long)).join(fmt(to, long)).split(fmt(from, short)).join(fmt(to, short));
+};

@@ -1690,6 +1690,7 @@ export default function AuthenticatedApp() {
     setShowInventory(false);
     setShowContracts(false);
     setContractPrefill(null);
+    setContractForEvent(null);
     contractsReturnRef.current = null;
     setShowTaskTemplates(false);
     setShowPastEvents(false);
@@ -1921,6 +1922,8 @@ export default function AuthenticatedApp() {
   const [showContracts, setShowContracts] = useState(false);
   // "Prepare contract" on an accepted quote opens Contracts with this filled in.
   const [contractPrefill, setContractPrefill] = useState<ContractPrefill | null>(null);
+  // 12-20 #169: opened from a gig that has its contract: that one opens.
+  const [contractForEvent, setContractForEvent] = useState<string | null>(null);
   /**
    * Contracts & docs opened from a gig (show readiness "No contract yet"):
    * its Back reopens that gig, and the gig's own Back still goes where it
@@ -1933,6 +1936,7 @@ export default function AuthenticatedApp() {
   const closeContracts = () => {
     setShowContracts(false);
     setContractPrefill(null);
+    setContractForEvent(null);
     const back = contractsReturnRef.current;
     contractsReturnRef.current = null;
     if (!back) return;
@@ -2677,7 +2681,7 @@ export default function AuthenticatedApp() {
     setShowSetlistManager(false);
     setShowAnalytics(false);
     setShowInventory(false);
-    setShowContracts(false); setContractPrefill(null);
+    setShowContracts(false); setContractPrefill(null); setContractForEvent(null);
     contractsReturnRef.current = null;
     setShowTaskTemplates(false);
     setShowPastEvents(false);
@@ -5319,7 +5323,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -5466,7 +5470,7 @@ export default function AuthenticatedApp() {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} stageUnits={stageUnitsFor(realBand)} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset })));
@@ -5980,6 +5984,7 @@ export default function AuthenticatedApp() {
                   clientEmail: ev.clientEmail || '',
                   eventDate: ev.date || '',
                 } : null);
+                setContractForEvent(newForThisGig ? null : ev.eventId ?? null);
                 setShowContracts(true);
               });
             }}

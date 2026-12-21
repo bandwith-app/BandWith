@@ -1,0 +1,48 @@
+import { test, expect, DB_KEY, type App } from '../fixtures';
+import { openHubPage } from '../support/hub';
+
+/**
+ * 12-20 feedback, block 6 (Contracts & docs), on every device:
+ * #167 the send screen opens on the ways to send (Email, WhatsApp) with the
+ * PDF preview under them; #166 a signed contract offers its signed copy;
+ * #170 a contract whose gig moved says so and offers Update and send again.
+ */
+
+const doc = (app: App, title: string) => app.page.getByRole('heading', { name: title, exact: true }).first();
+
+test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
+  // The wedding's contract still carries the date before the gig moved a week.
+  await app.page.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k) || '{}');
+    const wedding = (d.contracts as { title: string; event_date: string }[]).find((c) => c.title === 'Wedding performance agreement')!;
+    const day = new Date(`${wedding.event_date.slice(0, 10)}T12:00:00`);
+    day.setDate(day.getDate() - 7);
+    wedding.event_date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    localStorage.setItem(k, JSON.stringify(d));
+  }, DB_KEY);
+  await app.page.reload();
+  await openHubPage(app, 'Contracts & docs');
+
+  // #167: Send opens on the ways to send it.
+  await doc(app, 'Year-end gala agreement').click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Resend'), exact: true }).last().click();
+  await app.settle();
+  const ways = app.page.getByRole('group', { name: app.t('How to send it') });
+  await expect(ways.getByRole('button', { name: app.t('Email'), exact: true })).toBeVisible();
+  await expect(ways.getByRole('button', { name: app.t('WhatsApp'), exact: true })).toBeEnabled();
+  await expect(app.page.getByRole('button', { name: app.t('Preview the PDF') })).toBeVisible();
+  await app.check('contract send screen: ways to send first');
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+
+  // #166 and #170 on the wedding: signed, and its gig moved since.
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+  await doc(app, 'Wedding performance agreement').click();
+  await app.settle();
+  await expect(app.page.getByTestId('gig-moved').last()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Update and send again') }).last()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Attach the signed copy'), exact: true }).last()).toBeVisible();
+  await app.check('signed contract: gig moved, attach the signed copy');
+});

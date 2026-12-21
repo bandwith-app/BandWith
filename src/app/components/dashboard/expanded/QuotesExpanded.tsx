@@ -52,6 +52,7 @@ import {
 } from '@/lib/services/quotes';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
+import { quoteContractTerms } from '@/lib/contractForm';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -496,6 +497,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       clientName: quote.clientCompany || quote.clientName || '',
       clientEmail: quote.clientEmail || '',
       eventDate: quote.eventDate || '',
+      // 12-20 #165: the fee, deposit, place and cancellation the client accepted.
+      fromQuote: quoteContractTerms(quote),
     });
   };
 
