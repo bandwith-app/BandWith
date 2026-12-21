@@ -564,4 +564,24 @@ describe('band files service (D-20)', () => {
     expect((await first).error).toBeNull();
     expect(withDeviceChanges('b11', 'u1', [{ id: 'f1', name: 'x' } as never]).map((f) => f.name)).toEqual(['A.pdf']);
   });
+  // Block 8, case 253 (12-20 feedback): deleted "Stage plot.pdf", restarted the app with the
+  // list read failing: the deleted file was back, from the copy kept on this device.
+  it('253: a file deleted here stays deleted after a restart, when the list read fails and the device copy answers', async () => {
+    db.rows = [
+      { id: 'f1', band_id: 'b12', name: 'W-9.pdf', ref: 'sb://band-files/b12/f1-w-9.pdf', created_at: '2026-12-01T10:00:00Z' },
+      { id: 'f2', band_id: 'b12', name: 'Stage plot.pdf', ref: 'sb://band-files/b12/f2-stage-plot.pdf', created_at: '2026-12-02T10:00:00Z' },
+    ];
+    expect((await listBandFiles('b12', 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    db.rowDelete = { data: [{ id: 'f2' }], error: null };
+    expect((await deleteBandFile({ id: 'f2', band_id: 'b12', ref: 'sb://band-files/b12/f2-stage-plot.pdf' }, 'u1')).error).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    // The app restarts: nothing of this run is left in memory, only the device's copy.
+    vi.resetModules();
+    const fresh = await import('../bandFiles');
+    db.listError = { message: 'Failed to fetch' };
+    const r = await fresh.listBandFiles('b12', 'u1');
+    expect(r.cached).toBe(true);
+    expect(r.files.map((f) => f.name)).toEqual(['W-9.pdf']);
+  });
 });

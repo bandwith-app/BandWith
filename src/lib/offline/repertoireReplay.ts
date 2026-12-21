@@ -1,0 +1,209 @@
+/**
+ * Case 317: sending the songs and setlists made with no signal, kept in the
+ * offline queue (syncQueue.ts) with ids made on the phone. A send whose reply
+ * was lost meets its own id the next time (23505): that is "already saved",
+ * never a second copy. The band hears of a new song or a saved setlist only
+ * once it is on the server.
+ *
+ * Kept free of the queue itself (syncQueue imports this), so there is no
+ * import cycle.
+ */
+import { supabase } from '@/lib/supabase';
+import { createSetlist, createSong, replaceSetlistSongs, type SetlistState, type Song } from '@/lib/services/songs';
+import { notifySongAdded } from '@/lib/services/notifications';
+import { notifySetlistSaved } from '@/lib/services/setlistNotify';
+import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
+import { readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
+import { isOfflineError, isServerUnreachable } from './networkErrors';
+
+export type RepertoireMutationType = 'create_song' | 'create_setlist' | 'save_setlist';
+export const isRepertoireMutation = (type: string): type is RepertoireMutationType =>
+  type === 'create_song' || type === 'create_setlist' || type === 'save_setlist';
+
+/** A new song, as the Add song sheet made it (no files: those need a connection). */
+export interface QueuedSong {
+  clientId: string;
+  bandId: string;
+  /** The account it was made by (the queue is per account; this only helps an orphan check). */
+  owner?: string;
+  /** The row to insert, its id = clientId. */
+  row: Partial<Song> & { id: string; title: string };
+  /** A member's suggestion: the server tells the admins (108), not the app. */
+  suggested: boolean;
+  byName?: string;
+  /** Changed after it was queued: a send that meets the row already there writes these values on it. */
+  edited?: boolean;
+  /** Sheet fields emptied in an edit of the waiting copy: cleared on the server if it was saved already. */
+  cleared?: string[];
+}
+
+export interface QueuedSetlistSong {
+  song_id: string;
+  set_number: number;
+  /** Its row, for an existing setlist (who sings it and its notes stay). */
+  id?: string;
+  /** For the words of a refused one only; never sent. */
+  title?: string;
+}
+
+/** A new setlist (create_setlist) or a setlist saved with no signal (save_setlist). */
+export interface QueuedSetlist {
+  setlistId: string;
+  bandId: string;
+  owner?: string;
+  name: string;
+  songs: QueuedSetlistSong[];
+  /** save_setlist: the setlist as it was loaded; it is saved only over that (188). */
+  expected?: SetlistState;
+  /** The name before (a rename is told to the band). */
+  previousName?: string;
+  /** Earlier versions of this save, maybe already sent: met on the server, they count as mine. */
+  mine?: Array<{ name: string; songs: { song_id: string; set_number: number }[] }>;
+}
+
+export type ReplayOutcome = { ok: true } | { ok: false; error: unknown; refused?: boolean; reason?: 'changed' };
+
+const code = (err: unknown): string => String((err as { code?: unknown } | null)?.code ?? '');
+/** Its own id met (a send whose reply was lost): already saved. Another unique rule is a refusal. */
+const isDuplicate = (err: unknown, table: 'songs' | 'setlists') => {
+  if (code(err) !== '23505') return false;
+  const e = err as { message?: unknown; details?: unknown; constraint?: unknown } | null;
+  return new RegExp(`\\b${table}_pkey\\b`).test(`${e?.message ?? ''} ${e?.details ?? ''} ${e?.constraint ?? ''}`);
+};
+/** Never going to pass as it is: no longer allowed, the band or a song gone, the setlist changed, a unique rule. */
+const isRefusal = (err: unknown) => ['42501', '23503', '23505', 'BW_SETLIST_CHANGED'].includes(code(err));
+
+/** The Add song sheet's optional fields: left empty in an edit, cleared on the server. */
+const CLEARABLE = ['artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart'];
+
+const sendable = (songs: QueuedSetlistSong[]) => songs.map(({ title: _title, ...s }) => s);
+const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: number }[] }, b: { name: string; songs: { song_id: string; set_number?: number }[] }) =>
+  a.name === b.name &&
+  a.songs.length === b.songs.length &&
+  a.songs.every((s, i) => s.song_id === b.songs[i].song_id && (s.set_number ?? 1) === (b.songs[i].set_number ?? 1));
+
+/** Songs told to the band this session (a late answer and a resend never tell twice). */
+const told = new Set<string>();
+export function tellSongAdded(p: QueuedSong, song?: { id?: string; title?: string; artist?: string | null }) {
+  if (p.suggested || told.has(p.clientId)) return;
+  told.add(p.clientId);
+  void notifySongAdded(p.bandId, { id: p.clientId, title: song?.title || p.row.title, artist: song?.artist ?? p.row.artist ?? undefined }, { suggested: false, byName: p.byName });
+}
+
+/** New songs of this account the server refused (kept in the not-saved list): a setlist goes without them. */
+export function refusedSongIds(owner: string | null): Set<string> {
+  return new Set(
+    readRefusedLiveOps(owner)
+      .filter((o): o is RefusedRepertoireChange & { rid?: string } => o.kind === 'repertoire' && o.what === 'song')
+      .map((o) => o.itemId),
+  );
+}
+
+/** Sends one queued song or setlist. `owner`: the queue's account. */
+export async function replayRepertoire(type: RepertoireMutationType, payload: unknown, owner: string | null): Promise<ReplayOutcome> {
+  const fail = (error: unknown): ReplayOutcome => ({ ok: false, error, ...(isRefusal(error) ? { refused: true } : {}) });
+  if (type === 'create_song') {
+    const p = payload as QueuedSong;
+    const { data, error } = await createSong(p.row);
+    if (data && !error) {
+      tellSongAdded(p, data);
+      return { ok: true };
+    }
+    if (!isDuplicate(error, 'songs')) return fail(error);
+    // Already on the server (a reply lost). Changed since it was first sent: those values go on it now.
+    if (p.edited) {
+      const { id: _id, band_id: _band, status: _status, ...given } = p.row as Record<string, unknown>;
+      // Only the fields this person emptied are cleared (a bandmate's work on the others stays).
+      const cleared = Object.fromEntries((p.cleared ?? []).filter((k) => CLEARABLE.includes(k) && !(k in given)).map((k) => [k, null]));
+      const fields = { ...cleared, ...given };
+      const res = await supabase.from('songs').update(fields as never).eq('id', p.clientId).select('id');
+      if (res.error) return fail(res.error);
+      // Nothing written (no longer allowed to change it): refused, kept in the not-saved list.
+      if (!res.data?.length) return { ok: false, error: { code: '42501', message: 'not written' }, refused: true };
+    }
+    tellSongAdded(p);
+    return { ok: true };
+  }
+
+  const p = payload as QueuedSetlist;
+  // A song of it the server refused isn't there: the setlist goes without it (the song is in the not-saved list).
+  const gone = refusedSongIds(owner);
+  const songs = sendable(p.songs.filter((s) => !gone.has(s.song_id)));
+  if (type === 'create_setlist') {
+    const made = await createSetlist({ id: p.setlistId, band_id: p.bandId, name: p.name, is_template: false } as never);
+    if (made.error && !isDuplicate(made.error, 'setlists')) return fail(made.error);
+    // Its songs and name in one go (188): sent again, the same.
+    const res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name });
+    if (res.error) return fail(res.error);
+    void notifySetlistSaved({ setlistId: p.setlistId, change: diffSetlist([], entriesFromRows(songs.map((s, i) => ({ ...s, position: i + 1 })))) });
+    return { ok: true };
+  }
+
+  // An existing setlist: only over the setlist as it was loaded.
+  const target = { name: p.name, songs };
+  let res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name, ...(p.expected ? { expected: p.expected } : {}) });
+  if (!res.error && res.conflict) {
+    // It is already this (the first try went through, its reply lost).
+    if (sameOrder(res.conflict, target)) return { ok: true };
+    // An earlier version of this same save went through: this one goes over it.
+    if ((p.mine ?? []).some((v) => sameOrder(res.conflict!, v))) {
+      res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name, expected: res.conflict });
+      if (!res.error && res.conflict) return { ok: false, error: Object.assign(new Error('BW_SETLIST_CHANGED'), { code: 'BW_SETLIST_CHANGED' }), refused: true, reason: 'changed' };
+    } else {
+      // Someone else changed it meanwhile: never written over (kept as not saved, with its words).
+      return { ok: false, error: Object.assign(new Error('BW_SETLIST_CHANGED'), { code: 'BW_SETLIST_CHANGED' }), refused: true, reason: 'changed' };
+    }
+  }
+  if (res.error) return fail(res.error);
+  const renamed = !!p.previousName && p.previousName !== p.name;
+  void notifySetlistSaved({
+    setlistId: p.setlistId,
+    change: diffSetlist(entriesFromRows(res.previous ?? []), songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))),
+    renamed,
+  });
+  return { ok: true };
+}
+
+/** A network or server outage, not a refusal: the change waits (it never counts towards a drop). */
+export const isRepertoireTransient = (err: unknown) => isOfflineError(err) || isServerUnreachable(err);
+
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+/** The not-saved list's entry for a refused song or setlist: what it was, in words to copy. */
+export function refusedRepertoireChange(type: RepertoireMutationType, payload: unknown, t: T, titles: Record<string, string> = {}): RefusedRepertoireChange {
+  if (type === 'create_song') {
+    const p = payload as QueuedSong;
+    const head = [p.row.title, p.row.artist].filter(Boolean).join(' · ');
+    const lyrics = typeof p.row.lyrics === 'string' && p.row.lyrics.trim() ? `\n\n${p.row.lyrics.trim()}` : '';
+    return { kind: 'repertoire', what: 'song', bandId: p.bandId, itemId: p.clientId, title: p.row.title, words: `${head}${lyrics}`, mutation: { type, payload } };
+  }
+  const p = payload as QueuedSetlist;
+  const named = p.songs.map((s) => s.title || titles[s.song_id] || t('Song'));
+  const words = [p.name, ...named.map((title, i) => `${i + 1}. ${title}`)].join('\n');
+  return { kind: 'repertoire', what: type === 'create_setlist' ? 'newSetlist' : 'setlist', bandId: p.bandId, itemId: p.setlistId, title: p.name, words, mutation: { type, payload } };
+}
+
+/**
+ * The order to send in: a setlist that names a song still waiting to be
+ * created goes right after that song (it can't hold a song the server
+ * doesn't have yet). Everything else keeps its place.
+ */
+export function songsBeforeSetlists<M extends { type: string; payload?: any }>(work: M[]): M[] {
+  const songAt = new Map<string, number>();
+  work.forEach((m, i) => {
+    if (m.type === 'create_song' && m.payload?.clientId) songAt.set(m.payload.clientId, i);
+  });
+  const after = new Map<number, M[]>();
+  const out: M[] = [];
+  work.forEach((m, i) => {
+    if (m.type === 'create_setlist' || m.type === 'save_setlist') {
+      const last = Math.max(-1, ...((m.payload?.songs ?? []) as QueuedSetlistSong[]).map((s) => songAt.get(s.song_id) ?? -1));
+      if (last > i) {
+        after.set(last, [...(after.get(last) ?? []), m]);
+        return;
+      }
+    }
+    out.push(m, ...(after.get(i) ?? []));
+  });
+  return out;
+}

@@ -155,10 +155,26 @@ export type RefusedEventChange = {
   fields: string[];
 };
 /**
+ * A song or setlist made (or a setlist saved) with no signal that the server
+ * refused (case 317): no longer admin, band gone, someone changed the setlist
+ * meanwhile. `words`: what to copy; `mutation`: the queued change as it was,
+ * for Try again (same ids, so it is still sent once).
+ */
+export type RefusedRepertoireChange = {
+  kind: 'repertoire';
+  what: 'song' | 'newSetlist' | 'setlist';
+  bandId: string;
+  /** The song's or setlist's id (made on the phone for a new one). */
+  itemId: string;
+  title: string;
+  words: string;
+  mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist'; payload: unknown };
+};
+/**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
  * the server, or `stuck` (it never answered, the stuck cap).
  */
-export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange) & {
+export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange) & {
   rid?: string;
   why?: 'refused' | 'stuck';
   /** A Live order refused because someone changed the setlist meanwhile (case 244): Use my order / Keep theirs. */
@@ -232,7 +248,7 @@ const newRid = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).
 /** Kept in the refused list; true only when really written (full list or storage: false). */
 export function keepRefused(
   userId: string,
-  op: LiveOp | RefusedGigSetlist | RefusedEventChange,
+  op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange,
   why?: 'refused' | 'stuck',
   reason?: 'changed',
 ): boolean {
