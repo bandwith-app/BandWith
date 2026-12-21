@@ -285,6 +285,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const editorOpen = !!editingPlot || sheetOpen;
   const plotPin = useEditorPin(!!editingPlot, stage, state.storedRevision);
   const sheetPin = useEditorPin(sheetOpen, stage, state.storedRevision);
+  // Read once a save is back: its sheet may have been closed meanwhile.
+  const sheetOpenNow = useRef(sheetOpen);
+  useEffect(() => {
+    sheetOpenNow.current = sheetOpen;
+  }, [sheetOpen]);
   // Which part saved last (a conflict closes only that editor), and a delete
   // waiting on a conflict (its Undo comes after Use mine).
   const saveSource = useRef<'plot' | 'other'>('other');
@@ -300,7 +305,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       const now: Pin = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
       // With no sheet open (BUILD FROM LINEUP, the suggestion's SAVE) there is
       // no sheet to pin: it would outlive my later saves and ask about them.
-      if (own !== sheetPin || sheetOpen) own.saved.current = now;
+      if (own !== sheetPin || sheetOpenNow.current) own.saved.current = now;
       // The plot editor left open had seen all there was before my sheet's
       // save: what it saves next goes over that save, not into a question. Not
       // if the layouts are no longer the ones it opened with: then it asks.
@@ -826,7 +831,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             // start: its save still asks over what changed meanwhile.
             const solved: Pin = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
             if (saveSource.current === 'plot') plotPin.saved.current = solved;
-            else if (sheetOpen) sheetPin.saved.current = solved;
+            else if (sheetOpenNow.current) sheetPin.saved.current = solved;
             const wasDelete = pendingDelete.current;
             pendingDelete.current = null;
             closeEditors();

@@ -339,8 +339,8 @@ function stageCards(st: StageData): HTMLElement[] {
   return out;
 }
 
-/** What the venue reads and answers; its own "Venue agreed" tick is not a change of it. */
-const readsAs = (v: View) => JSON.stringify([v.version, v.stage && { ...v.stage, venue_agreed: null }]);
+/** What the venue reads and answers, notes included; its own "Venue agreed" tick is not a change of it. */
+const readsAs = (v: View) => JSON.stringify([v.version, v.notes, v.stage && { ...v.stage, venue_agreed: null }]);
 /** A name or role as the database stores it. */
 const oneLine = (s: string) => s.replace(/\s+/g, ' ');
 
@@ -395,7 +395,8 @@ function answerCard(v: View): HTMLElement | null {
           type: 'button',
           'aria-pressed': String(choice === a),
           ...(preview ? { disabled: '' } : {}),
-          onclick: () => { choice = a; draw(); },
+          // Not while an answer is being sent: what was pressed is what goes.
+          onclick: () => { if (!busy) { choice = a; draw(); } },
         },
         label,
         iconNode(a === 'ok' ? 'check' : 'pencil', { className: 'arrow' }),
@@ -500,7 +501,7 @@ function answerCard(v: View): HTMLElement | null {
           'div',
           { class: 'stack' },
           send,
-          h('button', { class: 'btn light', type: 'button', onclick: () => { choice = null; editing = !given; draw(); } }, S.cancel, iconNode('x', { className: 'arrow' })),
+          h('button', { class: 'btn light', type: 'button', onclick: () => { if (!busy) { choice = null; editing = !given; draw(); } } }, S.cancel, iconNode('x', { className: 'arrow' })),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { useEventStage } from '../useEventStage';
 import { RiderStageContent } from '../RiderStage';
+import { StageConflictSheet } from '../StageConflict';
 
 const svc = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'me' } } })) } }));
 vi.mock('@/lib/supabase', () => ({ supabase: svc }));
@@ -21,6 +22,8 @@ let db: Record<string, any>;
 let offline = false;
 /** The next save lands, but its reply never comes back. */
 let lose = false;
+/** Held, a save's reply waits for it. */
+let hold: Promise<void> | null = null;
 /** Marta, on her own device. */
 const marta = (patch: object) => {
   db = { ...db, ...patch, revision: db.revision + 1, updated_by: 'marta' };
@@ -29,6 +32,7 @@ const marta = (patch: object) => {
 beforeEach(() => {
   offline = false;
   lose = false;
+  hold = null;
   db = {
     plots: [plot('a', 'Full band'), plot('b', 'Trio')], inputs: [], input_details: {}, plot_extras: {}, monitor_mixes: [], show_info: {},
     mixer: 'XR18', band_brings: ['PA'], venue_provides: ['Power'], venue_agreed: false, revision: 5, agreed_reset_at: null, updated_by: 'me',
@@ -46,7 +50,9 @@ beforeEach(() => {
       lose = false;
       return { data: null, error: { message: 'Failed to fetch' } };
     }
-    return { data: { saved: true, revision: db.revision, stage: db }, error: null };
+    const reply = { data: { saved: true, revision: db.revision, stage: db }, error: null };
+    await hold;
+    return reply;
   });
 });
 
@@ -188,6 +194,26 @@ describe('260: a save with no sheet open leaves nothing behind for the next one'
     expect(db.revision).toBe(8);
   });
 
+  it('the same after a sheet closed while it was still saving', async () => {
+    const view = await open([LEO]);
+    await click('BUILD FROM LINEUP');
+    let reply = () => {};
+    hold = new Promise((done) => { reply = done; });
+    await saveBrings('PA\nLights');
+    const sheet = screen.getByRole('dialog', { name: 'Who brings what' });
+    await act(async () => { fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]); });
+    await settle();
+    hold = null;
+    reply();
+    await settle();
+    await savePlotAs('Big');
+    view.rerender(<App lineup={[LEO, ANA]} />);
+    await settle();
+    await click('KEEP THIS LIST');
+    await gone();
+    expect(db.revision).toBe(9);
+  });
+
   it('the same after "Use mine" of a BUILD FROM LINEUP', async () => {
     const view = await open([LEO]);
     marta({ mixer: 'X32' });
@@ -230,6 +256,23 @@ describe('260: "Use mine" that fails', () => {
     await click('Use mine');
     expect(question()).not.toBeNull();
     expect(within(question()!).queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('260: a suggestion nobody edited, met by a saved stage', () => {
+  const side = (mixer: string) => ({ plots: [], inputs: [], mixer, bandBrings: [], venueProvides: [], venueAgreed: false });
+  const ask = (mineChanged: string[]) => {
+    const conflict = { mine: side(''), theirs: side('X32'), mineChanged, byName: 'Marta R', by: 'marta', byMe: false, revision: 1 };
+    render(<StageConflictSheet conflict={conflict as never} busy={false} onClose={vi.fn()} onUseMine={vi.fn()} onUseTheirs={vi.fn()} />);
+  };
+  it('has nothing of mine to use: only theirs is offered', () => {
+    ask([]);
+    expect(screen.queryByRole('button', { name: 'Use mine' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Keep theirs' })).not.toBeNull();
+  });
+  it('one thing edited: mine is offered', () => {
+    ask(['mixer']);
+    expect(screen.queryByRole('button', { name: 'Use mine' })).not.toBeNull();
   });
 });
 

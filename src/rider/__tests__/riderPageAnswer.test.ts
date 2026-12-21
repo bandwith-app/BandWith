@@ -198,9 +198,11 @@ describe('venue rider page, a send with no reply', () => {
   const stage = { mixer: 'X32', band_brings: ['Backline'], venue_provides: ['Power'], venue_agreed: false };
   const ok = { ...given, answer: 'ok', note: null, at: '2026-12-02T15:00:00Z' };
   const none = { version: 4, open: true, answer: null, answered_version: null };
+  let answers: string[] = [];
   /** The first send gets no reply; `now` is what the database holds from then on. */
   function server(now: { view?: object; answer?: object }, before: object = none) {
     const sent: number[] = [];
+    answers = [];
     let lost = false;
     stub(null);
     vi.stubGlobal(
@@ -211,6 +213,7 @@ describe('venue rider page, a send with no reply', () => {
         if (fn === 'bw_rider_view') return json({ ...view, stage, ...(lost ? now.view : {}) });
         if (fn === 'bw_rider_answer_view') return json(lost ? now.answer ?? before : before);
         sent.push(JSON.parse(String(init.body)).p_version);
+        answers.push(JSON.parse(String(init.body)).p_answer);
         if (!lost) {
           lost = true;
           throw new TypeError('Failed to fetch');
@@ -245,6 +248,26 @@ describe('venue rider page, a send with no reply', () => {
     button('Send answer')!.click();
     await shownAsSent();
     expect(sent).toEqual([4, 4]);
+  });
+
+  it('the notes changed meanwhile: shown first too', async () => {
+    const sent = server({ view: { notes: 'Three 20 A circuits on stage.' } });
+    await sendAndLose();
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('The band just updated the rider.'));
+    expect(document.body.textContent).toContain('Three 20 A circuits');
+    expect(sent).toEqual([4]);
+  });
+
+  it('while it looks again, the other choice and Cancel wait: what was pressed is what is sent', async () => {
+    const sent = server({});
+    await sendAndLose();
+    button('Send answer')!.click();
+    button('Needs changes')!.click();
+    button('Cancel')?.click();
+    await shownAsSent();
+    expect(sent).toEqual([4, 4]);
+    expect(answers).toEqual(['ok', 'ok']);
   });
 
   it('a new version meanwhile: shown first, and the next press answers it', async () => {

@@ -94,6 +94,8 @@ export const StageConflictSheet: React.FC<{
     setBoth(false);
   }
   const who = c ? (c.byMe ? t('Other screen') : !c.by ? t('Venue') : c.byName ? firstName(c.byName) : t('Other admin')) : '';
+  // A suggestion saved as it was: nothing of mine to put over theirs.
+  const nothingMine = c?.mineChanged?.length === 0;
   const rows = c ? STAGE_FIELDS.filter((f) => !sameSection(f, c.mine[f], c.theirs[f])) : [];
   return (
     <BwSheet
@@ -112,10 +114,12 @@ export const StageConflictSheet: React.FC<{
               {t('See both')}
             </PillButton>
           )}
-          <PillButton variant={both ? 'primary' : 'outline'} loading={busy} onClick={onUseMine}>
-            {t('Use mine')}
-          </PillButton>
-          <PillButton variant="outline" disabled={busy} onClick={onUseTheirs}>
+          {!nothingMine && (
+            <PillButton variant={both ? 'primary' : 'outline'} loading={busy} onClick={onUseMine}>
+              {t('Use mine')}
+            </PillButton>
+          )}
+          <PillButton variant={nothingMine && both ? 'primary' : 'outline'} disabled={busy} onClick={onUseTheirs}>
             {t('Keep theirs')}
           </PillButton>
         </div>
