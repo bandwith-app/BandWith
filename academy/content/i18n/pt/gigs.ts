@@ -74,7 +74,7 @@ const gigs: AreaText = {
             "Abra **Calendário** na barra de baixo.",
             "Toque num botão de tipo abaixo do cabeçalho: **TUDO**, **SHOWS**, **ENSAIOS**, **ORÇAMENTOS** ou **RASCUNHOS**. A grade, a legenda e a lista dos próximos eventos seguem o filtro.",
             "Se você está em duas ou mais bandas, toque num botão de banda na linha de cima: **Todas as bandas**, o nome de uma banda ou **Pessoal**.",
-            "Toque em **TUDO** e **Todas as bandas** para ver tudo de novo.",
+            "Toque em **TUDO** e **Todas as bandas** para ver tudo de novo. O Calendário abre sempre em **TUDO**; só uma contagem do Início (como **SHOWS CONFIRMADOS**) o abre já filtrado.",
           ],
         },
         { type: "p", text: "Os dois filtros se combinam: **SHOWS** com uma banda mostra só os shows dessa banda. O filtro de bandas só restringe o que você já pode ver: escolher uma banda nunca mostra mais coisas." },
@@ -457,7 +457,7 @@ const gigs: AreaText = {
             "**Título, data e horários** (**Opções** › **Editar título, data e horários**, ou um quadro de horário): título, tipo de evento, data, horário de início e fim, montagem e passagem de som.",
             "**Local e endereço** (o lápis ao lado do local, ou o local quando aparece como **A def.**): nome do local, endereço, cidade e **Ambiente**.",
             "**Formação** (**EDITAR** ao lado de **FORMAÇÃO**, ou **ADICIONAR MÚSICO**): uma **Formação padrão** ou quem toca, e os cachês. O lápis no cartão do cachê (**Editar cachê**): os cachês, **Cachê a definir** e o extra da banda.",
-            "**TAREFAS** e **CLIENTE E NOTAS**: **EDITAR** para adicionar, renomear ou excluir tarefas (ou **Carregar uma lista de tarefas**), e para mudar o cliente e as **Notas para a banda**.",
+            "**TAREFAS** e **CLIENTE E NOTAS**: **EDITAR** para adicionar, renomear ou excluir tarefas (ou **Carregar uma lista de tarefas**), e para mudar o cliente, os convidados, a duração, o traje, o telefone e o email do cliente e as **Notas para a banda**.",
           ],
         },
         {
@@ -596,7 +596,7 @@ const gigs: AreaText = {
             "**RIDER E PALCO** com **ABRIR**. Veja [[rider-and-stage]].",
             "**SETLIST** com o número de músicas. Veja [[gig-setlist]].",
             "**TAREFAS** com **{done} de {total} feitas**: toque numa tarefa para marcá-la.",
-            "**CLIENTE E NOTAS** (admins) ou **NOTAS**: toque para ver **Logística e notas** (local, copiar endereço, contatos do cliente, traje, ambiente, convidados e notas). Os membros têm **DETALHES** ao lado do título; os admins têm **EDITAR**, que muda o cliente e as notas.",
+            "**CLIENTE E NOTAS** (admins) ou **NOTAS**: toque para ver **Logística e notas** (local, copiar endereço, contatos do cliente, traje, ambiente, convidados e notas). Os membros têm **DETALHES** ao lado do título; os admins têm **EDITAR**, que muda o cliente, os convidados, a duração, o traje, o telefone e o email do cliente e as notas.",
             "As ações. No final: **CHAT DO EVENTO**. Em **Opções** (…): os admins têm **Editar título, data e horários**, **Adicionar ao calendário**, **Voltar a orçamento** (não num show passado) e **Excluir este show**, e mudam todo o resto na própria seção ([[edit-a-gig]]); os membros têm **Adicionar ao calendário** e **Desistir deste show**. Veja [[event-and-rehearsal-chats]].",
           ],
         },
@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado). No tablet, a aba **SETLIST** é o próprio editor." },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** é o próprio editor. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
             { role: "member", text: "Vê a prévia e a setlist inteira, só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**, ou em **Cancelar** para continuar no show.",
           ],
         },
-        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto." },
+        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
         { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
       ],
@@ -1599,7 +1599,7 @@ const gigs: AreaText = {
           items: [
             "Cabeçalho rosa com **PESSOAL** e **SÓ VOCÊ**, e blocos **CHEGADA**, **INÍCIO** e **FIM**.",
             "Se um show ou ensaio da banda cair na mesma data, aparece **CONFLITO DE AGENDA**. Toque em **AVISE O ADMIN DE {band}** para alertar os admins dessa banda; o botão passa a dizer **ADMIN AVISADO**.",
-            "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: para um membro, **Ganho** no arquivo de eventos passados soma só os cachês dos shows da banda.",
+            "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: no arquivo de eventos passados, ele conta em **Recebido em {year}** quando **Pago** está ligado; senão, em **Ainda a receber**.",
             "**Opções** (…): **Editar**, **Adicionar ao calendário** e **Excluir este show** (depois **Sim, excluir**).",
           ],
         },
@@ -1609,17 +1609,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Arquivo de eventos passados",
-      summary: "Relembre shows e ensaios passados, o que você tocou neste ano e quanto ganhou.",
+      summary: "Relembre shows e ensaios passados, o que você tocou neste ano, o que entrou e o que ainda falta receber.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["shows passados", "arquivo", "histórico", "ganho", "tocados", "não pago"],
+      keywords: ["shows passados", "arquivo", "histórico", "ganho", "recebido", "a receber", "tocados", "não pago"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "Em **Calendário**, toque em **Arquivo de eventos passados** no final.",
-            "Veja os dois números no alto: **Tocados em {year}** e **Ganho**.",
+            "Veja os números no alto: **Recebido em {year}**, **Ainda a receber** e **Tocados em {year}**.",
             "Filtre com **Tudo**, **Pago** ou **Não pago**.",
             "Toque num evento para abri-lo.",
           ],
@@ -1628,10 +1628,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Ganho** soma os cachês da banda nos shows do ano. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
-            { role: "member", text: "**Ganho** soma os seus próprios cachês nos shows da banda. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi pago. Orçamentos nunca aparecem." },
+            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram pelos shows do ano: o cachê inteiro quando o show está pago; senão, o sinal registrado como recebido. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
+            { role: "member", text: "**Recebido em {year}** soma os seus próprios cachês nos shows da banda quando o pagamento chegou e você confirmou com **Recebido** em Meu dinheiro; um pagamento enviado e ainda não confirmado continua a receber. **Ainda a receber** é o resto, anos anteriores incluídos. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi enviado. Orçamentos nunca aparecem." },
           ],
         },
+        { type: "p", text: "Um show salvo em outra moeda que não a da banda nunca entra nesses números: uma linha abaixo mostra o que entrou e o que ainda falta receber em cada outra moeda." },
         { type: "p", text: "No Calendário e neste arquivo, um show vira passado quando o dia acaba. Um show que termina depois da meia-noite continua aberto entre os próximos, na página dele, até terminar de fato." },
       ],
     },

@@ -74,7 +74,7 @@ const gigs: AreaText = {
             "Apri **Calendario** nella barra in basso.",
             "Tocca una pillola del tipo sotto l’intestazione: **TUTTO**, **GIG**, **PROVE**, **PREVENTIVI** o **BOZZE**. La griglia, la legenda e l’elenco in arrivo seguono il filtro.",
             "Se fai parte di due o più band, tocca una pillola della band nella riga sopra: **Tutte le band**, il nome di una band o **Personale**.",
-            "Tocca **TUTTO** e **Tutte le band** per rivedere tutto.",
+            "Tocca **TUTTO** e **Tutte le band** per rivedere tutto. Il Calendario si apre ogni volta su **TUTTO**; solo un conteggio della Home (come **GIG CONFERMATI**) lo apre già filtrato.",
           ],
         },
         { type: "p", text: "I due filtri si combinano: **GIG** con una band mostra solo i gig di quella band. Il filtro per band restringe soltanto quello che puoi già vedere: scegliere una band non ti mostra mai di più." },
@@ -457,7 +457,7 @@ const gigs: AreaText = {
             "**Titolo, data e orari** (**Opzioni** › **Modifica titolo, data e orari**, o un riquadro degli orari): titolo, tipo di evento, data, orario di inizio e fine, carico e soundcheck.",
             "**Locale e indirizzo** (la matita accanto al locale, o il locale quando dice **Da def.**): nome del locale, indirizzo, città e **Ambiente**.",
             "**Formazione** (**MODIFICA** accanto a **FORMAZIONE**, o **AGGIUNGI MUSICISTA**): una **Formazione tipo** o chi suona, e i compensi. La matita sulla scheda del compenso (**Modifica compenso**): i compensi, **Compenso da definire** e l’extra band.",
-            "**ATTIVITÀ** e **CLIENTE E NOTE**: **MODIFICA** per aggiungere, rinominare o eliminare le attività (o **Carica una lista di attività**), e per cambiare il cliente e le **Note per la band**.",
+            "**ATTIVITÀ** e **CLIENTE E NOTE**: **MODIFICA** per aggiungere, rinominare o eliminare le attività (o **Carica una lista di attività**), e per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le **Note per la band**.",
           ],
         },
         {
@@ -596,7 +596,7 @@ const gigs: AreaText = {
             "**RIDER & PALCO** con **APRI**. Vedi [[rider-and-stage]].",
             "**SCALETTA** con il numero di brani. Vedi [[gig-setlist]].",
             "**ATTIVITÀ** con **{done} di {total} completate**: tocca un’attività per spuntarla.",
-            "**CLIENTE E NOTE** (admin) o **NOTE**: toccalo per **Logistica e note** (locale, copia indirizzo, contatti del cliente, dress code, ambiente, ospiti e note). I membri hanno **DETTAGLI** accanto al titolo; gli admin hanno **MODIFICA**, che cambia cliente e note.",
+            "**CLIENTE E NOTE** (admin) o **NOTE**: toccalo per **Logistica e note** (locale, copia indirizzo, contatti del cliente, dress code, ambiente, ospiti e note). I membri hanno **DETTAGLI** accanto al titolo; gli admin hanno **MODIFICA**, che cambia cliente, ospiti, durata, dress code, telefono ed email del cliente e note.",
             "Le azioni. In fondo: **CHAT EVENTO**. In **Opzioni** (…): gli admin hanno **Modifica titolo, data e orari**, **Aggiungi al calendario**, **Torna a preventivo** (non su un gig passato) ed **Elimina questo gig**, e cambiano tutto il resto nella sua sezione ([[edit-a-gig]]); i membri hanno **Aggiungi al calendario** e **Ritirati da questo gig**. Vedi [[event-and-rehearsal-chats]].",
           ],
         },
@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato). Su un tablet, la scheda **SCALETTA** è l’editor stesso." },
+            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** è l’editor stesso. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
             { role: "member", text: "Vede l’anteprima e tutta la scaletta, in sola lettura. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },
@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**, oppure **Annulla** per restare.",
           ],
         },
-        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto." },
+        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
         { type: "note", tone: "warning", text: "Non puoi annullare da solo un ritiro. Se alla fine puoi suonare, chiedi a un admin di rimetterti in formazione." },
         { type: "p", text: "**Ritirati da questo gig** compare in **Opzioni** quando la tua risposta è stata caricata. Con una connessione debole vedi **Impossibile caricare la tua risposta. Controlla la connessione.**" },
       ],
@@ -1599,7 +1599,7 @@ const gigs: AreaText = {
           items: [
             "Intestazione rosa con **PERSONALE** e **SOLO TU**, e riquadri **RITROVO**, **INIZIO** e **FINE**.",
             "Se un gig o una prova della band cade nella stessa data, compare **SOVRAPPOSIZIONE**. Tocca **AVVISA L’ADMIN ({band})** per avvisare gli admin di quella band; poi diventa **ADMIN AVVISATO**.",
-            "**GUADAGNI**: **Il mio compenso** e un interruttore **Pagato**. Il compenso resta sul gig: per un membro, **Incassato** nell’archivio degli eventi passati somma solo i compensi dei gig della band.",
+            "**GUADAGNI**: **Il mio compenso** e un interruttore **Pagato**. Il compenso resta sul gig: nell’archivio degli eventi passati conta in **Incassato nel {year}** quando **Pagato** è attivo, altrimenti in **Ancora da incassare**.",
             "**Opzioni** (…): **Modifica**, **Aggiungi al calendario** ed **Elimina questo gig** (poi **Sì, elimina**).",
           ],
         },
@@ -1609,17 +1609,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archivio degli eventi passati",
-      summary: "Riguarda gig e prove passati, quanto hai suonato quest’anno e quanto hai guadagnato.",
+      summary: "Riguarda gig e prove passati, quanto hai suonato quest’anno, cosa è entrato e cosa resta da incassare.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["gig passati", "archivio", "storico", "guadagnato", "suonati", "non pagati"],
+      keywords: ["gig passati", "archivio", "storico", "guadagnato", "incassato", "da incassare", "suonati", "non pagati"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "In **Calendario**, tocca **Archivio eventi passati** in fondo.",
-            "Leggi le due metriche in alto: **Suonati nel {year}** e **Incassato**.",
+            "Leggi le metriche in alto: **Incassato nel {year}**, **Ancora da incassare** e **Suonati nel {year}**.",
             "Filtra con **Tutto**, **Pagato** o **Non pagato**.",
             "Tocca un evento per aprirlo.",
           ],
@@ -1628,10 +1628,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato** somma i compensi della band dei gig dell’anno. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
-            { role: "member", text: "**Incassato** somma i tuoi compensi sui gig della band. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato pagato. I preventivi non compaiono mai." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato per i gig dell’anno: il compenso intero quando un gig è pagato, altrimenti l’acconto registrato come ricevuto. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },
+        { type: "p", text: "Un gig salvato in una valuta diversa da quella della band non viene mai sommato a queste cifre: una riga sotto mostra cosa è entrato e cosa resta da incassare in ogni altra valuta." },
         { type: "p", text: "Nel Calendario e in questo archivio, un gig diventa passato quando il suo giorno è finito. Uno show che finisce dopo mezzanotte resta aperto come in arrivo nella sua pagina finché non finisce davvero." },
       ],
     },

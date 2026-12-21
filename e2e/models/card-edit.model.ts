@@ -8,12 +8,12 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Every card editor is an EditSheet: Cancel and Save in the footer, ✕ in
  *   the header; Save is disabled until something changed.
  * - Leaving with changes (Cancel, ✕, the scrim, system Back) asks first:
- *   UnsavedChangesSheet "Save your changes?" with Save changes / Discard /
+ *   UnsavedChangesSheet "Save your changes?" with Save / Discard /
  *   Keep editing (src/app/components/bw/UnsavedChanges.tsx). Without changes
  *   it just closes.
  * - Opening another card's editor while one has changes asks the same
  *   question (SwitchRequest): Discard opens the other card, Keep editing
- *   stays, Save changes saves and stays on the overview (stay() resolves the
+ *   stays, Save saves and stays on the overview (stay() resolves the
  *   switch with false before saving). Only a layout that keeps the overview
  *   usable beside the sheet allows this: the Duo in book posture (sheet in
  *   one pane, overview in the other). On phones, tablets and the other Duo
@@ -68,7 +68,7 @@ export const cardEdit = defineLifecycle({
       },
     },
     leavePrompt: {
-      see: '"Save your changes?" with Save changes, Discard and Keep editing, over the editor.',
+      see: '"Save your changes?" with Save, Discard and Keep editing, over the editor.',
       source: 'UnsavedChanges.tsx UnsavedChangesSheet',
       on: { KEEP_EDITING: 'dirty', DISCARD: 'closedUnchanged', SAVE_CHANGES: 'saved' },
     },
@@ -102,7 +102,7 @@ export const cardEdit = defineLifecycle({
     SWITCH_CARD: { do: 'Tap another card\'s edit control on the overview pane.', only: ['duo-book'] },
     KEEP_EDITING: { do: 'Tap Keep editing.' },
     DISCARD: { do: 'Tap Discard.' },
-    SAVE_CHANGES: { do: 'Tap Save changes.' },
+    SAVE_CHANGES: { do: 'Tap Save.' },
   },
   wide: ['OPEN_EVENT OPEN CHANGE BROWSER_BACK'],
   knownBugs: [],
@@ -118,7 +118,7 @@ export const cardEdit = defineLifecycle({
  *   the setlist sheet or on the overview.
  * - Closing the sheet keeps the draft: the bar moves to the overview.
  * - Leaving the event with a draft asks "Save the setlist changes?" with
- *   Save changes / Discard / Keep editing (guardUnsaved, useSystemBack).
+ *   Save / Discard / Keep editing (guardUnsaved, useSystemBack).
  */
 export const setlistDraft = defineLifecycle({
   id: 'setlist-draft',
@@ -146,7 +146,7 @@ export const setlistDraft = defineLifecycle({
       on: { LEAVE_EVENT: 'leavePrompt' },
     },
     leavePrompt: {
-      see: '"Save the setlist changes?" with Save changes, Discard and Keep editing.',
+      see: '"Save the setlist changes?" with Save, Discard and Keep editing.',
       source: 'EventDetail.tsx guardUnsaved',
       on: { KEEP_EDITING: 'draftKept', DISCARD: 'leftUnchanged', SAVE_CHANGES: 'leftSaved' },
     },
@@ -164,7 +164,7 @@ export const setlistDraft = defineLifecycle({
     LEAVE_EVENT: { do: 'Tap the event\'s Back.' },
     KEEP_EDITING: { do: 'Tap Keep editing.' },
     DISCARD: { do: 'Tap Discard.' },
-    SAVE_CHANGES: { do: 'Tap Save changes.' },
+    SAVE_CHANGES: { do: 'Tap Save.' },
   },
   wide: [],
   knownBugs: [],

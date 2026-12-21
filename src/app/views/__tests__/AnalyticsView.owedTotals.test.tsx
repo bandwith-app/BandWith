@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   rows: vi.fn(),
@@ -35,9 +35,16 @@ vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(a
 vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
 vi.mock('@/app/components/event/QuoteSections', () => ({ useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }) }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
+  // Review M1: like the real sheet, it holds its draft in its own state and shows only while open.
   BalanceRequestSheet: (props: any) => {
     mocks.sheet(props);
-    return <div data-testid="balance-sheet">{props.quote.id}</div>;
+    const [draft, setDraft] = React.useState('');
+    return props.open ? (
+      <div data-testid="balance-sheet">
+        {props.quote.id}
+        <input aria-label="Note to the client (optional)" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+    ) : null;
   },
 }));
 vi.mock('@/app/components/money/YearEndSheet', () => ({
@@ -123,6 +130,42 @@ describe('178: clients who owe lead to the gig', () => {
     expect(onOpenBandSettings).toHaveBeenCalled();
   });
 
+  // Review M1 (183): from the gig and the quote, the balance sheet comes back after Pricing; from
+  // Analytics it did not (Pricing opened with nothing to return to).
+  it('after "Set up payments", the balance sheet opens again when Pricing closes', async () => {
+    open();
+    const card = await screen.findByTestId('money-owing');
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    await screen.findByTestId('balance-sheet');
+    const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
+    act(() => props.onOpenPricing());
+    // The sheet closes while Pricing is open…
+    await waitFor(() => expect(screen.queryByTestId('balance-sheet')).toBeNull());
+    const afterClose = onOpenBandSettings.mock.calls[0]?.[0];
+    expect(typeof afterClose).toBe('function');
+    // …and Pricing closing (saved or not) brings it back, for the same client.
+    act(() => afterClose());
+    expect((await screen.findByTestId('balance-sheet')).textContent).toContain('q-wedding');
+    expect(mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0].eventId).toBe('wedding');
+  });
+
+  // Review M1 (183): the sheet was unmounted while Pricing was open, so what the admin had typed was gone on the way back.
+  it('back from Pricing, the balance sheet still has what was typed, and is told it is the way back', async () => {
+    open();
+    const card = await screen.findByTestId('money-owing');
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
+    fireEvent.change(note, { target: { value: 'Thanks! Pay by Friday, please.' } });
+    const before = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
+    act(() => before.onOpenPricing());
+    await waitFor(() => expect(screen.queryByTestId('balance-sheet')).toBeNull());
+    act(() => onOpenBandSettings.mock.calls[0][0]());
+    expect(((await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement).value).toBe('Thanks! Pay by Friday, please.');
+    const after = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
+    expect(after.open).toBe(true);
+    expect(after.resume).not.toBe(before.resume);
+  });
+
   it('a profit row opens its gig too', async () => {
     open();
     const card = await screen.findByTestId('money-profit');
@@ -167,5 +210,31 @@ describe('180: one total per currency in Analytics', () => {
     expect(leo.textContent).toContain('$300.00');
     expect(leo.textContent).toContain('€250.00');
     expect(leo.textContent).not.toContain('$550.00');
+  });
+});
+
+describe('review L3 and L7: the musicians card', () => {
+  it('L7: a musician paid only on gigs in euros has no "$0.00" line, only their euros', async () => {
+    mocks.rows.mockResolvedValue({ data: { ...rows, payouts: [...rows.payouts, { eventId: 'lyon', userId: 'nina', name: 'Nina K.', status: 'confirmed', fee: 400, paidAt: null, paidOn: null, method: null }] }, missing: false, error: null });
+    open();
+    const card = await screen.findByTestId('money-musicians');
+    const nina = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Nina K.'))!;
+    expect(nina.textContent).toContain('€400.00');
+    expect(nina.textContent).not.toContain('$');
+    // Leo has both: his dollars, and his euros apart.
+    const leo = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Leo M.'))!;
+    expect(leo.textContent).toContain('Paid $0.00 · still to pay $300.00');
+    expect(leo.textContent).toContain('€250.00');
+  });
+
+  it('L3: a card head with totals in several currencies can wrap under its title (320 px)', async () => {
+    open();
+    const card = await screen.findByTestId('money-owing');
+    const head = within(card).getByRole('heading', { name: 'Clients who owe' }).parentElement!;
+    expect(head.className).toContain('flex-wrap');
+    const side = head.querySelector('span')!;
+    expect(side.textContent).toContain('€1,500.00');
+    expect(side.className).not.toContain('shrink-0');
+    expect(side.className).toContain('min-w-0');
   });
 });

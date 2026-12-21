@@ -8,7 +8,9 @@ import { cn } from '@/app/components/ui/utils';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import type { Event } from '@/lib/services/events';
 import { parseLocalDate } from '@/lib/dates';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { feesByCurrency } from '@/lib/homeMoney';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
 import { clockLabel } from '@/lib/clock';
 import { timeTileParts } from '@/app/components/event/format';
@@ -24,6 +26,11 @@ interface ConfirmedExpandedProps {
 const hhmm = (t?: string | null) => clockLabel(t) || (t ? String(t).slice(0, 5) : '--');
 
 const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(1).replace('.0', ''))}k` : `${sym()}${v}`);
+/** The gig's currency when it is saved in another one than the band's (180); else null: the band's. */
+const otherCode = (currency: string | null | undefined, band: string): string | null => {
+  const own = String(currency ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(own) && own !== band ? own : null;
+};
 
 /** Event-detail "Time Tile" (Figma 22:674): label XS + numeric value on a 16-radius tile. */
 const TimeTile: React.FC<{ label: string; value: string; className?: string }> = ({ label, value, className }) => {
@@ -47,7 +54,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
   loading
 }) => {
   const t = useT();
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const [expandedGigId, setExpandedGigId] = useState<number | null>(null);
 
   // Convert real events to display format - no mock fallback
@@ -69,6 +76,8 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
         address: event.address || event.venue_address || '',
         fee: event.fee ? Number(event.fee) : 0,
         amount: event.fee ? Number(event.fee).toLocaleString(intlLocale()) : '0',
+        // Review M4 (180): a gig saved in another currency reads in it, never in the band's symbol.
+        currency: otherCode(event.currency, bandCurrency),
         dress: event.dress_code || '',
         contactName: event.client_name || '',
         timeline: {
@@ -79,10 +88,17 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
         notes: event.notes || ''
       };
     });
-  }, [realEvents, t]);
+  }, [realEvents, t, bandCurrency]);
 
   const nextGig = gigs[0];
-  const totalFee = gigs.reduce((sum, g) => sum + g.fee, 0);
+  // "Booked" in the band's currency only; the other currencies apart, each in its own (180).
+  const fees = feesByCurrency(gigs.map((g) => ({ fee: g.fee, currency: g.currency })), bandCurrency);
+  const totalFee = fees.total;
+  const otherFees = Object.entries(fees.other)
+    .filter(([, v]) => v > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([c, v]) => formatQuoteMoney(v, currencySymbol(c), intlLocale()))
+    .join(' · ');
 
   const copyAddress = (address: string) => {
     try {
@@ -114,6 +130,11 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
           <Metric label={t('Confirmed')} value={loading ? '-' : gigs.length} fill={gigs.length / 48} />
           <Metric label={t('Booked')} value={loading ? '-' : shortEuro(totalFee)} fill={totalFee / (48 * 500)} />
         </div>
+        {!loading && otherFees && (
+          <p className="-mt-6 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="confirmed-booked-other">
+            {t('Also on gigs in other currencies: {amounts}', { amounts: otherFees })}
+          </p>
+        )}
 
         {/* Next gig (Figma Event Card, event colour) */}
         <motion.section
@@ -190,7 +211,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
                         <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{gig.title}</span>
                         <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>
                       </span>
-                      <span className="bw-label-md shrink-0 whitespace-nowrap">{gig.fee > 0 ? `${sym()}${gig.amount}` : '--'}</span>
+                      <span className="bw-label-md shrink-0 whitespace-nowrap">{gig.fee > 0 ? `${gig.currency ? currencySymbol(gig.currency) : sym()}${gig.amount}` : '--'}</span>
                     </button>
 
                     <AnimatePresence initial={false}>

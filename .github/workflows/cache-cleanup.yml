@@ -1,0 +1,89 @@
+name: Cache cleanup
+
+# The repository gets 10 GB of Actions cache; past that GitHub evicts the
+# least recently used entries, which were our own build caches (pnpm,
+# Playwright, the Android emulator image) while CodeQL's per-PR dependency
+# caches (~0.5 GB each) piled up. A cache saved on a pull request's ref can
+# only be restored by that same pull request, so once it is closed its caches
+# are dead weight. This deletes them when the PR closes, and once a day sweeps
+# caches of closed PRs, merge-queue refs and branches that no longer exist.
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "17 9 * * *" # daily, 4:17 AM ET
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: cache-cleanup-${{ github.event.pull_request.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  closed-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete this pull request's caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          for ref in "refs/pull/$PR/merge" "refs/pull/$PR/head"; do
+            gh cache list -R "$REPO" --ref "$ref" --limit 1000 --json id --jq '.[].id' |
+              while read -r id; do
+                gh cache delete "$id" -R "$REPO" && echo "deleted $id ($ref)" || echo "::warning::could not delete $id"
+              done
+          done
+
+  sweep:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete caches of closed PRs, old merge-queue refs and gone branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Caches first, branches second: a branch created in between keeps its cache.
+          caches=$(gh cache list -R "$REPO" --limit 1000 --json id,ref,lastAccessedAt \
+            --jq '.[] | [.id, .ref, .lastAccessedAt] | @tsv')
+          branches=$(gh api "repos/$REPO/branches" --paginate --jq '.[].name')
+          grep -qxF main <<<"$branches" || { echo "::error::branch list has no main; not deleting anything"; exit 1; }
+          cutoff=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          declare -A pr_state
+          [ -n "$caches" ] || { echo "no caches"; exit 0; }
+          while IFS=$'\t' read -r id ref last; do
+              drop=""
+              case "$ref" in
+                refs/pull/*)
+                  n=${ref#refs/pull/}; n=${n%%/*}
+                  if [ -z "${pr_state[$n]:-}" ]; then
+                    pr_state[$n]=$(gh pr view "$n" -R "$REPO" --json state --jq .state </dev/null 2>/dev/null || echo UNKNOWN)
+                  fi
+                  state=${pr_state[$n]}
+                  if [ "$state" = CLOSED ] || [ "$state" = MERGED ]; then drop="PR #$n $state"; fi
+                  ;;
+                refs/heads/gh-readonly-queue/*)
+                  if [ -n "$last" ] && [[ "$last" < "$cutoff" ]]; then drop="merge-queue ref, idle since $last"; fi
+                  ;;
+                refs/heads/*)
+                  b=${ref#refs/heads/}
+                  if [ "$b" != main ] && ! grep -qxF -- "$b" <<<"$branches"; then drop="branch $b deleted"; fi
+                  ;;
+              esac
+              if [ -n "$drop" ]; then
+                gh cache delete "$id" -R "$REPO" </dev/null && echo "deleted $id ($ref: $drop)" || echo "::warning::could not delete $id"
+              fi
+          done <<<"$caches"
+          gh api "repos/$REPO/actions/cache/usage" --jq '"cache in use: \(.active_caches_size_in_bytes / 1e9 * 100 | floor / 100) GB in \(.active_caches_count) entries"'

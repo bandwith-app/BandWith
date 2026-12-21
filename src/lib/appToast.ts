@@ -10,7 +10,7 @@ export interface AppToast {
   id?: string;
   message: string;
   type: 'success' | 'error' | 'info';
-  /** A button on the toast, e.g. "Undo" (12-20 #175, #176). */
+  /** One button on the toast: "Open", "Undo" (Dec 20 feedback 113, 158). */
   action?: { label: string; onClick: () => void | Promise<void> };
 }
 

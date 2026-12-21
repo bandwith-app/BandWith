@@ -31,7 +31,17 @@ interface InviteRequest {
   bandName?: string;
   role?: string;
   inviterName?: string;
+  /** 220: the name and instrument the admin typed for the person (migration 293). */
+  inviteeName?: string;
+  inviteeInstrument?: string;
 }
+
+/** A short text the admin typed, trimmed and capped (293's column checks). */
+const detail = (v: unknown, max: number): string | null => {
+  if (typeof v !== "string") return null;
+  const s = v.trim().slice(0, max);
+  return s ? s : null;
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -157,10 +167,32 @@ serve(async (req) => {
       return data.token as string;
     };
 
+    // 220: the name and instrument typed for the invite, in their own write so
+    // the invite still goes out on a database without migration 293; the app
+    // says when they did not save (detailsSaved false).
+    const inviteeName = detail(body.inviteeName, 120);
+    const inviteeInstrument = detail(body.inviteeInstrument, 80);
+    const saveDetails = async (): Promise<boolean | undefined> => {
+      if (!inviteeName && !inviteeInstrument) return undefined;
+      const { error } = await supabaseAdmin
+        .from("band_invitations")
+        .update({ invitee_name: inviteeName, invitee_instrument: inviteeInstrument })
+        .eq("band_id", bandId)
+        .eq("email", normalizedEmail);
+      if (error) console.warn("[invite-member] invitee details not saved:", error.message);
+      return !error;
+    };
+    const appUrl = (Deno.env.get("APP_URL") ?? Deno.env.get("SITE_URL") ?? "").replace(/\/+$/, "");
+
     if (existingProfile) {
       // Existing account: record a pending invitation; the user accepts it
       // in-app (banner on launch). Previously they were added without consent.
-      await upsertInvitation();
+      // Dec 20 feedback 201: they get the email too (the app sends it with
+      // this token, send-email reads the address from the row), so someone
+      // with notifications off still hears of it. The admin already sees this
+      // token in the Invited list (bw_band_invitations).
+      const existingToken = await upsertInvitation();
+      const existingDetails = await saveDetails();
       // In-app notification (and push, via the notifications trigger).
       const { error: notifyError } = await supabaseAdmin.from("notifications").insert({
         user_id: existingProfile.id,
@@ -172,7 +204,15 @@ serve(async (req) => {
         priority: "high",
       });
       if (notifyError) console.warn("[invite-member] notification not created:", notifyError.message);
-      return json({ success: true, userExists: true, userId: existingProfile.id });
+      return json({
+        success: true,
+        userExists: true,
+        userId: existingProfile.id,
+        token: existingToken,
+        inviteUrl: appUrl ? `${appUrl}/?invite=${existingToken}` : null,
+        bandName: band.name,
+        ...(existingDetails === undefined ? {} : { detailsSaved: existingDetails }),
+      });
     }
 
     // New user: create the invitation and hand back its link. The app sends
@@ -182,10 +222,17 @@ serve(async (req) => {
     // longer used: it pre-created the account and returned the session in the
     // URL fragment, which the PKCE-only app rejects.)
     const token = await upsertInvitation();
-    const appUrl = (Deno.env.get("APP_URL") ?? Deno.env.get("SITE_URL") ?? "").replace(/\/+$/, "");
+    const details = await saveDetails();
     const inviteUrl = appUrl ? `${appUrl}/?invite=${token}` : null;
 
-    return json({ success: true, invited: true, token, inviteUrl, bandName: band.name });
+    return json({
+      success: true,
+      invited: true,
+      token,
+      inviteUrl,
+      bandName: band.name,
+      ...(details === undefined ? {} : { detailsSaved: details }),
+    });
   } catch (error) {
     return errorResponse(error);
   }

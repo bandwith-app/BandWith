@@ -74,7 +74,7 @@ const gigs: AreaText = {
             "Ouvre **Calendrier** dans la barre du bas.",
             "Touche une pastille de type sous l’en-tête : **TOUT**, **CONCERTS**, **RÉPÉTITIONS**, **DEVIS** ou **BROUILLONS**. La grille, la légende et la liste à venir suivent le filtre.",
             "Si tu fais partie de deux groupes ou plus, touche une pastille de groupe dans la ligne du dessus : **Tous les groupes**, le nom d’un groupe, ou **Perso**.",
-            "Touche **TOUT** et **Tous les groupes** pour tout revoir.",
+            "Touche **TOUT** et **Tous les groupes** pour tout revoir. Le Calendrier s’ouvre toujours sur **TOUT** ; seul un compteur de l’Accueil (comme **CONCERTS CONFIRMÉS**) l’ouvre déjà filtré.",
           ],
         },
         { type: "p", text: "Les deux filtres se combinent : **CONCERTS** avec un groupe affiche uniquement les concerts de ce groupe. Le filtre par groupe ne fait que réduire ce que tu vois déjà : choisir un groupe ne t’en montre jamais plus." },
@@ -457,7 +457,7 @@ const gigs: AreaText = {
             "**Titre, date et horaires** (**Options** › **Modifier le titre, la date et les horaires**, ou une tuile d’horaire) : titre, type d’événement, date, heure de début et de fin, arrivée et balance.",
             "**Salle & adresse** (le crayon à côté de la salle, ou la salle quand elle indique **À déf.**) : nom de la salle, adresse, ville et **Cadre**.",
             "**Line-up** (**MODIFIER** à côté de **LINE-UP**, ou **AJOUTER UN MUSICIEN**) : un **Line-up type** ou qui joue, et leurs cachets. Le crayon de la carte du cachet (**Modifier le cachet**) : les cachets, **Cachet à définir** et le supplément du groupe.",
-            "**TÂCHES** et **CLIENT & NOTES** : **MODIFIER** pour ajouter, renommer ou supprimer des tâches (ou **Charger une liste de tâches**), et pour changer le client et les **Notes pour le groupe**.",
+            "**TÂCHES** et **CLIENT & NOTES** : **MODIFIER** pour ajouter, renommer ou supprimer des tâches (ou **Charger une liste de tâches**), et pour changer le client, les invités, la durée, le dress code, le téléphone et l’email du client et les **Notes pour le groupe**.",
           ],
         },
         {
@@ -596,7 +596,7 @@ const gigs: AreaText = {
             "**FICHE TECHNIQUE & SCÈNE** avec **OUVRIR**. Voir [[rider-and-stage]].",
             "**SETLIST** avec le nombre de morceaux. Voir [[gig-setlist]].",
             "**TÂCHES** avec **{done} sur {total} faites** : touche une tâche pour la cocher.",
-            "**CLIENT & NOTES** (admins) ou **NOTES** : touche-le pour **Logistique & notes** (salle, copie de l’adresse, contacts du client, dress code, cadre, invités et notes). Les membres ont **DÉTAILS** à côté du titre ; les admins ont **MODIFIER**, qui change le client et les notes.",
+            "**CLIENT & NOTES** (admins) ou **NOTES** : touche-le pour **Logistique & notes** (salle, copie de l’adresse, contacts du client, dress code, cadre, invités et notes). Les membres ont **DÉTAILS** à côté du titre ; les admins ont **MODIFIER**, qui change le client, les invités, la durée, le dress code, le téléphone et l’email du client et les notes.",
             "Les actions. En bas : **CHAT ÉVÉNEMENT**. Dans **Options** (…) : les admins ont **Modifier le titre, la date et les horaires**, **Ajouter au calendrier**, **Repasser en devis** (pas sur un concert passé) et **Supprimer ce concert**, et modifient tout le reste dans sa propre section ([[edit-a-gig]]) ; les membres ont **Ajouter au calendrier** et **Me retirer de ce concert**. Voir [[event-and-rehearsal-chats]].",
           ],
         },
@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même." },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
             { role: "member", text: "Voit l’aperçu et toute la setlist, en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },
@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
         { type: "note", tone: "warning", text: "Tu ne peux pas annuler toi-même un retrait. Pour jouer finalement, demande à un admin de te remettre dans le line-up." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],
@@ -1599,7 +1599,7 @@ const gigs: AreaText = {
           items: [
             "En-tête rose avec **PERSO** et **QUE TOI**, et les tuiles **RDV**, **DÉBUT** et **FIN**.",
             "Si un concert ou une répétition du groupe tombe le même jour, **CONFLIT D’AGENDA** apparaît. Touche **PRÉVIENS L’ADMIN DE {band}** pour avertir les admins de ce groupe ; le bouton indique alors **ADMIN PRÉVENU**.",
-            "**REVENUS** : **Mon cachet** et un interrupteur **Payé**. Le cachet reste sur le concert : pour un membre, **Gagné** dans les archives des événements n’additionne que les cachets des concerts du groupe.",
+            "**REVENUS** : **Mon cachet** et un interrupteur **Payé**. Le cachet reste sur le concert : dans les archives des événements, il compte dans **Encaissé en {year}** quand **Payé** est activé, sinon dans **Encore à encaisser**.",
             "**Options** (…) : **Modifier**, **Ajouter au calendrier** et **Supprimer ce concert** (puis **Oui, supprimer**).",
           ],
         },
@@ -1609,17 +1609,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archives des événements",
-      summary: "Retrouve tes concerts et répétitions passés, ce que tu as joué cette année et ce que tu as gagné.",
+      summary: "Retrouve tes concerts et répétitions passés, ce que tu as joué cette année, ce qui est rentré et ce qui reste à encaisser.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["concerts passés", "archives", "historique", "gagné", "joué", "non payé"],
+      keywords: ["concerts passés", "archives", "historique", "gagné", "encaissé", "à encaisser", "joué", "non payé"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "Sur **Calendrier**, touche **Archives des événements** en bas.",
-            "Lis les deux chiffres en haut : **Joués en {year}** et **Gagné**.",
+            "Lis les chiffres en haut : **Encaissé en {year}**, **Encore à encaisser** et **Joués en {year}**.",
             "Filtre avec **Tout**, **Payé** ou **Non payé**.",
             "Touche un événement pour l’ouvrir.",
           ],
@@ -1628,10 +1628,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Gagné** additionne les cachets du groupe des concerts de l’année. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
-            { role: "member", text: "**Gagné** additionne tes propres cachets sur les concerts du groupe. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été payé. Les devis n’apparaissent jamais." },
+            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pour les concerts de l’année : le cachet entier quand un concert est payé, sinon l’acompte enregistré comme reçu. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
+            { role: "member", text: "**Encaissé en {year}** additionne tes propres cachets sur les concerts du groupe une fois le paiement arrivé et confirmé avec **Reçu** dans Mon argent ; un paiement envoyé et pas encore confirmé reste à encaisser. **Encore à encaisser** est le reste, années précédentes comprises. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été envoyé. Les devis n’apparaissent jamais." },
           ],
         },
+        { type: "p", text: "Un concert enregistré dans une autre devise que celle du groupe n’est jamais ajouté à ces chiffres : une ligne en dessous indique ce qui est encaissé et ce qui reste à encaisser dans chaque autre devise." },
         { type: "p", text: "Dans le calendrier et dans ces archives, un concert devient passé quand sa journée est terminée. Un concert qui finit après minuit reste ouvert comme à venir sur sa propre page jusqu’à sa vraie fin." },
       ],
     },

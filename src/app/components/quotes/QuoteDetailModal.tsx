@@ -109,6 +109,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
+  const [balanceResume, setBalanceResume] = useState(0);
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
@@ -524,12 +526,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           bandId={selectedBand.id}
           bandName={selectedBand.name}
           eventId={quote.convertedToEventId}
+          resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
                   // 183: back from Pricing the balance sheet opens again with the new details.
-                  onOpenBandSettings(() => setIsBalanceOpen(true));
+                  onOpenBandSettings(() => {
+                    setBalanceResume((n) => n + 1);
+                    setIsBalanceOpen(true);
+                  });
                 }
               : undefined
           }

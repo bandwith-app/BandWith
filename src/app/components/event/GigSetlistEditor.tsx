@@ -111,6 +111,12 @@ export interface GigSetlistDraft {
   load: (songs: GigSetlistSong[]) => void;
   discard: () => void;
   save: () => Promise<boolean>;
+  /**
+   * The setlist is in the library but the gig doesn't show it yet (the link
+   * failed or touched no row, case 250): Save (Try again) links that same
+   * setlist, never a new copy.
+   */
+  linkPending: boolean;
 }
 
 export function useGigSetlistDraft(opts: {
@@ -135,6 +141,10 @@ export function useGigSetlistDraft(opts: {
   const draftRef = useRef<DraftSet[] | null>(null);
   draftRef.current = draft;
   const baseRef = useRef<{ song_id: string; set_number: number; id?: string }[] | null>(null);
+  // Case 250: the setlist made for this gig and not linked yet, with the rows
+  // it holds. Every Save after that reuses it: one copy in the library.
+  const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number }[] } | null>(null);
+  const [linkPending, setLinkPending] = useState(false);
 
   const update = useCallback(
     (fn: (prev: DraftSet[]) => DraftSet[]) => {
@@ -222,18 +232,42 @@ export function useGigSetlistDraft(opts: {
         }
         before = entriesFromRows(previous ?? []);
       } else {
-        // A gig without a setlist yet: create it and link it to the gig.
+        // A gig without a setlist yet: create it (once) and link it to the gig.
         if (!bandId || !eventId) throw new Error(t('Could not save the setlist'));
-        const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
-        const { data, error: err } = await createSetlist(
-          { band_id: bandId, name, song_count: rows.length },
-          // A new setlist: new rows, no ids from another one.
-          rows.map(({ song_id, set_number }, i) => ({ song_id, set_number, position: i + 1 }))
-        );
-        if (err || !data?.id) throw err || new Error(t('Could not save the setlist'));
-        id = data.id;
-        const { error: linkErr } = await supabase.from('events').update({ setlist_id: id }).eq('id', eventId);
-        if (linkErr) throw linkErr;
+        const plain = rows.map(({ song_id, set_number }) => ({ song_id, set_number }));
+        const unlinked = unlinkedRef.current;
+        if (unlinked) {
+          // Made by an earlier Save whose link didn't go through: the same setlist, with the songs as they are now.
+          if (JSON.stringify(unlinked.rows) !== JSON.stringify(plain)) {
+            const { error: err, conflict } = await replaceSetlistSongs(unlinked.id, plain, { expected: { songs: unlinked.rows } });
+            if (err) throw err;
+            if (conflict) {
+              setError(t('Someone else changed this setlist while you were editing. Your changes are still here, not saved yet.'));
+              return false;
+            }
+            unlinkedRef.current = { id: unlinked.id, rows: plain };
+          }
+          id = unlinked.id;
+        } else {
+          const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
+          const { data, error: err } = await createSetlist(
+            { band_id: bandId, name, song_count: rows.length },
+            // A new setlist: new rows, no ids from another one.
+            rows.map(({ song_id, set_number }, i) => ({ song_id, set_number, position: i + 1 }))
+          );
+          if (err || !data?.id) throw err || new Error(t('Could not save the setlist'));
+          id = data.id;
+          unlinkedRef.current = { id, rows: plain };
+        }
+        // Linked only when the gig's row came back: a link that touched nothing isn't saved.
+        const { data: linked, error: linkErr } = await supabase.from('events').update({ setlist_id: id }).eq('id', eventId).select('id');
+        if (linkErr || !Array.isArray(linked) || linked.length === 0) {
+          setLinkPending(true);
+          setError(t('Saved, but not linked to the gig yet'));
+          return false;
+        }
+        unlinkedRef.current = null;
+        setLinkPending(false);
       }
       // Shown at once in the new order; the reload fills in keys and lengths.
       const next: GigSetlistSong[] = draft
@@ -255,7 +289,7 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, save };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, save, linkPending };
 }
 
 /** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */
@@ -288,11 +322,15 @@ export const GigSetlistEditor: React.FC<{
     setSavedOpen(false);
     const { data, error } = await getSetlist(sl.id);
     if (error) {
-      setTemplateError(t('Couldn\'t load "{name}": {error}', { name: sl.name, error: error.message }));
+      setTemplateError(t('Couldn’t load “{name}”. {error}', { name: sl.name, error: userMessage(error, t('Check your connection and try again.')) }));
+      return;
+    }
+    // Read, and it really has no songs: said, the list stays as it was.
+    if (!data?.songs?.length) {
+      setTemplateError(t('“{name}” has no songs yet.', { name: sl.name }));
       return;
     }
     setTemplateError(null);
-    if (!data?.songs?.length) return;
     haptic.tap();
     draft.load(
       [...data.songs]
@@ -340,6 +378,15 @@ export const GigSetlistEditor: React.FC<{
         </PillButton>
       )}
       {templateError && <FormError>{templateError}</FormError>}
+      {/* Case 250: in the library, not on the gig yet. Try again links the same setlist. */}
+      {draft.linkPending && draft.error && (
+        <div role="alert" className="flex items-center gap-3 rounded-2xl border border-destructive/40 px-4 py-3">
+          <span className="flex-1 min-w-0 bw-body-md text-destructive">{draft.error}</span>
+          <PillButton variant="outline" size="sm" fullWidth={false} loading={draft.saving} onClick={() => void draft.save()}>
+            {t('Try again')}
+          </PillButton>
+        </div>
+      )}
 
       <SavedSetlistSheet
         open={savedOpen}

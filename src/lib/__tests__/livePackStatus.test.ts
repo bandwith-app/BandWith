@@ -158,7 +158,7 @@ describe('live pack status', () => {
   });
 
   it('remind and the profile choice go to the server', async () => {
-    expect(await remindPackDownload('ev-1', 'u-2')).toBe(true);
+    expect(await remindPackDownload('ev-1', 'u-2')).toBe('sent');
     expect(calls.log.find((c) => c.fn === 'bw_live_pack_remind')?.args[0]).toEqual({ p_event_id: 'ev-1', p_user_id: 'u-2' });
     await saveProfileChoice('u-1', { auto: true, askedAt: '2026-11-21T20:00:00.000Z' });
     const up = calls.log.find((c) => c.op === 'update');

@@ -18,6 +18,29 @@ import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues } from '@/lib/songPayload';
 import { parseGenres } from '@/lib/songGenres';
+import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
+import { showAppToast } from '@/lib/appToast';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * The line timing stored now (another admin may have tapped it again since the
+ * editor opened: review 12-21 M1). Best effort, 1.5 s; otherwise the one opened.
+ */
+async function storedLineTiming(song: Song): Promise<{ timing: unknown; lyrics?: string | null }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const read = Promise.resolve(supabase.from('songs').select('lyrics, line_timing').eq('id', song.id).maybeSingle());
+    const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), 1500)));
+    const res = (await Promise.race([read, late])) as { data?: { line_timing?: unknown; lyrics?: string | null } | null; error?: unknown } | null;
+    // Timed against the words stored with it (another admin may have changed both).
+    return res && !res.error && res.data ? { timing: res.data.line_timing, lyrics: res.data.lyrics ?? null } : { timing: song.line_timing };
+  } catch {
+    return { timing: song.line_timing };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+import { t as translate } from '@/lib/i18n';
 
 /** Fired after a song is saved: lists and readers patch it (detail: { id, lyrics?, patch? }). */
 export const SONG_SAVED = 'bw:song-saved';
@@ -98,6 +121,8 @@ export interface SongEditResult {
   conflict?: string | null;
   /** The chord chart (or the lyrics) changed since the sheet opened (`chartBase`): nothing saved. */
   stale?: true;
+  /** New words over a song with line timing (case 40): the timing followed them; `retap`: lines to tap again. */
+  timing?: { kept: true; retap: number[] };
 }
 
 /** The columns a patch changes on this song. */
@@ -115,8 +140,17 @@ export async function saveSongEdit(
   /** chartBase: the chord chart the sheet opened with; the save then lands only over it (saveSongIfChartUnchanged). */
   opts: { lyricsBase?: string | null; chartBase?: unknown } = {},
 ): Promise<SongEditResult> {
-  const changes = songEditChanges(song, patch);
+  const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
+  // Case 40: new words keep the line timing of the lines still there (a word
+  // changed keeps them all); the lines that are new are named to tap again.
+  // Read also when the song opened with no timing: someone may have tapped it since.
+  const now = 'lyrics' in changes ? await storedLineTiming(song) : null;
+  const carried =
+    'lyrics' in changes && now?.timing
+      ? carryLineTiming(now.lyrics !== undefined ? now.lyrics : opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, now.timing)
+      : null;
+  if (carried) changes.line_timing = carried.timing;
   try {
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {
       const lyricsBase = 'lyrics' in changes ? (opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null) : undefined;
@@ -146,5 +180,9 @@ export async function saveSongEdit(
   } catch {
     /* no window */
   }
-  return { saved };
+  if (!carried) return { saved };
+  // Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again.
+  const lines = retapLineNumbers(changes.lyrics, carried.retap);
+  showAppToast(lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept'), 'success');
+  return { saved, timing: { kept: true, retap: carried.retap } };
 }

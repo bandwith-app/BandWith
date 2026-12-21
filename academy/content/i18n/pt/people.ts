@@ -84,26 +84,26 @@ const people: AreaText = {
           type: 'list',
           title: 'O que acontece depois',
           items: [
-            'Usuário existente: recebe uma notificação e um cartão **Convite de banda** na próxima vez que abrir o BandWith. Você vê “Convite enviado para {name}”.',
-            'Pessoa nova: o BandWith envia o convite por e-mail quando pode. Você vê “Convite enviado por e-mail para {name}” ou, sem e-mail, “Convite criado para {name}. Compartilhe para que a pessoa possa entrar.”',
+            'Usuário existente: recebe uma notificação, um cartão **Convite de banda** na próxima vez que abrir o BandWith e o convite por e-mail. Você vê “Convite enviado para {name}, no app e por email”. Se o e-mail não saiu, a folha avisa e mostra o código para compartilhar: o convite continua no app.',
+            'Pessoa nova: o BandWith envia o convite por e-mail. Você vê “Convite enviado por e-mail para {name}” ou “Email não enviado para {name}. Compartilhe o convite para a pessoa entrar.” com o código para compartilhar. A folha continua aberta para a próxima pessoa, e cada folha nova começa em **Membro**.',
             'Um convite vale por 7 dias. No dia 7, se ainda estiver aberto, o BandWith o renova sozinho uma vez por mais 7 dias e envia um e-mail de lembrete ao endereço convidado. Se ele expirar depois disso, no dia 14, você recebe um e-mail.',
             'Convidar o mesmo endereço de novo renova o convite por mais 7 dias.',
-            'Quando a pessoa entra, todos da banda recebem “{name} agora faz parte de {band}”.',
+            'Quando a pessoa entra, todos da banda recebem “{name} agora faz parte de {band}”. Se a pessoa recusar, você recebe “{name} recusou”, com **Convidar outra pessoa** e **Enviar de novo**.',
           ],
         },
         {
           type: 'list',
           title: 'Veja quem ainda não entrou',
           items: [
-            'Os admins veem os convites abertos em **Membros da banda**, em **Convidados**: o nome da pessoa com um e-mail parcialmente oculto quando ela já usa o BandWith (o e-mail completo para quem é novo), a função e **Ainda não aceito**, **Expirado** ou **Recusado**.',
-            'Toque em ⋯ ao lado de um convite e depois em **Enviar de novo**: o convite vale mais 7 dias e é enviado de novo. Para um convite expirado ou recusado, o botão é **Convidar de novo**.',
+            'Os admins veem os convites abertos em **Membros da banda**, em **Convidados**: o nome da pessoa com um e-mail parcialmente oculto quando ela já usa o BandWith (o e-mail completo para quem é novo), a função e **Ainda não aceito**, **Expirado** ou **Recusado**. Um convite cujo e-mail nunca saiu mostra **Email não enviado**.',
+            'Toque em ⋯ ao lado de um convite e depois em **Enviar de novo**: o convite vale mais 7 dias e é enviado de novo. Para um convite expirado ou recusado, o botão é **Convidar de novo**. Se o e-mail não puder sair, um cartão mostra “Email não enviado para {name}” com **Compartilhar o link** e **Tentar de novo**.',
             '**Copiar link** copia o link do convite para você mesmo enviar a alguém novo no BandWith.',
             '**Cancelar convite** e depois **Sim, cancelar**: o link e o código deixam de funcionar.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'Os resultados da busca mostram os e-mails parcialmente ocultos (por exemplo gi•••@…), a não ser que você digite o endereço exato. Quem já está na banda não aparece.' },
         { type: 'shot', id: 'people-invite', caption: 'A janela Convidar membro com a busca, os resultados e a escolha da função.' },
-        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado.' },
+        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado. Enquanto ninguém responde, o pedido espera em **Membros da banda**, em **Pediram para entrar**.' },
       ],
     },
     {
@@ -121,7 +121,7 @@ const people: AreaText = {
           items: [
             'Abra o BandWith. Um cartão **Convite de banda** mostra quem convidou você, a banda, o tamanho dela e a sua função (**como membro** ou **como admin**).',
             'Toque em **Entrar na banda**. Você vê “Você entrou em {band}” e a banda aparece no seletor de bandas.',
-            'Ou toque em **Recusar**. Para decidir depois, toque no X (**Decidir depois**); o cartão volta na próxima vez.',
+            'Ou toque em **Recusar**: o cartão pergunta antes, depois **Recusar o convite** ou **Manter o convite**; quem convidou você fica sabendo. Para decidir depois, toque no X (**Decidir depois**); o cartão volta na próxima vez.',
           ],
         },
         {
@@ -183,7 +183,7 @@ const people: AreaText = {
             'Toque em **Tornar admin** para dar direitos de admin, ou em **Tornar membro** para tirá-los.',
           ],
         },
-        { type: 'p', text: 'A mudança é salva na hora; não há confirmação. A pessoa vê a nova função na próxima vez que a lista da banda carregar. Depois o celular dela apaga os dados da banda guardados para uso offline e carrega tudo de novo para a nova função: um novo admin vê o cliente e os preços, e quem deixou de ser admin não os guarda mais no celular.' },
+        { type: 'p', text: 'A mudança é salva na hora; não há confirmação. A pessoa recebe uma notificação (“Agora você é admin” ou “Agora você é membro”, com o que pode ver) e a lista de bandas dela recarrega. Depois o telefone apaga os dados da banda guardados para uso offline e os carrega de novo para a nova função: um novo admin vê o cliente e os preços, um ex-admin não os guarda mais no telefone.' },
         { type: 'note', tone: 'warning', text: 'Você não pode tornar membro o último admin. Primeiro torne outra pessoa admin.' },
         { type: 'p', text: 'Para passar a banda em um só passo, abra a página do membro, toque em **Tornar admin e deixar o cargo** e confirme: a pessoa vira admin e você, membro. Funciona em todos os planos, inclusive no Free, em que a banda tem lugar para um só admin.' },
         { type: 'note', tone: 'tip', text: 'Você não pode mudar a sua própria função: a sua página e o menu **⋯** na sua linha não mostram botões de função. Peça a outro admin para tornar você membro.' },
@@ -231,7 +231,7 @@ const people: AreaText = {
           type: 'roles',
           rows: [
             { role: 'member', text: 'Você pode sair de qualquer banda em que está, quando quiser.' },
-            { role: 'admin', text: 'Você pode sair enquanto a banda tiver outro admin. Se você for o único, o app abre **Passar a banda**: escolha quem vira admin, você vira membro e depois sai ([[make-admin]]).' },
+            { role: 'admin', text: 'Você pode sair enquanto a banda tiver outro admin. Se você for o único, o app abre **Passar a banda**: escolha quem vira admin, você vira membro e depois sai ([[make-admin]]). Se você for a única pessoa na banda, **Sair da banda** vira **Excluir banda**: digite o nome da banda para confirmar; shows, músicas e orçamentos vão junto. Uma banda com plano pago só é excluída depois que o plano termina.' },
           ],
         },
         {

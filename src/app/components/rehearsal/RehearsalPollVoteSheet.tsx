@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -169,7 +170,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll) return;
     setIsFinalizing(true);
 
-    const { error } = await finalizePollIntoRehearsal({
+    const { error, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -186,7 +187,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
       if (closed) onPollUpdated?.();
     } else {
-      onShowToast?.(t('Rehearsal scheduled and confirmed!'), 'success');
+      // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone.
+      const said = lockedInMessage(unsaved);
+      onShowToast?.(said.text, said.type);
       if (notification?.id) {
         markAsRead(notification.id).catch(() => {});
       }

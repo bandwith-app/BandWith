@@ -31,7 +31,9 @@ export const StatementGigList: React.FC<{
   flagging?: string | null;
   /** A gig to show first (Home's "You're owed" / "sent to you"): marked and scrolled to. */
   focusEventId?: string | null;
-}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId }) => {
+  /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
+  bandOf?: (eventId: string) => string | null | undefined;
+}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Paid.
@@ -67,7 +69,7 @@ export const StatementGigList: React.FC<{
               <span className="min-w-0 flex flex-col">
                 <span className="bw-label-sm truncate">{r.title}</span>
                 <span className="bw-body-sm text-muted-foreground truncate">
-                  {[words.day(r.date), moved ? movedLine(r, status) : statusWord[status]].join(' · ')}
+                  {[words.day(r.date), bandOf?.(r.eventId), moved ? movedLine(r, status) : statusWord[status]].filter(Boolean).join(' · ')}
                 </span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
                 {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}

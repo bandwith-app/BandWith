@@ -106,7 +106,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
   const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
   const usPack = us && !w9Missing;
-  const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9 }) : null), [rows, year, usPack, w9]);
+  // One total per currency (180): the band's currency; a gig in another one apart, in its own.
+  const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9, currency: code }) : null), [rows, year, usPack, w9, code]);
+  const moneyIn = (v: number, cur: string) => formatMoneyExact(v, currencySymbol(cur), intlLocale());
+  const otherSums = (list: { currency: string; v: number }[]) => list.filter((o) => o.v > 0).map((o) => moneyIn(o.v, o.currency)).join(' · ');
+  // Review M3: sent and not confirmed yet, one figure per currency (the band's first), never added together.
+  const waiting = pack
+    ? [pack.totals.unconfirmed > 0 ? money(pack.totals.unconfirmed) : '', otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.unconfirmed })))].filter(Boolean).join(' · ')
+    : '';
 
   const labels = (): ExportLabels => ({
     date: t('Date'),
@@ -159,11 +166,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
       const l = labels();
       const text =
         kind === 'income'
-          ? incomeCsv(rows, year, l)
+          ? incomeCsv(rows, year, l, code)
           : kind === 'expenses'
-            ? expensesCsv(rows, year, l, { us })
+            ? expensesCsv(rows, year, l, { us, currency: code })
             : kind === 'payouts'
-              ? payoutsCsv(rows, year, l)
+              ? payoutsCsv(rows, year, l, code)
               : yearEndCsv(pack, l, code, money);
       const { shareFile } = await import('@/lib/nativeFiles');
       await shareFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), exportFileName(bandName, kind, year), { title: t('Exports & year-end') });
@@ -261,11 +268,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
             <section className="flex flex-col gap-3" aria-label={t('Year-end totals')}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="bw-label-sm text-muted-foreground">{t('Year-end totals · {year}', { year })}</span>
-                <span className="bw-label-sm tabular-nums shrink-0" data-testid="year-end-paid">{money(pack.totals.paid)}</span>
+                <span className="bw-label-sm tabular-nums min-w-0 text-right [overflow-wrap:anywhere]" data-testid="year-end-paid">
+                  {[money(pack.totals.paid), otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.paid })))].filter(Boolean).join(' · ')}
+                </span>
               </div>
-              {pack.totals.unconfirmed > 0 && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-waiting">
-                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.', { amount: money(pack.totals.unconfirmed) })}
+              {waiting && (
+                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
+                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.', { amount: waiting })}
                 </p>
               )}
               {pack.payees.length === 0 ? (
@@ -275,6 +284,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                   {pack.payees.map((p) => {
                     const key = payeeKey(p.kind, p.id);
                     const member = p.kind === 'member';
+                    // 180: their money on gigs in other currencies, each in its own; no "$0.00" for someone paid only in those.
+                    // Review M3: a member's paid, still to pay and sent-not-confirmed stay apart, per currency, as in the band's currency.
+                    const otherMember = member ? p.other.filter((o) => o.paid > 0 || o.due > 0 || o.unconfirmed > 0) : [];
+                    const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
+                    const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed : p.agreed) === 0;
                     return (
                       <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div className="flex items-baseline justify-between gap-3 min-w-0">
@@ -284,18 +298,42 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                               {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
                           </span>
-                          <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>
+                          {!onlyOther && <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>}
                         </div>
-                        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                          {member
-                            ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
-                            : t('Agreed for {year}. Subs are not marked paid in BandWith.', { year })}
-                        </p>
+                        {!onlyOther && (
+                          <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+                            {member
+                              ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
+                              : t('Agreed for {year}. Subs are not marked paid in BandWith.', { year })}
+                          </p>
+                        )}
+                        {other && (
+                          <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-other">
+                            {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
+                          </p>
+                        )}
                         {member && p.unconfirmed > 0 && (
                           <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
                             {t('Sent, not confirmed: {amount}', { amount: money(p.unconfirmed) })}
                           </p>
                         )}
+                        {otherMember.map((o) => (
+                          <div key={o.currency} className="flex flex-col gap-1 min-w-0" data-testid="year-end-other" data-currency={o.currency}>
+                            {/* Review 12-21 (4): no "Paid 0 · still to pay 0" line when only sent money is there. */}
+                            {(o.paid > 0 || o.due > 0) && (
+                              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-other-paid">
+                                {t('Also on gigs in other currencies: {amounts}', {
+                                  amounts: t('Paid {paid} · still to pay {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
+                                })}
+                              </p>
+                            )}
+                            {o.unconfirmed > 0 && (
+                              <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                                {t('Sent, not confirmed: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
+                              </p>
+                            )}
+                          </div>
+                        ))}
                         {pack.us && (
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <span className="flex flex-wrap items-center gap-2 min-w-0">
