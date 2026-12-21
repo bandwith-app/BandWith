@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const existing: { data: unknown; error: unknown } = { data: [], error: null };
 const calls: Array<[string, ...unknown[]]> = [];
+const rpc = vi.fn(async (..._a: unknown[]): Promise<{ data: unknown; error: unknown }> => ({ data: 1, error: null }));
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = {
@@ -15,7 +16,12 @@ vi.mock('@/lib/supabase', () => {
     delete: () => { calls.push(['delete']); return chain; },
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(existing).then(res, rej),
   };
-  return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; } } };
+  return {
+    supabase: {
+      from: (table: string) => { calls.push(['from', table]); return chain; },
+      rpc: (...a: unknown[]) => rpc(...a),
+    },
+  };
 });
 
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null as unknown }));
@@ -57,6 +63,8 @@ beforeEach(() => {
   existing.data = [];
   existing.error = null;
   [updateEvent, saveEventLineup, notifyEventMembersCreated, notifyEventMembersRemoved, syncEventTasks, enqueueMutation].forEach((m) => m.mockClear());
+  rpc.mockReset();
+  rpc.mockResolvedValue({ data: 1, error: null });
   setOnline(true);
 });
 afterEach(() => setOnline(true));
@@ -212,5 +220,72 @@ describe('saveTasksEdit', () => {
     const payload = enqueueMutation.mock.calls[0][1] as any;
     expect(sent[0]).toBeTruthy();
     expect(payload.extras.tasks.drafts[0].clientId).toBe(sent[0]);
+  });
+});
+
+/**
+ * 12-20 #118(b): the fee sheet saves over the fee it loaded only (282's
+ * bw_set_event_fee; events.fee is not readable by clients).
+ */
+describe('the fee is saved only over the fee the sheet loaded', () => {
+  const lineup = [{ user_id: 'u1', fee: 800, status: 'pending' }];
+
+  it('stale (0 rows): the error says so and nothing else is written', async () => {
+    rpc.mockResolvedValue({ data: 0, error: null });
+    const res = await saveEventFields('e1', { fee: 900, notes: 'x' }, 'Wedding', 1000);
+    expect((res.error as any)?.stale).toBe(true);
+    expect(res.error?.message).toBe('Changed elsewhere. Reload to see the latest.');
+    expect(rpc).toHaveBeenCalledWith('bw_set_event_fee', { p_event_id: 'e1', p_expected: 1000, p_fee: 900 });
+    expect(updateEvent).not.toHaveBeenCalled();
+    expect(enqueueMutation).not.toHaveBeenCalled();
+  });
+
+  it('stale on a lineup save: no lineup write, no fee, no notice', async () => {
+    rpc.mockResolvedValue({ data: 0, error: null });
+    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    expect((res.error as any)?.stale).toBe(true);
+    expect(saveEventLineup).not.toHaveBeenCalled();
+    expect(updateEvent).not.toHaveBeenCalled();
+    expect(calls.some(([k]) => k === 'delete')).toBe(false);
+    expect(notifyEventMembersCreated).not.toHaveBeenCalled();
+  });
+
+  it('saved (1 row): the rest of the patch goes on without fee', async () => {
+    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
+    expect(res).toEqual({ error: null });
+    expect(updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+  });
+
+  it('saved (1 row) with only the fee: no second write', async () => {
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res).toEqual({ error: null });
+    expect(updateEvent).not.toHaveBeenCalled();
+  });
+
+  it('saved on a lineup save: lineup written, event patch without fee', async () => {
+    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900, payment_status: 'pending' });
+    expect(res.error).toBeNull();
+    expect(saveEventLineup).toHaveBeenCalled();
+    expect(updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+  });
+
+  it('a database without the function: the old unguarded update, fee included', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_set_event_fee' } });
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res).toEqual({ error: null });
+    expect(updateEvent).toHaveBeenCalledWith('e1', { fee: 900 });
+  });
+
+  it('no expected fee given (any other card): no check, as before', async () => {
+    await saveEventFields('e1', { fee: 900 }, 'Wedding');
+    expect(rpc).not.toHaveBeenCalled();
+    expect(updateEvent).toHaveBeenCalledWith('e1', { fee: 900 });
+  });
+
+  it('offline: queued as before, unguarded', async () => {
+    setOnline(false);
+    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+    expect(res).toEqual({ error: null, offline: true });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

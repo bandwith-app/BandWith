@@ -2153,6 +2153,7 @@ const dict: Dictionary = {
   "Event created!": "¡Evento creado!",
   "Gig created": "Concierto creado",
   "Create failed: {error}": "No se pudo crear: {error}",
+  "Changed elsewhere. Reload to see the latest.": "Se cambió en otro lugar. Recarga para ver lo último.",
   "Could not save the event. Please try again.": "No se pudo guardar el evento. Inténtalo de nuevo.",
   "Error: {error}": "Error: {error}",
   "Could not delete the chat. Try again.": "No se pudo eliminar el chat. Inténtalo de nuevo.",

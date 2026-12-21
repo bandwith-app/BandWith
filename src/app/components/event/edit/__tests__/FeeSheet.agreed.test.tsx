@@ -46,6 +46,7 @@ describe('the gig fee against the accepted quote', () => {
     fireEvent.click(save());
     expect(api.saveFields).toHaveBeenCalledWith(
       expect.objectContaining({ fee: 3100, internal_notes: 'Client prefers Venmo.\nFee vs quote: Cash discount' }),
+      3200,
     );
   });
 
@@ -55,7 +56,7 @@ describe('the gig fee against the accepted quote', () => {
     expect(extraField().value).toBe('2000');
     expect(screen.getByText('Same amount as the quote the client accepted.')).toBeTruthy();
     fireEvent.click(save());
-    expect(api.saveFields).toHaveBeenCalledWith(expect.objectContaining({ fee: 3600, internal_notes: 'Client prefers Venmo.' }));
+    expect(api.saveFields).toHaveBeenCalledWith(expect.objectContaining({ fee: 3600, internal_notes: 'Client prefers Venmo.' }), 3200);
   });
 
   it('a gig at the quote total asks nothing', () => {

@@ -9,6 +9,8 @@
  * Offline, the change is queued like the Edit page's (update_event).
  */
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated, notifyEventMembersRemoved } from './notifications';
@@ -18,6 +20,11 @@ import { isOfflineError } from '@/lib/offline/networkErrors';
 import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 
 export type EditSaveResult = { error: Error | null; offline?: boolean };
+
+/** The fee changed since the sheet loaded it (12-20 #118(b)): nothing was written. */
+export type StaleFeeError = UserError & { stale: true };
+export const isStaleFeeError = (e: unknown): e is StaleFeeError => !!e && typeof e === 'object' && (e as { stale?: unknown }).stale === true;
+const staleFeeError = (): StaleFeeError => Object.assign(new UserError(t('Changed elsewhere. Reload to see the latest.')), { stale: true as const });
 
 const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -39,11 +46,41 @@ async function queueEdit(eventId: string, updates: Record<string, unknown>, _tit
   return { error: null, offline: true };
 }
 
-/** The event row: one card's fields. */
-export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string): Promise<EditSaveResult> {
+type FeeGuard = { done: true; result: EditSaveResult } | { done: false; patch: Record<string, unknown> };
+
+/**
+ * 12-20 #118(b): the fee goes first, and only over the fee the sheet loaded
+ * (282's bw_set_event_fee: events.fee is not readable by clients, so the check
+ * lives in the database). 0 rows: another admin changed it, nothing else is
+ * written. 1: the rest of the patch goes on without `fee`. No function (a
+ * database before 282): as before, unguarded. Only online: the offline queue
+ * replays unguarded, as it always did.
+ */
+async function guardFee(eventId: string, patch: Record<string, unknown>, expectedFee: number | null | undefined, title: string, extras?: QueuedEventExtras): Promise<FeeGuard> {
+  if (expectedFee === undefined || !('fee' in patch)) return { done: false, patch };
+  const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: eventId, p_expected: expectedFee, p_fee: patch.fee as number | null });
+  if (error) {
+    const e = error as { code?: string; message?: string };
+    if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
+    if (isOfflineError(error)) return { done: true, result: await queueEdit(eventId, patch, title, extras) };
+    return { done: true, result: { error: error as unknown as Error } };
+  }
+  if (Number(data) === 0) return { done: true, result: { error: staleFeeError() } };
+  const { fee: _saved, ...rest } = patch;
+  return { done: false, patch: rest };
+}
+
+/**
+ * The event row: one card's fields. `expectedFee`: the fee the sheet loaded
+ * (null when empty); given by the fee sheet only, it guards `patch.fee`.
+ */
+export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string, expectedFee?: number | null): Promise<EditSaveResult> {
   if (offlineNow()) return queueEdit(eventId, patch, title);
-  const { error } = await updateEvent(eventId, patch as any);
-  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title);
+  const g = await guardFee(eventId, patch, expectedFee, title);
+  if (g.done) return g.result;
+  if (g.patch !== patch && Object.keys(g.patch).length === 0) return { error: null };
+  const { error } = await updateEvent(eventId, g.patch as any);
+  if (error && isOfflineError(error)) return queueEdit(eventId, g.patch, title);
   return { error };
 }
 
@@ -65,6 +102,8 @@ export interface LineupEditContext {
    * another admin added meanwhile is not removed.
    */
   loadedIds?: string[];
+  /** The fee the fee sheet loaded (null when empty): guards `eventPatch.fee` (12-20 #118(b)). */
+  expectedFee?: number | null;
 }
 
 /**
@@ -81,6 +120,13 @@ export async function saveLineupEdit(
   const none = { added: [] as string[], removed: [] as string[] };
   const queued = (): QueuedEventExtras => ({ lineup: wanted, ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}) });
   if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
+
+  // The gig fee first, over the fee the sheet loaded: stale writes nothing at all.
+  if (eventPatch) {
+    const g = await guardFee(ctx.eventId, eventPatch, ctx.expectedFee, ctx.title, queued());
+    if (g.done) return { ...g.result, ...none };
+    eventPatch = g.patch;
+  }
 
   const { data: existingRows, error: readErr } = await supabase
     .from('event_members')

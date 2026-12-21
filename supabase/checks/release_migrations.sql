@@ -130,6 +130,8 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 282 (12-20 #118(b): the fee sheet saves a fee only over the fee it loaded; a line of its new
+-- bw_set_event_fee),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -366,6 +368,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_bandleader_offer', 'public.bw_founding_sole_admin(b.id, v_uid)'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('282', 'bw_set_event_fee', 'AND (fee IS NOT DISTINCT FROM p_expected OR (fee IS NULL AND p_expected = 0));'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -456,7 +459,8 @@ source(m, pr) AS (VALUES
   ('270', '#718'),
   ('271', '#718'),
   ('280', '#720'),
-  ('281', '#720')
+  ('281', '#720'),
+  ('282', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -896,7 +900,12 @@ FROM (VALUES
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
-          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 282 (12-20 #118(b)): the fee is saved only over the fee the sheet loaded (the proof is its line, markers above).
+  ('282', EXISTS (SELECT 1 FROM body WHERE n = 'bw_set_event_fee' AND strpos(src, '12-20 #118(b)') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_set_event_fee(uuid,numeric,numeric)'), 'EXECUTE')
+          AND has_function_privilege('authenticated', to_regprocedure('public.bw_set_event_fee(uuid,numeric,numeric)'), 'EXECUTE'),
+          'bw_set_event_fee: saves the fee only if it is still the one the sheet loaded; signed-in users only')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

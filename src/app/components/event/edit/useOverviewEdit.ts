@@ -6,7 +6,8 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
-import { saveEventFields, saveLineupEdit, saveTasksEdit } from '@/lib/services/eventEdits';
+import { saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { EventTaskDraft } from '@/lib/services/eventTasks';
@@ -15,10 +16,11 @@ export type OverviewToast = (message: string, type: 'success' | 'error' | 'info'
 
 export interface OverviewEditApi {
   /** One card's event fields (null: nothing changed). Resolves an error message, or null when saved. */
-  saveFields: (patch: Record<string, unknown> | null) => Promise<string | null>;
+  /** `expectedFee`: the fee the fee sheet loaded (null when empty); the save is refused if it changed meanwhile (12-20 #118(b)). */
+  saveFields: (patch: Record<string, unknown> | null, expectedFee?: number | null) => Promise<string | null>;
   /** The whole lineup after the edit, and the gig fee that follows it. */
   /** `loadedIds`: the lineup the sheet showed (only the change from it is saved, A3). */
-  saveLineup: (wanted: LineupRow[], eventPatch: Record<string, unknown> | null, feeTbd?: boolean, loadedIds?: string[]) => Promise<string | null>;
+  saveLineup: (wanted: LineupRow[], eventPatch: Record<string, unknown> | null, feeTbd?: boolean, loadedIds?: string[], expectedFee?: number | null) => Promise<string | null>;
   saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
   /** One later date of a series to a new date, that date only (Claude #297 round 3). */
   moveDateOnly?: (values: { title: string; date: string; startTime: string; endTime: string; clientId?: string }) => Promise<string | null>;
@@ -52,13 +54,35 @@ export function useOverviewEdit(opts: {
     [onToast, onSaved, t],
   );
 
+  // The fee was changed by someone else (12-20 #118(b)): read it again so the
+  // sheet shows the latest (the lineup's fees too). Best effort: the refusal
+  // is what the person sees either way.
+  const refreshFee = useCallback(async () => {
+    if (!event.eventId) return;
+    try {
+      const { data } = await getEventPrivate([event.eventId]);
+      const priv = data.find((r) => r.event_id === event.eventId)?.private;
+      if (priv && 'fee' in priv) {
+        const fresh: Record<string, unknown> = { fee: priv.fee };
+        if (typeof priv.payment_status === 'string') fresh.payment_status = priv.payment_status;
+        onPatched(eventDataPatch(fresh, event) as Partial<EventData>);
+      }
+    } catch {
+      /* the message stays */
+    }
+    reloadMembers();
+  }, [event, onPatched, reloadMembers]);
+
   const saveFields = useCallback<OverviewEditApi['saveFields']>(
-    async (patch) => {
+    async (patch, expectedFee) => {
       if (!patch) return null;
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
-        const res = await saveEventFields(event.eventId, patch, event.title);
-        if (res.error) return userMessage(res.error, t('Could not save the event. Please try again.'));
+        const res = await saveEventFields(event.eventId, patch, event.title, expectedFee);
+        if (res.error) {
+          if (isStaleFeeError(res.error)) await refreshFee();
+          return userMessage(res.error, t('Could not save the event. Please try again.'));
+        }
         onPatched(eventDataPatch(patch, event) as Partial<EventData>);
         done(res.offline);
         return null;
@@ -66,11 +90,11 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, onPatched, done, t],
+    [event, onPatched, done, refreshFee, t],
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(
-    async (wanted, eventPatch, feeTbd, loadedIds) => {
+    async (wanted, eventPatch, feeTbd, loadedIds, expectedFee) => {
       if (!event.eventId || !event.band_id) return t('Could not save the lineup.');
       const user = auth?.user;
       const actorId = currentUserId || user?.id || '';
@@ -92,11 +116,15 @@ export function useOverviewEdit(opts: {
             actorName,
             feeTbd,
             loadedIds,
+            expectedFee,
           },
           wanted,
           eventPatch,
         );
-        if (res.error) return userMessage(res.error, t('Could not save the lineup.'));
+        if (res.error) {
+          if (isStaleFeeError(res.error)) await refreshFee();
+          return userMessage(res.error, t('Could not save the lineup.'));
+        }
         if (eventPatch) onPatched(eventDataPatch(eventPatch, event) as Partial<EventData>);
         reloadMembers();
         done(res.offline);
@@ -105,7 +133,7 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the lineup.'));
       }
     },
-    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, t],
+    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t],
   );
 
   const saveTasks = useCallback<OverviewEditApi['saveTasks']>(

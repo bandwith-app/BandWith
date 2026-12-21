@@ -861,6 +861,21 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   // The extra that brings the gig to the quote, the shortfall counted.
   const match = agreed ? extraToMatch([...members.map((m) => memberFee(m.userId)), offset], agreed.total) : null;
 
+  // 12-20 #118(b): the fee this sheet loaded (null when empty). The save is
+  // refused, and the sheet starts again from the latest, if it changed meanwhile.
+  const expectedFee = event.price === '' || event.price == null ? null : amountOf(event.price);
+  const staleMsg = t('Changed elsewhere. Reload to see the latest.');
+  const isStale = error === staleMsg;
+  useEffect(() => {
+    if (!open || !isStale) return;
+    openedIds.current = members.map((m) => m.userId);
+    setTbd(wasTbd);
+    setFees(initial.fees);
+    setExtra(initial.extra);
+    setReason(savedReason);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStale, initial, wasTbd]);
+
   const save = () =>
     run(() =>
       feesChanged
@@ -873,8 +888,9 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
             tbd,
             // Same people: nobody added meanwhile is removed by a fee edit (A3).
             openedIds.current,
+            expectedFee,
           )
-        : api.saveFields(eventPatch),
+        : api.saveFields(eventPatch, expectedFee),
     );
 
   return (
