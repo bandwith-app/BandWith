@@ -51,12 +51,13 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   let linkBefore: Row | null = null;
   let activityId: string | null = null;
   if (l && l.status !== 'draft' && l.status !== 'accepted' && l.status !== outcome) {
-    linkBefore = { status: l.status, responded_at: l.responded_at ?? null, decline_reason: l.decline_reason ?? null };
+    linkBefore = { status: l.status, responded_at: l.responded_at ?? null, decline_reason: l.decline_reason ?? null, accepted_client_name: l.accepted_client_name ?? null };
     l.status = outcome;
     l.responded_at = now;
     l.updated_at = now;
     if (outcome === 'accepted') {
       l.accepted_name = q.client_name || null;
+      l.accepted_client_name = q.client_name || null;
       l.accepted_version = l.version;
       l.decline_reason = null;
     } else l.decline_reason = reason;
@@ -69,17 +70,25 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   let eventBefore: Row | null = null;
   if (g) {
     const st = lower(g.status);
+    const was = { id: g.id, status: st, fee: g.fee ?? null, currency: g.currency ?? null };
     let confirmed = st === 'confirmed' || st === 'completed';
+    let confirmedHere = false;
     if (outcome === 'accepted' && !confirmed && ['tentative', 'quoted', 'quote'].includes(st)) {
-      eventBefore = { id: g.id, status: st, fee: g.fee ?? null, currency: g.currency ?? null };
       g.status = 'confirmed';
       if (q.total != null) g.fee = q.total;
       if (/^[A-Za-z]{3}$/.test(String(q.currency || ''))) g.currency = String(q.currency).toUpperCase();
       g.updated_at = now;
-      eventBefore.at = now;
       confirmed = true;
+      confirmedHere = true;
     }
-    gig = { event_id: g.id, confirmed: outcome === 'accepted' ? confirmed : st === 'confirmed' || st === 'completed', failed: null };
+    // Why a yes cannot confirm it, when it never can (the server's reason).
+    const reason = outcome === 'accepted' && !confirmed
+      ? (['cancelled', 'canceled'].includes(st) ? 'cancelled' : !['tentative', 'quoted', 'quote'].includes(st) ? 'not_on_hold' : null)
+      : null;
+    // As the server: only a yes confirms; a decline says "not confirmed" whatever the gig is.
+    gig = { event_id: g.id, confirmed: outcome === 'accepted' ? confirmed : false, failed: null, reason };
+    // The gig as this step left it: its Undo is refused once it is anything else.
+    eventBefore = { ...was, at: g.updated_at ?? null, status_after: lower(g.status), confirmed_here: confirmedHere };
   }
   ctx.persist();
   return {
@@ -105,10 +114,18 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   const bl = (u.link && typeof u.link === 'object' ? u.link : null) as Row | null;
   const be = (u.event && typeof u.event === 'object' ? u.event : null) as Row | null;
   const g = be ? ctx.table('events').find((e) => e.id === be.id && e.band_id === q.band_id) : undefined;
+  // The record comes from the app: checked against the quote, its page, its history and its gig as they are now.
+  const lastOfKind = ctx.table('quote_activity')
+    .filter((a) => a.quote_id === q.id && a.kind === outcome)
+    .sort((a, b2) => String(b2.created_at).localeCompare(String(a.created_at)))[0];
+  const stepRow = bl ? ctx.table('quote_activity').find((a) => a.id === u.activity_id && a.quote_id === q.id && a.kind === outcome && a.created_at === u.at && a.actor_id === ctx.uid) : null;
   const changed =
-    lower(q.status) !== outcome || (q.responded_at ?? null) !== u.at ||
-    (bl && (!l || l.status !== outcome || (l.responded_at ?? null) !== u.at)) ||
-    (be && (!g || lower(g.status) !== 'confirmed' || (g.updated_at ?? null) !== be.at || gigOf(ctx, q)?.id !== g.id));
+    lower(q.status) !== outcome || (q.responded_at ?? null) !== u.at || (q.updated_at ?? null) !== u.at ||
+    clientSaidYes(ctx, q.id) || (lastOfKind && !lastOfKind.actor_id) ||
+    (bl && (!l || l.status !== outcome || (l.responded_at ?? null) !== u.at || !stepRow)) ||
+    (!bl && l && l.status === outcome) ||
+    (be && (!g || lower(g.status) !== lower(be.status_after ?? 'confirmed') || (g.updated_at ?? null) !== be.at || gigOf(ctx, q)?.id !== g.id)) ||
+    (!be && gigOf(ctx, q));
   if (changed) return { handled: true, data: { undone: false, reason: 'changed' } };
 
   q.status = lower(b.status);
@@ -124,15 +141,20 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     l.decline_reason = bl.decline_reason ?? null;
     l.accepted_name = null;
     l.accepted_version = null;
+    l.accepted_client_name = bl.accepted_client_name ?? null;
     l.updated_at = new Date().toISOString();
     const acts = ctx.table('quote_activity');
     const i = acts.findIndex((a) => a.id === u.activity_id && a.quote_id === q.id);
     if (i >= 0) acts.splice(i, 1);
   }
-  if (be && g) {
+  if (be && g && be.confirmed_here === true) {
     g.status = ['quoted', 'quote'].includes(String(be.status)) ? be.status : 'tentative';
-    g.fee = be.fee ?? g.fee;
-    if (/^[A-Za-z]{3}$/.test(String(be.currency || ''))) g.currency = be.currency;
+    // Its fee and currency as they were, a missing one included.
+    if ('fee' in be) g.fee = be.fee ?? null;
+    if ('currency' in be) {
+      if (be.currency == null) g.currency = null;
+      else if (/^[A-Za-z]{3}$/.test(String(be.currency))) g.currency = be.currency;
+    }
     g.updated_at = new Date().toISOString();
   }
   ctx.persist();

@@ -3,7 +3,7 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
-import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAfterClose } from '@/app/hooks/useAfterClose';
@@ -596,8 +596,16 @@ export default function AuthenticatedApp() {
       const d = (e as CustomEvent<AppToast>).detail;
       if (d?.message) setSaveToast({ message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
     };
+    const onDismiss: EventListener = (e) => {
+      const m = (e as CustomEvent<{ message?: string }>).detail?.message;
+      setSaveToast((cur) => (cur && cur.message === m ? null : cur));
+    };
     window.addEventListener(APP_TOAST_EVENT, onToast);
-    return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
+    window.addEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    return () => {
+      window.removeEventListener(APP_TOAST_EVENT, onToast);
+      window.removeEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    };
   }, []);
   useSignOutFailedNotice(); // after the listener above: a sign-out whose wipe threw left this account signed in
 

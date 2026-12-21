@@ -32,8 +32,8 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const [BAND, ADA, OTTO, MARTA, SAM, STRANGER] = [1, 2, 3, 4, 5, 6].map(id);
-const [Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8] = [101, 102, 103, 104, 105, 106, 107, 108].map(id);
-const [EV1, EV3, EV4, EV5, EV6, EV7, EV8] = [201, 203, 204, 205, 206, 207, 208].map(id);
+const [Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15] = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115].map(id);
+const [EV1, EV3, EV4, EV5, EV6, EV7, EV8, EV9, EV10, EV12, EV14, EV15] = [201, 203, 204, 205, 206, 207, 208, 209, 210, 212, 214, 215].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -57,10 +57,17 @@ CREATE TRIGGER update_events_updated_at BEFORE UPDATE ON public.events FOR EACH 
 CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, status varchar DEFAULT 'sent', client_name varchar, event_name varchar,
   event_date date, event_time_start time, event_time_end time, venue_name varchar, venue_city varchar, total numeric, currency varchar,
   accepted_at timestamptz, responded_at timestamptz, response_type varchar, rejection_reason text, sent_at timestamptz,
-  viewed_at timestamptz, converted_to_event_id uuid, updated_at timestamptz);
+  viewed_at timestamptz, converted_to_event_id uuid, updated_at timestamptz, valid_until date);
+CREATE TABLE public.quote_musicians (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid);
+CREATE FUNCTION public.bw_test_touch_quote() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN NEW.updated_at := now(); RETURN NEW; END; $f$;
+CREATE TRIGGER update_quotes_updated_at BEFORE UPDATE ON public.quotes FOR EACH ROW EXECUTE FUNCTION public.bw_test_touch_quote();
 CREATE TABLE public.quote_links (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid UNIQUE, band_id uuid, status text DEFAULT 'sent',
   snapshot jsonb, version int NOT NULL DEFAULT 1, pdf_url text, pdf_version int, first_viewed_at timestamptz, responded_at timestamptz,
-  accepted_name text, accepted_version int, accepted_snapshot jsonb, accepted_pdf_url text, decline_reason text, updated_at timestamptz);
+  accepted_name text, accepted_version int, accepted_snapshot jsonb, accepted_pdf_url text, decline_reason text, updated_at timestamptz,
+  accepted_client_name text);
+CREATE TABLE public.event_hold_answers (event_id uuid NOT NULL, user_id uuid NOT NULL, answer text NOT NULL, answered_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (event_id, user_id));
+CREATE TABLE public.event_date_holds (event_id uuid PRIMARY KEY, band_id uuid NOT NULL, announced_at timestamptz NOT NULL DEFAULT now(),
+  released_at timestamptz, release_reason text, answers_carried_at timestamptz, confirmed_once_at timestamptz, history_cutoff_at timestamptz);
 CREATE TABLE public.quote_activity (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid, band_id uuid, kind text, body text,
   channel text, version int, actor_id uuid, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.event_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid, user_id uuid, status text DEFAULT 'invited');
@@ -78,19 +85,33 @@ CREATE FUNCTION public.bw_can_manage_event(p_event_id uuid, p_user_id uuid DEFAU
   SELECT EXISTS (SELECT 1 FROM events e WHERE e.id = p_event_id AND public.bw_is_band_admin(e.band_id, p_user_id)); $f$;
 -- 178's bw_trg_event_changed, its "Gig confirmed" part (draft, pending or
 -- tentative -> confirmed: the gig's recipients, bw_notify skipping the actor),
--- under its own trigger name: the order of the AFTER triggers is part of 294.
+-- then, as the real one does for a quote, the hold's sync (178's own
+-- bw_date_hold_sync, loaded below: the "free again" release). Under the real
+-- trigger's name: the order of the AFTER triggers is part of 294.
 CREATE FUNCTION public.bw_test_gig_confirmed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
+DECLARE v_was_quote boolean; v_is_quote boolean;
 BEGIN
+  v_was_quote := public.bw_event_is_quote(OLD.status::text, OLD.event_type::text, OLD.quote_id);
+  v_is_quote := public.bw_event_is_quote(NEW.status::text, NEW.event_type::text, NEW.quote_id);
   IF NEW.status::text IS DISTINCT FROM OLD.status::text AND NEW.status::text = 'confirmed'
      AND coalesce(OLD.status::text, 'draft') IN ('draft', 'pending', 'tentative') THEN
-    INSERT INTO notifications (user_id, band_id, type, title, body, reference_id, reference_type)
-    SELECT u, NEW.band_id, 'event_confirmed', 'Gig confirmed', '', NEW.id, 'event'
-      FROM unnest(public.bw_event_recipient_ids(NEW.id, NEW.band_id, false)) u
-     WHERE auth.uid() IS NULL OR u <> auth.uid();
+    PERFORM public.bw_notify(public.bw_event_recipient_ids(NEW.id, NEW.band_id, v_is_quote), NEW.band_id, 'event_confirmed',
+      'Gig confirmed', '', jsonb_build_object('gig_confirmed', true), NEW.id, 'event');
+    IF v_was_quote THEN PERFORM public.bw_date_hold_sync(NEW.id, false); END IF;
+    RETURN NEW;
   END IF;
+  IF v_was_quote OR v_is_quote THEN PERFORM public.bw_date_hold_sync(NEW.id, false); END IF;
   RETURN NEW;
 END; $f$;
 CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_test_gig_confirmed();
+CREATE FUNCTION public.bw_test_link_accepted_name() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  IF NEW.status = 'accepted' AND OLD.status IS DISTINCT FROM 'accepted' THEN
+    SELECT q.client_name INTO NEW.accepted_client_name FROM public.quotes q WHERE q.id = NEW.quote_id;
+  END IF;
+  RETURN NEW;
+END; $f$;
+CREATE TRIGGER bw_quote_link_accepted_name BEFORE UPDATE OF status ON public.quote_links FOR EACH ROW EXECUTE FUNCTION public.bw_test_link_accepted_name();
 -- Supabase's default grants.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 `);
@@ -98,13 +119,28 @@ for (const [file, name] of [
   ['046_server_notifications_and_push.sql', 'bw_active_band_member_ids'],
   ['175_security_audit_access.sql', 'bw_event_recipient_ids'],
   ['088_deputy_push_i18n.sql', 'bw_i18n_short_date'],
+  ['046_server_notifications_and_push.sql', 'bw_notify'],
+  ['111_quote_events_private.sql', 'bw_event_is_quote'],
   ['099_quote_client_link.sql', 'bw_quote_admin_band'],
   ['168_quote_balance.sql', 'bw_quote_gig_id'],
   ['178_date_on_hold.sql', 'bw_date_hold_today'],
   ['178_date_on_hold.sql', 'bw_date_hold_details'],
   ['178_date_on_hold.sql', 'bw_date_hold_people'],
+  ['178_date_on_hold.sql', 'bw_date_hold_text'],
+  ['178_date_on_hold.sql', 'bw_date_hold_live'],
+  ['178_date_on_hold.sql', 'bw_date_hold_ready'],
+  ['178_date_on_hold.sql', 'bw_date_hold_notify'],
+  ['178_date_on_hold.sql', 'bw_date_hold_sync'],
+  ['178_date_on_hold.sql', 'bw_trg_date_hold_quote_changed'],
   ['261_audit_1217_logic.sql', 'bw_quote_confirm_gig'],
 ]) await db.exec(fnFrom(file, name));
+
+// 178's quote triggers: a quote's or its page's answer settles the date's hold.
+await db.exec(`
+CREATE TRIGGER bw_date_hold_quote_changed AFTER UPDATE OF status, valid_until, converted_to_event_id ON public.quotes
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_date_hold_quote_changed();
+CREATE TRIGGER bw_date_hold_quote_link_changed AFTER UPDATE OF status ON public.quote_links
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_date_hold_quote_changed();`);
 
 const later = (await db.query(`SELECT (public.bw_date_hold_today() + 20)::text AS d`)).rows[0].d;
 
@@ -296,6 +332,114 @@ await db.exec(`UPDATE events SET status = 'completed' WHERE id = '${EV7}';`);
 ok((await revert(ADA, EV7))?.reason === 'played', '#161: a gig already played: refused, with the reason');
 ok((await revert(ADA, EV5))?.reason === 'not_confirmed', '#161: already a quote again: refused, with the reason');
 ok(!!(await revert(MARTA, EV6)).error, 'a member cannot revert a gig');
+
+// ── 5. Review fixes: the date's hold, a forged or stale Undo, one notice per member ──
+const addQuote = async (q, ev, o = {}) => {
+  const { status = 'viewed', link = 'viewed', evStatus = 'tentative', hold = false, currency = 'USD' } = o;
+  await db.exec(`INSERT INTO quotes (id, band_id, status, client_name, event_name, event_date, event_time_start, venue_name, venue_city, total, currency, sent_at, viewed_at, converted_to_event_id)
+    VALUES ('${q}', '${BAND}', '${status}', 'Client ${q.slice(-3)}', 'Event ${q.slice(-3)}', '${later}', '19:00', 'Hall ${q.slice(-3)}', 'New York', 2000, 'USD', now(), now(), ${ev ? `'${ev}'` : 'NULL'});`);
+  if (link) await db.exec(`INSERT INTO quote_links (quote_id, band_id, status, first_viewed_at) VALUES ('${q}', '${BAND}', '${link}', now());`);
+  if (!ev) return;
+  await db.exec(`INSERT INTO events (id, band_id, title, status, event_date, start_time, venue_name, venue_city, quote_id, fee, currency, created_at)
+    VALUES ('${ev}', '${BAND}', 'Event ${q.slice(-3)}', '${evStatus}', '${later}', '19:00', 'Hall ${q.slice(-3)}', 'New York', '${q}', 1800, ${currency ? `'${currency}'` : 'NULL'}, now() - interval '1 hour');
+    INSERT INTO event_members (event_id, user_id, status) VALUES ('${ev}', '${SAM}', 'confirmed');`);
+  if (hold) {
+    // The hold was announced to the band, and Marta answered "free".
+    await db.exec(`INSERT INTO event_date_holds (event_id, band_id, announced_at) VALUES ('${ev}', '${BAND}', now() - interval '1 hour');
+      INSERT INTO event_hold_answers (event_id, user_id, answer) VALUES ('${ev}', '${MARTA}', 'free');`);
+  }
+};
+const count = async (sql) => Number((await one(`SELECT count(*)::int AS n FROM ${sql}`)).n);
+const noticesOf = (uid, ev, type) => count(`notifications WHERE user_id = '${uid}' AND reference_id = '${ev}' AND type = '${type}'`);
+const holdOf = (ev) => one(`SELECT released_at, release_reason FROM event_date_holds WHERE event_id = '${ev}'`);
+const answersOf = (ev) => count(`event_hold_answers WHERE event_id = '${ev}'`);
+
+// H4: the trigger's name sorts after 046/178's, and says why.
+const trgs = (await db.query(`SELECT tgname FROM pg_trigger WHERE tgrelid = 'public.events'::regclass AND NOT tgisinternal
+  AND (tgtype & 2) = 0 AND (tgtype & 1) = 1 ORDER BY tgname`)).rows.map((x) => x.tgname);
+ok(trgs.at(-1) === 'bw_event_zz_quote_gig_confirmed_notify' && trgs.includes('bw_event_changed_notify') && !trgs.includes('bw_quote_gig_confirmed_notify'),
+  `H4: the "Date confirmed" trigger fires after the gig's own (${trgs.join(', ')})`);
+
+// H4 + H3 + L2: a date whose hold was announced. Marta is not on the lineup, Sam is.
+await addQuote(Q9, EV9, { hold: true, currency: null });
+const r9 = await mark(ADA, Q9, 'accepted');
+ok(!r9.error && r9.gig?.confirmed === true, `H4: the announced hold's quote accepted, its gig confirmed (${r9.error ?? 'ok'})`);
+ok((await noticesOf(MARTA, EV9, 'date_hold_released')) === 1, 'H4: Marta, not playing, is told "the date is free again"');
+ok((await toldConfirmed(MARTA, Q9)) === 0 && !(await card(MARTA, Q9)), 'H4: and gets no "Date confirmed" on top of it, nor a card');
+ok((await noticesOf(SAM, EV9, 'event_confirmed')) === 1 && (await noticesOf(SAM, EV9, 'date_hold_released')) === 0 && (await toldConfirmed(SAM, Q9)) === 0,
+  'H4: Sam, on the lineup, gets "Gig confirmed" only');
+ok((await one(`SELECT accepted_client_name FROM quote_links WHERE quote_id = '${Q9}'`)).accepted_client_name === `Client ${Q9.slice(-3)}`, 'L2: the page keeps the name it was accepted under (183)');
+const u9 = await undo(ADA, Q9, r9.undo);
+ok(u9?.undone === true, `H3: the Undo of Accepted on an announced hold goes through (${JSON.stringify(u9).slice(0, 60)})`);
+const h9 = await holdOf(EV9);
+ok(h9.released_at === null && h9.release_reason === null, 'H3: the date\'s hold is announced again, not released');
+ok((await answersOf(EV9)) === 1, 'H3: Marta\'s answer is kept (178 would clear it on a reopened hold)');
+ok((await count(`notifications WHERE reference_id = '${EV9}' AND type IN ('date_hold', 'date_hold_released', 'event_confirmed')`)) === 0,
+  'H3: no "on hold" notice again, and the "free again" / "Gig confirmed" of the step are gone');
+const e9 = await one(`SELECT status, currency FROM events WHERE id = '${EV9}'`);
+ok(e9.status === 'tentative' && e9.currency === null, `L2: the gig is back on hold with its NULL currency (${e9.status}, ${e9.currency})`);
+ok((await one(`SELECT accepted_client_name FROM quote_links WHERE quote_id = '${Q9}'`)).accepted_client_name === null, 'L2: the page\'s accepted name is gone');
+
+// H3 for a decline: "free again" went to the band, and the Undo takes it back.
+await addQuote(Q10, EV10, { hold: true });
+const r10 = await mark(ADA, Q10, 'declined', 'Budget');
+ok(!r10.error && (await noticesOf(MARTA, EV10, 'date_hold_released')) === 1, 'H3: a decline releases the date: Marta is told it is free again');
+const u10 = await undo(ADA, Q10, r10.undo);
+ok(u10?.undone === true, 'H3: the Undo of Declined goes through');
+ok((await holdOf(EV10)).released_at === null && (await answersOf(EV10)) === 1, 'H3: the hold is back as announced, Marta\'s answer kept');
+ok((await count(`notifications WHERE reference_id = '${EV10}' AND type IN ('date_hold', 'date_hold_released')`)) === 0, 'H3: the "free again" is gone, no "on hold" again');
+
+// H1: the Undo record comes from the client: it cannot erase the client's own answer.
+await db.exec(`BEGIN; UPDATE quotes SET responded_at = now() WHERE id = '${Q6}'; UPDATE quote_links SET responded_at = now() WHERE quote_id = '${Q6}';
+  UPDATE quote_activity SET created_at = now() WHERE quote_id = '${Q6}'; COMMIT;`);
+const at6 = (await one(`SELECT responded_at::text AS t FROM quotes WHERE id = '${Q6}'`)).t;
+const act6 = (await one(`SELECT id FROM quote_activity WHERE quote_id = '${Q6}'`)).id;
+const forged6 = await undo(ADA, Q6, { outcome: 'accepted', at: at6, activity_id: act6,
+  quote: { status: 'viewed', responded_at: null, response_type: null, accepted_at: null, rejection_reason: null },
+  link: { status: 'viewed', responded_at: null, decline_reason: null } });
+ok(forged6?.undone === false && forged6.reason === 'changed', `H1: a forged record cannot take back the client's own yes (${JSON.stringify(forged6).slice(0, 70)})`);
+const k6 = await one(`SELECT (SELECT status FROM quotes WHERE id = '${Q6}') AS q, (SELECT status FROM quote_links WHERE quote_id = '${Q6}') AS l`);
+ok(k6.q === 'accepted' && k6.l === 'accepted' && (await count(`quote_activity WHERE quote_id = '${Q6}'`)) === 1, "H1: the client's yes, its page and its history row stay");
+// A page that already says yes, which the step did not write: the record says "no link".
+await addQuote(Q11, null, { status: 'accepted', link: 'accepted' });
+await db.exec(`BEGIN; UPDATE quotes SET responded_at = now(), accepted_at = now() WHERE id = '${Q11}'; UPDATE quote_links SET responded_at = now() WHERE quote_id = '${Q11}';
+  INSERT INTO quote_activity (quote_id, band_id, kind, actor_id) VALUES ('${Q11}', '${BAND}', 'accepted', '${ADA}'); COMMIT;`);
+const at11 = (await one(`SELECT responded_at::text AS t FROM quotes WHERE id = '${Q11}'`)).t;
+const forged11 = await undo(ADA, Q11, { outcome: 'accepted', at: at11, quote: { status: 'viewed', responded_at: null }, link: null });
+ok(forged11?.undone === false && (await one(`SELECT status FROM quotes WHERE id = '${Q11}'`)).status === 'accepted', 'H1: a record that leaves out a page that already says yes is refused');
+// Another admin's record, or a replay by someone else: the history row is the step's own (this admin).
+await addQuote(Q12, EV12);
+const r12 = await mark(ADA, Q12, 'accepted');
+ok(!r12.error && !!r12.undo, 'an answer by Ada, with its record');
+const other = await undo(OTTO, Q12, r12.undo);
+ok(other?.undone === false && other.reason === 'changed' && (await one(`SELECT status FROM quotes WHERE id = '${Q12}'`)).status === 'accepted',
+  'H1: Otto cannot replay Ada\'s record');
+ok((await undo(ADA, Q12, r12.undo))?.undone === true, 'H1: Ada\'s own Undo still works');
+
+// H2: not after the gig moved on, nor after the quote was written again.
+const gigBack = await as(ADA, `UPDATE events SET status = 'tentative' WHERE id = '${EV4}'`);
+const tryAgain = await as(ADA, `SELECT public.bw_quote_confirm_gig('${Q4}') AS r`);
+ok(!gigBack.error && tryAgain.rows[0]?.r?.confirmed === true, 'the cancelled gig is reopened and "Try again" confirms it');
+const late4 = await undo(ADA, Q4, r4.undo);
+ok(late4?.undone === false && late4.reason === 'changed', `H2: Undo after "Try again" confirmed the gig is refused (${JSON.stringify(late4).slice(0, 60)})`);
+ok((await one(`SELECT status FROM quotes WHERE id = '${Q4}'`)).status === 'accepted' && (await one(`SELECT status FROM events WHERE id = '${EV4}'`)).status === 'confirmed',
+  'H2: the quote stays accepted and the gig confirmed');
+await addQuote(Q13, null);
+const r13 = await mark(ADA, Q13, 'accepted');
+await as(ADA, `UPDATE quotes SET total = 2500 WHERE id = '${Q13}'`);
+ok((await undo(ADA, Q13, r13.undo))?.undone === false, 'H2: Undo after the quote was edited is refused');
+await addQuote(Q14, null);
+const r14 = await mark(ADA, Q14, 'accepted');
+ok(r14.gig === null, 'Q14 accepted with no gig yet');
+await db.exec(`INSERT INTO events (id, band_id, title, status, event_date, quote_id) VALUES ('${EV14}', '${BAND}', 'Made from the quote', 'confirmed', '${later}', '${Q14}')`);
+ok((await undo(ADA, Q14, r14.undo))?.undone === false, 'H2: Undo after "Create gig" is refused');
+
+// M3: why a gig cannot be confirmed.
+ok(r4.gig?.reason === 'cancelled', `M3: a cancelled gig says why (${r4.gig?.reason})`);
+await addQuote(Q15, EV15, { evStatus: 'draft' });
+const r15 = await mark(ADA, Q15, 'accepted');
+ok(r15.gig?.confirmed === false && r15.gig?.reason === 'not_on_hold', `M3: a gig not on hold says so (${r15.gig?.reason})`);
+ok(r1.gig?.reason == null, 'M3: no reason when it was confirmed');
 
 // Signed-in users only.
 for (const fn of ['bw_quote_mark_outcome(uuid, text, text)', 'bw_quote_outcome_undo(uuid, jsonb)', 'bw_event_revert_to_quote(uuid)']) {

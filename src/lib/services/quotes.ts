@@ -678,10 +678,17 @@ export const declineQuote = async (
 /** 294 (12-20 #144): what bw_quote_mark_outcome changed, for its Undo (opaque to the app). */
 export type QuoteOutcomeUndo = Record<string, unknown>;
 
+/** Why a gig can never be confirmed from its quote: cancelled, no longer on hold, or already played. */
+export type GigNotConfirmedReason = 'cancelled' | 'not_on_hold' | 'played';
+const knownGigReason = (r: unknown): GigNotConfirmedReason | undefined =>
+  r === 'cancelled' || r === 'not_on_hold' || r === 'played' ? r : undefined;
+/** The reason a gig step failed with, when "Try again" cannot help (undefined: it may be a passing failure). */
+export const gigNotConfirmedReason = (e: unknown): GigNotConfirmedReason | undefined => knownGigReason((e as { reason?: unknown } | null)?.reason);
+
 export interface QuoteOutcomeResult {
   quote: Quote;
-  /** The quote's gig after the answer (null: no gig yet). A yes confirms it, or says it could not. */
-  gig: { eventId: string; confirmed: boolean } | null;
+  /** The quote's gig after the answer (null: no gig yet). A yes confirms it, or says it could not (and why, when it never can). */
+  gig: { eventId: string; confirmed: boolean; reason?: GigNotConfirmedReason } | null;
   /** For its Undo (null: a database before 294, no Undo). */
   undo: QuoteOutcomeUndo | null;
 }
@@ -714,12 +721,14 @@ export const markQuoteOutcome = async (
       return { data: { quote: old.data, gig: old.gig ?? null, undo: null }, error: null };
     }
     if (error) throw error;
-    const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean } | null; undo?: QuoteOutcomeUndo | null };
+    const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
     return {
       data: {
         quote: r.quote,
-        gig: r.gig?.event_id ? { eventId: r.gig.event_id, confirmed: r.gig.confirmed === true } : null,
+        gig: r.gig?.event_id
+          ? { eventId: r.gig.event_id, confirmed: r.gig.confirmed === true, ...(knownGigReason(r.gig.reason) ? { reason: knownGigReason(r.gig.reason) } : {}) }
+          : null,
         undo: r.undo && typeof r.undo === 'object' ? r.undo : null,
       },
       error: null,
@@ -1028,6 +1037,20 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
   }
 };
 
+/** Why the quote's gig did not confirm, from its status: cancelled, played, or no longer on hold. */
+const gigStatusReason = async (eventId: string): Promise<GigNotConfirmedReason | undefined> => {
+  try {
+    const { data } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
+    const st = String((data as { status?: string } | null)?.status ?? '').toLowerCase();
+    if (st === 'cancelled' || st === 'canceled') return 'cancelled';
+    if (st === 'completed') return 'played';
+    if (st && !['tentative', 'quoted', 'quote', 'confirmed'].includes(st)) return 'not_on_hold';
+  } catch {
+    // The reason is a courtesy: without it the app offers "Try again".
+  }
+  return undefined;
+};
+
 // One conversion at a time per quote: a double tap gets the same promise.
 const gigRuns = new Map<string, Promise<{ data: QuoteGigResult | null; error: Error | null }>>();
 
@@ -1050,7 +1073,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       const eventId = res.event_id;
       // 12-20 #142: a gig that stays on hold (cancelled, or not a hold any
       // more) is no "Gig confirmed": the caller says it was not.
-      if (eventId && res.confirmed !== true) throw new Error('The gig was not confirmed');
+      if (eventId && res.confirmed !== true) throw Object.assign(new Error('The gig was not confirmed'), { reason: await gigStatusReason(eventId) });
       if (eventId) return { data: { eventId, created: false }, error: null };
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');

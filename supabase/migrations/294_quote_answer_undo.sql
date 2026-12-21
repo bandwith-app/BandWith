@@ -27,12 +27,18 @@
 --      client who answered meanwhile is not overwritten (BWQ21). It returns
 --      the quote, the gig's result and the record its Undo needs.
 --   2. bw_quote_outcome_undo(quote, record): the Undo of that step, only while
---      nothing changed since (the quote's answer, the page's answer, the gig):
---      the quote, the page and the gig go back as they were, and the notices
---      the step wrote (to the admins, the members, the lineup) go with it.
+--      nothing changed since (the quote written again, the page's answer, the
+--      gig) and only for the step's own record: the record comes from the app,
+--      so it is checked against the history (this admin wrote the answer, the
+--      client's own yes is never taken back). The quote, the page and the gig
+--      go back as they were, the date's hold stays announced (178's release
+--      is undone, not reopened), and the notices the step wrote (to the
+--      admins, the members, the lineup, the hold's "free again") go with it.
 --   3. Members hear "Date confirmed" only once the quote's gig is confirmed:
 --      at the acceptance when the gig already is, otherwise when the gig is
 --      confirmed (a new trigger on events; "Create gig from quote" included).
+--      A member left out of the lineup who 178's release just told "the date is
+--      free again" is not told "Date confirmed" on top of it.
 --      Home's "Date confirmed" card follows the same rule
 --      (bw_my_quote_reminders, as 268 left it, plus one line).
 --   4. bw_event_revert_to_quote(event): Event Detail's "Revert to quote".
@@ -56,6 +62,7 @@ BEGIN;
 DO $guard$
 BEGIN
   IF to_regclass('public.quote_date_reminders') IS NULL
+     OR to_regclass('public.event_date_holds') IS NULL
      OR to_regprocedure('public.bw_trg_quote_accepted_notify()') IS NULL
      OR to_regprocedure('public.bw_my_quote_reminders()') IS NULL
      OR to_regprocedure('public.bw_quote_confirm_gig(uuid)') IS NULL
@@ -110,7 +117,7 @@ BEGIN
 
   -- One notice per person for the date (owner, 12-20 #142). The gig's own
   -- lineup is told by the gig: "Gig confirmed" (046/178's
-  -- bw_event_changed_notify, which runs before bw_quote_gig_confirmed_notify
+  -- bw_event_changed_notify, which runs before bw_event_zz_quote_gig_confirmed_notify
   -- below, triggers going by name), or was told so earlier: no "Date
   -- confirmed" on top of it, nor a Home card (the gig is in their calendar).
   -- Nobody gets it twice from one write either.
@@ -122,7 +129,15 @@ BEGIN
                         AND n.reference_type = 'event' AND n.type = 'event_confirmed')
      AND NOT EXISTS (SELECT 1 FROM public.notifications n
                       WHERE n.user_id = u AND n.reference_id = p_quote_id
-                        AND n.reference_type = 'quote_date' AND n.created_at = now());
+                        AND n.reference_type = 'quote_date' AND n.created_at = now())
+     -- A member left out of the lineup was just told "the date is free again"
+     -- by 178's release (the same write): that notice is the right one for
+     -- someone who isn't playing; "Date confirmed" stays for members whose
+     -- hold was never announced.
+     AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                      WHERE n.user_id = u AND n.reference_id = v_gig
+                        AND n.reference_type = 'date_hold' AND n.type = 'date_hold_released'
+                        AND n.created_at = now());
 
   INSERT INTO public.quote_date_reminders (user_id, quote_id, band_id, created_at, acked_at)
   SELECT u, p_quote_id, v_band, now(), NULL FROM unnest(v_people) u
@@ -177,7 +192,7 @@ BEGIN
   v_city := coalesce(nullif(btrim(v_city), ''), NEW.venue_city);
 
   -- 1. Members: 294 (12-20 #142) only once the gig is confirmed; a gig still
-  -- on hold tells them when it is (bw_trg_quote_gig_confirmed_notify).
+  -- on hold tells them when it is (bw_event_zz_quote_gig_confirmed_notify).
   PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);
 
   -- 2. Admins. On the link page respond writes the link first, then the
@@ -245,8 +260,12 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_trg_quote_gig_confirmed_notify() FROM PUBLIC, anon, authenticated;
 
+-- The name sorts last among the events' triggers on purpose: it must run
+-- after 046/178's bw_event_changed_notify (the lineup's "Gig confirmed" and
+-- 178's "free again" release are written by then, and this one reads them).
 DROP TRIGGER IF EXISTS bw_quote_gig_confirmed_notify ON public.events;
-CREATE TRIGGER bw_quote_gig_confirmed_notify
+DROP TRIGGER IF EXISTS bw_event_zz_quote_gig_confirmed_notify ON public.events;
+CREATE TRIGGER bw_event_zz_quote_gig_confirmed_notify
   AFTER INSERT OR UPDATE OF status ON public.events
   FOR EACH ROW
   WHEN (lower(coalesce(NEW.status::text, '')) = 'confirmed')
@@ -385,6 +404,8 @@ DECLARE
   v_confirmed boolean := false;
   v_confirmed_here boolean := false;
   v_failed text;
+  v_reason_gig text;
+  v_gig_after text;
   v_gig_at timestamptz;
 BEGIN
   IF v_outcome NOT IN ('accepted', 'declined') THEN
@@ -460,15 +481,23 @@ BEGIN
       END;
     END IF;
   END IF;
-  IF v_confirmed_here THEN
-    SELECT e.updated_at INTO v_gig_at FROM public.events e WHERE e.id = v_gig;
+  -- Why a yes could not confirm the gig, when it never can (the app says so
+  -- instead of offering "Try again" for ever).
+  IF v_outcome = 'accepted' AND v_gig IS NOT NULL AND NOT v_confirmed THEN
+    v_reason_gig := CASE WHEN v_gig_status IN ('cancelled', 'canceled') THEN 'cancelled'
+                         WHEN v_gig_status NOT IN ('tentative', 'quoted', 'quote') THEN 'not_on_hold' END;
+  END IF;
+  -- 294 (review H2): the gig as this step left it, whatever the answer: its
+  -- Undo is refused once the gig is anything else.
+  IF v_gig IS NOT NULL THEN
+    SELECT lower(coalesce(e.status::text, '')), e.updated_at INTO v_gig_after, v_gig_at FROM public.events e WHERE e.id = v_gig;
   END IF;
 
   SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id;
   RETURN jsonb_build_object(
     'quote', to_jsonb(v_q),
     'gig', CASE WHEN v_gig IS NULL THEN NULL
-                ELSE jsonb_build_object('event_id', v_gig, 'confirmed', v_confirmed, 'failed', v_failed) END,
+                ELSE jsonb_build_object('event_id', v_gig, 'confirmed', v_confirmed, 'failed', v_failed, 'reason', v_reason_gig) END,
     -- What bw_quote_outcome_undo puts back, and how this step left things.
     'undo', jsonb_build_object(
       'outcome', v_outcome,
@@ -478,17 +507,21 @@ BEGIN
                                   'rejection_reason', v_before.rejection_reason),
       'link', CASE WHEN v_link_changed
                    THEN jsonb_build_object('status', v_link.status, 'responded_at', v_link.responded_at,
-                                           'decline_reason', v_link.decline_reason) END,
+                                           'decline_reason', v_link.decline_reason,
+                                           'accepted_client_name', v_link.accepted_client_name) END,
       'activity_id', v_activity,
-      'event', CASE WHEN v_confirmed_here
+      'event', CASE WHEN v_gig IS NOT NULL
                     THEN jsonb_build_object('id', v_gig, 'status', v_gig_status, 'fee', v_gig_fee,
-                                            'currency', v_gig_currency, 'at', v_gig_at) END));
+                                            'currency', v_gig_currency, 'at', v_gig_at,
+                                            'status_after', v_gig_after, 'confirmed_here', v_confirmed_here) END));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_quote_mark_outcome(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_mark_outcome(uuid, text, text) TO authenticated;
 
--- Its Undo: everything back as it was, only while nothing changed since.
+-- Its Undo: everything back as it was, only while nothing changed since. The
+-- record comes from the app, so nothing in it is trusted: it is checked
+-- against the quote, its page, its history and its gig as they are now.
 CREATE OR REPLACE FUNCTION public.bw_quote_outcome_undo(p_quote_id uuid, p_undo jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -510,11 +543,13 @@ DECLARE
   v_ev uuid;
   v_ev_status text;
   v_ev_at timestamptz;
+  v_changed boolean;
 BEGIN
   IF jsonb_typeof(p_undo) IS DISTINCT FROM 'object' OR v_outcome NOT IN ('accepted', 'declined')
      OR jsonb_typeof(b) IS DISTINCT FROM 'object'
      OR NOT coalesce(pg_input_is_valid(p_undo ->> 'at', 'timestamptz'), false)
      OR lower(coalesce(b ->> 'status', '')) NOT IN ('sent', 'viewed', 'negotiating')
+     OR (jsonb_typeof(bl) = 'object' AND NOT coalesce(pg_input_is_valid(p_undo ->> 'activity_id', 'uuid'), false))
      OR (jsonb_typeof(be) = 'object' AND NOT (coalesce(pg_input_is_valid(be ->> 'id', 'uuid'), false)
                                               AND coalesce(pg_input_is_valid(be ->> 'at', 'timestamptz'), false))) THEN
     RAISE EXCEPTION 'Nothing to undo' USING ERRCODE = '22023';
@@ -528,53 +563,109 @@ BEGIN
     SELECT lower(coalesce(e.status::text, '')), e.updated_at INTO v_ev_status, v_ev_at
       FROM public.events e WHERE e.id = v_ev AND e.band_id = v_band FOR NO KEY UPDATE;
   END IF;
-  -- Changed since the step (the client answered on their page, another
-  -- admin, a deposit recorded on the gig...): nothing is undone.
-  IF lower(coalesce(v_q.status::text, '')) <> v_outcome OR v_q.responded_at IS DISTINCT FROM v_at
-     OR (jsonb_typeof(bl) = 'object' AND (v_link.id IS NULL OR v_link.status <> v_outcome OR v_link.responded_at IS DISTINCT FROM v_at))
-     OR (v_ev IS NOT NULL AND (v_ev_status IS DISTINCT FROM 'confirmed' OR v_ev_at IS DISTINCT FROM (be ->> 'at')::timestamptz
-                               OR public.bw_quote_gig_id(p_quote_id) IS DISTINCT FROM v_ev)) THEN
+  -- Changed since the step: nothing is undone.
+  --  * the quote was written again (an edit, the client on their page, another
+  --    admin, a deposit: updated_at is the step's own time or it moved);
+  --  * the client's own answer is never taken back: not when their page says
+  --    yes (or the history's last answer of this kind has no band member
+  --    behind it), and a page that already carries this answer without this
+  --    step having written it is theirs;
+  --  * the page and the history row are the step's (this admin, this time);
+  --  * the gig is the one the step saw, in the state it left it (a "Try
+  --    again" confirmation, "Create gig", a deposit, an edit all move it).
+  v_changed :=
+       lower(coalesce(v_q.status::text, '')) <> v_outcome
+    OR v_q.responded_at IS DISTINCT FROM v_at
+    OR v_q.updated_at IS DISTINCT FROM v_at
+    OR public.bw_quote_client_said_yes(p_quote_id)
+    OR EXISTS (SELECT 1 FROM (SELECT a.actor_id FROM public.quote_activity a
+                               WHERE a.quote_id = p_quote_id AND a.kind = v_outcome
+                               ORDER BY a.created_at DESC, a.id LIMIT 1) last_a
+                WHERE last_a.actor_id IS NULL)
+    OR (jsonb_typeof(bl) = 'object' AND (
+          v_link.id IS NULL OR v_link.status <> v_outcome OR v_link.responded_at IS DISTINCT FROM v_at
+          OR NOT EXISTS (SELECT 1 FROM public.quote_activity a
+                          WHERE a.id::text = p_undo ->> 'activity_id' AND a.quote_id = p_quote_id AND a.kind = v_outcome
+                            AND a.created_at = v_at AND a.actor_id IS NOT DISTINCT FROM auth.uid() AND a.actor_id IS NOT NULL)))
+    OR (jsonb_typeof(bl) IS DISTINCT FROM 'object' AND v_link.id IS NOT NULL AND v_link.status = v_outcome)
+    OR (v_ev IS NOT NULL AND (v_ev_status IS DISTINCT FROM lower(coalesce(be ->> 'status_after', 'confirmed'))
+                              OR v_ev_at IS DISTINCT FROM (be ->> 'at')::timestamptz
+                              OR public.bw_quote_gig_id(p_quote_id) IS DISTINCT FROM v_ev))
+    OR (v_ev IS NULL AND public.bw_quote_gig_id(p_quote_id) IS NOT NULL);
+  IF v_changed THEN
     RETURN jsonb_build_object('undone', false, 'reason', 'changed');
   END IF;
 
-  UPDATE public.quotes q
-     SET status = v_status,
-         responded_at = (b ->> 'responded_at')::timestamptz,
-         response_type = nullif(b ->> 'response_type', ''),
-         accepted_at = (b ->> 'accepted_at')::timestamptz,
-         rejection_reason = b ->> 'rejection_reason'
-   WHERE q.id = p_quote_id;
+  -- 294 (review H3): the date's hold goes back to announced before any status
+  -- moves, or 178's sync would open it again (a fresh "on hold" notice, the
+  -- answers cleared) after the release this step wrote. The lock order is the
+  -- sync's: the events row (held above), the hold's lock, the hold row.
+  IF v_ev IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(178, hashtext(v_ev::text));
+    UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL
+     WHERE h.event_id = v_ev AND h.released_at = v_at;
+  END IF;
+
+  -- The gig first (a held date is live while the quote is still accepted; the
+  -- other way round it would be released as a confirmed gig of an open
+  -- quote), then the quote and its page in ONE statement: 178's AFTER
+  -- triggers run once both are back, so a declined page or quote never
+  -- shows the sync a moment where the date is not live (it would be released
+  -- and announced again).
+  IF v_ev IS NOT NULL AND coalesce((be ->> 'confirmed_here')::boolean, false) THEN
+    UPDATE public.events e
+       SET status = CASE WHEN be ->> 'status' IN ('quoted', 'quote') THEN be ->> 'status' ELSE 'tentative' END,
+           fee = CASE WHEN be ? 'fee' THEN (be ->> 'fee')::numeric ELSE e.fee END,
+           currency = CASE WHEN NOT (be ? 'currency') THEN e.currency
+                           WHEN be ->> 'currency' IS NULL THEN NULL
+                           WHEN be ->> 'currency' ~ '^[A-Za-z]{3}$' THEN be ->> 'currency'
+                           ELSE e.currency END
+     WHERE e.id = v_ev AND e.band_id = v_band;
+  END IF;
 
   IF jsonb_typeof(bl) = 'object' THEN
     v_link_status := lower(coalesce(bl ->> 'status', ''));
     IF v_link_status NOT IN ('sent', 'viewed', 'discussing', 'declined') THEN
       v_link_status := CASE WHEN v_link.first_viewed_at IS NOT NULL THEN 'viewed' ELSE 'sent' END;
     END IF;
+    WITH back AS (
+      UPDATE public.quotes q
+         SET status = v_status,
+             responded_at = (b ->> 'responded_at')::timestamptz,
+             response_type = nullif(b ->> 'response_type', ''),
+             accepted_at = (b ->> 'accepted_at')::timestamptz,
+             rejection_reason = b ->> 'rejection_reason'
+       WHERE q.id = p_quote_id
+      RETURNING q.id)
     UPDATE public.quote_links l
        SET status = v_link_status, responded_at = (bl ->> 'responded_at')::timestamptz, decline_reason = bl ->> 'decline_reason',
-           accepted_name = NULL, accepted_version = NULL, accepted_snapshot = NULL, accepted_pdf_url = NULL, updated_at = now()
-     WHERE l.id = v_link.id;
+           accepted_name = NULL, accepted_version = NULL, accepted_snapshot = NULL, accepted_pdf_url = NULL,
+           accepted_client_name = bl ->> 'accepted_client_name', updated_at = now()
+     WHERE l.id = v_link.id AND EXISTS (SELECT 1 FROM back);
     DELETE FROM public.quote_activity a
      WHERE a.quote_id = p_quote_id AND a.created_at = v_at AND a.kind = v_outcome
        AND a.id::text = coalesce(p_undo ->> 'activity_id', '');
-  END IF;
-
-  IF v_ev IS NOT NULL THEN
-    UPDATE public.events e
-       SET status = CASE WHEN be ->> 'status' IN ('quoted', 'quote') THEN be ->> 'status' ELSE 'tentative' END,
-           fee = CASE WHEN be ? 'fee' THEN (be ->> 'fee')::numeric ELSE e.fee END,
-           currency = CASE WHEN coalesce(be ->> 'currency', '') ~ '^[A-Za-z]{3}$' THEN be ->> 'currency' ELSE e.currency END
-     WHERE e.id = v_ev AND e.band_id = v_band;
+  ELSE
+    UPDATE public.quotes q
+       SET status = v_status,
+           responded_at = (b ->> 'responded_at')::timestamptz,
+           response_type = nullif(b ->> 'response_type', ''),
+           accepted_at = (b ->> 'accepted_at')::timestamptz,
+           rejection_reason = b ->> 'rejection_reason'
+     WHERE q.id = p_quote_id;
   END IF;
 
   -- The notices the step wrote (in its own transaction: the same time): the
   -- admins' "accepted", the members' "Date confirmed" and card, the lineup's
-  -- "Gig confirmed". Pushes already sent stay sent.
+  -- "Gig confirmed", and 178's hold notices about the date ("free again" after
+  -- a decline or a confirmation, "on hold" if the hold was opened). Pushes
+  -- already sent stay sent.
   DELETE FROM public.notifications n
    WHERE n.band_id = v_band AND n.created_at = v_at
      AND ((n.type = 'quote_accepted' AND n.data ->> 'quote_id' = p_quote_id::text)
           OR (n.reference_id = p_quote_id AND n.reference_type = 'quote_date')
-          OR (v_ev IS NOT NULL AND n.reference_id = v_ev));
+          OR (v_ev IS NOT NULL AND n.reference_id = v_ev AND n.reference_type IN ('event', 'date_hold')
+              AND n.type IN ('event_confirmed', 'date_hold_released', 'date_hold')));
   DELETE FROM public.quote_date_reminders r WHERE r.quote_id = p_quote_id AND r.created_at = v_at;
 
   SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id;

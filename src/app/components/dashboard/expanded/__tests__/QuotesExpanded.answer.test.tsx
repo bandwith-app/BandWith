@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   getQuote: vi.fn(),
   gigFrom: vi.fn(),
   toast: vi.fn(),
+  dismiss: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
@@ -39,6 +40,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
 vi.mock('@/lib/appToast', async (orig) => ({
   ...(await orig<typeof import('@/lib/appToast')>()),
   showAppToast: mocks.toast,
+  dismissAppToast: mocks.dismiss,
 }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: BAND, name: 'The Night Shift' }, bands: [] }),
@@ -47,12 +49,14 @@ vi.mock('@/lib/BandContext', () => ({
 vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => null }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
   QuoteDetailModal: (p: any) => (
-    <div data-testid="detail" data-status={p.quote.status} data-total={String(p.quote.total)} data-gig={p.gigStep ? String(p.gigStep.confirmed) : 'none'}>
+    <div data-testid="detail" data-status={p.quote.status} data-total={String(p.quote.total)} data-gig={p.gigStep ? String(p.gigStep.confirmed) : 'none'} data-reason={p.gigStep?.reason ?? ''} data-undoing={String(!!p.undoing)}>
       <button type="button" onClick={() => p.onSetOutcome(p.quote, 'ACCEPTED')}>tap accepted</button>
       <button type="button" onClick={() => p.onSetOutcome(p.quote, 'DECLINED')}>tap declined</button>
       <button type="button" onClick={() => p.onClientStatus?.(p.quote, 'accepted')}>client answers</button>
       {p.onRetryGig && <button type="button" onClick={() => p.onRetryGig(p.quote)}>try again</button>}
       {p.onUndoOutcome && <button type="button" onClick={p.onUndoOutcome}>undo here</button>}
+      <button type="button" onClick={() => p.onCreateGig?.(p.quote)}>create gig</button>
+      <button type="button" onClick={() => p.onDepositChanged?.(p.quote, GIG)}>deposit</button>
     </div>
   ),
 }));
@@ -148,7 +152,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     const { onShowToast } = await open();
     await tap('tap accepted');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('DECLINED'));
-    expect(onShowToast).toHaveBeenCalledWith('The client answered meanwhile: the quote now shows their answer.', 'error');
+    expect(onShowToast).toHaveBeenCalledWith('This quote was answered meanwhile: it now shows the answer.', 'error');
   });
 
   it('#145: the client picks Premium on their page while the quote is open: total and status follow, and it is said', async () => {
@@ -162,5 +166,72 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-total')).toBe('5400'));
     expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('ACCEPTED');
     expect(onShowToast).toHaveBeenCalledWith(expect.stringContaining('Emma Ross chose Premium'), 'success');
+  });
+
+  it('review H2: the Undo is gone after Try again, Create gig, a deposit or the client answering', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
+    await open();
+    await tap('tap accepted');
+    expect(screen.queryByText('undo here')).toBeTruthy();
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false }, error: null });
+    await tap('try again');
+    await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('true'));
+    expect(screen.queryByText('undo here')).toBeNull();
+  });
+
+  it('review H2: a deposit on the gig takes the Undo away too', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: true }, undo: UNDO }, error: null });
+    await open();
+    await tap('tap accepted');
+    expect(screen.queryByText('undo here')).toBeTruthy();
+    await tap('deposit');
+    expect(screen.queryByText('undo here')).toBeNull();
+  });
+
+  it('review M1: one Undo at a time (the toast and the quote both offer it), the toast closes, and "changed" with the quote already back is done', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined' } }, error: null });
+    let release: (v: unknown) => void = () => {};
+    mocks.undo.mockImplementation(() => new Promise((res) => { release = res; }));
+    mocks.getQuote.mockResolvedValue({ data: { ...row, status: 'sent' }, error: null });
+    await open();
+    await tap('tap declined');
+    const toastUndo = mocks.toast.mock.calls.find((c) => c[0] === 'Marked as declined')?.[2];
+    await act(async () => {
+      fireEvent.click(screen.getByText('undo here'));
+      void toastUndo?.onClick();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(mocks.undo).toHaveBeenCalledTimes(1);
+    expect(mocks.dismiss).toHaveBeenCalledWith('Marked as declined');
+    expect(screen.getByTestId('detail').getAttribute('data-undoing')).toBe('true');
+    // The server says "changed" (already undone): the quote is back as it was, so it is done.
+    await act(async () => {
+      release({ data: { undone: false, quote: null }, error: null });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('SENT'));
+    expect(mocks.toast.mock.calls.map((c) => c[0])).not.toContain('Can’t undo it: the quote changed meanwhile.');
+  });
+
+  it('review M3: Try again on a gig that can never be confirmed says why and stops offering it', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
+    const { onShowToast } = await open();
+    await tap('tap accepted');
+    mocks.gigFrom.mockResolvedValue({ data: null, error: Object.assign(new Error('The gig was not confirmed'), { reason: 'cancelled' }) });
+    await tap('try again');
+    await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-reason')).toBe('cancelled'));
+    expect(onShowToast).toHaveBeenCalledWith('The gig was cancelled, so it can’t be confirmed.', 'error');
+  });
+
+  it('review M3: a failure that may pass keeps Try again, with no doubled period in its message', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
+    const { onShowToast } = await open();
+    await tap('tap accepted');
+    mocks.gigFrom.mockResolvedValue({ data: null, error: new Error('network') });
+    await tap('try again');
+    const said = onShowToast.mock.calls.map((c) => c[0] as string);
+    expect(said.some((m) => m.startsWith('The gig is still not confirmed. '))).toBe(true);
+    for (const m of said) expect(m).not.toContain('..');
+    expect(screen.getByTestId('detail').getAttribute('data-reason')).toBe('');
   });
 });

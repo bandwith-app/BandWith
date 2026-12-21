@@ -43,7 +43,7 @@ describe('demo 294', () => {
   it('#142: the gig on hold is confirmed at the accepted total; a cancelled one is reported not confirmed', () => {
     const ok = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: 4000 });
     const r = ok.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
-    expect(r.gig).toEqual({ event_id: 'e1', confirmed: true, failed: null });
+    expect(r.gig).toEqual({ event_id: 'e1', confirmed: true, failed: null, reason: null });
     expect(ok.db.events[0]).toMatchObject({ status: 'confirmed', fee: 4700 });
     // Undo puts the date back on hold, at its old fee.
     expect((ok.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(true);
@@ -52,7 +52,61 @@ describe('demo 294', () => {
     const off = setup({ id: 'e1', band_id: 'b1', status: 'cancelled' });
     const r2 = off.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
     expect((r2.gig as Row).confirmed).toBe(false);
+    // M3: a gig that can never be confirmed says why.
+    expect((r2.gig as Row).reason).toBe('cancelled');
     expect(off.db.events[0].status).toBe('cancelled');
+    const draft = setup({ id: 'e1', band_id: 'b1', status: 'draft' });
+    expect(((draft.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row).gig as Row).reason).toBe('not_on_hold');
+  });
+
+  it('review L5: a decline reports the gig as not confirmed, as the server does', () => {
+    const { call } = setup({ id: 'e1', band_id: 'b1', status: 'confirmed' });
+    const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'declined' }).data as Row;
+    expect((r.gig as Row).confirmed).toBe(false);
+  });
+
+  it('review L2: Undo restores a missing fee and currency, and the page\'s accepted name', () => {
+    const { db, call } = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: null, currency: null });
+    const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    expect(db.quote_links[0].accepted_client_name).toBe('Northwind Conferences');
+    expect((call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(true);
+    expect(db.events[0]).toMatchObject({ status: 'tentative', fee: null, currency: null });
+    expect(db.quote_links[0].accepted_client_name).toBeNull();
+  });
+
+  it('review H2: no Undo once the gig moved on (Try again confirmed it) or the quote was written again', () => {
+    const { db, call } = setup({ id: 'e1', band_id: 'b1', status: 'cancelled' });
+    const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    db.events[0].status = 'confirmed';
+    db.events[0].updated_at = 'later';
+    expect(call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data).toEqual({ undone: false, reason: 'changed' });
+    expect(db.quotes[0].status).toBe('accepted');
+
+    const edited = setup();
+    const r2 = edited.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'declined' }).data as Row;
+    edited.db.quotes[0].updated_at = 'edited later';
+    expect((edited.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r2.undo }).data as Row).undone).toBe(false);
+
+    const made = setup();
+    const r3 = made.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    made.db.events.push({ id: 'e9', band_id: 'b1', status: 'confirmed', quote_id: 'q1' });
+    expect((made.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r3.undo }).data as Row).undone).toBe(false);
+  });
+
+  it('review H1: a forged record cannot take back the client\'s own yes, nor another admin\'s answer', () => {
+    const { db, call } = setup();
+    Object.assign(db.quotes[0], { status: 'accepted', responded_at: 't1', updated_at: 't1' });
+    Object.assign(db.quote_links[0], { status: 'accepted', responded_at: 't1' });
+    db.quote_activity.push({ id: 'a1', quote_id: 'q1', kind: 'accepted', actor_id: null, created_at: 't1' });
+    const forged = { outcome: 'accepted', at: 't1', activity_id: 'a1', quote: { status: 'viewed' }, link: { status: 'viewed' } };
+    expect(call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: forged }).data).toEqual({ undone: false, reason: 'changed' });
+    expect(db.quote_links[0].status).toBe('accepted');
+    expect(db.quote_activity).toHaveLength(1);
+
+    const mine = setup();
+    const r = mine.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'declined' }).data as Row;
+    mine.db.quote_activity[0].actor_id = 'someone-else';
+    expect((mine.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(false);
   });
 
   it('#161: Revert to quote with the deposit paid is refused, with its reason', () => {

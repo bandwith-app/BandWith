@@ -36,8 +36,9 @@ export async function retryQuoteHold(
   const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined;
   const { data: ev, error } = await createEvent({ ...hold.event, ...(id ? { id } : {}) } as Parameters<typeof createEvent>[0]);
   if (error || !ev?.id) return { miss: 'date', eventId: null };
-  const { error: linkErr } = await supabase.from('quotes').update({ converted_to_event_id: ev.id }).eq('id', quoteId);
-  if (linkErr) {
+  // .select(): a write that RLS or a deleted quote turned into a no-op returns no error and no row: not "Date held".
+  const { data: linked, error: linkErr } = await supabase.from('quotes').update({ converted_to_event_id: ev.id }).eq('id', quoteId).select('id');
+  if (linkErr || !linked || linked.length === 0) {
     // A hold its quote doesn't point at holds the date for nothing: taken back.
     await Promise.resolve(supabase.from('events').delete().eq('id', ev.id)).catch(() => {});
     return { miss: 'date', eventId: null };

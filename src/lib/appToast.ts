@@ -16,3 +16,10 @@ export function showAppToast(message: string, type: AppToast['type'] = 'info', a
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<AppToast>(APP_TOAST_EVENT, { detail: action ? { message, type, action } : { message, type } }));
 }
+
+/** Close the toast showing this message (nothing else): e.g. an Undo toast whose action was taken elsewhere. */
+export const APP_TOAST_DISMISS_EVENT = 'bw:toast-dismiss';
+export function dismissAppToast(message: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<{ message: string }>(APP_TOAST_DISMISS_EVENT, { detail: { message } }));
+}

@@ -374,6 +374,8 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_trg_quote_gig_confirmed_notify', 'PERFORM public.bw_quote_tell_date_confirmed(r.id, auth.uid());'),
   ('294', 'bw_quote_mark_outcome', 'RAISE EXCEPTION ''This quote was answered meanwhile'' USING ERRCODE = ''BWQ21'';'),
   ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''changed'');'),
+  ('294', 'bw_quote_tell_date_confirmed', 'AND n.reference_type = ''date_hold'' AND n.type = ''date_hold_released'''),
+  ('294', 'bw_quote_outcome_undo', 'UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
@@ -907,9 +909,9 @@ FROM (VALUES
   ('294', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_mark_outcome' AND strpos(src, '12-20 #142 #144') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_outcome_undo' AND strpos(src, '12-20 #144') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_revert_to_quote' AND strpos(src, '12-20 #144 #161') > 0)
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_confirmed_notify' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_zz_quote_gig_confirmed_notify' AND tg.tgrelid = to_regclass('public.events'))
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_mark_outcome(uuid, text, text)'), 'EXECUTE'),
-          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_quote_gig_confirmed_notify on events')
+          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -80,4 +80,30 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     render(<QuoteDetailModal quote={{ ...quote, status: 'ACCEPTED' }} onClose={vi.fn()} gigStep={{ eventId: 'e1', confirmed: true }} onRetryGig={vi.fn()} />);
     expect(screen.queryByTestId('quote-gig-step')).toBeNull();
   });
+
+  it('review M2: Make a copy and Undo are stacked, not two columns (they overflow at 320 px)', () => {
+    render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} onUndoOutcome={vi.fn()} />);
+    const buttons = within(screen.getByTestId('quote-edit-off')).getByText('Make a copy').closest('button')!.parentElement!;
+    expect(buttons.className).not.toMatch(/grid-cols-2/);
+    expect(buttons.className).toMatch(/flex-col/);
+  });
+
+  it('review M3: a gig that can never be confirmed says why, with no Try again', () => {
+    const accepted = { ...quote, status: 'ACCEPTED' } as Quote;
+    render(<QuoteDetailModal quote={accepted} onClose={vi.fn()} gigStep={{ eventId: 'e1', confirmed: false, reason: 'cancelled' }} onRetryGig={vi.fn()} />);
+    const step = screen.getByTestId('quote-gig-step');
+    expect(within(step).getByText('The gig was cancelled, so it can’t be confirmed.')).toBeTruthy();
+    expect(within(step).queryByText('Try again')).toBeNull();
+  });
+
+  it('review L3: while the answer is being written there is no "Make a copy" (it is no answer yet)', () => {
+    render(<QuoteDetailModal quote={{ ...quote, status: 'ACCEPTED' }} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} answering />);
+    expect(screen.queryByTestId('quote-edit-off')).toBeNull();
+    expect(screen.queryByText('Make a copy')).toBeNull();
+  });
+
+  it('review M1: Undo waits for the one in flight', () => {
+    render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} onUndoOutcome={vi.fn()} undoing />);
+    expect((within(screen.getByTestId('quote-edit-off')).getByText('Undo').closest('button') as HTMLButtonElement).disabled).toBe(true);
+  });
 });

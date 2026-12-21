@@ -15,8 +15,8 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { acceptQuote, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError } from '../quotes';
-import { outcomeMessage, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
+import { acceptQuote, markQuoteOutcome, undoQuoteOutcome, revertEventToQuote, isAnsweredMeanwhileError, gigFromAcceptedQuote, gigNotConfirmedReason } from '../quotes';
+import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clientAnswerNotice } from '@/lib/quoteAnswer';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
 const missing = { code: 'PGRST202', message: 'Could not find the function' };
@@ -69,6 +69,35 @@ describe('#142: Accepted is two steps, each with its result', () => {
     rpc.mockImplementation(async (fn: string) => (fn === 'bw_quote_confirm_gig' ? { data: null, error: { message: 'cancelled' } } : { data: null, error: null }));
     const r = await acceptQuote('q1');
     expect(r.gig).toEqual({ eventId: 'e1', confirmed: false });
+  });
+});
+
+describe('review M3: why a gig cannot be confirmed', () => {
+  it('294 returns the reason: the result carries it and the message says it', async () => {
+    rpc.mockResolvedValue({
+      data: { quote: { id: 'q1', status: 'accepted' }, gig: { event_id: 'e1', confirmed: false, failed: 'BWQ22', reason: 'cancelled' }, undo: { outcome: 'accepted', at: 'x', quote: { status: 'sent' } } },
+      error: null,
+    });
+    const r = await markQuoteOutcome('q1', 'accepted');
+    expect(r.data?.gig).toEqual({ eventId: 'e1', confirmed: false, reason: 'cancelled' });
+    expect(outcomeMessage('ACCEPTED', r.data!.gig, t).message).toBe('Quote accepted. The gig was cancelled, so it can’t be confirmed.');
+    expect(new Set((['cancelled', 'not_on_hold', 'played'] as const).map((x) => gigReasonText(x, t))).size).toBe(3);
+  });
+
+  it('Try again: a cancelled or played gig fails with its reason; a hold that may confirm has none', async () => {
+    const statusIs = (status: string) =>
+      from.mockImplementation(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status }, error: null }) }) }) }));
+    rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: false }, error: null });
+    statusIs('cancelled');
+    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('cancelled');
+    statusIs('completed');
+    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('played');
+    statusIs('draft');
+    expect(gigNotConfirmedReason((await gigFromAcceptedQuote('q1')).error)).toBe('not_on_hold');
+    statusIs('tentative');
+    const r = await gigFromAcceptedQuote('q1');
+    expect(r.error?.message).toBe('The gig was not confirmed');
+    expect(gigNotConfirmedReason(r.error)).toBeUndefined();
   });
 });
 

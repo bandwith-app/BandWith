@@ -19,6 +19,7 @@ import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { isUuid } from '@/lib/services/quotes';
+import { gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
@@ -55,11 +56,13 @@ interface QuoteDetailModalProps {
    * 12-20 #142: the gig's step after "Accepted" (null: none to show). Not
    * confirmed: the two steps are shown with their results, and Try again.
    */
-  gigStep?: { eventId: string; confirmed: boolean } | null;
+  gigStep?: GigStep;
   onRetryGig?: (quote: Quote) => void;
   retryingGig?: boolean;
   /** 12-20 #144: the answer just recorded here can be taken back. */
   onUndoOutcome?: () => void;
+  /** Its Undo is running (the button waits for it). */
+  undoing?: boolean;
 }
 
 const getCurrencySym = (currency?: string): string => currencySymbol(currency || 'EUR');
@@ -97,6 +100,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onRetryGig,
   retryingGig,
   onUndoOutcome,
+  undoing,
 }) => {
   const t = useT();
   const { selectedBand } = useBand();
@@ -109,7 +113,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
-  const editOffLine = canEdit
+  // Not while the answer is still being written: the optimistic state is no answer yet.
+  const editOffLine = canEdit || answering
     ? null
     : onUndoOutcome
       ? t('To change it, undo or make a copy.')
@@ -316,11 +321,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                   <KeyValueRow label={t('Quote')} value={t('Accepted')} />
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{t('Gig')}</span>
-                    <span className="bw-label-md text-destructive text-right [overflow-wrap:anywhere]">{t('Not confirmed yet')}</span>
+                    <span className="bw-label-md text-destructive text-right [overflow-wrap:anywhere]">
+                      {gigStep.reason ? t('Can’t be confirmed') : t('Not confirmed yet')}
+                    </span>
                   </div>
-                  <p className="bw-body-sm text-muted-foreground">{t('The musicians are told once the gig is confirmed.')}</p>
+                  <p className="bw-body-sm text-muted-foreground">
+                    {gigStep.reason ? gigReasonText(gigStep.reason, t) : t('The musicians are told once the gig is confirmed.')}
+                  </p>
                 </Card>
-                {onRetryGig && (
+                {/* Try again only where it can help: a cancelled, played or no longer held gig never confirms. */}
+                {onRetryGig && !gigStep.reason && (
                   <PillButton size="lg" loading={retryingGig} disabled={retryingGig} onClick={() => onRetryGig(quote)}>
                     {t('Try again')}
                   </PillButton>
@@ -411,14 +421,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               {editOffLine && (onDuplicate || onUndoOutcome) && (
                 <div className="flex flex-col gap-2" data-testid="quote-edit-off">
                   <p className="bw-body-sm text-muted-foreground text-center [overflow-wrap:anywhere]">{editOffLine}</p>
-                  <div className={cn('grid gap-2', onDuplicate && onUndoOutcome && 'grid-cols-2')}>
+                  {/* Stacked: two labels side by side overflow a 320 px screen. */}
+                  <div className="flex flex-col gap-2">
                     {onDuplicate && (
                       <PillButton size="lg" icon={<Copy className="w-4 h-4" />} onClick={() => onDuplicate(quote)}>
                         {t('Make a copy')}
                       </PillButton>
                     )}
                     {onUndoOutcome && (
-                      <PillButton variant="outline" size="lg" icon={<RotateCcw className="w-4 h-4" />} onClick={onUndoOutcome}>
+                      <PillButton variant="outline" size="lg" icon={<RotateCcw className="w-4 h-4" />} loading={undoing} disabled={undoing} onClick={onUndoOutcome}>
                         {t('Undo')}
                       </PillButton>
                     )}

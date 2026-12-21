@@ -4,18 +4,31 @@
  * #144, #145, #161). Pure: the screens pass their own t().
  */
 import type { Quote } from '@/app/data/quotes';
-import type { RevertRefusal } from '@/lib/services/quotes';
+import type { RevertRefusal, GigNotConfirmedReason } from '@/lib/services/quotes';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
-/** The two steps of "Accepted": the quote, then its gig (null: no gig yet). */
-export type GigStep = { eventId: string; confirmed: boolean } | null;
+/** The two steps of "Accepted": the quote, then its gig (null: no gig yet). `reason`: why it can never be confirmed. */
+export type GigStep = { eventId: string; confirmed: boolean; reason?: GigNotConfirmedReason } | null;
+
+/** Why the quote's gig can't be confirmed (no "Try again" for these). */
+export function gigReasonText(reason: GigNotConfirmedReason, t: T): string {
+  switch (reason) {
+    case 'cancelled':
+      return t('The gig was cancelled, so it can’t be confirmed.');
+    case 'played':
+      return t('The gig was already played.');
+    default:
+      return t('The gig is not on hold any more, so it can’t be confirmed.');
+  }
+}
 
 /** The message after Accepted / Declined: each step's result, never a gig confirmed that is not. */
 export function outcomeMessage(outcome: 'ACCEPTED' | 'DECLINED', gig: GigStep, t: T): { message: string; type: 'success' | 'error' } {
   if (outcome === 'DECLINED') return { message: t('Marked as declined'), type: 'success' };
   if (!gig) return { message: t('Quote accepted. Next: create the gig.'), type: 'success' };
   if (gig.confirmed) return { message: t('Quote accepted. The gig is confirmed.'), type: 'success' };
+  if (gig.reason) return { message: `${t('Quote accepted.')} ${gigReasonText(gig.reason, t)}`, type: 'error' };
   return { message: t('Quote accepted, but the gig is not confirmed yet.'), type: 'error' };
 }
 

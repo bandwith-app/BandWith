@@ -13,7 +13,7 @@ const eventDelete = vi.fn();
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      update: (v: unknown) => ({ eq: async (_c: string, id: string) => quoteUpdate(table, v, id) }),
+      update: (v: unknown) => ({ eq: (_c: string, id: string) => ({ select: async () => quoteUpdate(table, v, id) }) }),
       delete: () => ({ eq: async (_c: string, id: string) => eventDelete(table, id) }),
     }),
   },
@@ -29,7 +29,7 @@ const hold = { event: { band_id: 'b1', title: 'Year-End Gala', status: 'tentativ
 
 beforeEach(() => {
   vi.clearAllMocks();
-  quoteUpdate.mockResolvedValue({ error: null });
+  quoteUpdate.mockResolvedValue({ data: [{ id: 'q1' }], error: null });
   eventDelete.mockResolvedValue({ error: null });
 });
 
@@ -56,6 +56,14 @@ describe('#160: what was saved, and what was not', () => {
     quoteUpdate.mockResolvedValueOnce({ error: new Error('refused') });
     expect((await retryQuoteHold('q1', 'date', hold)).miss).toBe('date');
     expect(eventDelete).toHaveBeenCalledWith('events', 'e9');
+  });
+
+  it('review M4: a write that changed no row (no error) is not "Date held": the hold is taken back', async () => {
+    createEvent.mockResolvedValueOnce({ data: { id: 'e9' }, error: null });
+    quoteUpdate.mockResolvedValueOnce({ data: [], error: null });
+    expect(await retryQuoteHold('q1', 'date', hold)).toEqual({ miss: 'date', eventId: null });
+    expect(eventDelete).toHaveBeenCalledWith('events', 'e9');
+    expect(saveEventLineup).not.toHaveBeenCalled();
   });
 
   it('Try again (lineup): only the lineup', async () => {
