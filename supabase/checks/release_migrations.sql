@@ -376,6 +376,10 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''changed'');'),
   ('294', 'bw_quote_tell_date_confirmed', 'AND n.reference_type = ''date_hold'' AND n.type = ''date_hold_released'''),
   ('294', 'bw_quote_outcome_undo', 'UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL'),
+  ('294', 'bw_quote_tell_date_confirmed', 'AND n.created_at >= (SELECT h.announced_at FROM public.event_date_holds h WHERE h.event_id = v_gig));'),
+  ('294', 'bw_quote_mark_outcome', 'SELECT jsonb_build_object(''existed'', true, ''confirmed_once_at'', h.confirmed_once_at,'),
+  ('294', 'bw_quote_outcome_undo', 'now() - v_at > interval ''10 minutes'''),
+  ('294', 'bw_quote_outcome_undo', 'private_periods = nullif(ho ->> ''private_periods'', '''')::tstzmultirange'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),

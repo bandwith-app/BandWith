@@ -109,6 +109,52 @@ describe('demo 294', () => {
     expect((mine.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(false);
   });
 
+  it('review L4: an Undo 11 minutes after the tap is refused, 9 minutes after it works', () => {
+    const run = (mins: number) => {
+      const { db, call } = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: 4000 });
+      const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+      const then = new Date(Date.now() - mins * 60_000).toISOString();
+      for (const row of [db.quotes[0], db.quote_links[0]]) row.responded_at = then;
+      db.quotes[0].updated_at = then;
+      db.quote_activity[0].created_at = then;
+      db.events[0].updated_at = then;
+      const undo = { ...(r.undo as Row), at: then, event: { ...((r.undo as Row).event as Row), at: then } };
+      return { db, undone: (call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: undo }).data as Row).undone };
+    };
+    expect(run(9).undone).toBe(true);
+    const late = run(11);
+    expect(late.undone).toBe(false);
+    expect(late.db.quotes[0].status).toBe('accepted');
+    expect(late.db.events[0].status).toBe('confirmed');
+  });
+
+  it('review L4: with no client page the history row still says who wrote the answer', () => {
+    const { db, call } = setup();
+    db.quote_links.length = 0;
+    const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    expect(db.quote_activity).toHaveLength(1);
+    expect(db.quote_activity[0].actor_id).toBe('me');
+    db.quote_activity[0].actor_id = 'another-admin';
+    expect((call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(false);
+    expect(db.quotes[0].status).toBe('accepted');
+    db.quote_activity[0].actor_id = 'me';
+    expect((call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(true);
+    expect(db.quote_activity).toHaveLength(0);
+  });
+
+  it('review L3: a record that claims the step confirmed the gig, or a fee that cannot be, is refused', () => {
+    const done = setup({ id: 'e1', band_id: 'b1', status: 'confirmed', fee: 1800 });
+    const r = done.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    const forged = { ...(r.undo as Row), event: { ...((r.undo as Row).event as Row), confirmed_here: true, fee: 1 } };
+    expect((done.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: forged }).data as Row).undone).toBe(false);
+    expect(done.db.events[0]).toMatchObject({ status: 'confirmed', fee: 1800 });
+    const real = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: 4000 });
+    const r2 = real.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
+    const neg = { ...(r2.undo as Row), event: { ...((r2.undo as Row).event as Row), fee: -5 } };
+    expect(real.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: neg }).error?.code).toBe('22023');
+    expect(real.db.events[0]).toMatchObject({ status: 'confirmed', fee: 4700 });
+  });
+
   it('#161: Revert to quote with the deposit paid is refused, with its reason', () => {
     const { db, call } = setup({ id: 'e1', band_id: 'b1', status: 'confirmed', deposit_paid: true, payment_status: 'partial' });
     expect(call('bw_event_revert_to_quote', { p_event_id: 'e1' }).data).toEqual({ event_id: 'e1', undone: false, reason: 'deposit_paid' });

@@ -6,20 +6,27 @@
 export const APP_TOAST_EVENT = 'bw:toast';
 
 export interface AppToast {
+  /** Set by showAppToast: what dismissAppToast closes. */
+  id?: string;
   message: string;
   type: 'success' | 'error' | 'info';
   /** A button on the toast, e.g. "Undo" (12-20 #175, #176). */
   action?: { label: string; onClick: () => void | Promise<void> };
 }
 
-export function showAppToast(message: string, type: AppToast['type'] = 'info', action?: AppToast['action']): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<AppToast>(APP_TOAST_EVENT, { detail: action ? { message, type, action } : { message, type } }));
+let toastSeq = 0;
+
+/** Shows the toast and returns its id (for dismissAppToast; '' when there is no window). */
+export function showAppToast(message: string, type: AppToast['type'] = 'info', action?: AppToast['action']): string {
+  if (typeof window === 'undefined') return '';
+  const id = `t${++toastSeq}`;
+  window.dispatchEvent(new CustomEvent<AppToast>(APP_TOAST_EVENT, { detail: action ? { id, message, type, action } : { id, message, type } }));
+  return id;
 }
 
-/** Close the toast showing this message (nothing else): e.g. an Undo toast whose action was taken elsewhere. */
+/** Close this toast (nothing else), by the id showAppToast returned: e.g. an Undo toast whose action was taken elsewhere. */
 export const APP_TOAST_DISMISS_EVENT = 'bw:toast-dismiss';
-export function dismissAppToast(message: string): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<{ message: string }>(APP_TOAST_DISMISS_EVENT, { detail: { message } }));
+export function dismissAppToast(id: string | undefined): void {
+  if (typeof window === 'undefined' || !id) return;
+  window.dispatchEvent(new CustomEvent<{ id: string }>(APP_TOAST_DISMISS_EVENT, { detail: { id } }));
 }

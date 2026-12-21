@@ -594,11 +594,11 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
     };
     const onDismiss: EventListener = (e) => {
-      const m = (e as CustomEvent<{ message?: string }>).detail?.message;
-      setSaveToast((cur) => (cur && cur.message === m ? null : cur));
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      setSaveToast((cur) => (cur && id && cur.id === id ? null : cur));
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
     window.addEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);

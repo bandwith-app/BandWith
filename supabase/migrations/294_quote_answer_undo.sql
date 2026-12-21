@@ -32,13 +32,21 @@
 --      so it is checked against the history (this admin wrote the answer, the
 --      client's own yes is never taken back). The quote, the page and the gig
 --      go back as they were, the date's hold stays announced (178's release
---      is undone, not reopened), and the notices the step wrote (to the
---      admins, the members, the lineup, the hold's "free again") go with it.
+--      is undone, not reopened; the hold row's confirmed_once_at, history
+--      cut-off and private periods go back as the step found them, and a row
+--      the step made goes, so a hold taken by mistake and then cancelled is
+--      still a quote's and stays hidden from the members), and the notices
+--      the step wrote (to the admins, the members, the lineup, the hold's
+--      "free again") go with it. Only within 10 minutes of the tap, and only
+--      by the admin who wrote the answer (its history row, with a client page
+--      or without one); what the record says about the gig (confirmed here,
+--      its fee) is checked against the gig and its hold, not trusted.
 --   3. Members hear "Date confirmed" only once the quote's gig is confirmed:
 --      at the acceptance when the gig already is, otherwise when the gig is
 --      confirmed (a new trigger on events; "Create gig from quote" included).
---      A member left out of the lineup who 178's release just told "the date is
---      free again" is not told "Date confirmed" on top of it.
+--      A member left out of the lineup who 178's release told "the date is
+--      free again" (in the same write or an earlier one, after the hold's last
+--      announcement) is not told "Date confirmed" on top of it.
 --      Home's "Date confirmed" card follows the same rule
 --      (bw_my_quote_reminders, as 268 left it, plus one line).
 --   4. bw_event_revert_to_quote(event): Event Detail's "Revert to quote".
@@ -137,7 +145,9 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM public.notifications n
                       WHERE n.user_id = u AND n.reference_id = v_gig
                         AND n.reference_type = 'date_hold' AND n.type = 'date_hold_released'
-                        AND n.created_at = now());
+                        -- 294 (review L2): in this write or an earlier one, after the hold's
+                        -- last announcement: whoever was told "free again" is not told twice.
+                        AND n.created_at >= (SELECT h.announced_at FROM public.event_date_holds h WHERE h.event_id = v_gig));
 
   INSERT INTO public.quote_date_reminders (user_id, quote_id, band_id, created_at, acked_at)
   SELECT u, p_quote_id, v_band, now(), NULL FROM unnest(v_people) u
@@ -260,9 +270,10 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_trg_quote_gig_confirmed_notify() FROM PUBLIC, anon, authenticated;
 
--- The name sorts last among the events' triggers on purpose: it must run
--- after 046/178's bw_event_changed_notify (the lineup's "Gig confirmed" and
--- 178's "free again" release are written by then, and this one reads them).
+-- The name sorts after 046/178's bw_event_changed_notify on purpose (triggers
+-- go by name; others may sort later still): it must run after it, since the
+-- lineup's "Gig confirmed" and 178's "free again" release are written by then,
+-- and this one reads them.
 DROP TRIGGER IF EXISTS bw_quote_gig_confirmed_notify ON public.events;
 DROP TRIGGER IF EXISTS bw_event_zz_quote_gig_confirmed_notify ON public.events;
 CREATE TRIGGER bw_event_zz_quote_gig_confirmed_notify
@@ -396,6 +407,7 @@ DECLARE
   v_name text;
   v_link_changed boolean := false;
   v_activity uuid;
+  v_hold jsonb;
   v_gig uuid;
   v_gig_status text;
   v_gig_fee numeric;
@@ -418,6 +430,12 @@ BEGIN
   IF v_gig IS NOT NULL THEN
     SELECT lower(coalesce(e.status::text, '')), e.fee, e.currency::text INTO v_gig_status, v_gig_fee, v_gig_currency
       FROM public.events e WHERE e.id = v_gig FOR NO KEY UPDATE;
+    -- 294 (review M1): the date's hold row as it is before this step (what
+    -- confirming the gig sets on it, the Undo puts back).
+    SELECT jsonb_build_object('existed', true, 'confirmed_once_at', h.confirmed_once_at,
+                              'history_cutoff_at', h.history_cutoff_at, 'private_periods', h.private_periods::text)
+      INTO v_hold FROM public.event_date_holds h WHERE h.event_id = v_gig;
+    IF v_hold IS NULL THEN v_hold := jsonb_build_object('existed', false); END IF;
   END IF;
   -- Only an open quote (the buttons' own states): an answer that came in
   -- meanwhile (the client on their page, another admin) is not overwritten.
@@ -438,8 +456,8 @@ BEGIN
   -- The client's page shows the answer too (105's rule: never a draft page,
   -- never over the client's own yes). The quote is written first, so 246's
   -- trigger tells the admins (the page's own answers tell them themselves).
+  v_name := nullif(left(regexp_replace(btrim(coalesce(v_before.client_name, '')), '\s+', ' ', 'g'), 120), '');
   IF v_link.id IS NOT NULL AND v_link.status NOT IN ('draft', 'accepted') AND v_link.status <> v_outcome THEN
-    v_name := nullif(left(regexp_replace(btrim(coalesce(v_before.client_name, '')), '\s+', ' ', 'g'), 120), '');
     IF v_outcome = 'accepted' THEN
       UPDATE public.quote_links l
          SET status = 'accepted', responded_at = v_now, accepted_name = v_name,
@@ -452,11 +470,13 @@ BEGIN
          SET status = 'declined', responded_at = v_now, decline_reason = v_reason, updated_at = v_now
        WHERE l.id = v_link.id;
     END IF;
-    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id)
-    VALUES (p_quote_id, v_band, v_outcome, CASE WHEN v_outcome = 'accepted' THEN v_name ELSE v_reason END, v_link.version, auth.uid())
-    RETURNING id INTO v_activity;
     v_link_changed := true;
   END IF;
+  -- 294 (review L4): the history row is the step's own, with a page or not: it
+  -- is what says which admin wrote the answer, for the Undo.
+  INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version, actor_id)
+  VALUES (p_quote_id, v_band, v_outcome, CASE WHEN v_outcome = 'accepted' THEN v_name ELSE v_reason END, v_link.version, auth.uid())
+  RETURNING id INTO v_activity;
 
   -- A yes confirms the quote's date on hold, as its own step: a gig that
   -- can't be confirmed leaves the quote accepted, and the result says so.
@@ -510,6 +530,7 @@ BEGIN
                                            'decline_reason', v_link.decline_reason,
                                            'accepted_client_name', v_link.accepted_client_name) END,
       'activity_id', v_activity,
+      'hold', v_hold,
       'event', CASE WHEN v_gig IS NOT NULL
                     THEN jsonb_build_object('id', v_gig, 'status', v_gig_status, 'fee', v_gig_fee,
                                             'currency', v_gig_currency, 'at', v_gig_at,
@@ -544,18 +565,29 @@ DECLARE
   v_ev_status text;
   v_ev_at timestamptz;
   v_changed boolean;
+  ho jsonb := p_undo -> 'hold';
+  v_conf_here boolean;
 BEGIN
   IF jsonb_typeof(p_undo) IS DISTINCT FROM 'object' OR v_outcome NOT IN ('accepted', 'declined')
      OR jsonb_typeof(b) IS DISTINCT FROM 'object'
      OR NOT coalesce(pg_input_is_valid(p_undo ->> 'at', 'timestamptz'), false)
      OR lower(coalesce(b ->> 'status', '')) NOT IN ('sent', 'viewed', 'negotiating')
-     OR (jsonb_typeof(bl) = 'object' AND NOT coalesce(pg_input_is_valid(p_undo ->> 'activity_id', 'uuid'), false))
+     OR NOT coalesce(pg_input_is_valid(p_undo ->> 'activity_id', 'uuid'), false)
      OR (jsonb_typeof(be) = 'object' AND NOT (coalesce(pg_input_is_valid(be ->> 'id', 'uuid'), false)
-                                              AND coalesce(pg_input_is_valid(be ->> 'at', 'timestamptz'), false))) THEN
+                                              AND coalesce(pg_input_is_valid(be ->> 'at', 'timestamptz'), false)))
+     -- 294 (review L3 M1): what goes back on the gig and on its hold row is read
+     -- from the record, so it is checked for what it may hold.
+     OR (jsonb_typeof(be) = 'object' AND be ->> 'fee' IS NOT NULL AND be ->> 'fee' !~ '^[0-9]{1,10}(\.[0-9]{1,2})?$')
+     OR (jsonb_typeof(be) = 'object' AND (jsonb_typeof(ho) IS DISTINCT FROM 'object'
+          OR coalesce(ho ->> 'existed', '') NOT IN ('true', 'false')
+          OR (ho ->> 'confirmed_once_at' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'confirmed_once_at', 'timestamptz'), false))
+          OR (ho ->> 'history_cutoff_at' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'history_cutoff_at', 'timestamptz'), false))
+          OR (ho ->> 'private_periods' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'private_periods', 'tstzmultirange'), false)))) THEN
     RAISE EXCEPTION 'Nothing to undo' USING ERRCODE = '22023';
   END IF;
   v_at := (p_undo ->> 'at')::timestamptz;
   v_status := lower(b ->> 'status');
+  v_conf_here := coalesce(lower(be ->> 'confirmed_here') = 'true', false);
   SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
   SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
   IF jsonb_typeof(be) = 'object' THEN
@@ -574,7 +606,9 @@ BEGIN
   --  * the gig is the one the step saw, in the state it left it (a "Try
   --    again" confirmation, "Create gig", a deposit, an edit all move it).
   v_changed :=
-       lower(coalesce(v_q.status::text, '')) <> v_outcome
+       -- 294 (review L4): an Undo is for a tap made by mistake, not for later (281's 10 minutes).
+       now() - v_at > interval '10 minutes'
+    OR lower(coalesce(v_q.status::text, '')) <> v_outcome
     OR v_q.responded_at IS DISTINCT FROM v_at
     OR v_q.updated_at IS DISTINCT FROM v_at
     OR public.bw_quote_client_said_yes(p_quote_id)
@@ -582,15 +616,21 @@ BEGIN
                                WHERE a.quote_id = p_quote_id AND a.kind = v_outcome
                                ORDER BY a.created_at DESC, a.id LIMIT 1) last_a
                 WHERE last_a.actor_id IS NULL)
+    -- The history row is the step's, by this admin, with a page or without one (review L4).
+    OR NOT EXISTS (SELECT 1 FROM public.quote_activity a
+                    WHERE a.id::text = p_undo ->> 'activity_id' AND a.quote_id = p_quote_id AND a.kind = v_outcome
+                      AND a.created_at = v_at AND a.actor_id IS NOT DISTINCT FROM auth.uid() AND a.actor_id IS NOT NULL)
     OR (jsonb_typeof(bl) = 'object' AND (
-          v_link.id IS NULL OR v_link.status <> v_outcome OR v_link.responded_at IS DISTINCT FROM v_at
-          OR NOT EXISTS (SELECT 1 FROM public.quote_activity a
-                          WHERE a.id::text = p_undo ->> 'activity_id' AND a.quote_id = p_quote_id AND a.kind = v_outcome
-                            AND a.created_at = v_at AND a.actor_id IS NOT DISTINCT FROM auth.uid() AND a.actor_id IS NOT NULL)))
+          v_link.id IS NULL OR v_link.status <> v_outcome OR v_link.responded_at IS DISTINCT FROM v_at))
     OR (jsonb_typeof(bl) IS DISTINCT FROM 'object' AND v_link.id IS NOT NULL AND v_link.status = v_outcome)
     OR (v_ev IS NOT NULL AND (v_ev_status IS DISTINCT FROM lower(coalesce(be ->> 'status_after', 'confirmed'))
                               OR v_ev_at IS DISTINCT FROM (be ->> 'at')::timestamptz
                               OR public.bw_quote_gig_id(p_quote_id) IS DISTINCT FROM v_ev))
+    -- 294 (review L3): "confirmed here" is the server's to say: this step wrote
+    -- the gig (its updated_at is the step's) and confirmed its hold.
+    OR (v_conf_here AND (v_ev_at IS DISTINCT FROM v_at
+                         OR NOT EXISTS (SELECT 1 FROM public.event_date_holds h
+                                         WHERE h.event_id = v_ev AND h.release_reason = 'confirmed' AND h.released_at = v_at)))
     OR (v_ev IS NULL AND public.bw_quote_gig_id(p_quote_id) IS NOT NULL);
   IF v_changed THEN
     RETURN jsonb_build_object('undone', false, 'reason', 'changed');
@@ -602,8 +642,10 @@ BEGIN
   -- sync's: the events row (held above), the hold's lock, the hold row.
   IF v_ev IS NOT NULL THEN
     PERFORM pg_advisory_xact_lock(178, hashtext(v_ev::text));
+    -- Only a hold that was announced before the step (review M1): one the step
+    -- announced itself leaves with its notices (below), and goes on from there.
     UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL
-     WHERE h.event_id = v_ev AND h.released_at = v_at;
+     WHERE h.event_id = v_ev AND h.released_at = v_at AND h.announced_at < v_at;
   END IF;
 
   -- The gig first (a held date is live while the quote is still accepted; the
@@ -612,7 +654,7 @@ BEGIN
   -- triggers run once both are back, so a declined page or quote never
   -- shows the sync a moment where the date is not live (it would be released
   -- and announced again).
-  IF v_ev IS NOT NULL AND coalesce((be ->> 'confirmed_here')::boolean, false) THEN
+  IF v_ev IS NOT NULL AND v_conf_here THEN
     UPDATE public.events e
        SET status = CASE WHEN be ->> 'status' IN ('quoted', 'quote') THEN be ->> 'status' ELSE 'tentative' END,
            fee = CASE WHEN be ? 'fee' THEN (be ->> 'fee')::numeric ELSE e.fee END,
@@ -642,9 +684,6 @@ BEGIN
            accepted_name = NULL, accepted_version = NULL, accepted_snapshot = NULL, accepted_pdf_url = NULL,
            accepted_client_name = bl ->> 'accepted_client_name', updated_at = now()
      WHERE l.id = v_link.id AND EXISTS (SELECT 1 FROM back);
-    DELETE FROM public.quote_activity a
-     WHERE a.quote_id = p_quote_id AND a.created_at = v_at AND a.kind = v_outcome
-       AND a.id::text = coalesce(p_undo ->> 'activity_id', '');
   ELSE
     UPDATE public.quotes q
        SET status = v_status,
@@ -653,6 +692,27 @@ BEGIN
            accepted_at = (b ->> 'accepted_at')::timestamptz,
            rejection_reason = b ->> 'rejection_reason'
      WHERE q.id = p_quote_id;
+  END IF;
+  DELETE FROM public.quote_activity a
+   WHERE a.quote_id = p_quote_id AND a.created_at = v_at AND a.kind = v_outcome
+     AND a.id::text = coalesce(p_undo ->> 'activity_id', '');
+
+  -- 294 (review M1): the date's hold row as it was before the step. Confirming
+  -- the gig set confirmed_once_at and the history cut-off and closed a private
+  -- period (178's bw_quote_event_confirmed, bw_quote_private_period), and the
+  -- revert above kept them: a hold taken by mistake and then cancelled would
+  -- show its event to the members. A row the step created goes (kept only if
+  -- 178's sync announced a new hold on it since).
+  IF v_ev IS NOT NULL AND v_conf_here THEN
+    UPDATE public.event_date_holds h
+       SET confirmed_once_at = nullif(ho ->> 'confirmed_once_at', '')::timestamptz,
+           history_cutoff_at = nullif(ho ->> 'history_cutoff_at', '')::timestamptz,
+           private_periods = nullif(ho ->> 'private_periods', '')::tstzmultirange
+     WHERE h.event_id = v_ev;
+    IF ho ->> 'existed' = 'false' THEN
+      DELETE FROM public.event_date_holds h
+       WHERE h.event_id = v_ev AND h.released_at = v_at AND h.release_reason = 'reverted';
+    END IF;
   END IF;
 
   -- The notices the step wrote (in its own transaction: the same time): the

@@ -61,9 +61,10 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
       l.accepted_version = l.version;
       l.decline_reason = null;
     } else l.decline_reason = reason;
-    activityId = ctx.uuid();
-    ctx.table('quote_activity').push({ id: activityId, quote_id: q.id, band_id: q.band_id, kind: outcome, channel: null, version: l.version, body: outcome === 'accepted' ? l.accepted_name : reason, actor_id: ctx.uid, created_at: now });
   }
+  // As the server: the history row is the step's own, with a client page or without one (it says which admin wrote the answer).
+  activityId = ctx.uuid();
+  ctx.table('quote_activity').push({ id: activityId, quote_id: q.id, band_id: q.band_id, kind: outcome, channel: null, version: l?.version ?? null, body: outcome === 'accepted' ? (q.client_name || null) : reason, actor_id: ctx.uid, created_at: now });
 
   const g = gigOf(ctx, q);
   let gig: Row | null = null;
@@ -107,7 +108,8 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Row | null;
   const b = (u?.quote && typeof u.quote === 'object' ? u.quote : null) as Row | null;
   const outcome = lower(u?.outcome);
-  if (!u || !b || !['accepted', 'declined'].includes(outcome) || !u.at || !OPEN.includes(lower(b.status))) {
+  if (!u || !b || !['accepted', 'declined'].includes(outcome) || !u.at || !u.activity_id || !OPEN.includes(lower(b.status))
+      || (u.event && typeof u.event === 'object' && (u.event as Row).fee != null && !/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(String((u.event as Row).fee)))) {
     return { handled: true, error: { message: 'Nothing to undo', code: '22023' } };
   }
   const l = ctx.table('quote_links').find((x) => x.quote_id === q.id);
@@ -118,11 +120,16 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   const lastOfKind = ctx.table('quote_activity')
     .filter((a) => a.quote_id === q.id && a.kind === outcome)
     .sort((a, b2) => String(b2.created_at).localeCompare(String(a.created_at)))[0];
-  const stepRow = bl ? ctx.table('quote_activity').find((a) => a.id === u.activity_id && a.quote_id === q.id && a.kind === outcome && a.created_at === u.at && a.actor_id === ctx.uid) : null;
+  const stepRow = ctx.table('quote_activity').find((a) => a.id === u.activity_id && a.quote_id === q.id && a.kind === outcome && a.created_at === u.at && a.actor_id === ctx.uid && a.actor_id);
   const changed =
+    // An Undo is for a tap made by mistake: not 10 minutes later (281's window).
+    Date.now() - Date.parse(String(u.at)) > 10 * 60 * 1000 ||
+    !stepRow ||
+    // "Confirmed here" is the step's to say: the gig carries the step's own time.
+    (!!be && be.confirmed_here === true && (!g || (g.updated_at ?? null) !== u.at)) ||
     lower(q.status) !== outcome || (q.responded_at ?? null) !== u.at || (q.updated_at ?? null) !== u.at ||
     clientSaidYes(ctx, q.id) || (lastOfKind && !lastOfKind.actor_id) ||
-    (bl && (!l || l.status !== outcome || (l.responded_at ?? null) !== u.at || !stepRow)) ||
+    (bl && (!l || l.status !== outcome || (l.responded_at ?? null) !== u.at)) ||
     (!bl && l && l.status === outcome) ||
     (be && (!g || lower(g.status) !== lower(be.status_after ?? 'confirmed') || (g.updated_at ?? null) !== be.at || gigOf(ctx, q)?.id !== g.id)) ||
     (!be && gigOf(ctx, q));
@@ -143,10 +150,10 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     l.accepted_version = null;
     l.accepted_client_name = bl.accepted_client_name ?? null;
     l.updated_at = new Date().toISOString();
-    const acts = ctx.table('quote_activity');
-    const i = acts.findIndex((a) => a.id === u.activity_id && a.quote_id === q.id);
-    if (i >= 0) acts.splice(i, 1);
   }
+  const acts = ctx.table('quote_activity');
+  const i = acts.findIndex((a) => a.id === u.activity_id && a.quote_id === q.id);
+  if (i >= 0) acts.splice(i, 1);
   if (be && g && be.confirmed_here === true) {
     g.status = ['quoted', 'quote'].includes(String(be.status)) ? be.status : 'tentative';
     // Its fee and currency as they were, a missing one included.

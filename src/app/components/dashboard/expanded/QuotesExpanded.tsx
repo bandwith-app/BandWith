@@ -416,13 +416,20 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // their results (the quote, then its gig), and an Undo for a mistaken tap.
   // The quote stays open, showing the answer.
   const [answerSteps, setAnswerSteps] = useState<Record<string, { gig: GigStep; undo: QuoteOutcomeUndo | null; toast?: string }>>({});
+  // (`toast` is the id showAppToast returned for the step's Undo toast.)
+  const answerStepsRef = useRef(answerSteps);
+  answerStepsRef.current = answerSteps;
   const [answering, setAnswering] = useState(false);
   // An Undo is in flight (a second tap, on the toast or the quote, waits for it).
   const undoingRef = useRef(false);
   const [undoing, setUndoing] = useState(false);
   // The Undo is gone once the quote's gig moved on (Try again, Create gig, a deposit) or the client answered.
-  const dropUndo = (quoteId: string) =>
+  const dropUndo = (quoteId: string) => {
+    // The toast's own Undo goes with it (it would be refused by the server anyway).
+    const step = answerStepsRef.current[quoteId];
+    if (step?.undo) dismissAppToast(step.toast);
     setAnswerSteps(prev => (prev[quoteId]?.undo ? { ...prev, [quoteId]: { ...prev[quoteId], undo: null } } : prev));
+  };
   const [retryingGig, setRetryingGig] = useState(false);
   const replaceQuote = (id: string, next: (q: MockQuote) => MockQuote) => {
     setQuotes(prev => prev.map(q => (q.id === id ? next(q) : q)));
@@ -507,10 +514,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const saved = { ...quote, ...dbQuoteToAppQuote(data.quote), musicians: quote.musicians } as MockQuote;
     replaceQuote(quote.id, () => saved);
     const msg = outcomeMessage(outcome, data.gig, t);
-    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, toast: msg.message } }));
     const undo = data.undo;
-    if (undo) showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) });
-    else notify(msg.message, msg.type);
+    const toast = undo ? showAppToast(msg.message, msg.type, { label: t('Undo'), onClick: () => undoOutcome(quote.id, undo) }) : undefined;
+    setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, ...(toast ? { toast } : {}) } }));
+    if (!undo) notify(msg.message, msg.type);
     if (data.gig?.confirmed) onGigChanged?.(data.gig.eventId);
     onQuotesChanged?.();
   };
@@ -533,7 +540,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       return;
     }
     replaceQuote(quote.id, q => ({ ...q, convertedToEventId: data.eventId, eventId: data.eventId } as MockQuote));
-    // The gig moved on: the answer's Undo is gone (the server refuses it too).
+    // The gig moved on: the answer's Undo is gone (the server refuses it too), its toast with it.
+    dismissAppToast(answerStepsRef.current[quote.id]?.toast);
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: null } }));
     notify(t('Gig confirmed'), 'success');
     onGigChanged?.(data.eventId);

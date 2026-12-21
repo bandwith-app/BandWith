@@ -188,7 +188,30 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     expect(screen.queryByText('undo here')).toBeNull();
   });
 
+  it('review L5: the Undo toast closes by its id when the gig moves on (a deposit, Try again), never by its text', async () => {
+    mocks.toast.mockReturnValue('toast-yes');
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: true }, undo: UNDO }, error: null });
+    await open();
+    await tap('tap accepted');
+    expect(mocks.dismiss).not.toHaveBeenCalled();
+    await tap('deposit');
+    expect(mocks.dismiss).toHaveBeenCalledWith('toast-yes');
+    for (const c of mocks.dismiss.mock.calls) expect(c[0]).not.toBe('Quote accepted. The gig is confirmed.');
+  });
+
+  it('review L5: Try again confirming the gig closes the answer\'s Undo toast too', async () => {
+    mocks.toast.mockReturnValue('toast-hold');
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'accepted' }, gig: { eventId: GIG, confirmed: false }, undo: UNDO }, error: null });
+    await open();
+    await tap('tap accepted');
+    mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false }, error: null });
+    await tap('try again');
+    await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-gig')).toBe('true'));
+    expect(mocks.dismiss).toHaveBeenCalledWith('toast-hold');
+  });
+
   it('review M1: one Undo at a time (the toast and the quote both offer it), the toast closes, and "changed" with the quote already back is done', async () => {
+    mocks.toast.mockReturnValue('toast-declined');
     mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined' } }, error: null });
     let release: (v: unknown) => void = () => {};
     mocks.undo.mockImplementation(() => new Promise((res) => { release = res; }));
@@ -202,7 +225,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
       await new Promise((r) => setTimeout(r, 20));
     });
     expect(mocks.undo).toHaveBeenCalledTimes(1);
-    expect(mocks.dismiss).toHaveBeenCalledWith('Marked as declined');
+    expect(mocks.dismiss).toHaveBeenCalledWith('toast-declined');
     expect(screen.getByTestId('detail').getAttribute('data-undoing')).toBe('true');
     // The server says "changed" (already undone): the quote is back as it was, so it is done.
     await act(async () => {
