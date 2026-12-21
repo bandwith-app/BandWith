@@ -51,7 +51,7 @@ test.describe('leaving a form asks', () => {
     await expect(name).toHaveCount(0);
   });
 
-  test('21: the profile beside the hub (two panes): a hub page asks first; My money, a sheet over it, keeps the text', async ({ app }) => {
+  test('21: the profile beside the hub (two panes): a hub page asks first; My money and pricing, over it, keep the text', async ({ app }) => {
     await openHub(app);
     const name = app.page.getByLabel(app.t('Full name'));
     test.skip(!(await name.count()), 'One pane: the profile covers the hub.');
@@ -63,6 +63,17 @@ test.describe('leaving a form asks', () => {
     await money.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
     await expect(money).toHaveCount(0);
     await expect(name).toHaveValue('Leo Marino');
+    // Rates and band settings open in front of the hub: the profile is there as typed after them.
+    for (const entry of ['Pricing, fees & services', 'Band settings']) {
+      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(entry))}`) }).filter({ visible: true }).first().click();
+      const close = app.page.getByRole('button', { name: app.t('Close pricing') });
+      await expect(close).toBeVisible();
+      await app.settle();
+      await shot(app, `21-over-the-hub-${entry === 'Band settings' ? 'branding' : 'rates'}`);
+      await close.click();
+      await expect(close).toHaveCount(0);
+      await expect(name).toHaveValue('Leo Marino');
+    }
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
     const q = await expectQuestion(app, 'Save your changes?', 'Save');
     await keepEditing(app, q);

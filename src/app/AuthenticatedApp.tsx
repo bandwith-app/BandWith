@@ -5494,15 +5494,10 @@ export default function AuthenticatedApp() {
             closeChordEditor();
             setShowBandMembers(true);
           }))}
-          onOpenBandSettings={() => withBand(() => {
-            setPricingModalInitialTab('branding');
-            setShowPricingModal(true);
-          })}
+          // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
+          onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
-          onOpenPricing={() => withBand(() => {
-            setPricingModalInitialTab('rates');
-            setShowPricingModal(true);
-          })}
+          onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');

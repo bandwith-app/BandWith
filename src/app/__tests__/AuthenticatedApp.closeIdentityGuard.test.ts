@@ -20,6 +20,11 @@ describe('leaving the hub with the profile pane open (21)', () => {
     expect(source).toMatch(/const handleGridNav = \(item: string\) => runGuarded\(/);
   });
 
+  it('rates and band branding open over it, so the profile beside it stays as typed', () => {
+    expect(hub).toMatch(/onOpenBandSettings=\{\(\) => withBand\(\(\) => openPricingOver\('branding'\)\)\}/);
+    expect(hub).toMatch(/onOpenPricing=\{\(\) => withBand\(\(\) => openPricingOver\('rates'\)\)\}/);
+  });
+
   // Re-review: callers already inside runGuarded must not ask a second time.
   it('closeIdentity itself never asks (no double question from the rail or a notification)', () => {
     const start = source.indexOf('const closeIdentity = () =>');
