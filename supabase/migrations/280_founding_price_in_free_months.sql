@@ -542,9 +542,11 @@ BEGIN
   -- 280: decided by the subscription's first event only (a later event of the
   -- same plan never gives it back), and for Pro only while the band's founding months are open
   -- (a founder status lent by another payer's live founding plan doesn't count).
-  v_founding := COALESCE(a.founding, false);
-  -- (A change of plan on the same subscription, e.g. an App Store upgrade from
-  -- Pro to Bandleader, is a new purchase: decided again.)
+  -- A change of plan on the same subscription (an App Store / Paddle upgrade or
+  -- downgrade) is a new purchase: decided again from nothing, in both directions
+  -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
+  v_founding := CASE WHEN a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan THEN false
+                     ELSE COALESCE(a.founding, false) END;
   IF prod.offering = 'founder' AND NOT v_founding AND (a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan) THEN
     v_founding := CASE prod.plan
       WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false)

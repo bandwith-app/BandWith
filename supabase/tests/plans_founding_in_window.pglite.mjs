@@ -347,7 +347,27 @@ const blOffer = async (h, u) => {
   await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_up', payer_user_id: ALICE, band_id: B, price_id: 'pri_pro_m' }));
   ok((await h.acct('sub_up')).founding === false, 'the standard Pro has no founding price');
   const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_up', payer_user_id: ALICE, price_id: 'pri_bl_f' }));
-  ok((await h.acct('sub_up')).founding === true, `the upgrade to the founder Bandleader is decided again: founding price (got ${r.note})`);
+  ok((await h.acct('sub_up')).founding === true, `the upgrade to the founder Bandleader is decided again: founding price (got ${JSON.stringify(r)})`);
+}
+
+{
+  const h = await fresh();
+  await h.people(ALICE);
+  // Review 12-21 (6): a founder Bandleader bought in A's months, changed down to Pro on the
+  // same subscription after A's months: decided again, no founding price.
+  await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_dn', payer_user_id: ALICE, band_id: A, price_id: 'pri_bl_f' }));
+  ok((await h.acct('sub_dn')).founding === true, 'the founder Bandleader bought in the months has the founding price');
+  await windowOver(h, A);
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_dn', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f', occurred_at: new Date().toISOString() }));
+  const d = await h.acct('sub_dn');
+  ok(d.founding === false, `a change down to Pro after the months is decided again: no founding price (got ${JSON.stringify({ plan: d.plan, founding: d.founding })})`);
+  // Inside the months the same change keeps it.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_bl_f' }));
+  await h2.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_dn2', payer_user_id: ALICE, band_id: A, price_id: 'pri_pro_f' }));
+  ok((await h2.acct('sub_dn2')).founding === true, 'the same change inside the months keeps the founding price');
 }
 
 // ------------------------------------------- what stays refused --

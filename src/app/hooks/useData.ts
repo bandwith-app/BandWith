@@ -1311,6 +1311,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
         };
 
         setData(fresh);
+        setError(null);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
       } else {
