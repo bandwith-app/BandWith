@@ -402,6 +402,7 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_deputy_withdrawn_email', 'Sent to an address corrected since: they didn''t hear it (re-review L3).'),
   ('292', 'bw_trg_deputy_deleted_free_spots', '292 (re-review M2): a gig that repeats counts by its next date.'),
   ('292', 'bw_sub_email_flush', 'DELETE FROM public.sub_email_outbox WHERE greatest(created_at, send_after) < now() - interval ''30 days'';'),
+  ('292', 'bw_sub_email_flush', 'IF r.moot AND r.kind NOT IN (''cancelled'', ''withdrawn'') THEN'),
   ('292', 'bw_sub_email_results', 'AND public.bw_is_band_admin(o.band_id)'),
   ('292', 'bw_sub_email_stop', 'SET stopped_at = CASE WHEN coalesce(p_stop, true) THEN coalesce(stopped_at, now()) END'),
   ('292', 'bw_sub_email_text', 'v := regexp_replace(v, ''([^[:space:].])\.(?=[[:alpha:]]{2})'', ''\1. '', ''g'');'),

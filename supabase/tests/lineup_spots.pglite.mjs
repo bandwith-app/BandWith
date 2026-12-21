@@ -1002,6 +1002,44 @@ ok((await sentFor(twice.req)).length === 2, `10: restored and called off again 1
   ok((await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length === 0 && mootRow?.reason === 'obsolete',
     `L5: an expired reminder for a withdrawn request tells nobody (${mootRow?.reason})`);
 
+  // Third review (b45-H2-SECREVIEW3), L-c: an account made meanwhile hears in the app...
+  await fresh();
+  const joined = await sub('joined@example.com', { event: await gig('2027-10-06') });
+  await reserve(joined.req, 'reminder');
+  await db.exec(`UPDATE band_deputies SET user_id = '${GMEMBER}' WHERE id = '${joined.dep}'`);
+  await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+  await flush();
+  ok((await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length === 0 && (await outboxOf(joined.req))[0].reason === 'obsolete',
+    'L-c: a reminder given up for a sub now on BandWith tells nobody');
+  // ...but a call-off or a withdrawal that never went is never closed in silence (L-a).
+  for (const kind of ['cancelled', 'withdrawn']) {
+    await fresh();
+    const off = await sub(`off-${kind}@example.com`, { event: await gig('2027-10-07') });
+    await reserve(off.req, kind);
+    await db.exec(`UPDATE band_deputies SET user_id = '${GMEMBER}' WHERE id = '${off.dep}'`);
+    await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+    await flush();
+    ok((await rows(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`)).length > 0,
+      `L-a: a "${kind}" that never went is told to the admins, though the sub has an account now`);
+  }
+  // L-c: the 10-minute rule looks at the address, and a change counts as heard only if it went out.
+  await fresh();
+  const respelled = await sub('typo@example.com', { event: await gig('2027-10-08'), answered: false });
+  const typo1 = await why(respelled.req, 'cancelled');
+  await db.exec(`UPDATE band_deputies SET email = 'right.one@example.com' WHERE id = '${respelled.dep}'`);
+  const typo2 = await why(respelled.req, 'cancelled');
+  ok(typo1 === 'ok' && typo2 === 'ok', `L-c: called off again after the address was corrected: the right one gets it (${[typo1, typo2]})`);
+  for (const [name, set] of [['dropped', 'replaced_at = now()'], ['refused', `reason = 'cap'`]]) {
+    await fresh();
+    const unheard = await sub(`unheard-${name}@example.com`, { event: await gig('2027-10-09') });
+    await why(unheard.req, 'cancelled');
+    await why(unheard.req, 'changed');
+    await db.exec(`UPDATE sub_email_outbox SET ${set} WHERE request_id = '${unheard.req}' AND kind = 'changed'`);
+    await db.exec(`UPDATE sub_email_outbox SET created_at = created_at - interval '3 minutes' WHERE request_id = '${unheard.req}' AND kind = 'cancelled'`);
+    const again = await why(unheard.req, 'cancelled');
+    ok(again === 'duplicate', `L-c: a ${name} change was not heard: off again is a duplicate (${again})`);
+  }
+
   // L6: what a group takes in.
   await fresh();
   const grp = await dep('group@example.com');

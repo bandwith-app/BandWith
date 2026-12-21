@@ -1797,9 +1797,13 @@ export default function AuthenticatedApp() {
         } else setActiveTab("Home");
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
-        const { data: row } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
+        const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
         if (row) setSelectedNotification(row);
-        else setActiveTab("Home");
+        else if (error) {
+          // Not read (no signal): the Inbox, where the notice waits unread.
+          setInboxOpen(true);
+          return;
+        } else setActiveTab("Home");
       } else if (d.screen === "invites") {
         setActiveTab("Home");
         window.dispatchEvent(new CustomEvent("bw:refresh-invites"));
