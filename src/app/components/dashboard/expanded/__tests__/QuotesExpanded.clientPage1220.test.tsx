@@ -26,7 +26,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quotes')>()),
   acceptQuote: mocks.accept,
   declineQuote: mocks.decline,
-  recordOutcomeOnClientLink: mocks.record,
+  retryOutcomeOnClientLink: mocks.record,
   syncQuoteHoldEvent: vi.fn().mockResolvedValue({ data: null, error: null }),
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn() }));
@@ -94,6 +94,22 @@ describe('QuotesExpanded: the client page not updated (#143)', () => {
     });
     expect(mocks.record).toHaveBeenCalledWith(QUOTE, 'declined');
     expect(toasts[toasts.length - 1]).toEqual({ message: 'The client’s page now shows the answer.', type: 'success' });
+  });
+
+  it('review L14: the answer changed before Try again: nothing written, the admin is told', async () => {
+    mocks.decline.mockResolvedValue({ data: { ...row, status: 'declined' }, error: null, pageError: new Error('offline') });
+    await mark('mark declined');
+    await waitFor(() => expect(toasts.some((x) => x.type === 'error')).toBe(true));
+    const warn = toasts.find((x) => x.type === 'error')!;
+    mocks.record.mockResolvedValue('changed');
+    await act(async () => {
+      await warn.action!.onClick();
+    });
+    expect(toasts[toasts.length - 1]).toEqual({
+      message: 'This quote’s answer changed meanwhile, so the client’s page was left as it is.',
+      type: 'info',
+    });
+    expect(toasts.filter((x) => x.type === 'error')).toHaveLength(1);
   });
 
   it('accepted, the page still asks: told too', async () => {

@@ -51,17 +51,26 @@ BEGIN
   IF v_link.id IS NULL OR p_version IS NULL OR v_link.version IS DISTINCT FROM p_version THEN
     RETURN false;
   END IF;
+  -- The caller's own email send of that version, the newest one.
   SELECT * INTO v_act FROM public.quote_activity a
    WHERE a.quote_id = p_quote_id AND a.link_id = v_link.id
-   ORDER BY a.created_at DESC, a.id DESC
+     AND a.band_id = v_band
+     AND a.kind IN ('sent', 'resent', 'reminded')
+     AND a.channel = 'email'
+     AND a.version = p_version
+     AND a.actor_id = auth.uid()
+   ORDER BY a.created_at DESC
    LIMIT 1;
-  IF v_act.id IS NULL
-     OR v_act.band_id IS DISTINCT FROM v_band
-     OR v_act.kind NOT IN ('sent', 'resent', 'reminded')
-     OR v_act.channel IS DISTINCT FROM 'email'
-     OR v_act.version IS DISTINCT FROM p_version
-     OR v_act.actor_id IS DISTINCT FROM auth.uid()
-     OR v_act.created_at < now() - c_window THEN
+  IF v_act.id IS NULL OR v_act.created_at < now() - c_window THEN
+    RETURN false;
+  END IF;
+  -- Still the link's newest event: no other row at or after its moment (a
+  -- row at the same moment counts too: ids are random, so not an order).
+  IF EXISTS (
+    SELECT 1 FROM public.quote_activity b
+     WHERE b.quote_id = p_quote_id AND b.link_id = v_link.id
+       AND b.id <> v_act.id AND b.created_at >= v_act.created_at
+  ) THEN
     RETURN false;
   END IF;
 

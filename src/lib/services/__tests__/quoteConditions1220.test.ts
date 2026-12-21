@@ -9,9 +9,10 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), storage: { from: vi.fn() } } }));
 
-import { generateQuotePdf } from '../quotePdf';
+import { supabase } from '@/lib/supabase';
+import { generateQuotePdf, summaryRowChunks } from '../quotePdf';
 import { DEFAULT_BAND_PRICING, type BandPricingSettings } from '../pricing';
-import { buildClientQuoteSnapshot } from '../quoteLinks';
+import { buildClientQuoteSnapshot, publishQuoteLink } from '../quoteLinks';
 import { conditionsKey, quoteConditionRows } from '@/lib/quoteConditions';
 import type { Quote } from '@/app/data/quotes';
 
@@ -164,5 +165,141 @@ describe('the PDF', () => {
     expect(text).toContain('Bank transfer or PayPal');
     expect(text).toContain('Hotel:');
     expect(summary.filter((r) => r.y > PAGE_H || r.right > PAGE_W - MARGIN + 1).map((r) => r.text)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- review of #127
+
+const FOOT_Y = PAGE_H - 150;
+const BOTTOM = FOOT_Y - 40;
+const words = (n: number, end: string, w = 'term') => `${Array.from({ length: n }, (_, i) => `${w}${i}`).join(' ')} ${end}`;
+/** Everything drawn above the footer (the footer itself sits at FOOT_Y + 24). */
+const body = () => runs.filter((r) => r.y !== FOOT_Y + 24);
+
+describe('review M4: the band’s own text is never cut', () => {
+  it('the layout math: a short row moves whole, a long one carries over, every line placed once', () => {
+    expect(summaryRowChunks(3, 2000, 2149, 188)).toEqual([{ from: 0, to: 3, newPage: false }]);
+    // 3 lines need 44 + 48 = 92 px: from 2100 they do not fit before 2149.
+    expect(summaryRowChunks(3, 2100, 2149, 188)).toEqual([{ from: 0, to: 3, newPage: true }]);
+    const long = summaryRowChunks(9, 2000, 2149, 188);
+    expect(long[0]).toEqual({ from: 0, to: 5, newPage: false });
+    expect(long[1]).toEqual({ from: 5, to: 9, newPage: true });
+    // Every line once, in order, and no piece past the bottom.
+    for (const [lines, y] of [[1, 2140], [30, 1500], [200, 188], [7, 2120]] as const) {
+      const chunks = summaryRowChunks(lines, y, 2149, 188);
+      expect(chunks[0].from).toBe(0);
+      expect(chunks[chunks.length - 1].to).toBe(lines);
+      chunks.forEach((c, i) => i && expect(c.from).toBe(chunks[i - 1].to));
+      let at = y;
+      for (const c of chunks) {
+        if (c.newPage) at = 188;
+        at += 44 + (c.to - c.from - 1) * 24;
+        expect(at).toBeLessThanOrEqual(2149);
+      }
+    }
+  });
+
+  it('the single page: a 600-character cancellation is printed whole, over two pages if needed', async () => {
+    const custom = words(80, 'ENDOFPOLICY').slice(-600);
+    await generateQuotePdf({ ...gala, cancellationPolicy: 'custom', cancellationTerms: custom, clientNotes: words(150, 'NOTES', 'note') }, 'Velvet Static', usd, 'en');
+    const printed = runs.map((r) => r.text).join(' ');
+    expect(printed).toContain('ENDOFPOLICY');
+    for (const w of custom.split(' ').slice(1)) expect(printed).toContain(w);
+    expect(body().filter((r) => r.y > BOTTOM).map((r) => r.text)).toEqual([]);
+  });
+
+  it('the summary page: 3 options, a long custom policy, long payment terms and a hotel fee: whole, carried over', async () => {
+    const opt = (n: number) => ({
+      id: `o${n}`, label: `Option ${n}`, musiciansCount: n + 3, instrumentsSummary: 'Vocals, guitar, bass, drums',
+      grossFee: 4000 + n * 500, discountPercent: 0, discountAmount: 0, netSubtotal: 4000 + n * 500, vatRate: 0, vatAmount: 0,
+      totalWithVat: 4000 + n * 500, depositPercentage: 30, depositAmount: 1200,
+    });
+    const custom = words(80, 'ENDOFPOLICY').slice(-600);
+    await generateQuotePdf(
+      {
+        ...gala,
+        cancellationPolicy: 'custom',
+        cancellationTerms: custom,
+        paymentTermsText: words(260, 'ENDOFTERMS', 'pay'),
+        includeProposalSummary: true,
+        quoteOptions: [opt(1), opt(2), opt(3)] as unknown as Quote['quoteOptions'],
+      },
+      'Velvet Static',
+      usd,
+      'en',
+    );
+    const first = runs.find((r) => r.text === 'Payment Terms:')!.page;
+    const summary = runs.filter((r) => r.page >= first);
+    const text = summary.map((r) => r.text).join(' ');
+    expect(text).toContain('ENDOFPOLICY');
+    expect(text).toContain('ENDOFTERMS');
+    expect(text).toMatch(/2 rooms, 1 night, paid by the client: \$300/);
+    // It did not fit one page: the table goes on, under its header again.
+    expect(new Set(summary.map((r) => r.page)).size).toBeGreaterThan(1);
+    expect(summary.filter((r) => r.text === 'Included Services & Terms of Agreement').length).toBeGreaterThan(1);
+    expect(body().filter((r) => r.page >= first && (r.y > BOTTOM || r.right > PAGE_W - MARGIN + 1)).map((r) => r.text)).toEqual([]);
+  });
+});
+
+describe('review L8: the custom cancellation once', () => {
+  it('under Booking conditions only, not again under Terms', () => {
+    const snap = buildClientQuoteSnapshot({ ...gala, cancellationPolicy: 'custom', cancellationTerms: 'Full refund until March 1.' }, 'en');
+    expect(snap.conditions?.[0]).toEqual({ label: 'Cancellation', value: 'Full refund until March 1.' });
+    expect(snap.terms ?? null).toBeNull();
+  });
+
+  it('the band’s special terms stay; text left from another policy stays too', () => {
+    expect(buildClientQuoteSnapshot({ ...gala, cancellationPolicy: 'custom', cancellationTerms: 'Full refund until March 1.', specialTerms: 'Load-in by 5 pm.' }, 'en').terms).toBe('Load-in by 5 pm.');
+    expect(buildClientQuoteSnapshot({ ...gala, cancellationPolicy: 'strict', cancellationTerms: 'Old words.' }, 'en').terms).toBe('Old words.');
+  });
+});
+
+describe('review L7: the conditions bump a version only when they changed', () => {
+  const usual = { ...gala, cancellationPolicy: 'moderate', paymentMethods: ['bank_transfer'], accommodationMode: 'included' } as Partial<Quote>;
+  const strict = { ...usual, cancellationPolicy: 'strict' } as Partial<Quote>;
+  const prevLink = (key: string | null, sig: string | null) =>
+    vi.mocked(supabase.from).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { key, sig }, error: null }) }) }),
+    } as never);
+  const published = async (q: Partial<Quote>) => {
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: [{ token: 't', status: 'sent', version: 3, revoked: false }], error: null } as never);
+    await publishQuoteLink(String(q.id), buildClientQuoteSnapshot(q, 'en'), 'en', null, 't', 3);
+    const calls = vi.mocked(supabase.rpc).mock.calls;
+    return (calls[calls.length - 1][1] as { p_snapshot: { contentKey: string } }).p_snapshot;
+  };
+  beforeEach(() => {
+    vi.mocked(supabase.from).mockReset();
+    vi.mocked(supabase.rpc).mockReset();
+  });
+
+  it('the key without them is the key as before #127', () => {
+    expect(buildClientQuoteSnapshot(strict, 'en').keyBase).toBe(buildClientQuoteSnapshot(usual, 'en').contentKey);
+    expect(buildClientQuoteSnapshot(strict, 'en').contentKey).not.toBe(buildClientQuoteSnapshot(usual, 'en').contentKey);
+  });
+
+  it('a quote published before #127, published again unedited: the same key (no new version)', async () => {
+    const old = buildClientQuoteSnapshot(usual, 'en').contentKey!;
+    prevLink(old, null);
+    expect((await published(strict)).contentKey).toBe(old);
+  });
+
+  it('published since with these conditions, unedited: the same key again', async () => {
+    const snap = buildClientQuoteSnapshot(strict, 'en');
+    prevLink(snap.keyBase!, snap.conditionsSig!);
+    expect((await published(strict)).contentKey).toBe(snap.keyBase);
+    prevLink(snap.contentKey!, snap.conditionsSig!);
+    expect((await published(strict)).contentKey).toBe(snap.contentKey);
+  });
+
+  it('the conditions changed since the last publish: a new key', async () => {
+    const before = buildClientQuoteSnapshot(strict, 'en');
+    prevLink(before.keyBase!, before.conditionsSig!);
+    const flexible = { ...usual, cancellationPolicy: 'flexible' } as Partial<Quote>;
+    expect((await published(flexible)).contentKey).toBe(buildClientQuoteSnapshot(flexible, 'en').contentKey);
+  });
+
+  it('the usual conditions: nothing to read', async () => {
+    await published(usual);
+    expect(supabase.from).not.toHaveBeenCalled();
   });
 });

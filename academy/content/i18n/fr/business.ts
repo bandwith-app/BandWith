@@ -292,7 +292,7 @@ const business: AreaText = {
           items: [
             "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu de l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier. **Relancer le client** sur un devis envoyé ouvre le même écran, sous le titre **Rappeler à {name}**.",
             "Choisis la **Langue du client**.",
-            "Choisis comment le lien personnel part : **WhatsApp**, **SMS**, **E-mail** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
+            "Choisis comment le lien personnel part : **E-mail** (le bouton principal, avec le PDF), **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
             "Pour vérifier le PDF, descends jusqu’à **Aperçu du PDF**, sous les moyens d’envoi. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
             "Touche **OK**.",
@@ -340,7 +340,7 @@ const business: AreaText = {
             "Touche **Aperçu et envoi**, vérifie le PDF, puis touche **Envoyer au client**. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
           ],
         },
-        { type: "p", text: "Dès que l’e-mail est parti, l’écran d’envoi affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, l’écran dit **Nous n’avons pas pu envoyer l’e-mail** et un brouillon reste un brouillon : touche **Réessayer**, ou **L’envoyer depuis mon app de messagerie** pour ouvrir ton app de messagerie avec le même message et le même lien (le devis est alors marqué **Envoyé**)." },
+        { type: "p", text: "Dès que l’e-mail est parti, l’écran d’envoi affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, l’écran dit **Nous n’avons pas pu envoyer l’e-mail** et un brouillon reste un brouillon : touche **Réessayer**, ou **L’envoyer depuis mon app de messagerie** pour ouvrir ton app de messagerie avec le même message et le même lien (le devis est alors marqué **Envoyé**). Si la réponse n’arrive jamais (la connexion a été coupée), il indique plutôt **Nous n’avons pas pu confirmer l’e-mail** : l’e-mail est peut-être parti, le devis reste donc **Envoyé**. Vérifiez auprès du client ou touchez **Renvoyer**." },
         { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
       ],
     },

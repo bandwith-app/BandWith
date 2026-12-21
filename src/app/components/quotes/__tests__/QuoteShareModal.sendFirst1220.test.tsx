@@ -228,3 +228,75 @@ describe('#154: a deposit and no way to pay it on the quote', () => {
     expect(screen.queryByTestId('quote-no-pay-details')).toBeNull();
   });
 });
+
+describe('review of #138/#139', () => {
+  it('H1: a failure with no code (timeout, connection lost) may have sent it: kept as sent, said, Send it again', async () => {
+    const onSent = vi.fn();
+    mocks.email.mockResolvedValue({ ok: false, error: new Error('Failed to send a request to the Edge Function') });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('We couldn’t confirm the email');
+    expect(alert.textContent).toContain('jordan@brooklynevents.example may or may not have received it. The quote is marked as sent: check with them, or send it again.');
+    expect(alert.textContent).not.toContain('has not received');
+    expect(mocks.undo).not.toHaveBeenCalled();
+    expect(onSent).toHaveBeenCalledWith(quote.id);
+
+    // Send it again: the email only (the send stays recorded once), and a
+    // refusal now is not taken back (the first one may have gone).
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    fireEvent.click(button('Send it again'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('quote-email-failed').textContent).toContain('has not received the email.'));
+    expect(mocks.markSent).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it('H1: a code that means nothing went out (pdf_unavailable) is taken back', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'pdf_unavailable' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+  });
+
+  it('L5: the email waited (too soon) and then did not go out: the send recorded for it is taken back', async () => {
+    const onSent = vi.fn();
+    mocks.email
+      .mockResolvedValueOnce({ ok: false, code: 'too_soon', retryAfter: 0.5 })
+      .mockResolvedValueOnce({ ok: false, code: 'email_refused' });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed', undefined, { timeout: 10_000 });
+    expect(mocks.email).toHaveBeenCalledTimes(2);
+    expect(mocks.markSent).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+    expect(alert.textContent).toContain('has not received the quote. It is still a draft.');
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('L5: closed while the email waits: the send stays recorded, and the screen beneath hears it', async () => {
+    const onSent = vi.fn();
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    expect(onSent).not.toHaveBeenCalled();
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    expect(onSent).toHaveBeenCalledWith(quote.id);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it('L12: Email first, in the primary style, then WhatsApp, Text message, Copy', async () => {
+    open();
+    await ready();
+    const order = ['Email', 'WhatsApp', 'Text message', 'Copy message & link'].map(button);
+    for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
+    expect(order[0].getAttribute('data-primary')).toBe('true');
+    expect(order.slice(1).every((b) => !b.hasAttribute('data-primary'))).toBe(true);
+  });
+});

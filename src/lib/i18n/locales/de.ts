@@ -6691,6 +6691,11 @@ const dict: Dictionary = {
   "The client’s page was not updated: it still asks them to accept. Try again.": "Die Seite des Kunden wurde nicht aktualisiert: Sie bittet ihn noch, anzunehmen. Versuch es erneut.",
   "The client’s page was not updated: it still asks them to answer. Try again.": "Die Seite des Kunden wurde nicht aktualisiert: Sie bittet ihn noch um eine Antwort. Versuch es erneut.",
   "The client’s page now shows the answer.": "Die Seite des Kunden zeigt jetzt die Antwort.",
+  // 12-20 block 6 review: an email not confirmed, an answer changed meanwhile
+  "We couldn’t confirm the email": "Wir konnten die E-Mail nicht bestätigen",
+  "{email} may or may not have received it. The quote is marked as sent: check with them, or send it again.": "{email} hat sie vielleicht erhalten, vielleicht auch nicht. Das Angebot ist als gesendet markiert: Frag beim Kunden nach oder sende es erneut.",
+  "This quote’s answer changed meanwhile, so the client’s page was left as it is.": "Die Antwort auf dieses Angebot hat sich inzwischen geändert, daher bleibt die Seite des Kunden unverändert.",
+  "Send it again": "Erneut senden",
 };
 
 export default dict;

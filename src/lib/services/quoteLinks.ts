@@ -241,15 +241,27 @@ const contentHash = (text: string) => {
  * quote in any language has the same key, so the server keeps the version
  * (and the client's "I accept") when only the language changed.
  */
+const withoutConditionsKey = (keyed: ClientQuoteSnapshot): ClientQuoteSnapshot => {
+  const rest = { ...keyed };
+  delete rest.conditionsKey;
+  return rest;
+};
+
 export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteSnapshot {
   const brand = quoteBrandOf(defaults);
+  const keyed = snapshotIn(quote, 'en', { ...defaults, country: undefined }, true);
   return {
     ...snapshotIn(quote, lang, defaults),
     // The country only changes the tax wording ("Sales tax" in the US): kept
     // out of the key, so the new wording is not a new version for the client.
     // The dollar fallback for the tax wording (12-14) stays out of it too: the key reads the
     // tax terms as before, so a published dollar quote keeps its version (Codex on #582).
-    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', { ...defaults, country: undefined }, true))),
+    contentKey: contentHash(JSON.stringify(keyed)),
+    // 12-20 #127 (review L7): the conditions as the key reads them (outside
+    // the key): the next publish tells whether they changed since this one.
+    conditionsSig: typeof keyed.conditionsKey === 'string' ? keyed.conditionsKey : '',
+    // and the key without them, as every summary before #127 had it.
+    keyBase: contentHash(JSON.stringify(withoutConditionsKey(keyed))),
     // Round 6: the client it was built for, outside contentKey (a name fixed
     // is not a new version). Checked by the server, never stored.
     client: { name: String(quote.clientName || '').trim(), email: String(quote.clientEmail || '').trim() },
@@ -299,6 +311,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
 
   const conditions = forKey ? [] : quoteConditionRows(quote, lang, money);
   const condKey = forKey ? conditionsKey(quote) : null;
+  const customCancel = quote.cancellationPolicy === 'custom' ? (quote.cancellationTerms || '').trim().slice(0, 600) : null;
   const depositDue = /^\d{4}-\d{2}-\d{2}$/.test(quote.depositDueDate || '') ? { dueDate: quote.depositDueDate } : {};
   const setsText = (sets: number, minutes: number) =>
     sets > 0 && minutes > 0
@@ -414,10 +427,15 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     total: totals.total,
     totalLabel: money(totals.total),
     deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...depositDue } : null,
-    ...(pay ? { pay } : {}),
+    // 12-20 #154/#307 (review M2): no bank details nor payment link: a `pay`
+    // that says the band sends them. Like `pay`, the page gets it only once
+    // accepted on a gig still on (a cancelled date says nothing). Outside the key.
+    ...(pay ? { pay } : !forKey && depositPct > 0 ? { pay: { bank: null, stripeUrl: null, reference: '', later: true } } : {}),
     validUntil: quote.validUntil || null,
     notes: clean(quote.clientNotes, 1500),
-    terms: clean(quote.specialTerms || quote.cancellationTerms, 2000),
+    // 12-20 #127 (review L8): the band's own cancellation text is under the
+    // booking conditions: not again under the terms. The key reads them as before.
+    terms: clean(quote.specialTerms || (!forKey && conditions.some((r) => r.value === customCancel) ? null : quote.cancellationTerms), 2000),
     ...(options.length > 1 ? { options } : {}),
     // 12-20 #127: cancellation, how to pay and the hotel, as the PDF prints
     // them. In the key only when they differ from what every quote had
@@ -474,6 +492,27 @@ export const isLinkChangedError = (e: unknown): boolean =>
 export const isVersionChangedError = (e: unknown): boolean =>
   /BW_VERSION_CHANGED/.test(String((e as { message?: string } | null)?.message ?? ''));
 
+/**
+ * 12-20 #127 (review L7): the booking conditions are in the key only when
+ * they changed since the summary the client has. A summary published before
+ * #127 (its key had no conditions) keeps its version when nothing else
+ * changed and its conditions are the same as when it was last published
+ * (or that summary never said them).
+ */
+export async function keyAgainstPublished(quoteId: string, snapshot: ClientQuoteSnapshot): Promise<ClientQuoteSnapshot> {
+  const legacy = snapshot.keyBase;
+  if (!legacy || legacy === snapshot.contentKey) return snapshot;
+  const { data, error } = await supabase
+    .from('quote_links')
+    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig')
+    .eq('quote_id', quoteId)
+    .maybeSingle();
+  if (error || !data) return snapshot;
+  const prev = data as { key?: string | null; sig?: string | null };
+  const sameConditions = prev.sig == null || prev.sig === (snapshot.conditionsSig ?? '');
+  return prev.key === legacy && sameConditions ? { ...snapshot, contentKey: legacy } : snapshot;
+}
+
 /** A database before 183 has not the new optional parameter: call again without it. */
 const missingParam = (error: unknown) => (error as { code?: string } | null)?.code === 'PGRST202';
 
@@ -492,7 +531,7 @@ export async function publishQuoteLink(
   /** Round 4: the version the screen shows; another one published since: refused (isVersionChangedError). */
   version?: number | null,
 ): Promise<Result<{ token: string; status: QuoteLinkStatus; version: number; revoked: boolean }>> {
-  const args = { p_quote_id: quoteId, p_snapshot: snapshot, p_lang: lang, p_pdf_url: pdfUrl || null };
+  const args = { p_quote_id: quoteId, p_snapshot: await keyAgainstPublished(quoteId, snapshot), p_lang: lang, p_pdf_url: pdfUrl || null };
   const extra = { ...(token ? { p_token: token } : {}), ...(typeof version === 'number' ? { p_version: version } : {}) };
   let { data, error } = await supabase.rpc('bw_quote_link_publish', { ...args, ...extra });
   // A database before 183 has no p_token / p_version: publish as before.
@@ -897,6 +936,14 @@ export async function undoQuoteBalanceSend(quoteId: string, balanceVersion: numb
   const { data, error } = await supabase.rpc('bw_quote_balance_send_failed', { p_quote_id: quoteId, p_balance_version: balanceVersion });
   return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
 }
+
+/**
+ * 12-20 #139: send-email's codes for a quote link that mean the email did
+ * not go out (refused before Resend, or Resend's own refusal). Any other
+ * failure (no code: a timeout, the connection lost, a 5xx) may have sent it.
+ * link_changed and too_soon are handled on their own.
+ */
+export const QUOTE_EMAIL_NOT_SENT = new Set(['email_refused', 'email_not_configured', 'no_client_email', 'not_published', 'pdf_unavailable']);
 
 /** send-email's codes that mean the email did not go out (a refusal before Resend, or Resend's own). */
 export const BALANCE_EMAIL_NOT_SENT = new Set([

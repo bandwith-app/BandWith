@@ -160,6 +160,17 @@ const c = await state(Q_C);
 ok(c.link === 'draft' && c.link_sent === null, 'quote C’s link is a draft again');
 ok(c.quote === 'sent' && c.quote_sent !== null, 'quote C stays sent (its PDF went two days ago)');
 
+// Review L6: an event at the very moment of the send counts as after it
+// (ids are random: never an order). Here one whose id sorts first.
+ok(!(await send(Q_C)).error, 'quote C goes by email again');
+await db.exec(`INSERT INTO public.quote_activity (id, quote_id, band_id, kind, version, link_id, created_at)
+  SELECT '${id(0)}', '${Q_C}', '${BAND}', 'viewed', 1, l.id, a.created_at
+    FROM public.quote_links l JOIN public.quote_activity a ON a.link_id = l.id AND a.kind = 'sent'
+   WHERE l.quote_id = '${Q_C}'`);
+ok((await failed(Q_C)).value === false, 'an event at the same moment as the send: nothing is taken back');
+await db.exec(`DELETE FROM public.quote_activity WHERE id = '${id(0)}'`);
+ok((await failed(Q_C)).value === true, 'without it, the send is taken back');
+
 // Who may call it.
 const priv = await db.query(`SELECT has_function_privilege('anon', 'public.bw_quote_link_send_failed(uuid, int)', 'EXECUTE') AS anon,
   has_function_privilege('authenticated', 'public.bw_quote_link_send_failed(uuid, int)', 'EXECUTE') AS auth`).then((x) => x.rows[0], () => ({ anon: true, auth: false }));

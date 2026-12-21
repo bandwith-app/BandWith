@@ -768,11 +768,11 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     );
   }
   const pay = q.pay;
-  if (!pay) {
+  // No way to pay on the page (a cancelled date, or a summary from before 168): nothing.
+  if (!pay) return null;
+  if (pay.later) {
     // 12-20 #154/#307: the band has no bank details or payment link on the
-    // quote: the client reads who sends them. A quote whose page would show
-    // them (payOnPage) but gets none (its gig was cancelled) says nothing.
-    if (q.payOnPage) return null;
+    // quote: the client reads who sends them.
     return h(
       'section',
       { class: 'card', role: 'status', 'data-testid': 'deposit-next' },
@@ -928,7 +928,8 @@ function answerCard(v: QuoteLinkView) {
     shown(v).deposit && shown(v).deposit!.amount > 0
       ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(
           // 12-20 #154/#307: "this page shows how to pay it" only when it will.
-          shown(v).payOnPage ? S.acceptDeposit : S.acceptDepositNoPay,
+          // Older summaries (no payOnPage) keep the old words.
+          shown(v).payOnPage === false ? S.acceptDepositNoPay : S.acceptDeposit,
           { ...vars(v), amount: money(shown(v).deposit!.amount) },
         ))
       : null,

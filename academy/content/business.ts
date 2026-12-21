@@ -300,7 +300,7 @@ const business: AreaModule = {
           items: [
             'Open the send screen (**Send to {name}**): **Other ways** in the wizard’s preview, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event. **Remind client** on a sent quote opens the same screen as **Remind {name}**.',
             'Pick the **Client language**.',
-            'Pick how the personal link goes out: **WhatsApp**, **Text message**, **Email** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
+            'Pick how the personal link goes out: **Email** (the main button, with the PDF), **WhatsApp**, **Text message** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
             'To check the PDF, scroll to **Preview the PDF**, under the ways to send. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
             'Tap **Done**.',
@@ -348,7 +348,7 @@ const business: AreaModule = {
             'Tap **Preview & send**, check the PDF, then tap **Send to client**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
-        { type: 'p', text: 'Once the email has gone, the send screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, the screen says **We couldn’t send the email** and a draft stays a draft: tap **Try again**, or **Send it from my mail app** to open your mail app with the same message and link (the quote is then marked **Sent**).' },
+        { type: 'p', text: 'Once the email has gone, the send screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, the screen says **We couldn’t send the email** and a draft stays a draft: tap **Try again**, or **Send it from my mail app** to open your mail app with the same message and link (the quote is then marked **Sent**). If the answer never comes back (the connection dropped), it says **We couldn’t confirm the email** instead: the email may have gone, so the quote stays **Sent**. Check with the client, or tap **Send it again**.' },
         { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },

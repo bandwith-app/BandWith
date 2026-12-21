@@ -292,7 +292,7 @@ const business: AreaText = {
           items: [
             "Öffne das Sendefenster (**An {name} senden**): **Andere Wege** in der Vorschau des Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin. **Kunden erinnern** bei einem gesendeten Angebot öffnet dasselbe Fenster als **{name} erinnern**.",
             "Wähle die **Sprache des Kunden**.",
-            "Wähle, wie der persönliche Link rausgeht: **WhatsApp**, **SMS**, **E-Mail** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
+            "Wähle, wie der persönliche Link rausgeht: **E-Mail** (der Hauptbutton, mit dem PDF), **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
             "Zum Prüfen des PDFs scroll zur **PDF-Vorschau** unter den Wegen zum Senden. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
             "Tippe auf **Fertig**.",
@@ -340,7 +340,7 @@ const business: AreaText = {
             "Tippe auf **Vorschau & senden**, prüf das PDF und tippe dann auf **An Kunden senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Sendefenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, sagt das Fenster **Wir konnten die E-Mail nicht senden** und ein Entwurf bleibt ein Entwurf: Tippe auf **Erneut versuchen** oder auf **Aus meiner Mail-App senden**, um deine Mail-App mit derselben Nachricht und demselben Link zu öffnen (das Angebot ist dann als **Gesendet** markiert)." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Sendefenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, sagt das Fenster **Wir konnten die E-Mail nicht senden** und ein Entwurf bleibt ein Entwurf: Tippe auf **Erneut versuchen** oder auf **Aus meiner Mail-App senden**, um deine Mail-App mit derselben Nachricht und demselben Link zu öffnen (das Angebot ist dann als **Gesendet** markiert). Kommt nie eine Antwort (die Verbindung ist abgebrochen), steht dort stattdessen **Wir konnten die E-Mail nicht bestätigen**: Die E-Mail ist vielleicht rausgegangen, daher bleibt das Angebot **Gesendet**. Frag beim Kunden nach oder tippe auf **Erneut senden**." },
         { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },

@@ -611,6 +611,22 @@ export const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accep
     return asError(err);
   }
 };
+/**
+ * 12-20 #143 (review L14): "Try again" on a client page that was not updated:
+ * the quote's answer is read again first. When it changed meanwhile (another
+ * admin, or the client), nothing is written: 'changed'. Otherwise as
+ * recordOutcomeOnClientLink: null when the page shows it, or the error.
+ */
+export const retryOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined'): Promise<Error | null | 'changed'> => {
+  try {
+    const { data, error } = await supabase.from('quotes').select('status').eq('id', quoteId).maybeSingle();
+    if (error) return asError(error);
+    if (String((data as { status?: string } | null)?.status || '').toLowerCase() !== outcome) return 'changed';
+  } catch (err) {
+    return asError(err);
+  }
+  return recordOutcomeOnClientLink(quoteId, outcome);
+};
 /** An Error (from any realm) as it is, anything else wrapped with its message. */
 const asError = (e: unknown): Error =>
   e && typeof (e as Error).message === 'string' && typeof (e as Error).name === 'string'

@@ -292,7 +292,7 @@ const business: AreaText = {
           items: [
             "Abra a tela de envio (**Enviar para {name}**): **Outras formas** na prévia do assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário. **Lembrar o cliente** num orçamento enviado abre a mesma tela como **Lembrar {name}**.",
             "Escolha o **Idioma do cliente**.",
-            "Escolha como o link pessoal vai sair: **WhatsApp**, **SMS**, **E-mail** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
+            "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
             "Para conferir o PDF, role até **Pré-visualização do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Toque em **Pronto**.",
@@ -340,7 +340,7 @@ const business: AreaText = {
             "Toque em **Prévia e envio**, confira o PDF e toque em **Enviar ao cliente**. O orçamento é salvo, a tela de compartilhamento abre e o e-mail sai sozinho quando o link e o PDF ficam prontos.",
           ],
         },
-        { type: "p", text: "Assim que o e-mail sai, a tela de envio mostra uma grande marca de confirmação e “Orçamento enviado para {name}” com os outros canais em **Compartilhe também de outro jeito**. Se o BandWith não conseguir enviar, a tela diz **Não conseguimos enviar o e-mail** e um rascunho continua rascunho: toque em **Tentar de novo**, ou em **Enviar pelo meu app de e-mail** para abrir o seu app de e-mail com a mesma mensagem e o link (aí o orçamento fica marcado como **Enviado**)." },
+        { type: "p", text: "Assim que o e-mail sai, a tela de envio mostra uma grande marca de confirmação e “Orçamento enviado para {name}” com os outros canais em **Compartilhe também de outro jeito**. Se o BandWith não conseguir enviar, a tela diz **Não conseguimos enviar o e-mail** e um rascunho continua rascunho: toque em **Tentar de novo**, ou em **Enviar pelo meu app de e-mail** para abrir o seu app de e-mail com a mesma mensagem e o link (aí o orçamento fica marcado como **Enviado**). Se a resposta nunca chegar (a conexão caiu), ela diz **Não conseguimos confirmar o e-mail**: o e-mail pode ter saído, então o orçamento continua **Enviado**. Confirme com o cliente ou toque em **Enviar de novo**." },
         { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Sem e-mail do cliente, **Enviar ao cliente** salva o orçamento e abre a tela de compartilhamento, onde os outros canais continuam disponíveis." },
       ],
     },

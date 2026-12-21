@@ -152,6 +152,7 @@ describe('#143: an answer recorded while the page is open', () => {
 describe('#154/#307: a way to pay only when the band has payment details', () => {
   const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const noPay = { ...base().quote, pay: undefined, payOnPage: false };
+  const laterPay = { bank: null, stripeUrl: null, reference: '', later: true };
 
   it('before accepting: "The Night Shift will send you the payment details", not "this page shows how to pay"', async () => {
     const current = base({ quote: noPay });
@@ -171,12 +172,41 @@ describe('#154/#307: a way to pay only when the band has payment details', () =>
   });
 
   it('accepted and no payment details: what comes next, no empty promise', async () => {
-    const current = base({ status: 'accepted', accepted_at: '2026-12-20T15:00:00Z', accepted_name: 'Emma Carter', quote: noPay });
+    // As bw_quote_link_view sends it once accepted on a gig still on: `pay` says "later".
+    const current = base({ status: 'accepted', accepted_at: '2026-12-20T15:00:00Z', accepted_name: 'Emma Carter', quote: { ...noPay, pay: laterPay } });
     answers.bw_quote_link_seen = () => current;
     answers.bw_quote_link_view = () => current;
     await openPage();
     const next = app().querySelector('[data-testid="deposit-next"]') as HTMLElement;
     expect(next).not.toBeNull();
     expect(next.textContent).toContain(fill(S.payDetailsLater, { band: 'The Night Shift', amount: '€500' }));
+  });
+
+  // Review M2: summaries published before this release have no payOnPage.
+  const older = { ...base().quote, pay: undefined };
+  it('an older summary (no payOnPage): the words it always had before accepting', async () => {
+    const current = base({ quote: older });
+    answers.bw_quote_link_seen = () => current;
+    answers.bw_quote_link_view = () => current;
+    await openPage();
+    expect(app().textContent).toContain(fill(S.acceptDeposit, { band: 'The Night Shift', amount: '€500' }));
+    expect(app().textContent).not.toContain(fill(S.acceptDepositNoPay, { band: 'The Night Shift', amount: '€500' }));
+  });
+
+  it('an older summary accepted with no way to pay: no "What\'s next" card', async () => {
+    const current = base({ status: 'accepted', accepted_at: '2026-12-20T15:00:00Z', accepted_name: 'Emma Carter', quote: older });
+    answers.bw_quote_link_seen = () => current;
+    answers.bw_quote_link_view = () => current;
+    await openPage();
+    expect(app().querySelector('[data-testid="deposit-next"]')).toBeNull();
+  });
+
+  it('accepted, no payment details, the gig cancelled (the server sends no pay): no "What\'s next" card', async () => {
+    const current = base({ status: 'accepted', accepted_at: '2026-12-20T15:00:00Z', accepted_name: 'Emma Carter', quote: noPay });
+    answers.bw_quote_link_seen = () => current;
+    answers.bw_quote_link_view = () => current;
+    await openPage();
+    expect(app().querySelector('[data-testid="deposit-next"]')).toBeNull();
+    expect(app().textContent).not.toContain(S.nextTitle);
   });
 });

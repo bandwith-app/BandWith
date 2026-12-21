@@ -37,7 +37,7 @@ import {
   sendQuote as sendQuoteDB,
   acceptQuote as acceptQuoteDB,
   declineQuote as declineQuoteDB,
-  recordOutcomeOnClientLink,
+  retryOutcomeOnClientLink,
   appQuoteToDbRecord,
   quoteUpdateRecord,
   appMusiciansToDb,
@@ -436,8 +436,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       {
         label: t('Try again'),
         onClick: async () => {
-          const again = await recordOutcomeOnClientLink(quoteId, outcome);
-          if (again) warnClientPageNotUpdated(quoteId, outcome);
+          // Review L14: the answer read again first; changed meanwhile: not written.
+          const again = await retryOutcomeOnClientLink(quoteId, outcome);
+          if (again === 'changed') showAppToast(t('This quote’s answer changed meanwhile, so the client’s page was left as it is.'), 'info');
+          else if (again) warnClientPageNotUpdated(quoteId, outcome);
           else showAppToast(t('The client’s page now shows the answer.'), 'success');
         },
       },

@@ -678,7 +678,8 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   // the hotel), the same rows as the client's page
   const conditionRows = quoteConditionRows(quote, lang, money);
   if (conditionRows.length) {
-    ensure(76);
+    // The title with at least the first row's first lines (never alone at the bottom).
+    ensure(18 + 32 + 2 * 28 + 12);
     y += 18;
     put(ctx!, tr('Booking conditions').toUpperCase(), M, y, fnt(500, 18, MONO), MUTE);
     y += 32;
@@ -686,11 +687,17 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     const condValueW = WIDTH - condLabelW;
     for (const row of conditionRows) {
       ctx!.font = fnt(400, 21);
-      const valueLines = wrapTextLines(ctx!, row.value, condValueW).slice(0, 5);
-      ensure(valueLines.length * 28 + 12);
+      // Review M4: the whole text (the band's own cancellation: up to 600
+      // characters), carried over to the next page line by line.
+      const valueLines = wrapTextLines(ctx!, row.value, condValueW);
+      ensure(Math.min(valueLines.length, 2) * 28 + 12);
       put(ctx!, row.label.toUpperCase(), M, y + 4, fnt(500, 17, MONO), MUTE, 'left', condLabelW - 20);
-      valueLines.forEach((line, k) => put(ctx!, line, M + condLabelW, y + k * 28, fnt(400, 21), BW_INK, 'left', condValueW));
-      y += valueLines.length * 28 + 12;
+      valueLines.forEach((line, k) => {
+        if (k > 0) ensure(28 + 12);
+        put(ctx!, line, M + condLabelW, y, fnt(400, 21), BW_INK, 'left', condValueW);
+        y += 28;
+      });
+      y += 12;
     }
   }
 
@@ -769,7 +776,7 @@ interface ProposalSummaryPageParams {
   lang: Locale;
 }
 
-const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => {
+const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] => {
   const { quote, bandName, settings, logoImg, options, lang } = params;
   const theme = brandTheme(settings.brand_color);
   const tr = trIn(lang);
@@ -1050,28 +1057,78 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
     { label: tr('Contact:'), value: contactLine || bandName },
   ];
 
-  // Long values (the band's payment terms) wrap inside the row: never past the page edge.
+  // Long values (the band's payment terms, its own cancellation text) wrap
+  // inside the row, whole (review M4): what does not fit goes on to the next
+  // page, under the table's header again. Never past the footer.
   const valueW = tableWidth - 335 - 14;
+  const sheets = [sheet];
+  let c = ctx;
+  const nextPage = () => {
+    const more = newSheet();
+    sheets.push(more);
+    c = more.ctx;
+    y = 140;
+    c.fillStyle = SOFT;
+    c.fillRect(leftMargin, y, tableWidth, termsHeaderH);
+    c.strokeStyle = LINE;
+    c.lineWidth = 1;
+    c.strokeRect(leftMargin, y, tableWidth, termsHeaderH);
+    c.fillStyle = BW_INK;
+    c.font = '700 20px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    c.fillText(tr('Included Services & Terms of Agreement'), leftMargin + 14, y + 14, tableWidth - 28);
+    y += termsHeaderH;
+  };
   for (const row of termsRows) {
-    ctx.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    const valueLines = wrapTextLines(ctx, row.value, valueW).slice(0, 4);
-    const rowH = 44 + Math.max(0, valueLines.length - 1) * 24;
-    ctx.strokeStyle = '#d6d6d6';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(leftMargin, y, tableWidth, rowH);
+    c.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const valueLines = wrapTextLines(c, row.value, valueW);
+    for (const chunk of summaryRowChunks(valueLines.length, y, BOTTOM, 140 + termsHeaderH)) {
+      if (chunk.newPage) nextPage();
+      const lines = valueLines.slice(chunk.from, chunk.to);
+      const rowH = 44 + Math.max(0, lines.length - 1) * 24;
+      c.strokeStyle = '#d6d6d6';
+      c.lineWidth = 1;
+      c.strokeRect(leftMargin, y, tableWidth, rowH);
 
-    ctx.fillStyle = '#444444';
-    ctx.font = '700 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.fillText(row.label, leftMargin + 14, y + 13, 310);
+      if (chunk.from === 0) {
+        c.fillStyle = '#444444';
+        c.font = '700 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
+        c.fillText(row.label, leftMargin + 14, y + 13, 310);
+      }
 
-    ctx.fillStyle = '#222222';
-    ctx.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    valueLines.forEach((line, k) => ctx.fillText(line, leftMargin + 335, y + 13 + k * 24, valueW));
-    y += rowH;
+      c.fillStyle = '#222222';
+      c.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      lines.forEach((line, k) => c.fillText(line, leftMargin + 335, y + 13 + k * 24, valueW));
+      y += rowH;
+    }
   }
 
-  return sheet;
+  return sheets;
 };
+
+/**
+ * Review M4: how a row of `lines` lines of the summary's terms table is laid
+ * out from `y`: the pieces that fit before `bottom`, each starting a new page
+ * (at `top`) when the one before filled its page. A row of up to 3 lines is
+ * not split (it moves whole); a longer one keeps at least 2 lines together.
+ * Rows are 44 px high plus 24 px per extra line.
+ */
+export function summaryRowChunks(lines: number, y: number, bottom: number, top: number): { from: number; to: number; newPage: boolean }[] {
+  const n = Math.max(1, lines);
+  const fits = (at: number) => Math.floor((bottom - at - 44) / 24) + 1;
+  const out: { from: number; to: number; newPage: boolean }[] = [];
+  let at = y;
+  let from = 0;
+  while (from < n) {
+    const left = n - from;
+    const breaks = fits(at) < (left <= 3 ? left : 2);
+    if (breaks) at = top;
+    const take = Math.max(1, Math.min(left, fits(at)));
+    out.push({ from, to: from + take, newPage: breaks });
+    from += take;
+    at += 44 + (take - 1) * 24;
+  }
+  return out;
+}
 
 /**
  * Packs JPEG pages into a multi-page PDF Blob; with `info`, a tagged one
@@ -1109,7 +1166,7 @@ export async function generateQuotePdf(
     for (const opt of options) {
       sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, optionOverride: opt, lang }));
     }
-    sheets.push(renderProposalSummaryPage({ quote, bandName, settings, logoImg, options, lang }));
+    sheets.push(...renderProposalSummaryPage({ quote, bandName, settings, logoImg, options, lang }));
   } else {
     // 245: the option the client chose names the lineup (the quote's money is already that option's).
     const chosen = quote.acceptedOptionId ? options.find((o) => o.id === quote.acceptedOptionId) : undefined;

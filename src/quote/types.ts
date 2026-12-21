@@ -104,6 +104,13 @@ export interface ClientQuoteSnapshot {
   conditions?: { label: string; value: string }[] | null;
   /** 12-20 #127: the same terms in the content key only (never published). */
   conditionsKey?: string;
+  /**
+   * 12-20 #127 (review L7), outside the key: the conditions as the key reads
+   * them ('' = the usual ones), and the key without them (as before #127).
+   * The next publish keeps the version of an unedited quote with them.
+   */
+  conditionsSig?: string;
+  keyBase?: string;
   /** Package options shown side by side in the PDF summary page (245: the client picks one). */
   options?: ClientQuoteOption[];
   /** 245: on the final version, the option the client chose, and how many there were. */
@@ -119,6 +126,8 @@ export interface ClientQuotePay {
   stripeUrl: string | null;
   /** The reference for the bank transfer ("Q-2026-0014 · Deposit"). */
   reference: string;
+  /** 12-20 #154/#307: no bank details nor payment link: the band sends them. */
+  later?: boolean;
 }
 
 /** One "label: value" row of the band's bank details (the page shows a Copy button). */
