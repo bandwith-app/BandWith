@@ -128,4 +128,6 @@ for (const r of results) {
 const count = (s) => results.filter((r) => r.status === s).length;
 console.log(`\n${results.length} suites: ${count('pass')} pass, ${count('warn')} warn, ${count('fail')} fail (${strict ? 'strict' : 'not strict: release branches still open'})`);
 if (!results.length) console.log('no supabase/tests/*.pglite.mjs suite found');
-process.exit(count('fail') ? 1 : 0);
+// Set the code, don't exit here: on a pipe (GitHub's log) an exit drops what stdout still
+// buffers, the FAIL lines and this summary. Node exits once it is written.
+process.exitCode = count('fail') ? 1 : 0;
