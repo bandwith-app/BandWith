@@ -27,7 +27,10 @@ vi.mock('@/lib/supabase', () => {
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null as unknown }));
 vi.mock('../events', () => ({ updateEvent: (...a: unknown[]) => updateEvent(...a) }));
 const saveEventLineup = vi.fn(async (..._a: unknown[]) => ({ error: null }));
-vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => saveEventLineup(...a) }));
+vi.mock('../eventMemberMoney', async (orig) => ({
+  ...(await orig<typeof import('../eventMemberMoney')>()),
+  saveEventLineup: (...a: unknown[]) => saveEventLineup(...a),
+}));
 const notifyEventMembersCreated = vi.fn(async (..._a: unknown[]) => undefined);
 const notifyEventMembersRemoved = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('../notifications', () => ({
@@ -40,9 +43,15 @@ vi.mock('../eventTasks', async (orig) => ({
   syncEventTasks: (...a: unknown[]) => syncEventTasks(...a),
 }));
 const enqueueMutation = vi.fn(async (..._a: unknown[]) => undefined);
-vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: (...a: unknown[]) => enqueueMutation(...a) }));
+const waiting: { fees: { gig?: number | null; members: Map<string, number> } | null } = { fees: null };
+const requestSync = vi.fn();
+vi.mock('@/lib/offline/syncQueue', () => ({
+  enqueueMutation: (...a: unknown[]) => enqueueMutation(...a),
+  waitingFees: async () => waiting.fees,
+}));
+vi.mock('@/lib/offline/syncNow', () => ({ requestSync: () => requestSync() }));
 
-import { saveEventFields, saveLineupEdit, saveTasksEdit, type LineupEditContext } from '../eventEdits';
+import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, type LineupEditContext } from '../eventEdits';
 
 const ctx: LineupEditContext = {
   eventId: 'e1',
@@ -64,6 +73,8 @@ beforeEach(() => {
   existing.error = null;
   [updateEvent, saveEventLineup, notifyEventMembersCreated, notifyEventMembersRemoved, syncEventTasks, enqueueMutation].forEach((m) => m.mockClear());
   rpc.mockReset();
+  requestSync.mockClear();
+  waiting.fees = null;
   rpc.mockResolvedValue({ data: 1, error: null });
   setOnline(true);
 });
@@ -224,149 +235,162 @@ describe('saveTasksEdit', () => {
 });
 
 /**
- * 12-20 #118(b): the fee sheet saves over the fee it loaded only (282's
- * bw_set_event_fee; events.fee is not readable by clients).
+ * 12-20 #118(b): the fees are saved only over the ones the sheet loaded (282's
+ * bw_save_event_fees; the fees are not readable by clients), all or nothing.
  */
-describe('the fee is saved only over the fee the sheet loaded', () => {
-  const lineup = [{ user_id: 'u1', fee: 800, status: 'pending' }];
+const LEO = { user_id: 'leo', expected: 200, fee: 250, name: 'Leo Park' };
+const MARTA = { user_id: 'marta', expected: 300, fee: 300, name: 'Marta Ruiz' };
+const feeCalls = () => rpc.mock.calls.filter(([n]) => n === 'bw_save_event_fees').map(([, a]) => a as any);
+const queued = () => enqueueMutation.mock.calls[0][1] as any;
+const NO_ANSWER = { data: null, error: { message: '<html><h1>502 Bad Gateway</h1></html>' }, status: 502 };
 
-  it('stale (0 rows): the error says so and nothing else is written', async () => {
+describe('the fee sheet', () => {
+  const sheet = { expectedFee: 1000, members: [MARTA, LEO], symbol: '$' };
+  const patch = { fee: 1050, payment_status: 'pending', internal_notes: 'n' };
+
+  it('the gig’s fee, its status and notes and every musician’s fee are one save, each over the one loaded', async () => {
+    expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null });
+    expect(feeCalls()).toEqual([
+      {
+        p_event_id: 'e1',
+        p_request: expect.any(String),
+        p_save: {
+          expected_fee: 1000, fee: 1050, payment_status: 'pending', internal_notes: 'n',
+          members: [{ user_id: 'marta', expected: 300, fee: 300 }, { user_id: 'leo', expected: 200, fee: 250 }],
+        },
+      },
+    ]);
+    expect(updateEvent).not.toHaveBeenCalled();
+    expect(saveEventLineup).not.toHaveBeenCalled();
+  });
+
+  it('gap a: only a musician’s fee changed, and someone else changed it meanwhile: refused, nothing written', async () => {
     rpc.mockResolvedValue({ data: 0, error: null });
-    const res = await saveEventFields('e1', { fee: 900, notes: 'x' }, 'Wedding', 1000);
+    const res = await saveEventFees('e1', null, 'Wedding', sheet);
     expect((res.error as any)?.stale).toBe(true);
     expect(res.error?.message).toBe('Changed elsewhere. Reload to see the latest.');
-    expect(rpc).toHaveBeenCalledWith('bw_set_event_fee', { p_event_id: 'e1', p_expected: 1000, p_fee: 900 });
+    expect(feeCalls()[0].p_save).toEqual({ expected_fee: 1000, members: expect.any(Array) });
     expect(updateEvent).not.toHaveBeenCalled();
+    expect(saveEventLineup).not.toHaveBeenCalled();
     expect(enqueueMutation).not.toHaveBeenCalled();
   });
 
-  it('stale on a lineup save: no lineup write, no fee, no notice', async () => {
+  it('every save has its own id', async () => {
+    await saveEventFees('e1', patch, 'Wedding', sheet);
+    await saveEventFees('e1', patch, 'Wedding', sheet);
+    expect(feeCalls()[0].p_request).not.toBe(feeCalls()[1].p_request);
+  });
+
+  it('offline: queued with what the sheet loaded, nothing sent', async () => {
+    setOnline(false);
+    expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null, offline: true });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(queued()).toEqual({
+      eventId: 'e1',
+      updates: { ...patch, _isPendingSync: true },
+      feeSave: { ...sheet, requestId: expect.any(String) },
+    });
+    expect(requestSync).not.toHaveBeenCalled();
+  });
+
+  it('no answer (no signal, a gateway page): queued with the id already sent, and it says it is waiting, not offline', async () => {
+    rpc.mockResolvedValue(NO_ANSWER as never);
+    expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null, offline: true, online: true });
+    expect(queued().feeSave.requestId).toBe(feeCalls()[0].p_request);
+    expect(requestSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('the server’s own error is said, not queued', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Only band admins can change the fee' } });
+    expect((await saveEventFees('e1', patch, 'Wedding', sheet)).error?.message).toBe('Only band admins can change the fee');
+    expect(enqueueMutation).not.toHaveBeenCalled();
+  });
+
+  it('an earlier change of this gig still waits: it goes behind it, over the fees that one leaves', async () => {
+    // Leo went to $220 in the edit that waits; this sheet still showed $200 for him, and $300 for Marta.
+    waiting.fees = { gig: 1020, members: new Map([['leo', 220], ['marta', 310]]) };
+    const res = await saveEventFees('e1', patch, 'Wedding', sheet);
+    expect(res).toEqual({ error: null, offline: true, online: true });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(queued().feeSave.expectedFee).toBe(1020);
+    expect(queued().feeSave.members).toEqual([
+      // Not touched here: the waiting edit's value stays.
+      { ...MARTA, expected: 310, fee: 310 },
+      { ...LEO, expected: 220, fee: 250 },
+    ]);
+    expect(requestSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('a database before 282: written as it always was, roles kept', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_save_event_fees' } });
+    existing.data = [{ user_id: 'leo', status: 'confirmed', role: 'Bass' }, { user_id: 'marta', status: 'pending', role: 'Vocals' }];
+    expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null });
+    expect(saveEventLineup).toHaveBeenCalledWith('e1', [
+      { user_id: 'marta', status: 'pending', role: 'Vocals', fee: 300 },
+      { user_id: 'leo', status: 'confirmed', role: 'Bass', fee: 250 },
+    ]);
+    expect(updateEvent).toHaveBeenCalledWith('e1', patch);
+  });
+});
+
+describe('the lineup sheet of a gig', () => {
+  const wanted = [
+    { user_id: 'marta', fee: 300, status: 'pending' },
+    { user_id: 'leo', fee: 250, status: 'pending' },
+    { user_id: 'sam', role: 'Drums', fee: 180, status: 'pending' },
+  ];
+  const gig = { ...ctx, loadedIds: ['marta', 'leo'], fees: { members: [LEO] } };
+  beforeEach(() => {
+    existing.data = [{ user_id: 'marta', status: 'confirmed', role: 'Vocals' }, { user_id: 'leo', status: 'confirmed', role: 'Bass' }];
+  });
+
+  it('the changed fee goes first, over the one loaded; then only who is new is written', async () => {
+    const res = await saveLineupEdit(gig, wanted, null);
+    expect(res.error).toBeNull();
+    expect(feeCalls()[0].p_save).toEqual({ members: [{ user_id: 'leo', expected: 200, fee: 250 }] });
+    // Not Marta: her fee may have been changed by someone else since.
+    expect(saveEventLineup).toHaveBeenCalledWith('e1', [{ user_id: 'sam', role: 'Drums', fee: 180, status: 'pending' }]);
+    expect(res.added).toEqual(['sam']);
+  });
+
+  it('no fee changed: nothing to check, only who is new is written', async () => {
+    await saveLineupEdit({ ...gig, fees: { members: [] } }, wanted, null);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(saveEventLineup).toHaveBeenCalledWith('e1', [expect.objectContaining({ user_id: 'sam' })]);
+  });
+
+  it('gap a: the fee changed elsewhere: nobody added or taken off, no notice', async () => {
     rpc.mockResolvedValue({ data: 0, error: null });
-    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    const res = await saveLineupEdit(gig, [wanted[1], wanted[2]], null);
     expect((res.error as any)?.stale).toBe(true);
+    expect(res.feesSaved).toBeUndefined();
     expect(saveEventLineup).not.toHaveBeenCalled();
-    expect(updateEvent).not.toHaveBeenCalled();
     expect(calls.some(([k]) => k === 'delete')).toBe(false);
     expect(notifyEventMembersCreated).not.toHaveBeenCalled();
   });
 
-  it('saved (1 row): the rest of the patch goes on without fee', async () => {
-    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
-    expect(res).toEqual({ error: null });
-    expect(updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
-  });
-
-  it('saved (1 row) with only the fee: no second write', async () => {
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(res).toEqual({ error: null });
-    expect(updateEvent).not.toHaveBeenCalled();
-  });
-
-  it('saved on a lineup save: lineup written, event patch without fee', async () => {
-    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900, payment_status: 'pending' });
-    expect(res.error).toBeNull();
-    expect(saveEventLineup).toHaveBeenCalled();
-    expect(updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
-  });
-
-  it('a database without the function: the old unguarded update, fee included', async () => {
-    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_set_event_fee' } });
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(res).toEqual({ error: null });
-    expect(updateEvent).toHaveBeenCalledWith('e1', { fee: 900 });
-  });
-
-  it('no expected fee given (any other card): no check, as before', async () => {
-    await saveEventFields('e1', { fee: 900 }, 'Wedding');
-    expect(rpc).not.toHaveBeenCalled();
-    expect(updateEvent).toHaveBeenCalledWith('e1', { fee: 900 });
-  });
-
-  it('offline: queued as before, unguarded', async () => {
-    setOnline(false);
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(res).toEqual({ error: null, offline: true });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-});
-
-/** Review M2 / M3 of #118(b). */
-describe('the fee guard: a later failure, and the offline queue', () => {
-  const lineup = [{ user_id: 'u1', fee: 800, status: 'pending' }];
-
-  it('M2: the fee stored, then the follow-up write fails: the result carries the saved fee', async () => {
-    updateEvent.mockResolvedValueOnce({ data: {}, error: new Error('boom') });
-    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
-    expect(res.error?.message).toBe('boom');
-    expect(res.feeSaved).toBe(900);
-  });
-
-  it('M2: the lineup write fails after the fee: the result carries the saved fee', async () => {
+  it('the fees went in and adding someone failed: it says so, for the retry', async () => {
     saveEventLineup.mockResolvedValueOnce({ error: new Error('lineup failed') } as never);
-    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
+    const res = await saveLineupEdit(gig, wanted, null);
     expect(res.error?.message).toBe('lineup failed');
-    expect(res.feeSaved).toBe(900);
+    expect(res.feesSaved).toBe(true);
   });
 
-  it('M2: stale or nothing stored: no feeSaved', async () => {
-    rpc.mockResolvedValue({ data: 0, error: null });
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(res.feeSaved).toBeUndefined();
-  });
-
-  it('M3: offline, the queued update carries the expected fee', async () => {
+  it('offline: one entry with the lineup and the fee it replaces', async () => {
     setOnline(false);
-    await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(enqueueMutation).toHaveBeenCalledWith('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+    await saveLineupEdit(gig, wanted, null);
+    expect(queued()).toEqual({
+      eventId: 'e1', updates: {}, extrasOnly: true,
+      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true },
+      feeSave: { requestId: expect.any(String), members: [LEO] },
+    });
   });
 
-  it('M3: the call never answered (network error): queued with the expected fee', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
+  it('the fees went in and the signal went: the rest is queued without them', async () => {
+    existing.error = { message: 'Failed to fetch' };
+    const res = await saveLineupEdit(gig, wanted, null);
     expect(res.offline).toBe(true);
-    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000, feeMaybeSent: true }));
-  });
-
-  it('a gateway error with no code may have been saved: queued and marked, never a second Save refused as changed elsewhere', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: '<html><h1>502 Bad Gateway</h1></html>' } });
-    const res = await saveEventFields('e1', { fee: 900 }, 'Wedding', 1000);
-    expect(res.offline).toBe(true);
-    expect(enqueueMutation).toHaveBeenCalledWith('update_event', expect.objectContaining({ expectedFee: 1000, feeMaybeSent: true }));
-  });
-
-  it('L1: online, the fee already is this one (2): changed elsewhere, nothing else is written', async () => {
-    rpc.mockResolvedValue({ data: 2, error: null });
-    const res = await saveEventFields('e1', { fee: 900, notes: 'x' }, 'Wedding', 1000);
-    expect((res.error as any)?.stale).toBe(true);
-    expect(res.feeSaved).toBeUndefined();
-    expect(updateEvent).not.toHaveBeenCalled();
-    expect(enqueueMutation).not.toHaveBeenCalled();
-  });
-
-  it('L1: the same on a lineup save: no lineup write', async () => {
-    rpc.mockResolvedValue({ data: 2, error: null });
-    const res = await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
-    expect((res.error as any)?.stale).toBe(true);
-    expect(saveEventLineup).not.toHaveBeenCalled();
-    expect(updateEvent).not.toHaveBeenCalled();
-  });
-
-  it('M3: the call answered (1 row) and the next write lost the signal: the fee is not queued again', async () => {
-    updateEvent.mockResolvedValueOnce({ data: {}, error: new Error('Failed to fetch') });
-    const res = await saveEventFields('e1', { fee: 900, payment_status: 'pending' }, 'Wedding', 1000);
-    expect(res.offline).toBe(true);
-    const payload = enqueueMutation.mock.calls[0][1] as any;
-    expect(payload.updates).toEqual({ payment_status: 'pending', _isPendingSync: true });
-    expect(payload.expectedFee).toBeUndefined();
-  });
-
-  it('M3: a lineup save offline carries the expected fee with the lineup', async () => {
-    setOnline(false);
-    await saveLineupEdit({ ...ctx, expectedFee: 1000 }, lineup, { fee: 900 });
-    const payload = enqueueMutation.mock.calls[0][1] as any;
-    expect(payload.updates.fee).toBe(900);
-    expect(payload.expectedFee).toBe(1000);
-    expect(payload.extras.lineup).toEqual(lineup);
+    expect(queued().feeSave).toBeUndefined();
+    expect(queued().extras.lineupOnlyNew).toBe(true);
   });
 });
-

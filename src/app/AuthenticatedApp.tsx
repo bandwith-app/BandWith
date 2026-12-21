@@ -740,12 +740,18 @@ export default function AuthenticatedApp() {
     const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type));
     const kept = me
       ? eventChanges.filter((d) =>
-          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused'),
+          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', d.changed ? 'changed' : undefined),
         ).length + dropped.filter((d) => d.kept).length // 317: songs and setlists, kept by the queue
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+    // The fees someone else changed meanwhile (282): why, and for which gig.
+    const feesOf = dropped.length === 1 && kept === 1 && dropped[0].changed
+      ? refusedEventChange(dropped[0], t, (id) => eventTitleRef.current(id)).title
+      : null;
     setSaveToast({
-      message: kept > 0 && kept === dropped.length
+      message: feesOf
+        ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: feesOf, place })
+        : kept > 0 && kept === dropped.length
         ? dropped.length > 1
           ? t("Couldn't save {count} offline changes. They're kept in {place}.", { count: dropped.length, place })
           : t("Couldn't save {count} offline change. It's kept in {place}.", { count: dropped.length, place })

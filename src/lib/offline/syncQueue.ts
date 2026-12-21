@@ -8,6 +8,7 @@ import {
 import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
+import { sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
@@ -63,6 +64,8 @@ export interface DroppedMutation {
    * never go through, so it is not retried.
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
+  /** Refused because someone else changed the gig's fees meanwhile (282). */
+  changed?: 'fee';
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
   kept?: boolean;
 }
@@ -321,6 +324,25 @@ export const getPendingMutations = async (): Promise<OfflineMutation[]> => {
   await queueLock; // let a pending orphan-queue migration land first
   return (await readQueue(getOfflineQueueKey(userId))) || [];
 };
+
+/**
+ * The fees the changes of this event still in this account's queue will leave; null when none
+ * waits. A fee saved now would later find an older one written over it, so it goes behind them.
+ */
+export const waitingFees = async (eventId: string): Promise<WaitingFees | null> => {
+  const queued = (await getPendingMutations()).filter((m) => m.type === 'update_event' && withRealEventId(m).payload?.eventId === eventId);
+  if (queued.length === 0) return null;
+  const out: WaitingFees = { members: new Map() };
+  for (const { payload } of queued) {
+    if (payload.updates && 'fee' in payload.updates) out.gig = payload.updates.fee ?? null;
+    if (!payload.extras?.lineupOnlyNew) for (const r of extrasOf(payload)?.lineup ?? []) out.members.set(r.user_id, Number(r.fee) || 0);
+    for (const m of (payload.feeSave as FeeSave | undefined)?.members ?? []) out.members.set(m.user_id, m.fee);
+  }
+  return out;
+};
+
+/** The code of a queued fee refused because someone else changed the fees meanwhile. */
+const FEE_CHANGED = 'BW_FEE_CHANGED';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -674,7 +696,7 @@ interface ExtrasLeft {
 
 type ExecOutcome =
   | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean; feeCallFailed?: boolean };
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; noAnswer?: boolean };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -875,33 +897,25 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return error ? { ok: false, error } : { ok: true };
     }
     const extras = extrasOf(mutation.payload);
+    const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
+    // 12-20 #118(b): the fees of the fee and lineup sheets go first, only over the ones the sheet
+    // loaded (282's bw_save_event_fees). Someone else changed one meanwhile: the whole entry is
+    // refused, nothing of it is written, and it is shown in "Not saved" with why. Saved already by
+    // an earlier send whose reply was lost: the database knows its id and writes nothing again.
+    const feeSave = mutation.payload?.feeSave as FeeSave | undefined;
+    if (feeSave) {
+      const { fees, rest } = splitFeePatch(cleanUpdates);
+      const out = await sendFeeSave(target.id, feeSave, fees);
+      if (out.kind === 'stale') {
+        return { ok: false, refused: true, error: Object.assign(new Error(t('Changed elsewhere. Reload to see the latest.')), { code: FEE_CHANGED }) };
+      }
+      if (out.kind !== 'saved') return { ok: false, error: out.error, noAnswer: out.kind === 'noAnswer' };
+      for (const k of Object.keys(cleanUpdates)) if (!(k in rest)) delete cleanUpdates[k];
+    }
     if (mutation.payload?.extrasOnly) {
       // The event row is saved already: only the extras that failed last time.
       const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
       return extrasLeft ? { ok: false, error: extrasLeft.error, extrasLeft } : { ok: true };
-    }
-    const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
-    // 12-20 #118(b): a fee queued by the fee sheet goes only over the fee it loaded
-    // (bw_set_event_fee). Another admin changed it meanwhile: the whole entry is refused
-    // (only the fee sheet queues an expectedFee, and its fee, payment status, notes and
-    // members' fees are one save): nothing of it is written, it is shown in "Not saved".
-    let feeHandled = false;
-    const expectedFee = mutation.payload?.expectedFee;
-    if ('fee' in cleanUpdates && expectedFee !== undefined) {
-      const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: target.id, p_expected: expectedFee, p_fee: cleanUpdates.fee });
-      if (error) {
-        const e = error as { code?: string; message?: string };
-        // No function (a database before 282): as before, unguarded.
-        if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error, feeCallFailed: !e.code };
-      } else {
-        // 2: the fee already is this one. Saved by this entry only if it may have been sent
-        // before (its reply was lost); otherwise it is another admin's save.
-        if (Number(data) !== 1 && !(Number(data) === 2 && mutation.payload?.feeMaybeSent)) {
-          return { ok: false, refused: true, error: new Error(t('Changed elsewhere. Reload to see the latest.')) };
-        }
-        delete cleanUpdates.fee;
-        feeHandled = true;
-      }
     }
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
@@ -913,9 +927,9 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
           console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
         });
       }
-      if (!feeHandled || Object.keys(cleanUpdates).length > 0) {
+      if (!feeSave || Object.keys(cleanUpdates).length > 0) {
         const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
-        if (error) return { ok: false, error, feeHandled };
+        if (error) return { ok: false, error };
       }
     }
     // Lineup, setlist and to-dos edited offline.
@@ -955,6 +969,11 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
   if (extras) payload.extras = extras;
   // The lineup edited before the create synced becomes the create's lineup.
   if (updateExtras?.lineup) payload.memberIds = updateExtras.lineup;
+  // The fee sheet's: only the fees change, everyone keeps their role.
+  const fees = new Map((update.payload?.feeSave as FeeSave | undefined)?.members.map((m) => [m.user_id, m.fee]) ?? []);
+  if (fees.size > 0 && Array.isArray(payload.memberIds)) {
+    payload.memberIds = payload.memberIds.map((m: any) => (fees.has(m.user_id || m.id) ? { ...m, fee: fees.get(m.user_id || m.id) } : m));
+  }
   if (create.payload?.personalGigInput && update.payload?.personalGigInput) {
     payload.personalGigInput = { ...create.payload.personalGigInput, ...gigFields };
     // A replay that meets the first attempt's row applies these on top.
@@ -1094,9 +1113,8 @@ export const processSyncQueue = async (
     const extrasPending = new Set<string>();
     const eventOf = (m: OfflineMutation): string | undefined =>
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
-    /** A fee still waiting to be sent over its expected fee: later edits of the event wait too (an older fee must not win). */
-    const feeQueued = (m: OfflineMutation): boolean =>
-      m.type === 'update_event' && m.payload?.expectedFee !== undefined && !!m.payload?.updates && 'fee' in m.payload.updates;
+    /** Fees still waiting to be sent: later edits of the event wait too (an older fee must not win). */
+    const feeQueued = (m: OfflineMutation): boolean => m.type === 'update_event' && !!m.payload?.feeSave;
     for (const mutation of ordered) {
       const target = eventOf(mutation);
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
@@ -1132,23 +1150,12 @@ export const processSyncQueue = async (
           continue;
         }
       }
-      // A fee is marked "maybe sent" on the device before its call goes: the app can be closed
-      // before this pass is stored, and the next start must not refuse its own fee. This first
-      // answer is still read without the mark (a 2 is another admin's save).
-      const marksFee = feeQueued(mutation) && !mutation.payload?.feeMaybeSent;
-      if (marksFee) {
-        await withQueueLock(async () => {
-          const stored = await readQueue(key);
-          if (!stored?.some((m) => m.id === mutation.id)) return;
-          await setOfflineItem(key, stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, feeMaybeSent: true } } : m)));
-        });
-      }
       let outcome: ExecOutcome;
       try {
         outcome = await executeMutation(mutation, userId);
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
-        outcome = { ok: false, error: err, feeCallFailed: feeQueued(mutation) };
+        outcome = { ok: false, error: err };
       }
 
       if (mutation.type === 'rsvp' && outcome.row) result.rsvpRows.push(outcome.row);
@@ -1185,20 +1192,9 @@ export const processSyncQueue = async (
       const message = errorMessage(outcome.error);
       if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
       // Steps that did save are not sent again (a retry would add a second rider).
-      let narrowed: OfflineMutation = outcome.extrasLeft
+      const narrowed: OfflineMutation = outcome.extrasLeft
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
-      // The fee was stored (or refused) already: a retry must not send it again, or it
-      // would meet its own write and be dropped as "changed elsewhere".
-      if (!outcome.ok && outcome.feeHandled) {
-        const { fee: _fee, ...updatesLeft } = (narrowed.payload?.updates || {}) as Record<string, unknown>;
-        const { expectedFee: _exp, feeMaybeSent: _sent, ...payloadLeft } = narrowed.payload || {};
-        narrowed = { ...narrowed, payload: { ...payloadLeft, updates: updatesLeft } };
-      } else if (!outcome.ok && outcome.feeCallFailed) {
-        // A fee call that got no answer (no error code: the server's own errors saved nothing)
-        // may have been saved: the replay accepts its own fee.
-        narrowed = { ...narrowed, payload: { ...narrowed.payload, feeMaybeSent: true } };
-      }
 
       const repertoire = isRepertoireMutation(mutation.type);
       if (outcome.orphaned || outcome.refused) {
@@ -1209,14 +1205,13 @@ export const processSyncQueue = async (
         processed.add(mutation.id);
         updated.delete(mutation.id);
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
-        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(repertoire ? { kept: true } : {}) });
+        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(errorCode(outcome.error) === FEE_CHANGED ? { changed: 'fee' as const } : {}), ...(repertoire ? { kept: true } : {}) });
         continue;
       }
 
-      if (isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
+      if (outcome.noAnswer || isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
-        // `marksFee`: the stored entry carries the mark; an answer with an error code takes it off.
-        if (narrowed !== mutation || marksFee) updated.set(mutation.id, narrowed);
+        if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;
       }
 

@@ -235,7 +235,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 297 adds contracts.gig_date_kept ("Keep this date", 12-20 review M3): soft, 006 is live.
     expect(checklist).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
     // 282 adds the fee sheet's guarded save over live tables (12-20 #118(b)): hard, both live.
-    expect(checklist).toMatch(/\*\*events → 282\*\*, \*\*hard\*\*/);
+    expect(checklist).toMatch(/\*\*events, event_members → 282\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -426,10 +426,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_view\(text,boolean\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_share_link\(uuid\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/has_column_privilege\('authenticated', 'public\.contracts', 'gig_date_kept', 'UPDATE'\)/);
-    // 282 (12-20 #118(b)): the fee is saved only over the fee the sheet loaded, signed-in users only.
-    expect(markers.some((k) => k.m === '282' && k.fn === 'bw_set_event_fee')).toBe(true);
-    expect(checkSql).toMatch(/\('282', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_set_event_fee' AND strpos\(src, '12-20 #118\(b\)'\) > 0\)/);
-    expect(checkSql).toMatch(/has_function_privilege\('authenticated', to_regprocedure\('public\.bw_set_event_fee\(uuid,numeric,numeric\)'\), 'EXECUTE'\)/);
+    // 282 (12-20 #118(b)): fees are saved only over the ones the sheet loaded, signed-in users only, its table closed to them.
+    expect(markers.some((k) => k.m === '282' && k.fn === 'bw_save_event_fees')).toBe(true);
+    expect(checkSql).toMatch(/\('282', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_save_event_fees' AND strpos\(src, '12-20 #118\(b\)'\) > 0\)/);
+    expect(checkSql).toMatch(/has_function_privilege\('authenticated', to_regprocedure\('public\.bw_save_event_fees\(uuid,uuid,jsonb\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', to_regclass\('public\.event_fee_saves'\), 'SELECT, INSERT, UPDATE, DELETE'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

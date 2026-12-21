@@ -19,6 +19,7 @@ import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '
 import type { EventTask } from '@/lib/services/eventTasks';
 import { listTemplates, type TaskTemplate } from '@/lib/services/taskTemplates';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
+import type { MemberFeeEdit } from '@/lib/services/eventFees';
 import { personInitials, personName } from '@/lib/personName';
 import { memberInstrument } from '@/lib/bandMembership';
 import { instrumentText } from '@/lib/instruments';
@@ -593,14 +594,23 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   // can move while the sheet is open (another admin's edit); the change is
   // still the one made from what was shown (Codex review 12-13 A3).
   const openedIds = useRef<string[]>(initial.ids);
+  // 12-20 #118(b): and the fees it opened with: a fee changed here is saved only over that one.
+  const openedFees = useRef<Record<string, string>>(initial.fees);
   useEffect(() => {
     if (!open) return;
     openedIds.current = initial.ids;
+    openedFees.current = initial.fees;
     setSelected(initial.ids);
     setFees(initial.fees);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  /** Refused because someone else changed a fee meanwhile. Editing clears it (the reset below runs once). */
+  const isStale = error === t('Changed elsewhere. Reload to see the latest.');
+  const edited = () => {
+    if (isStale) setError(null);
+  };
 
   // A new musician's fee: their default, else the band's core / session rate.
   const autoFee = (p: Person | undefined, index: number) => {
@@ -609,6 +619,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
     return String((core ? pricing.core_member_rate : pricing.session_musician_rate) || (core ? 300 : 250));
   };
   const toggle = (userId: string) => {
+    edited();
     if (selected.includes(userId)) {
       setSelected((prev) => prev.filter((id) => id !== userId));
       setFees((prev) => {
@@ -634,6 +645,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const [presetType, setPresetType] = useState<string | null>(null);
   const shownPreset = selectedLineupPreset(presets, selected, rosterIds, currentUserId, presetType);
   const applyPreset = (preset: (typeof presets)[number]) => {
+    edited();
     setPresetType(preset.type);
     const next = lineupPresetMembers(preset.count, rosterIds, currentUserId);
     setSelected(next);
@@ -653,6 +665,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const feesWereUnknown = useRef(feesUnknown);
   useEffect(() => {
     if (open && feesWereUnknown.current && !feesUnknown) {
+      openedFees.current = initial.fees;
       setFees((prev) => {
         const next = { ...prev };
         for (const id of Object.keys(initial.fees)) if (id in next) next[id] = initial.fees[id];
@@ -672,6 +685,22 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const dirty =
     JSON.stringify([...selected].sort()) !== JSON.stringify([...initial.ids].sort()) ||
     (kind === 'gig' && selected.some((id) => amountOf(fees[id]) !== amountOf(initial.fees[id])));
+  /** The musicians already on the gig whose fee was changed here, with the one it replaces. */
+  const changedFees = (): MemberFeeEdit[] =>
+    selected
+      .filter((id) => known.has(id) && feeOf(id) !== amountOf(openedFees.current[id]))
+      .map((id) => ({ user_id: id, expected: amountOf(openedFees.current[id]), fee: feeOf(id), name: people.find((p) => p.userId === id)?.name }));
+
+  // The sheet starts again from the latest then, as the fee sheet does. Once edited, a later
+  // refresh never wipes what was typed.
+  useEffect(() => {
+    if (!open || !isStale) return;
+    openedIds.current = initial.ids;
+    openedFees.current = initial.fees;
+    setSelected(initial.ids);
+    setFees(initial.fees);
+  }, [open, isStale, initial]);
+
   // What the client pays stays as it is (urgent 12-20 #70): a musician added
   // or taken off changes the band's share, never the gig's fee. Edit fee is
   // where the fee itself changes (and asks why it differs from a quote).
@@ -692,7 +721,15 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       error={kind === 'gig' && feesUnknown ? t('The fees could not be loaded, so the lineup cannot be saved yet. Try again when you are back online.') : error}
       onSave={() => {
         if (kind === 'gig' && feesUnknown) return;
-        run(() => api.saveLineup(wanted, null, tbd, openedIds.current));
+        const changed = changedFees();
+        const names = selected.map((id) => people.find((p) => p.userId === id)?.name).filter((n): n is string => !!n);
+        const save = kind === 'gig' ? { members: changed, symbol: sym(), lineup: names } : undefined;
+        run(() =>
+          api.saveLineup(wanted, null, tbd, openedIds.current, save, () => {
+            // The fees went in, adding or taking someone off failed: Save again starts from them.
+            openedFees.current = { ...openedFees.current, ...Object.fromEntries(changed.map((f) => [f.user_id, String(f.fee)])) };
+          }),
+        );
       }}
     >
       {kind === 'gig' && rosterIds.length > 1 && (
@@ -752,7 +789,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 </span>
               </div>
               {kind === 'gig' && on && !tbd && (
-                <FeeInput name={p.name} value={fees[p.userId] ?? ''} onChange={(val) => setFees((prev) => ({ ...prev, [p.userId]: val }))} />
+                <FeeInput name={p.name} value={fees[p.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [p.userId]: val })); }} />
               )}
             </div>
           );
@@ -809,16 +846,18 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   // replay they were part of the stale list).
   const openedIds = useRef<string[]>(members.map((m) => m.userId));
   // 12-20 #118(b): the fee this sheet loaded (null when empty), taken once when it
-  // opens. The open gig refreshes under the sheet (Realtime, resume, poll): the
-  // expected fee must stay the one A saw, or A's save would overwrite B's.
-  // Changed only by the reset after a refused save (the fresh fee arrived) or by
-  // our own write that stored the fee before a later step failed.
+  // opens, and the musicians' fees with it. The open gig refreshes under the sheet
+  // (Realtime, resume, poll): the expected fees must stay the ones A saw, or A's
+  // save would overwrite B's. Changed only by the reset after a refused save (the
+  // fresh fees arrived).
   const feeOf = (price: unknown) => (price === '' || price == null ? null : amountOf(price as string));
   const expectedFee = useRef<number | null>(feeOf(event.price));
+  const openedFees = useRef<Record<string, string>>(initial.fees);
   useEffect(() => {
     if (!open) return;
     openedIds.current = members.map((m) => m.userId);
     expectedFee.current = feeOf(event.price);
+    openedFees.current = initial.fees;
     setTbd(wasTbd);
     setFees(initial.fees);
     setExtra(initial.extra);
@@ -832,6 +871,8 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   const feesWereUnknown = useRef(feesUnknown);
   useEffect(() => {
     if (open && feesWereUnknown.current && !feesUnknown) {
+      expectedFee.current = feeOf(event.price);
+      openedFees.current = initial.fees;
       setFees(initial.fees);
       setExtra(initial.extra);
     }
@@ -882,6 +923,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   useEffect(() => {
     if (!open || !isStale) return;
     expectedFee.current = feeOf(event.price);
+    openedFees.current = initial.fees;
     openedIds.current = members.map((m) => m.userId);
     setTbd(wasTbd);
     setFees(initial.fees);
@@ -890,26 +932,17 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStale, initial, wasTbd]);
 
-  const storedFee = (fee: number | null) => {
-    expectedFee.current = fee;
-  };
-
   const save = () =>
     run(() =>
-      feesChanged
-        ? api.saveLineup(
-            // Same people, new fees: roles and answers stay as they are.
-            members
-              .filter((m) => openedIds.current.includes(m.userId))
-              .map((m) => ({ user_id: m.userId, fee: memberFee(m.userId), status: 'pending' })),
-            eventPatch,
-            tbd,
-            // Same people: nobody added meanwhile is removed by a fee edit (A3).
-            openedIds.current,
-            expectedFee.current,
-            storedFee,
-          )
-        : api.saveFields(eventPatch, expectedFee.current, storedFee),
+      api.saveFees(eventPatch, {
+        expectedFee: expectedFee.current,
+        symbol: sym(),
+        // Everyone the sheet opened with, changed or not: the gig's fee is their sum and the extra.
+        // Same people: roles and answers stay, nobody is added or removed by a fee edit (A3).
+        members: members
+          .filter((m) => openedIds.current.includes(m.userId))
+          .map((m) => ({ user_id: m.userId, expected: amountOf(openedFees.current[m.userId]), fee: memberFee(m.userId), name: m.name })),
+      }),
     );
 
   return (

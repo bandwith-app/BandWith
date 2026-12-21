@@ -177,7 +177,10 @@ export type RefusedRepertoireChange = {
 export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange) & {
   rid?: string;
   why?: 'refused' | 'stuck';
-  /** A Live order refused because someone changed the setlist meanwhile (case 244): Use my order / Keep theirs. */
+  /**
+   * Refused because someone changed the same thing meanwhile: a Live order (case 244: Use my order /
+   * Keep theirs), a setlist (317), a gig's fees (282).
+   */
   reason?: 'changed';
 };
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */

@@ -27,7 +27,7 @@ const lineup = [
 const agreed = { total: 3600, currency: 'USD', ref: 'BW-2026-0042' };
 
 const setup = (event = gig) => {
-  const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() };
+  const api = { saveFields: vi.fn(async () => null), saveFees: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() };
   render(<OverviewEditSheets card="fee" onClose={() => {}} event={event} kind="gig" api={api as any} lineup={lineup} tasks={[]} agreed={agreed} />);
   return api;
 };
@@ -44,10 +44,9 @@ describe('the gig fee against the accepted quote', () => {
     fireEvent.change(screen.getByLabelText('Why it differs (required)'), { target: { value: 'Cash discount' } });
     expect(save().disabled).toBe(false);
     fireEvent.click(save());
-    expect(api.saveFields).toHaveBeenCalledWith(
+    expect(api.saveFees).toHaveBeenCalledWith(
       expect.objectContaining({ fee: 3100, internal_notes: 'Client prefers Venmo.\nFee vs quote: Cash discount' }),
-      3200,
-      expect.any(Function),
+      expect.objectContaining({ expectedFee: 3200 }),
     );
   });
 
@@ -57,7 +56,7 @@ describe('the gig fee against the accepted quote', () => {
     expect(extraField().value).toBe('2000');
     expect(screen.getByText('Same amount as the quote the client accepted.')).toBeTruthy();
     fireEvent.click(save());
-    expect(api.saveFields).toHaveBeenCalledWith(expect.objectContaining({ fee: 3600, internal_notes: 'Client prefers Venmo.' }), 3200, expect.any(Function));
+    expect(api.saveFees).toHaveBeenCalledWith(expect.objectContaining({ fee: 3600, internal_notes: 'Client prefers Venmo.' }), expect.objectContaining({ expectedFee: 3200 }));
   });
 
   it('a gig at the quote total asks nothing', () => {

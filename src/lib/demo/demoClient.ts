@@ -2328,6 +2328,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = list.length;
       break;
     }
+    // The fees of the fee and lineup sheets, only over the ones loaded (282).
+    case 'bw_save_event_fees': {
+      const ev = table('events').find((r) => r.id === args.p_event_id);
+      const save = (args.p_save ?? {}) as Row;
+      const rows = ((save.members ?? []) as Row[])
+        .map((m) => ({ m, row: table('event_members').find((x) => x.event_id === args.p_event_id && x.user_id === m.user_id) }))
+        .filter((x): x is { m: Row; row: Row } => !!x.row);
+      if (!ev || ('expected_fee' in save && Number(ev.fee ?? 0) !== Number(save.expected_fee ?? 0)) || rows.some(({ m, row }) => Number(row.fee ?? 0) !== Number(m.expected ?? 0))) {
+        data = 0;
+        break;
+      }
+      for (const k of ['fee', 'payment_status', 'internal_notes']) if (k in save) ev[k] = save[k];
+      rows.forEach(({ m, row }) => (row.fee = m.fee ?? 0));
+      persist();
+      data = 1;
+      break;
+    }
     case 'bw_mark_event_paid': {
       const now = new Date().toISOString();
       data = table('event_members')

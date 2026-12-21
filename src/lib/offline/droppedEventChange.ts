@@ -1,6 +1,8 @@
 import type { DroppedMutation } from './syncQueue';
 import type { RefusedEventChange } from '@/lib/liveOutbox';
+import type { FeeSave } from '@/lib/services/eventFees';
 import { clockLabel } from '@/lib/clock';
+import { feeNoteOf } from '@/lib/gigAmount';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -37,6 +39,7 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     eventData?: Record<string, unknown>;
     updates?: Record<string, unknown>;
     extras?: Record<string, unknown>;
+    feeSave?: FeeSave;
   };
   const data = (m.type === 'create_event' ? p.eventData : p.updates) ?? {};
   const eventId = p.eventId ?? p.clientId;
@@ -44,16 +47,30 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   const title = own ?? (eventId ? titleOf(eventId) : undefined) ?? t('A gig or rehearsal');
   const seen = new Set<string>();
   const fields: string[] = [];
+  const say = (field: string, value: string) => fields.push(t('{field}: {value}', { field, value }));
+  const money = (n: unknown) => `${p.feeSave?.symbol ?? ''}${Number(n) || 0}`;
   for (const [key, label, kind] of FIELDS) {
     // A new gig's title is its name, already at the start of the line.
     if (!(key in data) || seen.has(label) || (m.type === 'create_event' && key === 'title')) continue;
     seen.add(label);
     const v = data[key];
+    if (key === 'fee' && p.feeSave) {
+      say(t(label), data.payment_status === 'tbd' ? t('TBD') : money(v));
+      continue;
+    }
     const shown = kind === 'time' ? clockLabel(typeof v === 'string' ? v : undefined) : typeof v === 'string' || typeof v === 'number' ? String(v) : '';
     const word = t(label);
     fields.push(shown && shown.length <= 40 ? t('{field}: {value}', { field: word, value: shown }) : word);
   }
-  if (p.extras && Object.keys(p.extras).length) fields.push(t('lineup, setlist or to-dos'));
+  // Everything typed in the fee and lineup sheets, whole: it is there to be typed again.
+  if (p.feeSave) {
+    for (const m of p.feeSave.members) if (m.fee !== m.expected) say(m.name || t('Unknown musician'), money(m.fee));
+    const reason = feeNoteOf(data.internal_notes as string | undefined);
+    if (reason) say(t('why it differs from the quote'), reason);
+    if (p.feeSave.lineup?.length) say(t('lineup'), p.feeSave.lineup.join(', '));
+  }
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(p.feeSave?.lineup?.length && k.startsWith('lineup')));
+  if (others.length) fields.push(t('lineup, setlist or to-dos'));
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields };
 }

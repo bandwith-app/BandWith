@@ -15,18 +15,22 @@ import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated, notifyEventMembersRemoved } from './notifications';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
-import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { enqueueMutation, waitingFees } from '@/lib/offline/syncQueue';
+import { requestSync } from '@/lib/offline/syncNow';
+import { behindWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
 import { isOfflineError } from '@/lib/offline/networkErrors';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 
 /**
- * `feeSaved`: the gig fee the guarded write already stored (12-20 #118(b)),
- * present even when a later step failed, so the caller can start the retry from
- * it (else the retry's expected fee is its own write: a false "Changed elsewhere").
+ * `offline`: kept on this device, sent later. With signal too, when the server gave no answer
+ * or an earlier change of this gig still waits (`online`: so the words don't say "offline").
+ * `feesSaved`: the musicians' fees of a lineup edit went in, even when a later step failed:
+ * the sheet's retry starts from them (else it would meet its own fees as "Changed elsewhere").
  */
-export type EditSaveResult = { error: Error | null; offline?: boolean; feeSaved?: number | null };
+export type EditSaveResult = { error: Error | null; offline?: boolean; online?: boolean; feesSaved?: boolean };
 
-/** The fee changed since the sheet loaded it (12-20 #118(b)): nothing was written. */
+/** A fee changed since the sheet loaded it (12-20 #118(b)): nothing was written. */
 export type StaleFeeError = UserError & { stale: true };
 export const isStaleFeeError = (e: unknown): e is StaleFeeError => !!e && typeof e === 'object' && (e as { stale?: unknown }).stale === true;
 const staleFeeError = (): StaleFeeError => Object.assign(new UserError(t('Changed elsewhere. Reload to see the latest.')), { stale: true as const });
@@ -37,15 +41,15 @@ const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine ==
  * Queues the change for the next sync. Only to-dos / lineup / setlist
  * changed: an extras-only entry, so the replay never writes the event row
  * (A14: the old title went back over a rename made meanwhile). `title` stays
- * for callers; the queue no longer needs it.
+ * for callers; the queue no longer needs it. `feeSave`: the fees go through
+ * the same check as online, with the same id (282).
  */
 async function queueEdit(
   eventId: string,
   updates: Record<string, unknown>,
   _title: string,
   extras?: QueuedEventExtras,
-  expectedFee?: number | null,
-  feeMaybeSent?: boolean,
+  feeSave?: FeeSave,
 ): Promise<EditSaveResult> {
   const hasExtras = !!extras && Object.keys(extras).length > 0;
   const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
@@ -54,54 +58,44 @@ async function queueEdit(
     updates: onlyExtras ? {} : { ...updates, _isPendingSync: true },
     ...(onlyExtras ? { extrasOnly: true } : {}),
     ...(hasExtras ? { extras } : {}),
-    // The replay writes the fee only over this one (bw_set_event_fee), as online.
-    ...('fee' in updates && expectedFee !== undefined ? { expectedFee, ...(feeMaybeSent ? { feeMaybeSent } : {}) } : {}),
+    ...(feeSave ? { feeSave } : {}),
   });
-  return { error: null, offline: true };
+  // Fees kept with the app online: the queue is asked to go now (what waited first, then these).
+  const online = !!feeSave && getIsNetworkOnline();
+  if (online) requestSync();
+  return { error: null, offline: true, ...(online ? { online } : {}) };
 }
 
-type FeeGuard = { done: true; result: EditSaveResult } | { done: false; patch: Record<string, unknown>; feeSaved?: number | null };
-
-/**
- * 12-20 #118(b): the fee goes first, and only over the fee the sheet loaded
- * (282's bw_set_event_fee: events.fee is not readable by clients, so the check
- * lives in the database). 1: the rest of the patch goes on without `fee`. 0 or
- * 2 (the fee already is this one, saved by someone else): another admin changed
- * it, nothing else is written. No function (a database before 282): as before,
- * unguarded. Offline (or the call never answered): the queue carries the
- * expected fee and replays through the same function, marked `feeMaybeSent`
- * when the call got no answer (it may have been saved). A call that answered is
- * never queued again.
- */
-async function guardFee(eventId: string, patch: Record<string, unknown>, expectedFee: number | null | undefined, title: string, extras?: QueuedEventExtras): Promise<FeeGuard> {
-  if (expectedFee === undefined || !('fee' in patch)) return { done: false, patch };
-  const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: eventId, p_expected: expectedFee, p_fee: patch.fee as number | null });
-  if (error) {
-    const e = error as { code?: string; message?: string };
-    if (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || '')) return { done: false, patch };
-    // No code: nothing of the server's answered (no signal, a gateway's error page). It may have
-    // been saved, so it is queued, marked: a second Save would meet its own fee as "changed elsewhere".
-    if (isOfflineError(error) || !e.code) return { done: true, result: await queueEdit(eventId, patch, title, extras, expectedFee, !e.code) };
-    return { done: true, result: { error: error as unknown as Error } };
-  }
-  if (Number(data) !== 1) return { done: true, result: { error: staleFeeError() } };
-  const { fee: _saved, ...rest } = patch;
-  return { done: false, patch: rest, feeSaved: (patch.fee as number | null | undefined) ?? null };
+/** The event row: one card's fields. */
+export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string): Promise<EditSaveResult> {
+  if (offlineNow()) return queueEdit(eventId, patch, title);
+  const { error } = await updateEvent(eventId, patch as any);
+  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title);
+  return { error };
 }
 
 /**
- * The event row: one card's fields. `expectedFee`: the fee the sheet loaded
- * (null when empty); given by the fee sheet only, it guards `patch.fee`.
+ * The fee sheet: the gig's fee, payment status and notes (`patch`, null when
+ * they stay) and the musicians' fees, one save, only over the fees the sheet
+ * loaded (12-20 #118(b)). Someone else changed one meanwhile: nothing is
+ * written. Offline, or the call never answered: queued with the same id. With
+ * an earlier change of this gig still in the queue it goes behind it: sent
+ * now, the older one would land on top of it later.
  */
-export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string, expectedFee?: number | null): Promise<EditSaveResult> {
-  if (offlineNow()) return queueEdit(eventId, patch, title, undefined, expectedFee);
-  const g = await guardFee(eventId, patch, expectedFee, title);
-  if (g.done) return g.result;
-  if (g.patch !== patch && Object.keys(g.patch).length === 0) return { error: null };
-  const saved = g.feeSaved !== undefined ? { feeSaved: g.feeSaved } : {};
-  const { error } = await updateEvent(eventId, g.patch as any);
-  if (error && isOfflineError(error)) return { ...(await queueEdit(eventId, g.patch, title)), ...saved };
-  return error ? { error, ...saved } : { error };
+export async function saveEventFees(
+  eventId: string,
+  patch: Record<string, unknown> | null,
+  title: string,
+  sheet: FeeSheetSave,
+): Promise<EditSaveResult> {
+  const updates = patch || {};
+  const waiting = await waitingFees(eventId);
+  const save = newFeeSave(waiting ? behindWaiting(sheet, waiting) : sheet);
+  if (offlineNow() || waiting) return queueEdit(eventId, updates, title, undefined, save);
+  const out = await sendFeeSave(eventId, save, splitFeePatch(updates).fees);
+  if (out.kind === 'noAnswer') return queueEdit(eventId, updates, title, undefined, save);
+  if (out.kind === 'stale') return { error: staleFeeError() };
+  return { error: out.kind === 'error' ? (out.error as Error) : null };
 }
 
 export interface LineupEditContext {
@@ -122,12 +116,16 @@ export interface LineupEditContext {
    * another admin added meanwhile is not removed.
    */
   loadedIds?: string[];
-  /** The fee the fee sheet loaded (null when empty): guards `eventPatch.fee` (12-20 #118(b)). */
-  expectedFee?: number | null;
+  /**
+   * A gig's lineup: `members`, the musicians already on it whose fee was changed, with the fee the
+   * sheet loaded (12-20 #118(b)). They go first, only over those fees; then only who was added or taken
+   * off is written, so nobody else's fee is touched. Absent (a rehearsal): the whole list, as before.
+   */
+  fees?: FeeSheetSave;
 }
 
 /**
- * The lineup (and, for a gig, the fee that follows it). `wanted` is the
+ * The lineup. `wanted` is the
  * whole lineup after the edit, with roles and fees; new people get
  * `status` (pending, or confirmed for the admin who edits). An empty list
  * takes everyone off.
@@ -138,16 +136,25 @@ export async function saveLineupEdit(
   eventPatch: Record<string, unknown> | null,
 ): Promise<EditSaveResult & { added: string[]; removed: string[] }> {
   const none = { added: [] as string[], removed: [] as string[] };
-  const queued = (): QueuedEventExtras => ({ lineup: wanted, ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}) });
-  if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), ctx.expectedFee)), ...none };
+  const onlyNew = !!ctx.fees;
+  const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
+  const queued = (): QueuedEventExtras => ({
+    lineup: wanted,
+    ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
+    ...(onlyNew ? { lineupOnlyNew: true } : {}),
+  });
+  const feeSave = ctx.fees?.members.length ? newFeeSave(waiting ? behindWaiting(ctx.fees, waiting) : ctx.fees) : undefined;
+  const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave);
+  if (offlineNow() || waiting) return { ...(await queueAll()), ...none };
 
-  // The gig fee first, over the fee the sheet loaded: stale writes nothing at all.
-  let saved: { feeSaved?: number | null } = {};
-  if (eventPatch) {
-    const g = await guardFee(ctx.eventId, eventPatch, ctx.expectedFee, ctx.title, queued());
-    if (g.done) return { ...g.result, ...none };
-    eventPatch = g.patch;
-    if (g.feeSaved !== undefined) saved = { feeSaved: g.feeSaved };
+  // The musicians' fees first, over the ones the sheet loaded: changed elsewhere writes nothing at all.
+  let saved: { feesSaved?: boolean } = {};
+  if (feeSave) {
+    const out = await sendFeeSave(ctx.eventId, feeSave, {});
+    if (out.kind === 'noAnswer') return { ...(await queueAll()), ...none };
+    if (out.kind === 'stale') return { error: staleFeeError(), ...none };
+    if (out.kind === 'error') return { error: out.error as Error, ...none };
+    saved = { feesSaved: true };
   }
 
   const { data: existingRows, error: readErr } = await supabase
@@ -164,7 +171,9 @@ export async function saveLineupEdit(
   const diff = lineupDiff(existing, wanted, ctx.loadedIds);
   const removed = diff.removed;
   // No role given: the one already on the lineup stays.
-  const rows = diff.rows.map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
+  const rows = diff.rows
+    .filter((r) => !onlyNew || !statusOf.has(r.user_id))
+    .map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
 
   if (removed.length > 0) {
     const { error } = await supabase.from('event_members').delete().eq('event_id', ctx.eventId).in('user_id', removed);

@@ -8,11 +8,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 // The database: B already saved $1,200.
-const db = { fee: 1200 };
+const db = { fee: 1200, members: {} as Record<string, number> };
 const rpc = vi.fn(async (name: string, args: any) => {
-  if (name === 'bw_set_event_fee') {
-    if (db.fee !== args.p_expected) return { data: 0, error: null };
-    db.fee = args.p_fee;
+  if (name === 'bw_save_event_fees') {
+    const { expected_fee, fee, members } = args.p_save;
+    if ((expected_fee !== undefined && db.fee !== expected_fee) || members.some((m: any) => db.members[m.user_id] !== m.expected)) return { data: 0, error: null };
+    if (fee !== undefined) db.fee = fee;
+    members.forEach((m: any) => (db.members[m.user_id] = m.fee));
     return { data: 1, error: null };
   }
   if (name === 'bw_event_private') return { data: [{ event_id: 'g1', private: { fee: db.fee, payment_status: 'pending' } }], error: null };
@@ -21,7 +23,7 @@ const rpc = vi.fn(async (name: string, args: any) => {
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: any[]) => (rpc as any)(...a) } }));
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null }));
 vi.mock('@/lib/services/events', () => ({ updateEvent: (...a: unknown[]) => updateEvent(...a) }));
-vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: vi.fn() }));
+vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: vi.fn(), waitingFees: async () => null }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: [], selectedBand: { id: 'b1', members: [] }, isAdmin: true }) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
@@ -69,7 +71,7 @@ describe('Edit fee while another admin changed it', () => {
     fireEvent.click(save());
 
     expect(await screen.findByText('Changed elsewhere. Reload to see the latest.')).toBeTruthy();
-    expect(rpc).toHaveBeenCalledWith('bw_set_event_fee', { p_event_id: 'g1', p_expected: 1000, p_fee: 900 });
+    expect(rpc).toHaveBeenCalledWith('bw_save_event_fees', expect.objectContaining({ p_event_id: 'g1', p_save: { expected_fee: 1000, fee: 900, members: [] } }));
     expect(db.fee).toBe(1200);
     expect(updateEvent).not.toHaveBeenCalled();
     // After the reload the sheet shows $1,200, not A's edit.
@@ -81,6 +83,6 @@ describe('Edit fee while another admin changed it', () => {
     fireEvent.change(extraField(), { target: { value: '1300' } });
     fireEvent.click(save());
     await waitFor(() => expect(db.fee).toBe(1300));
-    expect(rpc).toHaveBeenLastCalledWith('bw_set_event_fee', { p_event_id: 'g1', p_expected: 1200, p_fee: 1300 });
+    expect(rpc).toHaveBeenLastCalledWith('bw_save_event_fees', expect.objectContaining({ p_save: { expected_fee: 1200, fee: 1300, members: [] } }));
   });
 });
