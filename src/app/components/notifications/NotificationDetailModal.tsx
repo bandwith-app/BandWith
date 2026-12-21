@@ -290,9 +290,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // A residency invite's text keeps the fee it was sent with; the pay as it is now is shown from
     // the nights instead (Codex 12-18 F3: "€300 a night" above a fee lowered to €150).
     if (n.type === 'event_invite' && Number(n.data?.member_fee) > 0 && residencyInviteAnswer(n.data, 'confirmed')) return '';
-    // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM").
-    const body = getLocale() === 'en' && typeof n.body === 'string' ? englishClockInText(n.body) : n.body;
-    return withDeclineNote(body, n.data);
+    const shown = withDeclineNote(n.body, n.data);
+    // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM"); the musician's note is left as written.
+    return getLocale() === 'en' && n.body ? shown.replace(n.body, englishClockInText(n.body)) : shown;
   };
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
