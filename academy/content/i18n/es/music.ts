@@ -2056,14 +2056,14 @@ const music: AreaText = {
             "Abre el concierto o el ensayo. Debajo de la setlist, busca **Sin conexión: … de … miembros listos**.",
             "Si todos están listos, dice «Todos tienen el setlist en el móvil.» No hay nada más que hacer.",
             "Si no, toca la fila. Muestra quién aún no está listo.",
-            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y el botón dice **Recordatorio enviado**.",
+            "Toca **Recordar** junto a un nombre. Recibe una push que le pide descargarla, y la fila dice cuándo, por ejemplo **Recordado: 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Un miembro está listo cuando su app de móvil o de tablet tiene la última versión de esta setlist. Después de cambiar la setlist, vuelve a contar cuando su teléfono se ha actualizado.",
-            "Cada miembro recibe como mucho un recordatorio cada 6 horas para el mismo concierto.",
+            "Cada miembro recibe como mucho un recordatorio cada 6 horas para el mismo concierto. Los recordatorios funcionan desde 7 días antes del concierto: antes, la fila dice desde qué día, por ejemplo **Recordar desde el 8 ene**.",
             "Los miembros que solo usan la app web no pueden estar listos: la copia para cuando no hay señal está en las apps de móvil y tablet.",
           ],
         },

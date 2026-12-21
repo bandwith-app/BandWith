@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**, ou em **Cancelar** para continuar no show.",
           ],
         },
-        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto." },
+        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
         { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
       ],

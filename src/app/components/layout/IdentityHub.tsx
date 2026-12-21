@@ -51,6 +51,7 @@ import { BandColorPicker } from '@/app/components/band/BandColorPicker';
 import { PlanCard } from '@/app/components/plans/PlanCard';
 import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
 import { notificationStatusText } from '@/lib/notificationStatus';
+import { Capacitor } from '@capacitor/core';
 import { usePlan } from '@/lib/usePlan';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import {
@@ -562,7 +563,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       window.location.href = '/';
     });
 
-  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled });
+  // #230: on the web (not the phone app) push never arrives: the row says only what works here.
+  const notificationStatus = notificationStatusText(t, { push: pushEnabled, email: emailEnabled, web: !Capacitor.isNativePlatform() });
   // E-4: members see the band's plan as one line under their band (a member who pays keeps the card).
   const bandPlan = usePlan(!isSolo && activeBandDetails?.id ? String(activeBandDetails.id) : null);
   const memberPlan = memberPlanRowShown(bandPlan);

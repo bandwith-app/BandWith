@@ -1405,7 +1405,7 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],

@@ -34,6 +34,7 @@ import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
+import { clearAllSplit, needsYourAnswer } from '@/lib/inboxClear';
 import { useSystemBack } from '@/lib/backStack';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
@@ -107,8 +108,11 @@ interface NotificationDetailModalProps {
    * band: each notification then says which band it comes from.
    */
   bandNames?: Record<string, string>;
-  /** Deletes every notification in the list ("Clear all"). */
-  onClearAll?: () => void;
+  /**
+   * "Clear all": deletes these rows (12-20 #229: everything except what still
+   * needs my answer, which stays in the list).
+   */
+  onClearAll?: (ids: string[]) => void;
 }
 
 const formatTime = (dateStr: string): string => {
@@ -247,6 +251,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // Swipe left on a row reveals Delete; one row open at a time.
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  // After "Clear all": how many went and how many still wait for an answer (#229).
+  const [clearedNote, setClearedNote] = useState<{ cleared: number; kept: number } | null>(null);
   const t = useT();
   const { code: activeCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const bandsForCurrency = useOptionalBand()?.bands;
@@ -270,6 +276,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       // A row left swiped open closes with the inbox.
       setOpenRowId(null);
       setConfirmClear(false);
+      setClearedNote(null);
     }
   }, [isOpen, notification]);
 
@@ -327,8 +334,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   // UX audit B-16: unanswered invites and polls stay unread until answered,
-  // pinned on top under "Needs your answer". "Mark all read" leaves them.
-  const needsAnswer = (n: NotificationData) => !n.read && (n.type === 'event_invite' || isPollNotif(n));
+  // pinned on top under "Needs your answer". "Mark all read" and "Clear all" (#229) leave them.
+  const needsAnswer = (n: NotificationData) => needsYourAnswer(n);
+  const clearSplit = clearAllSplit(allNotifications);
   const pinned = displayedNotifications.filter(needsAnswer);
   const others = displayedNotifications.filter((n) => !needsAnswer(n));
   const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
@@ -482,7 +490,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           {t('Unread')}
                         </Selector>
                       </div>
-                      {((markableCount > 0 && onMarkAllAsRead) || onClearAll) && (
+                      {((markableCount > 0 && onMarkAllAsRead) || (onClearAll && clearSplit.clear.length > 0)) && (
                         // Always at the trailing edge, on the filters' line or below it.
                         <div className="flex flex-wrap items-center justify-end gap-x-4 ml-auto">
                           {markableCount > 0 && onMarkAllAsRead && (
@@ -498,7 +506,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                               {t('Mark all read')}
                             </PillButton>
                           )}
-                          {onClearAll && (
+                          {/* Only what still needs an answer: Clear would remove nothing (#229). */}
+                          {onClearAll && clearSplit.clear.length > 0 && (
                             <PillButton
                               variant="ghost"
                               size="sm"
@@ -518,15 +527,39 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   <DeleteChatSheet
                     open={confirmClear}
                     title={t('Clear all notifications?')}
-                    body={allNotifications.length === 1 ? t("This removes the notification from your list. You can't undo this.") : t("This removes all {count} notifications from your list. You can't undo this.", { count: allNotifications.length })}
+                    body={
+                      // #229: invitations and polls waiting for an answer stay, and the question says so.
+                      clearSplit.keep.length > 0
+                        ? clearSplit.clear.length === 1
+                          ? t("This removes 1 notification from your list. Gig invitations and polls that still need your answer stay. You can't undo this.")
+                          : t("This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.", { count: clearSplit.clear.length })
+                        : allNotifications.length === 1
+                          ? t("This removes the notification from your list. You can't undo this.")
+                          : t("This removes all {count} notifications from your list. You can't undo this.", { count: allNotifications.length })
+                    }
                     confirmLabel={t('Clear all')}
                     onCancel={() => setConfirmClear(false)}
                     onConfirm={() => {
                       setConfirmClear(false);
                       haptic.delete();
-                      onClearAll?.();
+                      const { clear, keep } = clearSplit;
+                      if (clear.length === 0) return;
+                      onClearAll?.(clear);
+                      setClearedNote(keep.length > 0 ? { cleared: clear.length, kept: keep.length } : null);
+                      // The list shows what stayed, whatever the filter was.
+                      setFilter('all');
                     }}
                   />
+                  {/* Always there, so screen readers hear the line when it fills; it goes once
+                      the rows it counts change (one answered, a new one in). */}
+                  <p role="status" className={cn('bw-body-sm text-muted-foreground', !(clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0) && 'sr-only')}>
+                    {clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0 && (
+                      <>
+                        {t('{count} cleared.', { count: clearedNote.cleared })}{' '}
+                        {clearedNote.kept === 1 ? t('1 still needs your answer.') : t('{count} still need your answer.', { count: clearedNote.kept })}
+                      </>
+                    )}
+                  </p>
 
                   {displayedNotifications.length === 0 ? (
                     /* Figma: Inbox empty — centred icon tile, no card */

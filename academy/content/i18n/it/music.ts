@@ -2131,14 +2131,14 @@ const music: AreaText = {
             "Apri il gig o la prova. Sotto la scaletta, trova **Offline: … membri pronti su …**.",
             "Se sono tutti pronti, dice “Tutti hanno la scaletta sul telefono.” Non devi fare altro.",
             "Altrimenti, tocca la riga. Elenca chi non è ancora pronto.",
-            "Tocca **Ricorda** accanto a un nome. Riceve una sola push che gli chiede di scaricarla, e il pulsante dice **Promemoria inviato**.",
+            "Tocca **Ricorda** accanto a un nome. Riceve una sola push che gli chiede di scaricarla, e la riga dice quando, per esempio **Promemoria inviato: 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Un membro è pronto quando la sua app per telefono o tablet ha l’ultima versione di questa scaletta. Dopo che cambi la scaletta, torna a contare quando il suo telefono si è aggiornato.",
-            "Ogni membro riceve al massimo un promemoria ogni 6 ore per lo stesso gig.",
+            "Ogni membro riceve al massimo un promemoria ogni 6 ore per lo stesso gig. I promemoria funzionano da 7 giorni prima del gig: prima, la riga dice da quale giorno, per esempio **Promemoria dal giorno 8 gen**.",
             "I membri che usano solo l’app web non possono essere pronti: la copia per quando non c’è campo è nelle app per telefono e tablet.",
           ],
         },
