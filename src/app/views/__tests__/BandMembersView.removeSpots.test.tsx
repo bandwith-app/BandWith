@@ -46,6 +46,8 @@ const gigs = vi.fn();
 vi.mock('@/lib/services/lineupSpots', () => ({ listMemberGigsToCome: (...a: unknown[]) => gigs(...a) }));
 vi.mock('@/app/components/band/DeputiesSection', () => ({ DeputiesSection: () => null }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
+// 199 (#737): it reads on its own and has its own "Try again".
+vi.mock('@/app/components/band/JoinRequestsSection', () => ({ JoinRequestsSection: () => null }));
 vi.mock('@/app/components/band/MemberDetail', () => ({ MemberDetail: () => null }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 

@@ -375,9 +375,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '273' && k.fn === 'bw_trg_app_notification_text')).toBe(true);
     expect(checkSql).toMatch(/\('273', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos\(src, 'urgent 12-20 #73'\) > 0\)/);
     // 292 (block 5 H2): lineup spots; 178's request open re-created, a sub's yes keeps its fee.
-    for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_queue', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_reserve', 'bw_sub_email_claim', 'bw_sub_email_flush', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_text', 'bw_sub_email_withdrawn', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
