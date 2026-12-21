@@ -103,6 +103,30 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   await app.page.screenshot({ path: `e2e/.results/shots/248-${test.info().project.name}.png` });
 });
 
+// Review 12-21: a gig opened from a notification over the Repertoire (or a song page) left the song beneath the gig.
+test('@smoke 248: Open from a gig over the Repertoire brings the song on top, not under the gig', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    const ids = new Set(db.setlist_songs.filter((r) => r.setlist_id === db.events.find((e) => e.title === SEED.gigToday)!.setlist_id).map((r) => r.song_id));
+    for (const s of db.songs) if (ids.has(s.id)) Object.assign(s, { lyrics: ROWS, bpm: null, audio_url: null, chord_chart: null });
+  });
+  const gigId = (await app.readDb()).events.find((e) => e.title === SEED.gigToday)!.id;
+  await openRepertoire(app);
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), gigId);
+  await app.settle();
+  const detail = eventDetail(app);
+  if (test.info().project.name.startsWith('ipad')) {
+    await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
+  }
+  await detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first().click();
+  await app.settle();
+  await readinessSheet(app).getByRole('button', { name: new RegExp(`^${app.t('Open {title}', { title: '' }).trim()}`) }).first().click();
+  await app.settle();
+  // On top: a click reaches it (nothing over it).
+  await songEditor(app).getByRole('textbox', { name: app.t('BPM'), exact: true }).click({ trial: true });
+  await expect(eventDetail(app)).toBeHidden();
+});
+
 test('the demo gig as it ships: a song with no words and no chart is information, not counted as not ready (hub, #448)', async ({ app }) => {
   await liveV2(app);
   await openEvent(app, SEED.gigToday);

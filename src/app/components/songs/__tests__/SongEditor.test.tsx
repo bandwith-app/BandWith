@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 /*
@@ -52,6 +52,7 @@ vi.mock('@/lib/services/songFiles', async (importOriginal) => ({
 import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
 import type { SongDraft } from '@/lib/songDraft';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 
 const song = {
   id: 'song-1',
@@ -218,6 +219,42 @@ describe('a failed save (case 42)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Not saved. Nothing is lost.');
     expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1' }), 'learning');
     expect(screen.getByTestId('song-editor')).toBeTruthy();
+  });
+});
+
+describe('what Save says about the line timing (case 40, review 12-21)', () => {
+  const toasts: string[] = [];
+  const heard = (e: Event) => void toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+  const type = (lyrics: string) => fireEvent.change(screen.getByRole('textbox', { name: 'Lyrics' }), { target: { value: lyrics } });
+  beforeEach(() => {
+    toasts.length = 0;
+    window.addEventListener(APP_TOAST_EVENT, heard);
+  });
+  afterEach(() => window.removeEventListener(APP_TOAST_EVENT, heard));
+
+  it('a chord row added: the line to tap again is named, not just "Chords saved"', async () => {
+    const lyrics = '[C] [G] [Am] [F]\n[Bb]Lights on the [F]bridge';
+    edit.save.mockImplementation(async () => ({ saved: { ...song, lyrics }, timing: { kept: true, retap: [0] } }));
+    render(<SongPage {...props()} />);
+    await openEditor('Expert');
+    tab('Words');
+    type(lyrics);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(toasts).toContain('Saved. Line 1 · Tap its time again'));
+  });
+
+  it('the words saved but the status not: Try again still names the line', async () => {
+    const lyrics = '[Bb]Lights on the [F]bridge\nOne more line';
+    edit.save.mockImplementation(async (_loaded: Song, d: SongDraft) => (d.lyrics === lyrics && edit.save.mock.calls.length === 1 ? { saved: { ...song, lyrics }, timing: { kept: true, retap: [1] } } : { saved: { ...song, lyrics } }));
+    const onSetStatus = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    render(<SongPage {...props({ onSetStatus })} />);
+    await openEditor('Expert');
+    tab('Words');
+    type(lyrics);
+    fireEvent.click(screen.getByRole('button', { name: 'Learning' }));
+    fireEvent.click(saveButton());
+    fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(toasts).toContain('Saved. Line 2 · Tap its time again'));
   });
 });
 
