@@ -293,13 +293,23 @@ describe('49 YouTube stays visible next to the lyrics; 50 Spotify has its own pl
     expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   });
 
-  it('review M4: the player folds with the header while reading, still loaded', async () => {
+  it('review M4 + round 2: a YouTube video never folds away while it plays (its sound alone is not allowed)', async () => {
     const { PracticeEmbed } = await import('../PracticePlayer');
     const { rerender } = render(<PracticeEmbed video="https://youtu.be/dQw4w9WgXcQ" title="Ferry Lights" />);
     expect(screen.getByTestId('practice-embed').hasAttribute('data-folded')).toBe(false);
     rerender(<PracticeEmbed video="https://youtu.be/dQw4w9WgXcQ" title="Ferry Lights" folded />);
-    expect(screen.getByTestId('practice-embed').hasAttribute('data-folded')).toBe(true);
+    const box = screen.getByTestId('practice-embed');
+    expect(box.hasAttribute('data-folded')).toBe(false);
+    expect(box.getAttribute('aria-hidden')).toBeNull();
+    expect(box.hasAttribute('inert')).toBe(false);
     expect(screen.getByTitle('Video · Ferry Lights')).toBeTruthy();
+  });
+
+  it('review M4: Spotify’s player folds with the header while reading, still loaded', async () => {
+    const { PracticeEmbed } = await import('../PracticePlayer');
+    render(<PracticeEmbed spotify="https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" title="Ferry Lights" folded />);
+    expect(screen.getByTestId('practice-embed').hasAttribute('data-folded')).toBe(true);
+    expect(screen.getByTitle('Spotify · Ferry Lights')).toBeTruthy();
   });
 
   it('a song with a Spotify track: Spotify’s own player in the reader', () => {

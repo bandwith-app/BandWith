@@ -152,14 +152,16 @@ export const PracticeEmbed: React.FC<{
   video?: string | null;
   spotify?: string | null;
   title: string;
-  /** The reader's header is folded (reading): the player folds with it, kept loaded so it goes on playing. */
+  /** The reader's header is folded (reading): Spotify's player folds with it, kept loaded so it goes on
+   *  playing. A YouTube video never folds: playing its sound with the picture hidden breaks its terms. */
   folded?: boolean;
-}> = ({ video, spotify, title, folded }) => {
+}> = ({ video, spotify, title, folded: headerFolded }) => {
   const t = useT();
   const youtube = youTubeEmbedUrl(video, typeof window === 'undefined' ? undefined : window.location.origin);
   const watch = youTubeWatchUrl(video);
   const sp = youtube ? null : spotifyEmbedUrl(spotify);
   if (!youtube && !sp) return null;
+  const folded = !!headerFolded && !youtube;
   return (
     <div
       className={cn('bw-practice-embed shrink-0 grid transition-[grid-template-rows] duration-200 ease-out', folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
