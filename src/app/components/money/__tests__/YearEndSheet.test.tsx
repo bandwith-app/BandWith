@@ -115,6 +115,8 @@ describe('YearEndSheet (plan F7)', () => {
 
   it('another country: totals per musician only, no W-9, no 1099', async () => {
     mocks.pricing.mockResolvedValue({ currency: 'EUR', country: 'IT' });
+    // The band's gigs with no currency saved: in the band's (euros).
+    mocks.rows.mockResolvedValue({ data: { ...rows, gigs: rows.gigs.map((g) => ({ ...g, currency: null })) }, missing: false, error: null });
     open();
     await screen.findAllByTestId('year-end-row');
     await waitFor(() => expect(screen.getByTestId('year-end-paid').textContent).toBe('€2,250.50'));
@@ -168,6 +170,97 @@ describe('YearEndSheet (plan F7)', () => {
     expect(pack).toContain('Marta C.,Musician,2,250.50,250.00,,USD,Yes,No');
     expect(pack).toContain('1099-NEC threshold for payments made in 2026: $2,000.00');
     expect(pack).toContain('not tax advice');
+  });
+
+  // Block 7 review H1 (180): a gig saved in euros in a dollar band was added into the dollars.
+  it('a gig in euros: its money apart, in euros, never in the dollar total nor the 1099 check', async () => {
+    const abroad = parseOverviewRows({
+      gigs: [
+        { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-07-04', status: 'completed', event_type: 'festival', currency: 'USD', fee: 3500, payment_status: 'paid', paid_on: '2026-07-05', client_name: 'City Parks' },
+        { id: 'lyon', title: 'Festival Lyon', event_date: '2026-10-17', status: 'completed', event_type: 'festival', currency: 'EUR', fee: 3000, payment_status: 'paid', paid_on: '2026-10-20', client_name: 'Festival Lyon' },
+      ],
+      payouts: [
+        { event_id: 'fest', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 2000, paid_at: '2026-07-06T10:00:00Z', paid_on: '2026-07-06', paid_method: 'zelle' },
+        { event_id: 'lyon', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 2500, paid_at: '2026-10-21T10:00:00Z', paid_on: '2026-10-21', paid_method: 'bank' },
+      ],
+      deputies: [],
+      expenses: [],
+    });
+    mocks.rows.mockResolvedValue({ data: abroad, missing: false, error: null });
+    open();
+    await screen.findByTestId('year-end-us-note');
+    expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,000.00 · €2,500.00');
+    const nina = row('member:nina');
+    expect(nina.textContent).toContain('Also on gigs in other currencies: Paid €2,500.00 · still to pay €0.00');
+    expect(nina.textContent).not.toContain('$');
+    expect(within(nina).queryByText('1099-NEC')).toBeNull();
+    fireEvent.click(screen.getByTestId('export-income'));
+    await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(1));
+    const income = await textOf(mocks.share.mock.calls[0][0]);
+    expect(income).toContain('Festival Lyon,Payment,3000.00,EUR,');
+    expect(income).toContain(',,,,Total,3500.00,USD,');
+    expect(income).toContain(',,,,Total,3000.00,EUR,');
+    fireEvent.click(screen.getByRole('button', { name: 'Year-end totals (CSV)' }));
+    await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(2));
+    const pack = await textOf(mocks.share.mock.calls[1][0]);
+    expect(pack).toContain('Nina K.,Musician,1,2500.00,0.00,,EUR,,');
+    expect(pack).toContain('Total,,,2000.00,0.00,0.00,USD,,');
+    expect(pack).toContain('Total,,,2500.00,0.00,0.00,EUR,,');
+  });
+
+  // Review M3: a member's euros showed paid + still to pay + sent-not-confirmed as one figure, and the
+  // waiting note left the euros sent and not confirmed out.
+  it('other currencies: paid, still to pay and sent-not-confirmed apart, per currency; the waiting note has them too', async () => {
+    const abroad = parseOverviewRows({
+      gigs: [
+        { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-07-04', status: 'completed', event_type: 'festival', currency: 'USD', fee: 3500, payment_status: 'paid', paid_on: '2026-07-05', client_name: 'City Parks' },
+        { id: 'lyon', title: 'Festival Lyon', event_date: '2026-10-17', status: 'completed', event_type: 'festival', currency: 'EUR', fee: 3000, payment_status: 'paid', paid_on: '2026-10-20', client_name: 'Festival Lyon' },
+        { id: 'nice', title: 'Jazz à Nice', event_date: '2026-11-07', status: 'completed', event_type: 'festival', currency: 'EUR', fee: 2000, payment_status: 'pending', client_name: 'Nice Jazz' },
+        { id: 'paris', title: 'Paris Club Night', event_date: '2026-11-21', status: 'completed', event_type: 'club', currency: 'EUR', fee: 1500, payment_status: 'pending', client_name: 'Le Duc' },
+      ],
+      payouts: [
+        { event_id: 'fest', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 100, paid_at: '2026-07-06T10:00:00Z', paid_on: '2026-07-06', paid_method: 'zelle', received_at: null },
+        { event_id: 'lyon', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 2500, paid_at: '2026-10-21T10:00:00Z', paid_on: '2026-10-21', paid_method: 'bank' },
+        { event_id: 'nice', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 300, paid_at: null },
+        { event_id: 'paris', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 200, paid_at: '2026-11-22T10:00:00Z', paid_on: '2026-11-22', paid_method: 'bank', received_at: null },
+      ],
+      deputies: [],
+      expenses: [],
+    });
+    mocks.rows.mockResolvedValue({ data: abroad, missing: false, error: null });
+    open();
+    await screen.findByTestId('year-end-us-note');
+    const nina = row('member:nina');
+    expect(nina.textContent).not.toContain('€3,000.00');
+    const eur = within(nina).getByTestId('year-end-other');
+    expect(eur.getAttribute('data-currency')).toBe('EUR');
+    expect(eur.textContent).toContain('Paid €2,500.00 · still to pay €300.00');
+    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not confirmed: €200.00');
+    expect(nina.textContent).not.toContain('$');
+    const waiting = screen.getByTestId('year-end-waiting').textContent!;
+    expect(waiting).toContain('$100.00 · €200.00');
+  });
+
+  // Review 12-21 (4): only sent money in another currency: no "Paid €0.00 · still to pay €0.00" line.
+  it('another currency with only sent-not-confirmed money shows just that line', async () => {
+    const abroad = parseOverviewRows({
+      gigs: [
+        { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-07-04', status: 'completed', event_type: 'festival', currency: 'USD', fee: 3500, payment_status: 'paid', paid_on: '2026-07-05', client_name: 'City Parks' },
+        { id: 'paris', title: 'Paris Club Night', event_date: '2026-11-21', status: 'completed', event_type: 'club', currency: 'EUR', fee: 1500, payment_status: 'paid', paid_on: '2026-11-22', client_name: 'Le Duc' },
+      ],
+      payouts: [
+        { event_id: 'fest', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 100, paid_at: '2026-07-06T10:00:00Z', paid_on: '2026-07-06', paid_method: 'zelle', received_at: '2026-07-07T10:00:00Z' },
+        { event_id: 'paris', user_id: 'nina', name: 'Nina K.', status: 'confirmed', fee: 200, paid_at: '2026-11-22T10:00:00Z', paid_on: '2026-11-22', paid_method: 'bank', received_at: null },
+      ],
+      deputies: [],
+      expenses: [],
+    });
+    mocks.rows.mockResolvedValue({ data: abroad, missing: false, error: null });
+    open();
+    await screen.findByTestId('year-end-us-note');
+    const eur = within(row('member:nina')).getByTestId('year-end-other');
+    expect(eur.textContent).not.toContain('Paid €0.00');
+    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not confirmed: €200.00');
   });
 
   it('before 212 there is nothing to export yet, and it says so', async () => {

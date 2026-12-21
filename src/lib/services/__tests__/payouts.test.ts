@@ -355,3 +355,20 @@ describe('how a person wants to be paid (221)', () => {
     expect(await getEventPayoutPrefs('e1')).toEqual({ data: {}, error: null });
   });
 });
+
+// Review 12-21: what an undo of "Received" came to.
+describe('undoOutcome', () => {
+  it('reads each answer', async () => {
+    const { undoOutcome } = await import('../payouts');
+    const err = (code?: string, message = 'x') => Object.assign(new Error(message), { code });
+    expect(undoOutcome(null)).toBe('done');
+    expect(undoOutcome(err('BW224'))).toBe('refused');
+    expect(undoOutcome(err('P0002'))).toBe('refused');
+    expect(undoOutcome(err('P0002'), true)).toBe('done');
+    expect(undoOutcome(err('PGRST202'))).toBe('refused');
+    expect(undoOutcome(err('42883'))).toBe('refused');
+    expect(undoOutcome(err('42501'))).toBe('refused');
+    expect(undoOutcome(err(undefined, 'Failed to fetch'))).toBe('retry');
+    expect(undoOutcome(err(undefined, 'Failed to fetch'), true)).toBe('retry');
+  });
+});

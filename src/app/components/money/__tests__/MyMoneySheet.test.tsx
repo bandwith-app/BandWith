@@ -15,12 +15,19 @@ vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...
 const getMyPayoutPref = vi.fn();
 const setMyPayoutPref = vi.fn();
 const confirmPayoutReceived = vi.fn();
+const undoPayoutReceived = vi.fn();
+const showAppToast = vi.fn();
+vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => showAppToast(...a) }));
+const { undoOutcome: realUndoOutcome } = await vi.importActual<typeof import('@/lib/services/payouts')>('@/lib/services/payouts');
 vi.mock('@/lib/services/payouts', () => ({
   getMemberStatement: (...a: unknown[]) => getMemberStatement(...a),
   // M1 (221): the member's own preference and their own "Received".
   getMyPayoutPref: (...a: unknown[]) => getMyPayoutPref(...a),
   setMyPayoutPref: (...a: unknown[]) => setMyPayoutPref(...a),
   confirmPayoutReceived: (...a: unknown[]) => confirmPayoutReceived(...a),
+  // 12-20 #176 (281): the member's undo of their own "Received".
+  undoPayoutReceived: (...a: unknown[]) => undoPayoutReceived(...a),
+  undoOutcome: (...a: [unknown, boolean?]) => realUndoOutcome(...a),
   // 254: who sent it and "I haven't received this" (a server before 254 has neither).
   getPayoutNotes: async () => ({ data: [], error: null, supported: false }),
   flagPayout: async () => ({ flaggedAt: null, error: null }),
@@ -50,6 +57,8 @@ beforeEach(() => {
   getMyPayoutPref.mockResolvedValue({ data: null, error: null, supported: true });
   setMyPayoutPref.mockReset();
   confirmPayoutReceived.mockReset();
+  undoPayoutReceived.mockReset();
+  showAppToast.mockReset();
   buildStatementPdfReady.mockClear();
   shareFile.mockClear();
   rpc.mockClear();
@@ -143,8 +152,9 @@ describe('My money', () => {
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalledTimes(2));
     for (const call of getMemberStatement.mock.calls) expect(call.slice(0, 2)).toEqual(['b1', 'me']);
-    // No gig fee, band fund, expenses or lineup: no other request at all.
-    expect(rpc).not.toHaveBeenCalled();
+    // No gig fee, band fund, expenses or lineup: no other request at all. The one rpc is the
+    // years with gigs (187): the member's own statement, dates only.
+    for (const call of rpc.mock.calls) expect(call).toEqual(['bw_member_statement', expect.objectContaining({ p_band_id: 'b1', p_user_id: 'me' })]);
     expect(from).not.toHaveBeenCalled();
     expect(screen.queryByText(/band fund|band fee|expenses/i)).toBeNull();
     // One musician: no picker to look at someone else.
@@ -189,6 +199,62 @@ describe('My money: "Received" and how I get paid', () => {
     await waitFor(() => expect(screen.getByTestId('my-money-paid').textContent).toContain('$550.00'));
     expect(screen.queryByTestId('my-money-sent')).toBeNull();
     expect(list.getAllByRole('listitem')[1].textContent).toContain('Paid · Venmo · Nov 27');
+  });
+
+  // 12-20 #176: a "Received" tapped by mistake is undone from the toast.
+  it('"Received" says so with an Undo, and Undo puts the payout back to sent', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
+    undoPayoutReceived.mockResolvedValue({ error: null });
+    render(<MyMoneySheet {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
+    await waitFor(() => expect(showAppToast).toHaveBeenCalled());
+    const [message, type, action] = showAppToast.mock.calls[0] as [string, string, { label: string; onClick: () => Promise<void> }];
+    expect(message).toBe('Marked as received');
+    expect(type).toBe('success');
+    expect(action.label).toBe('Undo');
+    await waitFor(() => expect(screen.queryByTestId('my-money-sent')).toBeNull());
+    await act(async () => {
+      await action.onClick();
+    });
+    expect(undoPayoutReceived).toHaveBeenCalledWith('b');
+    await waitFor(() => expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00'));
+    expect(screen.getByRole('button', { name: 'Received: Summer Fest Opening' })).toBeTruthy();
+  });
+
+  it('an Undo the server refuses leaves it received and says so', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
+    undoPayoutReceived.mockResolvedValue({ error: Object.assign(new Error('late'), { code: 'BW224' }) });
+    render(<MyMoneySheet {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
+    await waitFor(() => expect(showAppToast).toHaveBeenCalled());
+    const action = showAppToast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await action.onClick();
+    });
+    expect(showAppToast).toHaveBeenLastCalledWith('Couldn’t undo. Ask an admin of the band to fix it.', 'error');
+    expect(screen.queryByTestId('my-money-sent')).toBeNull();
+  });
+
+  it('review 12-21: an Undo that does not reach the server offers Try again, which undoes it', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
+    undoPayoutReceived.mockResolvedValueOnce({ error: new Error('offline') }).mockResolvedValueOnce({ error: null });
+    render(<MyMoneySheet {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
+    await waitFor(() => expect(showAppToast).toHaveBeenCalled());
+    const undo = showAppToast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await undo.onClick();
+    });
+    const [message, type, retry] = showAppToast.mock.calls[showAppToast.mock.calls.length - 1] as [string, string, { label: string; onClick: () => Promise<void> }];
+    expect([message, type, retry?.label]).toEqual(['Couldn’t undo. Try again.', 'error', 'Try again']);
+    await act(async () => {
+      await retry.onClick();
+    });
+    expect(undoPayoutReceived).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00'));
   });
 
   it('a "Received" that does not reach the server leaves it open and says so', async () => {

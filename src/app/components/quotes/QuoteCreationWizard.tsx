@@ -98,6 +98,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
 import { clockRange } from '@/lib/clock';
+import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
@@ -2119,6 +2120,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     const id = window.setTimeout(() => setPricingMissing(false), 6000);
     return () => window.clearTimeout(id);
   }, [pricingMissing]);
+  // Block 7 low (b): the Deck's scroll room follows the pinned bar, notice included.
+  const deckActionsRef = useDeckActionsHeight();
   const pricingMissingNotice = (
     <FormError>
       {pricingMissing === 'unpriced'
@@ -4165,7 +4168,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <>
             {renderEditAccordionView()}
             <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
-              {editActionsWithNotice}
+              <div ref={deckActionsRef}>{editActionsWithNotice}</div>
             </div>
           </>,
         )}
@@ -4688,7 +4691,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           {/* Like the gig wizard's, the actions stay in reach on the Deck,
               pinned to its bottom edge above the bar (`.bw-deck-actions`). */}
           <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
-            {stepActionsWithNotice}
+            <div ref={deckActionsRef}>{stepActionsWithNotice}</div>
           </div>
         </>,
       )}

@@ -37,6 +37,9 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
     }
     case 'eventChange':
       return eventChangeText(op, t);
+    case 'repertoire':
+      // A song or setlist made with no signal (317): its own words.
+      return op.words;
     case 'gigSetlist': {
       const named = op.songs.map((r) => titles[r.song_id]);
       const head = t('Setlist changes for a gig, not saved: someone else changed it meanwhile.');

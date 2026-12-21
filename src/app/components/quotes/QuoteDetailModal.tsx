@@ -36,7 +36,8 @@ interface QuoteDetailModalProps {
   onSetOutcome?: (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => void;
   /** A draft was shared from here and is now SENT. */
   onSent?: (quote: Quote) => void;
-  onOpenBandSettings?: () => void;
+  /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
   /** The client answered on the quote page (migration 099): refresh the list. */
   onClientStatus?: (quote: Quote, status: string) => void;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
@@ -88,6 +89,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
+  const [balanceResume, setBalanceResume] = useState(0);
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
@@ -419,7 +422,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         bandId={selectedBand?.id}
         bandName={selectedBand?.name}
         onClose={() => setIsShareOpen(false)}
-        onOpenBandSettings={onOpenBandSettings}
+        onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
         onSent={() => onSent?.({ ...quote, status: 'SENT' })}
         kind={shareKind}
         onLinkChanged={() => setLinkRefresh((n) => n + 1)}
@@ -451,11 +454,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           bandId={selectedBand.id}
           bandName={selectedBand.name}
           eventId={quote.convertedToEventId}
+          resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
-                  onOpenBandSettings();
+                  // 183: back from Pricing the balance sheet opens again with the new details.
+                  onOpenBandSettings(() => {
+                    setBalanceResume((n) => n + 1);
+                    setIsBalanceOpen(true);
+                  });
                 }
               : undefined
           }

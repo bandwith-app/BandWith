@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
-import { cashByMonth, limitOverviewRows, moneyOverview, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { bandCurrencyRows, cashByMonth, limitOverviewRows, moneyOverview, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { useCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { toLocalDateString } from '@/lib/dates';
 
 /** Months of the cash chart, oldest first, the current month last. */
 export const CASH_MONTHS = 6;
+/** Years before this one read for the clients who still owe (the chart's months are within them). */
+export const OWING_YEARS_BACK = 2;
 
 export interface MoneyOverviewState {
   /** loading: first load. missing: the database has no bw_money_overview yet (before 212). off: not an admin. */
@@ -27,6 +30,8 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
   const [status, setStatus] = useState<MoneyOverviewState['status']>(bandId ? 'loading' : 'off');
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  // The band's currency: a gig saved in another one is counted apart (180).
+  const { code: currency } = useCurrency();
 
   useEffect(() => {
     if (!bandId) {
@@ -37,10 +42,10 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     let cancelled = false;
     const now = new Date();
     const year = now.getFullYear();
-    // The year's tiles, and the chart's months when they start last year.
-    const chartStart = new Date(year, now.getMonth() - (CASH_MONTHS - 1), 1);
-    const yearStart = new Date(year, 0, 1);
-    const from = toLocalDateString(chartStart < yearStart ? chartStart : yearStart);
+    // The year's tiles, the chart's months when they start last year, and (review M6) the
+    // clients who still owe for a gig of the two years before: in January, December's unpaid
+    // balances stay. Two years back is as far as bw_money_overview reads in one call (1100 days).
+    const from = `${year - OWING_YEARS_BACK}-01-01`;
     void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setStatus('missing');
@@ -67,13 +72,13 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     if (!rows || status !== 'ready') return { status, overview: null, rows: null, cash: [], reload };
     const now = new Date();
     const shown = limitOverviewRows(rows, windowStart);
-    const byMonth = cashByMonth(shown);
+    const byMonth = cashByMonth(bandCurrencyRows(shown, currency));
     const cash = Array.from({ length: CASH_MONTHS }, (_, i) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (CASH_MONTHS - 1 - i), 1);
       const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const m = byMonth.get(month);
       return { month, in: m?.in ?? 0, out: m?.out ?? 0, approx: !!m?.approx };
     });
-    return { status, overview: moneyOverview(shown, { year: now.getFullYear(), today: toLocalDateString(now) }), rows: shown, cash, reload };
-  }, [rows, status, windowStart, reload]);
+    return { status, overview: moneyOverview(shown, { year: now.getFullYear(), today: toLocalDateString(now), currency }), rows: shown, cash, reload };
+  }, [rows, status, windowStart, reload, currency]);
 }
