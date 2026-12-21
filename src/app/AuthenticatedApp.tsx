@@ -489,6 +489,8 @@ export default function AuthenticatedApp() {
   activeTabRef.current = activeTab;
   /** Bumped by every gig opening: a slower earlier one then stays closed (25). */
   const eventOpenSeqRef = useRef(0);
+  /** A gig asked for by id still loading (a push, a link): Home's own next gig waits (review 2 M3). */
+  const eventPendingUntilRef = useRef(0);
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
   // One pane: a page opened from a hub (a gig from a Home card, Gear, a
@@ -1615,10 +1617,13 @@ export default function AuthenticatedApp() {
     // A page opened since (a seq handed out) is not covered by this gig.
     const seqAtTap = nav.now().seq;
     const isCurrent = () => token === eventOpenSeqRef.current && nav.now().seq === seqAtTap;
+    eventPendingUntilRef.current = Date.now() + 8000;
     const fail = (message?: string) => {
+      if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (isCurrent()) setEventLoadError({ id: eventDbId, kind: 'error', message });
     };
     const openAt = (item: EventData) => {
+      if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (!isCurrent()) return;
       handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
     };
@@ -2258,6 +2263,10 @@ export default function AuthenticatedApp() {
   }, [refetchNotifications, setRealNotifications]);
   markRowsReadRef.current = markRowsRead;
 
+  const inboxNotificationsRef = useRef(inboxNotifications);
+  inboxNotificationsRef.current = inboxNotifications;
+  // Set below, once the Inbox's list helpers exist (closeFrontsRef runs it).
+  const keepInboxListRef = useRef<() => void>(() => {});
   const handleOpenNotifications = useCallback(() => {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
@@ -2713,6 +2722,7 @@ export default function AuthenticatedApp() {
     nav.close('notification');
     nav.close('inbox');
   };
+  keepInboxListRef.current = () => keepInboxList();
   /** What an invite answer says once sent; the page on screen stays (5, 18, 32). */
   const answerSentMessage = (going: boolean, title?: string) =>
     going
@@ -2720,8 +2730,17 @@ export default function AuthenticatedApp() {
       : t("Answer sent: can't make it");
   /** A notification answered: back to where it was opened from (the Inbox, 18). */
   const closeNotification = () => {
-    setSelectedNotifications([]);
+    keepInboxList();
     nav.close('notification');
+  };
+  /**
+   * The Inbox stays open under what it opens (18): its list is kept, fresh,
+   * so closing that page shows the items still to handle (review 2 H1).
+   * With no Inbox open the snapshot goes.
+   */
+  const keepInboxList = () => {
+    const inboxOn = topOf(nav.now()).hub?.id === 'inbox' || nav.now().stack.some((p) => p.hub?.id === 'inbox');
+    setSelectedNotifications(inboxOn ? collapseInbox(inboxNotificationsRef.current || []) : []);
   };
 
   const toggleIdentity = () => {
@@ -3052,7 +3071,7 @@ export default function AuthenticatedApp() {
     setIsDayPickerOpen(false);
     setIsPlusMenuOpen(false);
     setIsControlDeckOpen(false);
-    setSelectedNotifications([]);
+    keepInboxListRef.current();
     setShowNewChat(false);
     setShowCreateBand(false);
     setShowPersonalGigModal(false);
@@ -3143,6 +3162,17 @@ export default function AuthenticatedApp() {
         return handled;
       }
 
+      // A page over another (the plan over the gig wizard or a quote): it is
+      // in front, so Back closes it before any sheet hidden beneath it (29,
+      // review 2 M1). Its own sheets answered step 0.
+      {
+        const top = topOf(nav.now());
+        if (top.over) {
+          nav.close(top.over.id);
+          return true;
+        }
+      }
+
       // 1. Transient Notifications & Popups
       // The urgent popup only shows when no RSVP or poll sheet covers it, and
       // waits while another sheet or Stage is open (#271) or the person is
@@ -3168,9 +3198,18 @@ export default function AuthenticatedApp() {
         setEventLoadError(null);
         return true;
       }
-      if (s.selectedNotifications.length > 0) {
-        setSelectedNotifications([]);
-        return true;
+      // The Inbox on screen (nothing opened from it in front): Back closes it
+      // in one press, list and layer (review 2 H1).
+      {
+        const top = topOf(nav.now());
+        if (top.hub?.id === 'inbox' && !top.detail && !top.over) {
+          closeInbox();
+          return true;
+        }
+        if (s.selectedNotifications.length > 0 && !nav.now().stack.some((p) => p.hub?.id === 'inbox')) {
+          setSelectedNotifications([]);
+          return true;
+        }
       }
 
       // 2. Modals, Sheets & Creation Flows
@@ -4034,6 +4073,8 @@ export default function AuthenticatedApp() {
     });
     homeAutoDetailRef.current = done;
     if (!open || !next) return;
+    // A gig from a push or link is on its way: it opens, not Home's next one.
+    if (Date.now() < eventPendingUntilRef.current) return;
     handleEventCardClick(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen]);
@@ -5550,6 +5591,7 @@ export default function AuthenticatedApp() {
             <ResidencyScreen
               key={`residency-${openResidency.seriesId}`}
               seriesId={openResidency.seriesId}
+              front={nav.top.over?.id === 'residency'}
               isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
               currentUserId={user?.id}
               names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}

@@ -364,7 +364,11 @@ test.describe('navigation model', () => {
     await shot(app.page, '18-inbox-chat');
     await systemBack(app);
     await expect(inbox.first()).toBeVisible();
-    await expect(app.page.getByText('+1, then straight into September!').filter({ visible: true }).first()).toBeVisible();
+    // The list is there, with the other items still to handle (review 2 H1).
+    await expect(inbox.first().getByText('Vote on rehearsal dates').first()).toBeVisible();
+    // One Back closes it.
+    await systemBack(app);
+    await expect(inbox).toHaveCount(0);
   });
 
   test('10: a gig opened from a kit in Gear closes back to Gear', async ({ app }) => {

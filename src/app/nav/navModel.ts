@@ -69,6 +69,8 @@ export interface Place {
    * it shows that place again (12-20 case 17, review H1/H2).
    */
   over?: Layer<HubId> | null;
+  /** The page that was over this place when another opened over it (the plan over pricing over a gig): kept mounted too. */
+  under?: Layer<HubId> | null;
 }
 
 export interface NavState {
@@ -127,6 +129,7 @@ export const litSection = (s: NavState): Section => sectionOf(topOf(s));
 /** Is this layer open in the place on screen? (Hub, detail, or a detail kept aside.) */
 export function layerIn(p: Place, id: LayerId): Layer | null {
   if (p.over?.id === id) return p.over;
+  if (p.under?.id === id) return p.under;
   if (p.hub?.id === id) return p.hub;
   if (p.detail?.id === id) return p.detail;
   if (p.aside?.id === id) return p.aside;
@@ -153,11 +156,13 @@ export function columnsOf(p: Place, twoPane: boolean): Array<{ kind: 'tab' | 'hu
 }
 
 const hasKey = (p: Place, key: number) =>
-  p.over?.key === key || p.hub?.key === key || p.detail?.key === key || p.aside?.key === key;
+  p.over?.key === key ||
+  p.under?.key === key || p.hub?.key === key || p.detail?.key === key || p.aside?.key === key;
 
 const withoutKey = (p: Place, key: number): Place => ({
   ...p,
   over: p.over?.key === key ? null : p.over ?? null,
+  under: p.under?.key === key || p.over?.key === key ? null : p.under ?? null,
   hub: p.hub?.key === key ? null : p.hub,
   // A detail opened from a closed one goes with it.
   detail: p.detail?.key === key || p.aside?.key === key ? null : p.detail,
@@ -204,7 +209,8 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       if (a.over && top.hub?.id !== a.id) {
         // Over the place on screen, which stays as it is beneath.
         const seq = s.seq + 1;
-        return { seq, stack: [...s.stack, { ...top, over: { id: a.id, arg: a.arg, key: seq } }] };
+        // Over a page that is itself over it: that one stays mounted beneath (review 2 M2).
+        return { seq, stack: [...s.stack, { ...top, over: { id: a.id, arg: a.arg, key: seq }, under: top.over ?? top.under ?? null }] };
       }
       if (top.hub?.id === a.id && !top.over) {
         if (top.hub.arg === a.arg && !top.detail) return s;
@@ -256,6 +262,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         stack: s.stack.map((p) => ({
           ...p,
           ...(p.over ? { over: fix(p.over) as Place['over'] } : {}),
+          ...(p.under ? { under: fix(p.under) as Place['under'] } : {}),
           hub: fix(p.hub) as Place['hub'],
           detail: fix(p.detail) as Place['detail'],
           aside: fix(p.aside) as Place['aside'],
@@ -269,7 +276,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
 export function backOf(s: NavState): NavState | null {
   if (s.stack.length > 1) return { ...s, stack: s.stack.slice(0, -1) };
   const root = s.stack[0];
-  if (root.over) return { ...s, stack: [{ ...root, over: null }] };
+  if (root.over) return { ...s, stack: [{ ...root, over: root.under ?? null, under: null }] };
   if (root.detail) return { ...s, stack: [{ ...root, detail: null, aside: null }] };
   if (root.hub) return { ...s, stack: [{ ...root, hub: null }] };
   if (root.tab !== 'Home') return { ...s, stack: [emptyPlace('Home')] };

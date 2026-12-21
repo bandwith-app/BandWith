@@ -182,6 +182,41 @@ describe('navigation model: the cases', () => {
     expect(topOf(run(s, { type: 'back' }))).toMatchObject({ hub: { id: 'repertoire' }, detail: null });
   });
 
+  it('a page over a page over a gig keeps both beneath it (the plan over pricing over a gig, review 2 M2)', () => {
+    const gig = run(initialNav('Events'), { type: 'openDetail', id: 'event', arg: 'g1' });
+    const pricing = run(gig, { type: 'openHub', id: 'pricing', over: true });
+    const plan = run(pricing, { type: 'openHub', id: 'settings', arg: 'plan', over: true });
+    expect(openLayer(plan, 'settings')?.arg).toBe('plan');
+    expect(openLayer(plan, 'pricing')).not.toBeNull(); // still mounted
+    expect(openLayer(plan, 'event')?.arg).toBe('g1');
+    expect(litSection(plan)).toBe('Settings');
+    expect(run(plan, { type: 'close', id: 'settings' }).stack).toEqual(pricing.stack);
+    expect(run(plan, { type: 'back' }, { type: 'back' }).stack).toEqual(gig.stack);
+  });
+
+  it('every nav target from a place with a page over it leaves a valid screen', () => {
+    const base = run(initialNav('Home'), { type: 'openHub', id: 'card', arg: 'quotes' }, { type: 'openDetail', id: 'event', arg: 'g' });
+    const over = run(base, { type: 'openHub', id: 'residency', arg: { seriesId: 's' }, over: true });
+    const targets: NavAction[] = [
+      ...SECTIONS.map((section) => ({ type: 'go', section }) as NavAction),
+      ...HUB_IDS.map((id) => ({ type: 'openHub', id }) as NavAction),
+      ...HUB_IDS.map((id) => ({ type: 'openHub', id, over: true }) as NavAction),
+      ...DETAIL_IDS.map((id) => ({ type: 'openDetail', id, arg: 'x' }) as NavAction),
+      { type: 'back' },
+      { type: 'close', id: 'residency' },
+    ];
+    for (const a of targets) {
+      const next = run(over, a);
+      expect(next.stack.length, JSON.stringify(a)).toBeGreaterThan(0);
+      expect(columnsOf(topOf(next), true).length, JSON.stringify(a)).toBeLessThanOrEqual(2);
+      // Back from there always gets back to the residency over the gig, or below it.
+      let b: NavState | null = next;
+      let steps = 0;
+      while (b && steps++ < 10) b = backOf(b);
+      expect(steps, JSON.stringify(a)).toBeLessThan(10);
+    }
+  });
+
   it('17: the plan opened over a quote keeps the quote beneath, and closing it shows the quote as it was', () => {
     const quote = run(initialNav('Home'), { type: 'openHub', id: 'card', arg: 'quotes' });
     const over = run(quote, { type: 'openHub', id: 'settings', arg: 'plan', over: true });

@@ -96,3 +96,43 @@ describe('31: taken off a gig, I can write to an admin or clear the notice', () 
     expect(app).toMatch(/removed: \{ adminId: \(admins\?\.\[0\]/);
   });
 });
+
+describe('review 2', () => {
+  it('H1: the Inbox keeps its list under what it opens; Back closes it in one press', () => {
+    const close = block(app, 'const closeNotification = () => {', 'const toggleIdentity');
+    expect(close).toMatch(/keepInboxList\(\);/);
+    expect(close).not.toMatch(/setSelectedNotifications\(\[\]\)/);
+    expect(close).toMatch(/collapseInbox\(inboxNotificationsRef\.current/);
+    expect(app).toMatch(/if \(top\.hub\?\.id === 'inbox' && !top\.detail && !top\.over\) \{\s*closeInbox\(\);/);
+  });
+
+  it('H2: a residency over a gig is in front of the hub beneath', () => {
+    expect(app).toMatch(/front=\{nav\.top\.over\?\.id === 'residency'\}/);
+  });
+
+  it('M1: Back closes a page over another before sheets beneath it', () => {
+    const chain = block(app, 'backChainRef.current = (mode, asked = false) => {', '// 2. Modals');
+    expect(chain.indexOf('if (top.over) {')).toBeGreaterThan(-1);
+    expect(chain.indexOf('if (top.over) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
+  });
+
+  it('M3: Home’s next gig waits for a gig asked for by id', () => {
+    expect(app).toMatch(/if \(Date\.now\(\) < eventPendingUntilRef\.current\) return;\s*handleEventCardClick\(next\);/);
+  });
+});
+
+describe('5, 32: an answer keeps the page I was on, with a line saying what happened', () => {
+  it('no answer opens the gig or the Calendar afterwards', () => {
+    expect(app).not.toMatch(/else if \(navId\) setTimeout\(\(\) => navigateToEvent\(navId\), 300\);/);
+    expect(app.match(/else if \(navId\) setSaveToast\(\{ message: answerSentMessage\(/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(app).toMatch(/setSaveToast\(\{ message: answerSentMessage\(action === "accept_event"/);
+  });
+});
+
+describe('297: a band invite shows on Home on every screen', () => {
+  it('Home’s next gig beside the list does not hide it; a page in the list column does', () => {
+    const rule = 'hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}';
+    expect(block(app, '<PendingInvitesPrompt', '/>')).toContain(rule);
+    expect(block(app, '<JoinRequestsPrompt', '/>')).toContain(rule);
+  });
+});
