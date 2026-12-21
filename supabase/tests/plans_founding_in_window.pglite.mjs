@@ -395,6 +395,43 @@ const blOffer = async (h, u) => {
 }
 
 {
+  // Review 12-21 (8) H1: a downgrade asked for in the months, then the subscription ends; months
+  // later it starts again on the same App Store id: a new purchase, no founding price.
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.9), subscription_id: 'otx_f', requested_sku: 'founding_pro_month' });
+  await h.apply('apple', ev({ type: 'EXPIRATION', subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month', status: 'ended', occurred_at: iso(-0.8) }));
+  await windowOver(h, A);
+  await h.apply('apple', ev({ subscription_id: 'otx_f', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h.acct('otx_f')).founding === false, 'a subscription that ended and starts again after the months: no founding price from the old request');
+  // Medium: the same plan starting again after it ended is a new purchase too.
+  const h2 = await fresh();
+  await h2.people(ALICE); await h2.band(A, 120, ALICE); await founding(h2, A, 60);
+  await h2.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month' }));
+  ok((await h2.acct('otx_g')).founding === true, 'the founder Pro bought in the months has the founding price');
+  await h2.apply('apple', ev({ type: 'EXPIRATION', subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', status: 'ended', occurred_at: iso(-0.8) }));
+  await windowOver(h2, A);
+  await h2.apply('apple', ev({ subscription_id: 'otx_g', payer_user_id: ALICE, band_id: A, sku: 'founding_pro_month', occurred_at: new Date().toISOString() }));
+  ok((await h2.acct('otx_g')).founding === false, 'the same plan starting again after it ended, after the months: no founding price');
+}
+
+{
+  // Review 12-21 (8) H2: an older request for a product never counts once the band asked for
+  // another; an upgrade applied at once is decided now.
+  const h = await fresh();
+  await h.people(ALICE); await h.band(A, 120, ALICE); await founding(h, A, 60);
+  await h.apply('apple', ev({ type: 'INITIAL_PURCHASE', subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month' }));
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.9), subscription_id: 'otx_h', requested_sku: 'founding_bandleader_month' });
+  await windowOver(h, A);
+  await h.apply('apple', { event_id: `e_${++n}`, type: 'PRODUCT_CHANGE', kind: 'record', occurred_at: iso(-0.02), subscription_id: 'otx_h', requested_sku: 'pro_month' });
+  await h.apply('apple', ev({ subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'pro_month', occurred_at: iso(-0.01) }));
+  ok((await h.acct('otx_h')).founding === false, 'the standard Pro after the months has no founding price');
+  await h.apply('apple', ev({ type: 'PRODUCT_CHANGE', subscription_id: 'otx_h', payer_user_id: ALICE, band_id: A, sku: 'founding_bandleader_month', occurred_at: new Date().toISOString() }));
+  ok((await h.acct('otx_h')).founding === false, 'an upgrade back to the founder Bandleader after the months is decided now: no founding price from the old request');
+}
+
+{
   const h = await fresh();
   // Review 12-21 (7): a change of billing period on the same plan (month to year) after the
   // months keeps the founding price: it is not a plan change.

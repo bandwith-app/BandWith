@@ -364,6 +364,9 @@ DECLARE
   v_band uuid := NULLIF(p_event ->> 'band_id', '')::uuid;
   v_sku text := p_event ->> 'sku';
   v_decide_at timestamptz;
+  v_fresh boolean;
+  v_req_at timestamptz;
+  v_req_sku text;
   v_status text := p_event ->> 'status';
   v_customer text := NULLIF(p_event ->> 'customer_id', '');
   v_payer_gone boolean := false;
@@ -546,18 +549,28 @@ BEGIN
   -- A change of plan on the same subscription (an App Store / Paddle upgrade or
   -- downgrade) is a new purchase: decided again from nothing, in both directions
   -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
-  v_founding := CASE WHEN a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan THEN false
-                     ELSE COALESCE(a.founding, false) END;
+  -- A subscription that had ended and starts again (the App Store keeps its id) is a new
+  -- purchase too (review 12-21 (8)).
+  v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR a.status = 'ended';
+  v_founding := CASE WHEN v_fresh THEN false ELSE COALESCE(a.founding, false) END;
   -- Owner decision 174 (review 12-21 (7)): a change the store applies at the next renewal
-  -- (an App Store downgrade) is decided when the band asked for it, its PRODUCT_CHANGE record.
+  -- (an App Store downgrade) is decided when the band asked for it: the subscription's
+  -- latest PRODUCT_CHANGE record, only if it asked for this product (review 12-21 (8): an
+  -- older request, or one for another product since, never counts; a change applied at
+  -- once, or a subscription starting again after it ended, is decided now).
   v_decide_at := v_at;
-  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan THEN
-    SELECT COALESCE(max(e.occurred_at), v_at) INTO v_decide_at FROM billing_events e
-     WHERE e.provider = p_provider AND e.payload ->> 'kind' = 'record'
-       AND e.payload ->> 'subscription_id' = v_sub AND e.payload ->> 'requested_sku' = v_sku
-       AND e.occurred_at <= v_at;
+  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan AND a.status <> 'ended'
+     AND v_type <> 'PRODUCT_CHANGE' THEN
+    SELECT e.occurred_at, e.payload ->> 'requested_sku' INTO v_req_at, v_req_sku FROM billing_events e
+     WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
+       AND e.payload ->> 'kind' = 'record' AND e.payload ->> 'subscription_id' = v_sub
+       AND e.occurred_at <= v_at
+     ORDER BY e.occurred_at DESC LIMIT 1;
+    IF v_req_sku = v_sku THEN
+      v_decide_at := v_req_at;
+    END IF;
   END IF;
-  IF prod.offering = 'founder' AND NOT v_founding AND (a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan) THEN
+  IF prod.offering = 'founder' AND NOT v_founding AND v_fresh THEN
     v_founding := CASE prod.plan
       WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_decide_at) ->> 'founder')::boolean, false)
                       AND public.bw_founding_window_open(v_band, v_decide_at)
