@@ -1,0 +1,193 @@
+/**
+ * Practice, block 3 of the 12-20 feedback (cases 46, 47, 48, 68): the
+ * reader Practice opens is where the song is played, not a page over a
+ * player that hides it.
+ *
+ * - 47: Stop went back to nothing (the player was gone, only "Play at 120
+ *   BPM after a count-in" was left), and on the phone it was reachable only
+ *   after closing the lyrics. Now Stop goes back to 0:00 and the player
+ *   stays, in the reader; a separate X closes it.
+ * - 48: the count-in was a black full screen with a giant number and GO,
+ *   silent unless switched on elsewhere. Now it is a strip at the top, the
+ *   first line already lit, with bars and sound chosen right there.
+ * - 68: the strip counts at the tempo the song starts at.
+ * - 46: the uploaded score (PDF) is a view like the others.
+ */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'band-1', members: [] }, isAdmin: true }), useBand: () => ({}) }));
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
+vi.mock('@/lib/services/personalLayer', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
+vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
+
+// The player, driven by the test.
+const player = vi.hoisted(() => {
+  type S = {
+    track: { id: string; title: string } | null;
+    ref?: string | null;
+    status: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+    position: number;
+    duration: number;
+    error: null;
+    sourceUrl: null;
+  };
+  let state: S = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
+  const listeners = new Set<() => void>();
+  return {
+    listeners,
+    get: () => state,
+    set: (patch: Partial<S>) => {
+      state = { ...state, ...patch };
+      listeners.forEach((l) => l());
+    },
+  };
+});
+vi.mock('@/lib/audioPlayer', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const idle = { track: null, ref: null, status: 'idle' as const, position: 0, duration: 0 };
+  return {
+    usePlayer: () =>
+      useSyncExternalStore(
+        (l: () => void) => {
+          player.listeners.add(l);
+          return () => player.listeners.delete(l);
+        },
+        player.get,
+        player.get,
+      ),
+    playerClock: () => {
+      const s = player.get();
+      return s.track ? { trackId: s.track.id, position: s.position, playing: s.status === 'playing', stalled: false } : null;
+    },
+    togglePlay: () => player.set({ status: player.get().status === 'playing' ? 'paused' : 'playing' }),
+    pausePlayer: () => player.get().status === 'playing' && player.set({ status: 'paused' }),
+    rewindPlayer: () => player.get().track && player.set({ status: 'paused', position: 0 }),
+    stopPlayer: () => player.set(idle),
+    seekTo: (s: number) => player.set({ position: s }),
+    playTrack: vi.fn(async () => undefined),
+    onPlayerEnded: () => () => undefined,
+  };
+});
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { LyricsViewer } from '../LyricsViewer';
+import { closeLyrics, openLyrics, type LyricsDoc } from '@/lib/lyrics';
+import { __resetCountInPrefs } from '@/lib/countInPrefs';
+import { availableViews } from '@/lib/songFormat';
+import type { SongChart } from '@/lib/ireal';
+
+const LYRICS = ['# Verse', 'Ferry lights across the water', 'Staten Island fading slow', '# Chorus', 'Hold the rail and sing it', 'Hold the rail and sing it home'].join('\n');
+const FERRY = 'https://example.com/ferry.mp3';
+const doc = (over: Partial<NonNullable<LyricsDoc['practice']>> = {}, docOver: Partial<LyricsDoc> = {}): LyricsDoc => ({
+  songId: 'song-1',
+  title: 'Ferry Lights',
+  lyrics: LYRICS,
+  practice: { bpm: 120, timeSignature: '4/4', audio: FERRY, ...over },
+  ...docOver,
+});
+const reader = () => screen.getByRole('dialog', { name: /Ferry Lights$/ });
+
+beforeEach(() => {
+  localStorage.clear();
+  __resetCountInPrefs();
+});
+afterEach(() => {
+  act(() => closeLyrics());
+  act(() => player.set({ track: null, ref: null, status: 'idle', position: 0, duration: 0 }));
+  cleanup();
+});
+
+describe('47 Stop goes back to the start and the player stays', () => {
+  it('the player is in the reader: Stop goes back to 0:00 and stays, a separate X closes it', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc()));
+    act(() => player.set({ track: { id: 'song-1', title: 'Ferry Lights' }, ref: FERRY, status: 'playing', position: 12, duration: 192 }));
+    // In the reader itself: on the phone it is reachable without closing the lyrics.
+    const bar = within(reader()).getByRole('region', { name: 'Practice player' });
+    expect(within(bar).getByText('0:12 / 3:12')).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Stop' }));
+    expect(player.get().track).not.toBeNull();
+    expect(player.get().status).toBe('paused');
+    await waitFor(() => expect(within(bar).getByText('0:00 / 3:12')).toBeTruthy());
+    // Play from the start is the same Play: nothing else to find.
+    expect(within(bar).getByRole('button', { name: 'Play' })).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Close the player' }));
+    expect(player.get().track).toBeNull();
+  });
+});
+
+describe('48 the count-in is a strip at the top, not a black full screen', () => {
+  it('counts in a strip inside the reader, the first line already lit, bars and sound chosen there', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    const strip = await within(reader()).findByTestId('practice-countin');
+    // No black layer over the song.
+    expect(document.querySelector('.bw-countin')).toBeNull();
+    expect(document.querySelector('[data-line="0:0"][data-practice-first]')).not.toBeNull();
+    const bars = within(strip).getByRole('group', { name: 'Count-in' });
+    expect(within(bars).getByRole('button', { name: 'Count-in off' }).getAttribute('aria-pressed')).toBe('false');
+    expect(within(bars).getByRole('button', { name: '1 bar' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(bars).getByRole('button', { name: '2 bars' }).getAttribute('aria-pressed')).toBe('false');
+    // Sound on by default in Practice (it was silent unless switched on in Live's sheet).
+    expect(within(strip).getByRole('button', { name: 'Sound' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(strip).getByRole('button', { name: 'Vibration' })).toBeTruthy();
+    // 68: at the tempo the song starts at.
+    expect(within(strip).getByText(/120 BPM/)).toBeTruthy();
+  });
+
+  it('2 bars is kept on this device for the next Play', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    const strip = await within(reader()).findByTestId('practice-countin');
+    fireEvent.click(within(strip).getByRole('button', { name: '2 bars' }));
+    expect(within(strip).getByRole('button', { name: '2 bars' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(strip).getByText(/Bar 1 of 2/)).toBeTruthy();
+  });
+});
+
+describe('68 the strip counts at the tempo the song starts at', () => {
+  it('an intro marked "= 60" left out of the order: 120 BPM, not 60', async () => {
+    const chart: SongChart = {
+      v: 1,
+      source: 'ireal',
+      title: 'Ferry Lights',
+      time: '4/4',
+      sections: [
+        { label: 'Intro = 60', bars: [{ chords: ['G'] }, { chords: ['G'] }] },
+        { label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['D'] }] },
+      ],
+    };
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({ audio: null, arrangement: { v: 1, order: [{ at: 1, label: 'Verse' }] } }, { chart })));
+    fireEvent.click(screen.getByRole('button', { name: 'Play at 120 BPM, after a count-in' }));
+    const strip = await within(reader()).findByTestId('practice-countin');
+    expect(within(strip).getByText(/120 BPM/)).toBeTruthy();
+    expect(within(strip).queryByText(/60 BPM/)).toBeNull();
+  });
+});
+
+describe('46 the score is a view like the others', () => {
+  it('a song with an uploaded chart (PDF) offers Score, and shows the file in the reader', async () => {
+    expect(availableViews({ lyrics: LYRICS, score: 'https://example.com/ferry-chart.pdf' })).toContain('score');
+    expect(availableViews({ lyrics: LYRICS })).not.toContain('score');
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { score: 'https://example.com/ferry-chart.pdf' })));
+    fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
+    const view = await within(reader()).findByTestId('score-view');
+    await waitFor(() => expect(view.querySelector('iframe, img, object')?.getAttribute('src') ?? view.querySelector('object')?.getAttribute('data')).toContain('ferry-chart.pdf'));
+  });
+});
