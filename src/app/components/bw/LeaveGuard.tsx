@@ -51,9 +51,11 @@ export interface LeaveGuardOptions {
   beforeUnload?: boolean;
   /**
    * A save of the form is running (e.g. `persist.saving` of its own Save
-   * button): the form's own ways out do nothing until it ends, navigation
-   * still asks, and the question's Save waits. Pass this instead of
-   * turning `dirty` off while saving.
+   * button): the form's own ways out do nothing until it ends. A move made
+   * meanwhile (navigation) waits without a question: it goes on once the
+   * save worked and the form is clean, or the question opens, with the
+   * reason (`saveError`), if it failed. Pass this instead of turning
+   * `dirty` off while saving.
    */
   busy?: boolean;
 }
@@ -72,6 +74,8 @@ interface Pending {
   cancel: () => void;
   /** Asked by navigation (runGuarded), not by the form's own close. */
   fromNav: boolean;
+  /** Asked while the form's own save ran: goes on by itself if that save leaves the form clean. */
+  waited?: boolean;
 }
 
 export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
@@ -91,6 +95,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     // A second request while the question is open: the first one is answered "keep editing".
     const prev = pendingRef.current;
     if (prev && prev !== next) prev.cancel();
+    next.waited = !!opts.current.busy;
     pendingRef.current = next;
     setError(null);
     setFailed(false);
@@ -114,7 +119,13 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   }, []);
   // Decided after the render that follows a save, never on a value read too early.
   useEffect(() => {
-    if (!dirty && !saving && !busy) drop();
+    if (dirty || saving || busy) return;
+    const p = pendingRef.current;
+    if (!p) return;
+    // Clean now: a move that waited for the form's save goes on; otherwise
+    // the form closed under the question, and whoever asked hears "keep editing".
+    if (p.waited) finishRef.current(p);
+    else drop();
   }, [dirty, saving, busy, drop]);
   useEffect(() => drop, [drop]);
 
@@ -138,7 +149,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     [ask]
   );
 
-  const finish = (p: Pending) => {
+  function finish(p: Pending) {
     pendingRef.current = null;
     setPending(null);
     setError(null);
@@ -146,7 +157,10 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     // Navigation took over: the form closes first, then the next screen opens.
     if (p.fromNav) opts.current.onLeave?.();
     p.proceed();
-  };
+  }
+
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
 
   const save = async () => {
     const onSave = opts.current.onSave;
@@ -188,13 +202,14 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
 
   const sheet = (
     <UnsavedChangesSheet
-      open={!!pending}
+      // Not while the form's own save runs: the move waits for it (see `busy`).
+      open={!!pending && !busy}
       title={title}
       body={body}
       onSave={canSave ? () => void save() : undefined}
       saveLabel={draft ? t('Save draft') : t('Save')}
-      saving={saving || busy}
-      error={error ?? (failed ? options.saveError || t('Not saved. Try again.') : null)}
+      saving={saving}
+      error={error ?? (failed ? options.saveError || t('Not saved. Try again.') : options.saveError || null)}
       zIndex={options.zIndex}
       onKeepEditing={() => {
         const p = pending;
