@@ -147,7 +147,7 @@ export const quoteSteps = stepsFor(quote, {
     },
     MARK_SENT: async ({ app }) => {
       await btn(app, 'Mark as sent').click();
-      await reopenQuote(app);
+      await app.settle();
     },
     CLIENT_DECLINES: async ({ app }) => {
       await btn(app, 'Declined').click();

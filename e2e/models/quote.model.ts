@@ -92,7 +92,7 @@ export const quote = defineLifecycle({
   },
   events: {
     OPEN_DRAFT_QUOTE: { do: 'Home → Drafts → the quote draft → Quotes → "40th birthday party".' },
-    MARK_SENT: { do: 'Tap Mark as sent (the quote closes to the list), open it again.' },
+    MARK_SENT: { do: 'Tap Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo).' },
     CLIENT_DECLINES: { do: 'The client says no by phone: tap Declined ("Quote marked as declined"), open the quote again.' },
     CLIENT_ACCEPTS: { do: 'The client says yes by phone: tap Accepted ("Quote accepted. Open it to create the gig."), open the quote again.' },
     CREATE_GIG: { do: 'Tap Create gig from quote.' },
