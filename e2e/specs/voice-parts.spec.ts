@@ -115,11 +115,15 @@ test.describe('voice parts in Live mode', () => {
     await app.check('who sings what');
     // Nothing set yet: it starts from the instruments (Leo plays lead vocals) and says so.
     await expect(sheet).toContainText(app.t('Filled in from each member’s instrument. Change it and save.'));
-    const leadLeo = sheet.getByRole('region', { name: app.t('Lead', { context: 'voice' }) }).getByRole('button', { name: 'Leo M.' });
-    await expect(leadLeo).toHaveAttribute('aria-pressed', 'true');
+    // Case 53: a name per singer (their part beside it); tap the name, then their parts.
+    const singerLeo = sheet.getByRole('group', { name: app.t('Singers') }).getByRole('button', { name: /^Leo M\./ });
+    await expect(singerLeo).toContainText(app.t('Lead', { context: 'voice' }));
+    await singerLeo.click();
+    const partsOfLeo = sheet.getByRole('group', { name: app.t('Part') });
+    await expect(partsOfLeo.getByRole('button', { name: app.t('Lead', { context: 'voice' }) })).toHaveAttribute('aria-pressed', 'true');
     // Leo moves to the backing.
-    await leadLeo.click();
-    await sheet.getByRole('region', { name: app.t('Backing', { context: 'voice' }) }).getByRole('button', { name: 'Leo M.' }).click();
+    await partsOfLeo.getByRole('button', { name: app.t('Lead', { context: 'voice' }) }).click();
+    await partsOfLeo.getByRole('button', { name: app.t('Backing', { context: 'voice' }) }).click();
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect(sheet).toHaveCount(0);
 
@@ -129,7 +133,7 @@ test.describe('voice parts in Live mode', () => {
     await expect(area.getByRole('group', { name: app.t('Voice parts') })).toContainText(`· ${app.t('you')}`);
     const db = await app.readDb();
     const song = (db as unknown as Record<string, Record<string, unknown>[]>).songs.find((s) => s.title === 'Paper Boats')!;
-    expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv']);
+    expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv', 'singers']);
   });
 
   test('@smoke the Lyrics & chords sheet shows the words without markers, and the parts stay on their lines', async ({ app }) => {

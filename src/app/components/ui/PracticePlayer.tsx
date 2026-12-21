@@ -166,6 +166,7 @@ export const PracticeEmbed: React.FC<{
     <div
       className={cn('bw-practice-embed shrink-0 grid transition-[grid-template-rows] duration-200 ease-out', folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
       data-testid="practice-embed"
+      data-youtube={youtube ? '' : undefined}
       data-folded={folded ? '' : undefined}
       aria-hidden={folded || undefined}
       {...((folded ? { inert: '' } : {}) as React.HTMLAttributes<HTMLDivElement>)}

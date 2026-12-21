@@ -190,5 +190,5 @@ export const SongBody: React.FC<{
     // No chords in the lyrics: the chart is what there is to play.
     return <ChordChartView chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
-  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} />;
+  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} />;
 };
