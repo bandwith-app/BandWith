@@ -65,8 +65,9 @@ describe('a new poll published, its notices failed, published again', () => {
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Add selected days to poll' })[0]); });
     const btn = () => (screen.getAllByRole('button', { name: /Publish poll/ }) as HTMLButtonElement[]).find((b) => !b.disabled)!;
     await act(async () => { fireEvent.click(btn()); });
-    expect(screen.getAllByText("The poll is published, but the band couldn't be notified. Try again.").length).toBeGreaterThan(0);
-    await act(async () => { fireEvent.click(btn()); });
+    // Dec 20 feedback 272: said by the Publish button, with Send it again.
+    expect(screen.getAllByText('Poll saved. The band wasn’t told.').length).toBeGreaterThan(0);
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Send it again' })[0]); });
     expect(publish).toHaveBeenCalledTimes(2);
     const [first, second] = publish.mock.calls.map((c) => c[0] as { clientId?: string; pollId?: string });
     expect(second.clientId).toBe(saved.id);

@@ -6645,6 +6645,13 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Aktualisierung nicht möglich. Das ist eine gespeicherte Kopie.",
   "The expense was not saved": "Die Ausgabe wurde nicht gespeichert",
   "Not saved. Try again.": "Nicht gespeichert. Versuch es noch einmal.",
+  "Poll saved. The band wasn’t told.": "Umfrage gespeichert. Die Band wurde nicht benachrichtigt.",
+  "Proposal saved. The admin wasn’t told.": "Vorschlag gespeichert. Der Admin wurde nicht benachrichtigt.",
+  "Rehearsal scheduled. The band wasn’t told.": "Probe geplant. Die Band wurde nicht benachrichtigt.",
+  "Send it again": "Erneut senden",
+  "The band is told.": "Die Band ist benachrichtigt.",
+  "Couldn’t load the poll": "Die Umfrage konnte nicht geladen werden",
+  "Couldn’t clear your votes": "Deine Stimmen konnten nicht gelöscht werden",
 };
 
 export default dict;
