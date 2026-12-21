@@ -225,6 +225,8 @@ test.describe('Block 3 · song page and editor', () => {
     const s = (await saveButton(ed, app).boundingBox())!;
     expect(e.y + e.height).toBeLessThanOrEqual(s.y + 1);
     await expect(editor(app)).toBeVisible();
+    // Said once: not over the list too (wide screens show both).
+    await expect(app.page.getByText(app.t('Could not update the song'))).toHaveCount(0);
     await shot(app, info, '42');
     // Try again once the server answers: saved, back on the song.
     await app.page.evaluate(() => ((window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}));

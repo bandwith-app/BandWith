@@ -528,7 +528,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** Admins move a suggested song to Learning / Ready (and back). */
   /** Resolves false when the status wasn't written (Song info then hands back the song as it was). */
-  const handleSetSongStatus = async (song: Song, status: Song['status']): Promise<boolean> => {
+  /** `quiet`: a failure is said by who asked (the editor, above its Save: case 42), not over the list too. */
+  const handleSetSongStatus = async (song: Song, status: Song['status'], how?: { quiet?: boolean }): Promise<boolean> => {
     const previous = song.status;
     // Accepting a suggested song whose files don't fit in the band's storage:
     // it stays suggested (its move would fail; Codex review of #295).
@@ -546,9 +547,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (error) {
       if (adoptWaits) adoptTried.current.delete(song.id);
       setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, status: previous } : s)));
-      setNotice({ text: errorText(error, t('Could not update the song')), error: true });
+      if (!how?.quiet) setNotice({ text: errorText(error, t('Could not update the song')), error: true });
       return false;
     }
+    // An earlier failure is over.
+    setNotice((n) => (n?.error ? null : n));
     if (status !== 'suggested' && hasUnadoptedFiles({ status, audio_url: song.audio_url, chart_url: song.chart_url })) void adoptFiles(song);
     return true;
   };
@@ -1548,7 +1551,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onOpenChart={(x) => void handleOpenChart(x)}
         onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
         onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes, key: x.key, bpm: x.bpm, duration_seconds: x.duration_seconds })}
-        onSetStatus={(x, status) => handleSetSongStatus(x, status)}
+        onSetStatus={handleSetSongStatus}
         onDelete={(x) => void requestDeleteSong(x)}
         onOpenExternal={(x) => void openExternal(ultimateGuitarSearchUrl(x.title, x.artist))}
       />

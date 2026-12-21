@@ -138,7 +138,7 @@ export interface SongEditorProps {
   onDone: () => void;
   onSaved: (song: Song) => void;
   /** The repertoire writes the status (its storage check and files); false when it wasn't written. */
-  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
   liveV2: boolean;
 }
 
@@ -329,7 +329,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       let saved = result.saved!;
       // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
       if (draft.status !== loaded.status && draft.status !== saved.status) {
-        const ok = await onSetStatus(saved, draft.status);
+        const ok = await onSetStatus(saved, draft.status, { quiet: true });
         if (ok === false) {
           // The rest is saved; the status stays in the draft, for Try again (which still names the lines to tap).
           if (result.timing) retapOwed.current = result.timing.retap;

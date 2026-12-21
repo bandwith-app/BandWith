@@ -217,7 +217,7 @@ describe('a failed save (case 42)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Learning' }));
     fireEvent.click(saveButton());
     expect((await screen.findByRole('alert')).textContent).toContain('Not saved. Nothing is lost.');
-    expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1' }), 'learning');
+    expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1' }), 'learning', { quiet: true });
     expect(screen.getByTestId('song-editor')).toBeTruthy();
   });
 });

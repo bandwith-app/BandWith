@@ -106,7 +106,7 @@ export interface SongPageProps {
   openAt?: SongOpenAt;
   onSuggestChange: (song: Song) => void;
   /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
-  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
   /** More options (e.g. "Copy to my bands"), after the page's own. */
