@@ -131,7 +131,8 @@
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
--- of bw_copy_song_to_band and its grant to authenticated),
+-- of bw_copy_song_to_band and its grant to authenticated, and one only the final version has, so
+-- an earlier round of the file reads as not in),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -381,6 +382,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
+  ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
