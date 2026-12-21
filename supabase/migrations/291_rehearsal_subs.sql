@@ -57,7 +57,7 @@ BEGIN
      OR to_regprocedure('public.bw_i18n_short_date(date, text)') IS NULL
      OR to_regprocedure('public.bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)') IS NULL
      OR to_regprocedure('public.bw_sub_email_text(text, integer)') IS NULL
-     OR to_regprocedure('public.bw_can_manage_event(uuid)') IS NULL THEN
+     OR to_regprocedure('public.bw_can_manage_event(uuid, uuid)') IS NULL THEN
     RAISE EXCEPTION '291 needs 084 (deputy_requests), 038 (rehearsal_polls), bw_notify, 088 (bw_i18n_short_date), bw_can_manage_event and 292 (bw_sub_email_reserve, bw_sub_email_text)';
   END IF;
 END
