@@ -20,15 +20,22 @@ import { useT } from '@/lib/i18n';
  * - While dirty the guard is registered with `runGuarded` (unsavedGuard.ts),
  *   so the tab bar, other rows in a list, notifications and Back ask too.
  * - While dirty the browser asks before a reload or closing the tab.
- * - `onSave` (optional): Save saves and leaves; if it throws, the sheet stays
- *   with the error (in the app's language) and Try again. Without it the
- *   sheet offers Keep editing / Discard.
+ * - `onSave` (optional): Save saves and leaves; if it throws or resolves
+ *   `false` (as `useSaveAction().run` does), the question stays with the
+ *   error (in the app's language) and Try again. Without it the question
+ *   offers Keep editing / Discard. `onSave` must not close the form itself.
+ * - `onLeave`: closes the form when another screen takes over (navigation
+ *   through runGuarded) after Save or Discard; BwSheet sets it for you.
  * - `kind: 'draft'` for long forms that keep a draft: "Save as a draft?",
  *   "Save draft".
  */
 export interface LeaveGuardOptions {
   dirty: boolean;
   onSave?: () => unknown | Promise<unknown>;
+  /** Shown when `onSave` resolves false (e.g. `save.error` from useSaveAction). */
+  saveError?: string | null;
+  /** Closes the form when navigation (runGuarded) leaves it after Save or Discard. */
+  onLeave?: () => void;
   /** Runs on Discard, before leaving (reset the form, clear its draft). */
   onDiscard?: () => void;
   kind?: 'changes' | 'draft';
@@ -53,6 +60,8 @@ export interface LeaveGuard {
 interface Pending {
   proceed: () => void;
   cancel: () => void;
+  /** Asked by navigation (runGuarded), not by the form's own close. */
+  fromNav: boolean;
 }
 
 export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
@@ -63,13 +72,21 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const [pending, setPending] = useState<Pending | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const pendingRef = useRef<Pending | null>(null);
+  pendingRef.current = pending;
 
-  const ask = useCallback((proceed: () => void, cancel: () => void) => {
+  const ask = useCallback((next: Pending) => {
+    // A second request while the question is open: the first one is answered "keep editing".
+    const prev = pendingRef.current;
+    if (prev && prev !== next) prev.cancel();
+    pendingRef.current = next;
     setError(null);
-    setPending({ proceed, cancel });
+    setFailed(false);
+    setPending(next);
   }, []);
 
-  useUnsavedGuard(dirty, ask);
+  useUnsavedGuard(dirty, (proceed, cancel) => ask({ proceed, cancel, fromNav: true }));
 
   useEffect(() => {
     if (!dirty || !beforeUnload) return;
@@ -84,14 +101,18 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const leave = useCallback(
     (proceed: () => void) => {
       if (!opts.current.dirty) proceed();
-      else ask(proceed, () => {});
+      else ask({ proceed, cancel: () => {}, fromNav: false });
     },
     [ask]
   );
 
   const finish = (p: Pending) => {
+    pendingRef.current = null;
     setPending(null);
     setError(null);
+    setFailed(false);
+    // Navigation took over: the form closes first, then the next screen opens.
+    if (p.fromNav) opts.current.onLeave?.();
     p.proceed();
   };
 
@@ -101,8 +122,13 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     if (!p || !onSave || saving) return;
     setSaving(true);
     setError(null);
+    setFailed(false);
     try {
-      await onSave();
+      if ((await onSave()) === false) {
+        setSaving(false);
+        setFailed(true);
+        return;
+      }
     } catch (e) {
       setSaving(false);
       setError(userMessage(e, t('Not saved')));
@@ -132,12 +158,14 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
       onSave={canSave ? () => void save() : undefined}
       saveLabel={draft ? t('Save draft') : t('Save')}
       saving={saving}
-      error={error}
+      error={error ?? (failed ? options.saveError || t('Not saved. Try again.') : null)}
       zIndex={options.zIndex}
       onKeepEditing={() => {
         const p = pending;
+        pendingRef.current = null;
         setPending(null);
         setError(null);
+        setFailed(false);
         p?.cancel();
       }}
       onDiscard={() => {

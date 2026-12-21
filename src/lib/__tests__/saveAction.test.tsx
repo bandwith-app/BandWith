@@ -74,3 +74,32 @@ describe('requireWritten', () => {
     expect(() => requireWritten({ data: [], error: null })).toThrow(NotSavedError);
   });
 });
+
+describe('review fixes', () => {
+  it('a throwing onSaved does not turn a real save into "Not saved"', async () => {
+    const Probe: React.FC = () => {
+      const a = useSaveAction(() => Promise.resolve(1), {
+        fallback: 'Not saved',
+        onSaved: () => {
+          throw new Error('screen bug');
+        },
+      });
+      return (
+        <>
+          <button type="button" onClick={() => void a.run().catch(() => {})}>
+            Save
+          </button>
+          <SaveStatus save={a} />
+        </>
+      );
+    };
+    render(<Probe />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('.single() with zero rows (PGRST116) is a quiet refusal too', () => {
+    expect(() => requireWritten({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } })).toThrow(NotSavedError);
+  });
+});

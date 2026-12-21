@@ -571,9 +571,15 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   }, [open, portal]);
   const zIndex = portal ? Math.max(ownZ, hostZ + 2) : ownZ;
   // Every way out of the sheet goes through the guard (asks only when dirty).
-  const guard = useLeaveGuard({ ...leaveGuard, dirty: open && !!leaveGuard?.dirty, zIndex: leaveGuard?.zIndex ?? zIndex + 10 });
   const closeRef = React.useRef(close);
   closeRef.current = close;
+  const guard = useLeaveGuard({
+    ...leaveGuard,
+    dirty: open && !!leaveGuard?.dirty,
+    zIndex: leaveGuard?.zIndex ?? zIndex + 10,
+    // Navigation left after Save or Discard: the sheet closes too.
+    onLeave: () => closeRef.current(),
+  });
   const guardRef = React.useRef(guard.leave);
   guardRef.current = guard.leave;
   const onClose = React.useCallback(() => guardRef.current(() => closeRef.current()), []);

@@ -40,8 +40,16 @@ export function hasUnsavedChanges(): boolean {
  * after it asks. `onCancel` runs if the user keeps editing.
  */
 export function runGuarded(action: () => void, onCancel?: () => void): void {
-  for (const guard of [...guards].reverse()) {
-    if (guard(action, onCancel ?? (() => {}))) return;
+  runFrom([...guards].reverse(), 0, action, onCancel ?? (() => {}));
+}
+
+// Newest first; once a guard lets go (Save or Discard), the older ones still
+// with changes ask in turn (a dirty sheet over a dirty page asks for both).
+function runFrom(list: Guard[], start: number, action: () => void, cancel: () => void): void {
+  for (let i = start; i < list.length; i++) {
+    const guard = list[i];
+    if (!guards.has(guard)) continue;
+    if (guard(() => runFrom(list, i + 1, action, cancel), cancel)) return;
   }
   action();
 }

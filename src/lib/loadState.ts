@@ -58,20 +58,29 @@ export function useLoad<T>(
   const seq = useRef(0);
   const [nonce, setNonce] = useState(0);
   const quiet = useRef(false);
+  // The data on screen belongs to these deps: other deps (another band,
+  // another gig) never show it as their "older copy".
+  const dataDeps = useRef<DependencyList | null>(null);
+  const sameDeps = (a: DependencyList | null) => !!a && a.length === deps.length && a.every((v, i) => Object.is(v, deps[i]));
 
   useEffect(() => {
     if (!enabled) return;
     const mine = ++seq.current;
-    if (!quiet.current) setState((s) => ({ status: 'loading', data: s.data }));
+    const keep = sameDeps(dataDeps.current);
+    if (!keep) dataDeps.current = null;
+    if (!quiet.current || !keep) setState((s) => ({ status: 'loading', data: keep ? s.data : undefined }));
     quiet.current = false;
+    const forDeps = deps;
     fnRef.current().then(
       (data) => {
-        if (mine === seq.current) setState({ status: 'ready', data });
+        if (mine !== seq.current) return;
+        dataDeps.current = forDeps;
+        setState({ status: 'ready', data });
       },
       (e) => {
         if (mine !== seq.current) return;
         const message = userMessage(e, fallbackRef.current ?? translate('Couldn’t load'));
-        setState((s) => ({ status: 'error', message, data: s.data }));
+        setState((s) => ({ status: 'error', message, data: sameDeps(dataDeps.current) ? s.data : undefined }));
       }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
