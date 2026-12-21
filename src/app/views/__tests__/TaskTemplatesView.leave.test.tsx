@@ -1,0 +1,115 @@
+/**
+ * Dec 20 feedback 237 (Back closed the whole To-do lists page and the list
+ * typed was lost), 271 (a failed save stays by the button with Try again)
+ * and 316 (no server text, in the app's words).
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+
+const insertResult = vi.fn();
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: () => ({
+      insert: () => ({ select: () => ({ single: () => insertResult() }) }),
+    }),
+  },
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/services/taskTemplates', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/taskTemplates')>()),
+  listTemplates: vi.fn(async () => ({
+    data: [{ id: 'tt-1', band_id: 'band-1', name: 'Club gig', description: '', category: 'other', tasks: [{ id: 't1', title: 'Load in', required: true }], is_default: false, created_at: '' }],
+    error: null,
+  })),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { TaskTemplatesView } from '../TaskTemplatesView';
+import { handleBackFromStack } from '@/lib/backStack';
+
+afterEach(cleanup);
+beforeEach(() => insertResult.mockReset());
+
+const openNewList = async (onBack = vi.fn()) => {
+  render(<TaskTemplatesView onBack={onBack} bandId="band-1" />);
+  await screen.findByText('Club gig');
+  fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+  await screen.findByLabelText('List name');
+  return onBack;
+};
+const typeList = () => {
+  fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'Festival' } });
+  fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Pack the truck' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+};
+const back = () =>
+  act(() => {
+    handleBackFromStack();
+  });
+
+describe('To-do list form: leaving (237)', () => {
+  it('untouched: Back closes only the form, the page stays', async () => {
+    const onBack = await openNewList();
+    back();
+    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+    expect(screen.queryByText('Save this list?')).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.getByText('Club gig')).toBeTruthy();
+  });
+
+  it('typed: Back asks "Save this list?"; Keep editing keeps it; Discard closes only the form', async () => {
+    const onBack = await openNewList();
+    typeList();
+    back();
+    const question = await screen.findByRole('dialog', { name: 'Save this list?' });
+    expect(within(question).getByRole('button', { name: 'Save' })).toBeTruthy();
+    fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save this list?' })).toBeNull());
+    expect(screen.getByLabelText('List name')).toHaveValue('Festival');
+    expect(screen.getByText('Pack the truck')).toBeTruthy();
+    back();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('Save in the question saves the list and closes the form', async () => {
+    insertResult.mockResolvedValueOnce({
+      data: { id: 'tt-2', band_id: 'band-1', name: 'Festival', description: null, category: 'other', tasks: [{ id: 'x', title: 'Pack the truck', required: true }], is_default: false, created_at: '' },
+      error: null,
+    });
+    await openNewList();
+    typeList();
+    back();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+    expect(screen.getByText('Festival')).toBeTruthy();
+  });
+});
+
+describe('To-do list form: saving (271, 316)', () => {
+  it('a refused save stays by the button in words, with Try again; nothing typed is lost', async () => {
+    insertResult.mockResolvedValueOnce({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });
+    await openNewList();
+    typeList();
+    fireEvent.click(screen.getByRole('button', { name: /create list/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Only band admins can do this.');
+    expect(alert.textContent).not.toMatch(/row-level|policy/);
+    expect(screen.getByLabelText('List name')).toHaveValue('Festival');
+    insertResult.mockResolvedValueOnce({
+      data: { id: 'tt-2', band_id: 'band-1', name: 'Festival', description: null, category: 'other', tasks: [{ id: 'x', title: 'Pack the truck', required: true }], is_default: false, created_at: '' },
+      error: null,
+    });
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+  });
+});

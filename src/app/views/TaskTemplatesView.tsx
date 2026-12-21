@@ -35,6 +35,10 @@ import { UseTemplateSheet, type TemplateTargetEvent, type TemplateTargetKind } f
 import { useT } from '@/lib/i18n';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
+import { UserError } from '@/lib/userError';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
@@ -56,6 +60,10 @@ interface TaskTemplatesViewProps {
   /** Only active admins write templates (migration 074); members read them. Defaults to true. */
   canEdit?: boolean;
 }
+
+/** What the form holds, to tell whether anything changed since it opened. */
+const formSnapshot = (name: string, description: string, category: TemplateCategory, tasks: TemplateTask[]) =>
+  JSON.stringify([name.trim(), (description ?? '').trim(), category, tasks.map((x) => [x.title, x.dueOffset ?? null, !!x.required])]);
 
 /** Category tag colours follow the event palette (Figma: Templates / Task templates). */
 const CATEGORIES: Record<TemplateCategory, { label: string; tag: TagStyle }> = {
@@ -101,8 +109,8 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskOffset, setNewTaskOffset] = useState(-7);
   const [newTaskRequired, setNewTaskRequired] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  /** The form as it opened: anything different is something to keep (237). */
+  const [formStart, setFormStart] = useState('');
 
   const resetForm = () => {
     setEditingId(null);
@@ -113,18 +121,19 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     setNewTaskTitle('');
     setNewTaskOffset(-7);
     setNewTaskRequired(true);
-    setFormError(null);
   };
 
   const openCreate = () => {
     resetForm();
     // A list open in its sheet (z-110) would cover the new list's screen.
     setSelectedTemplate(null);
+    setFormStart(formSnapshot('', '', 'other', []));
+    persist.reset();
     setShowCreateModal(true);
   };
 
-  const closeForm = () => {
-    if (saving) return;
+  /** Closes the form now, whatever was typed (after the question, or saved). */
+  const closeFormNow = () => {
     setShowCreateModal(false);
     resetForm();
   };
@@ -153,23 +162,51 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     : null;
   const tasksToSave = pendingTask ? [...formTasks, pendingTask] : formTasks;
 
-  const handleSaveTemplate = async () => {
-    if (!formName.trim() || tasksToSave.length === 0 || saving) return;
-    setSaving(true);
-    setFormError(null);
+  /** Saves the list; throws (in words) when it wasn't saved. Never closes the form. */
+  const writeTemplate = async () => {
+    if (!formName.trim() || tasksToSave.length === 0) throw new UserError(t('Give the list a name and at least one task.'));
     const tasks = tasksToSave.map((task) => (task.id === 'pending' ? { ...task, id: crypto.randomUUID() } : task));
     const input = { name: formName, description: formDescription, category: formCategory, tasks };
     const { data, error } = editingId ? await updateTemplate(editingId, input) : await createTemplate(bandId, input);
-    setSaving(false);
-    if (error || !data) {
-      setFormError(error?.message || t('Could not save the list.'));
-      return;
-    }
+    if (error || !data) throw error ?? new UserError(t('The list was not saved'));
     setTemplates((prev) => (editingId ? prev.map((tpl) => (tpl.id === data.id ? data : tpl)) : [data, ...prev]));
     setSelectedTemplate((cur) => (cur && cur.id === data.id ? data : cur));
-    setShowCreateModal(false);
-    resetForm();
+    return data;
   };
+  // The error stays by the button, with Try again (271); "Saved" as the toast, the form closes.
+  const persist = useSaveAction(writeTemplate, { fallback: t('The list was not saved'), toast: true, onSaved: () => closeFormNow() });
+  const saving = persist.saving;
+  const handleSaveTemplate = () => {
+    if (!formName.trim() || tasksToSave.length === 0) return;
+    void persist.run();
+  };
+
+  // Something typed or changed: Back, the header's Back and the system Back ask first (237).
+  const formDirty =
+    showCreateModal && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || newTaskTitle.trim() !== '');
+  const canSaveForm = !!formName.trim() && tasksToSave.length > 0;
+  const guard = useLeaveGuard({
+    dirty: formDirty && !saving,
+    onSave: canSaveForm ? () => persist.run() : undefined,
+    saveError: persist.error,
+    title: editingId ? t('Save your changes?') : t('Save this list?'),
+    onLeave: closeFormNow,
+    zIndex: 120,
+  });
+  const closeForm = () => {
+    if (saving) return;
+    guard.leave(closeFormNow);
+  };
+  // Back closes only the form (after asking), never the whole To-do lists page.
+  useSystemBack(showCreateModal, () => {
+    closeForm();
+    return true;
+  });
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetSave } = persist;
+  useEffect(() => {
+    resetSave();
+  }, [formName, formDescription, formCategory, formTasks, newTaskTitle, resetSave]);
 
   const alive = useAlive();
   const loadTemplates = useCallback(async () => {
@@ -243,6 +280,8 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     setFormDescription(template.description);
     setFormCategory(template.category);
     setFormTasks(template.tasks.map((task) => ({ ...task })));
+    setFormStart(formSnapshot(template.name, template.description, template.category, template.tasks));
+    persist.reset();
     setShowCreateModal(true);
     setMenuOpenId(null);
   };
@@ -504,7 +543,6 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
             />
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
-              {formError && <FormError>{formError}</FormError>}
               <PillField
                 label={t('List name')}
                 value={formName}
@@ -582,7 +620,8 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              <div className="max-w-xl mx-auto w-full">
+              <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+                <SaveStatus save={persist} />
                 <PillButton
                   onClick={handleSaveTemplate}
                   loading={saving}
@@ -602,6 +641,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
       </AnimatePresence>,
       document.body,
       )}
+      {guard.sheet}
 
       <UseTemplateSheet
         open={!!usingTemplate}

@@ -79,7 +79,11 @@ describe('account deletion refusals', () => {
     expect(deletionRefusalMessage(closing)).toBe('This band is being deleted. You can’t join it.');
     expect(deletionRefusalMessage(assignee)).toBe('This person is deleting their account. Choose someone else.');
     expect(serverErrorText(assignee, 'x')).toBe('This person is deleting their account. Choose someone else.');
-    expect(serverErrorText({ message: 'duplicate key' }, 'x')).toBe('duplicate key');
+    // Never the server's own text (Dec 20 feedback 316): the reason in the app's words.
+    expect(serverErrorText({ message: 'duplicate key' }, 'x')).toBe('x. Try again.');
+    expect(serverErrorText({ message: 'new row violates row-level security policy', code: '42501' }, 'Not saved')).toBe(
+      'Not saved. Only band admins can do this.'
+    );
     expect(serverErrorText(null, 'Could not save.')).toBe('Could not save.');
   });
 

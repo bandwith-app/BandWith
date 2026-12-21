@@ -6645,6 +6645,9 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Não foi possível atualizar. Esta é uma cópia salva.",
   "The expense was not saved": "A despesa não foi salva",
   "Not saved. Try again.": "Não salvo. Tente de novo.",
+  "Give the list a name and at least one task.": "Dê um nome à lista e pelo menos uma tarefa.",
+  "The list was not saved": "A lista não foi salva",
+  "Save this list?": "Salvar esta lista?",
 };
 
 export default dict;
