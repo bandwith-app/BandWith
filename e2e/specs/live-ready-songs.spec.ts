@@ -95,6 +95,12 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   await expect(sheet.locator('[data-check="tempo"]')).toHaveCount(3);
   await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
   await app.check('Setlist: songs not ready for Live');
+  // Case 248: each row opens its song on the step that fixes it (an admin: the editor, at the tempo).
+  await sheet.getByRole('button', { name: new RegExp(`^${app.t('Open {title}', { title: '' }).trim()}`) }).first().click();
+  await app.settle();
+  await expect(app.page.getByTestId('song-editor').filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeVisible();
+  await app.page.screenshot({ path: `e2e/.results/shots/248-${test.info().project.name}.png` });
 });
 
 test('the demo gig as it ships: a song with no words and no chart is information, not counted as not ready (hub, #448)', async ({ app }) => {
