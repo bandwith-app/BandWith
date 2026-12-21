@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { handleBackFromStack, onEscapeKey, runBack, setAppBack, useSystemBack } from '../backStack';
+import { backDepth, handleBackFromStack, onEscapeKey, runBack, setAppBack, useSystemBack } from '../backStack';
 
 const escape = (init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, ...init });
 
@@ -24,6 +24,23 @@ describe('backStack', () => {
     expect(parent).toHaveBeenCalledTimes(1);
     a.unmount();
     expect(handleBackFromStack()).toBe(false);
+  });
+
+  it('a floor still means "registered since" after a handler beneath it went away (review M2)', () => {
+    const below = vi.fn(() => true);
+    const below2 = vi.fn(() => true);
+    const a = renderHook(() => useSystemBack(true, below));
+    const b = renderHook(() => useSystemBack(true, below2));
+    const floor = backDepth(); // a page opens here
+    const section = vi.fn(() => true);
+    const c = renderHook(() => useSystemBack(true, section));
+    a.unmount(); // a handler beneath it leaves later (an exit animation)
+    expect(handleBackFromStack(floor)).toBe(true);
+    expect(section).toHaveBeenCalledTimes(1);
+    c.unmount();
+    expect(handleBackFromStack(floor)).toBe(false);
+    expect(below2).not.toHaveBeenCalled();
+    b.unmount();
   });
 
   it('registers only while active and passes a press on when the handler returns false', () => {
