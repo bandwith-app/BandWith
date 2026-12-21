@@ -147,7 +147,7 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los suplentes invitados a esa fecha que no recibieron el email aparecen en una lista, con el mensaje listo para enviar.",
           ],
         },
         { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**." },
@@ -345,7 +345,7 @@ const together: AreaText = {
           items: [
             "Toca **Crear**, elige **Nuevo ensayo** y cambia el **Modo de programación** a **Encuesta**. Se abre el editor de **Encuesta de disponibilidad**.",
             "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el :check: a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
-            "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas.",
+            "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas. Si el ensayo es para un bolo, elígelo en **Para un bolo (opcional)**: también se preguntan las fechas a los suplentes reservados.",
             "En **Lugar, coste y canciones**, rellena el **Lugar / sala** (escribe unas letras y elige una sugerencia, o deja lo que escribiste), el **Coste de la sala** (el **Reparto** muestra la parte de cada uno) y las **Canciones a trabajar** (toca **Añadir**).",
             "Añade fechas. Con **Días de una semana**, elige **Esta semana** o **Próxima semana**: empiezan elegidos los días de lunes a jueves que aún no han pasado (si quedan menos de dos, se abre en la próxima semana). Cambia los días en **Incluir días**, fija el **Inicio** y el **Fin** y toca **Añadir los días elegidos a la encuesta**. Cada día muestra cuántos miembros están libres. Con **Una fecha**, elige una **Fecha propuesta**, un **Inicio** y un **Fin** y toca **Añadir horario a la encuesta**.",
             "Revisa los **Horarios propuestos**. Quita uno con **Quitar horario**, o toca **Borrar todo**.",
@@ -469,7 +469,7 @@ const together: AreaText = {
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
-            "Los miembros invitados entran en el ensayo y responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas.",
+            "Los miembros invitados entran en el ensayo y responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Los miembros reciben en la campana una notificación de ensayo confirmado (sin push).",
           ],
         },

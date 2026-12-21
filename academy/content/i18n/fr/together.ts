@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition.",
             "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
-            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants invités à cette date qui n’ont pas reçu l’e-mail sont listés, avec le message prêt à envoyer.",
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Touche **Créer** et choisis **Répétition**, puis passe **Mode de planification** sur **Sondage**. Le créateur de **Sondage de dispos** s’ouvre.",
             "Saisis un **Titre du sondage** : le champ est vide au départ et affiche en gris un titre suggéré, et le :check: à sa droite l’utilise. Laissé vide, le sondage prend le titre suggéré. Si tu veux, ajoute un **Objectif / notes (facultatif)**.",
-            "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours.",
+            "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours. Si la répétition prépare un concert, choisis-le dans **Pour un concert (facultatif)** : on demande aussi leurs dates aux remplaçants réservés.",
             "Sous **Lieu, coût et morceaux**, remplis **Lieu / studio** (tape quelques lettres et choisis une suggestion, ou garde ce que tu as tapé), le **Coût de la salle** (le **Partage** montre la part de chacun) et les **Morceaux à travailler** (touche **Ajouter**).",
             "Ajoute des dates. Avec **Jours d’une semaine**, choisis **Cette semaine** ou **Semaine pro** : les jours du lundi au jeudi encore à venir sont choisis au départ (s’il en reste moins de deux, le créateur s’ouvre sur la semaine pro). Change les **Jours inclus**, règle **Début** et **Fin**, et touche **Ajouter les jours choisis au sondage**. Chaque jour indique combien de membres sont libres. Avec **Une date**, choisis une **Date proposée**, un **Début** et une **Fin**, puis touche **Ajouter le créneau au sondage**.",
             "Vérifie les **Créneaux proposés**. Retires-en un avec **Retirer le créneau**, ou touche **Tout effacer**.",
@@ -575,7 +575,7 @@ const together: AreaText = {
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist.",
-            "Les membres invités sont mis sur la répétition et y répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent.",
+            "Les membres invités sont mis sur la répétition et y répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Les membres reçoivent une notification « Répétition confirmée » dans la cloche (sans push).",
           ],
         },

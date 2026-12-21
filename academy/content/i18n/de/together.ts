@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs, die für diesen Termin gefragt waren und keine E-Mail bekommen haben, stehen in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Tippe auf **Erstellen**, wähle **Neue Probe** und stell dann **Planungsmodus** auf **Umfrage**. Der Editor **Verfügbarkeitsumfrage** öffnet sich.",
             "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das :check: rechts daneben übernimmt ihn. Bleibt es leer, bekommt die Umfrage den vorgeschlagenen Titel. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
-            "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab.",
+            "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab. Ist die Probe für einen Gig, wähle ihn unter **Für einen Gig (optional)**: Auch die gebuchten Subs werden nach Terminen gefragt.",
             "Fülle unter **Ort, Kosten & Songs** **Ort / Studio** (tipp ein paar Buchstaben und wähl einen Vorschlag, oder behalte, was du getippt hast), die **Raumkosten** (die **Aufteilung** zeigt den Anteil jeder Person) und die **Fokus-Songs** aus (tippe auf **Hinzufügen**).",
             "Füge Termine hinzu. Mit **Tage einer Woche** wählst du **Diese Woche** oder **Nächste Woche**: Montag bis Donnerstag, soweit noch nicht vorbei, sind schon gewählt (sind es weniger als zwei, öffnet sich die nächste Woche). Du änderst die **Tage**, legst **Start** und **Ende** fest und tippst auf **Gewählte Tage zur Umfrage hinzufügen**. Jeder Tag zeigt, wie viele Mitglieder frei sind. Mit **Ein Termin** wählst du **Terminvorschlag**, **Start** und **Ende** und tippst auf **Termin zur Umfrage hinzufügen**.",
             "Prüfe die **Terminvorschläge**. Entferne einen mit **Termin entfernen** oder tippe auf **Alle löschen**.",
@@ -575,7 +575,7 @@ const together: AreaText = {
           items: [
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist.",
-            "Die eingeladenen Mitglieder kommen in die Probe und antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert.",
+            "Die eingeladenen Mitglieder kommen in die Probe und antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Mitglieder bekommen unter der Glocke die Mitteilung „Probe bestätigt!“ (ohne Push).",
           ],
         },

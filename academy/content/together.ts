@@ -182,7 +182,7 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal.',
             'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
-            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs who were asked to that date and could not be emailed are listed, with the message ready to send.',
           ],
         },
         {
@@ -425,7 +425,7 @@ const together: AreaModule = {
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
             'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
-            'Under **Who votes**, tap a member to leave them out. You always vote.',
+            'Under **Who votes**, tap a member to leave them out. You always vote. If the rehearsal is for a gig, pick it in **For a gig (optional)**: the subs booked for it are asked for dates too.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
             'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
             'Check the **Candidate slots**. Remove one with **Remove slot**, or tap **Clear all**.',
@@ -582,7 +582,7 @@ const together: AreaModule = {
           items: [
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
             'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist.',
-            'The invited members are put on the rehearsal and answer it as usual ([[answer-a-rehearsal-invite]]). You are marked as going.',
+            'The invited members are put on the rehearsal and answer it as usual ([[answer-a-rehearsal-invite]]). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.',
             'The poll is closed and leaves Home and the Calendar. Members get a "Rehearsal Confirmed!" notification in the bell (no push).',
           ],
         },
