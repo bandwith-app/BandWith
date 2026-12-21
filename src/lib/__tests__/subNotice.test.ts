@@ -2,30 +2,34 @@
 // email (block 8 of the 12-20 plan, cases 278, 281, 283; 292's outbox
 // with migration 298's words, send-email type "sub_notice", template "sub-notice").
 import { describe, expect, it } from 'vitest';
-import { subNoticeVars, isOutboxId, type SubNoticeRow } from '../../../supabase/functions/_shared/sub-notice';
+import { subNoticeVars, subNoticeRequestIds, isOutboxId, type SubNoticeRow, type SubRequest } from '../../../supabase/functions/_shared/sub-notice';
 import { renderEmail } from '../../../supabase/functions/_shared/email-templates';
 import sendEmail from '../../../supabase/functions/send-email/index.ts?raw';
 
 const APP = 'https://app.bandwith.fun';
 const TOKEN = 'ab'.repeat(32);
 const STOP = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
-const req = (status: string, token = TOKEN) => ({ status, token });
+const REQ = '11111111-1d2a-4b5c-9e8f-0a1b2c3d4e5f';
+const req = (status: string, token = TOKEN): Record<string, SubRequest> => ({ [REQ]: { status, token } });
+const gig = (over: Record<string, unknown> = {}) => ({
+  request_id: REQ, title: 'Rooftop Session', date: '2099-01-22', venue: 'The Roof, Brooklyn', when: 'Thu, Jan 22 · 9 PM',
+  headline: 'New time and venue', intro: 'Velvet Static changed the gig you were asked to play: time and venue.',
+  why: 'You get this because Velvet Static asked you to play this gig.', note: 'new time, new venue', ...over,
+});
 const row = (over: Partial<SubNoticeRow> = {}, payload: Record<string, unknown> = {}): SubNoticeRow => ({
   id: '3f2b8c1e-1d2a-4b5c-9e8f-0a1b2c3d4e5f',
   kind: 'changed',
   email: 'Sam@Example.com',
-  request_id: '11111111-1d2a-4b5c-9e8f-0a1b2c3d4e5f',
+  request_id: REQ,
   stop_token: STOP,
   payload: {
     subject: 'A gig you were asked to play has changed',
     kicker: 'Gig changed',
-    headline: 'New time and venue',
-    intro: 'Velvet Static changed the gig you were asked to play: time and venue.',
     button: 'See the gig',
-    when_label: 'When', when: 'Thu, Jan 22 · 9 PM',
-    where_label: 'Where', where: 'The Roof, Brooklyn',
-    why: 'You get this because Velvet Static asked you to play this gig.',
+    when_label: 'When',
+    where_label: 'Where',
     band: 'Velvet Static',
+    gigs: [gig()],
     ...payload,
   },
   ...over,
@@ -88,7 +92,7 @@ describe('subNoticeVars', () => {
   });
 
   it('a deleted gig (the request is gone) or a cancel: no button', () => {
-    for (const r of [subNoticeVars(row({ kind: 'cancelled' }), null, APP), subNoticeVars(row({ kind: 'cancelled' }), req('cancelled'), APP)]) {
+    for (const r of [subNoticeVars(row({ kind: 'cancelled' }), {}, APP), subNoticeVars(row({ kind: 'cancelled' }), req('cancelled'), APP)]) {
       if (!('vars' in r)) throw new Error('skipped');
       expect(r.vars.LinkURL).toBe('');
       expect(renderEmail('sub-notice', r.vars).html).not.toContain('deputy.html?t=');
@@ -96,7 +100,7 @@ describe('subNoticeVars', () => {
   });
 
   it('no place: no "Where" line', () => {
-    const r = subNoticeVars(row({}, { where: null }), req('pending'), APP);
+    const r = subNoticeVars(row({}, { gigs: [gig({ venue: null })] }), req('pending'), APP);
     if (!('vars' in r)) throw new Error('skipped');
     expect(renderEmail('sub-notice', r.vars).html).not.toContain('>Where<');
   });
@@ -108,7 +112,7 @@ describe('subNoticeVars', () => {
   });
 
   it('a cancel goes even when the request is gone (the gig was deleted)', () => {
-    expect('vars' in subNoticeVars(row({ kind: 'cancelled', request_id: null }), null, APP)).toBe(true);
+    expect('vars' in subNoticeVars(row({ kind: 'cancelled', request_id: null }), {}, APP)).toBe(true);
   });
 
   it('a bad address, an unknown kind or no text: nothing', () => {
@@ -122,6 +126,53 @@ describe('subNoticeVars', () => {
     if (!('vars' in r)) throw new Error('skipped');
     expect(r.vars.Subject).toBe('A Bcc: x@y.z');
     expect(r.vars.LinkURL).toBe('');
+  });
+
+  // Review 12-21 (M1): the nights of a residency ended in one go are one email.
+  const id = (n: number) => `22222222-1d2a-4b5c-9e8f-0a1b2c3d4e${String(n).padStart(2, '0')}`;
+  const nights = (n: number) => Array.from({ length: n }, (_, i) => gig({
+    request_id: id(i), title: `Night ${i + 1}`, date: `2099-02-${String(i + 1).padStart(2, '0')}`, when: `Feb ${i + 1} · 9 PM`, note: 'new time',
+  }));
+  const many = {
+    many_subject: 'Gigs you were asked to play are cancelled', many_headline: 'Cancelled.', many_intro: 'Velvet Static cancelled these gigs.',
+    many_why: 'Velvet Static asked you to play these gigs.', many_label: 'Gigs', many_more: 'and {n} more',
+  };
+
+  it('several gigs cancelled together: one email, by date, five at most, then "and 3 more"', () => {
+    const r = subNoticeVars(row({ kind: 'cancelled', request_id: id(7) }, { ...many, gigs: nights(8).reverse() }), {}, APP);
+    if (!('vars' in r)) throw new Error('skipped');
+    const { subject, html } = renderEmail('sub-notice', r.vars);
+    expect(subject).toBe('Gigs you were asked to play are cancelled');
+    expect(html).toContain('Velvet Static cancelled these gigs.');
+    expect(html.indexOf('Night 1')).toBeLessThan(html.indexOf('Night 5'));
+    expect(html).toContain('Feb 5 · 9 PM · Night 5 · The Roof, Brooklyn');
+    expect(html).not.toContain('Night 6');
+    expect(html).toContain('and 3 more');
+    // A cancel names no change, and one gig's own When and Where are not there.
+    expect(html).not.toContain('new time');
+    expect(html).not.toContain('>When<');
+    expect(html).not.toMatch(/\{\{\w+\}\}|\{n\}/);
+  });
+
+  it('several gigs changed together: only those still asked, each with its change; one left reads as one', () => {
+    const live = (ids: string[]) => Object.fromEntries(ids.map((x) => [x, { status: 'pending', token: TOKEN }]));
+    const r = subNoticeVars(row({ request_id: id(0) }, { ...many, gigs: nights(3) }), { ...live([id(1), id(2)]), [id(0)]: { status: 'cancelled', token: TOKEN } }, APP);
+    if (!('vars' in r)) throw new Error('skipped');
+    const { html } = renderEmail('sub-notice', r.vars);
+    expect(html).not.toContain('Night 1');
+    expect(html).toContain('Feb 2 · 9 PM · Night 2 · The Roof, Brooklyn · new time');
+    expect(r.vars.LinkURL).toBe(`${APP}/deputy.html?t=${TOKEN}`);
+
+    const one = subNoticeVars(row({ request_id: id(0) }, { ...many, gigs: nights(3) }), live([id(2)]), APP);
+    if (!('vars' in one)) throw new Error('skipped');
+    expect(one.vars.Subject).toBe('A gig you were asked to play has changed');
+    expect(one.vars.When).toBe('Feb 3 · 9 PM');
+    expect(one.vars.GigList).toBe('');
+    expect(subNoticeVars(row({ request_id: id(0) }, { ...many, gigs: nights(3) }), {}, APP)).toEqual({ skip: 'no longer asked' });
+  });
+
+  it('send-email reads every gig\u2019s request, ids only', () => {
+    expect(subNoticeRequestIds(row({}, { gigs: [...nights(2), gig({ request_id: 'x,or(1)' })] }))).toEqual([id(0), id(1)]);
   });
 
   it('only an outbox id is accepted', () => {

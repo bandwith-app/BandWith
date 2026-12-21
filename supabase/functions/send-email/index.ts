@@ -33,7 +33,7 @@ import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
 import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
-import { isOutboxId, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
+import { isOutboxId, subNoticeRequestIds, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
 import {
   type ClaimClient,
   claimQuoteEmailSlot,
@@ -335,13 +335,14 @@ async function sendSubNotice(admin: SupabaseClient, data: { outboxId?: unknown }
   const row = ((Array.isArray(rows) ? rows[0] : rows) ?? null) as SubNoticeRow | null;
   if (!row) return { sent: 0, skipped: "already sent or not found" };
   try {
-    let request: SubRequest = null;
-    if (row.request_id) {
-      const { data: req, error: reqError } = await admin.from("deputy_requests").select("status, token").eq("id", row.request_id).maybeSingle();
-      if (reqError) throw new HttpError(500, "Could not read the request");
-      request = req as SubRequest;
+    const ids = subNoticeRequestIds(row);
+    const requests: Record<string, SubRequest> = {};
+    if (ids.length > 0) {
+      const { data: found, error: reqError } = await admin.from("deputy_requests").select("id, status, token").in("id", ids);
+      if (reqError) throw new HttpError(500, "Could not read the requests");
+      for (const r of (found ?? []) as (SubRequest & { id: string })[]) requests[r.id] = r;
     }
-    const built = subNoticeVars(row, request, appUrl());
+    const built = subNoticeVars(row, requests, appUrl());
     if ("skip" in built) {
       console.log(`Skipped sub_notice email: ${built.skip}`);
       await admin.rpc("bw_sub_email_release", { p_id: id });

@@ -461,7 +461,8 @@ def sub_notice(variant="lime"):
         "{{Intro}}",
         [
             hero(variant, "{{Kicker}} &middot; {{BandName}}", "{{Headline}}", "{{Intro}}", "", "", extra=cta),
-            info_card([info_block("{{WhenLabel}}", "{{When}}"),
+            info_card([only_if("GigList", info_block("{{GigListLabel}}", "{{GigList}}")),
+                       only_if("When", info_block("{{WhenLabel}}", "{{When}}")),
                        only_if("Where", info_block("{{WhereLabel}}", "{{Where}}"))]),
             footer("{{FooterReason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="{{StopLabel}}"),
         ],
