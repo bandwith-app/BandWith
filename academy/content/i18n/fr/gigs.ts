@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
         { type: "note", tone: "warning", text: "Tu ne peux pas annuler toi-même un retrait. Pour jouer finalement, demande à un admin de te remettre dans le line-up." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],

@@ -116,6 +116,10 @@ describe('what the member reads when the notice failed (#288)', () => {
     expect(adminNamesToTell(members, 'jonah')).toEqual([]);
   });
 
+  it('an admin known only by email: "the admins", never the address', () => {
+    expect(adminNamesToTell([{ user_id: 'm', role: 'admin', is_active: true, profile: { email: 'marta@example.com' } }], 'jonah')).toEqual([]);
+  });
+
   it('no band to read admins from: nothing to tell (no Try again that can never work)', async () => {
     expect(await sendAnswerNotice({ ...base, bandId: '' })).toEqual({ kind: 'none' });
     expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
@@ -138,6 +142,53 @@ describe('a notice that did not go is kept and sent again (#288)', () => {
     expect(await resendUntold('jonah')).toEqual({ told: 1, failed: 0 });
     expect(svc.notifyMemberDroppedOut.mock.calls.map((c) => c[6])).toEqual([{ answerRequest: 'req-1' }, { answerRequest: 'req-1' }]);
     expect(untoldAnswers('jonah')).toHaveLength(0);
+  });
+
+  it('the newest answer wins: a Going not told, then a drop out told, sends nothing old later', async () => {
+    svc.notifyAdminsOfAnswer.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'pending', requestId: 'req-yes' });
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    await sendAnswerNotice({ ...base, requestId: 'req-out' });
+    expect(untoldAnswers('jonah')).toHaveLength(0);
+    svc.notifyAdminsOfAnswer.mockClear();
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 0 });
+    expect(svc.notifyAdminsOfAnswer).not.toHaveBeenCalled();
+  });
+
+  it('the same answer again (nothing to tell) keeps the one still untold', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice(base);
+    expect(await sendAnswerNotice({ ...base, previousStatus: 'declined', requestId: 'req-2' })).toEqual({ kind: 'none' });
+    expect(untoldAnswers('jonah').map((x) => x.requestId)).toEqual(['req-1']);
+  });
+
+  it('refused for good (no longer allowed): not kept, nothing to resend forever', async () => {
+    svc.notifyMemberDroppedOut.mockResolvedValueOnce({ error: Object.assign(new Error('new row violates row-level security policy'), { code: '42501' }) });
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+    expect(untoldAnswers('jonah')).toHaveLength(0);
+  });
+
+  it('kept per account, and not past its week or its day', () => {
+    localStorage.setItem('bw:untold_answers:jonah', JSON.stringify([
+      { ...base, eventId: 'old', keptAt: new Date(Date.now() - 8 * 86_400_000).toISOString() },
+      { ...base, eventId: 'past', date: '2020-01-01', keptAt: new Date().toISOString() },
+      { ...base, eventId: 'ok', date: '2999-01-01', keptAt: new Date().toISOString() },
+    ]));
+    expect(untoldAnswers('jonah').map((x) => x.eventId)).toEqual(['ok']);
+    expect(untoldAnswers('emma')).toEqual([]);
+  });
+
+  it('a notice that hangs counts as not told (kept), never an endless wait', async () => {
+    vi.useFakeTimers();
+    try {
+      svc.notifyMemberDroppedOut.mockImplementationOnce(() => new Promise(() => {}));
+      const out = sendAnswerNotice(base);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await out).toEqual({ kind: 'failed' });
+      expect(untoldAnswers('jonah')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('still failing: stays kept, nothing claimed', async () => {

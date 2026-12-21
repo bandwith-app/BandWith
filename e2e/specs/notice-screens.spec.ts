@@ -235,15 +235,15 @@ test.describe('288: a member drops out, and the admins are told, or the member k
   const EV = 'e2e28800-0000-4000-8000-0000000d0001';
   const TITLE = 'Harbor Lights';
 
-  /** A new gig invitation for Leo (a member), Marta the admin to tell; `tentative`: still an availability check. */
-  async function invite(app: App, tentative: boolean) {
+  /** A new gig invitation for Leo (a member), Marta the admin to tell. */
+  async function invite(app: App) {
     await app.editDb((db, { me }) => {
       const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
       const marta = db.profiles.find((p) => String(p.full_name).startsWith('Marta'))!;
       for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
       const now = new Date().toISOString();
       db.events.push({
-        id: EV, band_id: band, title: TITLE, event_type: 'gig', status: tentative ? 'quote' : 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
+        id: EV, band_id: band, title: TITLE, event_type: 'gig', status: 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
         start_time: '21:00', end_time: null, venue: 'Harbor Lights Bar', venue_name: 'Harbor Lights Bar', venue_city: 'Brooklyn',
         fee: 0, price: 0, currency: 'USD', notes: null, created_by: marta.id, created_at: now, updated_at: now, payment_status: 'pending',
       });
@@ -252,7 +252,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
       db.notifications.push({
         id: 'e2e28800-0000-4000-8000-0000000f0001', user_id: me, band_id: band, type: 'event_invite', title: `Gig invitation: ${TITLE}`,
         body: 'Are you in?',
-        data: { event_id: EV, event_title: TITLE, event_date: '2027-01-16', event_time: '21:00', event_type: 'gig', requires_rsvp: true, ...(tentative ? { tentative: true } : {}) },
+        data: { event_id: EV, event_title: TITLE, event_date: '2027-01-16', event_time: '21:00', event_type: 'gig', requires_rsvp: true },
         read: false, priority: 'high', reference_id: EV, reference_type: 'event', created_at: now,
       });
     });
@@ -293,7 +293,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
   }
 
   test("the answer sheet's Can't make it: not told, then told once on Try again", async ({ app }) => {
-    await invite(app, false);
+    await invite(app);
     await openSheet(app);
     await writesFail(app, true);
     const sheet = sheetOf(app);
@@ -315,9 +315,8 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await expect.poll(() => martaNotices(app, 'member_dropped_out')).toBe(1);
   });
 
-  test('an availability check answered Going: never the thanks alone while the admins were not told', async ({ app }) => {
-    await invite(app, true);
-    // An availability check doesn't pop up: it waits in the inbox.
+  test('from the inbox, Going: not told, then "You\'re confirmed!" once Marta is', async ({ app }) => {
+    await invite(app);
     await openSheetFromInbox(app);
     await writesFail(app, true);
     const sheet = sheetOf(app);
@@ -326,16 +325,15 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
 
-    const thanks = app.t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.");
     await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByText(thanks, { exact: true })).toHaveCount(0);
+    await expect(app.page.getByText(app.t("You're confirmed!"), { exact: true })).toHaveCount(0);
     expect(await martaNotices(app, 'event_confirmed')).toBe(0);
     await app.settle();
-    await shot(app, '288-check-not-told');
+    await shot(app, '288-inbox-not-told');
 
     await writesFail(app, false);
     await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(thanks, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(app.t("You're confirmed!"), { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect.poll(() => martaNotices(app, 'event_confirmed')).toBe(1);
   });
 });

@@ -36,50 +36,83 @@ export interface AnswerNoticeInput {
 /** 'told': the admins have it (or there is nobody to tell); 'none': nothing changed; 'failed': not told. */
 export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
 
+/** A notice that hangs (a stalled connection) counts as not told after this long. */
+export const NOTICE_TIMEOUT_MS = 15_000;
+
 export async function sendAnswerNotice(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
-  const outcome = await sendOnce(r);
-  // Not told: kept on this device and sent again on reconnect or the next launch, so a
-  // missed Try again never leaves the admins without it (told once: the same request id).
-  if (outcome.kind === 'failed') keepUntold(r);
-  else forgetUntold(r);
-  return outcome;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Sent>((res) => {
+    timer = setTimeout(() => res({ kind: 'failed' }), NOTICE_TIMEOUT_MS);
+  });
+  const sent = await Promise.race([sendOnce(r), late]);
+  clearTimeout(timer);
+  settleUntold(r, sent);
+  return { kind: sent.kind };
 }
 
-const UNTOLD_KEY = 'bw-untold-answers';
-const untoldKey = (r: AnswerNoticeInput) => `${r.memberUserId}:${r.eventId}:${r.requestId ?? r.status}`;
+type Sent = AnswerNoticeOutcome & { error?: unknown };
 
-function readUntold(): AnswerNoticeInput[] {
+/**
+ * Not told: kept on this device (per account, `bw:untold_answers:<uid>`, so
+ * sign-out and account deletion clear it) and sent again on reconnect or the
+ * next launch, so a missed Try again never leaves the admins without it (told
+ * once: the same request id). One per event: the newest answer wins, so an old
+ * Going never reaches the admins after a drop out that did.
+ */
+function settleUntold(r: AnswerNoticeInput, sent: Sent) {
+  if (!r.memberUserId || !r.eventId) return;
+  const list = readUntold(r.memberUserId);
+  const others = list.filter((x) => x.eventId !== r.eventId);
+  const kept = list.find((x) => x.eventId === r.eventId);
+  if (sent.kind === 'failed' && !refusedForGood(sent.error)) {
+    writeUntold(r.memberUserId, [...others, { ...r, keptAt: new Date().toISOString() }]);
+  } else if (sent.kind === 'none' && kept && kept.status === r.status) {
+    // The same answer again: the kept one (its own request) still has to be told.
+  } else if (kept) {
+    writeUntold(r.memberUserId, others);
+  }
+}
+
+/** The server said no for good (not a member any more, the event gone): sending again can't help. */
+function refusedForGood(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null | undefined;
+  return !!e && (['42501', '23503', '22P02'].includes(String(e.code ?? '')) || /row-level security/i.test(String(e.message ?? '')));
+}
+
+type KeptAnswer = AnswerNoticeInput & { keptAt?: string };
+const UNTOLD_PREFIX = 'bw:untold_answers:';
+const KEEP_DAYS = 7;
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Kept notices still worth sending: at most a week old, and not for a day already past. */
+function readUntold(memberUserId: string): KeptAnswer[] {
   try {
-    const list = JSON.parse(localStorage.getItem(UNTOLD_KEY) || '[]');
-    return Array.isArray(list) ? list : [];
+    const list = JSON.parse(localStorage.getItem(UNTOLD_PREFIX + memberUserId) || '[]');
+    if (!Array.isArray(list)) return [];
+    const now = Date.now();
+    const today = localDay(new Date());
+    return (list as KeptAnswer[]).filter((x) => {
+      const at = Date.parse(x.keptAt || '');
+      if (!Number.isNaN(at) && now - at > KEEP_DAYS * 86_400_000) return false;
+      return !x.date || x.date.slice(0, 10) >= today;
+    });
   } catch {
     return [];
   }
 }
 
-function writeUntold(list: AnswerNoticeInput[]) {
+function writeUntold(memberUserId: string, list: KeptAnswer[]) {
   try {
-    if (list.length) localStorage.setItem(UNTOLD_KEY, JSON.stringify(list.slice(-50)));
-    else localStorage.removeItem(UNTOLD_KEY);
+    if (list.length) localStorage.setItem(UNTOLD_PREFIX + memberUserId, JSON.stringify(list.slice(-50)));
+    else localStorage.removeItem(UNTOLD_PREFIX + memberUserId);
   } catch {
     /* storage blocked: Try again still works */
   }
 }
 
-function keepUntold(r: AnswerNoticeInput) {
-  const key = untoldKey(r);
-  writeUntold([...readUntold().filter((x) => untoldKey(x) !== key), r]);
-}
-
-function forgetUntold(r: AnswerNoticeInput) {
-  const key = untoldKey(r);
-  const list = readUntold();
-  if (list.some((x) => untoldKey(x) === key)) writeUntold(list.filter((x) => untoldKey(x) !== key));
-}
-
 /** This member's notices kept as not told. */
 export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
-  return readUntold().filter((x) => x.memberUserId === memberUserId);
+  return readUntold(memberUserId);
 }
 
 /**
@@ -89,7 +122,8 @@ export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
 export async function resendUntold(memberUserId: string): Promise<{ told: number; failed: number }> {
   let told = 0;
   let failed = 0;
-  for (const r of untoldAnswers(memberUserId)) {
+  for (const kept of untoldAnswers(memberUserId)) {
+    const { keptAt: _keptAt, ...r } = kept as KeptAnswer;
     const o = await sendAnswerNotice(r);
     if (o.kind === 'failed') failed++;
     else if (o.kind === 'told') told++;
@@ -97,7 +131,7 @@ export async function resendUntold(memberUserId: string): Promise<{ told: number
   return { told, failed };
 }
 
-async function sendOnce(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
+async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const once = { answerRequest: r.requestId };
   // No band to read admins from: nobody can be told, and sending again would never help.
   if (!r.bandId || !r.eventId) return { kind: 'none' };
@@ -106,7 +140,7 @@ async function sendOnce(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
       // Already going: the admins were told the first time.
       if (r.previousStatus === 'confirmed') return { kind: 'none' };
       const { error } = await notifyAdminsOfAnswer(r.bandId, r.eventId, r.title, r.eventType || 'gig', r.memberName, r.memberUserId, 'confirmed', once);
-      return { kind: error ? 'failed' : 'told' };
+      return error ? { kind: 'failed', error } : { kind: 'told' };
     }
     // Already out: the admins were told the first time.
     if (r.previousStatus === 'declined') return { kind: 'none' };
@@ -114,10 +148,10 @@ async function sendOnce(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
     const { error } = declineNotice(r.previousStatus) === 'dropout'
       ? await notifyMemberDroppedOut(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, once)
       : await notifyMemberDeclined(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, r.note, once);
-    return { kind: error ? 'failed' : 'told' };
-  } catch {
+    return error ? { kind: 'failed', error } : { kind: 'told' };
+  } catch (error) {
     // No signal, a refused request: the answer is saved, the notice is not.
-    return { kind: 'failed' };
+    return { kind: 'failed', error };
   }
 }
 
@@ -135,7 +169,8 @@ interface BandMemberLike {
 export function adminNamesToTell(members: BandMemberLike[] | null | undefined, memberUserId: string | undefined): string[] {
   const names = (members || [])
     .filter((m) => m.role === 'admin' && m.is_active !== false && !!m.user_id && m.user_id !== memberUserId)
-    .map((m) => personFirstName(m.profile ?? {}, ''));
+    // A real name only: never an email address in the message.
+    .map((m) => personFirstName({ full_name: m.profile?.full_name }, ''));
   return names.every(Boolean) ? names : [];
 }
 
