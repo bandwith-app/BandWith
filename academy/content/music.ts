@@ -1495,7 +1495,7 @@ const music: AreaModule = {
             "**Pause** stops the clock (a break doesn't count) and **Resume** goes on. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
             "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
-            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume**.",
+            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
           ],
         },
         {
@@ -1896,7 +1896,7 @@ const music: AreaModule = {
             "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
             "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
-            "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device.",
+            "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving Live while the audio plays (**Exit Live**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay in Live** keeps it playing, **Stop and exit** stops it.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "The stage manager's full screen: the setlist on the left, Paper Boats cued on the right, and Play in sync." },

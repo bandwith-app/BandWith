@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pausa** ferma il tempo (una pausa non conta) e **Riprendi** lo fa ripartire. **Termina** chiede prima: **Continua** o **Termina ora**.",
             "Alla fine tutti vedono il **Riepilogo della prova**: il tempo provato senza pause e i brani suonati (ogni brano a schermo mentre il tempo scorreva conta una volta). L’admin può ancora **Riprendi la prova**.",
             "La sessione viene salvata: chiudere Live o riavviare l’app la mantiene, e la pagina della prova la mostra sotto **SESSIONE DI PROVA**. Una prova ricorrente ha una sessione per data.",
-            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa** / **Riprendi**.",
+            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa** / **Riprendi** e **Termina la prova** (chiede: **Terminare la prova?**, **Continua** o **Termina ora**). Con il testo sullo schermo, dice il brano successivo. Finita la prova, **Riepilogo** riapre il riepilogo, che compare sempre sopra Live.",
           ],
         },
         {
@@ -1899,7 +1899,7 @@ const music: AreaText = {
             "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il pulsante grande diventa **Stop** e ferma il brano per tutta la band. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo.",
             "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
             "Per un brano che non è in scaletta, tocca + (**Suona un brano fuori scaletta**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
-            "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo.",
+            "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci Live mentre l’audio suona (**Esci da Live**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta in Live** lo lascia suonare, **Ferma ed esci** lo ferma.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra, Paper Boats in attesa a destra, e Play in sync." },
