@@ -52,8 +52,62 @@ export const SONG_SAVED = 'bw:song-saved';
  */
 export const OPEN_SONG_SECTION = 'bw:open-song-section';
 
+/**
+ * Where the song editor (or the page, for members) opens (Dec 20 feedback,
+ * cases 248, 67): an Easy field, an Expert tab, or a step of the Timing tab.
+ * See `b3-editor-API.md` (block 3 notes).
+ */
+export type SongStep =
+  | 'info'
+  | 'lyrics'
+  | 'recording'
+  | 'words'
+  | 'chords'
+  | 'structure'
+  | 'voices'
+  | 'timing'
+  | 'tempo'
+  | 'count'
+  | 'changes'
+  | 'parts'
+  | 'files'
+  | 'notes';
+
+export interface SongTarget {
+  id: string;
+  step?: SongStep;
+}
+
+/** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
+export const OPEN_SONG_AT = 'bw:open-song-at';
+let pendingTarget: SongTarget | null = null;
+
+/** The song the Repertoire should open, once (null when none is waiting). */
+export function takeSongTarget(): SongTarget | null {
+  const t = pendingTarget;
+  pendingTarget = null;
+  return t;
+}
+
+/**
+ * Opens a song's page at a step, from anywhere in the signed-in app: the open
+ * page of that song moves to the step; else the Repertoire opens with it.
+ * Admins land in the editor, members on the page.
+ */
+export function openSongAt(target: SongTarget): void {
+  if (openSongSection({ id: target.id, step: target.step })) return;
+  pendingTarget = target;
+  try {
+    // An open Repertoire takes it at once; otherwise it opens and takes it on mount.
+    window.dispatchEvent(new CustomEvent(OPEN_SONG_AT, { detail: target }));
+    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire' } }));
+  } catch {
+    /* no window */
+  }
+}
+
 /** Opens a section of the song page if one is open; false when none answered. */
-export function openSongSection(detail: { id: string; section?: string; step?: string }): boolean {
+export function openSongSection(detail: { id: string; section?: string; step?: SongStep | string }): boolean {
   try {
     const e = new CustomEvent(OPEN_SONG_SECTION, { detail, cancelable: true });
     return !window.dispatchEvent(e);

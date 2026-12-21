@@ -1,0 +1,904 @@
+import React from 'react';
+import {
+  BookOpen,
+  Check,
+  FileMusic,
+  Link as LinkIcon,
+  Mic,
+  Minus,
+  Music2,
+  Pencil,
+  Plus,
+  RotateCcw,
+  StickyNote,
+  Upload,
+  X,
+  Youtube,
+} from '@/app/components/icons';
+import { BwSheet, IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { PillButton, PillField, Selector } from '@/app/components/bw';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { cn } from '@/app/components/ui/utils';
+import { intlLocale, useT } from '@/lib/i18n';
+import { useSystemBack } from '@/lib/backStack';
+import { showAppToast } from '@/lib/appToast';
+import { useSaveAction, NotSavedError } from '@/lib/saveAction';
+import { UserError } from '@/lib/userError';
+import { getBandGenres, type Song } from '@/lib/services/songs';
+import { classifySongFile, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
+import { linkFields } from '@/lib/services/quickAddSong';
+import { genresOf, parseGenres } from '@/lib/songGenres';
+import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
+import { keyLabel, type SongChart } from '@/lib/ireal';
+import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
+import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
+import { normalizeLyrics } from '@/lib/songFormat';
+import type { ImportedSong } from '@/lib/songImport';
+import type { SongStep } from '@/lib/songEdit';
+import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
+import {
+  changedFields,
+  draftOf,
+  keepBothNotes,
+  slotOf,
+  structureRows,
+  wordsOf,
+  type DraftField,
+  type FileSlot,
+  type SongDraft,
+} from '@/lib/songDraft';
+import { IrealImportField } from '@/app/components/rehearsal/IrealImportField';
+import { AnalyzeAudioSheet } from './AnalyzeAudio';
+import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
+import { LiveTempoFields, type LiveTempoValues } from '@/app/components/rehearsal/LiveTempoFields';
+import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
+import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
+import { useMemberNames, VoiceLegend } from '@/app/components/ui/VoiceParts';
+import { SongLiveSection, type LiveStep } from './SongLiveSection';
+import { useChordPlacer } from './ChordEditor';
+import { useVoiceSuggestions } from './useVoiceSuggestions';
+import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
+import { KeyField } from './KeyField';
+import { BpmField } from './BpmField';
+import { DurationField } from './DurationField';
+
+/*
+ * The song editor (Dec 20 feedback, block 3: cases 34, 35, 36, 37, 41, 42,
+ * 251). It opens IN the song page (the detail pane on tablets and the open
+ * Duo, the whole page on phones), never as sheets stacked on it, and it has
+ * one draft and one Save: X or Save brings you back to the song.
+ *
+ *   Easy     Title · Artist · Lyrics and chords (tap a word, add a chord) ·
+ *            Recording
+ *   Expert   Words · Chords · Structure · Voices · Timing, each datum in one
+ *            tab (BPM, time signature and count-in only in Timing)
+ *
+ * Easy ⇄ Expert switches the view, never the draft: nothing typed is lost.
+ * The Save writes every change in one update, only over the song as it was
+ * loaded (saveSongDraft): a bandmate's save meanwhile is kept, and a field
+ * both changed is shown side by side ("Marta changed these notes"). A save
+ * that fails says so right above Save, with Try again; the editor stays.
+ */
+
+export type EditorMode = 'easy' | 'expert';
+export type EditorTab = 'words' | 'chords' | 'structure' | 'voices' | 'timing';
+const TABS: EditorTab[] = ['words', 'chords', 'structure', 'voices', 'timing'];
+const MODE_KEY = 'bw-song-editor-mode';
+
+const storedMode = (): EditorMode => {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'expert' ? 'expert' : 'easy';
+  } catch {
+    return 'easy';
+  }
+};
+
+/** Where a step opens: the mode, the Expert tab, and what is brought into view. */
+export function placeOfStep(step: SongStep | null | undefined): { mode?: EditorMode; tab?: EditorTab; focus?: string; live?: LiveStep } {
+  switch (step) {
+    case 'info':
+    case 'lyrics':
+      return { mode: 'easy', focus: step === 'lyrics' ? 'lyrics' : undefined };
+    case 'recording':
+      return { mode: 'easy', focus: 'recording' };
+    case 'words':
+      return { mode: 'expert', tab: 'words' };
+    case 'files':
+    case 'notes':
+      return { mode: 'expert', tab: 'words', focus: step };
+    case 'chords':
+    case 'structure':
+    case 'voices':
+      return { mode: 'expert', tab: step };
+    case 'tempo':
+    case 'count':
+      return { mode: 'expert', tab: 'timing', focus: 'tempo' };
+    case 'changes':
+    case 'parts':
+    case 'timing':
+      return { mode: 'expert', tab: 'timing', live: step };
+    default:
+      return {};
+  }
+}
+
+export interface SongEditorProps {
+  song: Song;
+  pane: boolean;
+  /** Where to open (an Easy field, an Expert tab, a Timing step); `stepRev` re-applies the same one. */
+  step?: SongStep | null;
+  stepRev?: number;
+  /** Back on the song (after X, Discard or Save). */
+  onDone: () => void;
+  onSaved: (song: Song) => void;
+  /** The repertoire writes the status (its storage check and files); false when it wasn't written. */
+  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
+  liveV2: boolean;
+}
+
+/** What a field is called in the "changed meanwhile" question. */
+const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
+  ({
+    title: t('Title'),
+    artist: t('Artist'),
+    genres: t('Genre'),
+    status: t('Status'),
+    lyrics: t('Lyrics'),
+    chart: t('Chord chart'),
+    key: t('Key'),
+    bpm: 'BPM',
+    timeSignature: t('Time signature'),
+    countInBars: t('Count-in'),
+    pickupBeats: t('Count-in'),
+    backingTrack: t('Played with a backing track'),
+    durationSeconds: t('Length'),
+    audio: t('Recording'),
+    score: t('Score'),
+    youtubeUrl: t('YouTube video'),
+    spotify: t('Spotify'),
+    bandNotes: t('Band notes'),
+    chordsUrl: t('Chords link'),
+  })[k];
+
+export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRev = 0, onDone, onSaved, onSetStatus, liveV2 }) => {
+  const t = useT();
+  const names = useMemberNames();
+  /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
+  const [loaded, setLoaded] = React.useState<Song>(song);
+  const [draft, setDraft] = React.useState<SongDraft>(() => draftOf(song));
+  const [mode, setModeState] = React.useState<EditorMode>(() => placeOfStep(step).mode ?? storedMode());
+  const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
+  const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
+  const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
+  const [bandGenres, setBandGenres] = React.useState<string[]>([]);
+  const [newGenre, setNewGenre] = React.useState('');
+  const [moved, setMoved] = React.useState(0);
+  const [wordsText, setWordsText] = React.useState(false);
+  const [voiceHintOff, setVoiceHintOff] = React.useState(false);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  // Chord analyzer prototype (local dev flag): a chart found in the recording, into the draft.
+  const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), []);
+
+  // Another song in the same page: start over from it.
+  React.useEffect(() => {
+    setLoaded(song);
+    setDraft(draftOf(song));
+    setConflict(null);
+    setMoved(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new song only
+  }, [song.id]);
+  React.useEffect(() => {
+    let live = true;
+    void getBandGenres(song.band_id)
+      .then((rows) => live && setBandGenres(genresOf(rows)))
+      .catch(() => live && setBandGenres([]));
+    return () => {
+      live = false;
+    };
+  }, [song.band_id]);
+
+  const setMode = (m: EditorMode) => {
+    placer.unpick();
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* per device */
+    }
+  };
+
+  // Asked to open at a step (openSongAt, a readiness warning, "Add a file").
+  React.useEffect(() => {
+    const at = placeOfStep(step);
+    if (at.mode) setModeState(at.mode);
+    if (at.tab) setTab(at.tab);
+    setLiveFocus(at.live ?? null);
+    if (!at.focus) return;
+    const id = window.setTimeout(() => {
+      const el = bodyRef.current?.querySelector(`[data-editor-step="${at.focus}"]`) as HTMLElement | null;
+      el?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      (el?.querySelector('textarea, input, button') as HTMLElement | null)?.focus?.({ preventScroll: true });
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [step, stepRev]);
+
+  const changed = changedFields(loaded, draft);
+  const dirty = changed.length > 0;
+
+  const placer = useChordPlacer({
+    text: draft.lyrics,
+    onChange: (next) => set('lyrics', next),
+    songKey: draft.key || null,
+    chart: draft.chart,
+    hint: false,
+  });
+
+  // ── Save ──
+  const lyricsChanged = changed.includes('lyrics');
+  const tooLong = lyricsChanged && lyricsTooLong(draft.lyrics);
+  const tooLongText = t('The lyrics are too long to save: {count} characters, the limit is {max}. Shorten them, the full text stays here.', {
+    count: savedLyricsLength(draft.lyrics).toLocaleString(intlLocale()),
+    max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
+  });
+
+  const persist = useSaveAction(
+    async (): Promise<{ saved: Song; chordsOnly: boolean } | null> => {
+      if (!draft.title.trim()) throw new UserError(t('Song title is required'));
+      if (tooLong) throw new UserError(tooLongText);
+      const bad = (v: string) => !!v.trim() && !safeHttpsUrl(v);
+      if (bad(draft.audio.link) || bad(draft.score.link) || bad(draft.youtubeUrl) || bad(draft.chordsUrl)) throw new UserError(t('Links must start with https://'));
+      if (draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
+      const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
+
+      // Picked files go up first; the song then points at them (removed again if the save fails).
+      const uploaded: string[] = [];
+      const up = async (slot: FileSlot): Promise<FileSlot> => {
+        if (!slot.file) return slot;
+        const r = await uploadSongFile(loaded.band_id, slot.file);
+        if (r.error) throw r.error;
+        uploaded.push(r.ref);
+        return { ref: r.ref, file: null, link: '' };
+      };
+      let result: Awaited<ReturnType<typeof saveSongDraft>>;
+      try {
+        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(draft.lyrics) : draft.lyrics };
+        result = await saveSongDraft(loaded, toWrite, t('Chords'));
+        if (result.conflict) {
+          if (uploaded.length) await removeSongFiles(uploaded);
+          setConflict(result.conflict);
+          return null;
+        }
+      } catch (e) {
+        if (uploaded.length) await removeSongFiles(uploaded);
+        throw e;
+      }
+      let saved = result.saved!;
+      if (draft.status !== saved.status) {
+        const ok = await onSetStatus(saved, draft.status);
+        if (ok === false) {
+          // The rest is saved; the status stays in the draft, for Try again.
+          setLoaded(saved);
+          setDraft((d) => ({ ...d, audio: slotOf(saved.audio_url), score: slotOf(saved.chart_url) }));
+          onSaved(saved);
+          throw new NotSavedError(t('Not saved. Nothing is lost.'));
+        }
+        saved = { ...saved, status: draft.status };
+      }
+      return { saved, chordsOnly };
+    },
+    {
+      fallback: t('Not saved. Nothing is lost.'),
+      saved: false,
+      onSaved: (r) => {
+        if (!r) return;
+        setLoaded(r.saved);
+        setDraft(draftOf(r.saved));
+        onSaved(r.saved);
+        showAppToast(r.chordsOnly ? t('Chords saved') : t('Saved'), 'success');
+        onDone();
+      },
+    },
+  );
+
+  const guard = useLeaveGuard({
+    dirty,
+    busy: persist.saving,
+    onSave: () => persist.run(),
+    saveError: persist.error,
+    onDiscard: () => {
+      setDraft(draftOf(loaded));
+      setMoved(0);
+    },
+  });
+  const back = () => guard.leave(onDone);
+  useSystemBack(true, () => {
+    if (placer.picking) {
+      placer.unpick();
+      return true;
+    }
+    back();
+    return true;
+  });
+
+  // ── A bandmate saved meanwhile: mine or theirs, field by field ──
+  const by = conflict?.by ? names.get(conflict.by) ?? null : null;
+  const onlyNotes = !!conflict && conflict.conflicts.every((c) => c.field === 'bandNotes');
+  const resolve = (how: 'mine' | 'theirs' | 'both') => {
+    if (!conflict) return;
+    const theirs = draftOf(conflict.theirs);
+    const next = { ...conflict.draft } as SongDraft;
+    for (const c of conflict.conflicts) {
+      const k = c.field;
+      if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
+      else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
+    }
+    // The new base is theirs: the save goes over what they saved, with what I chose.
+    setLoaded(conflict.theirs);
+    setDraft(next);
+    setConflict(null);
+    void persist.run();
+  };
+  const shown = (k: DraftField, v: unknown): string => {
+    if (k === 'audio' || k === 'score') {
+      const s = v as FileSlot;
+      return s.file?.name ?? (s.link.trim() || (s.ref ? fileNameOf(s.ref) : '')) ?? '';
+    }
+    if (k === 'chart') return v ? t('Chord chart') : t('None');
+    if (k === 'genres') return (v as string[]).join(', ');
+    if (k === 'backingTrack') return v ? t('Yes') : t('No');
+    return String(v ?? '');
+  };
+
+  // ── Files ──
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const pickFor = React.useRef<'audio' | 'score'>('audio');
+  const pick = (which: 'audio' | 'score') => {
+    pickFor.current = which;
+    fileInput.current?.click();
+  };
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const p = await prepareSongFile(f);
+    if (p.error !== null) {
+      setFileError(p.error);
+      return;
+    }
+    setFileError(null);
+    // The file goes where it belongs, whichever slot was tapped.
+    const kind = classifySongFile(p.file) ?? (pickFor.current === 'audio' ? 'audio' : 'chart');
+    if (kind === 'audio') setDraft((d) => ({ ...d, audio: { ...d.audio, file: p.file } }));
+    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
+  };
+
+  // ── Chords: transpose for the band ──
+  const transpose = (by: number) => {
+    setDraft((d) => {
+      const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
+      return {
+        ...d,
+        key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
+        chart: d.chart ? transposeChart(d.chart, by) : d.chart,
+        lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
+      };
+    });
+    setMoved((n) => foldSemitones(n + by));
+  };
+  const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
+
+  const handleImport = (imp: ImportedSong) =>
+    setDraft((d) => ({
+      ...d,
+      chart: imp.chart ?? d.chart,
+      lyrics: imp.lyrics ?? d.lyrics,
+      key: !d.key.trim() && (imp.key || imp.chart?.key) ? (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) : d.key,
+    }));
+  const handleChart = (c: SongChart | null) =>
+    setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
+
+  // ── Pieces ──
+  const lyricsField = useVoiceSafeText(draft.lyrics, (v) => set('lyrics', v));
+  const voiceHints = useVoiceSuggestions(draft.lyrics, voiceHintOff);
+  const lyricsBox = (
+    <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
+      <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
+        <BookOpen className="w-4 h-4" />
+        {t('Lyrics')}
+      </span>
+      <textarea
+        {...lyricsField}
+        aria-label={t('Lyrics')}
+        placeholder={[`[${t('Verse 1')}]`, t('First line…'), '', `[${t('Chorus')}]`, '…'].join('\n')}
+        rows={10}
+        className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 min-h-[200px] resize-y font-mono text-[15px]"
+      />
+      <span className="bw-body-sm text-muted-foreground">{t('Chords go in square brackets right before the word, like [Am]Hello.')}</span>
+      <VoicePartsKept lyrics={draft.lyrics} />
+    </label>
+  );
+  const tooLongNote = tooLong ? <p className="bw-body-sm text-destructive px-4 -mt-2">{tooLongText}</p> : null;
+  const titleFields = (
+    <>
+      <PillField label={t('Title')} value={draft.title} onChange={(e) => set('title', e.target.value)} autoComplete="off" />
+      <PillField label={t('Artist')} value={draft.artist} onChange={(e) => set('artist', e.target.value)} autoComplete="off" />
+    </>
+  );
+  const recordingSlot = (
+    <div data-editor-step="recording">
+      <FileOrLinkSlot
+        testId="slot-recording"
+        label={t('Recording')}
+        hint={t('MP3, M4A, WAV · max 50 MB')}
+        icon={<Mic className="w-6 h-6" />}
+        value={draft.audio}
+        onChange={(v) => set('audio', v)}
+        onPickFile={() => pick('audio')}
+        linkLabel={t('Recording link')}
+        storedLabel={draft.audio.ref ? fileNameOf(draft.audio.ref) : t('Recording uploaded')}
+      />
+    </div>
+  );
+
+  const easy = (
+    <div className="flex flex-col gap-5">
+      {titleFields}
+      <div role="group" aria-label={t('Lyrics and chords')} data-editor-step="lyrics" className="flex flex-col gap-3">
+        <div className="flex items-center gap-2 min-h-9">
+          <span className="bw-label-sm text-muted-foreground flex-1 min-w-0">{t('Lyrics and chords')}</span>
+          {!!draft.lyrics.trim() && (
+            <PillButton size="sm" variant="outline" fullWidth={false} icon={wordsText ? <Music2 className="w-4 h-4" /> : <Pencil className="w-4 h-4" />} onClick={() => {
+              placer.unpick();
+              setWordsText((w) => !w);
+            }}>
+              {wordsText ? t('Place chords') : t('Edit the words')}
+            </PillButton>
+          )}
+        </div>
+        {!draft.lyrics.trim() || wordsText ? (
+          <>
+            {lyricsBox}
+            {tooLongNote}
+          </>
+        ) : (
+          <>
+            <p className="bw-body-sm text-muted-foreground">{t('Tap a word to add a chord')}</p>
+            {placer.body}
+          </>
+        )}
+      </div>
+      {recordingSlot}
+      {draft.audio.file && !draft.bpm && <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />}
+      <p className="bw-body-sm text-muted-foreground">{t('Key, tempo, count-in, voices, files and notes are in Expert.')}</p>
+    </div>
+  );
+
+  const typedGenres = parseGenres(newGenre);
+  const toggleGenre = (g: string) =>
+    set('genres', draft.genres.some((x) => x.toLowerCase() === g.toLowerCase()) ? draft.genres.filter((x) => x.toLowerCase() !== g.toLowerCase()) : [...draft.genres, g]);
+
+  const words = (
+    <div className="flex flex-col gap-5">
+      {titleFields}
+      {lyricsBox}
+      {tooLongNote}
+      {voiceHints.length > 0 && (
+        <div className="flex flex-col gap-2 p-4 rounded-[24px] bg-card -mt-2" role="status">
+          <p className="bw-body-md">
+            {voiceHints.length === 1 ? t('1 line looks like backing vocals or all together.') : t('{n} lines look like backing vocals or all together.', { n: voiceHints.length })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => set('lyrics', applyVoiceSuggestions(draft.lyrics, voiceHints))}>
+              {t('Mark the voice parts')}
+            </PillButton>
+            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => setVoiceHintOff(true)}>
+              {t('Not now')}
+            </PillButton>
+          </div>
+        </div>
+      )}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="bw-label-sm text-muted-foreground mb-2">{t('Status')}</legend>
+        <div className="flex flex-wrap gap-2">
+          {(['ready', 'learning', ...(loaded.status === 'suggested' ? (['suggested'] as const) : [])] as Song['status'][]).map((s) => (
+            <Selector key={s} size="md" selected={draft.status === s} onClick={() => set('status', s)} icon={draft.status === s ? <Check className="w-3.5 h-3.5" /> : undefined}>
+              {s === 'ready' ? t('Ready') : s === 'learning' ? t('Learning') : t('Suggested')}
+            </Selector>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="bw-label-sm text-muted-foreground mb-2">{t('Genre')}</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          {genresOf([{ genre: [...bandGenres, ...draft.genres].join(',') }]).map((g) => (
+            <Selector key={g} size="md" selected={draft.genres.some((x) => x.toLowerCase() === g.toLowerCase())} onClick={() => toggleGenre(g)}>
+              {g}
+            </Selector>
+          ))}
+        </div>
+        <PillField
+          label={t('New genre')}
+          hideLabel
+          value={newGenre}
+          onChange={(e) => setNewGenre(e.target.value)}
+          onBlur={() => {
+            if (!typedGenres.length) return;
+            set('genres', parseGenres([...draft.genres, ...typedGenres].join(',')));
+            setNewGenre('');
+          }}
+          placeholder={t('e.g. Funk, Soul')}
+        />
+      </fieldset>
+      <label data-editor-step="notes" className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
+        <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
+          <StickyNote className="w-4 h-4" />
+          {t('Band notes')}
+        </span>
+        <textarea
+          value={draft.bandNotes}
+          onChange={(e) => set('bandNotes', e.target.value)}
+          aria-label={t('Band notes')}
+          placeholder={t('Arrangement ideas, key changes…')}
+          rows={4}
+          className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 min-h-[100px] resize-y"
+        />
+        <span className="bw-body-sm text-muted-foreground">{t('Everyone in the band reads these.')}</span>
+      </label>
+      <section data-editor-step="files" className="flex flex-col gap-4" aria-label={t('Files')}>
+        <h3 className="bw-label-md">{t('Files')}</h3>
+        {recordingSlot}
+        <FileOrLinkSlot
+          testId="slot-score"
+          label={t('Score')}
+          hint={t('PDF or photo · max 20 MB')}
+          icon={<FileMusic className="w-6 h-6" />}
+          value={draft.score}
+          onChange={(v) => set('score', v)}
+          onPickFile={() => pick('score')}
+          linkLabel={t('Sheet music link')}
+          storedLabel={draft.score.ref ? fileNameOf(draft.score.ref) : t('Chart uploaded')}
+        />
+        <PillField type="url" label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} value={draft.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://youtube.com/watch?v=…" />
+        <PillField type="url" label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} value={draft.spotify} onChange={(e) => set('spotify', e.target.value)} placeholder="https://open.spotify.com/track/…" />
+      </section>
+    </div>
+  );
+
+  const chords = (
+    <div className="flex flex-col gap-5">
+      <div className="max-w-[220px]">
+        <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
+      </div>
+      {canTranspose && <TransposeForBand moved={moved} onMove={transpose} />}
+      {draft.lyrics.trim() ? (
+        <div className="flex flex-col gap-2">
+          <p className="bw-body-sm text-muted-foreground">{t('Tap a word to add a chord or mark who sings it. Drag a chord to move it to another word.')}</p>
+          {placer.body}
+        </div>
+      ) : (
+        <p className="bw-body-md text-muted-foreground">{t('Add the words in Words, then place the chords here.')}</p>
+      )}
+      <PillField type="url" label={t('Chords link')} icon={<LinkIcon className="w-5 h-5" />} value={draft.chordsUrl} onChange={(e) => set('chordsUrl', e.target.value)} placeholder={t('Link to chords (Ultimate Guitar, etc.)')} />
+    </div>
+  );
+
+  const rows = React.useMemo(() => structureRows(draft.lyrics, draft.chart), [draft.lyrics, draft.chart]);
+  const structure = (
+    <div className="flex flex-col gap-5">
+      <IrealImportField
+        chart={draft.chart}
+        onChange={handleChart}
+        onImport={handleImport}
+        title={draft.title}
+        artist={draft.artist}
+        lyrics={draft.lyrics}
+        onRemoveLyrics={() => set('lyrics', '')}
+      />
+      {chordAnalyzerOn() && (
+        <>
+          <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Mic className="w-4 h-4" />} onClick={() => setAnalyzeOpen(true)} data-analyze-audio>
+            {t('Analyze audio')}
+          </PillButton>
+          <AnalyzeAudioSheet
+            open={analyzeOpen}
+            onClose={() => setAnalyzeOpen(false)}
+            title={draft.title}
+            bpm={Number(draft.bpm) > 0 ? Number(draft.bpm) : null}
+            timeSignature={draft.timeSignature || null}
+            hasChart={!!draft.chart}
+            onApply={(c) => set('chart', c)}
+          />
+        </>
+      )}
+      {rows.length ? (
+        <ol aria-label={t('Structure')} className="flex flex-col gap-2">
+          {rows.map((r, i) => (
+            <li key={i} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-[16px] bg-card text-card-foreground px-4 py-3">
+              <span className="bw-label-md">{r.name || t('Untitled section')}</span>
+              {r.bars !== null && <span className="bw-body-sm text-muted-foreground">· {r.bars === 1 ? t('1 bar') : t('{n} bars', { n: r.bars })}</span>}
+              {r.bars === null && r.lines > 0 && (
+                <span className="bw-body-sm text-muted-foreground">· {r.lines === 1 ? t('1 line') : t('{n} lines', { n: r.lines })}</span>
+              )}
+              {r.chords && <span className="bw-body-sm font-mono normal-case">· {r.chords}</span>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="bw-body-md text-muted-foreground">{t('No sections yet: add the words with [Verse], [Chorus]… or import a chart.')}</p>
+      )}
+    </div>
+  );
+
+  const usedParts = React.useMemo(() => songVoiceParts(normalizeLyrics(draft.lyrics)), [draft.lyrics]);
+  const voices = (
+    <VoiceAssignmentScope songId={loaded.id} songTitle={draft.title} lyrics={loaded.lyrics || ''}>
+      <div className="flex flex-col gap-4">
+        <p className="bw-body-sm text-muted-foreground">{t('Tap a word, then pick its voice: 2nd voice, backing, all, spoken. Who sings each part is set from the legend.')}</p>
+        {usedParts.length > 0 && <VoiceLegend parts={usedParts} mine={null} highlight={false} onHighlight={() => {}} />}
+        {draft.lyrics.trim() ? placer.body : <p className="bw-body-md text-muted-foreground">{t('Add the words in Words first.')}</p>}
+      </div>
+    </VoiceAssignmentScope>
+  );
+
+  const liveValues: LiveTempoValues = { timeSignature: draft.timeSignature, countInBars: draft.countInBars, pickupBeats: draft.pickupBeats, backingTrack: draft.backingTrack };
+  // The steps on the recording read the draft's tempo and meter (saved with the rest).
+  const liveSong = React.useMemo(
+    () => ({ ...loaded, bpm: Number(draft.bpm) > 0 ? Number(draft.bpm) : null, time_signature: draft.timeSignature || null }) as Song,
+    [loaded, draft.bpm, draft.timeSignature],
+  );
+  const timing = (
+    <div className="flex flex-col gap-5">
+      <div data-editor-step="tempo" className="flex flex-col gap-2">
+        <div className="max-w-[220px]">
+          <BpmField value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        </div>
+        <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} storedAudio={loaded.audio_url || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />
+      </div>
+      <LiveTempoFields value={liveValues} onChange={(v) => setDraft((d) => ({ ...d, ...v }))} chartTime={draft.chart?.time} />
+      <div className="max-w-[220px]">
+        <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(s) => set('durationSeconds', s ?? 0)} />
+      </div>
+      {liveV2 && (
+        <SongLiveSection
+          song={liveSong}
+          isAdmin
+          onOpenFiles={() => {
+            setTab('words');
+          }}
+          onSaved={(s) => {
+            // A step on the recording (tempo map, parts, lines) saves itself: the base follows it.
+            setLoaded((l) => ({ ...l, ...s, bpm: l.bpm, time_signature: l.time_signature }));
+            onSaved({ ...s, bpm: loaded.bpm, time_signature: loaded.time_signature } as Song);
+          }}
+          focus={liveFocus}
+          onTellAdmin={() => {}}
+          v2
+          steps={['changes', 'parts', 'timing']}
+          onBpm={(v) => set('bpm', v)}
+        />
+      )}
+    </div>
+  );
+
+  const tabLabel: Record<EditorTab, string> = { words: t('Words'), chords: t('Chords'), structure: t('Structure'), voices: t('Voices'), timing: t('Timing') };
+  const picking = placer.picking && (mode === 'easy' ? !wordsText : tab === 'chords' || tab === 'voices');
+
+  return (
+    <div className="bw-song-editor contents" data-testid="song-editor">
+      <div className="bw-song-head shrink-0">
+        <ScreenHeader pane={pane} onBack={back} backLabel={t('Back to the song')} overline={t('Editor')} title={draft.title || loaded.title} titleSize="h1" />
+        <div className="bw-song-head-tabs px-4 flex flex-col gap-3 w-full">
+          <div role="group" aria-label={t('Editor mode')} className="self-start flex items-center gap-1 rounded-full bg-card p-1">
+            {(['easy', 'expert'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={cn('min-h-9 px-4 rounded-full bw-label-sm', mode === m ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}
+              >
+                {m === 'easy' ? t('Easy') : t('Expert')}
+              </button>
+            ))}
+          </div>
+          {mode === 'expert' && (
+            <div role="tablist" aria-label={t('Editor sections')} className="flex gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 border-b border-border">
+              {TABS.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === x}
+                  onClick={() => {
+                    placer.unpick();
+                    setTab(x);
+                  }}
+                  className={cn(
+                    'shrink-0 min-h-11 px-3 flex items-center gap-1.5 border-b-2 font-mono uppercase text-[12px] tracking-[0.06em] whitespace-nowrap',
+                    tab === x ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground',
+                  )}
+                >
+                  {tab === x && <Check className="w-3.5 h-3.5" aria-hidden />}
+                  {tabLabel[x]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div ref={bodyRef} className="flex-1 px-4 pt-4 pb-6 w-full" role={mode === 'expert' ? 'tabpanel' : undefined} aria-label={mode === 'expert' ? tabLabel[tab] : t('Easy')}>
+        {mode === 'easy' ? easy : tab === 'words' ? words : tab === 'chords' ? chords : tab === 'structure' ? structure : tab === 'voices' ? voices : timing}
+        {fileError && <p role="alert" className="bw-body-sm text-destructive mt-3">{fileError}</p>}
+        <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />
+      </div>
+
+      {/* One Save, always here (also while a word is picked: case 37); its error right above it (case 42). */}
+      <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex flex-col gap-3 border-t border-border" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        {picking && placer.picker}
+        <SaveStatus save={persist} />
+        <div className="flex items-center gap-3">
+          {(mode === 'easy' || tab === 'chords' || tab === 'voices') && (
+            <IconButton label={t('Undo')} icon={<RotateCcw />} variant="outline" onClick={placer.undo} disabled={!placer.canUndo} />
+          )}
+          <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} onClick={() => void persist.run()} loading={persist.saving} disabled={!dirty && persist.state.status !== 'error'}>
+            {t('Save')}
+          </PillButton>
+        </div>
+      </div>
+      {placer.ghost}
+      {guard.sheet}
+
+      <BwSheet
+        open={!!conflict}
+        onClose={() => setConflict(null)}
+        title={by ? (onlyNotes ? t('{name} changed these notes', { name: by }) : t('{name} changed this song', { name: by })) : onlyNotes ? t('Someone changed these notes') : t('Someone changed this song')}
+        zIndex={175}
+      >
+        {conflict && (
+          <div className="flex flex-col gap-4">
+            <p className="bw-body-md">{t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
+            {conflict.conflicts.map((c) => (
+              <div key={c.field} className="flex flex-col gap-2">
+                <span className="bw-label-sm opacity-70">{labelOf(c.field, t)}</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
+                    <span className="bw-label-xs opacity-70">{t('Yours')}</span>
+                    <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
+                  </div>
+                  <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
+                    <span className="bw-label-xs opacity-70">{by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
+                    <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-col gap-2">
+              {conflict.conflicts.some((c) => c.field === 'bandNotes') && (
+                <PillButton onClick={() => resolve('both')}>
+                  {t('Keep both')}
+                </PillButton>
+              )}
+              <PillButton
+                {...(conflict.conflicts.some((c) => c.field === 'bandNotes') ? { variant: 'outline' as const, className: 'border-current text-current' } : {})}
+                onClick={() => resolve('mine')}
+              >
+                {t('Use mine')}
+              </PillButton>
+              <PillButton variant="outline" className="border-current text-current" onClick={() => resolve('theirs')}>
+                {by ? t('Use {name}’s', { name: by }) : t('Use theirs')}
+              </PillButton>
+            </div>
+          </div>
+        )}
+      </BwSheet>
+    </div>
+  );
+};
+
+/** A stored file's name: its last path part, without the upload's id. */
+export const fileNameOf = (ref: string): string => {
+  const last = decodeURIComponent(ref.split('?')[0].split('/').pop() || '');
+  return last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '') || last;
+};
+
+/** Transpose for the band: the key, the chord chart and the lyrics' chords move together. */
+const TransposeForBand: React.FC<{ moved: number; onMove: (by: number) => void }> = ({ moved, onMove }) => {
+  const t = useT();
+  const small = 'h-9 min-w-9 px-2 rounded-full border border-border bw-label-xs flex items-center justify-center';
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-transpose-band>
+      <span className="bw-label-sm text-muted-foreground">{t('Transpose for the band')}</span>
+      <span className="flex items-center gap-1">
+        <button type="button" className={small} onClick={() => onMove(-1)} aria-label={t('Transpose down a semitone')}>
+          <Minus className="w-4 h-4" />
+        </button>
+        <span className="bw-label-sm min-w-8 text-center" aria-live="polite">
+          {semitoneLabel(moved)}
+        </span>
+        <button type="button" className={small} onClick={() => onMove(1)} aria-label={t('Transpose up a semitone')}>
+          <Plus className="w-4 h-4" />
+        </button>
+      </span>
+      <span className="basis-full bw-body-sm text-muted-foreground">{t('Moves the key, the chord chart and the chords in the lyrics, for everyone.')}</span>
+    </div>
+  );
+};
+
+/** A recording or a score: an uploaded file, a link, or empty; tappable to add or replace. */
+const FileOrLinkSlot: React.FC<{
+  label: string;
+  hint: string;
+  icon: React.ReactNode;
+  value: FileSlot;
+  onChange: (v: FileSlot) => void;
+  onPickFile: () => void;
+  linkLabel: string;
+  storedLabel: string;
+  testId: string;
+}> = ({ label, hint, icon, value, onChange, onPickFile, linkLabel, storedLabel, testId }) => {
+  const t = useT();
+  const [linkOpen, setLinkOpen] = React.useState(!!value.link);
+  React.useEffect(() => setLinkOpen((o) => o || !!value.link), [value.link]);
+  const hasFile = !!value.file || !!value.ref;
+  // Never one silently replacing the other: said before the save.
+  const replacing = (value.file && (value.link.trim() || value.ref)) || (value.link.trim() && value.ref);
+  return (
+    <div className="flex flex-col gap-2" data-testid={testId}>
+      <span className="bw-label-sm text-muted-foreground">{label}</span>
+      {hasFile ? (
+        <div className="flex items-center gap-3 pl-4 pr-1 py-2 rounded-[16px] bg-card">
+          <span className="shrink-0 flex">{icon}</span>
+          <button type="button" onClick={onPickFile} className="flex-1 min-w-0 flex flex-col gap-0.5 text-left" aria-label={t('Replace {label}', { label: label.toLowerCase() })}>
+            <span className="bw-body-lg truncate">{value.file ? value.file.name : storedLabel}</span>
+            <span className="bw-body-sm text-muted-foreground">
+              {value.file ? t('{size} MB · uploads when you save', { size: (value.file.size / 1024 / 1024).toFixed(1) }) : t('Stored for your band · tap to replace')}
+            </span>
+          </button>
+          <IconButton label={t('Remove {label}', { label: label.toLowerCase() })} icon={<X />} variant="ghost" size="sm" onClick={() => onChange({ ...value, file: null, ref: null })} />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onPickFile}
+          className="flex items-center gap-3 px-4 py-4 rounded-[16px] border-[1.5px] border-dashed border-foreground/25 text-left active:scale-[0.99] transition-transform"
+        >
+          <span className="shrink-0 flex text-muted-foreground">{icon}</span>
+          <span className="flex flex-col min-w-0">
+            <span className="bw-label-md flex items-center gap-1">
+              <Upload className="w-4 h-4" aria-hidden />
+              {t('Choose a file')}
+            </span>
+            <span className="bw-body-sm text-muted-foreground">{hint}</span>
+          </span>
+        </button>
+      )}
+      {linkOpen ? (
+        <PillField
+          type="url"
+          label={linkLabel}
+          icon={<LinkIcon className="w-5 h-5" />}
+          value={value.link}
+          onChange={(e) => onChange({ ...value, link: e.target.value })}
+          placeholder="https://"
+          autoComplete="off"
+          trailing={
+            value.link ? (
+              <button type="button" onClick={() => onChange({ ...value, link: '' })} aria-label={t('Remove the link')} className="-m-2 p-2 text-muted-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <button type="button" onClick={() => setLinkOpen(true)} className="self-start min-h-9 bw-button-sm text-accent">
+          {t('Or paste a link')}
+        </button>
+      )}
+      {replacing && <p className="bw-body-sm text-muted-foreground" role="status">{value.file ? t('The new file replaces what is there now when you save.') : t('The link replaces the uploaded file when you save.')}</p>}
+    </div>
+  );
+};

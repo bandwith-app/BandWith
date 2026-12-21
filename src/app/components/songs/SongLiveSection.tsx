@@ -62,7 +62,11 @@ export const SongLiveSection: React.FC<{
   onTellAdmin: (note: string) => void;
   /** The new Live (v2): the steps on the recording (tempo changes, song parts, lyrics timing) and the warnings. */
   v2: boolean;
-}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2 }) => {
+  /** Only these steps (the song editor's Timing tab shows the ones on the recording: block 3, case 36). */
+  steps?: LiveStep[];
+  /** A tempo found on the recording goes here instead of being saved (the editor's one Save, case 41). */
+  onBpm?: (bpm: string) => void;
+}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2, steps: only, onBpm }) => {
   const t = useT();
   const chart = asSongChart(song.chord_chart);
   const readiness = React.useMemo(() => readinessOfSong(song as never), [song]);
@@ -185,7 +189,7 @@ export const SongLiveSection: React.FC<{
             pendingAudio={false}
             bpm={bpmNum}
             meter={meter}
-            onBpm={(v) => void save('tempo', { bpm: String(v).slice(0, 3) })}
+            onBpm={(v) => (onBpm ? onBpm(String(v).slice(0, 3)) : void save('tempo', { bpm: String(v).slice(0, 3) }))}
             // Case 39: the step (and Ready for Live) shows done at once, not after a reload.
             onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs } as Song)}
           />
@@ -263,7 +267,7 @@ export const SongLiveSection: React.FC<{
         {isAdmin ? t('Go step by step: each one needs the one before.') : t('What Live needs to follow this song. Your admins set it up.')}
       </p>
       <ol className="flex flex-col gap-3">
-        {steps.filter((s) => v2 || !V2_STEPS.includes(s.key)).map((s, i) => (
+        {steps.filter((s) => (v2 || !V2_STEPS.includes(s.key)) && (!only || only.includes(s.key))).map((s, i) => (
           <li
             key={s.key}
             ref={(el) => {

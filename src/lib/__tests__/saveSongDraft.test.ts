@@ -1,0 +1,141 @@
+/**
+ * The song editor's one Save (Dec 20 feedback, block 3: cases 41, 42, 251):
+ * every change in one update, written only over the song as loaded; a
+ * bandmate's save meanwhile is kept, and a field both changed comes back as a
+ * conflict with who saved it.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Song } from '@/lib/services/songs';
+
+type Row = Record<string, unknown>;
+const db = vi.hoisted(() => ({
+  row: null as Row | null,
+  updates: [] as { changes: Row; at: unknown }[],
+  /** Simulates RLS: the update matches no row. */
+  refuse: false,
+  failSelectWithUpdatedBy: false,
+}));
+
+vi.mock('@/lib/supabase', () => {
+  const from = () => ({
+    update: (changes: Row) => {
+      const f: { id?: unknown; at?: unknown } = {};
+      const q = {
+        eq: (col: string, v: unknown) => {
+          if (col === 'id') f.id = v;
+          if (col === 'updated_at') f.at = v;
+          return q;
+        },
+        is: () => q,
+        select: async () => {
+          db.updates.push({ changes, at: f.at });
+          if (db.refuse || !db.row || db.row.updated_at !== f.at) return { data: [], error: null };
+          db.row = { ...db.row, ...changes, updated_at: `${db.row.updated_at}+` };
+          return { data: [{ id: db.row.id, updated_at: db.row.updated_at }], error: null };
+        },
+      };
+      return q;
+    },
+    select: (cols: string) => ({
+      eq: () => ({
+        maybeSingle: async () => {
+          if (db.failSelectWithUpdatedBy && cols.includes('updated_by')) return { data: null, error: { message: 'column songs.updated_by does not exist' } };
+          return { data: db.row, error: null };
+        },
+      }),
+    }),
+  });
+  return { supabase: { from } };
+});
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: vi.fn(async () => {}) }));
+vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => {}) }));
+
+import { saveSongDraft } from '@/lib/songDraftSave';
+import { draftOf } from '@/lib/songDraft';
+import { NotSavedError } from '@/lib/saveAction';
+
+const song = (over: Partial<Song> = {}): Song =>
+  ({
+    id: 's1',
+    band_id: 'b1',
+    title: 'Ferry Lights',
+    artist: 'June C.',
+    status: 'ready',
+    lyrics: '[Verse]\n[C]Ferry lights on the [F]Hudson',
+    notes: 'Capo 2 on acoustic.',
+    bpm: 120,
+    time_signature: '4/4',
+    count_in_bars: 1,
+    updated_at: 't1',
+    ...over,
+  }) as Song;
+
+beforeEach(() => {
+  db.row = null;
+  db.updates = [];
+  db.refuse = false;
+  db.failSelectWithUpdatedBy = false;
+});
+
+describe('saveSongDraft', () => {
+  it('writes tempo, time signature and count-in in one update, over the song as loaded (case 41)', async () => {
+    const loaded = song();
+    db.row = { ...loaded };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), bpm: '133', timeSignature: '6/8', countInBars: 2 });
+    expect(db.updates).toHaveLength(1);
+    expect(db.updates[0].at).toBe('t1');
+    expect(db.updates[0].changes).toMatchObject({ bpm: 133, time_signature: '6/8', count_in_bars: 2 });
+    expect(res.saved).toMatchObject({ bpm: 133, time_signature: '6/8', count_in_bars: 2 });
+  });
+
+  it('writes nothing when nothing changed', async () => {
+    const loaded = song();
+    db.row = { ...loaded };
+    const res = await saveSongDraft(loaded, draftOf(loaded));
+    expect(db.updates).toHaveLength(0);
+    expect(res.saved?.id).toBe('s1');
+  });
+
+  it('leaves the status to the repertoire', async () => {
+    const loaded = song();
+    db.row = { ...loaded };
+    await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning', title: 'Ferry Lights (live)' });
+    expect(db.updates[0].changes).not.toHaveProperty('status');
+  });
+
+  it('a bandmate saved another field meanwhile: theirs stays, mine goes over it', async () => {
+    const loaded = song();
+    db.row = { ...loaded, notes: 'Start on the bass', updated_at: 't2', updated_by: 'marta' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), bpm: '133' });
+    expect(res.conflict).toBeUndefined();
+    expect(db.updates.map((u) => u.at)).toEqual(['t1', 't2']);
+    expect(db.updates[1].changes).toEqual({ bpm: 133 });
+    expect(db.row?.notes).toBe('Start on the bass');
+  });
+
+  it('both changed the band notes: nothing is written, the conflict says who (case 251)', async () => {
+    const loaded = song();
+    db.row = { ...loaded, notes: 'Start on the bass', updated_at: 't2', updated_by: 'marta' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), bandNotes: 'Slow intro' });
+    expect(res.saved).toBeUndefined();
+    expect(res.conflict?.by).toBe('marta');
+    expect(res.conflict?.conflicts).toEqual([{ field: 'bandNotes', mine: 'Slow intro', theirs: 'Start on the bass' }]);
+    expect(db.row?.notes).toBe('Start on the bass');
+    expect(db.updates).toHaveLength(1);
+  });
+
+  it('without 285 (no updated_by column) the conflict still comes, with nobody named', async () => {
+    db.failSelectWithUpdatedBy = true;
+    const loaded = song();
+    db.row = { ...loaded, notes: 'Start on the bass', updated_at: 't2' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), bandNotes: 'Slow intro' });
+    expect(res.conflict?.by).toBeNull();
+  });
+
+  it('a quiet refusal (no row written, nobody else saved) is never "Saved" (case 42)', async () => {
+    const loaded = song();
+    db.row = { ...loaded };
+    db.refuse = true;
+    await expect(saveSongDraft(loaded, { ...draftOf(loaded), bpm: '133' })).rejects.toBeInstanceOf(NotSavedError);
+  });
+});

@@ -60,9 +60,8 @@ test.describe('Block 3 · song page and editor', () => {
     await openSong(app, 'Paper Boats');
     await expect(songPage(app).getByRole('button', { name: app.t('Editor'), exact: true })).toHaveCount(0);
     await expect(songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) })).toBeVisible();
-    await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
-    await expect(app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Suggest a change') })).toBeVisible();
-    await app.page.keyboard.press('Escape');
+    // Members: Suggest a change where admins have the Editor.
+    await expect(songPage(app).getByRole('button', { name: app.t('Suggest a change'), exact: true })).toBeVisible();
     await shot(app, info, '33-member');
   });
 

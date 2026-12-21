@@ -72,7 +72,8 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
-import { SongPage } from '@/app/components/songs/SongPage';
+import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
+import { OPEN_SONG_AT, takeSongTarget } from '@/lib/songEdit';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
@@ -237,6 +238,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, [showAddSong]);
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [openSongId, setOpenSongId] = useState<string | null>(null);
+  // openSongAt (block 3): a song's page, or its editor at a step, asked from elsewhere.
+  const [songOpenAt, setSongOpenAt] = useState<SongOpenAt>(null);
+  useEffect(() => {
+    const take = () => {
+      const target = takeSongTarget();
+      if (!target) return;
+      setViewMode('songs');
+      setOpenSongId(target.id);
+      setSongOpenAt({ id: target.id, step: target.step });
+    };
+    take();
+    window.addEventListener(OPEN_SONG_AT, take);
+    return () => window.removeEventListener(OPEN_SONG_AT, take);
+  }, []);
   // A song's band notes (songs.notes), shown read-only.
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
@@ -1434,6 +1449,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         isAdmin={isAdmin}
         pane={!!hubShell}
         onClose={() => setOpenSongId(null)}
+        openAt={songOpenAt}
         onPlay={(x) => void handlePlaySong(x)}
         onOpenChart={(x) => void handleOpenChart(x)}
         onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
