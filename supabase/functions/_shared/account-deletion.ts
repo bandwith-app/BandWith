@@ -182,7 +182,8 @@ const CHAT_PAGES = 5;
  * deleted, or their message for everyone (299's bw_chat_files_orphans,
  * service role only, says which). Best effort, never throws: `done` false
  * means some are left, and the server job (bw-chat-files-cleanup) comes back.
- * A file that can't be removed is logged and never holds back the others.
+ * A file that can't be removed is logged and skipped; only two whole calls in
+ * a row with nothing removed (Storage down) end the run.
  */
 export async function removeChatFileLeftovers(server: ObjectServer): Promise<{ removed: number; done: boolean }> {
   const store = server.store('chat-files');

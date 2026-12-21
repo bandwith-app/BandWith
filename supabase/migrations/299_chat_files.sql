@@ -273,6 +273,8 @@ CREATE POLICY bw_chat_files_delete ON storage.objects
 -- At once when their message was deleted for everyone, their chat is gone or
 -- their sender is; otherwise a day after the upload (an upload whose message
 -- is still being sent, or waits for Try again). An upload of unknown age is never listed.
+-- (An earlier draft of this migration had it without p_after.)
+DROP FUNCTION IF EXISTS public.bw_chat_files_orphans(integer);
 CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000, p_after text DEFAULT NULL)
 RETURNS SETOF text
 LANGUAGE plpgsql

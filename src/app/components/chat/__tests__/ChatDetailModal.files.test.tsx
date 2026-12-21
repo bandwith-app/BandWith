@@ -266,6 +266,24 @@ describe('ChatDetailModal: files and links', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('223: the same when the upload’s own answer was lost (its name is taken)', async () => {
+    store.upload
+      .mockResolvedValueOnce({ error: new Error('Request timed out') })
+      .mockResolvedValueOnce({ error: new Error('The resource already exists') });
+    svc.sendMessage
+      .mockResolvedValueOnce({ data: null, error: Object.assign(new Error('chat_file_missing'), { code: '23514' }) })
+      .mockResolvedValueOnce({ data: { ...msg(200, 'me'), id: 'saved-1' }, error: null });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await settle();
+    expect(store.upload).toHaveBeenCalledTimes(3);
+    expect(svc.sendMessage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('223: a refused file says so without a Try again that would fail the same way', async () => {
     svc.sendMessage.mockResolvedValueOnce({ data: null, error: Object.assign(new Error('chat_file_missing'), { code: '23514' }) });
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);

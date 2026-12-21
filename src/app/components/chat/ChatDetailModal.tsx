@@ -1365,6 +1365,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const tryAgainText = (error: unknown) =>
       isOfflineError(error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name });
     try {
+      // An earlier try's upload, sent as it is: it may have been cleaned up since.
+      let reused = uploaded;
       for (let renewed = false; ; renewed = true) {
         if (!uploaded) {
           const up = await uploadChatFile(path, file, check.mime);
@@ -1375,6 +1377,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             fail(tryAgainText(up.error), true);
             return;
           }
+          reused = !!up.error;
           uploaded = true;
         }
         const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
@@ -1384,7 +1387,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           const raw = String((error as { message?: string } | null)?.message ?? '');
           // Try again of an upload the server cleaned up since (a day old): it
           // goes up once more, under a new name, for the same message.
-          if (again?.uploaded && !renewed && /chat_file_missing/.test(raw)) {
+          if (reused && !renewed && /chat_file_missing/.test(raw)) {
             void removeChatFile(path);
             path = chatFilePath(chatId, uid, file.name);
             uploaded = false;
