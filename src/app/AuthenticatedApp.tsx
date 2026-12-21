@@ -64,7 +64,7 @@ import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, g
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
-import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
+import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
@@ -4399,7 +4399,20 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
           return false;
         }
-        data = { ...data, _editingEventId: moved.eventId, _originalTaskIds: [], _moveScope: undefined };
+        // The one-off has its own copy of the setlist, under a new id: the
+        // version the wizard loaded follows it (urgent 233 review, item 4).
+        let movedSetlistId = moved.setlistId;
+        if (movedSetlistId === undefined) {
+          const { data: one } = await supabase.from('events').select('setlist_id').eq('id', moved.eventId).maybeSingle();
+          movedSetlistId = (one as { setlist_id?: string | null } | null)?.setlist_id ?? null;
+        }
+        data = {
+          ...data,
+          _editingEventId: moved.eventId,
+          _originalTaskIds: [],
+          _moveScope: undefined,
+          _setlistExpected: loadedAfterMove(data._setlistExpected, movedSetlistId),
+        };
         movedHere = true;
         eventData.event_date = date;
         eventData.is_recurring = false;

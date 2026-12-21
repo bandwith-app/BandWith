@@ -38,3 +38,26 @@ describe('saveExistingGigSetlist: never over a setlist it did not load (233)', (
     expect(mocks.replaceSetlistSongs).toHaveBeenCalledWith('sl-9', one, { expected: { songs: loaded.songs } });
   });
 });
+
+// Review of urgent 233 (item 4): "Only this date" gives the one-off its own
+// copy of the setlist under a new id. The version the wizard loaded follows
+// it, or the songs would be refused as someone else's setlist.
+describe('the loaded setlist after "Only this date"', () => {
+  it("points at the one-off's copy, with the songs it knew", async () => {
+    const { loadedAfterMove } = await import('../gigSetlistSave');
+    expect(loadedAfterMove({ id: 'sl-series', songs: [] }, 'sl-copy')).toEqual({ id: 'sl-copy', songs: [] });
+    expect(loadedAfterMove({ id: 'sl-series', songs: [] }, null)).toEqual({ id: null, songs: [] });
+  });
+
+  it('stays unknown when the editor never loaded one', async () => {
+    const { loadedAfterMove } = await import('../gigSetlistSave');
+    expect(loadedAfterMove(undefined, 'sl-copy')).toBeUndefined();
+    expect(loadedAfterMove(null, 'sl-copy')).toBeNull();
+  });
+
+  it('then saves over the copy instead of refusing', async () => {
+    const { loadedAfterMove, saveExistingGigSetlist } = await import('../gigSetlistSave');
+    const loaded = loadedAfterMove({ id: 'sl-series', songs: [] }, 'sl-copy');
+    await expect(saveExistingGigSetlist('sl-copy', [{ song_id: 's1', set_number: 1 }], loaded)).resolves.toBeDefined();
+  });
+});

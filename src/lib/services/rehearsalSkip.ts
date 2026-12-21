@@ -177,7 +177,7 @@ const newRequestId = (): string => newUuid();
 export async function moveRehearsalDateOnly(
   event: { eventId?: string | null; band_id?: string | null; date?: string | null; seriesDate?: string | null },
   values: { title: string; date: string; startTime: string; endTime: string; clientId?: string; fields?: Record<string, unknown> },
-): Promise<{ error: Error | null; eventId?: string }> {
+): Promise<{ error: Error | null; eventId?: string; setlistId?: string | null }> {
   const from = dayOf(event.date);
   const to = dayOf(values.date);
   if (!event.eventId || !event.band_id || !DAY.test(from) || !DAY.test(to)) {
@@ -200,7 +200,15 @@ export async function moveRehearsalDateOnly(
     return { error: error as unknown as Error };
   }
   if (!error && data && typeof data === 'object' && typeof (data as { event_id?: unknown }).event_id === 'string') {
-    return { error: null, eventId: (data as { event_id: string }).event_id };
+    // The one-off's own copy of the setlist, under a new id (urgent 233
+    // review): the wizard saves its songs over that one. A replay doesn't
+    // say (undefined: the caller reads it).
+    const answer = data as { event_id: string; setlist_id?: unknown };
+    return {
+      error: null,
+      eventId: answer.event_id,
+      ...('setlist_id' in answer ? { setlistId: typeof answer.setlist_id === 'string' ? answer.setlist_id : null } : {}),
+    };
   }
 
   // No 195: the public columns the app may read (081), then the old date out.
@@ -299,5 +307,6 @@ export async function moveRehearsalDateOnly(
     }
     return { error: createErr };
   }
-  return finish((created as { id?: string } | null)?.id ?? values.clientId);
+  const done = await finish((created as { id?: string } | null)?.id ?? values.clientId);
+  return done.error ? done : { ...done, setlistId };
 }

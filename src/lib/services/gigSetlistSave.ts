@@ -48,3 +48,14 @@ export async function saveExistingGigSetlist(
   if (res.conflict) throw new SetlistConflictError();
   return res.previous ?? [];
 }
+
+/**
+ * "Only this date" (bw_move_rehearsal_date) gives the one-off its own copy of
+ * the series' setlist, under a new id. The version the editor loaded follows
+ * that copy (its songs are the series' own), or the save would be refused as
+ * someone else's setlist (urgent 233 review). Nothing loaded stays so.
+ */
+export function loadedAfterMove<T extends LoadedGigSetlist | null | undefined>(loaded: T, setlistId: string | null): T {
+  if (!loaded) return loaded;
+  return { ...loaded, id: setlistId } as T;
+}
