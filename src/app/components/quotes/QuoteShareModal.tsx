@@ -390,12 +390,25 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const autoSentRef = useRef(false);
   useEffect(() => {
     if (isOpen) return;
-    // 12-20 #139: closed while a recorded email waited (its countdown): the
-    // send stays recorded, so the screen beneath hears it now.
-    if (recordedRef.current && !recordedRef.current.announced && quote.id) {
-      void notePlanUse(bandId, 'client_events_month');
-      if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id));
-      onLinkChanged?.();
+    // 12-20 #139: closed while a recorded email waited (its countdown): that
+    // email will never go (the countdown only runs while the sheet is open),
+    // so the recorded send is taken back, not announced (review 2, L-b). If it
+    // can't be (or the email may have gone: an unconfirmed try), it stays
+    // recorded and the screen beneath hears it now.
+    const closing = recordedRef.current;
+    if (closing && !closing.announced && quote.id) {
+      const announceClosed = () => {
+        void notePlanUse(bandId, 'client_events_month');
+        if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id));
+        onLinkChanged?.();
+      };
+      if (emailWait && !closing.unconfirmed) {
+        closing.announced = true;
+        void undoQuoteLinkEmailSend(String(quote.id), closing.version).then((back) => {
+          if (back.data === true) onLinkChanged?.();
+          else announceClosed();
+        });
+      } else announceClosed();
     }
     setRecipientNow(null);
     autoSentRef.current = false;
@@ -713,9 +726,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         }
         recordedRef.current = { token: p.token, version: p.version, announced: false, statusBefore };
       }
+      // Review 2, L-b: this try's own record, kept here: the sheet closing
+      // during the await clears the ref, not this one.
+      const rec = recordedRef.current;
       /** The recorded send, told to the screen beneath once. */
       const announceOnce = () => {
-        const rec = recordedRef.current;
         if (rec && !rec.announced) {
           rec.announced = true;
           announceSent();
@@ -739,7 +754,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // 12-20 #139: nothing went out. Never "sent": the send recorded for
         // it (this tap, or before the countdown) is taken back, so a draft
         // stays a draft, and the sheet asks how to go on.
-        const rec = recordedRef.current;
         let undone = false;
         if (rec && !rec.unconfirmed) {
           const back = await undoQuoteLinkEmailSend(id, p.version);
@@ -751,7 +765,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         }
         autoPendingRef.current = false;
         setAutoNote(null);
-        setEmailFailed({ to, undone });
+        // Review 2, L-a: after a try that may have gone, a retry that did not
+        // go out still can't say "has not received".
+        setEmailFailed({ to, undone, ...(rec?.unconfirmed ? { unconfirmed: true } : {}) });
         if (undone) onLinkChanged?.();
         return;
       }
@@ -760,7 +776,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // the mail service's own error): it may have gone. The send stays
         // recorded; the sheet says it could not confirm, with a way to resend.
         announceOnce();
-        if (recordedRef.current) recordedRef.current.unconfirmed = true;
+        if (rec) rec.unconfirmed = true;
         autoPendingRef.current = false;
         setAutoNote(null);
         setEmailFailed({ to, undone: false, unconfirmed: true });

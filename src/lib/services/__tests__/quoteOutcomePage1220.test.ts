@@ -51,6 +51,13 @@ describe('retryOutcomeOnClientLink (review L14)', () => {
     expect(mockRpc).toHaveBeenCalledWith('bw_quote_link_set_outcome', { p_quote_id: QUOTE, p_outcome: 'declined', p_reason: null });
   });
 
+  it('review 2 L-e: a declined quote keeps its reason on the retry', async () => {
+    mockStatus.mockResolvedValue({ data: { status: 'declined', rejection_reason: 'Booked another band' }, error: null });
+    mockRpc.mockResolvedValue({ data: 'declined', error: null });
+    expect(await quotes.retryOutcomeOnClientLink(QUOTE, 'declined')).toBeNull();
+    expect(mockRpc).toHaveBeenCalledWith('bw_quote_link_set_outcome', { p_quote_id: QUOTE, p_outcome: 'declined', p_reason: 'Booked another band' });
+  });
+
   it('the answer could not be read: the error, nothing written', async () => {
     mockStatus.mockResolvedValue({ data: null, error: { message: 'connection lost' } });
     const err = await quotes.retryOutcomeOnClientLink(QUOTE, 'accepted');

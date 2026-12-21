@@ -496,21 +496,28 @@ export const isVersionChangedError = (e: unknown): boolean =>
  * 12-20 #127 (review L7): the booking conditions are in the key only when
  * they changed since the summary the client has. A summary published before
  * #127 (its key had no conditions) keeps its version when nothing else
- * changed and its conditions are the same as when it was last published
- * (or that summary never said them).
+ * changed and its conditions are the same as when it was last published.
+ * A summary that never said them (no signature) can't prove that: it keeps
+ * its key only when the quote was not edited since that version went out
+ * (quotes.updated_at <= the link's version_at); otherwise the full key.
  */
 export async function keyAgainstPublished(quoteId: string, snapshot: ClientQuoteSnapshot): Promise<ClientQuoteSnapshot> {
   const legacy = snapshot.keyBase;
   if (!legacy || legacy === snapshot.contentKey) return snapshot;
   const { data, error } = await supabase
     .from('quote_links')
-    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig')
+    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig, version_at')
     .eq('quote_id', quoteId)
     .maybeSingle();
   if (error || !data) return snapshot;
-  const prev = data as { key?: string | null; sig?: string | null };
-  const sameConditions = prev.sig == null || prev.sig === (snapshot.conditionsSig ?? '');
-  return prev.key === legacy && sameConditions ? { ...snapshot, contentKey: legacy } : snapshot;
+  const prev = data as { key?: string | null; sig?: string | null; version_at?: string | null };
+  if (prev.key !== legacy) return snapshot;
+  if (prev.sig != null) return prev.sig === (snapshot.conditionsSig ?? '') ? { ...snapshot, contentKey: legacy } : snapshot;
+  // Published before #127: no signature to compare. Untouched since that version?
+  const { data: q, error: qErr } = await supabase.from('quotes').select('updated_at').eq('id', quoteId).maybeSingle();
+  const edited = (q as { updated_at?: string | null } | null)?.updated_at;
+  if (qErr || !edited || !prev.version_at) return snapshot;
+  return Date.parse(edited) <= Date.parse(prev.version_at) ? { ...snapshot, contentKey: legacy } : snapshot;
 }
 
 /** A database before 183 has not the new optional parameter: call again without it. */
@@ -943,7 +950,11 @@ export async function undoQuoteBalanceSend(quoteId: string, balanceVersion: numb
  * failure (no code: a timeout, the connection lost, a 5xx) may have sent it.
  * link_changed and too_soon are handled on their own.
  */
-export const QUOTE_EMAIL_NOT_SENT = new Set(['email_refused', 'email_not_configured', 'no_client_email', 'not_published', 'pdf_unavailable']);
+export const QUOTE_EMAIL_NOT_SENT = new Set([
+  'email_refused', 'email_not_configured', 'no_client_email', 'not_published', 'pdf_unavailable',
+  // Review 2, L-c: refused before the email slot was taken (not an admin, no link, link off, an error before sending).
+  'not_admin', 'no_link', 'link_off', 'not_sent',
+]);
 
 /** send-email's codes that mean the email did not go out (a refusal before Resend, or Resend's own). */
 export const BALANCE_EMAIL_NOT_SENT = new Set([

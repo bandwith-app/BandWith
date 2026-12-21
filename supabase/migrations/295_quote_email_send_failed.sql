@@ -13,6 +13,11 @@
 --   · only when it is still the link's newest event (nothing after it: no
 --     other send, view, answer or message), made by the caller, by email, on
 --     the version given, in the last 10 minutes;
+--   · and only when the email did not go out: send-email stamps the link's
+--     last_emailed_at when it takes the slot and puts it back only when
+--     nothing was sent, so a stamp at or after the send's moment means the
+--     email (or another device's) was delivered, and nothing is taken back
+--     (a direct call can't undo a delivered send, or dodge the month's limit);
 --   · its history line goes; a first send also puts the link back to draft
 --     (sent_at cleared, so it is not a client event of the month) and the
 --     quote too, only when that send is what made it "sent" (its sent_at is
@@ -62,6 +67,11 @@ BEGIN
    ORDER BY a.created_at DESC
    LIMIT 1;
   IF v_act.id IS NULL OR v_act.created_at < now() - c_window THEN
+    RETURN false;
+  END IF;
+  -- Review 2, M-A: send-email stamped the link after this send was recorded
+  -- and kept the stamp: an email went out, so the send stands.
+  IF v_link.last_emailed_at IS NOT NULL AND v_link.last_emailed_at >= v_act.created_at THEN
     RETURN false;
   END IF;
   -- Still the link's newest event: no other row at or after its moment (a

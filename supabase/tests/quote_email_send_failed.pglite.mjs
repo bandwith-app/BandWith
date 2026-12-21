@@ -55,7 +55,7 @@ CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, event_id uuid, st
   updated_at timestamptz, client_email text, client_name text);
 CREATE TABLE public.quote_links (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid, band_id uuid, token text,
   snapshot jsonb DEFAULT '{}', version int DEFAULT 1, version_at timestamptz, status text DEFAULT 'draft', sent_at timestamptz,
-  updated_at timestamptz, revoked_at timestamptz, recipient_changed_at timestamptz, recipient_email text, recipient_name text);
+  updated_at timestamptz, revoked_at timestamptz, recipient_changed_at timestamptz, recipient_email text, recipient_name text, last_emailed_at timestamptz);
 CREATE TABLE public.quote_link_retired (link_id uuid, quote_id uuid, band_id uuid, token text, status text, sent_at timestamptz,
   reason text, retired_at timestamptz DEFAULT now());
 CREATE TABLE public.quote_activity (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quote_id uuid, band_id uuid, kind text,
@@ -170,6 +170,26 @@ await db.exec(`INSERT INTO public.quote_activity (id, quote_id, band_id, kind, v
 ok((await failed(Q_C)).value === false, 'an event at the same moment as the send: nothing is taken back');
 await db.exec(`DELETE FROM public.quote_activity WHERE id = '${id(0)}'`);
 ok((await failed(Q_C)).value === true, 'without it, the send is taken back');
+
+// Review 2, M-A: an email that went out (send-email kept its last_emailed_at
+// stamp, set after the send was recorded) is never taken back, whoever calls.
+const Q_D = id(23);
+await db.exec(`INSERT INTO public.events (id, band_id) VALUES ('${id(13)}', '${BAND}');
+  INSERT INTO public.quotes (id, band_id, event_id) VALUES ('${Q_D}', '${BAND}', '${id(13)}');
+  INSERT INTO public.quote_links (quote_id, band_id, token) VALUES ('${Q_D}', '${BAND}', 'tok-${Q_D}')`);
+const countedBefore = await counted();
+ok(!(await send(Q_D)).error, 'quote D: the email send is recorded');
+await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() + interval '1 second' WHERE quote_id = '${Q_D}'`);
+ok((await failed(Q_D)).value === false, 'M-A: the email went out (stamp kept): the caller can’t take the send back');
+ok((await failed(Q_D, 1, ADMIN2)).value === false, 'M-A: nor can a second device / admin');
+let d = await state(Q_D);
+ok(d.quote === 'sent' && d.link === 'sent' && d.history === 'sent', 'M-A: the delivered send is still recorded');
+ok((await counted()) === countedBefore + 1, 'M-A: it still counts as a client event (the limit is not dodged)');
+// send-email put the stamp back (nothing was sent): the previous stamp is older than the send.
+await db.exec(`UPDATE public.quote_links SET last_emailed_at = clock_timestamp() - interval '1 hour' WHERE quote_id = '${Q_D}'`);
+ok((await failed(Q_D)).value === true, 'M-A: stamp put back (nothing sent): the send is taken back');
+d = await state(Q_D);
+ok(d.link === 'draft' && d.history === null, 'M-A: back to draft, no history line');
 
 // Who may call it.
 const priv = await db.query(`SELECT has_function_privilege('anon', 'public.bw_quote_link_send_failed(uuid, int)', 'EXECUTE') AS anon,

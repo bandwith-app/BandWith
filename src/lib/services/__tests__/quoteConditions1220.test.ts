@@ -257,10 +257,18 @@ describe('review L8: the custom cancellation once', () => {
 describe('review L7: the conditions bump a version only when they changed', () => {
   const usual = { ...gala, cancellationPolicy: 'moderate', paymentMethods: ['bank_transfer'], accommodationMode: 'included' } as Partial<Quote>;
   const strict = { ...usual, cancellationPolicy: 'strict' } as Partial<Quote>;
-  const prevLink = (key: string | null, sig: string | null) =>
-    vi.mocked(supabase.from).mockReturnValue({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { key, sig }, error: null }) }) }),
-    } as never);
+  const T0 = '2026-12-10T10:00:00.000Z';
+  const prevLink = (key: string | null, sig: string | null, quoteUpdatedAt: string = T0) =>
+    vi.mocked(supabase.from).mockImplementation(((table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: table === 'quotes' ? { updated_at: quoteUpdatedAt } : { key, sig, version_at: T0 },
+            error: null,
+          }),
+        }),
+      }),
+    })) as never);
   const published = async (q: Partial<Quote>) => {
     vi.mocked(supabase.rpc).mockResolvedValue({ data: [{ token: 't', status: 'sent', version: 3, revoked: false }], error: null } as never);
     await publishQuoteLink(String(q.id), buildClientQuoteSnapshot(q, 'en'), 'en', null, 't', 3);
@@ -280,6 +288,14 @@ describe('review L7: the conditions bump a version only when they changed', () =
   it('a quote published before #127, published again unedited: the same key (no new version)', async () => {
     const old = buildClientQuoteSnapshot(usual, 'en').contentKey!;
     prevLink(old, null);
+    expect((await published(strict)).contentKey).toBe(old);
+  });
+
+  it('a quote published before #127 and edited since (conditions changed): the full key, a new version', async () => {
+    const old = buildClientQuoteSnapshot(usual, 'en').contentKey!;
+    prevLink(old, null, '2026-12-11T09:00:00.000Z');
+    expect((await published(strict)).contentKey).toBe(buildClientQuoteSnapshot(strict, 'en').contentKey);
+    prevLink(old, null, T0);
     expect((await published(strict)).contentKey).toBe(old);
   });
 

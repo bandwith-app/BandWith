@@ -576,11 +576,37 @@ function quoteDepositLabel(snap: Record<string, unknown>, lang: ReturnType<typeo
   return quoteEmailMoney(amount, currency, QUOTE_EMAIL_STRINGS[lang].locale);
 }
 
+/**
+ * Review 2, L-c: every failure before the email slot is taken sent nothing,
+ * and says so with a code the app reads (QUOTE_EMAIL_NOT_SENT), so the send
+ * it recorded first is taken back: 403 not_admin, 404 no_link, 410 link_off,
+ * anything else (a 400, an unexpected error: 500) not_sent. After the slot
+ * is taken, an error may have gone out: it is thrown as before (no code).
+ */
 async function sendQuoteClientEmail(
   admin: SupabaseClient,
   caller: Caller,
   type: "quote_link" | "quote_reply",
   data: { quoteId?: unknown; kind?: unknown; linkId?: unknown },
+) {
+  const progress = { claimed: false };
+  try {
+    return await sendQuoteClientEmailInner(admin, caller, type, data, progress);
+  } catch (e) {
+    if (progress.claimed) throw e;
+    const status = e instanceof HttpError ? e.status : 500;
+    const code = status === 403 ? "not_admin" : status === 404 ? "no_link" : status === 410 ? "link_off" : "not_sent";
+    if (!(e instanceof HttpError)) console.error("Quote email, before sending:", e);
+    return jsonResponse({ success: false, code, error: e instanceof HttpError ? e.message : "Could not send email" }, status);
+  }
+}
+
+async function sendQuoteClientEmailInner(
+  admin: SupabaseClient,
+  caller: Caller,
+  type: "quote_link" | "quote_reply",
+  data: { quoteId?: unknown; kind?: unknown; linkId?: unknown },
+  progress: { claimed: boolean },
 ) {
   if (caller.kind !== "user") throw new HttpError(403, "Quote emails are sent from the app");
   const quoteId = typeof data?.quoteId === "string" && UUID_RE.test(data.quoteId) ? data.quoteId : null;
@@ -674,6 +700,7 @@ async function sendQuoteClientEmail(
   );
   // Another tap took it a moment ago: its email is going; this one may follow after the minute.
   if (!slot) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(QUOTE_EMAIL_INTERVAL_MS), error: "An email was just sent" }, 429);
+  progress.claimed = true;
   console.log(`Sending ${type} (${kind}) email`);
   try {
     const result = await resend("/emails", {

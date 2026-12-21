@@ -248,9 +248,20 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
     fireEvent.click(button('Send it again'));
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.getByTestId('quote-email-failed').textContent).toContain('has not received the email.'));
+    // Review 2, L-a: still "may or may not", never "has not received" (the first try may have gone).
+    await waitFor(() => expect(screen.getByTestId('quote-email-failed').textContent).toContain('may or may not have received it'));
+    expect(screen.getByTestId('quote-email-failed').textContent).not.toContain('has not received');
     expect(mocks.markSent).toHaveBeenCalledTimes(1);
     expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it.each(['not_admin', 'no_link', 'link_off', 'not_sent'])('review 2 L-c: %s (refused before the slot) is taken back', async (code) => {
+    mocks.email.mockResolvedValue({ ok: false, code });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
   });
 
   it('H1: a code that means nothing went out (pdf_unavailable) is taken back', async () => {
@@ -278,7 +289,7 @@ describe('review of #138/#139', () => {
     expect(onSent).not.toHaveBeenCalled();
   });
 
-  it('L5: closed while the email waits: the send stays recorded, and the screen beneath hears it', async () => {
+  it('L5 / review 2 L-b: closed while the email waits (it will never go): the recorded send is taken back, not announced', async () => {
     const onSent = vi.fn();
     mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
     const view = open({ onSent });
@@ -287,8 +298,32 @@ describe('review of #138/#139', () => {
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     expect(onSent).not.toHaveBeenCalled();
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
-    expect(onSent).toHaveBeenCalledWith(quote.id);
-    expect(mocks.undo).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('review 2 L-b: closed while the countdown waits and the send can’t be taken back: it stays recorded and is announced', async () => {
+    const onSent = vi.fn();
+    mocks.undo.mockResolvedValue({ data: false, error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
+  });
+
+  it('review 2 L-b: the sheet closes while the email request is in flight and it did not go out: that try’s own record is still taken back', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    const view = open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />);
+    await act(async () => { finish({ ok: false, code: 'email_refused' }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
   });
 
   it('L12: Email first, in the primary style, then WhatsApp, Text message, Copy', async () => {

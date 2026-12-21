@@ -615,17 +615,24 @@ export const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accep
  * 12-20 #143 (review L14): "Try again" on a client page that was not updated:
  * the quote's answer is read again first. When it changed meanwhile (another
  * admin, or the client), nothing is written: 'changed'. Otherwise as
- * recordOutcomeOnClientLink: null when the page shows it, or the error.
+ * recordOutcomeOnClientLink, with the decline's reason: null when the page
+ * shows it, or the error.
  */
 export const retryOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined'): Promise<Error | null | 'changed'> => {
+  // Review 2, L-e: bw_quote_link_set_outcome is from merged migrations (105,
+  // 187), so the answer is checked here, not in the function. The decline's
+  // reason is read with it, so the retry keeps it on the client's page.
+  let reason: string | undefined;
   try {
-    const { data, error } = await supabase.from('quotes').select('status').eq('id', quoteId).maybeSingle();
+    const { data, error } = await supabase.from('quotes').select('status, rejection_reason').eq('id', quoteId).maybeSingle();
     if (error) return asError(error);
-    if (String((data as { status?: string } | null)?.status || '').toLowerCase() !== outcome) return 'changed';
+    const row = data as { status?: string; rejection_reason?: string | null } | null;
+    if (String(row?.status || '').toLowerCase() !== outcome) return 'changed';
+    if (outcome === 'declined' && row?.rejection_reason) reason = row.rejection_reason;
   } catch (err) {
     return asError(err);
   }
-  return recordOutcomeOnClientLink(quoteId, outcome);
+  return recordOutcomeOnClientLink(quoteId, outcome, reason);
 };
 /** An Error (from any realm) as it is, anything else wrapped with its message. */
 const asError = (e: unknown): Error =>
