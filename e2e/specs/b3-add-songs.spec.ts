@@ -31,15 +31,15 @@ const PLAYLIST = `irealb://${encodeURIComponent(
   ].join('==='),
 )}`;
 
-async function openAddSong(app: App) {
-  await openRepertoire(app);
+async function openAddSong(app: App, opened = false) {
+  if (!opened) await openRepertoire(app);
   await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
   await app.settle();
   return dialog(app, app.t('Add song', { context: 'title' }));
 }
 
-async function irealList(app: App, search: string) {
-  const sheet = await openAddSong(app);
+async function irealList(app: App, search: string, opened = false) {
+  const sheet = await openAddSong(app, opened);
   await sheet.getByRole('button', { name: new RegExp(`^${app.t('From iReal Pro')}`) }).click();
   await app.settle();
   await sheet.getByRole('textbox', { name: app.t('Search the forum') }).fill(search);
@@ -65,7 +65,7 @@ test.describe('Adding songs (admin)', () => {
   test('@smoke 44: several songs of a playlist, the ones named like the search ticked, imported together', async ({ app }) => {
     await openRepertoire(app);
     const before = await app.page.getByTestId('rep-song-row').filter({ visible: true }).count();
-    const sheet = await irealList(app, 'Harbor Lights');
+    const sheet = await irealList(app, 'Harbor Lights', true);
     await expect(sheet.getByRole('checkbox', { name: /^Harbor Lights Doe/ })).toHaveAttribute('aria-checked', 'true');
     await expect(sheet.getByRole('checkbox', { name: /^Harbor Lights \(live\)/ })).toHaveAttribute('aria-checked', 'true');
     await expect(sheet.getByRole('checkbox', { name: /^Autumn in Queens/ })).toHaveAttribute('aria-checked', 'false');
@@ -139,7 +139,7 @@ test.describe('Adding songs (admin)', () => {
     await view.getByRole('button', { name: app.t('Accept with changes'), exact: true }).click();
     const box = view.getByRole('textbox', { name: new RegExp(app.t('Text after your changes')) });
     await box.fill(`${await box.inputValue()}\nOne more line from the admin`);
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t('Keep your edits?'))).toBeVisible();
     await app.check('Keep your edits?');
     await shot(app, '61');
@@ -148,10 +148,10 @@ test.describe('Adding songs (admin)', () => {
 
     // The list read fails: it says so, with Try again, never "Nothing to review".
     await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { song_suggestions: 'fail' }));
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
     await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).click();
     await app.settle();
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
     await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t('Couldn’t load the suggestions'))).toBeVisible();
