@@ -1319,7 +1319,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // Try again sends the same message (its client id: the server keeps one
     // copy) under the same name, and skips an upload that already landed.
     const clientId = again?.clientId ?? newClientId();
-    const path = again?.path ?? chatFilePath(chatId, uid, file.name);
+    let path = again?.path ?? chatFilePath(chatId, uid, file.name);
     let uploaded = again?.uploaded ?? false;
     const retry = (): FileRetry => ({ file, clientId, path, uploaded });
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -1365,42 +1365,53 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const tryAgainText = (error: unknown) =>
       isOfflineError(error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name });
     try {
-      if (!uploaded) {
-        const up = await uploadChatFile(path, file, check.mime);
-        // On Try again, "the name is taken" is the earlier upload that landed
-        // (its answer lost): the message goes on, and the server says if its
-        // file isn't there. Any other failure keeps its Try again.
-        if (up.error && !(again && isNameTaken(up.error))) {
-          fail(tryAgainText(up.error), true);
+      for (let renewed = false; ; renewed = true) {
+        if (!uploaded) {
+          const up = await uploadChatFile(path, file, check.mime);
+          // On Try again, "the name is taken" is the earlier upload that landed
+          // (its answer lost): the message goes on, and the server says if its
+          // file isn't there. Any other failure keeps its Try again.
+          if (up.error && !(again && !renewed && isNameTaken(up.error))) {
+            fail(tryAgainText(up.error), true);
+            return;
+          }
+          uploaded = true;
+        }
+        const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
+          file: { path, name, size: file.size, mime: check.mime },
+        });
+        if (error || !data) {
+          const raw = String((error as { message?: string } | null)?.message ?? '');
+          // Try again of an upload the server cleaned up since (a day old): it
+          // goes up once more, under a new name, for the same message.
+          if (again?.uploaded && !renewed && /chat_file_missing/.test(raw)) {
+            void removeChatFile(path);
+            path = chatFilePath(chatId, uid, file.name);
+            uploaded = false;
+            continue;
+          }
+          const refused = /chat_file_/.test(raw) || isRefusal(error);
+          // Taken back only when the server said no: a lost answer may have
+          // saved the message, and its file must stay.
+          if (refused) void removeChatFile(path);
+          if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
+          if (/chat_file_too_large/.test(raw) && mountedRef.current && chatIdRef.current === chatId) {
+            // The server measured it over its limit (the stored file, not what
+            // the app saw): its limit, with "Send a link instead".
+            drop();
+            setFileNotice({ reason: 'too-big', name, limit: chatFileLimit(check.kind) });
+          } else if (refused) {
+            fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
+          } else {
+            fail(tryAgainText(error), true);
+          }
           return;
         }
-        uploaded = true;
-      }
-      const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
-        file: { path, name, size: file.size, mime: check.mime },
-      });
-      if (error || !data) {
-        const raw = String((error as { message?: string } | null)?.message ?? '');
-        const refused = /chat_file_/.test(raw) || isRefusal(error);
-        // Taken back only when the server said no: a lost answer may have
-        // saved the message, and its file must stay.
-        if (refused) void removeChatFile(path);
-        if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
-        if (/chat_file_too_large/.test(raw) && mountedRef.current && chatIdRef.current === chatId) {
-          // The server measured it over its limit (the stored file, not what
-          // the app saw): its limit, with "Send a link instead".
-          drop();
-          setFileNotice({ reason: 'too-big', name, limit: chatFileLimit(check.kind) });
-        } else if (refused) {
-          fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
-        } else {
-          fail(tryAgainText(error), true);
-        }
+        if (chatIdRef.current !== chatId) return;
+        setMessages(prev => (prev.some(m => m.id === data.id) ? prev.filter(m => m.id !== pending.id) : prev.map(m => (m.id === pending.id ? data : m))));
+        haptic.tap();
         return;
       }
-      if (chatIdRef.current !== chatId) return;
-      setMessages(prev => (prev.some(m => m.id === data.id) ? prev.filter(m => m.id !== pending.id) : prev.map(m => (m.id === pending.id ? data : m))));
-      haptic.tap();
     } finally {
       setUploadingChats(prev => {
         const next = new Set(prev);

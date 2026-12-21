@@ -182,28 +182,51 @@ const CHAT_PAGES = 5;
  * deleted, or their message for everyone (299's bw_chat_files_orphans,
  * service role only, says which). Best effort, never throws: `done` false
  * means some are left, and the server job (bw-chat-files-cleanup) comes back.
+ * A file that can't be removed is logged and never holds back the others.
  */
 export async function removeChatFileLeftovers(server: ObjectServer): Promise<{ removed: number; done: boolean }> {
+  const store = server.store('chat-files');
+  const list = (after: string | null) => server.rpc('bw_chat_files_orphans', { p_limit: NAMES_PAGE, p_after: after });
+  const tried = new Set<string>();
   let removed = 0;
-  let before = '';
+  let after: string | null = null;
+  let refused = 0; // calls in a row where nothing could be removed
   try {
-    for (let page = 0; page < CHAT_PAGES; page++) {
-      const { data, error } = await server.rpc('bw_chat_files_orphans', { p_limit: NAMES_PAGE });
-      if (error || !Array.isArray(data)) return { removed, done: false };
-      const names = data as string[];
-      if (names.length === 0) return { removed, done: true };
-      // Still listed after a removal that said yes: Storage kept it.
-      if (names[0] === before) return { removed, done: false };
-      before = names[0];
-      for (let i = 0; i < names.length; i += REMOVE_CHUNK) {
-        const chunk = names.slice(i, i + REMOVE_CHUNK);
-        const { error: removeError } = await server.store('chat-files').remove(chunk);
-        if (removeError) return { removed, done: false };
-        removed += chunk.length;
+    for (let page = 0; page < CHAT_PAGES && refused < 2; page++) {
+      const { data, error } = await list(after);
+      if (error || !Array.isArray(data)) {
+        console.warn('chat files: not listed', error);
+        return { removed, done: false };
       }
+      const names = data as string[];
+      if (names.length === 0) break;
+      after = names[names.length - 1];
+      for (let i = 0; i < names.length && refused < 2; i += REMOVE_CHUNK) {
+        const chunk = names.slice(i, i + REMOVE_CHUNK);
+        for (const name of chunk) tried.add(name);
+        const { error: chunkError } = await store.remove(chunk);
+        if (!chunkError) {
+          removed += chunk.length;
+          refused = 0;
+          continue;
+        }
+        console.warn('chat files: a call was refused, one by one now', chunkError);
+        let ok = 0;
+        for (const name of chunk) if (!(await store.remove([name])).error) ok++;
+        removed += ok;
+        refused = ok > 0 ? 0 : refused + 1;
+      }
+      if (names.length < NAMES_PAGE) break;
     }
+    if (tried.size === 0) return { removed, done: true };
+    // What is really gone, whatever Storage answered.
+    const { data: left, error } = await list(null);
+    if (error || !Array.isArray(left)) return { removed, done: false };
+    const stuck = (left as string[]).filter((name) => tried.has(name)).length;
+    if (stuck > 0) console.warn(`chat files: ${stuck} could not be removed, the job tries again`);
+    return { removed, done: left.length === 0 };
   } catch (e) {
-    console.warn('account-deletion: chat files', e);
+    console.warn('chat files:', e);
   }
   return { removed, done: false };
 }
@@ -278,11 +301,6 @@ export async function finishCommitted(server: DeletionServer, uid: string, known
   // only logged.
   const scrub = await retryOnDeadlock(() => server.rpc('bw_account_deletion_scrub', { p_uid: uid }));
   if (scrub.error) console.warn('delete-account: final scrub', scrub.error);
-
-  // Their direct chats' files (299). Those messages are gone, so nobody can
-  // read them; not removed now, the server job does it.
-  const chatFiles = await removeChatFileLeftovers(server);
-  if (!chatFiles.done) console.warn('delete-account: chat files left to the job');
   return { kind: 'done' };
 }
 

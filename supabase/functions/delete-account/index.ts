@@ -102,6 +102,12 @@ async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, 
   }
 }
 
+// Goes on once the answer is sent (299's chat files: everyone's leftovers, so
+// one person's deletion never waits on them). Cut short, the job does the rest.
+function inBackground(work: Promise<unknown>) {
+  (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
+}
+
 // The server job (180's bw-finish-account-deletions): committed deletions
 // nobody finished, a few per run (each one leased for 4 minutes).
 async function sweep(admin: ReturnType<typeof adminClient>) {
@@ -178,6 +184,8 @@ serve(async (req) => {
     const result = await finishCommitted(deletionServer(admin), caller.id);
     if (result.kind === "not_ready") return notReady(result.what, result.detail, true);
 
+    // Their direct chats' files: those messages are gone, nobody can read them.
+    inBackground(removeChatFileLeftovers(deletionServer(admin)));
     return json({ success: true });
   } catch (error) {
     return errorResponse(error);

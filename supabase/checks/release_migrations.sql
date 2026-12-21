@@ -899,8 +899,9 @@ FROM (VALUES
           AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
                  AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3
           AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL
-          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_chat_files_orphans(integer)'), 'EXECUTE'),
-          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only) and the clean-up job')
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE')
+          AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE'),
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only). The clean-up job itself: docs/release-checklist.md')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

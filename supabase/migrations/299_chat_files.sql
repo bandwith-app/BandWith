@@ -76,6 +76,7 @@ DECLARE
   v_mime text;
   v_found boolean;
   v_limit bigint;
+  v_up timestamptz;
   v_live text := '';
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -125,12 +126,21 @@ BEGIN
               WHERE attrelid = 'storage.objects'::regclass AND attname = 'is_delete_marker' AND attnum > 0 AND NOT attisdropped) THEN
     v_live := v_live || ' AND NOT coalesce(o.is_delete_marker, false)';
   END IF;
-  EXECUTE 'SELECT true, (o.metadata ->> ''size'')::bigint, nullif(o.metadata ->> ''mimetype'', '''')
+  EXECUTE 'SELECT true, (o.metadata ->> ''size'')::bigint, nullif(o.metadata ->> ''mimetype'', ''''), o.created_at
              FROM storage.objects o
             WHERE o.bucket_id = ''chat-files'' AND o.name = $1' || v_live || ' LIMIT 1'
-     INTO v_found, v_size, v_mime
+     INTO v_found, v_size, v_mime, v_up
     USING NEW.file_path;
   IF NOT coalesce(v_found, false) OR v_size IS NULL OR v_mime IS NULL THEN
+    RAISE EXCEPTION 'chat_file_missing' USING ERRCODE = '23514';
+  END IF;
+  -- A file the clean-up may have listed (bw_chat_files_orphans) starts no new
+  -- message, or it would be removed just after: an upload nearly a day old, or
+  -- one whose message was deleted. The app uploads it again. A message
+  -- already saved (Try again after a lost answer) is not affected.
+  IF NOT EXISTS (SELECT 1 FROM public.messages m WHERE m.file_path = NEW.file_path AND NOT coalesce(m.deleted, false))
+     AND (v_up < now() - interval '23 hours'
+          OR EXISTS (SELECT 1 FROM public.messages m WHERE m.file_path = NEW.file_path)) THEN
     RAISE EXCEPTION 'chat_file_missing' USING ERRCODE = '23514';
   END IF;
 
@@ -251,17 +261,19 @@ CREATE POLICY bw_chat_files_delete ON storage.objects
 -- (hub decision 12-21.) A chat's messages go with their band or gig
 -- (cascade), and a person's direct messages with their account (180); SQL
 -- can't remove the stored files (Storage refuses it), so delete-account
--- does, from this list: right after an account deletion, and in the sweep
--- the job below calls. A message that stays (someone who deleted their
+-- does, from this list: once it has answered an account deletion, and in the
+-- sweep the job below calls. A message that stays (someone who deleted their
 -- account stays in band and gig chats as a former member, 180) keeps its
--- file: the others still read both.
+-- file: the others still read both. Its path keeps the former member's old
+-- account id (moving the file would break what the others open); that id
+-- leads nowhere once the account is gone.
 
--- The files no live message carries any more, by name, a page at a time.
+-- The files no live message carries any more, by name, a page at a time
+-- (p_after: from the name after this one).
 -- At once when their message was deleted for everyone, their chat is gone or
 -- their sender is; otherwise a day after the upload (an upload whose message
--- is still being sent, or waits for Try again; the other person's files in a
--- direct chat). An upload of unknown age is never listed.
-CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000)
+-- is still being sent, or waits for Try again). An upload of unknown age is never listed.
+CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000, p_after text DEFAULT NULL)
 RETURNS SETOF text
 LANGUAGE plpgsql
 STABLE
@@ -280,13 +292,14 @@ BEGIN
                OR NOT EXISTS (SELECT 1 FROM public.chats c WHERE c.id::text = split_part(o.name, '/', 1))
                OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, '/', 2)))$q$
       || public.bw_storage_live_filter()
-      || $q$ ORDER BY 1
+      || $q$ AND ($2 IS NULL OR o.name > $2)
+        ORDER BY o.name
         LIMIT least(greatest(coalesce($1, 1000), 1), 1000)$q$
-    USING p_limit;
+    USING p_limit, p_after;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_chat_files_orphans(integer) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.bw_chat_files_orphans(integer) TO service_role;
+REVOKE ALL ON FUNCTION public.bw_chat_files_orphans(integer, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bw_chat_files_orphans(integer, text) TO service_role;
 
 -- The job: when there is one, delete-account's sweep (180's dispatch, same
 -- secret and Vault entries). A delete-account from before this only looks
