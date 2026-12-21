@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, songAction, songPage } from '../support/songs';
+import { back } from '../support/flows';
 
 /**
  * Block 3, adding and copying songs (Dec 20 feedback, cases 43, 44, 305, 55,
@@ -139,7 +140,7 @@ test.describe('Adding songs (admin)', () => {
     await view.getByRole('button', { name: app.t('Accept with changes'), exact: true }).click();
     const box = view.getByRole('textbox', { name: new RegExp(app.t('Text after your changes')) });
     await box.fill(`${await box.inputValue()}\nOne more line from the admin`);
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+    await back(app);
     await expect(app.page.getByText(app.t('Keep your edits?'))).toBeVisible();
     await app.check('Keep your edits?');
     await shot(app, '61');
@@ -148,10 +149,10 @@ test.describe('Adding songs (admin)', () => {
 
     // The list read fails: it says so, with Try again, never "Nothing to review".
     await app.page.evaluate(() => ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { song_suggestions: 'fail' }));
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+    await back(app);
     await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).click();
     await app.settle();
-    await view.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+    await back(app);
     await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t('Couldn’t load the suggestions'))).toBeVisible();
