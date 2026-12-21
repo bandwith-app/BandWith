@@ -4,8 +4,8 @@ import { SEED, eventOption, openEvent } from '../support/flows';
 /**
  * 12-20 #142 #144 #161: the band records the client's answer from the quote.
  * A Declined tapped by mistake is undone from the toast; an answered quote
- * says why Edit is off and offers Make a copy; Accepted whose gig is not
- * confirmed shows both steps with their results and Try again; a "Revert to
+ * says why Edit is off and offers Make a copy; Accepted whose gig was cancelled
+ * shows both steps with their results and why, with no Try again; a "Revert to
  * quote" the server refuses says why.
  *
  * Demo data (src/lib/demo/seed.ts): Q-2026-0013 Northwind Conferences,
@@ -44,7 +44,7 @@ test('#144: Declined by mistake is undone from the toast; Edit off says why', as
   await app.check('quote back to negotiating after Undo');
 });
 
-test('#142: Accepted, but the gig could not be confirmed: two steps and Try again', async ({ app }) => {
+test('#142: Accepted, but the gig was cancelled: two steps, the reason, no Try again', async ({ app }) => {
   // The gala's date was held, then cancelled meanwhile: the quote's yes cannot confirm it.
   await app.editDb((db) => {
     const q = db.quotes.find((x) => x.id === GALA)!;
@@ -57,12 +57,12 @@ test('#142: Accepted, but the gig could not be confirmed: two steps and Try agai
   });
   await openQuote(app, GALA);
   await app.button('Accepted').first().click();
-  await expect(app.page.getByText(app.t('Quote accepted, but the gig is not confirmed yet.'))).toBeVisible();
+  await expect(app.page.getByText(`${app.t('Quote accepted.')} ${app.t('The gig was cancelled, so it can’t be confirmed.')}`)).toBeVisible();
   const step = app.page.getByTestId('quote-gig-step');
-  await expect(step.getByText(app.t('Not confirmed yet'))).toBeVisible();
-  await expect(step.getByRole('button', { name: app.t('Try again') })).toBeVisible();
+  await expect(step.getByText(app.t('Can’t be confirmed'))).toBeVisible();
+  await expect(step.getByRole('button', { name: app.t('Try again') })).toHaveCount(0);
   await expect(app.page.getByText(app.t('Quote accepted. The gig is confirmed.'))).toHaveCount(0);
-  await app.check('quote accepted, gig not confirmed yet, Try again');
+  await app.check('quote accepted, gig cancelled: why it is not confirmed');
   expect((await app.readDb()).events.find((e) => e.id === GALA_GIG)!.status).toBe('cancelled');
 });
 
