@@ -22,6 +22,7 @@ import { cn } from '@/app/components/ui/utils';
 import { DotText, Toggle } from '@/app/components/bw';
 import { RailCover } from '@/lib/railActions';
 import { HeaderAction, IconButton, Tag, Card } from '@/app/components/bw/Screen';
+import { FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { useBand } from '@/lib/BandContext';
@@ -339,6 +340,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [newServiceUnit, setNewServiceUnit] = useState<CustomServiceUnit>('flat');
   const [newServiceDesc, setNewServiceDesc] = useState('');
   const [showAddService, setShowAddService] = useState(false);
+  // 12-20 #137: a service of the list, open to change everything (its description too).
+  const [serviceEdit, setServiceEdit] = useState<{
+    id: string;
+    name: string;
+    description: string;
+    price: string;
+    unit: CustomServiceUnit;
+    category: CustomServiceCategory;
+  } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -593,7 +603,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     );
   }
 
-  const handleSave = async () => {
+  /**
+   * `servicesOnly`: the services list to save alone (a service edited in its sheet): everything
+   * else typed on this screen and not saved yet stays unsaved, as typed (12-20 review M4).
+   */
+  const handleSave = async (servicesOnly?: CustomService[]) => {
     // Never the app's defaults over the band's prices: only what was read can be saved.
     if (!pricesReady) return;
     setSaving(true);
@@ -601,14 +615,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     setSavePricesFailed(false);
     let saved: BandPricingSettings;
     let originChanged = false;
+    const loadedBefore = loadedPricesRef.current;
     try {
       // Only what was changed here, over the band's prices read again now: a copy on this
       // device (or one changed meanwhile on another) is never written back whole.
-      const edited = { ...settings, band_id: effectiveBandId };
+      const edited = servicesOnly
+        ? { ...(loadedPricesRef.current ?? settings), custom_services: servicesOnly, band_id: effectiveBandId }
+        : { ...settings, band_id: effectiveBandId };
       const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
       // Empty in the prices and left alone here: the band's details as saved now (another
       // device may have changed them), written only where the prices are still empty.
-      const toFill = emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
+      const toFill = servicesOnly ? [] : emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
       const fillIfEmpty: Partial<BandPricingSettings> = {};
       if (toFill.length > 0 && effectiveBandId !== 'default') {
         const { data: band } = await getBandBrandingDetails(effectiveBandId);
@@ -625,8 +642,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       else setSaveError(true);
       return;
     }
+    // What was typed on the screen and is not saved yet (a services-only save keeps it).
+    const unsaved = servicesOnly && loadedBefore ? changedPricingKeys(loadedBefore, settingsRef.current) : {};
+    delete (unsaved as Record<string, unknown>).custom_services;
     showPrices(saved);
-    if (effectiveBandId && effectiveBandId !== 'default') {
+    if (Object.keys(unsaved).length > 0) setSettings((cur) => ({ ...cur, ...unsaved }));
+    if (!servicesOnly && effectiveBandId && effectiveBandId !== 'default') {
       try {
         // Name, tagline and logo are not written here: they are edited in the band's details only.
         // The home base only when it was changed here: the quotes' own starting point can differ.
@@ -650,6 +671,42 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     // An open quote PDF preview re-renders with the new branding / bank details.
     window.dispatchEvent(new CustomEvent('bw:band-pricing-saved'));
     if (onSaved) onSaved(saved);
+  };
+
+  // 12-20 #137: tapping a service opens it whole; Save changes it and saves the prices.
+  const openServiceEdit = (srv: CustomService) =>
+    setServiceEdit({
+      id: srv.id,
+      name: builtinText(srv.name),
+      description: builtinText(srv.description || ''),
+      price: String(shownPrice(srv, distanceUnit)),
+      unit: srv.unit,
+      category: srv.category,
+    });
+  const saveServiceEdit = () => {
+    const edit = serviceEdit;
+    if (!edit || !edit.name.trim()) return;
+    const services = settings.custom_services.map((s) => {
+      if (s.id !== edit.id) return s;
+      // Only what was changed in the sheet is written (12-20 review M3, L1): the sheet shows
+      // the built-in texts in the app's language, and a price shown rounded; saving those back
+      // untouched would freeze the language of a built-in service, and move a per-km rate.
+      const name = edit.name.trim();
+      const description = edit.description.trim();
+      const shownPriceText = String(shownPrice(s, distanceUnit));
+      const shown = Math.max(0, parseFloat(edit.price) || 0);
+      return {
+        ...s,
+        name: name === builtinText(s.name) ? s.name : name,
+        description: description === builtinText(s.description || '') ? s.description : description || undefined,
+        price: edit.price === shownPriceText && edit.unit === s.unit ? s.price : edit.unit === 'per_km' ? ratePerKm(shown, distanceUnit) : shown,
+        unit: edit.unit,
+        category: edit.category,
+      };
+    });
+    setSettings((cur) => ({ ...cur, custom_services: services }));
+    setServiceEdit(null);
+    void handleSave(services);
   };
 
   // Only rates and services go back to the defaults; currency, tax, bank and band details stay (131).
@@ -1396,19 +1453,24 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           label={srv.is_active ? t('Active in quote wizard') : t('Hidden in quote wizard')}
                           onClick={() => handleToggleService(srv.id)}
                         />
-                        <div className="flex-1 min-w-0 flex flex-col gap-1">
-                          <input
-                            type="text"
-                            value={builtinText(srv.name)}
-                            aria-label={t('Service name')}
-                            onChange={(e) => handleUpdateService(srv.id, { name: e.target.value })}
+                        {/* 12-20 #137: tap the service to change everything, its description too. */}
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          data-testid="pricing-service-open"
+                          onClick={() => openServiceEdit(srv)}
+                          className="flex-1 min-w-0 flex flex-col gap-1 text-left min-h-11 -my-1 py-1 rounded-[8px] focus-visible:outline-2 focus-visible:outline-foreground"
+                        >
+                          <span
                             className={cn(
-                              'w-full bg-transparent outline-none bw-body-lg text-foreground border-b border-transparent focus:border-foreground',
+                              'bw-body-lg text-foreground [overflow-wrap:anywhere]',
                               !srv.is_active && 'line-through text-muted-foreground',
                             )}
-                          />
-                          {srv.description && <span className="bw-body-sm text-muted-foreground truncate">{builtinText(srv.description)}</span>}
-                        </div>
+                          >
+                            {builtinText(srv.name)}
+                          </span>
+                          {srv.description && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{builtinText(srv.description)}</span>}
+                        </button>
                         <Tag variant="subtle" className="mt-1.5">
                           {categoryLabel(srv.category) || srv.category}
                         </Tag>
@@ -1450,6 +1512,66 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               </Section>
             </div>
           )}
+
+          <FormSheet
+            open={!!serviceEdit}
+            onClose={() => setServiceEdit(null)}
+            title={t('Edit service')}
+            primary={{ label: t('Save'), onClick: saveServiceEdit, disabled: !serviceEdit?.name.trim(), loading: saving }}
+          >
+            {serviceEdit && (
+              <div className="flex flex-col gap-4">
+                <PillField
+                  label={t('Service name')}
+                  value={serviceEdit.name}
+                  onChange={(e) => setServiceEdit((s) => (s ? { ...s, name: e.target.value } : s))}
+                  required
+                />
+                <PillField
+                  label={t('Description')}
+                  placeholder={t('Shown on the quote PDF')}
+                  value={serviceEdit.description}
+                  onChange={(e) => setServiceEdit((s) => (s ? { ...s, description: e.target.value } : s))}
+                />
+                <PillField
+                  label={t('Price')}
+                  type="number"
+                  min="0"
+                  inputMode="decimal"
+                  icon={<span className="bw-body-md text-muted-foreground">{currencySymbol}</span>}
+                  value={serviceEdit.price}
+                  onChange={(e) => setServiceEdit((s) => (s ? { ...s, price: e.target.value } : s))}
+                />
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-2 min-w-0">
+                    <span className="bw-label-sm text-muted-foreground">{t('Unit')}</span>
+                    <SelectPill
+                      value={serviceEdit.unit}
+                      onChange={(e) => setServiceEdit((s) => (s ? { ...s, unit: e.target.value as CustomServiceUnit } : s))}
+                    >
+                      {(Object.keys(UNIT_LABELS) as CustomServiceUnit[]).map((u) => (
+                        <option key={u} value={u}>
+                          {unitLabel(u, distanceUnit)}
+                        </option>
+                      ))}
+                    </SelectPill>
+                  </label>
+                  <label className="flex flex-col gap-2 min-w-0">
+                    <span className="bw-label-sm text-muted-foreground">{t('Category')}</span>
+                    <SelectPill
+                      value={serviceEdit.category}
+                      onChange={(e) => setServiceEdit((s) => (s ? { ...s, category: e.target.value as CustomServiceCategory } : s))}
+                    >
+                      <option value="performance">{t('Performance')}</option>
+                      <option value="production">{t('Production & AV')}</option>
+                      <option value="logistics">{t('Logistics')}</option>
+                      <option value="custom">{t('Custom Add-on')}</option>
+                    </SelectPill>
+                  </label>
+                </div>
+              </div>
+            )}
+          </FormSheet>
 
           {/* ═══ TAB 3: TRAVEL & SOUND ═══ */}
           {pricesReady && activeTab === 'production' && (
@@ -2259,7 +2381,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             </p>
           )}
           <PillButton
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             loading={saving}
             disabled={!pricesReady}
             icon={savePricesFailed ? <RotateCcw className="w-[18px] h-[18px]" /> : <Check className="w-[18px] h-[18px]" />}

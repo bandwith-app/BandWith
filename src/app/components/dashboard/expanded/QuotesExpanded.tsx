@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -12,7 +12,9 @@ import {
   FileText,
   Loader2
 } from '@/app/components/icons';
-import { Card, IconButton, Tag, type TagStyle } from '@/app/components/bw/Screen';
+import { Card, IconButton, SearchField, Tag, type TagStyle } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { DotText } from '@/app/components/bw';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { 
@@ -47,11 +49,13 @@ import {
   type QuoteLineupSaved,
   changedQuoteLineup,
   syncQuoteHoldEvent,
+  holdQuoteDate,
   isUuid,
   gigFromAcceptedQuote,
 } from '@/lib/services/quotes';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
+import { clearQuoteHoldFailed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -62,6 +66,9 @@ import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
+import { parseLocalDate } from '@/lib/dates';
+import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -73,6 +80,9 @@ interface QuotesExpandedProps {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
   } | null;
   loading?: boolean;
   /** Optional app-level toast; when absent an inline banner is shown. */
@@ -102,11 +112,54 @@ interface QuotesExpandedProps {
   ) => Promise<void>;
 }
 
+/** 12-20 #150: the list's filters (All · Sent · Accepted). */
+type QuoteListFilter = 'all' | 'sent' | 'accepted';
+
+/** Sent: out with the client and still open (sent, viewed, discussing); Accepted: accepted. */
+export const quoteInFilter = (shown: QuoteStatus | string, filter: QuoteListFilter): boolean =>
+  filter === 'all' ||
+  (filter === 'sent' && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(String(shown))) ||
+  (filter === 'accepted' && shown === 'ACCEPTED');
+
+const fold = (s: unknown) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** The search: the client (name, company, email), the event (title, venue) or the quote's number. */
+export const quoteMatches = (
+  q: Pick<Quote, 'clientName' | 'clientCompany' | 'clientEmail' | 'eventTitle' | 'eventName' | 'venueName' | 'quoteNumber'>,
+  query: string,
+): boolean => {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const hay = fold([q.clientName, q.clientCompany, q.clientEmail, q.eventTitle, q.eventName, q.venueName, q.quoteNumber].join(' '));
+  return words.every((w) => hay.includes(w));
+};
+
+/** "Gig Dec 31 · sent Oct 27": the gig's day (with the year when it isn't this year), and when it went out. */
+export const quoteCardDates = (
+  q: Pick<Quote, 'eventDate' | 'sentAt' | 'status'>,
+  t: (s: string, vars?: Record<string, string | number>) => string,
+  now: Date = new Date(),
+): string => {
+  const day = (d: Date) =>
+    d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  const gig = q.eventDate ? parseLocalDate(String(q.eventDate).slice(0, 10)) : null;
+  const sent = q.sentAt && q.status !== 'DRAFT' ? new Date(q.sentAt) : null;
+  return [
+    gig && !isNaN(gig.getTime()) ? t('Gig {date}', { date: day(gig) }) : t('No date yet'),
+    sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: day(sent) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
 export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   bandId,
   onClose,
   realQuotes,
-  quoteStats,
   loading,
   onShowToast,
   onQuotesChanged,
@@ -118,7 +171,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onCreateNew,
 }) => {
   const t = useT();
-  useCurrency(); // re-render money labels when the band currency changes
+  const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const { selectedBand } = useBand();
   // "New quote" and "Edit" open the wizard: fetch its code now, so it opens at once.
   useEffect(() => {
@@ -129,8 +182,30 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     (selectedBand?.id && isUuid(selectedBand.id) ? selectedBand.id : null) ||
     (isUuid(bandId) ? bandId : null);
 
+  // Review 12-20 M2: the band's price list names the lines of quotes saved before #122/#123
+  // (they stored a service's description only). Read once; without it they read as before.
+  const [services, setServices] = useState<Pick<CustomService, 'id' | 'name' | 'description'>[] | null>(null);
+  useEffect(() => {
+    if (!currentBandId) return;
+    let current = true;
+    getBandPricing(currentBandId)
+      .then((p) => {
+        if (current && Array.isArray(p?.custom_services)) setServices(p.custom_services);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [currentBandId]);
+
+  // Review 12-20 (2) L3: copies whose delete failed (offline): out of the list and the pipeline
+  // until the delete is confirmed, retried when the device is back online.
+  const failedCopyDeletesRef = useRef<Set<string>>(new Set());
+
   // Convert real quotes to display format (real quote number, VAT, discount etc. from the DB)
-  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq.map(dbQuoteToAppQuote);
+  const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq
+    .filter((q) => !failedCopyDeletesRef.current.has(q.id))
+    .map((q) => dbQuoteToAppQuote(q, services));
 
   // Quote data state - use real quotes only
   const [quotes, setQuotes] = useState<MockQuote[]>(
@@ -142,7 +217,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (realQuotes) {
       setQuotes(convertRealQuotes(realQuotes));
     }
-  }, [realQuotes]);
+  }, [realQuotes, services]);
 
   // Feedback: app toast if provided, otherwise an inline banner
   const [inlineMessage, setInlineMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -177,6 +252,26 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   // Round 6: bumped to open the wizard again on a quote reloaded after a refused save.
   const [wizardKey, setWizardKey] = useState(0);
+  // Review 12-20 H2: a Duplicate is inserted before its editor opens; one closed without a save
+  // is no quote (it would stay a draft in the list and the pipeline), so it is taken back.
+  const unsavedCopyRef = useRef<string | null>(null);
+  // Review 12-20 H1: quotes whose date is held but whose gig has no lineup yet (a failed try):
+  // the next save puts it on.
+  // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
+  // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
+  const lineupPendingRef = useRef<Set<string>>(new Set());
+  // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the hold,
+  // or before it, when the sync that comes first failed) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
+  // save tries again even after Quotes was closed and opened (session-only, not durable).
+  // Review (3) L5 + (4) H1: the editor closed (or Quotes left) while a copy's save ran: the id of
+  // that copy is recorded, and if the save fails the copy is discarded when it ends, only if
+  // it is still the copy being edited and its editor is closed.
+  const discardAfterSaveRef = useRef<string | null>(null);
+  const editorOpenRef = useRef(false);
+  editorOpenRef.current = isCreating;
+  // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
+  const savingRef = useRef(false);
+  const duplicatingRef = useRef(false);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
@@ -216,12 +311,62 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // on the client's page (lib/quoteExpiry); the stored status is unchanged.
   const shownStatus = (q: Pick<Quote, 'status' | 'validUntil'>): QuoteStatus => shownQuoteStatus(q.status, q.validUntil);
 
-  // Computed values - use stats if available, otherwise calculate
-  const pipelineTotal = quoteStats?.totalPipeline || quotes
-    .filter(q => shownStatus(q) !== 'DECLINED' && shownStatus(q) !== 'EXPIRED')
-    .reduce((acc, q) => acc + q.total, 0);
+  // 12-20 #155: one rule with Home's card (lib/quotePipeline): the open quotes, drafts and
+  // quotes out with the client not past their date, one total per currency. Worked out from
+  // the list on screen, so it follows every change made here at once.
+  const pipeline = quotePipeline(quotes, { firstCurrency: bandCurrency, fallbackCurrency: bandCurrency });
+  const activeQuotes = quotes.filter(q => isPipelineQuote(q));
 
-  const activeQuotes = quotes.filter(q => shownStatus(q) !== 'DECLINED' && shownStatus(q) !== 'EXPIRED');
+  // 12-20 #150: find a quote by client or event, and show the ones out with the client or accepted.
+  const [query, setQuery] = useState('');
+  const [listFilter, setListFilter] = useState<QuoteListFilter>('all');
+  const shownQuotes = quotes.filter((q) => quoteInFilter(shownStatus(q), listFilter) && quoteMatches(q, query));
+
+  /** The editor closed: a copy that was never saved is deleted (and leaves the list). */
+  const onQuotesChangedRef = useRef(onQuotesChanged);
+  onQuotesChangedRef.current = onQuotesChanged;
+  const deleteCopy = useCallback(async (id: string) => {
+    try {
+      const { error } = await deleteQuoteDB(id);
+      if (error) throw error;
+      failedCopyDeletesRef.current.delete(id);
+      onQuotesChangedRef.current?.();
+    } catch (e) {
+      // Not deleted (offline): kept out of the list until it is, and tried again.
+      console.warn('[quotes] unsaved copy not deleted:', e);
+      failedCopyDeletesRef.current.add(id);
+    }
+  }, []);
+  const retryCopyDeletes = useCallback(() => {
+    for (const id of Array.from(failedCopyDeletesRef.current)) void deleteCopy(id);
+  }, [deleteCopy]);
+  useEffect(() => {
+    window.addEventListener('online', retryCopyDeletes);
+    return () => window.removeEventListener('online', retryCopyDeletes);
+  }, [retryCopyDeletes]);
+  const discardUnsavedCopy = useCallback(() => {
+    const id = unsavedCopyRef.current;
+    if (!id) return;
+    // Review L4: the editor closed while the copy's save is running: the row stays, and is a
+    // quote once the save lands.
+    if (savingRef.current) {
+      discardAfterSaveRef.current = id;
+      return;
+    }
+    discardAfterSaveRef.current = null;
+    unsavedCopyRef.current = null;
+    setQuotes((prev) => prev.filter((q) => q.id !== id));
+    // (Review (3) L6: a delete that failed is lost if Quotes is left before it is back online; the
+    // copy is then a draft the user can delete from the list.)
+    failedCopyDeletesRef.current.add(id);
+    retryCopyDeletes();
+  }, [retryCopyDeletes]);
+  // Leaving Quotes with the copy still in the editor.
+  // Review (5) M: its editor is gone with it: a save still running that then fails discards the copy.
+  useEffect(() => () => {
+    editorOpenRef.current = false;
+    discardUnsavedCopy();
+  }, [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
   const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
@@ -254,6 +399,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     const record = appQuoteToDbRecord(quoteData, currentBandId);
     setIsSaving(true);
+    savingRef.current = true;
+    discardAfterSaveRef.current = null;
 
     try {
       if (existing && isUuid(existing.id)) {
@@ -300,6 +447,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           return; // keep the wizard open so nothing is lost
         }
 
+        // Saved: a copy is a quote now (kept even when something after this fails).
+        const copyFirstSave = unsavedCopyRef.current === existing.id;
+        if (copyFirstSave) unsavedCopyRef.current = null;
         // The lineup is saved with the quote (185): the screens show what is stored.
         let roster = existing.musicians;
         let savedLineup: QuoteLineupSaved['musicians'] | null = null;
@@ -321,15 +471,47 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const saved = { ...quoteData, ...dbQuoteToAppQuote(data), musicians: roster } as MockQuote;
         // The date on hold follows the quote (date, place, fee, lineup), so
         // accepting it confirms the gig as quoted. The quote stays saved.
-        const hold = gigConfirmed
+        // A gig whose lineup failed to go on earlier gets it with this save (the roster as saved).
+        const lineupRetry = lineupPendingRef.current.has(existing.id) && !lineupEdit ? appMusiciansToDb(saved.musicians) : null;
+        let hold: { data: string | null; error: Error | null; confirmed?: boolean; lineupError?: Error | null; gigFound?: boolean } = gigConfirmed
           ? { data: null, error: null, confirmed: true }
-          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup, (baseline.musicians || []).map((m) => m.userId));
+          : await syncQuoteHoldEvent(existing.id, saved, lineupOnHold ? null : savedLineup ?? lineupRetry, (baseline.musicians || []).map((m) => m.userId));
+        if ((hold.data && !hold.error) || gigConfirmed || hold.confirmed) lineupPendingRef.current.delete(existing.id);
+        // 12-20 #126: a quote that has a date and no gig on hold (a copy, whose date is picked
+        // now) gets it held, as a new quote's is (only through the app's own save path). Review
+        // H1: whether it is held follows the stored quote (holdQuoteDate reads it), never what the
+        // editor opened with: a first try that failed leaves a date and no hold, and the next
+        // save holds it.
+        // Review (2) M2: only when it is due: a copy's first save, a hold that failed earlier, or a
+        // date this save set or changed. A draft whose date is as it was, with the event the user
+        // removed, is not held again.
+        // Review (4) M2: a failed sync of an event that exists never sets the flag (only a failed
+        // creation does); nothing to sync and nothing to hold clears it.
+        if (!hold.error && (saved.convertedToEventId || hold.data)) clearQuoteHoldFailed(existing.id);
+        const holdDue = copyFirstSave || (quoteHoldFailed(existing.id) && !saved.convertedToEventId) || (baseline.eventDate || '') !== (saved.eventDate || '');
+        const canHold = holdDue && !!onCreateNew && !!saved.eventDate && saved.status === 'DRAFT';
+        // Review (5) H: the sync failed before the hold could be tried, on a quote with no gig: the
+        // hold is still owed (the next save's date is no longer a change). With a gig linked it is not.
+        if (canHold && hold.error && !hold.gigFound && !saved.convertedToEventId) markQuoteHoldFailed(existing.id);
+        if (canHold && !hold.data && !hold.error && !hold.confirmed) {
+          hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
+          if (hold.error) markQuoteHoldFailed(existing.id);
+          else clearQuoteHoldFailed(existing.id);
+          if (hold.data) saved.convertedToEventId = hold.data;
+          if (hold.lineupError) lineupPendingRef.current.add(existing.id);
+        }
+        // Review (4) M2: this save ended with no error: nothing is owed any more (no event to keep
+        // in step and nothing due to hold), so a stale flag never re-creates a removed gig.
+        if (!hold.error) clearQuoteHoldFailed(existing.id);
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
         setEditingQuote(null);
         if (hold.error) {
           console.warn('[quotes] date on hold not updated:', hold.error);
           notify(t('Quote updated, but its calendar event was not. Save the quote again to update it.'), 'error');
+        } else if (hold.lineupError) {
+          console.warn('[quotes] lineup not added to the gig on hold:', hold.lineupError);
+          notify(t('Quote updated and its date held, but the lineup was not added to the gig. Save the quote again to add it.'), 'error');
         } else if (hold.confirmed) notify(t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), 'success');
         else notify(t('Quote updated'), 'success');
         onQuotesChanged?.();
@@ -379,6 +561,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       if (opts?.share) setSharingQuote(saved);
     } finally {
       setIsSaving(false);
+      savingRef.current = false;
+      // Review (3) L5: closed during the save and the copy was not saved: discard it now.
+      const flagged = discardAfterSaveRef.current;
+      discardAfterSaveRef.current = null;
+      if (flagged && flagged === unsavedCopyRef.current && !editorOpenRef.current) discardUnsavedCopy();
     }
   };
 
@@ -411,6 +598,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       notify(errorText(error, t('Could not update the quote')), 'error');
       return;
     }
+    // Review (2) L5: accepting confirms the gig: nothing is left to put on it.
+    if (outcome === 'ACCEPTED') lineupPendingRef.current.delete(quote.id);
     setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, ...dbQuoteToAppQuote(data), musicians: q.musicians } : q)));
     notify(
       outcome === 'DECLINED'
@@ -424,15 +613,33 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const handleDuplicateQuote = async (quote: Quote) => {
-    setSelectedQuote(null);
-    const { data, error } = await duplicateQuoteDB(quote.id);
-    if (error || !data) {
-      notify(errorText(error, t('Failed to duplicate quote')), 'error');
-      return;
+    if (duplicatingRef.current) return;
+    duplicatingRef.current = true;
+    try {
+      // Review L5: the detail stays open until the copy's editor is open; on a failure the
+      // user is still on the quote they were looking at.
+      const { data, error } = await duplicateQuoteDB(quote.id);
+      if (error || !data) {
+        notify(errorText(error, t('Failed to duplicate quote')), 'error');
+        return;
+      }
+      // 12-20 #126: the copy opens at once in the editor, to pick its date (it has none yet)
+      // and send it, valid from today; the list has it as a draft meanwhile. Review H2: until
+      // it is saved it is only a copy being written: closing the editor takes it back.
+      const copy = { ...dbQuoteToAppQuote(data, services), musicians: quote.musicians } as MockQuote;
+      unsavedCopyRef.current = copy.id;
+      discardAfterSaveRef.current = null;
+      setQuotes(prev => [copy, ...prev]);
+      // Review L4: its title ends in "(copy)", which the client would read.
+      notify(t('Quote duplicated as {number}. Its title ends in “(copy)”: rename it before you send it.', { number: String(data.quote_number) }), 'success');
+      onQuotesChanged?.();
+      setEditingQuote(copy);
+      setWizardKey(k => k + 1);
+      setIsCreating(true);
+      setSelectedQuote(null);
+    } finally {
+      duplicatingRef.current = false;
     }
-    setQuotes(prev => [dbQuoteToAppQuote(data), ...prev]);
-    notify(t('Quote duplicated as {number}', { number: String(data.quote_number) }), 'success');
-    onQuotesChanged?.();
   };
 
   // Delete asks first in the app's own sheet, like every other delete.
@@ -550,6 +757,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const chartQuotes = activeQuotes.slice(0, 7);
+  const kShort = (amount: number, currency?: string | null) =>
+    `${currency ? currencySymbol(currency) : sym()}${localDecimal((amount / 1000).toFixed(1))}k`;
   const chartMax = Math.max(12000, ...chartQuotes.map(q => q.total));
   const CHART_ROWS = 8;
 
@@ -586,9 +795,23 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-4"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             <span className="bw-label-sm">{t('Pipeline potential')}</span>
-            <DotText text={`${sym()}${localDecimal((pipelineTotal / 1000).toFixed(1))}k`} size={32} label={t('Pipeline {amount}', { amount: formatQuoteMoney(pipelineTotal, sym(), intlLocale()) })} />
+            {/* 12-20 #155: one total per currency, never dollars and euros added up. */}
+            <ul className="flex flex-col gap-3" data-testid="quotes-pipeline">
+              {(pipeline.length > 0 ? pipeline : [{ currency: bandCurrency, count: 0, total: 0 }]).map((row, i) => (
+                <li key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-end justify-between gap-x-3 gap-y-1 flex-wrap min-w-0">
+                  <DotText
+                    text={kShort(row.total, row.currency)}
+                    size={i === 0 ? 32 : 24}
+                    label={t('Pipeline {amount}', { amount: formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale()) })}
+                  />
+                  <span className="bw-label-sm text-sheet-foreground/70">
+                    {row.count === 1 ? t('{count} quote', { count: row.count }) : t('{count} quotes', { count: row.count })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* One dot column per active quote: height = value, colour = likelihood */}
@@ -615,7 +838,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                         (isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')
                       }
                     >
-                      {sym()}{localDecimal((quote.total / 1000).toFixed(1))}k
+                      {kShort(quote.total, quote.currency)}
                     </span>
                     {Array.from({ length: CHART_ROWS }).map((_, r) => {
                       const fromBottom = CHART_ROWS - 1 - r;
@@ -637,32 +860,50 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3 pt-3 border-t border-sheet-foreground/15">
-            <span className="bw-label-sm text-sheet-foreground/70">
-              {activeQuotes.length === 1
-                ? t('{count} deal', { count: activeQuotes.length })
-                : t('{count} deals', { count: activeQuotes.length })}
-            </span>
-            <span className="flex items-center gap-1.5 bw-label-sm">
-              <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
-              {t('Accepted')}
-            </span>
-          </div>
         </motion.section>
 
         {/* Quote list */}
         <section className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-4 items-stretch">
           <h2 className="bw-label-md text-foreground col-span-full">{t('All quotes')}</h2>
+          {quotes.length > 0 && (
+            <div className="col-span-full flex flex-col gap-3 min-w-0">
+              <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline />
+              <SegmentedTabs<QuoteListFilter>
+                label={t('Show quotes')}
+                value={listFilter}
+                onChange={setListFilter}
+                tabs={[
+                  { value: 'all', label: t('All') },
+                  { value: 'sent', label: t('Sent') },
+                  { value: 'accepted', label: t('Accepted') },
+                ]}
+              />
+            </div>
+          )}
           {quotes.length === 0 ? (
-            <Card className="col-span-full items-center text-center py-8 gap-1">
-              <h3 className="bw-h3">{t('No quotes yet')}</h3>
-              <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
+            loading ? null : (
+              <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-empty">
+                <span className="flex flex-col gap-1">
+                  <h3 className="bw-h3">{t('No quotes yet')}</h3>
+                  <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
+                </span>
+                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }}>
+                  {t('Create quote')}
+                </PillButton>
+              </Card>
+            )
+          ) : shownQuotes.length === 0 ? (
+            <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-none-match">
+              <p className="bw-body-sm text-muted-foreground">{t('No quotes match your search.')}</p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => { setQuery(''); setListFilter('all'); }}>
+                {t('Show all quotes')}
+              </PillButton>
             </Card>
-          ) : quotes.map((quote, i) => {
+          ) : shownQuotes.map((quote, i) => {
             const accepted = quote.status === 'ACCEPTED';
             const status = shownStatus(quote);
-            const items = quote.customItems?.length || 0;
-            const created = quote.createdAt ? new Date(quote.createdAt) : null;
+            // 12-20 #150: the gig's date, not the day the quote was made, and when it went out.
+            const when = quoteCardDates(quote, t);
             return (
               <motion.button
                 type="button"
@@ -688,10 +929,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   </Tag>
                 </span>
                 <span className="flex items-end justify-between gap-3">
-                  <span className={'bw-label-xs ' + (accepted ? 'opacity-85' : 'text-muted-foreground')}>
-                    {[items > 0 ? (items === 1 ? t('{count} item', { count: items }) : t('{count} items', { count: items })) : null, created && !isNaN(created.getTime()) ? created.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <span className={'bw-label-xs min-w-0 [overflow-wrap:anywhere] ' + (accepted ? 'opacity-85' : 'text-muted-foreground')} data-testid="quote-card-dates">
+                    {when}
                   </span>
                   <span className="bw-num whitespace-nowrap">{quoteMoney(quote)}</span>
                 </span>
@@ -745,6 +984,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
+                  discardUnsavedCopy();
                   setIsCreating(false);
                   setEditingQuote(null);
                 }}
@@ -776,6 +1016,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onDiscard={() => {
               const next = focusWhileEditing;
               setFocusWhileEditing(null);
+              discardUnsavedCopy();
               setIsCreating(false);
               setEditingQuote(null);
               if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);

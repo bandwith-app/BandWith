@@ -219,7 +219,7 @@ const business: AreaModule = {
           head: ['Tab', 'What you set'],
           rows: [
             ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Lineup packages** with a price each; **Add package**, hide or remove one). **2. Extra on top of the musicians**: **None**, a **Fixed {symbol}** amount per gig or a **Percent of the musicians’ fees**.'],
-            ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted.'],
+            ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted. Tap an item to change its **Service name**, **Description**, **Price**, **Unit** and **Category**, then **Save**.'],
             ['**Travel & sound**', '**1. Travel & mileage rules**: the **Band home base**, the **Default travel policy**, the **Travel calculation mode** (**Per vehicle**, **Per musician**, flat per km or mile), the **Number of vehicles**, the **Free local radius** and the rate per km or mile, with a worked example. **2. Sound & lighting packages**: the **Default production policy** and the prices of the standard and pro packages and of an extra sound zone. **3. Rider & stage**: the band’s **Stage units** ([[stage-units]]).'],
             ['**Rules & tax**', '**1. Country & currency**, **2. Seasonal pricing** (peak markup and off-peak discount), **3. Tax, deposit & validity** (default VAT rate, **Booking deposit**, **Default validity** in days). **Reset to recommended defaults** asks before it resets every rate and service; currency, tax, payment and band details stay as they are.'],
             ['**Branding & payment**', 'Logo, signer and signature, bank account, payment terms, contact and legal details, and the PDF disclaimer. See [[branding-and-payment]].'],
@@ -622,7 +622,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           title: 'Duplicate',
-          items: ['Open the quote and tap **Duplicate** at the bottom. The copy is a new **Draft** with its own number: "Quote duplicated as {number}". It has no client link yet.'],
+          items: ['Open the quote and tap **Duplicate** at the bottom. The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date & venue** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
         },
         {
           type: 'steps',
@@ -641,12 +641,12 @@ const business: AreaModule = {
       keywords: ['quotes list', 'pipeline', 'deals', 'active quotes', 'all quotes'],
       related: ['quote-statuses', 'create-a-quote', 'client-confirmation', 'money-on-home'],
       body: [
-        { type: 'p', text: 'On Home, tap **ACTIVE QUOTES** to open **Quotes**. The number on Home counts quote events still to come.' },
+        { type: 'p', text: 'On Home, tap **ACTIVE QUOTES** to open **Quotes**. The number on Home counts the open quotes, by the same rule as **Pipeline potential**.' },
         {
           type: 'list',
           items: [
-            '**Pipeline potential**: the value of every quote not declined or expired. Below it, one dot column per quote (up to seven): taller is bigger, bright means closer to a yes (accepted is in the accent color). Tap a column to see its amount.',
-            '**All quotes**: one card per quote with its title, status tag, number of items and date. Tap a card to open it.',
+            '**Pipeline potential**: the value of the open quotes (drafts, and quotes sent, viewed or in discussion that have not expired; a quote whose gig day has passed is left out), one total per currency with its number of quotes: dollars and euros are never added together. Below it, one dot column per open quote (up to seven): taller is bigger, bright means closer to a yes. Tap a column to see its amount.',
+            '**All quotes**: search by client or event, and show **All**, **Sent** (out with the client) or **Accepted**. One card per quote with its title, status tag, the gig\'s date and when it was sent. Tap a card to open it. With no quotes yet, **Create quote** starts the first one.',
             '**+** (**New quote**) at the top right starts a quote.',
           ],
         },
@@ -856,7 +856,7 @@ const business: AreaModule = {
           head: ['On Home', 'What it counts'],
           rows: [
             ['**REVENUE** (admins)', "This year's fees of the band's confirmed and completed gigs. Your own personal gigs are not in it: they get their own line under the numbers. Tap it to open **Money flow**."],
-            ['**ACTIVE QUOTES** (admins)', 'Quote events still to come. Tap it to open Quotes.'],
+            ['**ACTIVE QUOTES** (admins)', 'The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as **Pipeline potential** in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.'],
             ['**PAY COMING UP** (members)', 'Your own fees for confirmed gigs coming up. Tap it to open **My money**.'],
             ['**PLAYED · {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],

@@ -19,6 +19,7 @@ import { getOfflineItem, setOfflineItem, getCacheKey, onCachedRolesChanged } fro
 import { getPendingMutations } from '@/lib/offline/syncQueue';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { DATE_HOLDS_CHANGED, refreshesDateHolds } from '@/lib/dateHolds';
+import type { PipelineTotal } from '@/lib/quotePipeline';
 
 // ============================================
 // CACHE RULES
@@ -615,6 +616,11 @@ export const useQuoteStats = (bandId: string | null) => {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+    currency?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -961,6 +967,11 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
       acceptedQuotes: number;
       totalPipeline: number;
       acceptedRevenue: number;
+      pipeline?: PipelineTotal[];
+      /** 12-20 #155: the accepted quotes, one total per currency. */
+      accepted?: PipelineTotal[];
+      /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+      currency?: string | null;
     } | null;
     memberStats: {
       totalEarned: number;
@@ -1440,6 +1451,11 @@ export const useExpandedQuotesData = (bandId: string | null) => {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+    currency?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);

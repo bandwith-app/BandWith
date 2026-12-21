@@ -211,7 +211,7 @@ const business: AreaText = {
           head: ["Scheda", "Cosa imposti"],
           rows: [
             ["**Formazione e tariffe**", "**1. Modello di prezzo base**: **Tariffa a musicista** (un **Compenso standard per musicista**, eventualmente **Usa i compensi dei singoli membri** dal profilo di ciascuno nell’organico, i **Membri predefiniti** e una **Tariffa musicista esterno / sostituto** a parte) oppure **Pacchetti fissi** (i tuoi **Pacchetti formazione**, ciascuno con un prezzo; **Aggiungi pacchetto**, nascondine o eliminane uno). **2. Extra oltre ai musicisti**: **Nessuno**, un importo **Fisso {symbol}** a gig o una **Percentuale sui compensi dei musicisti**."],
-            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata."],
+            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata. Tocca una voce per cambiarne **Nome servizio**, **Descrizione**, **Prezzo**, **Unità** e **Categoria**, poi **Salva**."],
             ["**Viaggio e audio**", "**1. Regole di viaggio e chilometri**: la **Base della band**, la **Regola di viaggio predefinita**, il **Calcolo del viaggio** (**Per veicolo**, **Per musicista**, fisso a km o a miglio), il **Numero di veicoli**, il **Raggio locale gratuito** e la tariffa a km o a miglio, con un esempio di calcolo. **2. Pacchetti audio e luci**: la **Regola di produzione predefinita** e i prezzi dei pacchetti standard e pro e di una zona audio extra. **3. Rider e palco**: le **Unità del palco** della band ([[stage-units]])."],
             ["**Regole e tasse**", "**1. Paese e valuta**, **2. Prezzi stagionali** (ricarico in alta stagione e sconto in bassa stagione), **3. Tasse, acconto e validità** (aliquota IVA predefinita, **Acconto di prenotazione**, **Validità predefinita** in giorni). **Ripristina i valori consigliati** chiede conferma prima di riportare ogni tariffa e servizio ai valori iniziali; valuta, tasse, pagamento e dati della band restano come sono."],
             ["**Branding e pagamento**", "Logo, firmatario e firma, conto bancario, condizioni di pagamento, contatti e dati legali, e la nota legale del PDF. Vedi [[branding-and-payment]]."],
@@ -614,7 +614,7 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplicare",
-          items: ["Apri il preventivo e tocca **Duplica** in fondo. La copia è una nuova **Bozza** con un suo numero: “Preventivo duplicato come {number}”. Non ha ancora un link per il cliente."],
+          items: ["Apri il preventivo e tocca **Duplica** in fondo. La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data e locale** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
         },
         {
           type: "steps",
@@ -633,12 +633,12 @@ const business: AreaText = {
       keywords: ["elenco preventivi", "trattative", "pipeline", "preventivi attivi", "tutti i preventivi"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Nella Home, tocca **PREVENTIVI ATTIVI** per aprire **Preventivi**. Il numero nella Home conta gli eventi dei preventivi ancora da venire." },
+        { type: "p", text: "Nella Home, tocca **PREVENTIVI ATTIVI** per aprire **Preventivi**. Il numero nella Home conta i preventivi aperti, con la stessa regola del **Potenziale in corso**." },
         {
           type: "list",
           items: [
-            "**Potenziale in corso**: il valore di tutti i preventivi non rifiutati e non scaduti. Sotto, una colonna di punti per preventivo (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì (quelli accettati sono nel colore principale). Tocca una colonna per vederne l’importo.",
-            "**Tutti i preventivi**: una scheda per preventivo con titolo, etichetta di stato, numero di voci e data. Tocca una scheda per aprirla.",
+            "**Potenziale in corso**: il valore dei preventivi aperti (bozze, e preventivi inviati, visti o in discussione non scaduti; un preventivo con il giorno del gig già passato resta fuori), un totale per valuta con il numero di preventivi: dollari ed euro non si sommano mai. Sotto, una colonna di punti per preventivo aperto (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì. Tocca una colonna per vederne l’importo.",
+            "**Tutti i preventivi**: cerca per cliente o evento e mostra **Tutto**, **Inviato** (al cliente) o **Accettato**. Una scheda per preventivo con titolo, etichetta di stato, data del gig e data di invio. Tocca una scheda per aprirla. Senza preventivi, **Crea preventivo** avvia il primo.",
             "**+** (**Nuovo preventivo**) in alto a destra avvia un preventivo.",
           ],
         },
@@ -848,7 +848,7 @@ const business: AreaText = {
           head: ["Nella Home", "Cosa conta"],
           rows: [
             ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati della band. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Flusso di cassa**."],
-            ["**PREVENTIVI ATTIVI** (admin)", "Gli eventi dei preventivi ancora da venire. Toccalo per aprire Preventivi."],
+            ["**PREVENTIVI ATTIVI** (admin)", "I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola del **Potenziale in corso** in Preventivi. Un preventivo con il giorno del gig già passato non conta. Toccalo per aprire Preventivi."],
             ["**PAGA IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo. Toccalo per aprire **I miei compensi**."],
             ["**SUONATO · {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],

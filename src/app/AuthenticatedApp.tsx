@@ -193,7 +193,8 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
+import { markHoldIfEventMissing } from "@/lib/quoteHoldFailed";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -258,6 +259,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { homeQuoteStats } from '@/lib/quotePipeline';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -3300,8 +3302,10 @@ export default function AuthenticatedApp() {
         return;
       }
       if (rows?.[0]) {
+        // Review 12-20 (2) M1: old lines are named here, so the editor saves the service's name.
+        const [named] = await nameOldCustomLines([rows[0] as any]);
         const next = {
-          quote: dbQuoteToAppQuote(rows[0] as any) as unknown as AppQuote,
+          quote: dbQuoteToAppQuote(named as any) as unknown as AppQuote,
           eventId: selectedEvent.eventId,
           bandId: String(selectedEvent.band_id),
         };
@@ -3469,6 +3473,9 @@ export default function AuthenticatedApp() {
           console.warn('[quotes] quote not saved:', quoteErr);
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
+          // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
+          // its next save holds the date, even after Quotes was closed and opened.
+          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
           ctx.close();
           setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
           // Started from a to-do list: the quote's event gets its tasks.
@@ -3840,6 +3847,8 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      // Home's quote figures read the quotes list (12-20 #155): it follows the new status too.
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to confirm quote:', err);
       setSaveToast({
@@ -3889,6 +3898,7 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to revert quote:', err);
       setSaveToast({ message: t('Could not turn it back into a quote. Check your connection and try again.'), type: 'error' });
@@ -5014,7 +5024,6 @@ export default function AuthenticatedApp() {
       const d = getNormDate(e.event_date);
       return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr);
     });
-    const quotesPipeline = upcomingQuoteEvents.reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
 
     // Upcoming confirmed gigs or rehearsals (strictly excluding quotes/drafts/tentative/cancelled)
     const liveUpcomingEvents: any[] = [];
@@ -5111,13 +5120,16 @@ export default function AuthenticatedApp() {
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
-      quoteStats: isAdmin ? {
-        totalQuotes: upcomingQuoteEvents.length,
-        pendingQuotes: upcomingQuoteEvents.length,
-        acceptedQuotes: dashboardData?.quoteStats?.acceptedQuotes || 0,
-        totalPipeline: quotesPipeline || (dashboardData?.quoteStats?.totalPipeline || 0),
-        acceptedRevenue: dashboardData?.quoteStats?.acceptedRevenue || 0,
-      } : {
+      // 12-20 #155: the Quotes list's own rule (lib/quotePipeline): the open and accepted
+      // quotes' values in the band's currency only (never euros added to dollars), the other
+      // currencies listed apart; the server's stats, then the calendar's holds, before they load.
+      quoteStats: isAdmin ? homeQuoteStats({
+        currency: homeCurrency,
+        quotes: realQuotes,
+        quotesLoading,
+        stats: dashboardData?.quoteStats,
+        quoteEvents: upcomingQuoteEvents,
+      }) : {
         totalQuotes: 0,
         pendingQuotes: 0,
         acceptedQuotes: 0,
@@ -5128,7 +5140,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen

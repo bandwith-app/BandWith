@@ -1,15 +1,21 @@
 import { supabase, getSafeUser } from '../supabase';
 import type {
   Quote as AppQuote,
+  QuoteCustomItem,
   QuoteMusician as AppQuoteMusician,
   QuoteStatus as AppQuoteStatus,
 } from '@/app/data/quotes';
 import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, totalsForQuote } from './quoteMath';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
+import { createEvent, type Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
-import { isQuoteExpired } from '@/lib/quoteExpiry';
+import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
+import { bandCurrencyIfActive } from '@/lib/currency';
+import type { CustomService } from './pricing';
+import { onBandPricingSaved } from './pricingEvents';
+import { clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -75,7 +81,12 @@ export interface Quote {
   lights_fee?: number;
   backline_included?: boolean;
   backline_fee?: number;
-  custom_items?: Array<{ id: string; description: string; amount: number; quantity: number }>;
+  /**
+   * 12-20 #122/#123: `name` is the line's name, `description` the text under it
+   * (the name again when the line has none, as an app before this one reads it).
+   * Rows saved before have only `description`, which was then the name.
+   */
+  custom_items?: Array<{ id: string; name?: string; description: string; amount: number; quantity: number }>;
   
   // Discounts
   discount_type?: 'none' | 'percentage' | 'fixed';
@@ -148,6 +159,83 @@ export interface QuoteWithMusicians extends Quote {
 }
 
 // ============================================
+// OLD LINE NAMES (12-20 review 2, M1)
+// ============================================
+
+type StoredCustomItem = NonNullable<Quote['custom_items']>[number];
+type ServiceNames = readonly Pick<CustomService, 'id' | 'name' | 'description'>[];
+
+/**
+ * The band's price-list services, read once per band for the session (a failed read is not kept,
+ * so the next read tries again). Null when the list could not be read: lines stay as they are.
+ */
+const bandServicesCache = new Map<string, Promise<ServiceNames | null>>();
+export const clearQuoteLineNamesCache = (): void => bandServicesCache.clear();
+// Review 12-20 (3) L4: a saved price list is read again (a service renamed meanwhile).
+onBandPricingSaved((bandId) => { bandServicesCache.delete(bandId); });
+const bandServiceNames = (bandId: string): Promise<ServiceNames | null> => {
+  let asked = bandServicesCache.get(bandId);
+  if (!asked) {
+    // Review (3) M1: only an answer read from the database is kept and used. getBandPricing never
+    // rejects: offline it answers this device's copy or the defaults, which must neither name
+    // lines nor stay in the cache.
+    asked = import('./pricing')
+      .then(async (m) => {
+        const p = await m.getBandPricing(bandId);
+        if (!p || m.isFallbackPricing(p) || m.isCachedPricing(p) || m.isNeverSavedPricing(p)) return null;
+        return Array.isArray(p.custom_services) ? p.custom_services : null;
+      })
+      .catch(() => null);
+    bandServicesCache.set(bandId, asked);
+    void asked.then((list) => {
+      if (!list && bandServicesCache.get(bandId) === asked) bandServicesCache.delete(bandId);
+    });
+  }
+  return asked;
+};
+
+/** A line saved before #122/#123: no name of its own, and its text is a price-list service's description. */
+const oldLineService = (ci: StoredCustomItem, services: ServiceNames | null | undefined) => {
+  if (!services || textOrUndefined(ci.name)?.trim()) return null;
+  const stored = textOrUndefined(ci.description)?.trim();
+  if (!stored) return null;
+  const srv = services.find((s) => s.id === ci.id);
+  const srvText = textOrUndefined(srv?.description)?.trim();
+  const srvName = textOrUndefined(srv?.name)?.trim();
+  return srv && srvName && srvText && srvText === stored ? { name: srvName, description: srvText } : null;
+};
+
+/**
+ * Review 12-20 (2) M1: old custom lines are named once, here, where quote rows are read for the
+ * app, so every screen and every save gets the named line (a save wrote the description as the
+ * line's name). Rows with no old line never ask for the price list; a price list that cannot be
+ * read leaves the rows as they are (a quote read never fails because of it).
+ */
+export const nameOldCustomLines = async <T extends { band_id?: string | null; custom_items?: Quote['custom_items'] | null }>(
+  rows: T[],
+): Promise<T[]> => {
+  try {
+    const needs = (r: T) => Array.isArray(r?.custom_items) && r.custom_items.some((ci) => ci && !textOrUndefined(ci.name)?.trim() && textOrUndefined(ci.description)?.trim());
+    if (!Array.isArray(rows) || !rows.some(needs)) return rows;
+    const lists = new Map<string, ServiceNames | null>();
+    for (const bandId of new Set(rows.filter(needs).map((r) => String(r.band_id || '')).filter(Boolean))) {
+      lists.set(bandId, await bandServiceNames(bandId));
+    }
+    return rows.map((r) => {
+      if (!needs(r)) return r;
+      const list = lists.get(String(r.band_id || ''));
+      if (!list) return r;
+      return { ...r, custom_items: r.custom_items!.map((ci) => {
+        const srv = oldLineService(ci, list);
+        return srv ? { ...ci, ...srv } : ci;
+      }) };
+    });
+  } catch {
+    return rows;
+  }
+};
+
+// ============================================
 // QUOTES CRUD
 // ============================================
 
@@ -191,7 +279,7 @@ export const getQuotes = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    return { data: data ? await nameOldCustomLines(data as Quote[]) : data, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -222,9 +310,10 @@ export const getQuote = async (quoteId: string): Promise<{ data: QuoteWithMusici
 
     if (musiciansError) throw musiciansError;
 
+    const [named] = await nameOldCustomLines([quote]);
     return {
       data: {
-        ...quote,
+        ...named,
         musicians: musicians || [],
       },
       error: null,
@@ -327,7 +416,7 @@ export const updateQuote = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    return { data: data ? (await nameOldCustomLines([data as Quote]))[0] : data, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -494,7 +583,7 @@ export const saveQuoteWithLineup = async (
   const r = (data || {}) as { quote?: Quote; lineup?: { musicians?: QuoteMusician[]; event_id?: string | null; synced?: boolean; confirmed?: boolean } };
   const l = r.lineup || {};
   return {
-    data: r.quote ?? null,
+    data: r.quote ? (await nameOldCustomLines([r.quote]))[0] : null,
     lineup: { musicians: Array.isArray(l.musicians) ? l.musicians : [], eventId: l.event_id ?? null, synced: !!l.synced, confirmed: !!l.confirmed },
     error: r.quote ? null : new Error('Quote not saved'),
   };
@@ -527,6 +616,7 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
     if (!data || data.length === 0) {
       throw new Error('Quote not found or you do not have permission to delete it');
     }
+    clearQuoteHoldFailed(quoteId);
 
     let eventError: Error | null = null;
     const byId = heldId
@@ -547,6 +637,9 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
 // QUOTE ACTIONS
 // ============================================
 
+/** Review (3) M2: a row a status action returns is named like every other quote row read. */
+const namedRow = async (row: Quote | null): Promise<Quote | null> => (row ? (await nameOldCustomLines([row]))[0] : row);
+
 export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
   try {
     const { data, error } = await supabase
@@ -564,7 +657,7 @@ export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; 
     // Only the status: the email to the client goes from the share sheet
     // (QuoteShareModal → send-email edge function).
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -636,7 +729,7 @@ export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null
     }
     await recordOutcomeOnClientLink(quoteId, 'accepted');
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -662,7 +755,7 @@ export const declineQuote = async (
     if (error) throw error;
     await recordOutcomeOnClientLink(quoteId, 'declined', reason);
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -689,9 +782,17 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
     until.setDate(until.getDate() + days);
     const validUntil = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`;
 
+    // 12-20 #126: the copy is a new booking. It waits for its own date (no date
+    // held for it yet: the band is asked once one is picked, holdQuoteDate) and
+    // never carries the option the original's client chose (245).
+    const { acceptedOptionId: _chosen, ...presentation } = (quoteData.presentation || {}) as Record<string, unknown>;
+    const name = String(quoteData.event_name || '').trim();
     const { data, error } = await createQuote(
       {
         ...quoteData,
+        event_name: name ? t('{name} (copy)', { name }) : quoteData.event_name,
+        event_date: undefined,
+        presentation: Object.keys(presentation).length > 0 ? presentation : null,
         status: 'draft',
         valid_until: validUntil,
       },
@@ -751,7 +852,10 @@ export const syncQuoteHoldEvent = async (
    * Not given: nobody leaves.
    */
   previousUserIds?: (string | null | undefined)[] | null,
-): Promise<{ data: string | null; error: Error | null; confirmed?: boolean }> => {
+): Promise<{ data: string | null; error: Error | null; confirmed?: boolean; gigFound?: boolean }> => {
+  // Review 6 M1: with an error, whether the gig on hold was found first (an old one can be linked
+  // only by events.quote_id): then its date is held, and no hold is owed.
+  let eventId: string | null = null;
   try {
     const { data: link, error: linkErr } = await supabase
       .from('quotes')
@@ -765,7 +869,8 @@ export const syncQuoteHoldEvent = async (
       return Array.isArray(data) && data[0]?.id ? (data[0].id as string) : null;
     };
     const linked = (link as { converted_to_event_id?: string | null } | null)?.converted_to_event_id;
-    const eventId = (isUuid(linked) ? await tentative('id', linked as string) : null) || (await tentative('quote_id', quoteId));
+    eventId = (isUuid(linked) ? await tentative('id', linked as string) : null) || (await tentative('quote_id', quoteId));
+    // (No gig to keep in step: the caller decides whether the date is held, and clears the flag.)
     if (!eventId) return { data: null, error: null };
 
     const currency = String(q.currency || '');
@@ -811,8 +916,114 @@ export const syncQuoteHoldEvent = async (
       const { error: lineupErr } = await saveEventLineup(eventId, rows);
       if (lineupErr) throw lineupErr;
     }
+    clearQuoteHoldFailed(quoteId);
     return { data: eventId, error: null };
   } catch (error: any) {
+    // Review (4) M2: a failed sync of an event that exists does NOT set the hold flag: the date is
+    // held already, and a stale flag could make a gig the user removed come back.
+    return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)), gigFound: !!eventId };
+  }
+};
+
+/**
+ * 12-20 #126: a quote saved without a date (a copy, which waits for its own
+ * date) gets one in the editor: its date is held now, as a new quote's is
+ * (AuthenticatedApp saveNewQuote): a tentative event linked to the quote,
+ * with the quote's lineup (the server tells them, 178).
+ *
+ * Review 12-20 H1: whether to hold is decided from the quote as stored, not
+ * from what the editor opened with: a draft with a date and no event linked
+ * (a first try that failed leaves exactly that) is held on the next save.
+ * The quote editor and the quote wizard both call this after their save,
+ * when syncQuoteHoldEvent found no event to keep in step.
+ *
+ * An event made and not linked is taken back. `data`: the event holding the
+ * date, null when nothing was held. `lineupError`: the date IS held (`data`),
+ * but the lineup could not be put on the gig: reported on its own, the lineup
+ * is tried again once here, and again on the next save (syncQuoteHoldEvent).
+ */
+export const holdQuoteDate = async (
+  quoteId: string,
+  bandId: string,
+  q: Partial<AppQuote>,
+  musicians?: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null,
+): Promise<{ data: string | null; error: Error | null; lineupError?: Error | null }> => {
+  try {
+    if (!q.eventDate || !isUuid(quoteId)) {
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
+    // The stored quote decides: a draft, no event linked yet.
+    const { data: stored, error: storedErr } = await supabase
+      .from('quotes')
+      .select('converted_to_event_id, status')
+      .eq('id', quoteId)
+      .maybeSingle();
+    if (storedErr) throw storedErr;
+    const row = stored as { converted_to_event_id?: string | null; status?: string | null } | null;
+    if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') {
+      // Nothing to hold (held, sent, or gone): nothing is owed.
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
+    // Review 6 M1: an old gig linked only by events.quote_id (confirmed too) already has the date.
+    const { data: byQuote, error: byQuoteErr } = await supabase.from('events').select('id').eq('quote_id', quoteId).neq('status', 'cancelled').limit(1);
+    if (byQuoteErr) throw byQuoteErr;
+    if (Array.isArray(byQuote) && byQuote.length > 0) {
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
+    const currency = String(q.currency || '');
+    const { data: ev, error: evErr } = await createEvent({
+      band_id: bandId,
+      title: q.eventName || q.clientName || t('Quote Event'),
+      event_type: (q.eventType || 'other') as Event['event_type'],
+      status: 'tentative',
+      event_date: q.eventDate,
+      start_time: q.eventTimeStart || null,
+      end_time: q.eventTimeEnd || null,
+      venue_name: q.venueName || 'TBD',
+      venue_city: q.venueCity || null,
+      venue_address: q.venueAddress || null,
+      indoor_outdoor: (q.indoorOutdoor || null) as Event['indoor_outdoor'],
+      fee: q.total || 0,
+      ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
+      client_name: q.clientName || null,
+    } as Partial<Event>);
+    if (evErr || !ev?.id) throw evErr || new Error('Event not created');
+    const { data: linked, error: linkErr } = await supabase
+      .from('quotes')
+      .update({ converted_to_event_id: ev.id })
+      .eq('id', quoteId)
+      .is('converted_to_event_id', null)
+      .select('id');
+    if (linkErr || !Array.isArray(linked) || linked.length === 0) {
+      // Not linked (someone held it meanwhile, or refused): no date held without its quote.
+      await supabase.from('events').delete().eq('id', ev.id);
+      if (linkErr) throw linkErr;
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
+    // From here the date is held. A lineup that fails is its own report (the quote's date is fine).
+    if (Array.isArray(musicians) && musicians.length > 0) {
+      try {
+        const { data: { user } } = await getSafeUser();
+        const rows = lineupFromQuoteMusicians(musicians, user?.id);
+        if (rows.length > 0) {
+          let { error: lineupErr } = await saveEventLineup(ev.id, rows);
+          if (lineupErr) ({ error: lineupErr } = await saveEventLineup(ev.id, rows));
+          if (lineupErr) throw lineupErr;
+        }
+      } catch (lineupFailure: any) {
+        const lineupError = lineupFailure instanceof Error ? lineupFailure : new Error(lineupFailure?.message || String(lineupFailure));
+        clearQuoteHoldFailed(quoteId);
+        return { data: ev.id, error: null, lineupError };
+      }
+    }
+    clearQuoteHoldFailed(quoteId);
+    return { data: ev.id, error: null };
+  } catch (error: any) {
+    markQuoteHoldFailed(quoteId);
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
   }
 };
@@ -1074,29 +1285,43 @@ export const getQuoteStats = async (
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    /** 12-20 #155: the open quotes (lib/quotePipeline), one total per currency. */
+    pipeline: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency (band's first). */
+    accepted: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue: the band's (null when unknown). */
+    currency: string | null;
   } | null;
   error: Error | null;
 }> => {
   try {
     const { data: quotes, error } = await supabase
       .from('quotes')
-      .select('status, total, valid_until')
+      .select('status, total, valid_until, currency, event_date')
       .eq('band_id', bandId)
       .neq('status', 'archived');
 
     if (error) throw error;
 
+    // 12-20 #155: the same rule as the Quotes list (open, not expired), per currency, the
+    // band's currency first; a quote in another currency is listed apart, never added in.
+    const bandCurrency = (bandCurrencyIfActive(bandId)
+      ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+      ?? null)?.toUpperCase() || null;
+    const opts = { firstCurrency: bandCurrency, fallbackCurrency: bandCurrency || undefined };
+    const pipeline = quotePipeline(quotes || [], opts);
+    const accepted = acceptedQuoteTotals(quotes || [], opts);
+    // One currency's value: the band's, or (unknown) the one with the most quotes.
+    const inBand = (rows: PipelineTotal[]) => (bandCurrency ? pipelineIn(rows, bandCurrency) : rows[0]?.total || 0);
     const stats = {
       totalQuotes: quotes?.length || 0,
-      pendingQuotes: quotes?.filter(q => ['draft', 'sent', 'viewed', 'negotiating'].includes(q.status)).length || 0,
+      pendingQuotes: pipelineCount(pipeline),
       acceptedQuotes: quotes?.filter(q => q.status === 'accepted').length || 0,
-      // Open quotes past their date (as the client page shows them) aren't pipeline.
-      totalPipeline: quotes
-        ?.filter(q => ['sent', 'viewed', 'negotiating'].includes(q.status) && !isQuoteExpired(q.status, q.valid_until))
-        .reduce((sum, q) => sum + (q.total || 0), 0) || 0,
-      acceptedRevenue: quotes
-        ?.filter(q => q.status === 'accepted')
-        .reduce((sum, q) => sum + (q.total || 0), 0) || 0,
+      totalPipeline: inBand(pipeline),
+      pipeline,
+      acceptedRevenue: inBand(accepted),
+      accepted,
+      currency: bandCurrency ?? pipeline[0]?.currency ?? accepted[0]?.currency ?? null,
     };
 
     return { data: stats, error: null };
@@ -1140,6 +1365,50 @@ const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null 
     if (v !== undefined && v !== null && v !== '') out[key] = v;
   }
   return Object.keys(out).length ? out : null;
+};
+
+/**
+ * 12-20 #122/#123: one line of "Sets & extras" as stored. The name and the
+ * description are kept apart: before, only `description || name` was stored,
+ * so a price-list service came back named after its description, and a
+ * renamed extra kept its old name (the old one was still in `description`).
+ * `description` stays the name when there is no description of its own: an
+ * app before this one shows `description` as the line's name.
+ */
+export const customItemToDb = (ci: QuoteCustomItem): NonNullable<Quote['custom_items']>[number] => {
+  const name = textOrUndefined(ci.name)?.trim() ?? textOrUndefined(ci.description)?.trim() ?? '';
+  const details = textOrUndefined(ci.description)?.trim();
+  return {
+    id: ci.id,
+    name,
+    description: details ?? name,
+    amount: roundCents(num(ci.price ?? ci.amount)),
+    quantity: ci.quantity || 1,
+  };
+};
+
+/**
+ * A stored line back to the app: its name, and its description only when it has one of its own.
+ * `services` (the band's price list): a row saved before #122/#123 has only `description`, which for
+ * a price-list service was the service's description, not its name. A row with no name of its own,
+ * whose id is a service of the list and whose text is that service's description, is that service:
+ * it shows the service's name with the description under it (12-20 review M2).
+ */
+export const customItemFromDb = (
+  ci: NonNullable<Quote['custom_items']>[number],
+  services?: readonly Pick<CustomService, 'id' | 'name' | 'description'>[] | null,
+): QuoteCustomItem => {
+  const ownName = textOrUndefined(ci.name)?.trim();
+  const stored = textOrUndefined(ci.description)?.trim();
+  const srv = oldLineService(ci, services);
+  if (srv) return { ...ci, ...srv, price: ci.amount };
+  return {
+    ...ci,
+    // A row saved before #122/#123 has only `description`: that was its name.
+    name: ownName ?? stored ?? '',
+    description: ownName && stored && stored !== ownName ? stored : undefined,
+    price: ci.amount,
+  };
 };
 
 /** Maps the wizard's camelCase quote to `quotes` table columns (only columns that exist). */
@@ -1195,12 +1464,7 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     lights_fee: roundCents(num(q.lightsFee)),
     backline_included: q.backlineIncluded,
     backline_fee: roundCents(num(q.backlineFee)),
-    custom_items: (q.customItems || []).map(ci => ({
-      id: ci.id,
-      description: ci.description || ci.name || '',
-      amount: roundCents(num(ci.price ?? ci.amount)),
-      quantity: ci.quantity || 1,
-    })),
+    custom_items: (q.customItems || []).map(customItemToDb),
     discount_type: q.discountType || 'none',
     discount_value: Math.max(0, roundPercent(num(q.discountValue), 2)),
     discount_reason: textOrUndefined(q.discountReason),
@@ -1362,7 +1626,11 @@ export const changedQuoteLineup = (
 };
 
 /** Maps a `quotes` row to the app's camelCase quote used by the list, detail modal and PDF. */
-export const dbQuoteToAppQuote = (q: Quote & { musicians?: QuoteMusician[] }): AppQuote => ({
+export const dbQuoteToAppQuote = (
+  q: Quote & { musicians?: QuoteMusician[] },
+  /** The band's price list, to name the lines saved before #122/#123 (customItemFromDb). */
+  services?: readonly Pick<CustomService, 'id' | 'name' | 'description'>[] | null,
+): AppQuote => ({
   ...((q.presentation as Partial<AppQuote>) || {}),
   quoteOptions: Array.isArray(q.options) && q.options.length > 0 ? (q.options as AppQuote['quoteOptions']) : undefined,
   depositAmount: q.deposit_amount != null ? Number(q.deposit_amount) : undefined,
@@ -1422,7 +1690,7 @@ export const dbQuoteToAppQuote = (q: Quote & { musicians?: QuoteMusician[] }): A
   lightsFee: Number(q.lights_fee || 0),
   backlineIncluded: q.backline_included ?? true,
   backlineFee: Number(q.backline_fee || 0),
-  customItems: (q.custom_items || []).map(ci => ({ ...ci, name: ci.description, price: ci.amount })),
+  customItems: (q.custom_items || []).map((ci) => customItemFromDb(ci, services)),
   discountType: (q.discount_type || 'none') as AppQuote['discountType'],
   discountValue: Number(q.discount_value || 0),
   discountReason: q.discount_reason,
