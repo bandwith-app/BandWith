@@ -751,7 +751,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Einen Vertrag senden, exportieren und als unterschrieben markieren",
-      summary: "Teile das Vertrags-PDF mit dem Kunden, lade es herunter und halte fest, wann es unterschrieben wurde.",
+      summary: "Schick dem Kunden einen Link zum Vertrag, lade das PDF herunter und halte fest, wann er unterschrieben wurde.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Vertrag senden", "PDF exportieren", "Vertrag drucken", "als signiert markieren", "erneut senden", "unterschrieben"],
@@ -761,13 +761,13 @@ const business: AreaText = {
           type: "steps",
           title: "An den Kunden senden",
           items: [
-            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**).",
-            "Prüfe die **E-Mail des Kunden** und wähle die **Sprache des Kunden**. Die **Nachricht** zeigt den Text, der mit dem PDF rausgeht.",
-            "Tippe auf **PDF teilen**. Das Teilen-Menü öffnet sich mit PDF und Nachricht: Wähle Mail oder eine andere App und schick es ab.",
-            "Sobald du ihn geteilt hast, ist der Vertrag als **Gesendet** markiert.",
+            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit den Wegen zum Senden: **E-Mail**, **Link kopieren** und **WhatsApp**. **PDF-Vorschau** zeigt, was der Kunde bekommt.",
+            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **E-Mail** braucht die **E-Mail des Kunden**.",
+            "**E-Mail**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
+            "**Link kopieren** kopiert die Nachricht mit dem Link („Link kopiert“); **WhatsApp** öffnet sich mit derselben Nachricht. Der Vertrag ist **Gesendet**, sobald er rausgeht: „Als gesendet markiert“.",
           ],
         },
-        { type: "p", text: "Am Computer gibt es kein Teilen-Menü: Das PDF wird heruntergeladen und deine Mail-App öffnet sich mit der Nachricht. Häng das PDF an, schick die E-Mail ab und tippe dann auf **Als gesendet markieren** (oder **Noch nicht gesendet**, um es so zu lassen)." },
+        { type: "p", text: "Der Link öffnet den Vertrag immer so, wie er jetzt ist; ein Konto braucht es nicht. Wenn der Kunde ihn öffnet, zeigt der Vertrag **Angesehen**. Änderst du einen Vertrag nach dem Senden, sagt seine Seite, dass die Band ihn aktualisiert, bis du ihn erneut sendest. Eine E-Mail pro Minute und Vertrag: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“" },
         {
           type: "steps",
           title: "Exportieren oder drucken",

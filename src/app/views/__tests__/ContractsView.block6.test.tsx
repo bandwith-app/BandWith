@@ -21,6 +21,13 @@ const h = vi.hoisted(() => ({
   removed: [] as string[],
   deleted: [] as { id: string; copy: string | null }[],
   bandFiles: 0,
+  // Review M1: the contract's client link and its email.
+  calls: [] as string[],
+  emailResult: { ok: true } as { ok: boolean; code?: string },
+  external: [] as string[],
+  shared: 0,
+  /** Updates that fail (the next N), to see the rider's "Mark as sent". */
+  failUpdates: 0,
 }));
 
 vi.mock('@/lib/services/contracts', async (orig) => ({
@@ -39,6 +46,10 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   markContractSigned: vi.fn(async (id: string) => ({ data: { ...h.rows.find((r) => r.id === id), status: 'signed', signed_at: '2026-12-20T10:00:00Z' }, error: null })),
   updateContract: vi.fn(async (id: string, patch: any) => {
     h.updates.push({ id, patch });
+    if (h.failUpdates > 0) {
+      h.failUpdates--;
+      return { data: null, error: new Error('offline') };
+    }
     return { data: { ...h.rows.find((r) => r.id === id), ...patch }, error: null };
   }),
   // Review B1: the signed copy is kept by the contracts service (no band_files row).
@@ -53,6 +64,36 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   deleteContract: vi.fn(async (id: string, copy?: any) => {
     h.deleted.push({ id, copy: copy?.file_url ?? null });
     return { error: null };
+  }),
+  checkContractSend: vi.fn(async () => {
+    h.calls.push('check');
+    return { error: null };
+  }),
+  contractShareLink: vi.fn(async (id: string, lang?: string) => {
+    h.calls.push(`link:${id}:${lang}`);
+    return { data: `https://app.bandwith.fun/contract.html?t=${'e'.repeat(64)}`, error: null };
+  }),
+  sendContractEmail: vi.fn(async (id: string, lang: string) => {
+    h.calls.push(`email:${id}:${lang}`);
+    return h.emailResult;
+  }),
+  markContractSent: vi.fn(async (id: string, email?: string | null) => {
+    h.calls.push(`sent:${email ?? ''}`);
+    return { data: { ...h.rows.find((r) => r.id === id), status: 'sent', sent_at: '2026-12-21T15:00:00Z', ...(email ? { client_email: email } : {}) }, error: null };
+  }),
+}));
+vi.mock('@/lib/services/eventStage', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/eventStage')>()),
+  riderShareLink: vi.fn(async () => ({ data: `https://app.bandwith.fun/rider.html?t=${'a'.repeat(64)}`, error: null })),
+}));
+vi.mock('@/lib/nativeFiles', async (orig) => ({
+  ...(await orig<typeof import('@/lib/nativeFiles')>()),
+  openExternal: vi.fn(async (url: string) => {
+    h.external.push(url);
+  }),
+  shareFile: vi.fn(async () => {
+    h.shared++;
+    return 'shared';
   }),
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
@@ -107,6 +148,11 @@ beforeEach(() => {
   h.removed = [];
   h.deleted = [];
   h.bandFiles = 0;
+  h.calls = [];
+  h.emailResult = { ok: true };
+  h.external = [];
+  h.shared = 0;
+  h.failUpdates = 0;
   toasts.length = 0;
   window.addEventListener('bw:toast', onToast);
 });
@@ -162,10 +208,10 @@ describe('Contracts & docs · block 6', () => {
     expect(await screen.findByRole('button', { name: 'Attach the signed copy' })).toBeTruthy();
     await toasts.find((x) => x.action)!.action!.onClick();
     // Review L2: Undo puts the signed copy back as it was too (none).
-    expect(h.updates.at(-1)).toEqual({ id: 'c-1', patch: { status: 'sent', signed_at: null, file_url: null } });
+    expect(h.updates[h.updates.length - 1]).toEqual({ id: 'c-1', patch: { status: 'sent', signed_at: null, file_url: null } });
   });
 
-  it('#167 the send screen opens on Email, WhatsApp and the PDF preview; no email is needed for WhatsApp', async () => {
+  it('#167 the send screen opens on Email, Copy link, WhatsApp and the PDF preview; no email is needed for WhatsApp', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(await screen.findByRole('button', { name: 'Resend' }));
@@ -173,7 +219,7 @@ describe('Contracts & docs · block 6', () => {
     expect(screen.getByText('Send to Emma Parker')).toBeTruthy();
     const ways = within(sheet).getByRole('group', { name: 'How to send it' });
     const buttons = within(ways).getAllByRole('button').map((b) => b.textContent);
-    expect(buttons).toEqual(['Email', 'WhatsApp']);
+    expect(buttons).toEqual(['Email', 'Copy link', 'WhatsApp']);
     expect((within(ways).getByRole('button', { name: 'WhatsApp' }) as HTMLButtonElement).disabled).toBe(false);
     expect(within(sheet).getByRole('button', { name: 'Preview the PDF' })).toBeTruthy();
     // The ways to send come before the address and the message.
@@ -206,7 +252,7 @@ describe('Contracts & docs · block 6', () => {
     const moved = await screen.findByTestId('gig-moved');
     expect(moved.textContent).toContain('The gig moved to Nov 28, 2026.');
     fireEvent.click(within(moved).getByRole('button', { name: 'Update and send again' }));
-    await waitFor(() => expect(h.updates.at(-1)?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft' }));
+    await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft' }));
     expect(await screen.findByTestId('contract-send')).toBeTruthy();
   });
 
@@ -270,14 +316,14 @@ describe('Contracts & docs · block 6 review', () => {
     expect(ask.textContent).toContain('The client signed the Nov 21, 2026 version. It goes back to Draft and needs signing again.');
     expect(h.updates).toEqual([]);
     fireEvent.click(within(ask).getByRole('button', { name: 'Update and send again' }));
-    await waitFor(() => expect(h.updates.at(-1)?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft', signed_at: null, content: 'When and where: Nov 28 · Glenwood Manor.' }));
+    await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft', signed_at: null, content: 'When and where: Nov 28 · Glenwood Manor.' }));
     expect(await screen.findByTestId('contract-send')).toBeTruthy();
     // The copy the client signed stays in sight, as the earlier version's.
     expect(screen.getByText('Signed copy of the earlier version')).toBeTruthy();
     const undo = toasts.find((x) => x.message === 'Date updated')?.action;
     expect(undo?.label).toBe('Undo');
     await undo!.onClick();
-    expect(h.updates.at(-1)?.patch).toEqual({
+    expect(h.updates[h.updates.length - 1]?.patch).toEqual({
       event_date: '2026-11-21',
       content: 'When and where: Nov 21 · Glenwood Manor.',
       status: 'signed',
@@ -303,7 +349,7 @@ describe('Contracts & docs · block 6 review', () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
-    await waitFor(() => expect(h.updates.at(-1)?.patch).toMatchObject({ event_date: '2026-11-28' }));
+    await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-28' }));
     expect(await screen.findByText('Check the date in Notes & terms')).toBeTruthy();
   });
 
@@ -312,7 +358,7 @@ describe('Contracts & docs · block 6 review', () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Keep this date' }));
-    await waitFor(() => expect(h.updates.at(-1)).toEqual({ id: 'c-1', patch: { gig_date_kept: '2026-11-28' } }));
+    await waitFor(() => expect(h.updates[h.updates.length - 1]).toEqual({ id: 'c-1', patch: { gig_date_kept: '2026-11-28' } }));
     await waitFor(() => expect(screen.queryByTestId('gig-moved')).toBeNull());
     expect(toasts.some((x) => x.message === 'The document keeps its date' && x.action?.label === 'Undo')).toBe(true);
   });
@@ -339,5 +385,99 @@ describe('Contracts & docs · block 6 review', () => {
       expect(b.className).toContain('whitespace-normal');
       expect(b.className).not.toContain('whitespace-nowrap');
     }
+  });
+});
+
+describe('Contracts & docs · block 6 review M1: the contract goes out as its client link', () => {
+  const openSend = async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resend' }));
+    const sheet = await screen.findByTestId('contract-send');
+    return { sheet, ways: within(sheet).getByRole('group', { name: 'How to send it' }) };
+  };
+
+  it('Email: the address is saved on the contract, BandWith emails the link, then it is Sent; no PDF to attach', async () => {
+    const { sheet, ways } = await openSend();
+    expect(within(sheet).getByText('BandWith emails the client a link to the contract, with the PDF on its page.')).toBeTruthy();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'sent:emma.parker@example.com']));
+    // The server reads the address on the contract: saved before the email.
+    expect(h.updates).toContainEqual({ id: 'c-1', patch: { client_email: 'emma.parker@example.com' } });
+    expect(toasts.some((x) => x.message === 'Email sent to emma.parker@example.com')).toBe(true);
+    // Nothing saved to attach by hand, no mail app.
+    expect(h.shared).toBe(0);
+    expect(h.external).toEqual([]);
+    await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
+  });
+
+  it('Email refused (one a minute): it says so and the contract is not marked sent', async () => {
+    h.emailResult = { ok: false, code: 'too_soon' };
+    const { sheet, ways } = await openSend();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText('An email was just sent. Wait a minute and try again.')).toBeTruthy();
+    expect(h.calls.some((c) => c.startsWith('sent:'))).toBe(false);
+  });
+
+  it('WhatsApp: recorded first, then WhatsApp opens with the message and the contract\'s link', async () => {
+    const win = { opener: {}, location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    try {
+      const { ways } = await openSend();
+      fireEvent.click(within(ways).getByRole('button', { name: 'WhatsApp' }));
+      await waitFor(() => expect(win.location.href).toMatch(/^https:\/\/wa\.me\/\?text=/));
+      expect(h.calls).toEqual(['check', 'link:c-1:en', 'sent:']);
+      const text = decodeURIComponent(win.location.href.split('text=')[1]);
+      expect(text).toContain('Here is the contract "Wedding agreement" for Hudson Valley Wedding on');
+      expect(text).toContain(`Read it and download the PDF here: https://app.bandwith.fun/contract.html?t=${'e'.repeat(64)}`);
+      expect(h.shared).toBe(0);
+    } finally {
+      open.mockRestore();
+    }
+  });
+
+  it('Copy link: recorded first, then the message with the link is on the clipboard', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { ways } = await openSend();
+    fireEvent.click(within(ways).getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(h.calls).toEqual(['check', 'link:c-1:en', 'sent:']);
+    expect(String((writeText.mock.calls[0] as unknown[])[0])).toContain(`https://app.bandwith.fun/contract.html?t=${'e'.repeat(64)}`);
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Link copied')).toBe(true));
+  });
+
+  it('a rider keeps its PDF and its venue link', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Riders/ }));
+    fireEvent.click(await screen.findByText('Stage rider'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send' }));
+    const sheet = await screen.findByTestId('contract-send');
+    expect(within(sheet).getByText('Needed for Email only.')).toBeTruthy();
+  });
+});
+
+describe('Contracts & docs · block 6 D drawing: a rider shared but not marked as sent', () => {
+  it('says so with Mark as sent, which saves Sent without sharing again', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    h.failUpdates = 1;
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Riders/ }));
+    fireEvent.click(await screen.findByText('Stage rider'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Web link' }));
+    expect(await screen.findByText('Shared, but not marked as sent.')).toBeTruthy();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as sent')).toBe(true));
+    expect(h.updates).toHaveLength(2);
+    expect(h.updates[1]).toMatchObject({ id: 'r-1', patch: { status: 'sent' } });
+    expect(typeof h.updates[1].patch.sent_at).toBe('string');
+    // Not shared again.
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Shared, but not marked as sent.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull();
   });
 });

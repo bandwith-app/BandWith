@@ -760,7 +760,7 @@ const business: AreaModule = {
     {
       id: 'send-a-contract',
       title: 'Send, export and sign off a contract',
-      summary: 'Share the contract PDF with the client, download it, and record when it is signed.',
+      summary: 'Send the client a link to the contract, download the PDF, and record when it is signed.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['send contract', 'export pdf', 'print contract', 'mark as signed', 'resend'],
@@ -770,12 +770,13 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Send to the client',
           items: [
-            'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens on the ways to send it: **Email**, **WhatsApp** and, for a rider, **Copy link**. **Preview the PDF** shows what goes out.',
-            'Pick the **Client language**. The **Message** shows the text that goes with the PDF. Only **Email** needs the **Client email**.',
-            'On a phone or tablet, **Email** and **WhatsApp** both open the share sheet with the PDF and the message: pick Mail, WhatsApp or any app there and send it. The contract is marked **Sent** once you share it: "Marked as sent".',
+            'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens on the ways to send it: **Email**, **Copy link** and **WhatsApp**. **Preview the PDF** shows what the client gets.',
+            'Pick the **Client language**: the contract\'s page, its PDF and the message are in that language. Only **Email** needs the **Client email**.',
+            '**Email**: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract\'s page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way. "Email sent to {email}".',
+            '**Copy link** puts the message with the link on the clipboard ("Link copied"); **WhatsApp** opens with the same message. The contract is marked **Sent** as it goes out: "Marked as sent".',
           ],
         },
-        { type: 'p', text: 'On a computer there is no share sheet: the PDF is saved and your mail app (or WhatsApp) opens with the message. Attach the PDF, send it, then tap **Mark as sent** (or **Not sent yet** to leave it).' },
+        { type: 'p', text: 'The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows **Viewed**. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract: "An email was just sent. Wait a minute and try again."' },
         {
           type: 'steps',
           title: 'Export or print',

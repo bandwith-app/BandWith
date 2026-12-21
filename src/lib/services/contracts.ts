@@ -8,6 +8,7 @@ import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type Plo
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
+import { APP_URL } from '@/lib/appUrl';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Contracts & riders (table `contracts`, migration 006).
@@ -347,6 +348,80 @@ export const markContractSent = (id: string, clientEmail?: string | null, now = 
 
 export const markContractSigned = (id: string, now = new Date()) =>
   updateContract(id, { status: 'signed', signed_at: now.toISOString() });
+
+/* ── The client's link (12-20 review M1, case #167; migration 297) ─────── */
+
+/** The client's web page of a contract (/contract.html): its token, and the language unless English. */
+export const contractPageUrl = (token: string, lang?: string | null) =>
+  `${APP_URL}/contract.html?t=${token}${lang && lang !== 'en' ? `&l=${lang}` : ''}`;
+
+/**
+ * The contract's client link (admins only, server side): made the first
+ * time, then the same, so a link already sent keeps working. Riders keep
+ * their own (riderShareLink).
+ */
+export async function contractShareLink(id: string, lang?: Locale | null): Promise<{ data: string | null; error: Error | null }> {
+  const { data, error } = await supabase.rpc('bw_contract_share_link', { p_contract_id: id });
+  if (error) return { data: null, error: asError(error, t('Could not create the link.')) };
+  const token = typeof data === 'string' && /^[0-9a-f]{64}$/.test(data) ? data : null;
+  if (!token) return { data: null, error: new Error(t('Could not create the link.')) };
+  return { data: contractPageUrl(token, lang), error: null };
+}
+
+/**
+ * BandWith emails the client a link to the contract's page (send-email,
+ * type `contract`): to the contract's client email, in `lang`. No
+ * attachment: the page offers the PDF. `code`: 'too_soon' (one a minute,
+ * `retryAfter` seconds), 'no_client_email', 'no_link',
+ * 'email_not_configured', 'email_refused'.
+ */
+export async function sendContractEmail(
+  id: string,
+  lang: Locale,
+): Promise<{ ok: boolean; code?: string; retryAfter?: number; error?: Error }> {
+  const { data, error } = await supabase.functions.invoke('send-email', { body: { type: 'contract', data: { contractId: id, lang } } });
+  if (error) {
+    let code: string | undefined;
+    let retryAfter: number | undefined;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const body = ctx && typeof ctx.json === 'function' ? await ctx.clone().json() : null;
+      code = typeof body?.code === 'string' ? body.code : undefined;
+      const wait = Number(body?.retry_after);
+      if (Number.isFinite(wait) && wait > 0) retryAfter = Math.ceil(wait);
+    } catch {
+      /* no body */
+    }
+    return { ok: false, code, error: error instanceof Error ? error : new Error(String(error)), ...(retryAfter ? { retryAfter } : {}) };
+  }
+  return { ok: (data as { success?: boolean } | null)?.success !== false };
+}
+
+/** The message that goes with the link (WhatsApp, Copy link), in the client's language. */
+export const buildLinkMessage = (c: Contract, bandName: string | null | undefined, lang: Locale, url: string) => {
+  const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
+  const date = c.event_date ? formatContractDate(c.event_date, intlLocale(lang)) : '';
+  const vars = { title: c.title, event: c.event_name || '', date };
+  // Whole sentences per case: word order and articles differ between languages.
+  const here = date
+    ? c.event_name
+      ? tr('Here is the contract "{title}" for {event} on {date}.', vars)
+      : tr('Here is the contract "{title}" for the event on {date}.', vars)
+    : c.event_name
+      ? tr('Here is the contract "{title}" for {event}.', vars)
+      : tr('Here is the contract "{title}".', vars);
+  const lines = [
+    c.client_name ? tr('Hi {name},', { name: c.client_name }) : tr('Hi,'),
+    '',
+    here,
+    tr('Read it and download the PDF here: {url}', { url }),
+    tr('Please review it and send it back signed.'),
+    '',
+    tr('Best regards,'),
+    bandName || '',
+  ];
+  return { subject: `${c.title}${bandName ? ` — ${bandName}` : ''}`, body: lines.join('\n').trimEnd() };
+};
 
 /**
  * Deletes the document. Review B1: its signed copy (`signedCopy`, the row's

@@ -42,6 +42,16 @@ import {
   sentNothing,
   staleBalanceVersion,
 } from "../_shared/quote-email-claim.ts";
+import {
+  claimContractEmailSlot,
+  contractEmailDate,
+  contractEmailIdempotencyKey,
+  contractEmailVars,
+  contractEmailWaitMs,
+  contractPageUrl,
+  type ContractClaimClient,
+  pickContractEmailLang,
+} from "../_shared/contract-email.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 // Set EMAIL_FROM (e.g. "BandWith <noreply@your-domain>") once a sender domain
@@ -699,6 +709,80 @@ async function sendQuoteClientEmail(
 }
 
 /**
+ * 12-20 review M1 (case #167): the band emails the client its contract. A
+ * link to the contract's page (/contract.html, migration 297), never an
+ * attachment: the page makes the PDF, so no private PDF sits on the server.
+ * From the app only, by an admin of the contract's band; the recipient is
+ * the contract's client email (the app saves the address first), the link
+ * its view token (bw_contract_share_link, made first by the app). One email
+ * a minute per contract, as the quote emails (contracts.emailed_at, claimed
+ * with one conditional update); a refused send gives the slot back.
+ */
+async function sendContractEmail(admin: SupabaseClient, caller: Caller, data: { contractId?: unknown; lang?: unknown }) {
+  if (caller.kind !== "user") throw new HttpError(403, "Contract emails are sent from the app");
+  const contractId = typeof data?.contractId === "string" && UUID_RE.test(data.contractId) ? data.contractId : null;
+  if (!contractId) throw new HttpError(400, "Missing contract");
+  const { data: c, error } = await admin
+    .from("contracts")
+    .select("id, band_id, type, title, client_name, client_email, event_name, event_date, view_token, emailed_at")
+    .eq("id", contractId)
+    .maybeSingle();
+  if (error) throw error;
+  // The same answer for a contract that doesn't exist as for one of another band: no oracle.
+  if (!c) throw new HttpError(403, "Only band admins can do this");
+  await requireBandAdmin(admin, caller.id, c.band_id);
+  if (c.type === "rider") throw new HttpError(400, "A rider is shared with its own web link");
+  const token = String(c.view_token ?? "");
+  if (!/^[0-9a-f]{64}$/.test(token)) return jsonResponse({ success: false, code: "no_link", error: "Create the contract link first" }, 409);
+  const to = String(c.client_email ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(to)) return jsonResponse({ success: false, code: "no_client_email", error: "The contract has no client email" }, 400);
+  const wait = contractEmailWaitMs(c.emailed_at);
+  if (wait > 0) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(wait), error: "An email was just sent" }, 429);
+  if (!RESEND_API_KEY) {
+    return jsonResponse({ success: false, code: "email_not_configured", error: "Email sending is not configured" }, 503);
+  }
+
+  const { data: band } = await admin.from("bands").select("name").eq("id", c.band_id).maybeSingle();
+  const lang = pickContractEmailLang(data?.lang);
+  const vars = {
+    ...contractEmailVars({
+      lang,
+      band: clean(band?.name, "BandWith"),
+      title: clean(c.title, ""),
+      event: clean(c.event_name, ""),
+      date: contractEmailDate(c.event_date, lang),
+      clientName: clean(c.client_name, ""),
+      to,
+      url: contractPageUrl(appUrl(), token, lang),
+    }),
+    // The footer's Privacy and Terms links are absolute: relative ones break in mail clients.
+    AppURL: appUrl(),
+  };
+  const { subject, html } = renderEmail("contract-link", vars);
+
+  const slot = await claimContractEmailSlot(admin as unknown as ContractClaimClient, c.id, c.emailed_at ?? null);
+  if (!slot) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(QUOTE_EMAIL_INTERVAL_MS), error: "An email was just sent" }, 429);
+  console.log("Sending contract email");
+  try {
+    const result = await resend("/emails", {
+      // The client's reply (the signed copy) reaches the admin who sent it.
+      from: FROM_EMAIL, ...replyTo({ configured: REPLY_TO, person: caller.email }),
+      to: [to],
+      subject,
+      html,
+    }, contractEmailIdempotencyKey(c.id, slot.at));
+    return jsonResponse({ success: true, id: result.id });
+  } catch (e) {
+    if (sentNothing(e)) {
+      await slot.release();
+      console.warn("Resend refused the email:", e instanceof Error ? e.message : String(e));
+      return jsonResponse({ success: false, code: "email_refused", error: "The email service refused the email" }, 502);
+    }
+    throw e;
+  }
+}
+
+/**
  * 245 (point 8, "choice = acceptance"): the client chose an option on the
  * page and accepted it; bw_quote_link_respond dispatches this once, after its
  * commit (server only). The final quote goes to the client the link was
@@ -897,6 +981,9 @@ serve(async (req) => {
     }
     if ((type as string) === "quote_final") {
       return await sendQuoteFinalEmail(admin, caller, requestData as never);
+    }
+    if ((type as string) === "contract") {
+      return await sendContractEmail(admin, caller, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

@@ -751,7 +751,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Enviar, exportar e dar um contrato como assinado",
-      summary: "Compartilhe o PDF do contrato com o cliente, baixe-o e registre quando ele for assinado.",
+      summary: "Envie ao cliente um link para o contrato, baixe o PDF e registre quando ele for assinado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["enviar contrato", "exportar pdf", "imprimir contrato", "marcar como assinado", "reenviar"],
@@ -761,13 +761,13 @@ const business: AreaText = {
           type: "steps",
           title: "Enviar ao cliente",
           items: [
-            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**).",
-            "Confira o **E-mail do cliente** e escolha o **Idioma do cliente**. A **Mensagem** mostra o texto que vai junto com o PDF.",
-            "Toque em **Compartilhar PDF**. O painel de compartilhamento abre com o PDF e a mensagem: escolha o Mail ou qualquer app e envie.",
-            "O contrato fica marcado como **Enviado** assim que você o compartilha.",
+            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre nas formas de envio: **E-mail**, **Copiar link** e **WhatsApp**. **Pré-visualizar o PDF** mostra o que o cliente recebe.",
+            "Escolha o **Idioma do cliente**: a página do contrato, o PDF e a mensagem ficam nesse idioma. Só o **E-mail** precisa do **E-mail do cliente**.",
+            "**E-mail**: o BandWith envia ao cliente um e-mail com o link para o contrato, igual no celular, no tablet e no computador. Nada para anexar: o cliente abre a página do contrato e baixa o PDF ali. A resposta dele chega ao seu e-mail, então ele pode devolver a cópia assinada. “E-mail enviado para {email}”.",
+            "**Copiar link** copia a mensagem com o link (“Link copiado”); o **WhatsApp** abre com a mesma mensagem. O contrato fica **Enviado** assim que sai: “Marcado como enviado”.",
           ],
         },
-        { type: "p", text: "No computador não há painel de compartilhamento: o PDF é baixado e o seu app de e-mail abre com a mensagem. Anexe o PDF, envie o e-mail e toque em **Marcar como enviado** (ou em **Ainda não enviado** para deixar como está)." },
+        { type: "p", text: "O link sempre abre o contrato como ele está agora; não precisa de conta. Quando o cliente abre, o contrato fica **Visualizado**. Se você mudar um contrato depois de enviar, a página dele diz que a banda está atualizando até você enviar de novo. Um e-mail por minuto por contrato: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.”" },
         {
           type: "steps",
           title: "Exportar ou imprimir",

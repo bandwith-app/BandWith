@@ -313,7 +313,7 @@ describe('robots.txt', () => {
 
   it('keeps every app route out', () => {
     for (const ua of agents) {
-      for (const p of ['/', '/index.html', '/auth/callback', '/deputy.html?t=x', '/quote.html?t=x', '/rider.html?t=x', '/unsubscribe.html', '/assets/index.js', '/academyx']) {
+      for (const p of ['/', '/index.html', '/auth/callback', '/deputy.html?t=x', '/quote.html?t=x', '/rider.html?t=x', '/contract.html?t=x', '/unsubscribe.html', '/assets/index.js', '/academyx']) {
         expect(robotsAllows(robots, ua, p), `${ua} ${p}`).toBe(false);
       }
     }

@@ -751,7 +751,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Invia, esporta e segna come firmato un contratto",
-      summary: "Condividi il PDF del contratto con il cliente, scaricalo e registra quando viene firmato.",
+      summary: "Manda al cliente un link al contratto, scarica il PDF e registra quando viene firmato.",
       roles: ["admin"],
       kind: "task",
       keywords: ["inviare contratto", "esportare pdf", "stampare contratto", "segnare come firmato", "inviare di nuovo"],
@@ -761,13 +761,13 @@ const business: AreaText = {
           type: "steps",
           title: "Inviarlo al cliente",
           items: [
-            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**).",
-            "Controlla l’**Email del cliente** e scegli la **Lingua del cliente**. Il **Messaggio** mostra il testo che accompagna il PDF.",
-            "Tocca **Condividi PDF**. Si apre il foglio di condivisione con il PDF e il messaggio: scegli Mail o un’altra app e invialo.",
-            "Il contratto viene segnato come **Inviato** quando lo condividi.",
+            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**). **Invia a {client}** si apre sui modi di invio: **Email**, **Copia link** e **WhatsApp**. **Anteprima del PDF** mostra cosa riceve il cliente.",
+            "Scegli la **Lingua del cliente**: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo **Email** chiede l’**Email del cliente**.",
+            "**Email**: BandWith manda al cliente un’email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla tua email, così può rimandarti la copia firmata. “Email inviata a {email}”.",
+            "**Copia link** copia il messaggio con il link (“Link copiato”); **WhatsApp** si apre con lo stesso messaggio. Il contratto risulta **Inviato** appena parte: “Segnato come inviato”.",
           ],
         },
-        { type: "p", text: "Su un computer non c’è il foglio di condivisione: il PDF viene scaricato e si apre la tua app di posta con il messaggio. Allega il PDF, invia l’email, poi tocca **Segna come inviato** (o **Non ancora inviato** per lasciarlo com’è)." },
+        { type: "p", text: "Il link apre sempre il contratto com’è ora; non serve un account. Quando il cliente lo apre, il contratto risulta **Visualizzato**. Se modifichi un contratto dopo averlo inviato, la sua pagina dice che la band lo sta aggiornando finché non lo invii di nuovo. Un’email al minuto per contratto: “Un’email è appena partita. Aspetta un minuto e riprova.”" },
         {
           type: "steps",
           title: "Esportare o stampare",

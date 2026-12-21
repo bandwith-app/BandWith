@@ -130,8 +130,9 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
--- 297 (12-20 review M3, block 6 #170: a contract keeps its date when its gig moves; no function:
--- its column and its column grant),
+-- 297 (12-20 review M3 and M1, block 6 #170 #167: a contract keeps its date when its gig moves, its
+-- column and grant; the client's contract link, a line of each new function: bw_contract_share_link
+-- and bw_contract_view),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -368,6 +369,8 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_bandleader_offer', 'public.bw_founding_sole_admin(b.id, v_uid)'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
+  ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -895,10 +898,16 @@ FROM (VALUES
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
           'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
-  -- 297 (12-20 review M3, block 6 #170): "Keep this date" on a contract whose gig moved (no function: its column and grant).
+  -- 297 (12-20 review M3 and M1, block 6 #170 #167): "Keep this date" on a contract whose gig moved (its column and grant);
+  -- the client's contract link (its two functions, the page for anyone with the token, the link for admins; markers above).
   ('297', EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept')
-          AND has_column_privilege('authenticated', 'public.contracts', 'gig_date_kept', 'UPDATE'),
-          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only)')
+          AND has_column_privilege('authenticated', 'public.contracts', 'gig_date_kept', 'UPDATE')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'emailed_at')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_share_link' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_contract_view(text,boolean)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_share_link(uuid)'), 'EXECUTE'), false),
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at; bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

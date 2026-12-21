@@ -65,6 +65,8 @@ import {
   type LinkableEvent,
   markContractSent,
   checkContractSend,
+  contractShareLink,
+  sendContractEmail,
   markContractSigned,
   updateContract,
   removeSignedCopy,
@@ -195,6 +197,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  /** A rider's link went out but its Sent status couldn't be saved: "Mark as sent" saves it (block 6 D drawing). */
+  const [notMarked, setNotMarked] = useState<{ contract: Contract; message: string } | null>(null);
   const [busy, setBusy] = useState<{ id: string; kind: BusyKind } | null>(null);
   const [bandName, setBandName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -536,19 +540,44 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         dialogTitle: t('Share rider link'),
       });
       if (res === 'copied') setNotice(t('Link copied'));
-      if (res !== 'cancelled' && !contract.sent_at) {
-        const { data } = await updateContract(contract.id, {
-          status: contract.status === 'viewed' ? 'viewed' : 'sent',
-          sent_at: new Date().toISOString(),
-        });
-        if (data) {
-          replaceContract(data);
-          void notePlanUse(bandId, 'client_events_month');
-        }
-      }
+      if (res !== 'cancelled' && !contract.sent_at) await recordRiderSent(contract);
     } catch (err) {
       console.warn('[contracts] share link:', err);
       setActionError(t('Could not share the link.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /**
+   * The rider's link went out: it is Sent. When that can't be saved, the
+   * message says so with "Mark as sent", which saves it without sharing again.
+   */
+  const recordRiderSent = async (contract: Contract): Promise<boolean> => {
+    const { data, error } = await updateContract(contract.id, {
+      status: contract.status === 'viewed' ? 'viewed' : 'sent',
+      sent_at: new Date().toISOString(),
+    });
+    if (error || !data) {
+      console.warn('[contracts] rider sent:', error);
+      const message = t('Shared, but not marked as sent.');
+      setNotMarked({ contract, message });
+      setActionError(message);
+      return false;
+    }
+    setNotMarked(null);
+    replaceContract(data);
+    void notePlanUse(bandId, 'client_events_month');
+    return true;
+  };
+
+  const handleMarkRiderSent = async () => {
+    const contract = notMarked?.contract;
+    if (!contract || busy) return;
+    setBusy({ id: contract.id, kind: 'link' });
+    setActionError(null);
+    try {
+      if (await recordRiderSent(contract)) showAppToast(t('Marked as sent'), 'success');
     } finally {
       setBusy(null);
     }
@@ -785,6 +814,16 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     return null;
   };
 
+  /** Review M1: the client's address is saved on the contract (send-email reads it there), then BandWith emails the link. */
+  const emailContract = async (contract: Contract, to: string, lang: Locale): Promise<{ ok: boolean; code?: string }> => {
+    if ((contract.client_email ?? '').trim().toLowerCase() !== to.trim().toLowerCase()) {
+      const { data, error } = await updateContract(contract.id, { client_email: to.trim() });
+      if (error || !data) return { ok: false, code: 'not_saved' };
+      replaceContract(data);
+    }
+    return sendContractEmail(contract.id, lang);
+  };
+
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
 
   const laptop = useLaptopPose();
@@ -805,6 +844,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const docInfo = (c: Contract, light: boolean) => (
           <div className="flex flex-col gap-2">
             {actionError && <FormError>{actionError}</FormError>}
+            {notMarked && actionError === notMarked.message && (
+              <PillButton variant="outline" className={cn(WRAP, 'self-start')} icon={<Send className="w-[18px] h-[18px] shrink-0" />} loading={isBusy(notMarked.contract.id, 'link')} disabled={!!busy} onClick={handleMarkRiderSent}>
+                {t('Mark as sent')}
+              </PillButton>
+            )}
             {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
             {/* 12-20 #170: the gig moved away from the document's date. */}
             {(() => {
@@ -958,6 +1002,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const docList = (
     <>
         {actionError && !viewingContract && <FormError>{actionError}</FormError>}
+        {notMarked && actionError === notMarked.message && !viewingContract && (
+          <PillButton variant="outline" className={cn(WRAP, 'self-start')} icon={<Send className="w-[18px] h-[18px] shrink-0" />} loading={isBusy(notMarked.contract.id, 'link')} disabled={!!busy} onClick={handleMarkRiderSent}>
+            {t('Mark as sent')}
+          </PillButton>
+        )}
         {notice && !viewingContract && (
           <p role="status" className="bw-body-sm text-success">{notice}</p>
         )}
@@ -1341,6 +1390,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           await handleShareRiderLink(c);
           setSendingId(null);
         }}
+        contractLink={(c, lang) => contractShareLink(c.id, lang)}
+        emailContract={emailContract}
       />
 
       {/* 12-20 #166: the signed copy, kept with the contract (admins only). */}

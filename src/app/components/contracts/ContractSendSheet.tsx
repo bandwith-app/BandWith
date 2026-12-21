@@ -8,24 +8,31 @@ import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { useT, useLocaleReady, translate, loadLocale, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
-import { buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, type Contract } from '@/lib/services/contracts';
+import { showAppToast } from '@/lib/appToast';
+import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, type Contract } from '@/lib/services/contracts';
 
 /**
  * 12-20 #167: a contract (or rider) goes out like a quote. The send screen
- * opens on the ways to send it (Email first, the rider's link, WhatsApp),
- * the preview of the PDF under them, the client's language and the message
- * below. Only Email needs the client's address: WhatsApp and the share
- * sheet don't ask for it.
+ * opens on the ways to send it (Email first, Copy link, WhatsApp), the
+ * preview of the PDF under them, the client's language and the message
+ * below. Only Email needs the client's address: WhatsApp and Copy link
+ * don't ask for it.
  *
  * Same layout and words as the quote's send screen (QuoteShareModal,
- * #138), through the shared `SendChannels`. What differs is behind the
- * buttons: a quote has a client page and the server emails its link; a
- * contract has neither yet, so its PDF goes through the share sheet (phone,
- * tablet) or is saved and handed to the mail app / WhatsApp on a computer,
- * where the band confirms it went.
+ * #138), through the shared `SendChannels`, and (review M1) the same way
+ * out: a contract has a client page (/contract.html, migration 297) and
+ * BandWith emails its link (send-email, type `contract`); Copy link and
+ * WhatsApp hand the client the same link with the message. The page offers
+ * the PDF, so nothing is saved to attach by hand. Each send is checked
+ * against the plan first and recorded (Sent) as it goes.
+ *
+ * A rider keeps its PDF: the share sheet (phone, tablet) or saved and handed
+ * to the mail app / WhatsApp on a computer, where the band confirms it
+ * went; its Copy link is the venue's web link (onCopyRiderLink).
  */
 
 type Channel = 'email' | 'whatsapp';
+type LinkChannel = Channel | 'copy';
 
 export interface ContractSendSheetProps {
   contract: Contract | null;
@@ -39,7 +46,23 @@ export interface ContractSendSheetProps {
   markSent: (contract: Contract, email: string | null) => Promise<string | null>;
   /** Riders: copy the venue's web link (records it as sent). */
   onCopyRiderLink?: (contract: Contract) => Promise<void>;
+  /** Review M1: the contract's client link (/contract.html) in the client's language. */
+  contractLink?: (contract: Contract, lang: Locale) => Promise<{ data: string | null; error: Error | null }>;
+  /** Review M1: BandWith emails the client the link (the address saved on the contract first). */
+  emailContract?: (contract: Contract, to: string, lang: Locale) => Promise<{ ok: boolean; code?: string }>;
 }
+
+/** Starts a clipboard write inside the tap (iOS keeps it only there) for a text that comes later. */
+const copyLater = (text: Promise<string>): Promise<void> => {
+  try {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((v) => new Blob([v], { type: 'text/plain' })) })]);
+    }
+  } catch {
+    /* the fallback below */
+  }
+  return text.then((v) => navigator.clipboard.writeText(v));
+};
 
 /** Can this device hand a file to another app (native, or a browser with Web Share for files)? */
 const canShareFiles = (): boolean => {
@@ -53,7 +76,7 @@ const canShareFiles = (): boolean => {
   }
 };
 
-export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink }) => {
+export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract }) => {
   const t = useT();
   const [email, setEmail] = useState('');
   const [lang, setLang] = useState<Locale>('en');
@@ -80,7 +103,13 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   };
 
   const recipient = contract?.client_name?.trim();
-  const message = contract ? buildSendMessage({ ...contract, client_email: isValidEmail(email) ? email.trim() : contract.client_email }, bandName, lang) : null;
+  /** Review M1: a contract goes out as its client link (a rider keeps its PDF). */
+  const byLink = !!contract && !isRider(contract) && !!contractLink && !!emailContract;
+  const message = contract
+    ? byLink
+      ? buildLinkMessage(contract, bandName, lang, t('(link to the contract)'))
+      : buildSendMessage({ ...contract, client_email: isValidEmail(email) ? email.trim() : contract.client_email }, bandName, lang)
+    : null;
 
   const finish = async (c: Contract, to: string | null) => {
     const err = await markSent(c, to);
@@ -154,6 +183,99 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     }
   };
 
+  /**
+   * Review M1: a contract's ways out. The plan is checked, the link made
+   * (the same one every time), then: Email, BandWith emails it and the send
+   * is recorded; WhatsApp and Copy link, the send is recorded before the
+   * client gets the link (F11), then the message with the link goes out.
+   */
+  const sendLink = async (channel: LinkChannel) => {
+    if (!contract || busy || !contractLink || !emailContract) return;
+    const to = email.trim();
+    if (channel === 'email' && !isValidEmail(to)) {
+      setError(t('Enter the client email address.'));
+      return;
+    }
+    setBusy(channel === 'copy' ? 'link' : channel);
+    setError(null);
+    // WhatsApp on a computer: its window opens in the tap (a popup blocker allows only that).
+    let pending: Window | null = null;
+    if (channel === 'whatsapp' && !Capacitor.isNativePlatform()) {
+      try {
+        pending = window.open('', '_blank');
+        if (pending) pending.opener = null;
+      } catch {
+        pending = null;
+      }
+    }
+    // Copy link: the clipboard write starts in the tap too; its text comes once the send is recorded.
+    let giveText: (text: string) => void = () => undefined;
+    let noText: () => void = () => undefined;
+    const text = new Promise<string>((resolve, reject) => {
+      giveText = resolve;
+      noText = () => reject(new Error('not sent'));
+    });
+    text.catch(() => undefined);
+    const copied = channel === 'copy' ? copyLater(text) : null;
+    copied?.catch(() => undefined);
+    let delivered = false;
+    try {
+      const allowed = await checkSend(contract);
+      if (allowed !== 'ok') return;
+      if (isValidEmail(to)) rememberDocLanguage(to, lang);
+      await loadLocale(lang);
+      const link = await contractLink(contract, lang);
+      if (link.error || !link.data) {
+        setError(`${t('Could not create the link.')} ${t('Check your connection and try again.')}`);
+        return;
+      }
+      const c = { ...contract, client_email: isValidEmail(to) ? to : contract.client_email };
+      if (channel === 'email') {
+        // The contract as it is saved: the address goes on it first when it changed.
+        const res = await emailContract(contract, to, lang);
+        if (!res.ok) {
+          setError(
+            res.code === 'too_soon'
+              ? t('An email was just sent. Wait a minute and try again.')
+              : res.code === 'email_not_configured'
+                ? t('Email is not set up on the server yet. Share the link instead.')
+                : t('The email could not be sent. Share the link instead.'),
+          );
+          return;
+        }
+        delivered = true;
+        if (await finish(c, to)) showAppToast(t('Email sent to {email}', { email: to }), 'success');
+        return;
+      }
+      // F11: recorded (Sent) before the client gets the link.
+      if (!(await finish(c, null))) return;
+      const { body } = buildLinkMessage(c, bandName, lang, link.data);
+      delivered = true;
+      if (channel === 'copy') {
+        giveText(body);
+        try {
+          await copied;
+          showAppToast(t('Link copied'), 'success');
+        } catch {
+          showAppToast(t('Could not copy the link.'), 'error');
+        }
+        return;
+      }
+      const wa = `https://wa.me/?text=${encodeURIComponent(body)}`;
+      if (pending) pending.location.href = wa;
+      else await openExternal(wa);
+    } catch (err) {
+      console.warn('[contracts] send link:', err);
+      setError(t('Couldn\'t share the document. {message}', { message: t('Something went wrong. Please try again.') }));
+    } finally {
+      if (!delivered) {
+        pending?.close();
+        noText();
+      }
+      setBusy(null);
+    }
+  };
+
   const preview = async () => {
     if (!contract || busy) return;
     setBusy('preview');
@@ -178,7 +300,13 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setBusy(null);
   };
 
-  const channels: SendChannel[] = contract
+  const channels: SendChannel[] = contract && byLink
+    ? [
+        { id: 'email', label: t('Email'), icon: <Mail className="w-[18px] h-[18px]" />, onClick: () => void sendLink('email'), loading: busy === 'email', disabled: !!busy && busy !== 'email' },
+        { id: 'link', label: t('Copy link'), icon: <Link className="w-[18px] h-[18px]" />, onClick: () => void sendLink('copy'), loading: busy === 'link', disabled: !!busy && busy !== 'link' },
+        { id: 'whatsapp', label: t('WhatsApp'), icon: <MessageCircle className="w-[18px] h-[18px]" />, onClick: () => void sendLink('whatsapp'), loading: busy === 'whatsapp', disabled: !!busy && busy !== 'whatsapp' },
+      ]
+    : contract
     ? [
         { id: 'email', label: t('Email'), icon: <Mail className="w-[18px] h-[18px]" />, onClick: () => void send('email'), loading: busy === 'email', disabled: !!busy && busy !== 'email' },
         ...(isRider(contract) && onCopyRiderLink
@@ -251,7 +379,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                 placeholder="events@venue.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                hint={t('Needed for Email only.')}
+                hint={byLink ? t('BandWith emails the client a link to the contract, with the PDF on its page.') : t('Needed for Email only.')}
                 error={email.trim() && !isValidEmail(email) ? t('Enter a valid email address.') : null}
               />
               <DocLanguagePicker tone="sheet" value={lang} onChange={setLang} labelClassName="text-sheet-foreground/70" />

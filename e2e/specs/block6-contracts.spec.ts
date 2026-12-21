@@ -3,8 +3,9 @@ import { openHubPage } from '../support/hub';
 
 /**
  * 12-20 feedback, block 6 (Contracts & docs), on every device:
- * #167 the send screen opens on the ways to send (Email, WhatsApp) with the
- * PDF preview under them; #166 a signed contract offers its signed copy;
+ * #167 the send screen opens on the ways to send (Email, Copy link, WhatsApp)
+ * with the PDF preview under them (review M1: a contract goes out as its
+ * client link); #166 a signed contract offers its signed copy;
  * #170 a contract whose gig moved says so and offers Update and send again.
  */
 
@@ -31,6 +32,8 @@ test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
   const ways = app.page.getByRole('group', { name: app.t('How to send it') });
   await expect(ways.getByRole('button', { name: app.t('Email'), exact: true })).toBeVisible();
   await expect(ways.getByRole('button', { name: app.t('WhatsApp'), exact: true })).toBeEnabled();
+  await expect(ways.getByRole('button', { name: app.t('Copy link'), exact: true })).toBeEnabled();
+  await expect(app.page.getByText(app.t('BandWith emails the client a link to the contract, with the PDF on its page.'))).toBeVisible();
   await expect(app.page.getByRole('button', { name: app.t('Preview the PDF') })).toBeVisible();
   await app.check('contract send screen: ways to send first');
   await app.page.keyboard.press('Escape');
@@ -84,5 +87,36 @@ test.describe('Contracts at 320 px in German', () => {
       expect(box.right).toBeLessThanOrEqual(320);
     }
     await app.check('signed contract at 320 px in German: labels wrap, nothing overflows');
+  });
+});
+
+/**
+ * Review M1: the client's contract page (/contract.html), in the page's
+ * demo mode (local development): the contract's printable fields, the PDF
+ * to download, "updating" for a contract changed after sending; nothing
+ * runs out of a 320 px phone.
+ */
+test.describe('The client\'s contract page', () => {
+  test('shows the contract and offers the PDF', async ({ app }) => {
+    await app.page.goto('/contract.html?t=demo');
+    await expect(app.page.getByRole('heading', { level: 1, name: 'Year-end gala agreement' })).toBeVisible();
+    await expect(app.page.getByText('Northwind Conferences')).toBeVisible();
+    await expect(app.page.getByTestId('terms')).toContainText('A $1,080 deposit confirms the date');
+    await expect(app.page.getByTestId('download')).toBeEnabled();
+    await app.check('contract page: the contract and its PDF');
+  });
+
+  test('a contract the band is updating says so, with no PDF', async ({ app }) => {
+    await app.page.goto('/contract.html?t=demo&state=updating');
+    await expect(app.page.getByText('Velvet Static is updating this contract')).toBeVisible();
+    await expect(app.page.getByTestId('download')).toHaveCount(0);
+  });
+
+  test('at 320 px in German nothing runs out of the screen', async ({ app }) => {
+    await app.page.setViewportSize({ width: 320, height: 700 });
+    await app.page.goto('/contract.html?t=demo&state=signed&l=de');
+    await expect(app.page.getByTestId('signed')).toBeVisible();
+    const wide = await app.page.evaluate(() => document.documentElement.scrollWidth);
+    expect(wide).toBeLessThanOrEqual(320);
   });
 });

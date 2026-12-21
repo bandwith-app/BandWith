@@ -387,9 +387,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '281' && k.fn === 'bw_undo_payout_received')).toBe(true);
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
-    // 297 (12-20 review M3): no function, so no marker; the proof is its column and its grant.
-    expect(markers.some((k) => k.m === '297')).toBe(false);
+    // 297 (12-20 review M3 and M1): its column and grant, and a line of each new contract-link function.
+    for (const fn of ['bw_contract_share_link', 'bw_contract_view']) expect(markers.some((k) => k.m === '297' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('297', EXISTS \(SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept'\)/);
+    expect(checkSql).toMatch(/has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_view\(text,boolean\)'\), 'EXECUTE'\)/);
+    expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_contract_share_link\(uuid\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/has_column_privilege\('authenticated', 'public\.contracts', 'gig_date_kept', 'UPDATE'\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
@@ -533,8 +535,8 @@ const releaseOrder = () => {
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
-    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 297: no function, a column and its grant.
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '297']);
+    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef).
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
@@ -945,6 +947,15 @@ describe('old builds (383f15b): what the release notes and the Academy must say'
     expect(after).toMatch(/383f15b[\s\S]*Stage Bluetooth key[\s\S]*until[^\n]*(updates|update)[^\n]*sign(s)? out/);
     expect(after).toMatch(/without a PDF[^\n]*"Update BandWith"/);
     expect(after).toMatch(/release notes[\s\S]*Academy/);
+  });
+});
+
+describe('send-email is deployed again after 297 (12-20 review M1: the contract email)', () => {
+  const doc = read('docs/release-checklist.md');
+  it('right after 297, with its proof, and the order is a constraint', () => {
+    expect(doc).toMatch(/^\s+- right after 297: deploy `send-email` again[^\n]*`contract` type[^\n]*contracts\.emailed_at[^\n]*Proof: 297's row is `true`/m);
+    expect(doc).toMatch(/^- 297 → `send-email`/m);
+    expect(doc).toMatch(/\/contract\.html/);
   });
 });
 

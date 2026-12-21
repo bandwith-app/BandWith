@@ -751,7 +751,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Envoyer, exporter et marquer un contrat comme signé",
-      summary: "Partage le PDF du contrat avec le client, télécharge-le et enregistre la date de signature.",
+      summary: "Envoie au client un lien vers le contrat, télécharge le PDF et enregistre la date de signature.",
       roles: ["admin"],
       kind: "task",
       keywords: ["envoyer le contrat", "exporter en pdf", "imprimer le contrat", "marquer comme signé", "renvoyer"],
@@ -761,13 +761,13 @@ const business: AreaText = {
           type: "steps",
           title: "Envoyer au client",
           items: [
-            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**).",
-            "Vérifie l’**E-mail du client** et choisis la **Langue du client**. Le **Message** montre le texte qui accompagne le PDF.",
-            "Touche **Partager le PDF**. La feuille de partage s’ouvre avec le PDF et le message : choisis Mail ou une autre app et envoie-le.",
-            "Le contrat est marqué **Envoyé** une fois partagé.",
+            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**). **Envoyer à {client}** s’ouvre sur les façons de l’envoyer : **E-mail**, **Copier le lien** et **WhatsApp**. **Aperçu du PDF** montre ce que reçoit le client.",
+            "Choisis la **Langue du client** : la page du contrat, son PDF et le message sont dans cette langue. Seul **E-mail** demande l’**E-mail du client**.",
+            "**E-mail** : BandWith envoie au client un e-mail avec le lien vers le contrat, depuis un téléphone, une tablette ou un ordinateur. Rien à joindre : le client ouvre la page du contrat et y télécharge le PDF. Sa réponse arrive sur ton e-mail, il peut donc te renvoyer la copie signée. « E-mail envoyé à {email} ».",
+            "**Copier le lien** copie le message avec le lien (« Lien copié ») ; **WhatsApp** s’ouvre avec le même message. Le contrat passe **Envoyé** dès qu’il part : « Marqué comme envoyé ».",
           ],
         },
-        { type: "p", text: "Sur un ordinateur, il n’y a pas de feuille de partage : le PDF est téléchargé et ton app de messagerie s’ouvre avec le message. Joins le PDF, envoie l’e-mail, puis touche **Marquer comme envoyé** (ou **Pas encore envoyé** pour le laisser tel quel)." },
+        { type: "p", text: "Le lien ouvre toujours le contrat tel qu’il est maintenant ; aucun compte n’est nécessaire. Quand le client l’ouvre, le contrat passe **Vu**. Si tu modifies un contrat après l’avoir envoyé, sa page indique que le groupe le met à jour jusqu’à ce que tu l’envoies à nouveau. Un e-mail par minute et par contrat : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. »" },
         {
           type: "steps",
           title: "Exporter ou imprimer",

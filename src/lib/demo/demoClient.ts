@@ -2581,6 +2581,24 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = r.view_token;
       break;
     }
+    // 12-20 review M1 (297): a contract's client link, as the server makes it (admins, not riders).
+    case 'bw_contract_share_link': {
+      const c = table('contracts').find((x) => x.id === args.p_contract_id);
+      if (!c || !isDemoAdmin(c.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      if (c.type === 'rider') {
+        error = { message: 'A rider has its own web link', code: '22023' };
+        break;
+      }
+      if (!c.view_token) {
+        c.view_token = (uuid() + uuid()).replace(/-/g, '').slice(0, 64);
+        persist();
+      }
+      data = c.view_token;
+      break;
+    }
     case 'bw_mark_chat_read': {
       const now = new Date().toISOString();
       table('chat_participants')
