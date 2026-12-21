@@ -45,7 +45,6 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: { from, rpc: async () => ({ data: null, error: null }) }, getSafeUser: async () => ({ data: { user: { id: 'admin' } } }) };
 });
-vi.mock('../../supabase', () => import('@/lib/supabase'));
 const createEvent = vi.hoisted(() => vi.fn());
 vi.mock('../events', () => ({ createEvent: (...a: unknown[]) => createEvent(...a) }));
 vi.mock('../songs', () => ({ createSetlist: vi.fn(), deleteSetlist: vi.fn(async () => ({ error: null })) }));
