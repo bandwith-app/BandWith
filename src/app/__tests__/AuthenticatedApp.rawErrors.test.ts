@@ -4,17 +4,14 @@
  * page; errors go through userMessage, in words and in the user's language.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-const source = readFileSync(resolve(__dirname, '../AuthenticatedApp.tsx'), 'utf8');
+import source from '../AuthenticatedApp.tsx?raw';
 
 describe('AuthenticatedApp: no raw server text on screen (316)', () => {
   it('no toast or error page is given error.message', () => {
     const raw = source
       .split('\n')
-      .map((line, i) => ({ line: line.trim(), n: i + 1 }))
-      .filter(({ line }) => /(setSaveToast|setEventLoadError)\(/.test(line) && /\b(error|err|quoteErr|taskErr|moved\.error)\??\.message\b/.test(line));
+      .map((line: string, i: number) => ({ line: line.trim(), n: i + 1 }))
+      .filter(({ line }: { line: string }) => /(setSaveToast|setEventLoadError)\(/.test(line) && /\b(error|err|quoteErr|taskErr|moved\.error)\??\.message\b/.test(line));
     expect(raw).toEqual([]);
   });
 
