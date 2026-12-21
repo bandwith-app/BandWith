@@ -14,6 +14,7 @@ import {
   notifyMemberDroppedOut,
 } from '@/lib/services/notifications';
 import { personFirstName } from '@/lib/personName';
+import { getOwnInviteStatus } from '@/lib/services/inviteResponse';
 
 export interface AnswerNoticeInput {
   bandId: string;
@@ -154,6 +155,13 @@ async function resendEach(memberUserId: string): Promise<{ told: number; failed:
     // Read again before each: a newer answer may have replaced or cleared it meanwhile.
     const kept = readUntold(memberUserId).find((x) => x.eventId === snap.eventId);
     if (!kept || !sameRequest(kept, snap)) continue;
+    // The answer moved on since (the date moved and it was asked again, or answered on another
+    // device): its notice would tell the admins something no longer true. Unknown (no signal): sent.
+    const now = await getOwnInviteStatus(kept.eventId, memberUserId);
+    if (now === null || (now !== undefined && now !== kept.status)) {
+      forgetUntoldFor(memberUserId, kept.eventId);
+      continue;
+    }
     const { keptAt: _keptAt, ...r } = kept;
     const o = await sendAnswerNotice(r, { resend: true });
     if (o.kind === 'failed') failed++;
@@ -164,8 +172,8 @@ async function resendEach(memberUserId: string): Promise<{ told: number; failed:
 
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const once = { answerRequest: r.requestId };
-  // No band to read admins from: nobody can be told, and sending again would never help.
-  if (!r.bandId || !r.eventId) return { kind: 'none' };
+  // No event: nobody to tell. (No band: answerRecipients tells the event's creator.)
+  if (!r.eventId) return { kind: 'none' };
   try {
     if (r.status === 'confirmed') {
       // Already going: the admins were told the first time.

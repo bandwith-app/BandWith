@@ -566,6 +566,8 @@ export default function AuthenticatedApp() {
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
   const [saveToast, setSaveToast] = useSaveToast();
+  // The answer-notice toasts (#288): a resend that told everyone may replace them.
+  const answerToastsRef = useRef(new WeakSet<object>());
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -591,9 +593,11 @@ export default function AuthenticatedApp() {
     if (!me) return;
     const resend = () => {
       if (untoldAnswers(me).length === 0) return;
-      // One at a time (resendUntold); never over a newer "wasn't told yet" with its Try again.
+      // One at a time (resendUntold). Once nothing is left untold, a "wasn't told yet" on screen
+      // is out of date: it gives way; another toast's action (an undo) never does.
       void resendUntold(me).then(({ told, failed }) => {
-        if (told > 0 && failed === 0) setSaveToast((cur) => (cur?.action ? cur : { message: t('Done. The band’s admins were told.'), type: 'success' }));
+        if (told === 0 || failed > 0 || untoldAnswers(me).length > 0) return;
+        setSaveToast((cur) => (cur?.action && !answerToastsRef.current.has(cur) ? cur : { message: t('Done. The band’s admins were told.'), type: 'success' }));
       });
     };
     resend();
@@ -4034,12 +4038,14 @@ export default function AuthenticatedApp() {
   const sayAnswerDone = (outcomes: AnswerNoticeOutcome[], done: string, bandId: string | undefined, retry: () => Promise<AnswerNoticeOutcome[]>) => {
     const names = (bandId || realBand?.id) === realBand?.id ? adminNamesToTell(realBand?.members, user?.id) : [];
     const toast = answerDoneToast(t, outcomes, done, names);
-    setSaveToast({
+    const shown = {
       message: toast.message,
       type: toast.type,
       ...(toast.duration ? { duration: toast.duration } : {}),
       ...(toast.retry ? { action: { label: t('Try again'), onClick: async () => sayAnswerDone(await retry(), done, bandId, retry) } } : {}),
-    });
+    };
+    answerToastsRef.current.add(shown);
+    setSaveToast(shown);
   };
 
   /**
@@ -4078,6 +4084,7 @@ export default function AuthenticatedApp() {
 
   /** An inbox answer kept on this phone (no signal, or no reply): shown now, sent on reconnect. */
   const showInviteAnswerKept = (eventId: string, status: 'confirmed' | 'declined') => {
+    forgetUntoldFor(user?.id, eventId); // a newer answer: the older one's untold notice goes (#288)
     showOwnAnswer(eventId, status);
     if (status === 'declined') setOptimisticallyHiddenEventIds((prev) => [...prev, eventId]);
     else setOptimisticallyHiddenEventIds((prev) => prev.filter((id) => id !== eventId));
@@ -4112,7 +4119,6 @@ export default function AuthenticatedApp() {
     // Kept, it is checked against the row as this phone has it (none: never answered).
     const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null } });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
-    forgetUntoldFor(user.id, eventId); // a newer answer: the older one's untold notice goes (#288)
     showInviteAnswerKept(eventId, status);
     return true;
   };

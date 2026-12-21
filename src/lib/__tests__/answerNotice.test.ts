@@ -20,6 +20,9 @@ vi.mock('@/lib/services/notifications', () => ({
   declineNotice: (previous: string | null | undefined) => (String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined'),
 }));
 
+const inv = vi.hoisted(() => ({ getOwnInviteStatus: vi.fn(async (..._a: unknown[]): Promise<string | null | undefined> => undefined) }));
+vi.mock('@/lib/services/inviteResponse', () => inv);
+
 import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, forgetUntoldFor, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
@@ -43,6 +46,8 @@ beforeEach(() => {
     f.mockReset();
     f.mockResolvedValue({ error: null });
   }
+  inv.getOwnInviteStatus.mockReset();
+  inv.getOwnInviteStatus.mockResolvedValue(undefined);
 });
 
 describe('the admins hear the answer, or the member hears they did not (#288)', () => {
@@ -120,9 +125,11 @@ describe('what the member reads when the notice failed (#288)', () => {
     expect(adminNamesToTell([{ user_id: 'm', role: 'admin', is_active: true, profile: { email: 'marta@example.com' } }], 'jonah')).toEqual([]);
   });
 
-  it('no band to read admins from: nothing to tell (no Try again that can never work)', async () => {
-    expect(await sendAnswerNotice({ ...base, bandId: '' })).toEqual({ kind: 'none' });
-    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
+  it('no band known: still sent (the event\'s creator is told), only no event means nobody', async () => {
+    expect(await sendAnswerNotice({ ...base, bandId: '' })).toEqual({ kind: 'told' });
+    expect(svc.notifyMemberDroppedOut).toHaveBeenCalledTimes(1);
+    expect(await sendAnswerNotice({ ...base, eventId: '' })).toEqual({ kind: 'none' });
+    expect(svc.notifyMemberDroppedOut).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -169,6 +176,21 @@ describe('a notice that did not go is kept and sent again (#288)', () => {
     release({ error: null });
     await resend;
     expect(untoldAnswers('jonah').map((x) => x.requestId)).toEqual(['req-out']);
+  });
+
+  it('an answer that moved on since (date moved, answered elsewhere) is dropped, never resent', async () => {
+    svc.notifyAdminsOfAnswer.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'pending', requestId: 'req-yes' });
+    svc.notifyAdminsOfAnswer.mockClear();
+    inv.getOwnInviteStatus.mockResolvedValueOnce('pending');
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 0 });
+    expect(svc.notifyAdminsOfAnswer).not.toHaveBeenCalled();
+    expect(untoldAnswers('jonah')).toEqual([]);
+    // Still the same answer: sent.
+    svc.notifyAdminsOfAnswer.mockResolvedValueOnce({ error: new Error('offline') });
+    await sendAnswerNotice({ ...base, status: 'confirmed', previousStatus: 'pending', requestId: 'req-yes2' });
+    inv.getOwnInviteStatus.mockResolvedValueOnce('confirmed');
+    expect(await resendUntold('jonah')).toEqual({ told: 1, failed: 0 });
   });
 
   it('an older answer replaced before its resend is not sent at all', async () => {
@@ -254,7 +276,7 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
   for (const [name, green] of [['handleEventDecline', 'You dropped out of this event.'], ['handleEventAccept', "You're confirmed!"]] as const) {
     it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
       const fn = body(name);
-      expect(fn).toMatch(new RegExp(`sayAnswerDone\\(\\[await tellAdminsOfAnswer\\(told\\)\\], t\\(["']${green.replace(/[.!?]/g, '\\$&')}["']\\)`));
+      expect(fn).toMatch(new RegExp(`sayAnswerDone\\(\\[await tellAdminsOfAnswer\\(told\\)\\], t\\(["']${green.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']\\)`));
       expect(fn).not.toMatch(/setSaveToast\(\{ message: t\((["'])(You dropped out of this event\.|You're confirmed!)\1\)/);
     });
   }
