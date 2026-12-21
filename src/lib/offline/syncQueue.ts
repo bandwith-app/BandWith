@@ -615,7 +615,7 @@ interface ExtrasLeft {
 }
 
 type ExecOutcome =
-  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow; feeRefused?: boolean }
+  | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
   | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; feeHandled?: boolean };
 
 /**
@@ -820,10 +820,10 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     }
     const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
     // 12-20 #118(b): a fee queued by the fee sheet goes only over the fee it loaded
-    // (bw_set_event_fee). Another admin changed it meanwhile: this fee is dropped
-    // (shown in "Not saved"), the rest of the change still goes through.
+    // (bw_set_event_fee). Another admin changed it meanwhile: the whole entry is refused
+    // (only the fee sheet queues an expectedFee, and its fee, payment status, notes and
+    // members' fees are one save): nothing of it is written, it is shown in "Not saved".
     let feeHandled = false;
-    let feeRefused = false;
     const expectedFee = mutation.payload?.expectedFee;
     if ('fee' in cleanUpdates && expectedFee !== undefined) {
       const { data, error } = await supabase.rpc('bw_set_event_fee', { p_event_id: target.id, p_expected: expectedFee, p_fee: cleanUpdates.fee });
@@ -832,9 +832,11 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
         // No function (a database before 282): as before, unguarded.
         if (!(e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''))) return { ok: false, error };
       } else {
+        if (Number(data) === 0) {
+          return { ok: false, refused: true, error: new Error(t('Changed elsewhere. Reload to see the latest.')) };
+        }
         delete cleanUpdates.fee;
         feeHandled = true;
-        feeRefused = Number(data) === 0;
       }
     }
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
@@ -854,7 +856,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     }
     // Lineup, setlist and to-dos edited offline.
     const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
-    return { ok: true, extrasLeft, ...(feeRefused ? { feeRefused } : {}) };
+    return { ok: true, extrasLeft };
   }
 
   if (mutation.type === 'delete_event') {
@@ -1019,11 +1021,14 @@ export const processSyncQueue = async (
     const extrasPending = new Set<string>();
     const eventOf = (m: OfflineMutation): string | undefined =>
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
+    /** A fee still waiting to be sent over its expected fee: later edits of the event wait too (an older fee must not win). */
+    const feeQueued = (m: OfflineMutation): boolean =>
+      m.type === 'update_event' && m.payload?.expectedFee !== undefined && !!m.payload?.updates && 'fee' in m.payload.updates;
     for (const mutation of work) {
       const target = eventOf(mutation);
       if (target && extrasPending.has(target)) continue;
       if (!options.force && mutation.nextRetryAt && mutation.nextRetryAt > now) {
-        if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
+        if (target && (mutation.payload?.extrasOnly || feeQueued(mutation))) extrasPending.add(target);
         continue;
       }
       // The pass started for `userId`. Another account signed in meanwhile
@@ -1062,15 +1067,6 @@ export const processSyncQueue = async (
         result.synced++;
         processed.add(mutation.id);
         updated.delete(mutation.id);
-        if (outcome.feeRefused) {
-          // Only the fee is dropped: reported like any refused change, with its own words.
-          const { _isPendingSync: _p, _tempId: _t, ...rest } = (mutation.payload?.updates || {}) as Record<string, unknown>;
-          result.droppedMutations.push({
-            mutation: { ...mutation, payload: { eventId: mutation.payload?.eventId, updates: { fee: rest.fee } } },
-            error: t('Changed elsewhere. Reload to see the latest.'),
-            reason: 'refused',
-          });
-        }
         if (mutation.type === 'rsvp' && !outcome.quiet) {
           const sent = mutation.payload as QueuedRsvp;
           result.rsvpsSent.push(outcome.previous !== undefined ? { ...sent, previousStatus: outcome.previous ?? undefined } : sent);
@@ -1132,6 +1128,7 @@ export const processSyncQueue = async (
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
+      if (target && feeQueued(retried) && retried.retryCount < MAX_RETRIES) extrasPending.add(target);
       if (retried.retryCount >= MAX_RETRIES) {
         console.warn(`[SyncQueue] Dropping mutation ${mutation.id} after ${retried.retryCount} failed attempts:`, message);
         processed.add(mutation.id);

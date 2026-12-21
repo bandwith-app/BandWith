@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 // Review M3 of 12-20 #118(b): an offline fee edit replays through bw_set_event_fee,
-// over the fee it was made on. Another admin changed it meanwhile: the fee is dropped
-// ("Not saved", "Changed elsewhere"), the rest of the change still goes through.
+// over the fee it was made on. Another admin changed it meanwhile: the whole entry is
+// refused ("Not saved", "Changed elsewhere"), nothing of it is written (12-21 H1).
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   rpc: [] as Array<{ name: string; args: any }>,
   rpcResult: { data: 1 as unknown, error: null as unknown },
   updateEvent: vi.fn(),
+  replayExtras: vi.fn(),
+}));
+
+vi.mock('@/lib/offline/eventExtras', async (orig) => ({
+  ...(await orig<typeof import('@/lib/offline/eventExtras')>()),
+  replayEventExtras: (...a: unknown[]) => mocks.replayExtras(...a),
 }));
 
 vi.mock('@/lib/supabase', () => ({
@@ -43,6 +49,8 @@ beforeEach(async () => {
   vi.resetModules();
   mocks.rpc.length = 0;
   mocks.rpcResult = { data: 1, error: null };
+  mocks.replayExtras.mockReset();
+  mocks.replayExtras.mockResolvedValue([]);
   mocks.updateEvent.mockReset();
   mocks.updateEvent.mockResolvedValue({ data: {}, error: null });
   q = await import('@/lib/offline/syncQueue');
@@ -62,16 +70,18 @@ describe('offline fee edit replay (bw_set_event_fee)', () => {
     expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
   });
 
-  it('changed elsewhere (0 rows): the fee is dropped and reported, the rest still saves', async () => {
+  it('changed elsewhere (0 rows): the whole entry is refused and reported, nothing of it is written (H1)', async () => {
     mocks.rpcResult = { data: 0, error: null };
-    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    const extras = { lineup: [{ user_id: 'm1', status: 'confirmed' }] };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', internal_notes: 'n', _isPendingSync: true }, expectedFee: 1000, extras });
     const res = await q.processSyncQueue();
-    expect(mocks.updateEvent).toHaveBeenCalledWith('e1', { payment_status: 'pending' });
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+    expect(mocks.replayExtras).not.toHaveBeenCalled();
     expect(res.dropped).toBe(1);
+    expect(res.droppedMutations).toHaveLength(1);
     expect(res.droppedMutations[0].reason).toBe('refused');
     expect(res.droppedMutations[0].error).toBe('Changed elsewhere. Reload to see the latest.');
-    expect((res.droppedMutations[0].mutation.payload as any).updates).toEqual({ fee: 900 });
-    // Nothing is left to try again.
+    expect((res.droppedMutations[0].mutation.payload as any).updates.fee).toBe(900);
     expect(await q.getPendingMutations()).toEqual([]);
   });
 
@@ -81,6 +91,39 @@ describe('offline fee edit replay (bw_set_event_fee)', () => {
     const res = await q.processSyncQueue();
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     expect(res.dropped).toBe(1);
+  });
+
+  it('a refusal is reported exactly once, even with other writes queued after it (M2)', async () => {
+    mocks.rpcResult = { data: 0, error: null };
+    mocks.updateEvent.mockResolvedValue({ data: null, error: { message: 'constraint', code: '23514' } });
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, payment_status: 'pending', _isPendingSync: true }, expectedFee: 1000 });
+    await q.enqueueMutation('update_event', { eventId: 'e2', updates: { title: 'x', _isPendingSync: true } });
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations.filter((d) => d.reason === 'refused')).toHaveLength(1);
+    expect(mocks.updateEvent).not.toHaveBeenCalledWith('e1', expect.anything());
+  });
+
+  it('a fee entry that failed holds later entries of the same event, not other events (L5)', async () => {
+    mocks.rpcResult = { data: null, error: { message: 'boom', code: '500' } };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 800, _isPendingSync: true }, expectedFee: 1000 });
+    await q.enqueueMutation('update_event', { eventId: 'e2', updates: { title: 'other', _isPendingSync: true } });
+    await q.processSyncQueue();
+    expect(feeCalls()).toHaveLength(1);
+    expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
+    expect(mocks.updateEvent).toHaveBeenCalledWith('e2', { title: 'other' });
+    expect(await q.getPendingMutations()).toHaveLength(2);
+  });
+
+  it('a fee entry still in its backoff holds later entries of the same event (L5)', async () => {
+    mocks.rpcResult = { data: null, error: { message: 'boom', code: '500' } };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 900, _isPendingSync: true }, expectedFee: 1000 });
+    await q.processSyncQueue();
+    expect(feeCalls()).toHaveLength(1);
+    mocks.rpcResult = { data: 1, error: null };
+    await q.enqueueMutation('update_event', { eventId: 'e1', updates: { fee: 800, _isPendingSync: true }, expectedFee: 900 });
+    await q.processSyncQueue();
+    expect(feeCalls()).toHaveLength(1);
   });
 
   it('the fee stored but the next write failed: the retry does not send the fee again', async () => {

@@ -24,7 +24,6 @@ import { requireWritten, useSaveAction } from '@/lib/saveAction';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
-import { lastSyncedAt } from '@/lib/lastSynced';
 
 interface FinanceExpandedProps {
   bandId: string;
@@ -38,6 +37,8 @@ interface FinanceExpandedProps {
   loading?: boolean;
   /** The totals read failed: say so, never show old totals with no sign. */
   error?: unknown;
+  /** When these totals were read (ms); omitted or null: the age is not known. */
+  savedAt?: number | null;
   onRefetch?: () => void;
   onTransactionAdded?: () => void;
 }
@@ -49,6 +50,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   transactions: realTransactions,
   loading,
   error,
+  savedAt,
   onRefetch,
   onTransactionAdded,
 }) => {
@@ -314,7 +316,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {loadFailedNothing && <LoadFailed message={t('Couldn’t load your numbers')} onRetry={onRefetch} />}
-        {staleCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={onRefetch} />}
+        {staleCopy && <StaleCopyNote savedAt={savedAt ?? null} onRetry={onRefetch} />}
         {!loadFailedNothing && (<>
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
         <motion.div

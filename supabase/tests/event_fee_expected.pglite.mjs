@@ -71,6 +71,13 @@ ok(r6.code === '42501' && Number(await fee(GIG)) === 1200, `a member who is not 
 const r7 = await tryAs(OUTSIDER, SET, [GIG, 1200, 5]);
 ok(r7.code === '42501' && Number(await fee(GIG)) === 1200, `someone outside the band is refused (${r7.code ?? 'accepted'})`);
 
+// 12-21 M3: a call that committed but whose reply was lost is replayed with the old expected fee.
+await db.exec(`UPDATE public.events SET fee = 1200 WHERE id = '${GIG}'`);
+const r8 = await tryAs(ADMIN, SET, [GIG, 1000, 1200]);
+ok(!r8.error && r8.rows[0]?.n === 1 && Number(await fee(GIG)) === 1200, 'the same fee again (a replay after a lost reply): 1 row, fee unchanged');
+const r9 = await tryAs(ADMIN, SET, [GIG, 1000, 700]);
+ok(r9.rows[0]?.n === 0 && Number(await fee(GIG)) === 1200, 'a different fee over a stale expected one is still refused');
+
 await db.exec(`SELECT set_config('request.jwt.claims', '', false);`);
 const anon = await db.query(`SET ROLE anon; SELECT public.bw_set_event_fee('${GIG}', 1200, 5)`).then(() => null, (e) => e.message);
 await db.exec('RESET ROLE;');

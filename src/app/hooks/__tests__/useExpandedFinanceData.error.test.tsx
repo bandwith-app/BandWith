@@ -62,4 +62,20 @@ describe('useExpandedFinanceData error', () => {
     const { result } = renderHook(() => useExpandedFinanceData('b1'));
     await waitFor(() => expect(result.current.error).toBeTruthy());
   });
+
+  it('switching band: the old band totals are never shown as the new band, and its error stands alone (M4)', async () => {
+    getStats.mockResolvedValueOnce(okStats);
+    getTx.mockResolvedValue(okTx);
+    const { result, rerender } = renderHook(({ id }) => useExpandedFinanceData(id), { initialProps: { id: 'bandA' } });
+    await waitFor(() => expect(result.current.data.financialStats?.netProfit).toBe(800));
+    expect(result.current.savedAt).toBeGreaterThan(0);
+
+    getStats.mockResolvedValue({ data: null, error: new Error('band B unreadable') });
+    rerender({ id: 'bandB' });
+    // Not even for one render does B show A's totals.
+    expect(result.current.data.financialStats).toBeNull();
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.data.financialStats).toBeNull();
+    expect(result.current.savedAt).toBeNull();
+  });
 });

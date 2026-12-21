@@ -1260,22 +1260,34 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
   
-  const [data, setData] = useState<{
+  type FinanceData = {
     financialStats: {
       totalIncome: number;
       totalExpenses: number;
       netProfit: number;
     } | null;
     recentTransactions: transactionsService.Transaction[];
-  }>({
-    financialStats: null,
-    recentTransactions: [],
+  };
+  const [loaded, setLoaded] = useState<{ key: string; data: FinanceData; savedAt: number | null }>({
+    key: cacheKey,
+    data: { financialStats: null, recentTransactions: [] },
+    savedAt: null,
   });
+  // Another band: its read must not be answered with the old band's totals (M4). The data
+  // is dropped the moment the key changes, not only once an effect has run.
+  const data: FinanceData = loaded.key === cacheKey ? loaded.data : { financialStats: null, recentTransactions: [] };
+  /** When these totals were read from the server (ms); null for a cached copy (age unknown). */
+  const savedAt = loaded.key === cacheKey ? loaded.savedAt : null;
+  const setData = (next: FinanceData, at: number | null = null) => setLoaded({ key: cacheKey, data: next, savedAt: at });
+
+  useEffect(() => {
+    setError(null);
+  }, [cacheKey]);
 
   useEffect(() => {
     let isMounted = true;
     if (bandId) {
-      getOfflineItem<typeof data>(cacheKey).then((cached) => {
+      getOfflineItem<FinanceData>(cacheKey).then((cached) => {
         if (isMounted && freshKey.current !== cacheKey && cached && (cached.financialStats || cached.recentTransactions?.length)) {
           setData(cached);
           setLoading(false);
@@ -1307,7 +1319,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
           recentTransactions: transactionsRes.data || [],
         };
 
-        setData(fresh);
+        setData(fresh, Date.now());
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
         setError(null);
@@ -1328,7 +1340,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
 
-  return { data, loading, error, refetch: fetchData };
+  return { data, loading, error, savedAt, refetch: fetchData };
 };
 
 export const useExpandedEventsData = (bandId: string | null, statusFilter?: string[]) => {

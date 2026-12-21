@@ -46,6 +46,19 @@ describe('FinanceExpanded load state', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it('the note carries the time these totals were loaded, not the app-wide last sync (L6)', async () => {
+    const { LAST_SYNCED_KEY, updatedWhen } = await import('@/lib/lastSynced');
+    localStorage.setItem(LAST_SYNCED_KEY, String(Date.now()));
+    const old = Date.now() - 3 * 24 * 3600 * 1000;
+    const stats = { totalIncome: 900, totalExpenses: 100, netProfit: 800 };
+    render(<FinanceExpanded bandId="b1" onClose={() => {}} financialStats={stats} transactions={[]} error={new Error('x')} savedAt={old} />);
+    expect(updatedWhen(old)).not.toBe(updatedWhen(Date.now()));
+    expect(screen.getByText(/Saved copy from/).textContent).toContain(updatedWhen(old));
+    cleanup();
+    render(<FinanceExpanded bandId="b1" onClose={() => {}} financialStats={stats} transactions={[]} error={new Error('x')} />);
+    expect(screen.getByText('Couldn’t update. This is a saved copy.')).toBeTruthy();
+  });
+
   it('no error: no note', () => {
     render(<FinanceExpanded bandId="b1" onClose={() => {}} financialStats={{ totalIncome: 900, totalExpenses: 100, netProfit: 800 }} transactions={[]} />);
     expect(screen.queryByText(/Couldn’t/)).toBeNull();
