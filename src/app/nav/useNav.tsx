@@ -1,0 +1,243 @@
+/**
+ * The React side of the navigation model (./navModel.ts): one store, owned by
+ * AuthenticatedApp, shared through context.
+ *
+ *   const nav = useNav();
+ *   nav.go('Events');                        // a menu item: fresh section, asks about unsaved edits first
+ *   nav.openHub('members');                  // a page in the list column; Back returns here
+ *   nav.openDetail('event', gig);            // the detail column (replaces the detail open)
+ *   nav.openDetail('chat', chat, 'detail');  // from inside the open detail: Back returns to it
+ *   nav.close('event');                      // back to where it was opened from
+ *   nav.back();                              // one step (Android Back, Escape, "← Section")
+ *   nav.lit                                  // the menu item to light
+ *   nav.backName                             // what "← …" names
+ *
+ * Screens with their own local layers (a help sheet, the song viewer, a
+ * search) close them when the section changes with `useCloseOnNavigate`.
+ */
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import type { TabName } from '@/app/types';
+import { runGuarded } from '@/lib/unsavedGuard';
+import { backDepth } from '@/lib/backStack';
+import {
+  backOf,
+  backPlace,
+  initialNav,
+  isHubId,
+  layerIn,
+  litSection,
+  navReducer,
+  placeName,
+  topOf,
+  type DetailId,
+  type HubId,
+  type LayerId,
+  type NavAction,
+  type NavState,
+  type Place,
+  type Section,
+} from './navModel';
+
+export interface Nav {
+  state: NavState;
+  top: Place;
+  lit: Section;
+  /** The menu item: everything else closes. Unsaved edits are asked about first (unless `force`). */
+  go: (section: Section | TabName, opts?: { force?: boolean }) => void;
+  /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
+  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean }) => void;
+  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => void;
+  close: (id: LayerId) => void;
+  /** One step back; false when there is nowhere to go. */
+  back: () => boolean;
+  update: (id: LayerId, arg: unknown | ((prev: unknown) => unknown)) => void;
+  /** What Back returns to, for "← {name}"; null at the start. */
+  backName: ReturnType<typeof placeName> | null;
+  /** The latest state, for handlers that run after a render (timers, listeners). */
+  now: () => NavState;
+  /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
+  backFloor: () => number;
+}
+
+const NavContext = createContext<Nav | null>(null);
+
+type Listener = (section: Section) => void;
+const navigateListeners = new Set<Listener>();
+
+/** Tells local layers that the section changed (see useCloseOnNavigate). */
+export function emitNavigate(section: Section): void {
+  navigateListeners.forEach((l) => l(section));
+}
+
+/**
+ * While `open`, a menu item (a fresh section) calls `close`: a help sheet or a
+ * search that is not part of the model must not stay over the new section.
+ */
+export function useCloseOnNavigate(open: boolean, close: () => void): void {
+  const ref = useRef(close);
+  ref.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const l: Listener = () => ref.current();
+    navigateListeners.add(l);
+    return () => {
+      navigateListeners.delete(l);
+    };
+  }, [open]);
+}
+
+/** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */
+export function useNavStore(initialTab: TabName = 'Home'): Nav {
+  const [state, rawDispatch] = useReducer(navReducer, initialTab, initialNav);
+  // Handlers read the state as of their own dispatches, not the last render.
+  const latest = useRef(state);
+  latest.current = state;
+  // The back-handler depth when each layer opened: Back asks only the
+  // handlers registered since (the page in front, not one hidden beneath).
+  const floors = useRef(new Map<number, number>());
+  const dispatch = useCallback((a: NavAction) => {
+    const before = latest.current;
+    latest.current = navReducer(before, a);
+    if (latest.current.seq !== before.seq) floors.current.set(latest.current.seq, backDepth());
+    rawDispatch(a);
+  }, []);
+  const backFloor = useCallback(() => {
+    const top = topOf(latest.current);
+    const keys = [top.over?.key, top.hub?.key, top.detail?.key, top.aside?.key].filter((k): k is number => typeof k === 'number');
+    if (!keys.length) return 0;
+    return floors.current.get(Math.max(...keys)) ?? 0;
+  }, []);
+
+  const go = useCallback(
+    (section: Section | TabName, opts?: { force?: boolean }) => {
+      const run = () => {
+        dispatch({ type: 'go', section });
+        emitNavigate(section === 'More' ? 'Settings' : section);
+      };
+      if (opts?.force) run();
+      else runGuarded(run);
+    },
+    [dispatch],
+  );
+  const openHub = useCallback(
+    (id: HubId, arg?: unknown, opts?: { over?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over }),
+    [dispatch],
+  );
+  const openDetail = useCallback(
+    (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => dispatch({ type: 'openDetail', id, arg, from }),
+    [dispatch],
+  );
+  const close = useCallback((id: LayerId) => dispatch({ type: 'close', id }), [dispatch]);
+  const back = useCallback(() => {
+    if (!backOf(latest.current)) return false;
+    dispatch({ type: 'back' });
+    return true;
+  }, [dispatch]);
+  const update = useCallback(
+    (id: LayerId, arg: unknown | ((prev: unknown) => unknown)) => dispatch({ type: 'update', id, arg }),
+    [dispatch],
+  );
+  const now = useCallback(() => latest.current, []);
+
+  return useMemo(() => {
+    const prev = backPlace(state);
+    return {
+      state,
+      top: topOf(state),
+      lit: litSection(state),
+      go,
+      openHub,
+      openDetail,
+      close,
+      back,
+      update,
+      backName: prev ? placeName(prev) : null,
+      now,
+      backFloor,
+    };
+  }, [state, go, openHub, openDetail, close, back, update, now, backFloor]);
+}
+
+export const NavProvider: React.FC<{ value: Nav; children: React.ReactNode }> = ({ value, children }) => (
+  <NavContext.Provider value={value}>{children}</NavContext.Provider>
+);
+
+/** The app's navigation. Outside the signed-in app (tests, onboarding): null. */
+export function useNavOptional(): Nav | null {
+  return useContext(NavContext);
+}
+
+export function useNav(): Nav {
+  const nav = useContext(NavContext);
+  if (!nav) throw new Error('useNav outside <NavProvider>');
+  return nav;
+}
+
+type SetState<T> = (v: T | ((prev: T) => T)) => void;
+
+/**
+ * A layer as an open flag, for code written with `useState(false)`: true
+ * opens it in front (Back returns), false closes it (back to where it came from).
+ */
+export function useLayerFlag(nav: Nav, id: LayerId): [boolean, SetState<boolean>] {
+  const open = !!layerIn(nav.top, id);
+  const set = useCallback<SetState<boolean>>(
+    (v) => {
+      const cur = !!layerIn(topOf(nav.now()), id);
+      const next = typeof v === 'function' ? (v as (p: boolean) => boolean)(cur) : v;
+      if (next === cur) return;
+      if (!next) nav.close(id);
+      else if (isHubId(id)) nav.openHub(id);
+      else nav.openDetail(id, true, topOf(nav.now()).detail ? 'detail' : 'list');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
+    [id],
+  );
+  return [open, set];
+}
+
+/**
+ * A layer that carries a value (the open gig, the open chat, the Home card),
+ * for code written with `useState<T | null>(null)`. A new value opens it
+ * (`same` tells a new thing from new data of the open one); null closes it;
+ * an updater function only updates the open one.
+ */
+export function useLayerValue<T>(
+  nav: Nav,
+  id: LayerId,
+  opts: { same?: (a: T, b: T) => boolean; from?: (cur: Place) => 'list' | 'detail' } = {},
+): [T | null, SetState<T | null>] {
+  const layer = layerIn(nav.top, id);
+  const value = (layer?.arg ?? null) as T | null;
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+  const set = useCallback<SetState<T | null>>(
+    (v) => {
+      const top = topOf(nav.now());
+      const cur = (layerIn(top, id)?.arg ?? null) as T | null;
+      if (typeof v === 'function') {
+        if (cur === null) return;
+        const next = (v as (p: T | null) => T | null)(cur);
+        if (next === null) nav.close(id);
+        else if (next !== cur) nav.update(id, next);
+        return;
+      }
+      if (v === null) {
+        if (cur !== null) nav.close(id);
+        return;
+      }
+      if (cur !== null && (v === cur || optsRef.current.same?.(cur, v))) {
+        // Kept aside (the gig a chat was opened from): asking for it again
+        // goes back to it, on one pane too (12-20 case 6, review H3).
+        if (top.aside?.id === id && top.detail && top.detail.id !== id) nav.close(top.detail.id);
+        if (v !== cur) nav.update(id, v);
+        return;
+      }
+      if (isHubId(id)) nav.openHub(id, v);
+      else nav.openDetail(id, v, optsRef.current.from?.(top));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
+    [id],
+  );
+  return [value, set];
+}

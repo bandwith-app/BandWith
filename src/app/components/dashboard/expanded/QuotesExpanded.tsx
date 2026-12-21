@@ -326,6 +326,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
         setEditingQuote(null);
+        // 12-20 case 7: saved, the quote shows again, updated (not the list).
+        setSelectedQuote(saved);
         if (hold.error) {
           console.warn('[quotes] date on hold not updated:', hold.error);
           notify(t('Quote updated, but its calendar event was not. Save the quote again to update it.'), 'error');
@@ -744,8 +746,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
+                  const back = editingQuote;
                   setIsCreating(false);
                   setEditingQuote(null);
+                  // 12-20 case 7: Cancel on an edit goes back to that quote.
+                  if (back?.id) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}

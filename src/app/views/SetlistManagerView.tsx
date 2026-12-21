@@ -1162,7 +1162,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           // the portrait table columns, a status dot in landscape.
                           <button
                             type="button"
-                            onClick={() => setOpenSongId(open ? null : song.id)}
+                            onClick={() =>
+                              editingSetlistId
+                                ? guardEditor(() => {
+                                    closeSetlistEditor();
+                                    setOpenSongId(song.id);
+                                  })
+                                : setOpenSongId(open ? null : song.id)
+                            }
                             aria-current={open ? 'true' : undefined}
                             data-testid="rep-song-row"
                             className={cn(
@@ -1768,10 +1775,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           }}
           tabs={repTabs}
           tab={viewMode}
+          // 12-20 case 1: the setlist open on the right closes with its tab
+          // (asking first when it has changes), so a song picked next shows.
+          closeDetailOnTab={false}
           onTab={(k) => {
             if (k === viewMode) return;
-            setOpenSongId(null);
-            setViewMode(k as ViewMode);
+            guardEditor(() => {
+              if (editingSetlistId) closeSetlistEditor();
+              setOpenSongId(null);
+              setViewMode(k as ViewMode);
+            });
           }}
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}

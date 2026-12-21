@@ -47,6 +47,11 @@ interface InventoryViewProps {
   ownerNames?: Record<string, string>;
   /** Opens a gig from a kit's "Next gig" card. */
   onOpenEvent?: (eventId: string) => void;
+  /**
+   * A gig opened from a kit is in front (12-20 case 10): the kit waits,
+   * not drawn over it, and is there again when the gig closes.
+   */
+  detailInFront?: boolean;
 }
 
 type GearTab = 'items' | 'kits';
@@ -121,7 +126,7 @@ const formFromItem = (item: InventoryItem): InventoryInput => ({
   ownerId: item.owner_id ?? null,
 });
 
-export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent }) => {
+export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
   const t = useT();
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
@@ -251,7 +256,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   }, [tab, twoPane, wide, openKitId, kits]);
   // Android Back and Escape close a kit first, then Inventory (not on the open
   // Duo, where a kit is always shown beside the list).
-  useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
+  useSystemBack(!!openKitId && !detailInFront && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
   useSystemBack(!!hubShell && !!editing, () => closeSheet());
 
@@ -854,7 +859,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           under the trailing page that is already open (the profile editor, an event). */}
       {createPortal(
       <AnimatePresence>
-        {openKit && openSummary && (
+        {openKit && openSummary && !detailInFront && (
           <KitDetail
             key={openKit.id}
             kit={openKit}

@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest';
+import app from '@/app/AuthenticatedApp.tsx?raw';
+import gear from '@/app/views/InventoryView.tsx?raw';
+import { readFileSync } from 'node:fs';
+
+// CSS imports are empty under vitest: the file itself.
+const css = readFileSync('src/styles/duo-panes.css', 'utf8');
+
+/**
+ * Block 2 review fixes, wired in the app: pages opened from inside another
+ * stay over it (17, H1/H2); the page opened from a hub keeps the hub (10);
+ * the last gig tapped wins (25); unsaved edits are asked about before the
+ * band switches (M3).
+ */
+const block = (src: string, from: string, to: string) => {
+  const at = src.indexOf(from);
+  expect(at, from).toBeGreaterThan(-1);
+  const end = src.indexOf(to, at + from.length);
+  expect(end, to).toBeGreaterThan(at);
+  return src.slice(at, end);
+};
+
+describe('pages over the page they were opened from', () => {
+  it('17: the plan from a share sheet opens over it', () => {
+    const open = block(app, 'const openSettings = (', 'const closeSettings');
+    expect(open).toMatch(/nav\.openHub\('settings', section, front \? \{ over: true \}/);
+  });
+
+  it('H2: pricing from a gig, a quote or its share sheet, and a residency from a gig, open over them', () => {
+    expect(block(app, 'const openPricingOver = ', '};')).toMatch(/nav\.openHub\('pricing', undefined, \{ over: true \}\)/);
+    expect(app.match(/onOpenBandSettings=\{\(\) => openPricingOver\('branding'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(app).toMatch(/onOpenBandSettings=\{isAdmin \? \(\) => openPricingOver\('branding'\)/);
+    expect(app).toMatch(/onOpenResidency=\{\(seriesId: string\) => nav\.openHub\('residency', \{ seriesId, bandId: selectedEvent\.band_id \}, \{ over: true \}\)\}/);
+  });
+
+  it('Back closes the page over first', () => {
+    const back = block(app, 'if (nav.now().stack.length > 1 || top.hub || top.detail || top.over) {', 'return true;');
+    expect(back).toMatch(/if \(top\.over\) nav\.close\(top\.over\.id\);/);
+  });
+});
+
+describe('10: the page a gig was opened from stays', () => {
+  it('Quotes, Gear and a residency stay open beneath the gig', () => {
+    expect(app).toMatch(/onOpenEvent=\{\(eventId\) => \{ navigateToEvent\(eventId\); \}\}/);
+    expect(block(app, 'onPrepareContract={(prefill) => {', '}}')).not.toMatch(/setExpandedCard\(null\)/);
+    const gearOpen = block(app, 'detailInFront={nav.top.hub?.id', '/>');
+    expect(gearOpen).not.toMatch(/setShowInventory\(false\)/);
+    expect(block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)')).not.toMatch(/setOpenResidency\(null\)/);
+  });
+
+  it('one pane: the hub stays mounted, not drawn, while the gig is in front', () => {
+    expect(app).toMatch(/const detailFront = !twoPane && !!nav\.top\.detail && !!nav\.top\.hub && !nav\.top\.over;/);
+    expect(app).toMatch(/toggleAttribute\('data-bw-detail-front', detailFront\)/);
+    expect(css).toMatch(/html\[data-bw-detail-front\] \.bw-pane-hub \{\s*visibility: hidden !important;/);
+  });
+
+  it('Gear: the kit waits behind the gig', () => {
+    expect(gear).toMatch(/\{openKit && openSummary && !detailInFront && \(/);
+  });
+});
+
+describe('25: the last gig tapped wins', () => {
+  it('a list tap counts, and a late gig or its error never covers a newer page', () => {
+    expect(block(app, 'const handleEventCardClick = (event: EventData) => {', 'runGuarded')).toMatch(/eventOpenSeqRef\.current \+= 1;/);
+    const nav = block(app, 'const navigateToEvent = useCallback(', '}, [refetchEvents, explainMissingEvent]);');
+    expect(nav).toMatch(/nav\.now\(\)\.seq === seqAtTap/);
+    // Its one error report runs only while it is still the gig asked for.
+    expect(nav.match(/setEventLoadError\(\{ id: eventDbId, kind: 'error'/g)?.length).toBe(1);
+    expect(nav).toMatch(/if \(isCurrent\(\)\) setEventLoadError\(\{ id: eventDbId, kind: 'error', message \}\);/);
+    expect(nav).toMatch(/explainMissingEvent\(eventDbId, openAt, isCurrent\)/);
+    const explain = block(app, 'const explainMissingEvent = useCallback(', 'const navigateToEvent');
+    expect(explain).not.toMatch(/setEventLoadError\(\{/);
+  });
+});
+
+describe('M3: a push asks about unsaved edits before switching band', () => {
+  it('the guard comes first', () => {
+    const handler = block(app, 'const handler = async (ev: globalThis.Event) => {', 'if (d.screen === "chat" && d.chatId)');
+    expect(handler.indexOf('runGuarded(resolve)')).toBeGreaterThan(-1);
+    expect(handler.indexOf('runGuarded(resolve)')).toBeLessThan(handler.indexOf('askBandForRef.current('));
+  });
+});
+
+describe('31: taken off a gig, I can write to an admin or clear the notice', () => {
+  it('the message offers both, and Remove notice deletes that gig’s notices', () => {
+    const page = block(app, "// Taken off the gig (12-20 case 31)", '/>');
+    expect(page).toMatch(/t\('Message the admin'\)/);
+    expect(page).toMatch(/void messageBandAdmin\(id\)/);
+    expect(page).toMatch(/t\('Remove notice'\)/);
+    expect(page).toMatch(/removeEventNotices\(eventLoadError\.id\)/);
+    const remove = block(app, 'const removeEventNotices = async (eventDbId: string) => {', 'const messageBandAdmin');
+    expect(remove).toMatch(/\.filter\('data->>event_id', 'eq', eventDbId\)/);
+    expect(remove).toMatch(/deleteNotificationService\(n\.id\)/);
+    expect(app).toMatch(/removed: \{ adminId: \(admins\?\.\[0\]/);
+  });
+});

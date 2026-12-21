@@ -242,3 +242,11 @@
 [data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-hub-shell) .bw-identity-detail {
   display: none !important;
 }
+
+/* One pane, a page opened from a hub in front of it (a gig from a Home card,
+   from Gear, a night from a residency): the hub stays mounted beneath, with
+   its state, but is not drawn over that page (12-20 case 10). Set by
+   AuthenticatedApp from the navigation model. */
+html[data-bw-detail-front] .bw-pane-hub {
+  visibility: hidden !important;
+}

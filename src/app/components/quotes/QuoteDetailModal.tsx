@@ -24,6 +24,7 @@ import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
+import { useSystemBack } from '@/lib/backStack';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -89,6 +90,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [linkRefresh, setLinkRefresh] = useState(0);
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   const [isDepositOpen, setIsDepositOpen] = useState(false);
+  // System Back and Escape close the quote, back to the list it was opened
+  // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
+  // later, take Back first.
+  useSystemBack(true, onClose);
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   const openShare = (kind: QuoteMessageKind) => {

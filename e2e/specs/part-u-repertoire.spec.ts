@@ -71,7 +71,12 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
   await expect(songRows(app).first()).toHaveAttribute('aria-current', 'true');
   const sp = (await page.boundingBox())!;
   expect(Math.round(sp.x + sp.width)).toBe(W);
-  if (landscape) expect(sp.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  if (landscape) {
+    // Two columns (12-20 case 2): the rail folds, the page follows the list.
+    await expect(shell(app).locator('.bw-hub-rail')).toHaveCount(0);
+    const folded = (await shell(app).locator('.bw-hub-list').boundingBox())!;
+    expect(sp.x).toBeGreaterThanOrEqual(folded.x + folded.width - 1);
+  }
   await page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
   await app.settle();
   await expect(page).toHaveCount(0);
@@ -85,7 +90,9 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
   const d = (await editor(app).boundingBox())!;
   expect(Math.round(d.x + d.width)).toBe(W);
   if (landscape) {
-    expect(d.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+    await expect(shell(app).locator('.bw-hub-rail')).toHaveCount(0);
+    const folded = (await shell(app).locator('.bw-hub-list').boundingBox())!;
+    expect(d.x).toBeGreaterThanOrEqual(folded.x + folded.width - 1);
     await expect(setlistList(app).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
   } else {
     expect(d.width).toBeLessThanOrEqual(561);

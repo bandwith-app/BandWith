@@ -7,7 +7,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
-import { ContextLine, NavBackButton, SearchField, type ContextTone } from './Screen';
+import { ContextLine, NavBackButton, SearchField, SectionBack, type ContextTone } from './Screen';
 
 /**
  * Part U · U1.5 hub shell on a tablet (designs a/17 a/18 a/20 a/21).
@@ -23,6 +23,10 @@ import { ContextLine, NavBackButton, SearchField, type ContextTone } from './Scr
  * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds
  *   the header, search with the primary beside it, the tabs and the list;
  *   the detail is the trailing page (duo-panes / index.css place it).
+ *
+ * Never more than two columns (12-20 case 2): in landscape, while a detail is
+ * open the rail folds away and "← {title}" over the list closes the detail.
+ * Another tab closes the detail of the tab before (case 14).
  *
  * Phones, the closed Duo and its laptop pose keep their own layout:
  * `useHubShell()` says whether to use this one.
@@ -60,6 +64,11 @@ export interface HubLayoutProps {
   /** A detail is open beside the list / over it. */
   detailOpen?: boolean;
   onCloseDetail?: () => void;
+  /**
+   * Another tab closes the open detail first (default). A page whose detail
+   * may hold unsaved changes passes false and closes it itself, guarded.
+   */
+  closeDetailOnTab?: boolean;
   /** Caption of the empty detail column (landscape). */
   emptyDetail?: React.ReactNode;
   className?: string;
@@ -137,6 +146,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   children,
   detailOpen = false,
   onCloseDetail,
+  closeDetailOnTab = true,
   emptyDetail,
   className,
   'data-testid': testId,
@@ -145,6 +155,12 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const mode = useHubShell() ?? 'top';
   const rail = mode === 'rail';
   const book = mode === 'book';
+  // Landscape with a detail open: list | detail, the rail folded away.
+  const folded = rail && detailOpen;
+  const pickTab = (key: string) => {
+    if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
+    onTab?.(key);
+  };
 
   const tabList = tabs && tabs.length > 1 && (
     <div
@@ -153,7 +169,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       className={rail ? 'flex flex-col gap-1' : 'flex gap-2 overflow-x-auto [scrollbar-width:none] border-b border-border'}
     >
       {tabs.map((x) => (
-        <TabButton key={x.key} tab={x} selected={x.key === tab} vertical={rail} onClick={() => onTab?.(x.key)} />
+        <TabButton key={x.key} tab={x} selected={x.key === tab} vertical={rail} onClick={() => pickTab(x.key)} />
       ))}
     </div>
   );
@@ -234,6 +250,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       data-bw-hub-shell={mode}
+      data-bw-hub-folded={folded ? '' : undefined}
       data-testid={testId}
       className={cn(
         'bw-hub-shell fixed inset-0 z-[70] bg-background text-foreground',
@@ -243,6 +260,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     >
       {rail ? (
         <>
+          {!folded && (
           <aside
             className="bw-hub-rail shrink-0 flex flex-col gap-5 px-5 overflow-y-auto overflow-x-hidden [scrollbar-width:none]"
             style={{
@@ -258,15 +276,17 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {extra}
             {primary && <div className="mt-auto pt-2">{primary}</div>}
           </aside>
+          )}
           <section
             aria-label={title}
-            className="bw-hub-list shrink-0 flex flex-col gap-3 px-4 overflow-y-auto overflow-x-hidden border-l border-border"
+            className={cn('bw-hub-list shrink-0 flex flex-col gap-3 px-4 overflow-y-auto overflow-x-hidden', !folded && 'border-l border-border')}
             style={{
               width: 'var(--bw-hub-list-w)',
               paddingTop: 'calc(var(--safe-top, 0px) + 20px)',
               paddingBottom: 'var(--bw-nav-clear)',
             }}
           >
+            {folded && onCloseDetail && <SectionBack label={title} onClick={onCloseDetail} />}
             {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
             {children}
           </section>

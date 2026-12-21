@@ -10,15 +10,26 @@ import { useEffect, useRef } from 'react';
  */
 type BackHandler = () => boolean;
 
-const stack: BackHandler[] = [];
+// Each handler with its registration number. Numbers only grow, so a floor
+// taken when a page opened still means "registered since" after handlers
+// beneath it went away (review M2: an index shifted with every removal).
+const stack: Array<{ n: number; run: BackHandler }> = [];
+let registered = 0;
 
-/** Runs the topmost handler. True if a screen handled the back press. */
-export const handleBackFromStack = (): boolean => {
-  for (let i = stack.length - 1; i >= 0; i--) {
-    if (stack[i]()) return true;
+/**
+ * Runs the topmost handler. True if a screen handled the back press.
+ * `floor`: only handlers registered since that mark are asked (the screens
+ * of the page in front, not of a page hidden beneath it, 29).
+ */
+export const handleBackFromStack = (floor = 0): boolean => {
+  for (let i = stack.length - 1; i >= 0 && stack[i].n >= floor; i--) {
+    if (stack[i].run()) return true;
   }
   return false;
 };
+
+/** The mark of the next handler to register: the floor of a page about to open. */
+export const backDepth = (): number => registered;
 
 /**
  * Registers `onBack` while `active` is true. Return true from it when it handled
@@ -29,7 +40,7 @@ export const useSystemBack = (active: boolean, onBack: () => boolean | void) => 
   ref.current = onBack;
   useEffect(() => {
     if (!active) return;
-    const handler: BackHandler = () => ref.current() !== false;
+    const handler = { n: registered++, run: () => ref.current() !== false };
     stack.push(handler);
     return () => {
       const i = stack.lastIndexOf(handler);

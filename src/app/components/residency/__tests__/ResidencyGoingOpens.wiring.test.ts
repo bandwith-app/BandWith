@@ -13,9 +13,11 @@ describe('RSVP sheet: after Going on a residency', () => {
 
   it('opens the residency page, not the invite\'s first night', () => {
     expect(handler).toMatch(/setOpenResidency\(\{\s*seriesId: openSeries\.seriesId/);
+    // Any other invite: the page on screen stays, a line says the answer went (Dec 20 #5, #32).
     const residencyAt = handler.indexOf('setOpenResidency(');
-    const eventAt = handler.indexOf('navigateToEvent(navId)');
-    expect(eventAt).toBeGreaterThan(residencyAt);
-    expect(handler.slice(residencyAt, eventAt)).toMatch(/else if \(navId\)/);
+    const sentAt = handler.indexOf('answerSentMessage(true');
+    expect(sentAt).toBeGreaterThan(residencyAt);
+    expect(handler.slice(residencyAt, sentAt)).toMatch(/else if \(navId\)/);
+    expect(handler).not.toMatch(/navigateToEvent\(navId\)/);
   });
 });

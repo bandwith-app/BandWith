@@ -32,6 +32,12 @@ const RAIL_LABEL_SIZES = [9, 8, 7] as const;
 
 interface BottomNavigationProps {
   activeTab: TabName;
+  /**
+   * The item to light, from the navigation model (src/app/nav): the section
+   * of the page on screen, so Settings stays lit on all its pages (3). Without
+   * it, the tab (or Settings while its hub is open).
+   */
+  lit?: 'Home' | 'Events' | 'Chat' | 'Settings';
   setActiveTab: (tab: TabName) => void;
   isPlusMenuOpen: boolean;
   setIsPlusMenuOpen: (open: boolean) => void;
@@ -216,6 +222,7 @@ const TabGroup: React.FC<{ grouped: boolean; children: React.ReactNode }> = ({ g
 
 export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   activeTab,
+  lit,
   setActiveTab,
   isPlusMenuOpen,
   setIsPlusMenuOpen,
@@ -338,13 +345,16 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     }
     setActiveTab(tab);
     setForceOpen(true);
-    closeMenus();
+    // With the model, the tab change itself closes Settings, once any
+    // unsaved changes have been answered: closing it here would turn the
+    // light off before that answer (20).
+    if (!lit) closeMenus();
   };
 
-  const isSettingsActive = isIdentityOpen || !!isControlDeckOpen;
-  const isHomeActive = activeTab === 'Home' && !isSettingsActive;
-  const isEventsActive = activeTab === 'Events' && !isSettingsActive;
-  const isChatActive = activeTab === 'Chat' && !isSettingsActive;
+  const isSettingsActive = lit ? lit === 'Settings' : isIdentityOpen || !!isControlDeckOpen;
+  const isHomeActive = lit ? lit === 'Home' : activeTab === 'Home' && !isSettingsActive;
+  const isEventsActive = lit ? lit === 'Events' : activeTab === 'Events' && !isSettingsActive;
+  const isChatActive = lit ? lit === 'Chat' : activeTab === 'Chat' && !isSettingsActive;
 
 
   const tabs: TabDescriptor[] = [
