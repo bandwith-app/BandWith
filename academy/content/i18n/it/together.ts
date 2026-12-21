@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Posso modificare o eliminare un singolo messaggio, o mandare una foto?",
-      a: "Puoi eliminare i tuoi messaggi per tutti: tieni premuto il messaggio, poi tocca Elimina per tutti. Modificare e inviare foto non è possibile: i messaggi in chat sono solo testo.",
+      a: "Puoi eliminare i tuoi messaggi per tutti: tieni premuto il messaggio, poi tocca Elimina per tutti. Per mandare una foto o un altro file, tocca **Aggiungi un file** (la graffetta accanto al campo del messaggio). Modificare un messaggio non è possibile.",
     },
     {
       q: "Se tolgo una chat dal mio elenco, gli altri perdono la conversazione?",

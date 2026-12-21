@@ -1036,7 +1036,7 @@ const together: AreaModule = {
     },
     {
       q: 'Can I edit or delete one message, or send a photo?',
-      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. Editing and photos are not available: chat messages are text only.',
+      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. To send a photo or another file, tap **Add a file** (the paper clip next to the message box). Editing a message is not available.',
     },
     {
       q: 'If I remove a chat from my list, do the others lose the conversation?',

@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { personName } from '@/lib/personName';
@@ -1544,7 +1545,7 @@ export const deleteMessageForEveryone = async (
     if (error) throw error;
     if (filePath) {
       try {
-        await supabase.storage.from('chat-files').remove([filePath]);
+        await supabase.storage.from(CHAT_FILES_BUCKET).remove([filePath]);
       } catch {
         /* the policy already keeps it from everyone */
       }

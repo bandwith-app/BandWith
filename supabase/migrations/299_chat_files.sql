@@ -79,9 +79,17 @@ BEGIN
       NEW.chat_id := OLD.chat_id;
     END IF;
     NEW.file_path := OLD.file_path;
-    NEW.file_name := OLD.file_name;
-    NEW.file_size := OLD.file_size;
-    NEW.file_mime := OLD.file_mime;
+    IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN
+      -- Deleted for everyone: its name, size and type go with its text (the
+      -- path stays: no new upload under it, its uploader may remove it).
+      NEW.file_name := NULL;
+      NEW.file_size := NULL;
+      NEW.file_mime := NULL;
+    ELSE
+      NEW.file_name := OLD.file_name;
+      NEW.file_size := OLD.file_size;
+      NEW.file_mime := OLD.file_mime;
+    END IF;
     RETURN NEW;
   END IF;
 

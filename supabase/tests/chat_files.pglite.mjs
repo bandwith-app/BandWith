@@ -215,6 +215,11 @@ ok(!r.error && r.rows[0]?.file_size === null && r.rows[0]?.file_name === null &&
 r = await as(ANNA, `UPDATE public.messages SET deleted = true, content = '' WHERE id = '${riderMsg}' RETURNING id`);
 ok(!r.error && r.rows.length === 1, 'the sender deletes the message for everyone');
 ok(!(await canRead(BEN, RIDER)), 'once deleted for everyone, nobody reads the file');
+r = await as(BEN, `SELECT file_path, file_name, file_size, file_mime FROM public.messages WHERE id = '${riderMsg}'`);
+ok(r.rows[0]?.file_path === RIDER && r.rows[0]?.file_name === null && r.rows[0]?.file_size === null && r.rows[0]?.file_mime === null,
+  `deleted for everyone: no name, size or type left to read; the path stays (${JSON.stringify(r.rows[0])})`);
+r = await as(ANNA, `UPDATE public.messages SET file_name = 'Back.pdf' WHERE id = '${riderMsg}' RETURNING file_name`);
+ok(!r.error && r.rows[0]?.file_name === null, 'its name never comes back');
 
 // Removing a stored file: only its uploader.
 r = await as(BEN, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);

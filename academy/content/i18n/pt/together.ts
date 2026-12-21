@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Posso editar ou excluir uma mensagem, ou enviar uma foto?",
-      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Editar e enviar fotos não é possível: as mensagens do chat são só texto.",
+      a: "Você pode apagar as suas próprias mensagens para todos: mantenha a mensagem pressionada e toque em Apagar para todos. Para enviar uma foto ou outro arquivo, toque em **Adicionar um arquivo** (o clipe ao lado da caixa da mensagem). Editar uma mensagem não é possível.",
     },
     {
       q: "Se eu remover uma conversa da minha lista, os outros perdem a conversa?",

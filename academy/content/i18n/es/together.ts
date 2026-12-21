@@ -850,7 +850,7 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Editar y enviar fotos no es posible: los mensajes del chat son solo texto.",
+      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Añadir un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
     },
     {
       q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",

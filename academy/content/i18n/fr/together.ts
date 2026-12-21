@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Puis-je modifier ou supprimer un message, ou envoyer une photo ?",
-      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Modifier et envoyer des photos n’est pas possible : les messages sont uniquement du texte.",
+      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Pour envoyer une photo ou un autre fichier, touche **Ajouter un fichier** (le trombone à côté du champ du message). Modifier un message n’est pas possible.",
     },
     {
       q: "Si je retire une discussion de ma liste, les autres perdent-ils la conversation ?",

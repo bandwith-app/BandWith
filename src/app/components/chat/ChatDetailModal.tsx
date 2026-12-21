@@ -79,6 +79,13 @@ import { clockLabel } from '@/lib/clock';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
+/**
+ * Storage's answer to an upload under a name already used: a stored object
+ * (409, "already exists") or one a saved message carries (299's upload rule).
+ */
+const isNameTaken = (error: unknown) =>
+  /already exists|duplicate|\b409\b|row-level security/i.test(String((error as { message?: unknown } | null)?.message ?? ''));
+
 /** A file send to try again: the same message (client id) under the same name, its upload done or not. */
 interface FileRetry {
   file: File;
@@ -1351,10 +1358,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     try {
       if (!uploaded) {
         const up = await uploadChatFile(path, file, check.mime);
-        // On Try again, a refused upload may be the earlier one that landed
-        // (its answer lost; the name is taken): the message goes on, and the
-        // server says if its file isn't there.
-        if (up.error && (!again || isOfflineError(up.error))) {
+        // On Try again, "the name is taken" is the earlier upload that landed
+        // (its answer lost): the message goes on, and the server says if its
+        // file isn't there. Any other failure keeps its Try again.
+        if (up.error && !(again && isNameTaken(up.error))) {
           fail(tryAgainText(up.error), true);
           return;
         }

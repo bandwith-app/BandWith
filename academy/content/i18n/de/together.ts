@@ -1029,7 +1029,7 @@ const together: AreaText = {
     },
     {
       q: "Kann ich eine einzelne Nachricht bearbeiten oder löschen oder ein Foto schicken?",
-      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Bearbeiten und Fotos gibt es nicht: Chatnachrichten sind nur Text.",
+      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Um ein Foto oder eine andere Datei zu schicken, tippe auf **Datei hinzufügen** (die Büroklammer neben dem Nachrichtenfeld). Nachrichten bearbeiten geht nicht.",
     },
     {
       q: "Wenn ich einen Chat aus meiner Liste entferne, verlieren die anderen dann die Unterhaltung?",
