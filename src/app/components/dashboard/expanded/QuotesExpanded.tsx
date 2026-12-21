@@ -215,7 +215,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // quote opens again first, then what it brings back (its balance sheet).
   const [afterReturn, setAfterReturn] = useState<(() => void) | null>(null);
   const returnToQuote = useWayBack<{ quote: Quote; then?: () => void }>(`quotes:${currentBandId ?? bandId}`, ({ quote, then }) => {
-    setSelectedQuote((open) => (open?.id === quote.id ? open : (quotes.find((q) => q.id === quote.id) ?? quote)));
+    // Another quote opened in the meantime (its notification) stays.
+    if (selectedQuote && selectedQuote.id !== quote.id) return;
+    if (!selectedQuote) setSelectedQuote(quotes.find((q) => q.id === quote.id) ?? quote);
     setAfterReturn(() => then ?? null);
   });
   useEffect(() => {

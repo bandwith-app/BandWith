@@ -87,4 +87,15 @@ describe('QuotesExpanded: back from Pricing (183)', () => {
     expect(screen.getByTestId('quote')).toHaveAttribute('data-id', QUOTE);
     expect(screen.getByRole('dialog', { name: 'Final balance' })).toBeInTheDocument();
   });
+
+  it('another quote opened in the meantime stays', async () => {
+    const other = { ...row, id: '33333333-3333-4333-8333-333333333333', quote_number: 'Q-2027-0008' } as unknown as DbQuote;
+    const then: { current?: () => void } = {};
+    const view = await open(then);
+    view.unmount();
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row, other]} onShowToast={vi.fn()} focusQuoteId={other.id} onFocusConsumed={vi.fn()} />);
+    act(() => then.current?.());
+    expect(screen.getByTestId('quote')).toHaveAttribute('data-id', other.id);
+    expect(screen.queryByRole('dialog', { name: 'Final balance' })).toBeNull();
+  });
 });

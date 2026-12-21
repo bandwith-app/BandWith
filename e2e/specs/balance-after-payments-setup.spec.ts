@@ -90,6 +90,7 @@ test('183: the same from a quote: the quote opens again with its balance sheet',
   const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first().click();
+  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(1);
   await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
   await expect(pricing(app)).toBeVisible();
 
