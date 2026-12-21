@@ -74,4 +74,39 @@ describe('gig expense: leaving and saving', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
   });
+
+  it('a tap outside while it saves neither closes nor writes twice (review 2, M1)', async () => {
+    addGigExpense.mockClear();
+    let finish: (v: { error: unknown }) => void = () => {};
+    addGigExpense.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
+    fireEvent.click(scrim());
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
+    expect(screen.getByText('sheet open')).toBeTruthy();
+    finish({ error: null });
+    await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
+    expect(addGigExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('Save in the question is the same save: the reason shows there, and editing clears it by the button (review 2)', async () => {
+    addGigExpense.mockClear();
+    addGigExpense.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    fireEvent.click(scrim());
+    const question = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(question).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(question.textContent).toContain('The expense was not saved. Only band admins can do this.'));
+    fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect(screen.getByRole('alert').textContent).toContain('Only band admins');
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(addGigExpense).toHaveBeenCalledTimes(1);
+  });
 });
+

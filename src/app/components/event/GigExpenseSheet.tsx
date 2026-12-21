@@ -107,14 +107,24 @@ export const GigExpenseSheet: React.FC<{
     if (total <= 0 || !online) return;
     void persist.run();
   };
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetSave } = persist;
+  useEffect(() => {
+    resetSave();
+  }, [category, title, distance, rate, pct, amount, resetSave]);
+  // While it saves the sheet stays: it closes on success, or shows why not.
+  const close = () => {
+    if (!persist.saving) onClose();
+  };
 
   return (
     <BwSheet
       open={open}
-      onClose={onClose}
+      onClose={close}
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
-      leaveGuard={{ dirty, onSave: total > 0 && online ? write : undefined }}
+      // The question's Save is the same save (one at a time, "Saved" or why not).
+      leaveGuard={{ dirty: dirty && !persist.saving, onSave: total > 0 && online ? () => persist.run() : undefined, saveError: persist.error }}
       overline={t('Admin only')}
       title={t('Add expense')}
       footer={
