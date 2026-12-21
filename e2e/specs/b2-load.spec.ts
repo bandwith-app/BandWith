@@ -31,7 +31,8 @@ test.describe('a read fails from the first load', () => {
     await readFaultsFromStart(app, { setlist_songs: 'fail' });
     await openWithFocusSongs(app);
     await openEvent(app, WEEKLY);
-    const box = loadFailed(app, "Couldn't load the setlist", eventDetail(app));
+    // The rehearsal page has its own setlist error card (an alert with Try again).
+    const box = app.page.getByRole('alert').filter({ hasText: app.t("Couldn't load the setlist") }).filter({ visible: true }).first();
     await box.scrollIntoViewIfNeeded();
     await expect(box).toBeVisible();
     await tryAgain(app, box);
@@ -55,7 +56,8 @@ test.describe('a read fails from the first load', () => {
     await readFaultsFromStart(app, { gear_kits: 'fail' });
     await app.open();
     await openEvent(app, SEED.wedding);
-    const box = loadFailed(app, 'Couldn’t load the gear', eventDetail(app));
+    // Tablets show the gig in their own pane: look for it on the whole page.
+    const box = loadFailed(app, 'Couldn’t load the gear');
     await box.scrollIntoViewIfNeeded();
     await expect(box).toBeVisible();
     await tryAgain(app, box);
@@ -73,7 +75,8 @@ test.describe('a read fails when the page opens', () => {
     const box = loadFailed(app, 'Couldn’t load your gigs');
     await expect(box).toBeVisible();
     await tryAgain(app, box);
-    await expect(app.page.getByText(app.t('For a band event'))).toHaveCount(0);
+    // The "For a band event" label stays; its gig picks are replaced by the error.
+    await expect(app.page.getByRole('button', { name: app.t('None'), exact: true }).filter({ visible: true })).toHaveCount(0);
     await shot(app, '172-contract-gigs-load-failed');
   });
 

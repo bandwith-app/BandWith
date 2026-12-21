@@ -46,10 +46,7 @@ test.describe('leaving a form asks', () => {
   test('@smoke 24/97: a typed new gig, the tab bar asks "Save this gig as a draft?"', async ({ app }) => {
     await openCreate(app, 'New gig');
     const client = app.page.getByPlaceholder(app.t('e.g. Sarah Miller or Brooklyn Bowl')).filter({ visible: true }).first();
-    if (!(await client.count())) {
-      const fold = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Name, client & type'))) }).filter({ visible: true }).first();
-      if (await fold.count()) await fold.click();
-    }
+    // Phone: the client sits on the review step, folded under "Name, client & type".
     if (!(await client.count())) {
       await pickGigDate(app);
       if (!(await isWide(app))) {
@@ -57,11 +54,18 @@ test.describe('leaving a form asks', () => {
         await app.settle();
       }
     }
+    if (!(await client.count())) {
+      const fold = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Name, client & type'))) }).filter({ visible: true }).first();
+      await fold.click();
+      await app.settle();
+    }
     await expect(client).toBeVisible();
     await client.fill('Dana Whitfield');
     const leave = async () => {
       const tab = app.page.getByRole('button', { name: app.t('Calendar'), exact: true }).filter({ visible: true }).first();
-      if (await tab.count()) await pressItself(tab);
+      // A tab bar under the composer (tablet landscape) can't be pressed: the X is the way out there.
+      const pressable = (await tab.count()) > 0 && (await tab.click({ trial: true, timeout: 2000 }).then(() => true, () => false));
+      if (pressable) await pressItself(tab);
       else await app.page.getByRole('button', { name: app.t('Close gig wizard'), exact: true }).filter({ visible: true }).first().click();
     };
     await leave();
@@ -180,12 +184,12 @@ test.describe('leaving a form asks', () => {
     await app.settle();
     await where.fill('Studio B, Brooklyn');
     const title = app.t('Save {name}?', { name: 'Shure SM58' });
-    if (await isWide(app)) {
-      // The side form: another row asks first.
-      await app.page.getByRole('button', { name: app.t('Edit {name}', { name: 'DI boxes' }) }).filter({ visible: true }).first().click();
-    } else {
-      await form.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
-    }
+    // The side form (wide): another row asks first. Elsewhere, or with the row
+    // under the form, the form's own Back/Close: the system back asks the same.
+    const other = app.page.getByRole('button', { name: app.t('Edit {name}', { name: 'DI boxes' }) }).filter({ visible: true }).first();
+    const canPress = (l: typeof other) => l.click({ trial: true, timeout: 2000 }).then(() => true, () => false);
+    if ((await isWide(app)) && (await other.count()) && (await canPress(other))) await other.click();
+    else await systemBack(app);
     const q = await expectQuestion(app, title, 'Save');
     await shot(app, '267-gear-question');
     await keepEditing(app, q);

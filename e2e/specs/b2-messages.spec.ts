@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, setWriteFaults, shot, toast } from '../support/b2';
-import { escapeRe, eventDetail, openCreate, openEventHere, pickGigDate, SEED } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 
 /**
@@ -23,19 +23,21 @@ test('@smoke 113: a new rehearsal says "Rehearsal created" with Open, and Open s
     await app.settle();
   }
   await notBooked.click();
-  await app.page.getByRole('button', { name: app.t('Select rehearsal date…') }).filter({ visible: true }).first().click();
-  await pickGigDate(app);
-  const select = app.t('Select {date}', { date: '@@' }).split('@@');
-  await visible(app, new RegExp(`^${escapeRe(select[0])}.+${escapeRe(select[1] ?? '')}$`), false).last().click();
-  await app.settle();
-  if (await next.count()) {
+  // A new rehearsal starts on tomorrow: a date is picked only when none is set.
+  const pickDate = app.page.getByRole('button', { name: app.t('Select rehearsal date…') }).filter({ visible: true });
+  if (await pickDate.count()) {
+    await pickDate.first().click();
+    await pickGigDate(app);
+    const select = app.t('Select {date}', { date: '@@' }).split('@@');
+    await visible(app, new RegExp(`^${escapeRe(select[0])}.+${escapeRe(select[1] ?? '')}$`), false).last().click();
+    await app.settle();
+  }
+  const create = visible(app, app.t('Create rehearsal')).or(visible(app, app.t('Schedule rehearsal')));
+  for (let i = 0; i < 3 && !(await create.count()) && (await next.count()); i++) {
     await next.last().click();
     await app.settle();
   }
-  await visible(app, app.t('Create rehearsal'))
-    .or(visible(app, app.t('Schedule rehearsal')))
-    .last()
-    .click();
+  await create.last().click();
 
   const created = toast(app, 'Rehearsal created');
   await expect(created).toBeVisible();
@@ -87,8 +89,7 @@ test.describe('a gig answer refused', () => {
       for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) m.status = 'pending';
       db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
     });
-    await app.tab('Calendar');
-    await openEventHere(app, SEED.wedding);
+    await openEvent(app, SEED.wedding);
     await setWriteFaults(app, { event_members: 'refuse' });
     await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
     const error = app.page.locator('[data-bw-toast-live="alert"] .bw-toast, [data-bw-action-error]').filter({ visible: true }).first();
