@@ -267,6 +267,19 @@ jobs:
       - name: Pick this shard's tests (balanced by time)
         run: node scripts/e2e-split.mjs --config e2e/playwright.config.ts --timings e2e/timings/app.json --shard=${{ matrix.shard }}/${{ strategy.job-total }} --out "$RUNNER_TEMP/shard-tests.txt"
       - run: pnpm e2e --test-list "$RUNNER_TEMP/shard-tests.txt"
+      # Screens a spec saves on purpose (files named *.shot.png, e.g.
+      # page.screenshot({ path: test.info().outputPath('gig-day.shot.png') })),
+      # kept on green runs too: the before/after comparison of a fix is made
+      # from them on every device profile. Nothing is uploaded when no spec saved one.
+      - name: Upload saved screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots-${{ matrix.shard }}
+          path: e2e/.results/**/*.shot.png
+          if-no-files-found: ignore
+          retention-days: 14
+          include-hidden-files: true
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4
