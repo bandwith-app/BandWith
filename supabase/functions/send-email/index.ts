@@ -31,7 +31,7 @@ import {
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
-import { isQueueId, subNoticeVars, type SubNoticeRow } from "../_shared/sub-notice.ts";
+import { isOutboxId, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
 import {
   type ClaimClient,
   claimQuoteEmailSlot,
@@ -320,33 +320,42 @@ async function sendBandNudges(admin: SupabaseClient, data: DispatchData) {
 }
 
 // ── A sub without an account (298, block 8 of the 12-20 plan) ────────────────
-// Server only: bw_sub_email_flush() sends {queueId} once the row is due and
-// marked sent. The words were written by the database in the language of the
+// Server only: 292's outbox sends {outboxId} once the row is due; it is claimed
+// here, then marked sent or given back for another try. The words were written by the database in the language of the
 // admin who asked the sub; the request is read again here, so a change goes
 // only while they are still asked and a reminder only while they are booked.
-async function sendSubNotice(admin: SupabaseClient, data: { queueId?: unknown }) {
-  if (!isQueueId(data?.queueId)) return { sent: 0, skipped: "bad id" };
-  const { data: row } = await admin
-    .from("bw_sub_email_queue")
-    .select("id, kind, to_email, request_id, sent_at, content")
-    .eq("id", data.queueId)
-    .maybeSingle();
-  let status: string | null = null;
-  const requestId = (row as SubNoticeRow | null)?.request_id;
-  if (requestId) {
-    const { data: req } = await admin.from("deputy_requests").select("status").eq("id", requestId).maybeSingle();
-    status = (req as { status: string } | null)?.status ?? null;
+async function sendSubNotice(admin: SupabaseClient, data: { outboxId?: unknown }) {
+  if (!isOutboxId(data?.outboxId)) return { sent: 0, skipped: "bad id" };
+  const id = data.outboxId;
+  // One sender takes the row (292): no row = sent, stopped, or not to be sent.
+  const { data: rows, error } = await admin.rpc("bw_sub_email_claim", { p_id: id });
+  if (error) throw new HttpError(500, "Could not read the email to send");
+  const row = ((Array.isArray(rows) ? rows[0] : rows) ?? null) as SubNoticeRow | null;
+  if (!row) return { sent: 0, skipped: "already sent or not found" };
+  try {
+    let request: SubRequest = null;
+    if (row.request_id) {
+      const { data: req, error: reqError } = await admin.from("deputy_requests").select("status, token").eq("id", row.request_id).maybeSingle();
+      if (reqError) throw new HttpError(500, "Could not read the request");
+      request = req as SubRequest;
+    }
+    const built = subNoticeVars(row, request, appUrl());
+    if ("skip" in built) {
+      console.log(`Skipped sub_notice email: ${built.skip}`);
+      await admin.rpc("bw_sub_email_release", { p_id: id });
+      return { sent: 0, skipped: built.skip };
+    }
+    const { subject, html } = renderEmail("sub-notice", built.vars);
+    // One email per outbox row, a retry included.
+    const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [built.to], subject, html }, `sub-email-${id}`);
+    await admin.rpc("bw_sub_email_sent", { p_id: id });
+    console.log("Sub notice sent:", result.id);
+    return { sent: 1, id: result.id };
+  } catch (e) {
+    // Not sent: the outbox tries again later.
+    await admin.rpc("bw_sub_email_release", { p_id: id });
+    throw e;
   }
-  const built = subNoticeVars(row as SubNoticeRow | null, status, appUrl());
-  if ("skip" in built) {
-    console.log(`Skipped sub_notice email: ${built.skip}`);
-    return { sent: 0, skipped: built.skip };
-  }
-  const { subject, html } = renderEmail("sub-notice", built.vars);
-  // One email per queue row, a retry included.
-  const result = await resend("/emails", { from: FROM_EMAIL, ...REPLY, to: [built.to], subject, html }, `sub-notice-${data.queueId}`);
-  console.log("Sub notice sent:", result.id);
-  return { sent: 1, id: result.id };
 }
 
 interface InvitationRow {
@@ -957,7 +966,7 @@ serve(async (req) => {
     if (type === "sub_notice") {
       if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
       if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
-      const result = await sendSubNotice(admin, requestData as unknown as { queueId?: unknown });
+      const result = await sendSubNotice(admin, requestData as unknown as { outboxId?: unknown });
       return new Response(
         JSON.stringify({ success: true, ...result }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },

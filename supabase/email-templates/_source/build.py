@@ -452,7 +452,7 @@ def band_nudge(variant="lime"):
 # A sub without an account (migration 298, block 8 of the 12-20 plan): a gig
 # they were asked to play changed, was cancelled, or is tomorrow. Every word is
 # written by the database in the language of the admin who asked them
-# (bw_sub_email_queue.content). The button opens their reply page; a deleted
+# (292's sub_email_outbox.payload). The button opens their reply page; a deleted
 # gig has none. Lime: a band moment.
 def sub_notice(variant="lime"):
     cta = only_if("LinkURL", gap(32) + button("{{CtaLabel}}", "{{LinkURL}}", "#FFFFFF", "#000000"))

@@ -370,7 +370,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
   ('298', 'bw_sub_email_enqueue', 'THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),'),
-  ('298', 'bw_sub_email_flush', 'DELETE FROM public.bw_sub_email_queue WHERE sent_at < now() - interval ''30 days'';'),
+  ('298', 'bw_sub_email_drop_waiting', 'WHERE x.request_id = p_request AND x.kind IN (''changed'', ''reminder'') LOOP'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
@@ -902,12 +902,12 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
-  -- 298 (b8 12-20): every change told once (the proof is its triggers and table, markers above).
+  -- 298 (b8 12-20): every change told once (the proof is its triggers, and 292's two emails taken over, markers above).
   ('298', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events'))
-          AND to_regclass('public.bw_sub_email_queue') IS NOT NULL,
-          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice on events; table bw_sub_email_queue'),
+          AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')),
+          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
   -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
   ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))

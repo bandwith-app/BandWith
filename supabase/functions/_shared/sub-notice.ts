@@ -1,8 +1,8 @@
 // The email to a sub without an account (template "sub-notice", migration 298,
 // block 8 of the 12-20 plan): a gig they were asked to play changed, was
 // cancelled, or is tomorrow. The words were written by the database, in the
-// language of the admin who asked them (bw_sub_email_queue.content); here they
-// are only checked, trimmed and turned into the template's values.
+// language of the admin who asked them (292's sub_email_outbox.payload); here
+// they are only checked, trimmed and turned into the template's values.
 //
 // Kept free of imports so the app's tests load it as it is
 // (src/lib/__tests__/subNotice.test.ts). Values are plain text: renderEmail
@@ -10,24 +10,23 @@
 
 export type SubNoticeKind = "changed" | "cancelled" | "reminder";
 
-/** A bw_sub_email_queue row, as send-email reads it with the service key. */
+/** A sub_email_outbox row, as bw_sub_email_claim gives it to send-email. */
 export interface SubNoticeRow {
   id: string;
   kind: string;
-  to_email: string | null;
+  email: string | null;
   request_id: string | null;
-  sent_at: string | null;
-  content: Record<string, unknown> | null;
+  payload: Record<string, unknown> | null;
 }
 
-/** Where the request stands now (deputy_requests.status), or null when it is gone. */
-export type RequestStatus = string | null;
+/** The request now (deputy_requests), or null when it is gone with its gig. */
+export type SubRequest = { status: string; token: string } | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const isQueueId = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
+export const isOutboxId = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
 const line = (v: unknown, max: number) =>
   String(v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -39,25 +38,24 @@ const line = (v: unknown, max: number) =>
  * link token (a deleted gig has none).
  */
 export function subNoticeVars(
-  row: SubNoticeRow | null,
-  status: RequestStatus,
+  row: SubNoticeRow,
+  request: SubRequest,
   appUrl: string,
 ): { to: string; vars: Record<string, string> } | { skip: string } {
-  if (!row) return { skip: "no such email" };
-  if (!row.sent_at) return { skip: "not due yet" };
+  const status = request?.status ?? null;
   const kind = row.kind as SubNoticeKind;
   if (!["changed", "cancelled", "reminder"].includes(kind)) return { skip: "unknown kind" };
-  const to = line(row.to_email, 200).toLowerCase();
+  const to = line(row.email, 200).toLowerCase();
   if (!EMAIL_RE.test(to)) return { skip: "no address" };
   if (kind === "changed" && !["pending", "available", "maybe"].includes(status ?? "")) return { skip: "no longer asked" };
   if (kind === "reminder" && status !== "available") return { skip: "not playing" };
 
-  const c = row.content ?? {};
+  const c = row.payload ?? {};
   const subject = line(c.subject, 160);
   const headline = line(c.headline, 80);
   if (!subject || !headline) return { skip: "no text" };
-  const token = String(c.token ?? "").toLowerCase();
-  const link = TOKEN_RE.test(token) && kind !== "cancelled" && status !== null
+  const token = String(request?.token ?? "").toLowerCase();
+  const link = TOKEN_RE.test(token) && kind !== "cancelled"
     ? `${appUrl.replace(/\/+$/, "")}/deputy.html?t=${token}`
     : "";
 

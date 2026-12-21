@@ -18,7 +18,8 @@
 --          ("Also new: venue."), never a second "Gig updated" for that save;
 --          a later change within two minutes re-sends the question with it.
 --      Emails to subs without an account wait two minutes and carry every
---      change of that time (bw_sub_email_queue).
+--      change of that time (292's outbox: it decides who may be written to,
+--      counts every sub email of every kind together, sends and retries).
 -- 280  The title or the notes change (nothing else): a light notice in the
 --      inbox (no push) to the lineup, the band's admins and the subs who said
 --      yes or maybe; a sub without an account reads them on their link
@@ -35,14 +36,15 @@
 --      which already goes to the admins only).
 --
 -- Texts in the reader's language (en, it, es, fr, de, pt): bw_b8_text.
--- Additive: two tables (server only), new functions, three new triggers;
--- redefines bw_event_recipient_ids (175), bw_notify (046),
+-- Additive: no table, new functions, three new triggers; redefines
+-- bw_event_recipient_ids (175), bw_notify (046),
 -- bw_trg_deputy_gig_changed (086) and bw_deputy_request_extras (253) with
--- their old behaviour kept. Nothing past
--- is touched. Safe to run more than once.
--- Needs 046, 063 (bw_dispatch_email), 086, 175, 178, 250 (bw_series_lang,
--- bw_series_date), 182 (bw_calendar_next_occurrence), 216 (bw_band_time_zone),
--- 253, 258 (bw.reask mark, bw_reask_text), pg_cron.
+-- their old behaviour kept. Nothing past is touched. Safe to run more than once.
+-- Needs 046, 086, 175, 178, 250 (bw_series_lang, bw_series_date),
+-- 182 (bw_calendar_next_occurrence), 216 (bw_band_time_zone), 253,
+-- 258 (bw.reask mark, bw_reask_text), 292 (the subs' email outbox:
+-- bw_sub_email_reserve / _update / _drop / _text; 292's two emails for a gig
+-- cancelled or deleted become this migration's).
 -- ============================================================================
 BEGIN;
 
@@ -51,8 +53,10 @@ BEGIN
   IF to_regprocedure('public.bw_series_lang(uuid)') IS NULL OR to_regprocedure('public.bw_series_date(date, text)') IS NULL THEN
     RAISE EXCEPTION '298 needs 250 (bw_series_lang, bw_series_date)';
   END IF;
-  IF to_regprocedure('public.bw_dispatch_email(text, jsonb)') IS NULL THEN
-    RAISE EXCEPTION '298 needs 063 (bw_dispatch_email)';
+  IF to_regprocedure('public.bw_sub_email_reserve(uuid, text, text, date, timestamp with time zone, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_sub_email_update(uuid, jsonb)') IS NULL OR to_regprocedure('public.bw_sub_email_drop(uuid)') IS NULL
+     OR to_regprocedure('public.bw_sub_email_text(text, integer)') IS NULL OR to_regclass('public.sub_email_outbox') IS NULL THEN
+    RAISE EXCEPTION '298 needs 292 (the subs'' email outbox)';
   END IF;
   IF to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL THEN
     RAISE EXCEPTION '298 needs 086 (bw_deputy_notify)';
@@ -94,15 +98,15 @@ DECLARE
     "details.name.title": "New name: {title}",
     "details.both.title": "New name and notes: {title}",
     "details.name.body": "Was “{old}”.",
-    "mail.changed.subject": "{title} has changed",
+    "mail.changed.subject": "A gig you were asked to play has changed",
     "mail.changed.kicker": "Gig changed",
     "mail.changed.headline": "New {changes}.",
     "mail.changed.intro": "{band} changed {title} on {when}: new {changes}. Open your page to see it and tell them if it still works for you.",
-    "mail.cancelled.subject": "{title} is cancelled",
+    "mail.cancelled.subject": "A gig you were asked to play is cancelled",
     "mail.cancelled.kicker": "Gig cancelled",
     "mail.cancelled.headline": "Cancelled.",
     "mail.cancelled.intro": "{band} cancelled {title} on {when}. You don’t need to keep the date free.",
-    "mail.reminder.subject": "Tomorrow: {title}",
+    "mail.reminder.subject": "Reminder for tomorrow",
     "mail.reminder.kicker": "Tomorrow",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -126,15 +130,15 @@ DECLARE
     "details.name.title": "Nuovo nome: {title}",
     "details.both.title": "Nuovo nome e note: {title}",
     "details.name.body": "Prima era “{old}”.",
-    "mail.changed.subject": "{title} è cambiato",
+    "mail.changed.subject": "Un gig per cui ti hanno chiesto di suonare è cambiato",
     "mail.changed.kicker": "Gig cambiato",
     "mail.changed.headline": "Cambia: {changes}.",
     "mail.changed.intro": "{band} ha cambiato {title} di {when}: cambia {changes}. Apri la tua pagina per vederlo e dire se ti va ancora bene.",
-    "mail.cancelled.subject": "{title} è annullato",
+    "mail.cancelled.subject": "Un gig per cui ti hanno chiesto di suonare è annullato",
     "mail.cancelled.kicker": "Gig annullato",
     "mail.cancelled.headline": "Annullato.",
     "mail.cancelled.intro": "{band} ha annullato {title} di {when}. Non serve più tenere libera la data.",
-    "mail.reminder.subject": "Domani: {title}",
+    "mail.reminder.subject": "Promemoria per domani",
     "mail.reminder.kicker": "Domani",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -158,15 +162,15 @@ DECLARE
     "details.name.title": "Nuevo nombre: {title}",
     "details.both.title": "Nuevo nombre y notas: {title}",
     "details.name.body": "Antes era “{old}”.",
-    "mail.changed.subject": "{title} ha cambiado",
+    "mail.changed.subject": "Un gig en el que te pidieron tocar ha cambiado",
     "mail.changed.kicker": "Gig cambiado",
     "mail.changed.headline": "Cambia: {changes}.",
     "mail.changed.intro": "{band} cambió {title} del {when}: cambia {changes}. Abre tu página para verlo y decirles si te sigue yendo bien.",
-    "mail.cancelled.subject": "{title} se ha cancelado",
+    "mail.cancelled.subject": "Un gig en el que te pidieron tocar se ha cancelado",
     "mail.cancelled.kicker": "Gig cancelado",
     "mail.cancelled.headline": "Cancelado.",
     "mail.cancelled.intro": "{band} canceló {title} del {when}. Ya no hace falta reservar la fecha.",
-    "mail.reminder.subject": "Mañana: {title}",
+    "mail.reminder.subject": "Recordatorio para mañana",
     "mail.reminder.kicker": "Mañana",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -190,15 +194,15 @@ DECLARE
     "details.name.title": "Nouveau nom : {title}",
     "details.both.title": "Nouveau nom et notes : {title}",
     "details.name.body": "Avant : « {old} ».",
-    "mail.changed.subject": "{title} a changé",
+    "mail.changed.subject": "Un gig où on t’a demandé de jouer a changé",
     "mail.changed.kicker": "Gig modifié",
     "mail.changed.headline": "Changement : {changes}.",
     "mail.changed.intro": "{band} a modifié {title} du {when} : changement de {changes}. Ouvre ta page pour le voir et leur dire si c’est toujours bon pour toi.",
-    "mail.cancelled.subject": "{title} est annulé",
+    "mail.cancelled.subject": "Un gig où on t’a demandé de jouer est annulé",
     "mail.cancelled.kicker": "Gig annulé",
     "mail.cancelled.headline": "Annulé.",
     "mail.cancelled.intro": "{band} a annulé {title} du {when}. Tu n’as plus besoin de garder la date libre.",
-    "mail.reminder.subject": "Demain : {title}",
+    "mail.reminder.subject": "Rappel pour demain",
     "mail.reminder.kicker": "Demain",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -222,15 +226,15 @@ DECLARE
     "details.name.title": "Neuer Name: {title}",
     "details.both.title": "Neuer Name und Notizen: {title}",
     "details.name.body": "Vorher: „{old}“.",
-    "mail.changed.subject": "{title} hat sich geändert",
+    "mail.changed.subject": "Ein Gig, für den du angefragt wurdest, hat sich geändert",
     "mail.changed.kicker": "Gig geändert",
     "mail.changed.headline": "Neu: {changes}.",
     "mail.changed.intro": "{band} hat {title} am {when} geändert, neu: {changes}. Öffne deine Seite, um es zu sehen und zu sagen, ob es noch passt.",
-    "mail.cancelled.subject": "{title} ist abgesagt",
+    "mail.cancelled.subject": "Ein Gig, für den du angefragt wurdest, ist abgesagt",
     "mail.cancelled.kicker": "Gig abgesagt",
     "mail.cancelled.headline": "Abgesagt.",
     "mail.cancelled.intro": "{band} hat {title} am {when} abgesagt. Du musst dir den Termin nicht mehr freihalten.",
-    "mail.reminder.subject": "Morgen: {title}",
+    "mail.reminder.subject": "Erinnerung für morgen",
     "mail.reminder.kicker": "Morgen",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -254,15 +258,15 @@ DECLARE
     "details.name.title": "Novo nome: {title}",
     "details.both.title": "Novo nome e notas: {title}",
     "details.name.body": "Antes era “{old}”.",
-    "mail.changed.subject": "{title} mudou",
+    "mail.changed.subject": "Um gig em que pediram para você tocar mudou",
     "mail.changed.kicker": "Gig alterado",
     "mail.changed.headline": "Mudou: {changes}.",
     "mail.changed.intro": "{band} alterou {title} de {when}: mudou {changes}. Abra sua página para ver e dizer se ainda dá para você.",
-    "mail.cancelled.subject": "{title} foi cancelado",
+    "mail.cancelled.subject": "Um gig em que pediram para você tocar foi cancelado",
     "mail.cancelled.kicker": "Gig cancelado",
     "mail.cancelled.headline": "Cancelado.",
     "mail.cancelled.intro": "{band} cancelou {title} de {when}. Você não precisa mais reservar a data.",
-    "mail.reminder.subject": "Amanhã: {title}",
+    "mail.reminder.subject": "Lembrete para amanhã",
     "mail.reminder.kicker": "Amanhã",
     "mail.reminder.headline": "{title}",
     "mail.reminder.intro": "{details}",
@@ -774,155 +778,129 @@ CREATE TRIGGER bw_notifications_zz_b8_text
   EXECUTE FUNCTION public.bw_trg_notification_b8_text();
 
 -- ── 4. Emails to subs without an account (278, 279, 281, and 301's reminder) ─
--- One row per sub and kind, sent by bw_sub_email_flush (every minute): a
--- change waits two minutes, so a second one goes in the same email. The text
--- is written here, in the language of the admin who asked the sub; the
--- address is read from band_deputies when queued (send-email reads the row).
-CREATE TABLE IF NOT EXISTS public.bw_sub_email_queue (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  request_id uuid,
-  event_id uuid,
-  band_id uuid,
-  kind text NOT NULL CHECK (kind IN ('changed', 'cancelled', 'reminder')),
-  to_email text NOT NULL CHECK (length(to_email) <= 200),
-  lang text NOT NULL DEFAULT 'en',
-  changes jsonb NOT NULL DEFAULT '[]'::jsonb,
-  -- {subject, kicker, headline, intro, button, when, where, why, token}
-  content jsonb NOT NULL DEFAULT '{}'::jsonb,
-  send_after timestamptz NOT NULL DEFAULT now(),
-  sent_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS bw_sub_email_queue_due_idx ON public.bw_sub_email_queue (send_after) WHERE sent_at IS NULL;
-CREATE INDEX IF NOT EXISTS bw_sub_email_queue_req_idx ON public.bw_sub_email_queue (request_id, kind) WHERE sent_at IS NULL;
-ALTER TABLE public.bw_sub_email_queue ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.bw_sub_email_queue FROM PUBLIC, anon, authenticated;
-GRANT SELECT, UPDATE ON public.bw_sub_email_queue TO service_role;
+-- 292's outbox queues, limits, sends and retries them; here are only the
+-- words, in the language of the admin who asked the sub. A change waits two
+-- minutes, so a second one goes in the same email. The subject is fixed; the
+-- only typed text is the band's name, the gig's title and its place, each
+-- through bw_sub_email_text. No notes. The link to their page is not here:
+-- send-email reads it when it sends, and there is none once the request is gone.
 
--- Queue one email for a sub without an account (no-op when they have an
--- account, no address, or the request is closed).
+-- 292 sent "you are off this gig" for a gig cancelled or deleted until this
+-- was in: from here on it is the cancel below, once.
+DROP TRIGGER IF EXISTS bw_event_deleted_sub_email ON public.events;
+DROP TRIGGER IF EXISTS bw_event_called_off_sub_email ON public.events;
+
+-- An email of this gig still waiting is not sent (a cancel says it all, or
+-- the gig turned into a private quote).
+CREATE OR REPLACE FUNCTION public.bw_sub_email_drop_waiting(p_request uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  o record;
+BEGIN
+  FOR o IN SELECT x.id FROM public.sub_email_outbox x
+            WHERE x.request_id = p_request AND x.kind IN ('changed', 'reminder') LOOP
+    PERFORM public.bw_sub_email_drop(o.id);
+  END LOOP;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_drop_waiting(uuid) FROM PUBLIC, anon, authenticated;
+
+-- One email for a sub without an account (nothing when they have one, or the
+-- request is closed). 292 may still say no (limits, no address, stopped): the
+-- admin sees that in the app (292's bw_sub_email_results).
 CREATE OR REPLACE FUNCTION public.bw_sub_email_enqueue(p_request uuid, p_kind text, p_changes text[] DEFAULT NULL,
                                                         p_day date DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
-  -- b8 12-20 #278: a sub without an account gets an email.
+  -- b8 12-20 #278: a sub without an account gets an email, through 292's outbox.
 DECLARE
   r record;
+  v_waiting uuid;
+  v_before jsonb;
   v_lang text;
   v_when text;
   v_place text;
+  v_title text;
+  v_band text;
   v_vars jsonb;
-  v_q uuid;
-  v_changes jsonb := to_jsonb(coalesce(p_changes, '{}'::text[]));
-  v_details text;
+  v_changes jsonb;
+  v_payload jsonb;
 BEGIN
-  -- Two saves at once queue one email, with both changes.
-  PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email:' || p_request::text));
-  SELECT q.id, q.token, q.status, q.band_id, q.event_id, q.created_by, d.user_id AS deputy_user,
-         nullif(btrim(d.email), '') AS email, b.name AS band_name,
-         coalesce(nullif(btrim(e.title), ''), 'Gig') AS title,
+  SELECT q.status, q.event_id, q.created_by, d.user_id AS deputy_user, b.name AS band_name, e.title,
          -- A repeating event: its next date, not the series' first.
          coalesce(p_day,
                   CASE WHEN coalesce(e.is_recurring, false) AND e.recurrence_rule IS NOT NULL AND coalesce(e.event_date, e.date) IS NOT NULL
                        THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),
                               (now() AT TIME ZONE public.bw_band_time_zone(e.band_id))::date) END,
                   e.event_date, e.date) AS day,
-         lower(coalesce(e.event_type::text, '')) AS event_type,
          coalesce(e.start_time, e."time") AS start, e.load_in_time,
-         nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')), '') AS place
+         concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')) AS place
     INTO r
     FROM public.deputy_requests q
     JOIN public.band_deputies d ON d.id = q.deputy_id
     JOIN public.bands b ON b.id = q.band_id
-    LEFT JOIN public.events e ON e.id = q.event_id
+    JOIN public.events e ON e.id = q.event_id
    WHERE q.id = p_request;
-  IF NOT FOUND OR r.deputy_user IS NOT NULL OR r.email IS NULL OR r.email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN RETURN; END IF;
+  IF NOT FOUND OR r.deputy_user IS NOT NULL THEN RETURN; END IF;
   -- A private quote is hidden from its subs (178).
-  IF r.event_id IS NOT NULL AND public.bw_event_deputy_hidden(r.event_id) THEN RETURN; END IF;
-  IF p_kind = 'changed' AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
-  IF p_kind = 'cancelled' AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
+  IF public.bw_event_deputy_hidden(r.event_id) THEN RETURN; END IF;
+  IF p_kind IN ('changed', 'cancelled') AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
   IF p_kind = 'reminder' AND r.status <> 'available' THEN RETURN; END IF;
 
-  v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE public.bw_series_lang(r.created_by) END;
+  v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE coalesce(nullif(public.bw_series_lang(r.created_by), ''), 'en') END;
+  v_title := coalesce(nullif(public.bw_sub_email_text(r.title, 80), ''), 'Gig');
+  v_band := public.bw_sub_email_text(r.band_name, 80);
+  v_place := nullif(public.bw_sub_email_text(r.place, 120), '');
   v_when := public.bw_series_date(r.day, v_lang)
             || coalesce(' · ' || public.bw_b8_time(r.start, v_lang), '');
 
+  -- Still waiting: this change joins it (one email for a burst of edits).
   IF p_kind = 'changed' THEN
-    -- Still waiting: this change joins it (one email for a burst of edits).
-    SELECT id INTO v_q FROM public.bw_sub_email_queue
-     WHERE request_id = p_request AND kind = 'changed' AND sent_at IS NULL
-     ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
-    IF v_q IS NOT NULL THEN
-      UPDATE public.bw_sub_email_queue SET changes = public.bw_b8_change_union(changes, v_changes) WHERE id = v_q;
-      v_changes := (SELECT changes FROM public.bw_sub_email_queue WHERE id = v_q);
+    SELECT x.id, x.payload -> 'changes' INTO v_waiting, v_before FROM public.sub_email_outbox x
+     WHERE x.request_id = p_request AND x.kind = 'changed'
+     ORDER BY x.created_at DESC, x.id LIMIT 1;
+  END IF;
+
+  FOR pass IN 1 .. 2 LOOP
+    CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
+    IF pass = 1 THEN
+      v_changes := public.bw_b8_change_union(v_before, to_jsonb(coalesce(p_changes, '{}'::text[])));
+    ELSE
+      v_changes := to_jsonb(coalesce(p_changes, '{}'::text[]));
     END IF;
-  ELSIF p_kind = 'cancelled' THEN
-    -- A cancel says it all: a change still waiting is not sent.
-    DELETE FROM public.bw_sub_email_queue WHERE request_id = p_request AND sent_at IS NULL;
-  ELSIF EXISTS (SELECT 1 FROM public.bw_sub_email_queue WHERE request_id = p_request AND kind = 'reminder'
-                 AND event_id IS NOT DISTINCT FROM r.event_id AND content ->> 'day' = r.day::text) THEN
-    RETURN;
-  END IF;
-
-  v_vars := jsonb_build_object('band', r.band_name, 'title', r.title, 'when', v_when,
-                               'changes', public.bw_b8_change_words(v_changes, v_lang));
-  IF p_kind = 'reminder' THEN
-    v_details := concat_ws(' · ',
-      CASE WHEN r.load_in_time IS NOT NULL THEN public.bw_b8_text('remind.loadin', v_lang, jsonb_build_object('t', public.bw_b8_time(r.load_in_time, v_lang))) END,
-      CASE WHEN r.start IS NOT NULL THEN public.bw_b8_text('remind.start', v_lang, jsonb_build_object('t', public.bw_b8_time(r.start, v_lang))) END,
-      r.place);
-    v_vars := v_vars || jsonb_build_object('details', v_details);
-  END IF;
-
-  IF v_q IS NULL THEN
-    INSERT INTO public.bw_sub_email_queue (request_id, event_id, band_id, kind, to_email, lang, changes, send_after)
-    VALUES (p_request, r.event_id, r.band_id, p_kind, r.email, v_lang, v_changes,
-            CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END)
-    RETURNING id INTO v_q;
-  END IF;
-  UPDATE public.bw_sub_email_queue SET content = jsonb_build_object(
-      'subject', public.bw_b8_text('mail.' || p_kind || '.subject', v_lang, v_vars),
-      'kicker', public.bw_b8_text('mail.' || p_kind || '.kicker', v_lang, v_vars),
+    v_vars := jsonb_build_object('band', v_band, 'title', v_title, 'when', v_when,
+      'changes', public.bw_b8_change_words(v_changes, v_lang),
+      'details', concat_ws(' · ',
+        CASE WHEN r.load_in_time IS NOT NULL THEN public.bw_b8_text('remind.loadin', v_lang, jsonb_build_object('t', public.bw_b8_time(r.load_in_time, v_lang))) END,
+        CASE WHEN r.start IS NOT NULL THEN public.bw_b8_text('remind.start', v_lang, jsonb_build_object('t', public.bw_b8_time(r.start, v_lang))) END,
+        v_place));
+    v_payload := jsonb_build_object(
+      'lang', v_lang,
+      'subject', public.bw_b8_text('mail.' || p_kind || '.subject', v_lang),
+      'kicker', public.bw_b8_text('mail.' || p_kind || '.kicker', v_lang),
       'headline', public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars),
       'intro', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars),
       'button', public.bw_b8_text('mail.button', v_lang),
       'when_label', public.bw_b8_text('mail.when', v_lang), 'when', v_when,
-      'where_label', public.bw_b8_text('mail.where', v_lang), 'where', r.place,
+      'where_label', public.bw_b8_text('mail.where', v_lang), 'where', v_place,
       'why', public.bw_b8_text('mail.why', v_lang, v_vars),
-      'band', r.band_name, 'day', r.day,
-      -- A deleted gig's link no longer opens: no button then.
-      'token', r.token)
-   WHERE id = v_q;
+      'band', v_band, 'day', r.day, 'changes', v_changes);
+    -- False: it went out a moment ago, so this change gets its own.
+    IF pass = 1 THEN
+      IF public.bw_sub_email_update(v_waiting, v_payload) THEN RETURN; END IF;
+    END IF;
+  END LOOP;
+
+  IF p_kind = 'cancelled' THEN PERFORM public.bw_sub_email_drop_waiting(p_request); END IF;
+  -- A reminder goes once for each day.
+  PERFORM public.bw_sub_email_reserve(p_request, p_kind,
+    CASE WHEN p_kind = 'reminder' THEN r.day::text END, r.day,
+    CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END, v_payload);
 EXCEPTION WHEN others THEN
   IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   RAISE WARNING 'bw_sub_email_enqueue: %', SQLERRM;
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date) FROM PUBLIC, anon, authenticated;
-
--- Every minute: what is due goes to send-email ('sub_notice', by id). Marked
--- sent first: an email is never sent twice.
-CREATE OR REPLACE FUNCTION public.bw_sub_email_flush()
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
-DECLARE
-  r record;
-  v_n integer := 0;
-BEGIN
-  FOR r IN
-    UPDATE public.bw_sub_email_queue q SET sent_at = now()
-     WHERE q.id IN (SELECT id FROM public.bw_sub_email_queue
-                     WHERE sent_at IS NULL AND send_after <= now()
-                     ORDER BY send_after LIMIT 50 FOR UPDATE SKIP LOCKED)
-    RETURNING q.id
-  LOOP
-    PERFORM public.bw_dispatch_email('sub_notice', jsonb_build_object('queueId', r.id));
-    v_n := v_n + 1;
-  END LOOP;
-  -- Sent a month ago: the address and text of who has no account go.
-  DELETE FROM public.bw_sub_email_queue WHERE sent_at < now() - interval '30 days';
-  RETURN v_n;
-END;
-$f$;
-REVOKE ALL ON FUNCTION public.bw_sub_email_flush() FROM PUBLIC, anon, authenticated;
 
 -- ── 5. Subs: who is told (278, 280, 281) ────────────────────────────────────
 -- 086's trigger, plus: a sub with an account who has not answered yet hears of
@@ -957,9 +935,6 @@ BEGIN
           PERFORM public.bw_deputy_notify(r.id, 'cancelled');
         ELSE
           PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
-          -- The request goes with the gig: the email can't link to it.
-          UPDATE public.bw_sub_email_queue SET content = content - 'token', request_id = NULL
-           WHERE request_id = r.id AND sent_at IS NULL;
         END IF;
       END LOOP;
     END IF;
@@ -973,7 +948,7 @@ BEGIN
      OR (coalesce(NEW.status, '') = 'cancelled'
          AND public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id)) THEN
     -- An email still waiting (a change a moment ago) is not sent either.
-    DELETE FROM public.bw_sub_email_queue WHERE event_id = NEW.id AND sent_at IS NULL;
+    PERFORM public.bw_sub_email_drop_waiting(q.id) FROM public.deputy_requests q WHERE q.event_id = NEW.id;
     RETURN NEW;
   END IF;
 
@@ -1221,17 +1196,5 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_deputy_request_extras(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.bw_deputy_request_extras(text) TO anon, authenticated;
-
--- ── 8. Every minute: the subs' emails ───────────────────────────────────────
-DO $c$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
-    PERFORM cron.unschedule('bw-sub-emails') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-sub-emails');
-    PERFORM cron.schedule('bw-sub-emails', '* * * * *', 'SELECT public.bw_sub_email_flush()');
-  ELSE
-    RAISE WARNING '298: pg_cron is missing, bw_sub_email_flush is not scheduled';
-  END IF;
-END
-$c$;
 
 COMMIT;
