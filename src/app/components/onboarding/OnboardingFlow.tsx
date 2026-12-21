@@ -24,6 +24,8 @@ import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvi
 import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError, requestJoinWithInvite, joinRequestStatus } from '@/lib/services/invitations';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
 import { DuoAuthLayout } from './DuoAuthLayout';
+import { ActionError } from '@/app/components/bw/SaveStatus';
+import { PillButton } from '@/app/components/bw/Form';
 import { brandPlan, flowScreen } from './onboardingSteps';
 import { t } from '@/lib/i18n';
 import { AUTH_SCREEN_PARAM, START_PARAM, authScreenFromUrl, dropUrlParams } from '@/lib/authCallback';
@@ -183,24 +185,37 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
   }, [isAuthenticated, screenMode, path, startOnboarding]);
 
-  // Handle invite token on mount
-  useEffect(() => {
-    if (inviteToken) {
-      setIsLoading(true);
-      setInviteCodeError(null);
-      loadInviteData(inviteToken).then((success) => {
-        setIsLoading(false);
-        if (success) {
-          startOnboarding('joiner');
-          setScreenMode('flow');
-        } else {
-          setInviteCodeError(
-            t('This invite link isn’t valid any more. Ask your band admin for a new one.')
-          );
-        }
-      });
-    }
+  // Handle invite token on mount. Dec 20 feedback 204: no connection (or a
+  // server that didn't answer) is not a dead invite: it says so, with Try again.
+  const [inviteLinkProblem, setInviteLinkProblem] = useState<'network' | 'server' | null>(null);
+  const openInviteLink = useCallback(() => {
+    if (!inviteToken) return;
+    setIsLoading(true);
+    setInviteCodeError(null);
+    setInviteLinkProblem(null);
+    void loadInviteData(inviteToken).then((result) => {
+      setIsLoading(false);
+      if (result === 'ok') {
+        startOnboarding('joiner');
+        setScreenMode('flow');
+      } else if (result === 'network' || result === 'server') {
+        setInviteLinkProblem(result);
+      } else {
+        setInviteCodeError(
+          t('This invite link isn’t valid any more. Ask your band admin for a new one.')
+        );
+      }
+    });
   }, [inviteToken, loadInviteData, startOnboarding]);
+  useEffect(() => {
+    openInviteLink();
+  }, [openInviteLink]);
+  // Back online: try the link again by itself.
+  useEffect(() => {
+    if (inviteLinkProblem !== 'network') return;
+    window.addEventListener('online', openInviteLink);
+    return () => window.removeEventListener('online', openInviteLink);
+  }, [inviteLinkProblem, openInviteLink]);
 
   const handleBackToWelcome = useCallback(() => {
     resetOnboarding();
@@ -584,6 +599,28 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
         />
+      </div>
+    );
+  }
+
+  // An invite link that couldn't be checked (204): still good, Try again.
+  if (inviteLinkProblem) {
+    return duo(
+      <div
+        className="min-h-screen bg-background text-foreground flex flex-col justify-center gap-6 px-6 max-w-md mx-auto w-full"
+        style={{ paddingTop: 'calc(var(--safe-top) + 24px)', paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}
+      >
+        <div className="flex flex-col gap-1">
+          <p className="bw-label-sm text-muted-foreground">{t('Invite code')}</p>
+          <h1 className="bw-h2">{t('Join a band')}</h1>
+        </div>
+        <ActionError
+          message={inviteLinkProblem === 'network' ? t('No connection. Your invite is still good.') : inviteErrorMessage('server')}
+          onRetry={openInviteLink}
+        />
+        <PillButton variant="outline" onClick={() => setInviteLinkProblem(null)}>
+          {t('Back')}
+        </PillButton>
       </div>
     );
   }

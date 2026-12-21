@@ -6682,6 +6682,22 @@ const dict: Dictionary = {
   "Couldn’t load the gear": "Impossible de charger le matériel",
   "No match for “{query}”": "Aucun résultat pour « {query} »",
   "Save {name}?": "Enregistrer {name} ?",
+  "Already in this band": "Déjà dans ce groupe",
+  "Ask the band for a new one.": "Demande-en un nouveau au groupe.",
+  "Couldn’t load the invite": "Impossible de charger l’invitation",
+  "Couldn’t load your band": "Impossible de charger ton groupe",
+  "No connection. Your invite is still good.": "Pas de connexion. Ton invitation est toujours valable.",
+  "Not deleted": "Non supprimé",
+  "Not saved: you’re not an admin any more.": "Non enregistré : tu n’es plus admin.",
+  "Search didn’t work": "La recherche n’a pas fonctionné",
+  "See {name}": "Voir {name}",
+  "The invite was not sent": "L’invitation n’a pas été envoyée",
+  "This invite expired": "Cette invitation a expiré",
+  "You already answered this invite": "Tu as déjà répondu à cette invitation",
+  "{name} is already in this band": "{name} est déjà dans ce groupe",
+  "{name} is still a member. Not saved": "{name} est toujours membre. Non enregistré",
+  "{name} is still an admin. Not saved": "{name} est toujours admin. Non enregistré",
+  "{name} is still in the band. Not removed": "{name} est toujours dans le groupe. Non retiré",
 };
 
 export default dict;
