@@ -645,7 +645,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre una canción que tenga partes vocales: en el lector de canciones, o en el Live.",
+            "Abre una canción que tenga partes vocales: en el lector de canciones, o en el Live. Para una canción que aún no tiene partes de voz, ábrela en su página: **Quién canta qué** está debajo de la última línea.",
             "En la leyenda de arriba de la letra, toca **Quién canta qué**. Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
             "Para añadir un cantante, toca **Añadir una voz**, toca un miembro, escribe su parte en **Su parte**, por ejemplo «Armonía arriba», y toca **Añadir**. Una canción puede tener todas las voces que necesite.",
             "Toca un nombre y luego toca debajo las partes que canta y las líneas de la letra que canta: cada línea que tocas toma el color de ese cantante. Toca otra vez una línea para quitársela.",
