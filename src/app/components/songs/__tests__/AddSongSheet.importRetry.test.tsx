@@ -167,6 +167,21 @@ describe('the screen goes away during an import', () => {
     expect(server.songs.map((x) => (x as { band_id?: string }).band_id)).toEqual(['band-1', 'band-1']);
   });
 
+  it('a new import after that goes to the band chosen now; the songs added before are handed over', async () => {
+    server.refuse = ['Harbor Lights (live)'];
+    const onSavedMany = vi.fn();
+    const { rerender } = render(sheet({ onSavedMany }));
+    await importTwo();
+    await screen.findByRole('button', { name: 'Try again' });
+    server.refuse = [];
+    rerender(sheet({ onSavedMany, bandId: 'band-2' }));
+    await tap('Import 2 songs');
+    await waitFor(() => expect(onSavedMany).toHaveBeenCalledTimes(2));
+    expect(onSavedMany.mock.calls[0][0]).toMatchObject([{ title: 'Harbor Lights', band_id: 'band-1' }]);
+    expect(onSavedMany.mock.calls[1][0].every((x: Song) => x.band_id === 'band-2')).toBe(true);
+    expect(server.songs.filter((x) => x.title === 'Harbor Lights (live)')).toMatchObject([{ band_id: 'band-2' }]);
+  });
+
   it('also when the first song was the one refused, and with the role you have there', async () => {
     server.refuse = ['Harbor Lights'];
     const onSavedMany = vi.fn();

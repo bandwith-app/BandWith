@@ -229,6 +229,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setImporting(true);
     setImportFailed(false);
     setError(null);
+    // Other songs, with the band changed since: the ones already added are handed over first.
+    if (!retry && importedRef.current.length && importBandRef.current.bandId !== bandId) {
+      report(importedRef.current, { alreadyThere: 0, unchecked: uncheckedRef.current, late: true });
+      importedRef.current = [];
+      uncheckedRef.current = false;
+    }
     // What an import that stopped half way already added or kept.
     const before = importedRef.current;
     if (!retry && !before.length) importBandRef.current = { bandId, isAdmin };
