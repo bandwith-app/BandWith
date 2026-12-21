@@ -1,29 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { openedCharges, quoteAsOpened, quoteValidUntil } from '../quoteEditOpen';
+import { keptFee, quoteValidUntil } from '../quoteEditOpen';
 
 // Urgent 12-20 #295 and #125: how a saved quote opens in the editor.
 
-describe('openedCharges (#295): a stored fee is a billed fee', () => {
-  it('a fee saved with its "included" flag on opens as billed separately', () => {
-    expect(openedCharges({ soundIncluded: true, soundFee: 900 })).toEqual({ soundIncluded: false });
-    expect(openedCharges({ soundFee: 900, productionTier: 'none' })).toEqual({ soundIncluded: false, productionTier: 'standard' });
-    expect(openedCharges({ travelIncluded: true, travelFee: 120 })).toEqual({ travelIncluded: false, travelMode: 'separate' });
-    expect(openedCharges({ accommodationNeeded: false, accommodationFee: 300 })).toEqual({ accommodationNeeded: true, accommodationMode: 'separate' });
-    expect(openedCharges({ mealsIncluded: true, mealsFee: 60, lightsIncluded: true, lightsFee: 150, backlineIncluded: true, backlineFee: 80 })).toEqual({
-      mealsIncluded: false,
-      lightsIncluded: false,
-      backlineIncluded: false,
-    });
+describe('keptFee (#295, review #5): a charge the user did not change stays as stored', () => {
+  it('a saved quote keeps the stored fee of a charge left alone, "included" or not', () => {
+    expect(keptFee({ saved: true, unchanged: true, stored: 900, computed: 0 })).toBe(900);
+    expect(keptFee({ saved: true, unchanged: true, stored: '150', computed: 0 })).toBe(150);
+    expect(keptFee({ saved: true, unchanged: true, stored: null, computed: 0 })).toBe(0);
   });
-
-  it('nothing changes for fees of 0 (included, or a quote made in today’s editor)', () => {
-    expect(openedCharges({ soundIncluded: true, soundFee: 0, productionTier: 'pro', travelMode: 'included', travelFee: 0 })).toEqual({});
-  });
-
-  it('only a saved quote is adjusted; a new one opens as given', () => {
-    expect(quoteAsOpened({ soundIncluded: true, soundFee: 900 })).toEqual({ soundIncluded: true, soundFee: 900 });
-    expect(quoteAsOpened({ id: 'q1', soundIncluded: true, soundFee: 900 })).toMatchObject({ id: 'q1', soundIncluded: false, soundFee: 900 });
-    expect(quoteAsOpened(undefined)).toBeUndefined();
+  it('a charge changed, or a new quote: the editor’s fee', () => {
+    expect(keptFee({ saved: true, unchanged: false, stored: 900, computed: 0 })).toBe(0);
+    expect(keptFee({ saved: false, unchanged: true, stored: 900, computed: 300 })).toBe(300);
   });
 });
 

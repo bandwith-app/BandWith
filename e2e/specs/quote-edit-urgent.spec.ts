@@ -45,8 +45,14 @@ async function editQuote(app: App, quoteId: string) {
 const titleField = (app: App) => wizard(app).getByLabel(app.t('Event title')).first();
 
 /** Save. `sent`: the client already has the quote, so the sheet to send the update comes next. */
-async function save(app: App, opts: { sent?: boolean } = {}) {
+async function save(app: App, opts: { sent?: boolean; keepExpired?: boolean } = {}) {
   await wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save'))}$`) }).last().click();
+  if (opts.keepExpired) {
+    // Review #1: an expired quote the client has: the app offers to renew it first.
+    const renew = app.page.getByRole('dialog', { name: app.t('Renew this quote?') });
+    await expect(renew).toBeVisible();
+    await renew.getByRole('button', { name: app.t('Keep the old date') }).click();
+  }
   await expect(wizard(app)).toBeHidden();
   if (opts.sent) {
     const pdf = app.page.getByRole('dialog', { name: app.t('Quote PDF ready') });
@@ -112,6 +118,36 @@ test.describe('293: a notification about another quote while one is being edited
   });
 });
 
+test.describe('293, review: every way to another quote goes through the same question', () => {
+  test('a notification about the quote already open leaves the editor as it is @smoke', async ({ app }) => {
+    await editQuote(app, GALA);
+    await titleField(app).fill('My edited title');
+    await notifyQuote(app, GALA);
+    await app.settle();
+    await expect(app.page.getByRole('dialog', { name: app.t('Open another quote?') })).toHaveCount(0);
+    await expect(titleField(app)).toHaveValue('My edited title');
+  });
+
+  test('two panes: a tap on another quote in the list asks first @smoke', async ({ app }, testInfo) => {
+    test.skip(!['ipad-landscape', 'duo-book'].includes(testInfo.project.name), 'the list beside the editor: iPad landscape, Duo book');
+    await editQuote(app, GALA);
+    await titleField(app).fill('My edited title');
+    // The list stays beside the editor: its birthday row.
+    await app.page.getByRole('button', { name: /^Rachel Kim 40th birthday party/ }).first().click();
+    const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
+    await expect(ask).toBeVisible();
+    await app.page.screenshot({ path: testInfo.outputPath('ask-list.png') });
+    await ask.getByRole('button', { name: app.t('Keep editing') }).last().click();
+    await expect(titleField(app)).toHaveValue('My edited title');
+    await expect(wizard(app)).toContainText('Q-2026-0013');
+    // The open quote's own row: nothing to ask, the editor stays.
+    await app.page.getByRole('button', { name: /^Northwind Conferences Year-end gala/ }).first().click();
+    await app.settle();
+    await expect(ask).toBeHidden();
+    await expect(titleField(app)).toHaveValue('My edited title');
+  });
+});
+
 test.describe('294: a reopened quote shows its lineup ticked', () => {
   test('people in the quote are ticked, a tap removes, nobody is saved twice', async ({ app }) => {
     await app.editDb((db) => {
@@ -163,6 +199,9 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
     expect(after.event_name).toBe('Year-end gala 2027');
     expect([after.base_fee, after.sound_fee, after.total]).toEqual([3800, 900, 4700]);
     expect(after.valid_until).toBe(before.valid_until);
+    // Review #5: and shown as before (the client page, the PDF).
+    const shown = (r: typeof before) => [r.sound_included !== false, r.production_tier || 'standard', Boolean(r.travel_included), r.travel_fee || 0];
+    expect(shown(after)).toEqual(shown(before));
   });
 
   test('an expired quote stays expired after a small fix; changing Validity moves the date', async ({ app }) => {
@@ -173,7 +212,7 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
     });
     await editQuote(app, GALA);
     await titleField(app).fill('Year-end gala!');
-    await save(app, { sent: true });
+    await save(app, { sent: true, keepExpired: true });
     expect((await quoteRow(app, GALA)).valid_until).toBe(expired);
 
     await editQuote(app, GALA);

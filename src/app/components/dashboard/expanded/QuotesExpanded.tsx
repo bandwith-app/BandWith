@@ -188,14 +188,25 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editing, or discard and open the other quote): opened over the editor,
   // its "Edit quote" saved the open quote's fields onto the other one.
   const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
+  // Review #2: every way to another quote (a notification, a row of the list beside the
+  // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
+  // already in the editor is no other quote: nothing to ask.
+  const openQuote = (q: MockQuote) => {
+    if (!isCreating) {
+      setSelectedQuote(q);
+      return;
+    }
+    if (editingQuote?.id && q.id === editingQuote.id) return;
+    setFocusWhileEditing(q);
+  };
   useEffect(() => {
     if (!focusQuoteId) return;
     const q = quotes.find((x) => x.id === focusQuoteId);
     if (!q) return;
-    if (isCreating) setFocusWhileEditing(q);
-    else setSelectedQuote(q);
+    if (!isCreating) setSelectedQuote(q);
+    else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
     onFocusConsumed?.();
-  }, [focusQuoteId, quotes, onFocusConsumed, isCreating]);
+  }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id]);
 
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
@@ -488,6 +499,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const handleEditQuote = (quote: Quote) => {
+    // Review #2: another quote's Edit while one is in the editor asks first.
+    if (isCreating && editingQuote?.id !== quote.id) {
+      setFocusWhileEditing(quote as MockQuote);
+      return;
+    }
     setSelectedQuote(null);
     setEditingQuote(quote);
     // For now, just open creation wizard - in full implementation would pre-populate
@@ -650,7 +666,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               <motion.button
                 type="button"
                 key={quote.id}
-                onClick={() => setSelectedQuote(quote)}
+                onClick={() => openQuote(quote)}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 + i * 0.04 }}

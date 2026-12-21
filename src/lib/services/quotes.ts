@@ -680,10 +680,18 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
     // copied, it would hide the new booking's "create the gig" and "Date confirmed" cards.
     const { gig_retired_at: _retired, ...quoteData } = rest as typeof rest & { gig_retired_at?: string | null };
 
+    // Review 12-20 #1: a copy is a new offer, valid from today for the original's validity
+    // (an expired original's date, copied, sent the copy out already expired).
+    const days = Number((quoteData as { validity_days?: number }).validity_days) > 0 ? Number((quoteData as { validity_days?: number }).validity_days) : 30;
+    const until = new Date();
+    until.setDate(until.getDate() + days);
+    const validUntil = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`;
+
     const { data, error } = await createQuote(
       {
         ...quoteData,
         status: 'draft',
+        valid_until: validUntil,
       },
       musicians?.map(({ id, quote_id, created_at, ...m }) => m)
     );

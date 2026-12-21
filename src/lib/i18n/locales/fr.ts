@@ -6619,6 +6619,12 @@ const dict: Dictionary = {
   "the other quote": "l’autre devis",
   "Your fee stays. This lineup comes to {amount}.": "Votre prix reste le même. Avec cette formation, le calcul donne {amount}.",
   "Recalculate": "Recalculer",
+  "Renew this quote?": "Renouveler ce devis ?",
+  "Renew for {count} days": "Renouveler pour {count} jours",
+  "Keep the old date": "Garder l’ancienne date",
+  "This quote expired on {date}. Renew it for {count} days?": "Ce devis a expiré le {date}. Le renouveler pour {count} jours ?",
+  "Renew from today": "Renouveler à partir d’aujourd’hui",
+  "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Cet éditeur affichait un autre devis, rien n’a donc été enregistré. Ouvrez le devis et refaites la modification.",
 };
 
 export default dict;

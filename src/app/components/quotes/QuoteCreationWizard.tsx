@@ -88,7 +88,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
 import { MiniNumber } from './MiniNumber';
-import { quoteAsOpened, quoteValidUntil } from './quoteEditOpen';
+import { isSavedQuote, keptFee, localDatePlus, quoteAsOpened, quoteValidUntil } from './quoteEditOpen';
 import { sameQuoteMusician, uniqueQuoteMusicians } from '@/lib/quoteMusicians';
 import { NumberPickButton } from '@/app/components/ui/NumberPicker';
 import { MAX_QUOTE_OPTIONS, QuoteOptionsComparison, optionLetter } from './QuoteOptionsComparison';
@@ -638,7 +638,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [eventDate, setEventDate] = useState(
     initialData?.eventDate || todayLocal()
   );
-  const [eventTimeStart, setEventTimeStart] = useState(initialData?.eventTimeStart || '20:00');
+  // Review 12-20 #9: a saved quote without a start time keeps none (its date on hold is
+  // not moved to 8 PM); a new quote starts at 8 PM.
+  const [eventTimeStart, setEventTimeStart] = useState(initialData?.eventTimeStart || (isSavedQuote(initialData) ? '' : '20:00'));
   const [eventTimeEnd, setEventTimeEnd] = useState(initialData?.eventTimeEnd || '23:30');
   const [guestCount, setGuestCount] = useState<number | undefined>(initialData?.guestCount);
   const [venueName, setVenueName] = useState(initialData?.venueName || '');
@@ -780,6 +782,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           : 'included'
         : 'included')
   );
+  // 12-20 #295, review #5: the charges as the quote opened: one left alone keeps its stored
+  // fee and how it is shown (the client page and the PDF), whatever the editor's rule says.
+  const [openedCharges] = useState(() => ({
+    soundIncluded, soundFee, productionTier, travelMode, travelIncluded, travelFee, accommodationMode, accommodationNeeded, accommodationFee,
+  }));
   const [accommodationRooms, setAccommodationRooms] = useState<number>(
     initialData?.accommodationRooms || 3
   );
@@ -1276,13 +1283,30 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     return baseFee > 0 ? baseFee : musiciansTotal > 0 ? musiciansTotal : 0;
   }, [baseFee, musiciansTotal]);
 
-  const effectiveTravelFee = travelMode === 'separate' && !travelIncluded ? travelFee : 0;
-  const effectiveAccommodationFee =
-    accommodationMode === 'separate' && accommodationNeeded ? accommodationFee : 0;
-  const effectiveSoundFee = !soundIncluded && productionTier !== 'none' ? soundFee : 0;
-  const effectiveMealsFee = mealsIncluded ? 0 : mealsFee;
-  const effectiveLightsFee = lightsIncluded ? 0 : lightsFee;
-  const effectiveBacklineFee = backlineIncluded ? 0 : backlineFee;
+  const travelUnchanged =
+    travelMode === openedCharges.travelMode && travelIncluded === openedCharges.travelIncluded && travelFee === openedCharges.travelFee;
+  const accommodationUnchanged =
+    accommodationMode === openedCharges.accommodationMode &&
+    accommodationNeeded === openedCharges.accommodationNeeded &&
+    accommodationFee === openedCharges.accommodationFee;
+  const soundUnchanged =
+    soundIncluded === openedCharges.soundIncluded && soundFee === openedCharges.soundFee && productionTier === openedCharges.productionTier;
+  const effectiveTravelFee = keptFee({
+    saved: isEditing, unchanged: travelUnchanged, stored: initialData?.travelFee,
+    computed: travelMode === 'separate' && !travelIncluded ? travelFee : 0,
+  });
+  const effectiveAccommodationFee = keptFee({
+    saved: isEditing, unchanged: accommodationUnchanged, stored: initialData?.accommodationFee,
+    computed: accommodationMode === 'separate' && accommodationNeeded ? accommodationFee : 0,
+  });
+  const effectiveSoundFee = keptFee({
+    saved: isEditing, unchanged: soundUnchanged, stored: initialData?.soundFee,
+    computed: !soundIncluded && productionTier !== 'none' ? soundFee : 0,
+  });
+  // Meals, lights and backline have no control here: a saved quote's stay as stored.
+  const effectiveMealsFee = keptFee({ saved: isEditing, unchanged: true, stored: initialData?.mealsFee, computed: mealsIncluded ? 0 : mealsFee });
+  const effectiveLightsFee = keptFee({ saved: isEditing, unchanged: true, stored: initialData?.lightsFee, computed: lightsIncluded ? 0 : lightsFee });
+  const effectiveBacklineFee = keptFee({ saved: isEditing, unchanged: true, stored: initialData?.backlineFee, computed: backlineIncluded ? 0 : backlineFee });
 
   const travelAndProductionAmount =
     effectiveTravelFee +
@@ -1422,22 +1446,37 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // 12-20 #129: the lineup changed while the fee was one set by hand (or a
   // saved quote's): the fee stays, and Recalculate offers this lineup's price.
-  const [feeKeptOverLineup, setFeeKeptOverLineup] = useState(false);
+  // Review #3: a quote saved with someone twice opens without the copy; the fee it
+  // inflated stays until Recalculate (shown at once).
+  const [feeKeptOverLineup, setFeeKeptOverLineup] = useState(() => {
+    const own = initialData?.musicians?.filter(m => !m.isExternal) || [];
+    return uniqueQuoteMusicians(own).length < own.length;
+  });
+  // Review #4: per musician only (a package has its own price, picked with it).
   const keepFee = () => {
-    if (!baseFeeManuallyEdited) return false;
+    if (pricingSettings.pricing_mode !== 'per_musician' || !baseFeeManuallyEdited) return false;
     setFeeKeptOverLineup(true);
     return true;
   };
-  const recalculatedBase = useMemo(
-    () =>
+  // Review #4: one price for a lineup, for the fee that follows it and for Recalculate:
+  // a musician fee typed in the quote counts (the band's roster fees as the band set).
+  const [musicianFeesTyped, setMusicianFeesTyped] = useState(false);
+  const lineupBaseFor = useCallback(
+    (list: QuoteMusician[], perf: PerformanceType, feesTyped: boolean) =>
       computeLineupBase(
-        selectedMusicians,
-        performanceType,
+        list,
+        perf,
         pricingSettings.pricing_mode === 'flat_packages' ? selectedPackageId || undefined : undefined,
         eventDate,
-        pricingSettings
+        feesTyped && pricingSettings.pricing_mode === 'per_musician'
+          ? { ...pricingSettings, use_roster_member_fees: true }
+          : pricingSettings
       ),
-    [computeLineupBase, selectedMusicians, performanceType, selectedPackageId, eventDate, pricingSettings]
+    [computeLineupBase, selectedPackageId, eventDate, pricingSettings]
+  );
+  const recalculatedBase = useMemo(
+    () => lineupBaseFor(selectedMusicians, performanceType, musicianFeesTyped),
+    [lineupBaseFor, selectedMusicians, performanceType, musicianFeesTyped]
   );
   const showRecalculate = feeKeptOverLineup && pricingLoaded && recalculatedBase !== baseFee;
   const recalculateFee = () => {
@@ -1464,12 +1503,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (!pricingLoaded) return;
     setSelectedPackageId(pkg.id);
     setPerformanceType(pkg.performanceType);
+    // Review #4: a package comes with its price (the fee kept over a lineup is per musician).
+    setBaseFeeManuallyEdited(false);
+    setFeeKeptOverLineup(false);
 
     const targetCount = Math.min(pkg.musiciansCount, availableMusicians.length);
     const nextRoster = availableMusicians.slice(0, targetCount);
     setSelectedMusicians(nextRoster);
-    // 12-20 #129: a fee set by hand (or the saved quote's) stays; Recalculate offers the package's.
-    if (keepFee()) return;
 
     const computed = calculateLineupBaseFromSettings({
       packageId: pkg.id,
@@ -1503,9 +1543,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       return { ...m, fee };
     });
     setSelectedMusicians(updated);
+    // The formation's own fees: none typed any more.
+    setMusicianFeesTyped(false);
     if (keepFee()) return;
-    const nextBase = computeLineupBase(updated, type, undefined, eventDate, pricingSettings);
-    setBaseFee(nextBase);
+    setBaseFee(lineupBaseFor(updated, type, false));
   };
 
   const toggleMusician = (musician: QuoteMusician) => {
@@ -1536,33 +1577,17 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       setPerformanceType(nextPerf);
       // 12-20 #129: a fee set by hand (or the saved quote's) stays; Recalculate offers this lineup's.
       if (keepFee()) return;
-      const nextBase = computeLineupBase(
-        updated,
-        nextPerf,
-        undefined,
-        eventDate,
-        pricingSettings
-      );
-      setBaseFee(nextBase);
+      setBaseFee(lineupBaseFor(updated, nextPerf, musicianFeesTyped));
     }
   };
 
   const updateMusicianFee = (musician: QuoteMusician, fee: number) => {
     if (!pricingLoaded) return;
     const keep = keepFee();
+    setMusicianFeesTyped(true);
     setSelectedMusicians(prev => {
       const updated = prev.map(m => (sameQuoteMusician(m, musician) ? { ...m, fee } : m));
-      if (pricingSettings.pricing_mode === 'per_musician' && !keep) {
-        const rosterSum = updated.reduce((sum, m) => sum + (m.fee || 0), 0);
-        const calc = calculateLineupBaseFromSettings({
-          performanceType,
-          musiciansCount: Math.max(1, updated.length),
-          rosterFeesSum: rosterSum > 0 ? rosterSum : undefined,
-          eventMonth: getEventMonthFromDate(eventDate),
-          settings: { ...pricingSettings, use_roster_member_fees: true },
-        });
-        setBaseFee(calc.totalLineupBase);
-      }
+      if (pricingSettings.pricing_mode === 'per_musician' && !keep) setBaseFee(lineupBaseFor(updated, performanceType, true));
       return updated;
     });
   };
@@ -1835,7 +1860,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       eventName: finalEventName,
       eventType: (eventType || 'wedding') as QuoteEventType,
       eventDate: eventDate || todayLocal(),
-      eventTimeStart: eventTimeStart || '20:00',
+      eventTimeStart: eventTimeStart || (isEditing ? '' : '20:00'),
       eventTimeEnd: eventTimeEnd || undefined,
       guestCount,
       venueName: venueName || 'TBD',
@@ -1859,11 +1884,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       reverseCharge,
       currency: quoteCurrency,
       baseFee: lineupBaseAmount,
-      travelIncluded: travelMode !== 'separate',
+      // Review #5: a charge left alone is saved as stored (how the client page shows it).
+      travelIncluded: isEditing && travelUnchanged && initialData?.travelIncluded !== undefined ? initialData.travelIncluded : travelMode !== 'separate',
       travelFee: effectiveTravelFee,
       travelDistanceKm,
       travelMode,
-      accommodationNeeded: accommodationMode === 'separate',
+      accommodationNeeded:
+        isEditing && accommodationUnchanged && initialData?.accommodationNeeded !== undefined
+          ? initialData.accommodationNeeded
+          : accommodationMode === 'separate',
       accommodationFee: effectiveAccommodationFee,
       accommodationMode,
       accommodationRooms,
@@ -1928,8 +1957,29 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const [pricingSettledFor, setPricingSettledFor] = useState<string | null>(null);
 
   const travelBusy = travelPending !== null || venuePending !== null || isCalculatingDistance;
+  // Review 12-20 #1: asked once per editor; Renew saves once the new date is worked out.
+  const clientHasQuote = ['SENT', 'VIEWED', 'NEGOTIATING'].includes(String(initialData?.status || ''));
+  const renewAnsweredRef = useRef(false);
+  const [renewAsk, setRenewAsk] = useState<{ share: boolean; send: boolean } | null>(null);
+  const [renewThen, setRenewThen] = useState<{ share: boolean; send: boolean } | null>(null);
+  useEffect(() => {
+    if (!renewThen || !validityPicked) return;
+    const next = renewThen;
+    setRenewThen(null);
+    handleCreate(next.share, next.send);
+  });
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    // Review 12-20 #1: an expired quote going to the client (shared, sent, or the update
+    // of one the client has) is offered a renewal first: kept on an edit, its date had passed.
+    if (
+      !renewAnsweredRef.current &&
+      validUntilDate < todayLocal() &&
+      (sendImmediately || sendToClient || clientHasQuote)
+    ) {
+      setRenewAsk({ share: sendImmediately, send: sendToClient });
+      return;
+    }
     if (optionUnpriced >= 0) {
       setPricingMissing('unpriced');
       return;
@@ -2104,6 +2154,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
 
   // Shared Lineup + Extra Sets UI block (used in Step 1 and Edit Accordion 03)
   const lineupCount = selectedMusicians.length;
+  // Review #8: someone in the saved quote who is no longer in the band is still a row
+  // (ticked; a tap takes them out), so "N of M" counts what the list shows.
+  const rosterRows = [
+    ...availableMusicians,
+    ...selectedMusicians.filter(m => !m.isExternal && !availableMusicians.some(a => sameQuoteMusician(a, m))),
+  ];
   // Lines on this quote that are not from the band's catalog (typed here or in the drawer).
   const quoteOnlyItems = customItems.filter(
     it => !activeCatalogServices.some(srv => it.id === srv.id || it.name === srv.name),
@@ -2206,7 +2262,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <FieldLabel>{t('Lineup formation package')}</FieldLabel>
           {pricingSettings.pricing_mode === 'per_musician' && (
             <span className="bw-label-xs text-muted-foreground">
-              {t('{count} of {total} selected', { count: lineupCount, total: availableMusicians.length })}
+              {t('{count} of {total} selected', { count: lineupCount, total: rosterRows.length })}
             </span>
           )}
         </div>
@@ -2252,7 +2308,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <span className="bw-label-sm text-foreground">
             {lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
           </span>
-          {availableMusicians.length > 0 && (
+          {rosterRows.length > 0 && (
             <PillButton
               variant="outline"
               size="sm"
@@ -2296,7 +2352,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden flex flex-col divide-y divide-border border-y border-border"
             >
-              {availableMusicians.map(musician => {
+              {rosterRows.map(musician => {
                 // 12-20 #294: matched by profile (a saved quote's entry has the profile id).
                 const isSelected = selectedMusicians.some(m => sameQuoteMusician(m, musician));
                 const currentMusician = selectedMusicians.find(m => sameQuoteMusician(m, musician));
@@ -2938,7 +2994,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </div>
         </div>
       </div>
-      <span className="bw-body-sm text-muted-foreground -mt-2">{t('Valid until {date}', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>
+      <div className="flex items-center justify-between gap-3 -mt-2">
+        <span className="bw-body-sm text-muted-foreground min-w-0">{t('Valid until {date}', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>
+        {/* Review 12-20 #1: the saved date stays on an edit (#125); picking the validity
+            already shown changes nothing, so the saved quote can be renewed from today here. */}
+        {isEditing && !validityPicked && validUntilDate !== localDatePlus(new Date(), validityDays) && (
+          <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={() => setValidityPicked(true)}>
+            {t('Renew from today')}
+          </PillButton>
+        )}
+      </div>
 
       {/* VAT exempt + show bank details */}
       <div className="flex flex-col gap-2">
@@ -3435,7 +3500,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {clientEmail ? ` · ${clientEmail}` : ''}
           </p>
           <p>
-            {eventDate ? formattedDateStr : t('Date TBD')} · {clockRange(eventTimeStart, eventTimeEnd)} · {venueName || t('Venue TBD')}
+            {[eventDate ? formattedDateStr : t('Date TBD'), clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
             {venueCity ? `, ${venueCity}` : ''}
           </p>
           <p>
@@ -3540,7 +3605,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         onToggle={() => toggleEditSection('date_venue')}
         stepNumber="02"
         title={t('Date & venue')}
-        summary={`${formattedDateStr} · ${clockRange(eventTimeStart, eventTimeEnd)} · ${venueName || t('Venue TBD')}`}
+        summary={[formattedDateStr, clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
       >
         {renderStep2()}
       </QuoteAccordionCard>
@@ -3930,6 +3995,52 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     pane: true,
   });
 
+  // Review 12-20 #1: an expired quote about to reach the client.
+  const renewSheet = (
+    <BwSheet
+      open={!!renewAsk}
+      onClose={() => setRenewAsk(null)}
+      overline={t('Expired')}
+      title={t('Renew this quote?')}
+      closeLabel={t('Cancel')}
+      tone="light"
+      zIndex={170}
+      portal
+      footer={
+        <div className="flex flex-col gap-2">
+          <PillButton
+            onClick={() => {
+              renewAnsweredRef.current = true;
+              setValidityPicked(true);
+              setRenewThen(renewAsk);
+              setRenewAsk(null);
+            }}
+          >
+            {t('Renew for {count} days', { count: validityDays })}
+          </PillButton>
+          <PillButton
+            variant="outline"
+            onClick={() => {
+              renewAnsweredRef.current = true;
+              const next = renewAsk;
+              setRenewAsk(null);
+              if (next) handleCreate(next.share, next.send);
+            }}
+          >
+            {t('Keep the old date')}
+          </PillButton>
+        </div>
+      }
+    >
+      <p className="bw-body-md text-muted-foreground">
+        {t('This quote expired on {date}. Renew it for {count} days?', {
+          date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
+          count: validityDays,
+        })}
+      </p>
+    </BwSheet>
+  );
+
   const sendPreview = sendPreviewOpen ? (
     <QuoteSendPreview
       open
@@ -3996,7 +4107,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               </div>
               <h1 className="bw-h1 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h1>
               <span className="bw-body-sm text-muted-foreground">
-                {formattedDateStr} · {clockRange(eventTimeStart, eventTimeEnd)} · {venueName || t('Venue TBD')}
+                {[formattedDateStr, clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
               </span>
             </div>
             <RailCover pane />
@@ -4022,6 +4133,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           </>,
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
+        {renewSheet}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
@@ -4415,6 +4527,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         {pricingMissingBanner}
         {pendingOverlay('screen')}
         {sendPreview}
+        {renewSheet}
       <LeaveWizardSheet
           open={leaveOpen}
           what="quote"
@@ -4544,6 +4657,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       )}
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
       {sendPreview}
+      {renewSheet}
       <LeaveWizardSheet
         open={leaveOpen}
         what="quote"

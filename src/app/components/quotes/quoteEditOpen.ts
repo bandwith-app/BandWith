@@ -12,38 +12,21 @@ export const isSavedQuote = (q: Partial<Quote> | undefined): boolean => Boolean(
 const fee = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
 
 /**
- * 12-20 #295: the charges a saved quote bills on their own. The database
- * counts every stored fee in the total (bw_quote_totals, 183), whatever its
- * "included" flag says, and the editor stores only the fees it bills (0 for
- * one included). A quote saved before the editor kept a production type
- * (older data, the demo's) has "sound included" with a sound fee of $900 in
- * its total: opened as included, the editor billed 0 and the first save
- * dropped it ($4,700 became $3,800). Here a stored fee above 0 opens as
- * billed separately, so the total stays what was quoted.
+ * 12-20 #295: the fee a save writes for one charge (sound, travel, ...). The
+ * database counts every stored fee in the total (bw_quote_totals, 183),
+ * whatever its "included" flag says, and the editor bills only the fees it
+ * shows as separate (0 for one included). A quote saved before the editor
+ * kept a production type (older data, the demo's) has "sound included" with
+ * a sound fee of $900 in its total: the first save dropped it ($4,700 became
+ * $3,800). Review #5: nor may a save change how the client page and the PDF
+ * show it. So a saved quote keeps a charge as stored, fee and presentation,
+ * until the user changes that charge; then the editor's rule applies.
  */
-export const openedCharges = (q: Partial<Quote>): Partial<Quote> => {
-  const out: Partial<Quote> = {};
-  if (fee(q.soundFee) > 0) {
-    out.soundIncluded = false;
-    if (q.productionTier === 'none') out.productionTier = 'standard';
-  }
-  if (fee(q.mealsFee) > 0) out.mealsIncluded = false;
-  if (fee(q.lightsFee) > 0) out.lightsIncluded = false;
-  if (fee(q.backlineFee) > 0) out.backlineIncluded = false;
-  if (fee(q.travelFee) > 0) {
-    out.travelIncluded = false;
-    out.travelMode = 'separate';
-  }
-  if (fee(q.accommodationFee) > 0) {
-    out.accommodationNeeded = true;
-    out.accommodationMode = 'separate';
-  }
-  return out;
-};
+export const keptFee = (opts: { saved: boolean; unchanged: boolean; stored: unknown; computed: number }): number =>
+  opts.saved && opts.unchanged ? fee(opts.stored) : opts.computed;
 
-/** The quote the editor opens: a saved one with its billed charges as stored. */
-export const quoteAsOpened = (q: Partial<Quote> | undefined): Partial<Quote> | undefined =>
-  q && isSavedQuote(q) ? { ...q, ...openedCharges(q) } : q;
+/** The quote the editor opens, as it was handed (a later one never replaces it, #293). */
+export const quoteAsOpened = (q: Partial<Quote> | undefined): Partial<Quote> | undefined => q;
 
 /** A local calendar date `days` after `from`, as YYYY-MM-DD. */
 export const localDatePlus = (from: Date, days: number): string => {
