@@ -748,7 +748,6 @@ const dict: Dictionary = {
   "{name} said yes to play.": "{name} ha detto sì.",
   "Date to be confirmed": "Data da confermare",
   "{name} deleted": "{name} eliminato",
-  "Keep": "Tieni",
   "Delete and tell {name}": "Elimina e avvisa {name}",
   "{name} doesn’t know yet: send them a message. Their spots are open for another sub.": "{name} non lo sa ancora: mandagli un messaggio. I suoi posti sono liberi per un altro sostituto.",
   "Checking {name}’s gigs…": "Controllo dei gig di {name}…",
