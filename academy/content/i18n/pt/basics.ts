@@ -864,7 +864,7 @@ const basics: AreaText = {
         { type: "p", text: "A linha no alto resume tudo, por exemplo **Push e e-mail ativados** ou **Push e e-mail desativados**. Na web ela fala só do e-mail: **E-mail ativado** ou **E-mail desativado**." },
         { type: "p", text: "Essas escolhas ficam salvas na sua conta, então valem em todos os seus dispositivos. Se não der para salvar, o botão volta à posição anterior e o app explica o motivo." },
         { type: "p", text: "**Novidades do produto** também cobre um lembrete amigável: quando nada acontece em uma banda por mais de 7 dias, os admins recebem um e-mail com dois próximos passos fáceis, no máximo uma vez por período parado. Desative **Novidades do produto** ou **Notificações por e-mail** e ele para." },
-        { type: "note", tone: "tip", text: "Convites e enquetes urgentes sempre mostram um alerta, mesmo com o push desativado. A caixa de avisos guarda tudo." },
+        { type: "note", tone: "tip", text: "Convites e enquetes urgentes sempre mostram um alerta no app, mesmo com o push desativado e na web. A caixa de avisos guarda tudo." },
       ],
     },
     {

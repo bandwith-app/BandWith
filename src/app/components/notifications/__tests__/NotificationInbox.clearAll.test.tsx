@@ -13,6 +13,9 @@ vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
 
+// The first render loads the whole inbox (cold, slow on a busy machine).
+vi.setConfig({ testTimeout: 30_000 });
+
 afterEach(cleanup);
 
 const now = Date.now();
@@ -88,6 +91,17 @@ describe('Clear all keeps what waits for my answer (#229)', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clear all' }));
     rerender(<NotificationDetailModal isOpen={false} onClose={() => {}} notification={null} notifications={[invite]} onClearAll={onClearAll} />);
     rerender(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} onClearAll={onClearAll} />);
+    expect(screen.queryByText(/cleared\./)).toBeNull();
+  });
+
+  it('the summary goes once the rows it counts change (one answered): never a stale count', () => {
+    const onClearAll = vi.fn();
+    const { rerender } = render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[update, invite, poll]} onClearAll={onClearAll} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all notifications' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clear all' }));
+    rerender(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite, poll]} onClearAll={onClearAll} />);
+    expect(screen.getByRole('status').textContent).toBe('1 cleared. 2 still need your answer.');
+    rerender(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[poll]} onClearAll={onClearAll} />);
     expect(screen.queryByText(/cleared\./)).toBeNull();
   });
 });

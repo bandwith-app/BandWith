@@ -20,7 +20,7 @@ vi.mock('@/lib/services/notifications', () => ({
   declineNotice: (previous: string | null | undefined) => (String(previous || '').toLowerCase() === 'confirmed' ? 'dropout' : 'declined'),
 }));
 
-import { sendAnswerNotice, answerNoticeFailedText, adminNamesToTell, type AnswerNoticeInput } from '../answerNotice';
+import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, type AnswerNoticeInput } from '../answerNotice';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
 
@@ -106,20 +106,58 @@ describe('what the member reads when the notice failed (#288)', () => {
     ];
     expect(adminNamesToTell(members, 'jonah')).toEqual(['Emma']);
   });
+
+  it('an admin with no name here: "the admins", never one name for two', () => {
+    const members = [
+      { user_id: 'emma', role: 'admin', is_active: true, profile: { full_name: 'Emma Parker' } },
+      { user_id: 'x', role: 'admin', is_active: true, profile: null },
+    ];
+    expect(adminNamesToTell(members, 'jonah')).toEqual([]);
+  });
+
+  it('no band to read admins from: nothing to tell (no Try again that can never work)', async () => {
+    expect(await sendAnswerNotice({ ...base, bandId: '' })).toEqual({ kind: 'none' });
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('the toast after an answer (#288)', () => {
+  const done = 'You dropped out of this event.';
+  it('told, or nobody to tell: the green message, no Try again', () => {
+    expect(answerDoneToast(t, [{ kind: 'told' }], done, ['Emma'])).toEqual({ message: done, type: 'success', retry: false });
+    expect(answerDoneToast(t, [{ kind: 'none' }], done, ['Emma'])).toEqual({ message: done, type: 'success', retry: false });
+  });
+
+  it('not told: never the green message; the admin by name, with Try again', () => {
+    expect(answerDoneToast(t, [{ kind: 'failed' }], done, ['Emma'])).toEqual({
+      message: "Your answer is saved. Emma wasn't told yet.", type: 'error', duration: 12000, retry: true,
+    });
+  });
+
+  it('several answers sent on reconnect, some not told: one message for all, the admins', () => {
+    const toast = answerDoneToast(t, [{ kind: 'failed' }, { kind: 'failed' }], 'The admins were told.', ['Emma']);
+    expect(toast).toMatchObject({ message: "Your answer is saved. The admins weren't told yet.", type: 'error', retry: true });
+  });
 });
 
 describe('the app says "dropped out" only once the admins were told (#288)', () => {
   const src = appSource;
   const body = (name: string) => {
-    const start = src.indexOf(`const ${name} = async`);
+    const start = src.indexOf(`const ${name} = `);
     return src.slice(start, src.indexOf('\n  };\n', start));
   };
 
   for (const [name, green] of [['handleEventDecline', 'You dropped out of this event.'], ['handleEventAccept', "You're confirmed!"]] as const) {
-    it(`${name}: the green message comes after the notice, from its outcome`, () => {
+    it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
       const fn = body(name);
-      expect(fn).toContain('tellAdminsOfAnswer(');
-      expect(fn.indexOf('tellAdminsOfAnswer(')).toBeLessThan(fn.indexOf(green));
+      expect(fn).toMatch(new RegExp(`sayAnswerDone\\(\\[await tellAdminsOfAnswer\\(told\\)\\], t\\(["']${green.replace(/[.!?]/g, '\\$&')}["']\\)`));
+      expect(fn).not.toMatch(/setSaveToast\(\{ message: t\((["'])(You dropped out of this event\.|You're confirmed!)\1\)/);
     });
   }
+
+  it('the toast comes from answerDoneToast; the replay of answers given offline makes one toast', () => {
+    expect(body('sayAnswerDone')).toContain('answerDoneToast(t, outcomes, done, names)');
+    expect(src).toMatch(/Promise\.all\(sent\.map\(\(r\) => tellAdminsOfAnswer\(r\)\)\)/);
+    expect(src).not.toMatch(/sent\.forEach\(\(r\) => \{ void tellAdminsOfAnswer/);
+  });
 });

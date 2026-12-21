@@ -864,7 +864,7 @@ const basics: AreaText = {
         { type: "p", text: "La riga in alto riassume la situazione, per esempio **Push ed email attive** o **Push ed email disattivate**. Sul web parla solo dell’email: **Email attive** o **Email disattivate**." },
         { type: "p", text: "Queste scelte sono salvate nel tuo account, quindi valgono su tutti i tuoi dispositivi. Se il salvataggio non riesce, l’interruttore torna com’era e l’app spiega il motivo." },
         { type: "p", text: "**Novità del prodotto** comprende anche un promemoria amichevole: quando in una band non succede nulla da più di 7 giorni, i suoi admin ricevono un’email con due semplici prossimi passi, al massimo una volta per ogni periodo di silenzio. Disattiva **Novità del prodotto** o **Notifiche email** e non arriva più." },
-        { type: "note", tone: "tip", text: "Inviti e sondaggi urgenti mostrano sempre un avviso, anche con le push disattivate. Le notifiche nell’app conservano tutto." },
+        { type: "note", tone: "tip", text: "Inviti e sondaggi urgenti mostrano sempre un avviso nell’app, anche con le push disattivate e sul web. Le notifiche nell’app conservano tutto." },
       ],
     },
     {

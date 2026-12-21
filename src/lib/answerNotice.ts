@@ -38,6 +38,8 @@ export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
 
 export async function sendAnswerNotice(r: AnswerNoticeInput): Promise<AnswerNoticeOutcome> {
   const once = { answerRequest: r.requestId };
+  // No band to read admins from: nobody can be told, and sending again would never help.
+  if (!r.bandId || !r.eventId) return { kind: 'none' };
   try {
     if (r.status === 'confirmed') {
       // Already going: the admins were told the first time.
@@ -65,12 +67,15 @@ interface BandMemberLike {
   profile?: { full_name?: string | null; email?: string | null } | null;
 }
 
-/** First names of the band's active admins other than the member (who a notice goes to). */
+/**
+ * First names of the band's active admins other than the member (who a notice
+ * goes to). Empty when one of them has no name to show: then "the admins".
+ */
 export function adminNamesToTell(members: BandMemberLike[] | null | undefined, memberUserId: string | undefined): string[] {
-  return (members || [])
+  const names = (members || [])
     .filter((m) => m.role === 'admin' && m.is_active !== false && !!m.user_id && m.user_id !== memberUserId)
-    .map((m) => personFirstName(m.profile ?? {}, ''))
-    .filter(Boolean);
+    .map((m) => personFirstName(m.profile ?? {}, ''));
+  return names.every(Boolean) ? names : [];
 }
 
 /** What the member reads when the notice failed: one admin by first name, else "the admins". */
@@ -78,4 +83,28 @@ export function answerNoticeFailedText(t: (key: string, vars?: Record<string, st
   return adminNames.length === 1
     ? t("Your answer is saved. {name} wasn't told yet.", { name: adminNames[0] })
     : t("Your answer is saved. The admins weren't told yet.");
+}
+
+export interface AnswerToast {
+  message: string;
+  type: 'success' | 'error';
+  duration?: number;
+  /** Offer Try again (sends the same answers' notices again). */
+  retry: boolean;
+}
+
+/**
+ * The toast after one or more answers (#288): `done` in green when every
+ * notice went (or there was nobody to tell); otherwise the "wasn't told yet"
+ * error with Try again, naming the one admin only for a single answer.
+ */
+export function answerDoneToast(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  outcomes: AnswerNoticeOutcome[],
+  done: string,
+  adminNames: string[],
+): AnswerToast {
+  const failed = outcomes.filter((o) => o.kind === 'failed').length;
+  if (failed === 0) return { message: done, type: 'success', retry: false };
+  return { message: answerNoticeFailedText(t, outcomes.length === 1 ? adminNames : []), type: 'error', duration: 12000, retry: true };
 }

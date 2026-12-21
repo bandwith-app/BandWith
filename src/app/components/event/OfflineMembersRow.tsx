@@ -56,6 +56,13 @@ const OfflineMembersRowInner: React.FC<{
   const [reminded, setReminded] = useState<Record<string, 'sending' | 'refused' | 'failed'>>({});
   // Reminders this device sent (time), read when the list opens: they hold for 6 hours.
   const [stamps, setStamps] = useState<Record<string, string>>({});
+  // While the list is open, "Reminded at 3:10 PM" gives way to Remind once its 6 hours are up.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, [open]);
 
   useEffect(() => {
     let alive = true;
@@ -106,6 +113,8 @@ const OfflineMembersRowInner: React.FC<{
   const gigState = remindState({ eventDate, now });
   const memberState = (userId: string) => remindState({ eventDate, now, last: stamps[userId] ?? lastRemindAt(eventId, userId) });
   const all = counts.ready === counts.total;
+  // Someone the viewer could remind (never themselves).
+  const othersNotReady = counts.notReady.some((m) => m.userId !== currentUserId);
   return (
     <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Offline')}>
       <div className="flex items-center gap-2">
@@ -127,7 +136,7 @@ const OfflineMembersRowInner: React.FC<{
         </button>
         <AcademyHelpButton article="offline-members-ready" size="sm" />
       </div>
-      {!all && gigState.kind === 'early' && (
+      {othersNotReady && gigState.kind === 'early' && (
         // More than 7 days before the gig: when it will work, not a button that fails (#247).
         <p className="bw-body-sm text-muted-foreground flex items-center gap-2">
           <Bell className="w-4 h-4 shrink-0" aria-hidden />

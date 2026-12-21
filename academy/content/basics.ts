@@ -858,7 +858,7 @@ const basics: AreaModule = {
         { type: "p", text: "The line at the top sums it up, for example **Push and email on** or **Push and email off**. On the web it speaks of email only: **Email on** or **Email off**." },
         { type: "p", text: "These choices are saved on your account, so they apply on all your devices. If saving fails, the switch goes back and the app says why." },
         { type: "p", text: "**Product news** also covers one friendly reminder: when nothing has happened in a band for more than 7 days, its admins get an email with two easy next steps, at most once per quiet spell. Turn **Product news** or **Email notifications** off and it stops." },
-        { type: "note", tone: "tip", text: "Urgent invites and polls always show a pop-up, even when push is off. The inbox keeps everything." },
+        { type: "note", tone: "tip", text: "Urgent invites and polls always show a pop-up in the app, even with push off and on the web. The inbox keeps everything." },
       ],
     },
     {

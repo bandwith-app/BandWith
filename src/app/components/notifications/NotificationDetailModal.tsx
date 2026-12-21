@@ -537,12 +537,16 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       setFilter('all');
                     }}
                   />
-                  {clearedNote && allNotifications.length > 0 && (
-                    <p role="status" className="bw-body-sm text-muted-foreground">
-                      {t('{count} cleared.', { count: clearedNote.cleared })}{' '}
-                      {clearedNote.kept === 1 ? t('1 still needs your answer.') : t('{count} still need your answer.', { count: clearedNote.kept })}
-                    </p>
-                  )}
+                  {/* Always there, so screen readers hear the line when it fills; it goes once
+                      the rows it counts change (one answered, a new one in). */}
+                  <p role="status" className={cn('bw-body-sm text-muted-foreground', !(clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0) && 'sr-only')}>
+                    {clearedNote && clearedNote.kept === clearSplit.keep.length && clearSplit.clear.length === 0 && (
+                      <>
+                        {t('{count} cleared.', { count: clearedNote.cleared })}{' '}
+                        {clearedNote.kept === 1 ? t('1 still needs your answer.') : t('{count} still need your answer.', { count: clearedNote.kept })}
+                      </>
+                    )}
+                  </p>
 
                   {displayedNotifications.length === 0 ? (
                     /* Figma: Inbox empty — centred icon tile, no card */

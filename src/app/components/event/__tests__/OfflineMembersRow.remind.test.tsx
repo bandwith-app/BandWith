@@ -54,6 +54,23 @@ describe('Remind only when it can work (#247)', () => {
     expect(screen.queryByText('Try again')).toBeNull();
   });
 
+  it('early, and only the viewer is not ready: no "Remind from" (nobody to remind)', async () => {
+    vi.setSystemTime(new Date(2026, 11, 21, 12, 0));
+    m.status = [ready('u-1'), ready('u-2')];
+    render(<OfflineMembersRow eventId="ev-1" eventDate="2027-01-15" members={lineup} online currentUserId="u-4" />);
+    await screen.findByRole('button', { name: /Offline: 2 of 3 members ready/ });
+    expect(screen.queryByText(/^Remind from /)).toBeNull();
+  });
+
+  it('"Reminded at" gives way to Remind when its 6 hours are up, with the list left open', async () => {
+    recordRemind('ev-1', 'u-2', new Date(NOW.getTime() - 6 * 3_600_000 + 90_000));
+    render(<OfflineMembersRow eventId="ev-1" eventDate="2027-01-15" members={lineup} online />);
+    await open();
+    expect(screen.queryByRole('button', { name: 'Remind Luis Ortiz' })).toBeNull();
+    vi.advanceTimersByTime(120_000);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remind Luis Ortiz' })).toBeTruthy());
+  });
+
   it('a reminder sent: "Reminded at 3:10 PM", kept when the gig is opened again', async () => {
     const { unmount } = render(<OfflineMembersRow eventId="ev-1" eventDate="2027-01-15" members={lineup} online />);
     await open();

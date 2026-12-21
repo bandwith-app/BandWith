@@ -859,7 +859,7 @@ const basics: AreaText = {
         { type: "p", text: "La línea de arriba lo resume, por ejemplo **Push y correo activados** o **Push y correo desactivados**. En la web habla solo del correo: **Correo activado** o **Correo desactivado**." },
         { type: "p", text: "Estas preferencias se guardan en tu cuenta, así que se aplican en todos tus dispositivos. Si falla el guardado, el interruptor vuelve atrás y la app te dice por qué." },
         { type: "p", text: "**Novedades del producto** también incluye un recordatorio amable: cuando en una banda no ha pasado nada durante más de 7 días, sus admins reciben un email con dos pasos fáciles para seguir, como mucho una vez por cada periodo de calma. Desactiva **Novedades del producto** o **Notificaciones por correo** y deja de llegar." },
-        { type: "note", tone: "tip", text: "Las invitaciones y los sondeos urgentes siempre muestran un aviso, aunque las push estén desactivadas. El buzón lo guarda todo." },
+        { type: "note", tone: "tip", text: "Las invitaciones y los sondeos urgentes siempre muestran un aviso en la app, aunque las push estén desactivadas y también en la web. El buzón lo guarda todo." },
       ],
     },
     {

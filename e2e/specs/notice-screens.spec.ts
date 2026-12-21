@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventOption, openEventHere, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, SEED } from '../support/flows';
 import { openHub, hubRow } from '../support/hub';
 
 /**
@@ -65,15 +65,17 @@ test.describe('229: Clear all keeps what waits for my answer', () => {
     await app.settle();
     await app.page.getByRole('button', { name: app.t('Clear all notifications'), exact: true }).filter({ visible: true }).first().click();
     const ask = app.page.getByRole('alertdialog').filter({ visible: true }).last();
-    await expect(ask).toContainText(
-      app.t("This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.", { count: 3 }),
-    );
+    // Everything the inbox shows but the two that wait (the three updates, and what else the demo adds).
+    const [pre, post] = app.t("This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.", { count: '§' }).split('§');
+    await expect(ask).toContainText(new RegExp(`${escapeRe(pre)}\\d+${escapeRe(post)}`));
+    const gone = Number(new RegExp(`${escapeRe(pre)}(\\d+)`).exec((await ask.textContent()) || '')?.[1]);
+    expect(gone).toBeGreaterThanOrEqual(3);
     await app.settle();
     await shot(app, '229-confirm');
     await ask.getByRole('button', { name: app.t('Clear all'), exact: true }).click();
     await expect(ask).toBeHidden();
 
-    const summary = `${app.t('{count} cleared.', { count: 3 })} ${app.t('{count} still need your answer.', { count: 2 })}`;
+    const summary = `${app.t('{count} cleared.', { count: gone })} ${app.t('{count} still need your answer.', { count: 2 })}`;
     await expect(app.page.getByText(summary, { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByText(`Gig invitation: ${SEED.wedding}`).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByText('Vote on rehearsal dates').filter({ visible: true }).first()).toBeVisible();
@@ -195,8 +197,10 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     const marta = (await app.readDb()).profiles.find((p) => String(p.full_name).startsWith('Marta'))!.id as string;
     const notices = async () => (await app.readDb()).notifications.filter((n) => n.user_id === marta && n.type === 'member_dropped_out').length;
 
-    await app.tab('Calendar');
-    await openEventHere(app, SEED.wedding);
+    // As its notification opens it (any device and posture; the calendar's card may sit under the Duo's fold).
+    const weddingId = String((await app.readDb()).events.find((e) => e.title === SEED.wedding)!.id);
+    await openGig(app, weddingId);
+    await expect(eventDetail(app)).toBeVisible();
     // The admins' notice can't be saved (no signal for it, a refusal…).
     await app.page.evaluate(() => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { notifications: 'fail' };
@@ -223,5 +227,101 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await expect.poll(notices).toBe(1);
     await app.settle();
     await shot(app, '288-told');
+  });
+
+  // The invitation's answer sheet (from the alert or the inbox) goes the same way (#288).
+  const EV = 'e2e28800-0000-4000-8000-0000000d0001';
+  const TITLE = 'Harbor Lights';
+
+  /** A new gig invitation for Leo (a member), Marta the admin to tell; `tentative`: still an availability check. */
+  async function invite(app: App, tentative: boolean) {
+    await app.editDb((db, { me }) => {
+      const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
+      const marta = db.profiles.find((p) => String(p.full_name).startsWith('Marta'))!;
+      for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
+      const now = new Date().toISOString();
+      db.events.push({
+        id: EV, band_id: band, title: TITLE, event_type: 'gig', status: tentative ? 'quote' : 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
+        start_time: '21:00', end_time: null, venue: 'Harbor Lights Bar', venue_name: 'Harbor Lights Bar', venue_city: 'Brooklyn',
+        fee: 0, price: 0, currency: 'USD', notes: null, created_by: marta.id, created_at: now, updated_at: now, payment_status: 'pending',
+      });
+      db.event_members.push({ id: 'e2e28800-0000-4000-8000-0000000e0001', created_at: now, event_id: EV, user_id: me, role: null, fee: 150, status: 'pending', responded_at: null });
+      db.notifications = db.notifications.filter((n) => n.priority !== 'high' && n.type !== 'event_invite');
+      db.notifications.push({
+        id: 'e2e28800-0000-4000-8000-0000000f0001', user_id: me, band_id: band, type: 'event_invite', title: `Gig invitation: ${TITLE}`,
+        body: 'Are you in?',
+        data: { event_id: EV, event_title: TITLE, event_date: '2027-01-16', event_time: '21:00', event_type: 'gig', requires_rsvp: true, ...(tentative ? { tentative: true } : {}) },
+        read: false, priority: 'high', reference_id: EV, reference_type: 'event', created_at: now,
+      });
+    });
+  }
+
+  const sheetOf = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
+
+  async function openSheet(app: App) {
+    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
+    await app.page.reload();
+    const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
+    await expect(urgent).toBeVisible({ timeout: 20_000 });
+    await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();
+    await expect(sheetOf(app)).toBeVisible();
+    await app.settle();
+  }
+
+  const writesFail = (app: App, fail: boolean) =>
+    app.page.evaluate((on) => {
+      (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = on ? { notifications: 'fail' } : {};
+    }, fail);
+
+  async function martaNotices(app: App, type: string) {
+    const db = await app.readDb();
+    const marta = db.profiles.find((p) => String(p.full_name).startsWith('Marta'))!.id;
+    return db.notifications.filter((n) => n.user_id === marta && n.type === type && (n.data as { event_id?: string })?.event_id === EV).length;
+  }
+
+  test("the answer sheet's Can't make it: not told, then told once on Try again", async ({ app }) => {
+    await invite(app, false);
+    await openSheet(app);
+    await writesFail(app, true);
+    const sheet = sheetOf(app);
+    await sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }).click();
+    await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
+    await expect(sheet).toBeHidden();
+
+    await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    const db = await app.readDb();
+    expect(db.event_members.find((m) => m.event_id === EV && m.user_id === '10000001-0000-4000-8000-000000000001')?.status).toBe('declined');
+    expect(await martaNotices(app, 'member_dropped_out')).toBe(0);
+    await app.settle();
+    await shot(app, '288-sheet-not-told');
+
+    await writesFail(app, false);
+    await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
+    // A no to an invite never accepted: the calm line, not "dropped out" (B-13).
+    await expect(app.page.getByText(app.t('Done. The band’s admins were told.'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect.poll(() => martaNotices(app, 'member_dropped_out')).toBe(1);
+  });
+
+  test('an availability check answered Going: never the thanks alone while the admins were not told', async ({ app }) => {
+    await invite(app, true);
+    await openSheet(app);
+    await writesFail(app, true);
+    const sheet = sheetOf(app);
+    const going = sheet.getByRole('radio', { name: app.t('GOING'), exact: true });
+    if ((await going.getAttribute('aria-checked')) !== 'true') await going.click();
+    await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
+    await expect(sheet).toBeHidden();
+
+    const thanks = app.t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.");
+    await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(thanks, { exact: true })).toHaveCount(0);
+    expect(await martaNotices(app, 'event_confirmed')).toBe(0);
+    await app.settle();
+    await shot(app, '288-check-not-told');
+
+    await writesFail(app, false);
+    await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
+    await expect(app.page.getByText(thanks, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect.poll(() => martaNotices(app, 'event_confirmed')).toBe(1);
   });
 });

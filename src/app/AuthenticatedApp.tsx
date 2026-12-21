@@ -20,7 +20,7 @@ import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
 import { needsYourAnswer } from "@/lib/inboxClear";
-import { adminNamesToTell, answerNoticeFailedText, sendAnswerNotice, type AnswerNoticeOutcome } from "@/lib/answerNotice";
+import { adminNamesToTell, answerDoneToast, sendAnswerNotice, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { carryDraft } from "@/lib/rehearsalCarry";
@@ -48,6 +48,7 @@ import {
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
+  declineNotice,
 } from "@/lib/services/notifications";
 import {
   getUserEventMembership,
@@ -696,7 +697,13 @@ export default function AuthenticatedApp() {
     if (refetchDashboard) refetchDashboard();
   }, (sent) => {
     // Answers given with no signal reached the server: the admins hear now (if not, the member does: #288).
-    sent.forEach((r) => { void tellAdminsOfAnswer(r).then((o) => { if (o.kind === 'failed') sayAnswerDone(o, answerDoneText(r.status), r.bandId, () => tellAdminsOfAnswer(r)); }); });
+    void Promise.all(sent.map((r) => tellAdminsOfAnswer(r))).then((outcomes) => {
+      // One message for every answer whose notice didn't go; Try again sends them all (told once each).
+      const failed = sent.filter((_, i) => outcomes[i].kind === 'failed');
+      if (failed.length === 0) return;
+      const resend = () => Promise.all(failed.map((r) => tellAdminsOfAnswer(r)));
+      sayAnswerDone(failed.map(() => ({ kind: 'failed' as const })), failed.length === 1 ? answerDoneText(failed[0].status, failed[0].previousStatus) : t('Done. The band’s admins were told.'), failed[0].bandId, resend);
+    });
     setRsvpWaiting(null);
     setMembersRefreshKey((k) => k + 1);
   }, (rows) => {
@@ -3993,30 +4000,29 @@ export default function AuthenticatedApp() {
     });
   };
 
-  const answerDoneText = (status: 'confirmed' | 'declined') => (status === 'confirmed' ? t("You're confirmed!") : t('You dropped out of this event.'));
+  /** The green line once the admins were told: "dropped out" only after a Going (B-13). */
+  const answerDoneText = (status: 'confirmed' | 'declined', previous?: string | null) =>
+    status === 'confirmed' ? t("You're confirmed!") : declineNotice(previous) === 'dropout' ? t('You dropped out of this event.') : t('Done. The band’s admins were told.');
 
   /** An answer from the inbox, told to the admins (#288): null when they were (or nothing to tell), else how to send it again. */
-  type NoticeFailed = { outcome: AnswerNoticeOutcome; retry: () => Promise<AnswerNoticeOutcome>; bandId: string };
+  type NoticeFailed = { outcome: AnswerNoticeOutcome; retry: () => Promise<AnswerNoticeOutcome[]>; bandId: string; previous?: string | null };
   const tellInboxAnswer = async (input: Parameters<typeof sendAnswerNotice>[0]): Promise<NoticeFailed | null> => {
     const outcome = await sendAnswerNotice(input);
-    return outcome.kind === 'failed' ? { outcome, retry: () => sendAnswerNotice(input), bandId: input.bandId } : null;
+    return outcome.kind === 'failed' ? { outcome, retry: async () => [await sendAnswerNotice(input)], bandId: input.bandId, previous: input.previousStatus } : null;
   };
 
   /**
    * The answer is done (#288): `done` in green once the admins were told; when they weren't,
    * "Your answer is saved. Emma wasn't told yet." with Try again (the same request: told once).
    */
-  const sayAnswerDone = (outcome: AnswerNoticeOutcome, done: string, bandId: string | undefined, retry: () => Promise<AnswerNoticeOutcome>) => {
-    if (outcome.kind !== 'failed') {
-      setSaveToast({ message: done, type: 'success' });
-      return;
-    }
+  const sayAnswerDone = (outcomes: AnswerNoticeOutcome[], done: string, bandId: string | undefined, retry: () => Promise<AnswerNoticeOutcome[]>) => {
     const names = (bandId || realBand?.id) === realBand?.id ? adminNamesToTell(realBand?.members, user?.id) : [];
+    const toast = answerDoneToast(t, outcomes, done, names);
     setSaveToast({
-      message: answerNoticeFailedText(t, names),
-      type: 'error',
-      duration: 12000,
-      action: { label: t('Try again'), onClick: async () => sayAnswerDone(await retry(), done, bandId, retry) },
+      message: toast.message,
+      type: toast.type,
+      ...(toast.duration ? { duration: toast.duration } : {}),
+      ...(toast.retry ? { action: { label: t('Try again'), onClick: async () => sayAnswerDone(await retry(), done, bandId, retry) } } : {}),
     });
   };
 
@@ -4173,7 +4179,7 @@ export default function AuthenticatedApp() {
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone(await tellAdminsOfAnswer(told), t("You're confirmed!"), told.bandId, () => tellAdminsOfAnswer(told));
+    sayAnswerDone([await tellAdminsOfAnswer(told)], t("You're confirmed!"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -4272,7 +4278,7 @@ export default function AuthenticatedApp() {
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone(await tellAdminsOfAnswer(told), t('You dropped out of this event.'), told.bandId, () => tellAdminsOfAnswer(told));
+    sayAnswerDone([await tellAdminsOfAnswer(told)], t('You dropped out of this event.'), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5883,7 +5889,7 @@ export default function AuthenticatedApp() {
                 : t("Thanks, you're not available. The admins can see your answer.");
               // The admins weren't told: say so, with Try again (#288), never the thanks alone.
               const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText(action === "accept_event" ? 'confirmed' : 'declined'), failed.bandId, failed.retry);
+              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText(action === "accept_event" ? 'confirmed' : 'declined', failed.previous), failed.bandId, failed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
               if (!quoteCheck && navId) setTimeout(() => navigateToEvent(navId), 300);
             }}
@@ -6095,7 +6101,7 @@ export default function AuthenticatedApp() {
               setRsvpNotification(null);
               const thanks = quoteCheck ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.") : null;
               const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText('confirmed'), failed.bandId, failed.retry);
+              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('confirmed'), failed.bandId, failed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
               if (quoteCheck) return;
               if (openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
@@ -6147,7 +6153,7 @@ export default function AuthenticatedApp() {
               setRsvpNotification(null);
               const thanks = quoteCheck ? t("Thanks, you're not available. The admins can see your answer.") : null;
               const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone(failed.outcome, thanks ?? answerDoneText('declined'), failed.bandId, failed.retry);
+              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('declined', failed.previous), failed.bandId, failed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
               if (!quoteCheck && navId) setTimeout(() => navigateToEvent(navId), 300);
             }}

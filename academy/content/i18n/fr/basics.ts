@@ -864,7 +864,7 @@ const basics: AreaText = {
         { type: "p", text: "La ligne du haut résume le tout, par exemple **Push et e-mail activés** ou **Push et e-mail désactivés**. Sur le web, elle ne parle que de l’e-mail : **E-mail activé** ou **E-mail désactivé**." },
         { type: "p", text: "Ces choix sont enregistrés sur ton compte : ils valent sur tous tes appareils. Si l’enregistrement échoue, l’interrupteur revient en arrière et l’app explique pourquoi." },
         { type: "p", text: "**Nouveautés** couvre aussi un rappel amical : quand il ne s’est rien passé dans un groupe depuis plus de 7 jours, ses admins reçoivent un e-mail avec deux prochaines étapes faciles, une fois au plus par période de calme. Désactive **Nouveautés** ou **Notifications par e-mail** et il s’arrête." },
-        { type: "note", tone: "tip", text: "Les invitations et sondages urgents affichent toujours une alerte, même quand le push est désactivé. Les alertes gardent tout." },
+        { type: "note", tone: "tip", text: "Les invitations et sondages urgents affichent toujours une alerte dans l’app, même quand le push est désactivé et sur le web. Les alertes gardent tout." },
       ],
     },
     {

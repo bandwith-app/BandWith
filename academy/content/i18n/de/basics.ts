@@ -864,7 +864,7 @@ const basics: AreaText = {
         { type: "p", text: "Die Zeile oben fasst es zusammen, zum Beispiel **Push und E-Mail an** oder **Push und E-Mail aus**. Im Web spricht sie nur von E-Mail: **E-Mail an** oder **E-Mail aus**." },
         { type: "p", text: "Diese Einstellungen werden in deinem Konto gespeichert und gelten deshalb auf allen deinen Geräten. Schlägt das Speichern fehl, springt der Schalter zurück und die App sagt dir, warum." },
         { type: "p", text: "**Produktneuigkeiten** deckt auch eine freundliche Erinnerung ab: Ist in einer Band seit mehr als 7 Tagen nichts passiert, bekommen ihre Admins eine E-Mail mit zwei einfachen nächsten Schritten, höchstens einmal pro ruhiger Phase. Schalte **Produktneuigkeiten** oder **E-Mail-Mitteilungen** aus, und sie bleibt aus." },
-        { type: "note", tone: "tip", text: "Dringende Einladungen und Umfragen zeigen immer ein Pop-up, auch wenn Push aus ist. Im Posteingang bleibt alles erhalten." },
+        { type: "note", tone: "tip", text: "Dringende Einladungen und Umfragen zeigen in der App immer ein Pop-up, auch wenn Push aus ist und im Web. Im Posteingang bleibt alles erhalten." },
       ],
     },
     {
