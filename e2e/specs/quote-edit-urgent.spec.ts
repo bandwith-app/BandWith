@@ -223,6 +223,38 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
   });
 });
 
+test.describe('125, review: an expired quote is offered a renewal before it reaches the client', () => {
+  test('Save on an expired quote the client has asks; Renew counts the validity from today @smoke', async ({ app }, testInfo) => {
+    const expired = await dayFromToday(app, -3);
+    await app.editDb((db) => {
+      const q = db.quotes.find((r) => r.id === GALA)!;
+      q.valid_until = expired;
+    });
+    const days = Number((await quoteRow(app, GALA)).validity_days) || 30;
+    await editQuote(app, GALA);
+    await openSection(app, '04');
+    const renewToday = wizard(app).getByRole('button', { name: app.t('Renew from today') });
+    await renewToday.scrollIntoViewIfNeeded();
+    await expect(renewToday).toBeVisible();
+    await app.page.screenshot({ path: testInfo.outputPath('renew-today.png') });
+    await titleField(app).fill('Year-end gala!');
+    await wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save'))}$`) }).last().click();
+    const renew = app.page.getByRole('dialog', { name: app.t('Renew this quote?') });
+    await expect(renew).toBeVisible();
+    await app.settle();
+    await app.page.screenshot({ path: testInfo.outputPath('renew.png') });
+    await renew.getByRole('button', { name: app.t('Renew for {count} days', { count: days }) }).click();
+    await expect(wizard(app)).toBeHidden();
+    const pdf = app.page.getByRole('dialog', { name: app.t('Quote PDF ready') });
+    await expect(pdf).toBeVisible();
+    expect((await quoteRow(app, GALA)).valid_until).toBe(await dayFromToday(app, days));
+    await app.settle();
+    const close = new RegExp(`^(${escapeRe(app.t('Done'))}|${escapeRe(app.t('Close'))})$`);
+    await pdf.getByRole('button', { name: close }).filter({ visible: true }).first().click();
+    await openQuote(app, GALA);
+  });
+});
+
 test.describe('129: a fee typed by hand stays when the lineup changes', () => {
   test('adding a musician keeps the fee and offers Recalculate @smoke', async ({ app }) => {
     await editQuote(app, GALA);
