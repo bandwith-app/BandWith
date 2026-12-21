@@ -119,8 +119,10 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   }, []);
   // Decided after the render that follows a save, never on a value read too early.
   useEffect(() => {
-    if (dirty || saving || busy) return;
     const p = pendingRef.current;
+    // The save it waited for failed: the question is open now, and only its answer decides.
+    if (p?.waited && !busy && dirty) p.waited = false;
+    if (dirty || saving || busy) return;
     if (!p) return;
     // Clean now: a move that waited for the form's save goes on; otherwise
     // the form closed under the question, and whoever asked hears "keep editing".
@@ -203,7 +205,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const sheet = (
     <UnsavedChangesSheet
       // Not while the form's own save runs: the move waits for it (see `busy`).
-      open={!!pending && !busy}
+      open={!!pending && (!busy || saving)}
       title={title}
       body={body}
       onSave={canSave ? () => void save() : undefined}
