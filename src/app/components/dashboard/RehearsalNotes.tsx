@@ -597,7 +597,7 @@ export const NotesListSheet: React.FC<{
   return (
     <BwSheet
       open={open}
-      onClose={close}
+      onClose={onClose}
       closeLabel={t('Close sheet')}
       overline={controls.waiting > 0 ? t('Saved when back online') : t('Rehearsal')}
       title={t('Notes · {count}', { count: notes.length })}

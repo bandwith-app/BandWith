@@ -142,6 +142,7 @@ test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app
 
 test('@smoke 40 one word changed in the lyrics: the line timing stays', async ({ app }) => {
   const before = (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] };
+  await openRepertoire(app);
   const sheet = await editSongSection(app, 'Ferry Lights', 'lyrics');
   const box = sheet.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
   const words = await box.inputValue();
