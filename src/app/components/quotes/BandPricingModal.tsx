@@ -60,6 +60,11 @@ import { safePaymentUrl } from '@/lib/quoteBalance';
 import { quoteTaxCountry, quoteTaxNeutralText, quoteTaxText } from '@/lib/quoteTax';
 import { t, useT, intlLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { ActionError } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
+import { UserError, userMessage } from '@/lib/userError';
+import { brandingImageError } from '@/lib/brandingImageError';
 
 export type PricingModalTabType = 'branding' | 'rates' | 'production' | 'services' | 'commercial';
 
@@ -75,6 +80,30 @@ interface BandPricingModalProps {
 
 type TabType = PricingModalTabType;
 const TAB_ORDER: TabType[] = ['rates', 'services', 'production', 'commercial', 'branding'];
+
+// 132: older twins kept in step with a field on screen (one change, not two).
+const TWIN_KEYS = new Set(['core_member_rate', 'margin_divisor', 'session_musician_rate', 'band_origin_lat', 'band_origin_lng']);
+// 133: where a key changed elsewhere is shown, to name it in "Compare".
+const RATES_KEYS = new Set([
+  'pricing_mode', 'base_musician_rate', 'use_roster_member_fees', 'enable_external_sub_rate', 'external_sub_rate',
+  'lineup_packages', 'core_members_count', 'core_member_rate', 'session_musician_rate', 'ceremony_musician_fee',
+  'cocktail_musician_fee', 'dj_hourly_rate', 'band_markup_type', 'band_markup_value', 'margin_divisor',
+]);
+const COMMERCIAL_KEYS = new Set([
+  'currency', 'country', 'seasonal_pricing_enabled', 'peak_season_multiplier', 'low_season_multiplier',
+  'mid_season_multiplier', 'rounding_step', 'peak_months', 'off_peak_months', 'default_vat_rate',
+  'default_deposit_rate', 'default_validity_days',
+]);
+const tabOfKey = (key: string): PricingModalTabType =>
+  RATES_KEYS.has(key)
+    ? 'rates'
+    : COMMERCIAL_KEYS.has(key)
+      ? 'commercial'
+      : key === 'custom_services'
+        ? 'services'
+        : /^(band_origin_|travel_|free_travel_|default_travel_|default_production_|production_)/.test(key)
+          ? 'production'
+          : 'branding';
 
 // The price list's copy of the band's details: shown from the band when empty.
 const BAND_DETAIL_KEYS = ['band_logo_url', 'band_origin_address'] as const;
@@ -294,9 +323,6 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
-  const [saving, setSaving] = useState(false);
-  const [savedSuccess, setSavedSuccess] = useState(false);
-  const [saveError, setSaveError] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   // The band's own prices: until they are read nothing can be saved, so the app's
   // defaults never replace them (12-20, case 130). Try again reads them again.
@@ -331,6 +357,14 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [isDrawingSig, setIsDrawingSig] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const sigInputRef = useRef<HTMLInputElement | null>(null);
+  // 134: the signature picture couldn't be used: why, under its button.
+  const [sigError, setSigError] = useState<string | null>(null);
+  // 133: the prices were changed elsewhere while edits are on screen (kept): the new read.
+  const [elsewhere, setElsewhere] = useState<{ res: BandPricingSettings; keys: string[] } | null>(null);
+  const [comparing, setComparing] = useState(false);
+  // 135: the band's own home address / stage units still to write (the price list is saved).
+  const pendingBandRef = useRef<{ home?: string; units?: StageUnits }>({});
+  const [bandSyncFailed, setBandSyncFailed] = useState<{ home: boolean; units: boolean } | null>(null);
 
   // New service form state
   const [newServiceName, setNewServiceName] = useState('');
@@ -410,6 +444,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       touchedBandKeysRef.current = new Set();
       setPricesLoad('loading');
       setSavePricesFailed(false);
+      setElsewhere(null);
+      setComparing(false);
+      setSigError(null);
+      setBandSyncFailed(null);
+      pendingBandRef.current = {};
       return;
     }
     let current = true;
@@ -433,7 +472,14 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         // A later read in the background (the band's details changed) never replaces what
         // the admin is typing: unsaved edits stay, and Save still writes only those.
         const base = loadedPricesRef.current;
-        if (reread && base && Object.keys(changedPricingKeys(base, settingsRef.current)).length > 0) return;
+        if (reread && base && Object.keys(changedPricingKeys(base, settingsRef.current)).length > 0) {
+          // 133: and says so when the prices did change there, with Compare.
+          const keys = Object.keys(changedPricingKeys(base, withBandDetails(res, isNeverSavedPricing(res))));
+          if (keys.length > 0) setElsewhere({ res, keys });
+          return;
+        }
+        setElsewhere(null);
+        setComparing(false);
         pricesReadForRef.current = effectiveBandId;
         showPrices(res);
         setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
@@ -465,11 +511,13 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingSignature(true);
+    setSigError(null);
     try {
       const url = await uploadBandBrandingAsset(effectiveBandId, file, 'signature');
       setSettings((prev) => ({ ...prev, signature_url: url }));
     } catch (err) {
-      console.error('Signature upload failed:', err);
+      // 134: the old signature stays; the reason shows under the button.
+      setSigError(brandingImageError(err, t('The signature was not uploaded')));
     } finally {
       setUploadingSignature(false);
       e.target.value = '';
@@ -568,7 +616,103 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     return calculateTravelFeeFromSettings(80, sampleMusiciansCount, settings);
   }, [settings, sampleMusiciansCount]);
 
-  useSystemBack(isOpen, onClose);
+  // 136: a card link that isn't https:// is never saved (the balance would drop it).
+  const linkInvalid = !!settings.stripe_payment_link && !safePaymentUrl(settings.stripe_payment_link);
+
+  const persist = async () => {
+    // Never the app's defaults over the band's prices: only what was read can be saved.
+    if (!pricesReady) throw new UserError(t("Couldn't load your prices."));
+    if (linkInvalid) throw new UserError(t('Fix the link to save.'));
+    setSavePricesFailed(false);
+    setBandSyncFailed(null);
+    let saved: BandPricingSettings;
+    let originChanged = false;
+    try {
+      // Only what was changed here, over the band's prices read again now: a copy on this
+      // device (or one changed meanwhile on another) is never written back whole.
+      const edited = { ...settings, band_id: effectiveBandId };
+      const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
+      // Empty in the prices and left alone here: the band's details as saved now (another
+      // device may have changed them), written only where the prices are still empty.
+      const toFill = emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
+      const fillIfEmpty: Partial<BandPricingSettings> = {};
+      if (toFill.length > 0 && effectiveBandId !== 'default') {
+        const { data: band } = await getBandBrandingDetails(effectiveBandId);
+        if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
+        if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
+      }
+      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
+      originChanged = 'band_origin_address' in changes;
+    } catch (err) {
+      // Not saved: the edit stays here to try again, nothing says Saved.
+      if (err instanceof PricesNotReadError) setSavePricesFailed(true);
+      throw err;
+    }
+    showPrices(saved);
+    // Saved over the prices read again: what changed elsewhere is in, with these edits.
+    setElsewhere(null);
+    setComparing(false);
+    // An open quote PDF preview re-renders with the new branding / bank details.
+    window.dispatchEvent(new CustomEvent('bw:band-pricing-saved'));
+    if (onSaved) onSaved(saved);
+    if (effectiveBandId && effectiveBandId !== 'default') {
+      // Name, tagline and logo are not written here: they are edited in the band's details only.
+      // The home base only when it was changed here: the quotes' own starting point can differ.
+      // 135: kept until the band takes it, so Try again writes it even with no new edit.
+      if (originChanged) {
+        if (saved.band_origin_address) pendingBandRef.current.home = saved.band_origin_address;
+        else delete pendingBandRef.current.home;
+      }
+      if (stageUnitsPick) pendingBandRef.current.units = stageUnitsPick;
+      const pending = pendingBandRef.current;
+      const bandUpdates = {
+        ...(pending.home ? { home_base_address: pending.home } : {}),
+        ...(pending.units ? { settings: withStageUnits(selectedBand?.settings, pending.units) } : {}),
+      };
+      if (Object.keys(bandUpdates).length > 0) {
+        // updateBand answers a failure (a refusal reads zero rows: an error too) instead of throwing it.
+        const { error: bandError } = await updateBand(effectiveBandId, bandUpdates);
+        if (bandError) {
+          const failed = { home: !!pending.home, units: !!pending.units };
+          setBandSyncFailed(failed);
+          const what =
+            failed.home && failed.units
+              ? t('Address and stage units not saved')
+              : failed.home
+                ? t('Address not saved')
+                : t('Stage units not saved');
+          throw new UserError(userMessage(bandError, what));
+        }
+        pendingBandRef.current = {};
+      }
+      try {
+        await refreshBands();
+      } catch {
+        /* the band list catches up on its next read */
+      }
+    }
+  };
+  const save = useSaveAction(persist, { fallback: t('Not saved'), savedFor: 2000 });
+  const saving = save.saving;
+  const savedSuccess = save.state.status === 'saved';
+
+  // 132: what differs from the prices as read (and the band's own details still to write).
+  const pricingChanges = pricesReady && loadedPricesRef.current ? Object.keys(changedPricingKeys(loadedPricesRef.current, settings)) : [];
+  const unitsChanged =
+    stageUnitsPick !== null && stageUnitsPick !== stageUnitsFor({ ...(selectedBand ?? {}), country: settings.country });
+  const changeCount = pricingChanges.filter((key) => !TWIN_KEYS.has(key)).length + (unitsChanged ? 1 : 0);
+  const dirty = isOpen && isAdmin && pricesReady && (pricingChanges.length > 0 || unitsChanged || !!bandSyncFailed);
+  const guard = useLeaveGuard({
+    dirty,
+    busy: saving,
+    onSave: () => save.run(),
+    saveError: save.error,
+    onLeave: onClose,
+    title: changeCount > 1 ? t('Save {count} changes?', { count: changeCount }) : undefined,
+  });
+  const close = () => guard.leave(onClose);
+
+  useSystemBack(isOpen, close);
 
   if (!isOpen) return null;
 
@@ -592,65 +736,6 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       </div>
     );
   }
-
-  const handleSave = async () => {
-    // Never the app's defaults over the band's prices: only what was read can be saved.
-    if (!pricesReady) return;
-    setSaving(true);
-    setSaveError(false);
-    setSavePricesFailed(false);
-    let saved: BandPricingSettings;
-    let originChanged = false;
-    try {
-      // Only what was changed here, over the band's prices read again now: a copy on this
-      // device (or one changed meanwhile on another) is never written back whole.
-      const edited = { ...settings, band_id: effectiveBandId };
-      const changes = changedPricingKeys(loadedPricesRef.current ?? edited, edited);
-      // Empty in the prices and left alone here: the band's details as saved now (another
-      // device may have changed them), written only where the prices are still empty.
-      const toFill = emptyInPricesRef.current.filter((key) => !(key in changes) && !touchedBandKeysRef.current.has(key));
-      const fillIfEmpty: Partial<BandPricingSettings> = {};
-      if (toFill.length > 0 && effectiveBandId !== 'default') {
-        const { data: band } = await getBandBrandingDetails(effectiveBandId);
-        if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
-        if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
-      }
-      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
-      originChanged = 'band_origin_address' in changes;
-    } catch (err) {
-      // Not saved: the edit stays here to try again, nothing says Saved.
-      console.warn('[BandPricingModal] pricing not saved:', err);
-      setSaving(false);
-      if (err instanceof PricesNotReadError) setSavePricesFailed(true);
-      else setSaveError(true);
-      return;
-    }
-    showPrices(saved);
-    if (effectiveBandId && effectiveBandId !== 'default') {
-      try {
-        // Name, tagline and logo are not written here: they are edited in the band's details only.
-        // The home base only when it was changed here: the quotes' own starting point can differ.
-        const bandUpdates = {
-          ...(originChanged && saved.band_origin_address ? { home_base_address: saved.band_origin_address } : {}),
-          ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
-        };
-        if (Object.keys(bandUpdates).length > 0) {
-          const { error: bandError } = await updateBand(effectiveBandId, bandUpdates);
-          // updateBand answers a failure instead of throwing it.
-          if (bandError) throw bandError;
-        }
-        await refreshBands();
-      } catch (err) {
-        console.warn('[BandPricingModal] Failed to sync band details:', err);
-      }
-    }
-    setSaving(false);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2000);
-    // An open quote PDF preview re-renders with the new branding / bank details.
-    window.dispatchEvent(new CustomEvent('bw:band-pricing-saved'));
-    if (onSaved) onSaved(saved);
-  };
 
   // Only rates and services go back to the defaults; currency, tax, bank and band details stay (131).
   const handleReset = () => {
@@ -842,13 +927,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   // in them) are still here when it closes. Its editors sit at z 130.
   if (bandRiderOpen && effectiveBandId && effectiveBandId !== 'default') {
     return createPortal(
-      <BandRiderScreen
-        bandId={effectiveBandId}
-        bandName={selectedBand?.name || ''}
-        lineup={bandLineup}
-        units={stageUnits}
-        onClose={() => setBandRiderOpen(false)}
-      />,
+      <>
+        <BandRiderScreen
+          bandId={effectiveBandId}
+          bandName={selectedBand?.name || ''}
+          lineup={bandLineup}
+          units={stageUnits}
+          onClose={() => setBandRiderOpen(false)}
+        />
+        {/* A move made meanwhile (tab bar, notification) still asks about the prices beneath. */}
+        {guard.sheet}
+      </>,
       document.body,
     );
   }
@@ -873,7 +962,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               <h1 className="bw-display-lg text-foreground [overflow-wrap:anywhere]">{t('Pricing & services')}</h1>
             </div>
             <RailCover pane />
-            <HeaderAction pane label={t('Close pricing')} icon={<X />} onClick={onClose} />
+            <HeaderAction pane label={t('Close pricing')} icon={<X />} onClick={close} />
           </div>
         </header>
 
@@ -926,6 +1015,64 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             <p role="status" className="py-10 bw-body-md text-muted-foreground text-center">
               {t('Loading your price list…')}
             </p>
+          )}
+          {/* 133: prices changed elsewhere while editing: the edits stay, and the form says so. */}
+          {pricesReady && elsewhere && (
+            <div role="status" data-testid="pricing-changed-elsewhere" className="rounded-[20px] border border-border p-4 flex flex-col gap-3">
+              <p className="bw-body-sm text-foreground">{t('Prices changed elsewhere.')}</p>
+              {comparing && (
+                <>
+                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {t('Changed elsewhere: {sections}.', {
+                      sections: tabOrder
+                        .filter((id) => elsewhere.keys.some((key) => tabOfKey(key) === id))
+                        .map((id) => tabs.find((x) => x.id === id)?.label ?? id)
+                        .join(', '),
+                    })}
+                  </p>
+                  <p className="bw-body-sm text-muted-foreground">
+                    {elsewhere.keys.some((key) => pricingChanges.includes(key))
+                      ? t('Save keeps their changes and yours; where you both changed the same thing, yours is saved.')
+                      : t('Save keeps their changes and adds yours.')}
+                  </p>
+                </>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {!comparing ? (
+                  <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setComparing(true)}>
+                    {t('Compare')}
+                  </PillButton>
+                ) : (
+                  <>
+                    <PillButton
+                      size="sm"
+                      variant="outline"
+                      fullWidth={false}
+                      onClick={() => {
+                        // Their prices on screen, these edits dropped.
+                        showPrices(elsewhere.res);
+                        setIsSubRateOpen(Boolean(elsewhere.res.enable_external_sub_rate));
+                        setElsewhere(null);
+                        setComparing(false);
+                      }}
+                    >
+                      {t('Use the saved prices')}
+                    </PillButton>
+                    <PillButton
+                      size="sm"
+                      variant="ghost"
+                      fullWidth={false}
+                      onClick={() => {
+                        setElsewhere(null);
+                        setComparing(false);
+                      }}
+                    >
+                      {t('Keep mine')}
+                    </PillButton>
+                  </>
+                )}
+              </div>
+            </div>
           )}
           {pricesLoad === 'failed' && (
             <div className="py-10 flex flex-col items-center gap-4 text-center">
@@ -1492,6 +1639,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       />
                     </div>
                   </div>
+                  {bandSyncFailed?.home && (
+                    <p role="alert" className="bw-body-sm text-destructive">
+                      {t('Address not saved')}
+                    </p>
+                  )}
                   {/* Not in the price list (maybe cleared on purpose): the band's home base only as a hint. */}
                   {!settings.band_origin_address && selectedBand?.home_base_address && (
                     <p className="bw-body-sm text-muted-foreground">
@@ -1936,7 +2088,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{selectedBand?.description || t('No tagline yet')}</span>
                   </div>
                   {onEditBandDetails && (
-                    <PillButton size="sm" variant="outline" fullWidth={false} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={onEditBandDetails} className="shrink-0">
+                    <PillButton size="sm" variant="outline" fullWidth={false} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => guard.leave(onEditBandDetails)} className="shrink-0">
                       {t('Edit band details')}
                     </PillButton>
                   )}
@@ -2009,6 +2161,13 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           />
                         )}
                       </div>
+                      {sigError && (
+                        <ActionError
+                          className="w-full"
+                          message={sigError}
+                          action={{ label: t('Choose another'), onClick: () => sigInputRef.current?.click() }}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -2248,26 +2407,32 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       {/* Save (Figma CTA) */}
       <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
-          {saveError && (
-            <p role="alert" className="bw-body-sm text-destructive text-center">
-              {t('Not saved. Check your connection and try again.')}
-            </p>
-          )}
+          {save.error && !savePricesFailed && <ActionError message={save.error} onRetry={() => void save.retry()} retrying={saving} />}
           {savePricesFailed && (
             <p role="alert" className="bw-body-sm text-destructive text-center">
               {t("Couldn't load your prices.")}
             </p>
           )}
+          {pricesReady && linkInvalid && (
+            <button
+              type="button"
+              className="bw-body-sm text-muted-foreground text-center underline-offset-2 hover:underline"
+              onClick={() => setActiveTab('branding')}
+            >
+              {t('Fix the link to save.')}
+            </button>
+          )}
           <PillButton
-            onClick={handleSave}
+            onClick={() => void save.run()}
             loading={saving}
-            disabled={!pricesReady}
+            disabled={!pricesReady || linkInvalid}
             icon={savePricesFailed ? <RotateCcw className="w-[18px] h-[18px]" /> : <Check className="w-[18px] h-[18px]" />}
           >
             {savedSuccess ? t('Saved') : savePricesFailed ? t('Try again') : t('Save changes')}
           </PillButton>
         </div>
       </div>
+      {guard.sheet}
     </motion.div>,
     document.body,
   );

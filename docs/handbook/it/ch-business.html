@@ -71,7 +71,7 @@
     <li>Scrivere in <b class="ui">Client message / notes</b> quanto il cliente deve leggere.</li>
   </ol>
   <p>I totali sono calcolati allo stesso modo a schermo, nel PDF, sulla pagina del cliente e nel database: subtotale, meno lo sconto, più IVA, poi l'acconto come quota del totale.</p>
-  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Quando arrivano i soldi, tocca <b class="ui">Deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): il concerto viene confermato (o creato dal preventivo, con la formazione) e la pagina del cliente dice che l'acconto è arrivato. <b class="ui">PayPal</b> resta disattivato.</aside>
+  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Quando arrivano i soldi, tocca <b class="ui">Mark deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): il concerto viene confermato (o creato dal preventivo, con la formazione) e la pagina del cliente dice che l'acconto è arrivato. Il preventivo mostra poi l'acconto come ricevuto, con la data; nel foglio, <b class="ui">Change</b> corregge l'importo o lo segna come non ricevuto. <b class="ui">PayPal</b> resta disattivato.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Data in sospeso: chi è libero prima del sì del cliente</h3>
   <p>Non c'è nulla da attivare. Quando si salva un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto <b class="ui">Lineup availability</b>.</p>
@@ -111,7 +111,7 @@
 
   <h3 id="art-pricing-sheet" data-roles="admin">Il listino prezzi (Pricing &amp; services)</h3>
   <p>Contiene tariffe, pacchetti, aggiunte, viaggio, audio, imposte e immagine della band: i valori di partenza di ogni nuovo preventivo. Si apre dal pannello account: toccare l'avatar in cima a Home, poi <b class="ui">Band settings</b> (si apre su <b class="ui">Branding &amp; payment</b>; le tariffe sono in <b class="ui">Lineup &amp; rates</b>). Lo apre anche <b class="ui">Branding &amp; payment</b> nella schermata di condivisione di un preventivo. Il foglio si chiama <b class="ui">Pricing &amp; services</b>, sotto <b class="ui">Universal quote engine</b>.</p>
-  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo.</p>
+  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo. Chiudendo con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>. Se qualcun altro salva i prezzi mentre si modifica, <b class="ui">Prices changed elsewhere.</b> lo segnala e tiene le modifiche in corso; <b class="ui">Compare</b> mostra cosa è cambiato.</p>
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa si imposta</th></tr></thead>
     <tbody>
@@ -225,7 +225,7 @@
   <p>La risposta compare sulla pagina del cliente, che la riceve anche per email se il preventivo ha un'email del cliente.</p>
   <p class="steps-title">Altre azioni</p>
   <ul>
-    <li><b class="ui">Remind client</b>: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde).</li>
+    <li><b class="ui">Remind client</b>: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde). Dopo la data di validità il preventivo mostra invece <b class="ui">Expired</b>, e <b class="ui">Send with a new date</b> lo apre per scegliere una nuova data prima di rimandarlo.</li>
     <li><b class="ui">Send the update</b>: compare dopo la modifica di un preventivo inviato, perché <b class="ui">The client's page already shows version {n}. Let them know.</b></li>
     <li><b class="ui">Preview page</b>: apre la pagina del cliente in modalità anteprima.</li>
     <li><b class="ui">Copy link</b>: copia il solo link.</li>
@@ -243,7 +243,7 @@
     <li>In <b class="ui">Client answered by phone or in person?</b> toccare <b class="ui">Accepted</b> o <b class="ui">Declined</b>.</li>
   </ol>
   <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig (<b class="ui">Quote accepted. The gig is confirmed.</b>) e la formazione viene avvisata. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. All'admin che registra la risposta non arriva alcuna notifica.</p>
-  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall'app si usa prima <b class="ui">Mark as sent</b>, che cambia solo lo stato e non invia nulla.</p>
+  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall'app si usa prima <b class="ui">Mark as sent</b>, che cambia solo lo stato e non invia nulla; <b class="ui">Undo</b> nel messaggio che segue lo riporta a bozza.</p>
 
   <h2>Dal preventivo al gig e gestione dei preventivi</h2>
 
@@ -252,7 +252,7 @@
   <p class="steps-title">Dal preventivo</p>
   <ol class="steps">
     <li>Quando il cliente accetta sulla pagina, aprire il preventivo.</li>
-    <li>Nella scheda di accettazione toccare <b class="ui">Create gig from quote</b> (o <b class="ui">Confirm &amp; open gig</b> se il preventivo ha già il suo evento in calendario).</li>
+    <li>Nella scheda di accettazione, <b class="ui">Next steps</b> mostra a che punto sono acconto, gig e saldo. Toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">Create gig</b> sulla riga del gig quando prima viene l'acconto. Un gig creato ma non ancora confermato mostra <b class="ui">Not confirmed yet</b>: <b class="ui">Try again</b> lo conferma e lo apre.</li>
     <li>Si apre il gig. Per un contratto, toccare <b class="ui">Prepare contract</b> sul preventivo (vedi <a data-ref="create-a-contract">Creare un contratto</a>).</li>
   </ol>
   <p class="steps-title">Dal calendario</p>
@@ -272,7 +272,7 @@
   <p>Dopo il sì, la stessa pagina del preventivo torna al cliente con quanto resta da pagare e come pagarlo: bonifico, il link di pagamento Stripe della band o contanti. BandWith non riceve mai i soldi.</p>
   <p class="steps-title">Inviare il saldo</p>
   <ol class="steps">
-    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o <b class="ui">Final balance</b> sul preventivo accettato).</li>
+    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o <b class="ui">Ask for the balance</b> sul preventivo accettato).</li>
     <li>Controllare l'importo: il totale accettato, meno l'acconto ricevuto, meno <b class="ui">Other payments received</b>. Se il compenso del gig è diverso dal preventivo, <b class="ui">Use the gig fee</b> o <b class="ui">Use the quote total</b> sceglie la base.</li>
     <li>Scegliere la scadenza: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> o <b class="ui">Pick a date</b>.</li>
     <li>Scegliere i modi di pagamento: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> e <b class="ui">Cash</b>, con una nota facoltativa.</li>
@@ -730,7 +730,7 @@
     <dt>Perché una prova non si può riportare a preventivo?</dt>
     <dd>Prove e gig personali non sono mai stati preventivi, quindi non hanno <b class="ui">Revert to quote</b>.</dd>
     <dt>I clienti possono pagare l'acconto online?</dt>
-    <dd>Sì, con il link di pagamento Stripe della band, da impostare nel listino in <b class="ui">Branding &amp; payment</b>: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, tocca <b class="ui">Deposit received</b> sul preventivo accettato.</dd>
+    <dd>Sì, con il link di pagamento Stripe della band, da impostare nel listino in <b class="ui">Branding &amp; payment</b>: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, tocca <b class="ui">Mark deposit received</b> sul preventivo accettato.</dd>
     <dt>I membri non vedono Contracts: è un problema?</dt>
     <dd>No. I contratti contengono il cliente e il prezzo del gig, quindi solo gli admin possono aprirli.</dd>
   </dl>

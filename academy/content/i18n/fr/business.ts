@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Les totaux sont calculés de la même façon à l’écran, dans le PDF, sur la page du client et dans la base de données : sous-total, moins la remise, plus la TVA, puis l’acompte comme part du total." },
-        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé." },
+        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Marquer l’acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé. Le devis affiche ensuite l’acompte comme reçu, avec la date ; dans la fiche, **Changer** corrige le montant ou le marque comme non reçu." },
       ],
     },
     {
@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
-        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements." },
+        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements. Fermer avec des changements non enregistrés demande d’abord **Enregistrer les modifications ?**. Si quelqu’un d’autre enregistre les prix pendant que tu modifies, **Les prix ont changé ailleurs.** te le dit et garde tes changements ; **Comparer** montre ce qui a changé." },
         {
           type: "table",
           head: ["Onglet", "Ce que tu règles"],
@@ -405,7 +405,7 @@ const business: AreaText = {
           type: "list",
           title: "Autres actions",
           items: [
-            "**Relancer le client** : ouvre l’écran de partage avec un message de relance (tant que le client n’a pas répondu).",
+            "**Relancer le client** : ouvre l’écran de partage avec un message de relance (tant que le client n’a pas répondu). Après la date de validité, le devis affiche **Expiré** à la place, et **Envoyer avec une nouvelle date** l’ouvre pour choisir une nouvelle date avant de le renvoyer.",
             "**Envoyer la mise à jour** : apparaît après la modification d’un devis envoyé, car « La page du client affiche déjà la version {n}. Préviens-le. »",
             "**Aperçu de la page** : ouvre la page du client en mode aperçu.",
             "**Copier le lien** : copie le lien seul.",
@@ -436,7 +436,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert : « Devis accepté. Le concert est confirmé. » Le line-up est prévenu. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ni de refuser. Tu ne reçois pas de notification, puisque c’est toi qui l’as fait ; les autres admins reçoivent **Devis accepté**, et les membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client)." },
-        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé." },
+        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
     {
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Depuis le devis",
           items: [
             "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À vous** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
-            "Dans la carte d’acceptation, touche **Créer le concert depuis le devis** (ou **Confirmer et ouvrir le concert** quand le devis a déjà son événement dans le calendrier).",
+            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert créé mais pas encore confirmé affiche **Pas encore confirmé** : **Réessayer** le confirme et l’ouvre.",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envoyer le solde", items: [
-          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou **Solde final** sur le devis accepté).",
+          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou **Demander le solde** sur le devis accepté).",
           "Vérifiez le montant : le total accepté, moins l’acompte reçu, moins **Autres paiements reçus**. Si le cachet du concert diffère du devis, touchez **Utiliser le cachet du concert** ou **Utiliser le total du devis**.",
           "Choisissez l’échéance : **Le jour du concert**, **7 jours après**, **14 jours après** ou **Choisir une date**.",
           "Choisissez les moyens de paiement : **Virement**, **Carte · lien Stripe** et **Espèces**, avec une note facultative.",
@@ -1361,7 +1361,7 @@ const business: AreaText = {
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },
     { q: "Pourquoi je ne peux pas repasser une répétition en devis ?", a: "Les répétitions et les concerts perso n’ont jamais été des devis : ils n’ont donc pas Repasser en devis.", roles: ["admin"] },
-    { q: "Les clients peuvent-ils payer l’acompte en ligne ?", a: "Avec ton propre lien de paiement Stripe, à configurer dans la grille tarifaire, sur Image et paiement : la page du client et le PDF l’affichent, et l’argent t’arrive directement. Quand il arrive, touche Acompte reçu sur le devis accepté.", roles: ["admin"] },
+    { q: "Les clients peuvent-ils payer l’acompte en ligne ?", a: "Avec ton propre lien de paiement Stripe, à configurer dans la grille tarifaire, sur Image et paiement : la page du client et le PDF l’affichent, et l’argent t’arrive directement. Quand il arrive, touche Marquer l’acompte reçu sur le devis accepté.", roles: ["admin"] },
     { q: "Les membres ne voient pas les contrats. Y a-t-il un problème ?", a: "Non. Les contrats contiennent le client et le prix du concert : seuls les admins peuvent les ouvrir.", roles: ["admin", "member"] },
   ],
 

@@ -130,7 +130,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.' },
-        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Deposit received** on the accepted quote and pick how it came: the gig is confirmed." },
+        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Mark deposit received** on the accepted quote and pick how it came: the gig is confirmed. The quote then shows the deposit as received, with the date; in the sheet, **Change** corrects the amount or marks it not received." },
       ],
     },
     {
@@ -213,7 +213,7 @@ const business: AreaModule = {
       related: ['create-a-quote', 'quote-price-lines', 'branding-and-payment', 'currency-and-tax'],
       body: [
         { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Band settings".' },
-        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes.' },
+        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes. Closing with changes not saved asks **Save your changes?** first. If someone else saves the prices while you edit, **Prices changed elsewhere.** says so and keeps your changes; **Compare** shows what changed.' },
         {
           type: 'table',
           head: ['Tab', 'What you set'],
@@ -413,7 +413,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'Other actions',
           items: [
-            '**Remind client**: opens the share screen with a reminder message (until the client answers).',
+            '**Remind client**: opens the share screen with a reminder message (until the client answers). Past the validity date the quote shows **Expired** instead, and **Send with a new date** opens it to pick a new date before it goes out again.',
             '**Send the update**: appears after you edit a sent quote, because "The client\'s page already shows version {n}. Let them know."',
             '**Preview page**: opens the client page in preview mode.',
             '**Copy link**: copies the bare link.',
@@ -444,7 +444,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig: \"Quote accepted. The gig is confirmed.\" The lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and the members get **Date confirmed** with the day, the time and the place (never the price or the client)." },
-        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing.' },
+        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
     {
@@ -461,7 +461,7 @@ const business: AreaModule = {
           title: 'From the quote',
           items: [
             'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
-            'In the accepted card, tap **Create gig from quote** (or **Confirm & open gig** when the quote already has its calendar event).',
+            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig made but not confirmed yet shows **Not confirmed yet**: **Try again** confirms it and opens it.',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
         },
@@ -495,7 +495,7 @@ const business: AreaModule = {
       related: ['invoice-and-receipt', 'quote-to-gig', 'client-quote-page', 'branding-and-payment', 'money-overview', 'what-members-see-of-money'],
       body: [
         { type: 'steps', title: 'Send the balance', items: [
-          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or **Final balance** on the accepted quote).',
+          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or **Ask for the balance** on the accepted quote).',
           'Check the amount: the accepted total, minus the deposit received, minus **Other payments received**. If the gig fee differs from the quote, tap **Use the gig fee** or **Use the quote total**.',
           'Pick the due date: **On the gig day**, **7 days after**, **14 days after** or **Pick a date**.',
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',
@@ -1369,7 +1369,7 @@ const business: AreaModule = {
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
     { q: 'Why can\'t I revert a rehearsal to a quote?', a: 'Rehearsals and personal gigs never were quotes, so they have no Revert to quote.', roles: ['admin'] },
-    { q: 'Can clients pay the deposit online?', a: "Through your own Stripe payment link, set in the pricing sheet on Branding & payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Deposit received on the accepted quote.", roles: ['admin'] },
+    { q: 'Can clients pay the deposit online?', a: "Through your own Stripe payment link, set in the pricing sheet on Branding & payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Mark deposit received on the accepted quote.", roles: ['admin'] },
     { q: 'Members don\'t see Contracts. Is something wrong?', a: 'No. Contracts hold the client and the gig price, so only admins can open them.', roles: ['admin', 'member'] },
   ],
 

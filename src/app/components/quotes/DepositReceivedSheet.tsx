@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Info, RotateCcw } from '@/app/components/icons';
-import { BwSheet, Tag } from '@/app/components/bw/Screen';
+import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
+import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
 import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, roundCents, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
-import { getBalanceGig, type BalanceGigRow } from '@/lib/services/quoteLinks';
+import { getBalanceGig, getQuoteLinkState, type BalanceGigRow, type QuoteActivity } from '@/lib/services/quoteLinks';
+import { useLoad } from '@/lib/loadState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { amountKeys, parseAmount } from '@/lib/amount';
 import { recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
 
@@ -29,10 +31,22 @@ export interface DepositReceivedSheetProps {
 }
 
 
+/** 306: when the deposit was last marked received (the quote's history), if it still is. */
+function depositReceivedAt(activity: QuoteActivity[] | undefined): string | null {
+  let at: string | null = null;
+  for (const a of activity ?? []) {
+    if (a.kind === 'deposit_received') at = a.created_at;
+    if (a.kind === 'deposit_reopened') at = null;
+  }
+  return at;
+}
+
 export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open, onClose, quote, onChanged, zIndex = 140 }) => {
   const t = useT();
   const [gig, setGig] = useState<BalanceGigRow | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [receivedAt, setReceivedAt] = useState<string | null>(null);
+  // 306: a recorded deposit opens as it is; Change opens the amount and the way it arrived.
+  const [changing, setChanging] = useState(false);
   const [method, setMethod] = useState<DepositMethod>('transfer');
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState<'save' | 'undo' | null>(null);
@@ -54,23 +68,44 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     return pct > 0 ? calculateDepositAmount(total, pct) : 0;
   }, [quote]);
 
+  // 182: the gig as it is, or "couldn't check": never a guess (not received, the quote's
+  // share, "the gig is created") from a read that failed.
+  const load = useLoad(
+    async () => {
+      const id = String(quote.id);
+      const [g, history] = await Promise.all([
+        getBalanceGig(id),
+        // The day it was received is only a detail: without it the sheet still works.
+        (async () => {
+          try {
+            return await getQuoteLinkState(id);
+          } catch {
+            return null;
+          }
+        })(),
+      ]);
+      if (g.error) throw g.error;
+      return { gig: g.data ?? null, receivedAt: depositReceivedAt(history?.data?.activity) };
+    },
+    [open, quote.id],
+    { enabled: open },
+  );
+  const loaded = load.status === 'ready';
   useEffect(() => {
-    if (!open) return;
-    let alive = true;
-    setLoaded(false);
-    setFlash(null);
-    void getBalanceGig(String(quote.id)).then((res) => {
-      if (!alive) return;
-      const g = res.data ?? null;
-      setGig(g);
-      const start = g?.deposit_amount && g.deposit_amount > 0 ? g.deposit_amount : quoteDeposit;
-      setAmount(start > 0 ? localDecimal(String(roundCents(start))) : '');
-      setLoaded(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [open, quote.id, quoteDeposit]);
+    if (open) {
+      setFlash(null);
+      setChanging(false);
+    }
+  }, [open, quote.id]);
+  useEffect(() => {
+    if (load.status !== 'ready') return;
+    const g = load.data.gig;
+    setGig(g);
+    setReceivedAt(load.data.receivedAt);
+    const start = g?.deposit_amount && g.deposit_amount > 0 ? g.deposit_amount : quoteDeposit;
+    setAmount(start > 0 ? localDecimal(String(roundCents(start))) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load.status === 'ready' ? load.data : null]);
 
   const received = !!gig?.deposit_paid;
   const cancelled = (gig?.status || '').toLowerCase() === 'cancelled';
@@ -90,6 +125,9 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       });
       return;
     }
+    setChanging(false);
+    if (on && !received) setReceivedAt(new Date().toISOString());
+    if (!on) setReceivedAt(null);
     setGig((g) => ({
       ...(g ?? { id: data.eventId || '', status: 'confirmed', currency, event_date: quote.eventDate || null, fee: null, deposit_amount: null, payment_status: null }),
       id: data.eventId || g?.id || '',
@@ -104,16 +142,28 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
         ? t('Deposit marked as not received.')
         : data.lineupError
           ? t('Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.')
-          : data.created
-            ? t('Deposit recorded. The gig was created from the quote and is confirmed.')
-            : t('Deposit recorded. The gig is confirmed.'),
-      tone: data.lineupError ? 'error' : 'ok',
+          : // 142: "confirmed" only when the server says the gig is.
+            !data.confirmed
+            ? t('Deposit recorded. The gig is not confirmed yet: confirm it from the quote.')
+            : data.created
+              ? t('Deposit recorded. The gig was created from the quote and is confirmed.')
+              : t('Deposit recorded. The gig is confirmed.'),
+      tone: data.lineupError || !data.confirmed ? 'error' : 'ok',
     });
   };
 
-  const footer = !loaded ? undefined : received ? (
-    <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
-      {t('Undo')}
+  const footer = !loaded ? undefined : received && changing ? (
+    <div className="flex flex-col gap-2">
+      <PillButton variant="primary" loading={busy === 'save'} disabled={value == null} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
+        {t('Save')}
+      </PillButton>
+      <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
+        {t('Mark as not received')}
+      </PillButton>
+    </div>
+  ) : received ? (
+    <PillButton variant="outline" icon={<Edit3 className="w-4 h-4" />} onClick={() => setChanging(true)}>
+      {t('Change')}
     </PillButton>
   ) : cancelled ? undefined : (
     <PillButton variant="primary" loading={busy === 'save'} disabled={value == null} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
@@ -124,18 +174,28 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   return (
     <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={t('Deposit received')} footer={footer}>
       <div className="dark flex flex-col gap-4" aria-busy={!loaded}>
-        {!loaded ? (
+        {load.status === 'error' ? (
+          <LoadFailed message={t('Couldn’t check the deposit')} onRetry={load.retry} />
+        ) : !loaded ? (
           <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
         ) : (
           <>
             <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="bw-label-sm text-muted-foreground">{t('Deposit')}</span>
-                {received && <Tag variant="solid">{t('Received')}</Tag>}
               </div>
               <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">
-                {money(received ? gig?.deposit_amount || value || 0 : value || 0)}
+                {money(received && !changing ? gig?.deposit_amount || value || 0 : value || 0)}
               </span>
+              {received && !changing && (
+                <span className="bw-label-md">
+                  {receivedAt
+                    ? t('Received · {date}', {
+                        date: new Date(receivedAt).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }),
+                      })
+                    : t('Received')}
+                </span>
+              )}
               {quoteDeposit > 0 && !received && (
                 <span className="bw-body-sm text-muted-foreground">{t('The quote asks for {amount}.', { amount: money(quoteDeposit) })}</span>
               )}
@@ -146,8 +206,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 {t('The gig is cancelled: there is no deposit to record.')}
               </p>
-            ) : received ? (
-              <p className="bw-body-sm">{t('The client’s page says the deposit was received. Undo it if it did not arrive.')}</p>
+            ) : received && !changing ? (
+              <p className="bw-body-sm">{t('The client’s page says the deposit was received. Change it if the amount is different or it did not arrive.')}</p>
             ) : (
               <>
                 <PillField

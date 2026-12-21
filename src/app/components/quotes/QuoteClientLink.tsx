@@ -20,6 +20,7 @@ import { clockTime, useT, intlLocale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import type { Quote } from '@/app/data/quotes';
 import {
+  getBalanceGig,
   getQuoteLinkState,
   quoteLinkUrl,
   isLinkChangedError,
@@ -33,6 +34,13 @@ import {
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { useLoad } from '@/lib/loadState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { isQuoteExpired } from '@/lib/quoteExpiry';
+import { parseLocalDate } from '@/lib/dates';
+import { quoteDepositPercent } from '@/lib/services/quoteMath';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -51,6 +59,7 @@ export interface QuoteClientLinkProps {
   onStatusSeen?: (status: string) => void;
   onCreateGig?: () => void;
   creatingGig?: boolean;
+  /** Unused since 148: the gig itself is read (confirmed or not). */
   hasGig?: boolean;
   onPrepareContract?: () => void;
   /** Opens the final balance (saldo, migration 168). */
@@ -58,9 +67,18 @@ export interface QuoteClientLinkProps {
   /** Opens "Deposit received" (migration 168). */
   onDeposit?: () => void;
   notify?: (text: string, tone?: 'ok' | 'error') => void;
+  /** 156: an expired quote goes out again with a new date (the editor offers the renewal). */
+  onRenew?: () => void;
 }
 
 const POLL_MS = 20_000;
+
+/** 147: the reply typed to the client, kept on the device until it is sent. */
+interface ReplyDraft {
+  reply: string;
+  link: { id?: string; token: string } | null;
+  to: string | null;
+}
 
 export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   quote,
@@ -69,25 +87,44 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onStatusSeen,
   onCreateGig,
   creatingGig,
-  hasGig,
   onPrepareContract,
   onBalance,
   onDeposit,
   notify,
+  onRenew,
 }) => {
   const t = useT();
   const [link, setLink] = useState<QuoteLinkRow | null>(null);
   const [activity, setActivity] = useState<QuoteActivity[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [reply, setReply] = useState('');
+  // 146: read for this quote (or not: "couldn't load", never the "send it" card).
+  const [readState, setReadState] = useState<{ quoteId: string; failed: boolean } | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const loaded = readState?.quoteId === quote.id;
+  const readFailed = loaded && readState.failed;
+  // 147: the reply is a draft on this device until it is sent (another quote, a reload, the app closed).
+  const auth = useOptionalAuth();
+  const draftKey = formDraftKey('quote-reply', auth?.user?.id, String(quote.id));
+  const [restored] = useState(() => readFormDraft<ReplyDraft>(draftKey)?.value ?? null);
+  const [reply, setReply] = useState(restored?.reply ?? '');
   // Round 4: the link (client) a draft reply was started on. It is sent on
   // that link only: if the quote goes to another client meanwhile, the
   // draft is never sent to them.
-  const [draftLink, setDraftLink] = useState<{ id?: string; token: string } | null>(null);
+  const [draftLink, setDraftLink] = useState<{ id?: string; token: string } | null>(restored?.link ?? null);
   // Round 5: who the draft was written to (the loaded conversation's
   // client). The same link written to someone else since (a corrected
   // name or email): a banner, and no send until the admin confirms.
-  const [draftTo, setDraftTo] = useState<string | null>(null);
+  const [draftTo, setDraftTo] = useState<string | null>(restored?.to ?? null);
+  const draft = useFormDraft<ReplyDraft>(draftKey, { reply, link: draftLink, to: draftTo }, !!reply.trim());
+  // Another quote in the same panel: its own draft (and nothing of this one's link).
+  const keyRef = useRef(draftKey);
+  useEffect(() => {
+    if (keyRef.current === draftKey) return;
+    keyRef.current = draftKey;
+    const d = readFormDraft<ReplyDraft>(draftKey)?.value ?? null;
+    setReply(d?.reply ?? '');
+    setDraftLink(d?.link ?? null);
+    setDraftTo(d?.to ?? null);
+  }, [draftKey]);
   const [replying, setReplying] = useState(false);
   const [confirm, setConfirm] = useState<'rotate' | 'revoke' | null>(null);
   const [copied, setCopied] = useState(false);
@@ -97,11 +134,24 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onStatusSeenRef.current = onStatusSeen;
 
   const alive = useAlive();
+  const quoteIdRef = useRef(quote.id);
+  quoteIdRef.current = quote.id;
+  // Another quote: nothing of the previous one's link stays on screen.
+  useEffect(() => {
+    setLink(null);
+    setActivity([]);
+    lastStatus.current = null;
+  }, [quote.id]);
   const load = useCallback(async () => {
-    const { data } = await getQuoteLinkState(quote.id);
-    if (!alive.current) return;
-    setLoaded(true);
-    if (!data) return;
+    const id = quote.id;
+    const { data, error } = await getQuoteLinkState(id);
+    if (!alive.current || quoteIdRef.current !== id) return;
+    if (error || !data) {
+      // 146: a later read that fails keeps what was read; a first one says it couldn't load.
+      setReadState((s) => (s && s.quoteId === id && !s.failed ? s : { quoteId: id, failed: true }));
+      return;
+    }
+    setReadState({ quoteId: id, failed: false });
     setLink(data.link);
     setActivity(data.activity);
     const status = data.link?.status ?? null;
@@ -113,9 +163,35 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     void load();
   }, [load, refreshKey]);
 
+  // 148, 142: after the yes, the gig as it is (confirmed or not, the deposit recorded on it).
+  const wantsSteps = quote.status === 'ACCEPTED' && !!(onCreateGig || onDeposit || onBalance);
+  const gigLoad = useLoad(
+    async () => {
+      const res = await getBalanceGig(String(quote.id), quote.convertedToEventId || null);
+      if (res.error) throw res.error;
+      return res.data ?? null;
+    },
+    [quote.id, quote.convertedToEventId],
+    { enabled: wantsSteps },
+  );
+  const reloadGig = gigLoad.reload;
+  const wantsStepsRef = useRef(wantsSteps);
+  wantsStepsRef.current = wantsSteps;
+  useEffect(() => {
+    if (refreshKey && wantsStepsRef.current) reloadGig();
+  }, [refreshKey, reloadGig]);
+
+  const retryRead = async () => {
+    setRetrying(true);
+    await load();
+    if (alive.current) setRetrying(false);
+  };
+
   useEffect(() => {
     const tick = () => {
-      if (!document.hidden) void load();
+      if (document.hidden) return;
+      void load();
+      if (wantsStepsRef.current) reloadGig();
     };
     const timer = window.setInterval(tick, POLL_MS);
     window.addEventListener('focus', tick);
@@ -123,7 +199,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       window.clearInterval(timer);
       window.removeEventListener('focus', tick);
     };
-  }, [load]);
+  }, [load, reloadGig]);
 
   // One clock per language (U1.8): "26 Nov, 9:41 AM" in English, "26 nov, 09:41" elsewhere.
   const when = (iso: string) => {
@@ -149,15 +225,137 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     return lastUpdate > lastSend;
   }, [activity]);
 
-  // 168: the last word on the deposit in the timeline.
-  const depositIn = useMemo(() => {
-    let on = false;
+  // 306: the day the deposit was marked received (still received).
+  const depositAt = useMemo(() => {
+    let at: string | null = null;
     for (const a of activity) {
-      if (a.kind === 'deposit_received') on = true;
-      if (a.kind === 'deposit_reopened') on = false;
+      if (a.kind === 'deposit_received') at = a.created_at;
+      if (a.kind === 'deposit_reopened') at = null;
     }
-    return on;
+    return at;
   }, [activity]);
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+
+  // 156: past its date the quote is Expired here too, as in the list and on the client's page.
+  const expired = isQuoteExpired(quote.status, quote.validUntil);
+  const validDay = quote.validUntil ? parseLocalDate(String(quote.validUntil).slice(0, 10)) : null;
+
+  // 148: after the yes, one step at a time, each with its state; the next one is the button.
+  const nextSteps = (onDark: boolean) => {
+    const line = onDark ? 'border-sheet-foreground/15' : 'border-border';
+    const muted = onDark ? 'text-sheet-foreground/70' : 'text-muted-foreground';
+    const outline = onDark ? 'border-sheet-foreground text-sheet-foreground' : undefined;
+    const contract = onPrepareContract ? (
+      <PillButton variant="outline" size="md" className={outline} icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
+        {t('Prepare contract')}
+      </PillButton>
+    ) : null;
+    if (!wantsSteps) return contract;
+    // 182: a gig that couldn't be read offers nothing to mark.
+    if (gigLoad.status === 'error' && gigLoad.data === undefined) {
+      return (
+        <div className="flex flex-col gap-2">
+          <LoadFailed compact message={t('Couldn’t check the gig and the deposit')} onRetry={gigLoad.retry} />
+          {contract}
+        </div>
+      );
+    }
+    if (gigLoad.data === undefined) {
+      return (
+        <div className="flex justify-center py-2" aria-busy="true">
+          <Loader2 className="w-4 h-4 animate-spin" />
+        </div>
+      );
+    }
+    const gig = gigLoad.data;
+    const gigStatus = String(gig?.status || '').toLowerCase();
+    const gigState = !gig ? 'none' : gigStatus === 'cancelled' ? 'cancelled' : gigStatus === 'confirmed' ? 'confirmed' : 'pending';
+    const depositAsked = quote.depositRequired !== false && quoteDepositPercent(quote) > 0;
+    const depositDone = !!gig?.deposit_paid;
+    const balancePaid = !!link?.balance_paid_at || gig?.payment_status === 'paid';
+    const balanceAsked = !!link?.balance_sent_at;
+    const depositFirst = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
+    if (onDeposit && depositAsked) {
+      rows.push({
+        key: 'deposit',
+        label: t('Deposit'),
+        value: depositDone ? (depositAt ? t('Received · {date}', { date: dayOf(depositAt) }) : t('Received')) : t('Not received yet'),
+        done: depositDone,
+        action: depositDone ? { label: t('Change'), onClick: onDeposit } : undefined,
+      });
+    }
+    if (onCreateGig || gig) {
+      rows.push({
+        key: 'gig',
+        label: t('Gig'),
+        value:
+          gigState === 'confirmed'
+            ? t('Confirmed', { context: 'gig' })
+            : gigState === 'pending'
+              ? t('Not confirmed yet')
+              : gigState === 'cancelled'
+                ? t('Cancelled')
+                : t('Not created yet'),
+        done: gigState === 'confirmed',
+        warn: gigState === 'pending',
+        // 142: confirming it failed (or never ran): Try again confirms it and opens it.
+        action:
+          onCreateGig && gigState === 'pending'
+            ? { label: t('Try again'), onClick: onCreateGig, loading: creatingGig }
+            : onCreateGig && gigState === 'confirmed'
+              ? { label: t('Open', { context: 'verb' }), onClick: onCreateGig, loading: creatingGig }
+              : // The deposit button comes first: the gig can still be made from its row.
+                onCreateGig && gigState === 'none' && depositFirst
+                ? { label: t('Create gig'), onClick: onCreateGig, loading: creatingGig }
+                : undefined,
+      });
+    }
+    if (onBalance) {
+      rows.push({
+        key: 'balance',
+        label: t('Balance'),
+        value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
+        done: balancePaid,
+        action: balancePaid || balanceAsked ? { label: t('Open', { context: 'verb' }), onClick: onBalance } : undefined,
+      });
+    }
+    const primary =
+      depositFirst && onDeposit
+        ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
+        : onCreateGig && gigState === 'none'
+          ? { label: t('Create gig from quote'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
+          : onBalance && !balancePaid && !balanceAsked && gigState !== 'cancelled'
+            ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            : null;
+    return (
+      <div className="flex flex-col gap-3" data-testid="quote-next-steps">
+        <h3 className={cn('bw-label-sm', muted)}>{t('Next steps')}</h3>
+        <ul className="flex flex-col">
+          {rows.map((r, i) => (
+            <li key={r.key} className={cn('flex items-center gap-3 py-2 min-h-11 flex-wrap', i > 0 && `border-t ${line}`)}>
+              <span className={cn('bw-body-sm flex-1 min-w-[96px]', muted)}>{r.label}</span>
+              <span className={cn('bw-label-md inline-flex items-center gap-1.5 [overflow-wrap:anywhere]', r.warn && 'text-destructive')}>
+                {r.done && <Check className="w-4 h-4 shrink-0" />}
+                {r.value}
+              </span>
+              {r.action && (
+                <PillButton size="sm" variant="outline" fullWidth={false} className={cn('shrink-0', outline)} loading={r.action.loading} onClick={r.action.onClick}>
+                  {r.action.label}
+                </PillButton>
+              )}
+            </li>
+          ))}
+        </ul>
+        {primary && (
+          <PillButton variant={onDark ? 'white' : 'primary'} size="md" loading={primary.loading} icon={primary.icon} onClick={primary.onClick}>
+            {primary.label}
+          </PillButton>
+        )}
+        {contract}
+      </div>
+    );
+  };
 
   const channelName = (c: string | null) =>
     c === 'whatsapp' ? 'WhatsApp' : c === 'sms' ? t('Text message') : c === 'email' ? t('Email') : c === 'copy' ? t('copied link') : null;
@@ -231,6 +429,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setReply('');
     setDraftLink(null);
     setDraftTo(null);
+    draft.clear();
   };
   const copyDraft = () => {
     try {
@@ -294,6 +493,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setReply('');
     setDraftLink(null);
     setDraftTo(null);
+    draft.clear();
     let emailed = false;
     // Round 4: the email of that same link (the server sends nothing if it was replaced).
     if (recipientEmail) emailed = (await sendQuoteEmail(quote.id, 'reply', on?.id)).ok;
@@ -341,36 +541,26 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     );
   }
 
+  // 146: the link couldn't be read: say so, never "send the quote" for one already out.
+  if (readFailed) {
+    return (
+      <section className="@container flex flex-col gap-4">
+        <h2 className="bw-h1">{t('Client confirmation')}</h2>
+        <LoadFailed message={t('Couldn’t load the link')} onRetry={() => void retryRead()} retrying={retrying} />
+        {quote.status === 'ACCEPTED' && (wantsSteps || onPrepareContract) && <Card className="gap-2">{nextSteps(false)}</Card>}
+      </section>
+    );
+  }
+
   if (!link || link.status === 'draft') {
     // Answered outside the link (by phone, in person) or closed: nothing to
     // send; an accepted quote still gets its next steps.
     if (['ACCEPTED', 'DECLINED', 'EXPIRED', 'ARCHIVED'].includes(quote.status)) {
       if (quote.status !== 'ACCEPTED' || (!onCreateGig && !onPrepareContract && !onBalance && !onDeposit)) return null;
       return (
-        <section className="flex flex-col gap-4">
+        <section className="@container flex flex-col gap-4">
           <h2 className="bw-h1">{t('Next steps')}</h2>
-          <Card className="grid grid-cols-1 @min-[420px]:grid-cols-2 gap-2">
-            {onCreateGig && (
-              <PillButton size="md" loading={creatingGig} icon={<CalendarPlus className="w-4 h-4" />} onClick={onCreateGig}>
-                {hasGig ? t('Confirm & open gig') : t('Create gig from quote')}
-              </PillButton>
-            )}
-            {onPrepareContract && (
-              <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
-                {t('Prepare contract')}
-              </PillButton>
-            )}
-            {onDeposit && (
-              <PillButton variant="outline" size="md" icon={<Receipt className="w-4 h-4" />} onClick={onDeposit}>
-                {t('Deposit received')}
-              </PillButton>
-            )}
-            {onBalance && (
-              <PillButton variant="outline" size="md" className={onDeposit ? undefined : '@min-[420px]:col-span-2'} icon={<Wallet className="w-4 h-4" />} onClick={onBalance}>
-                {t('Final balance')}
-              </PillButton>
-            )}
-          </Card>
+          <Card className="gap-2">{nextSteps(false)}</Card>
         </section>
       );
     }
@@ -421,7 +611,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     <section className="@container flex flex-col gap-4" aria-labelledby="client-confirmation">
       <div className="flex items-center justify-between gap-3">
         <h2 id="client-confirmation" className="bw-h1">{t('Client confirmation')}</h2>
-        <Tag variant={status === 'accepted' ? 'solid' : status === 'declined' ? 'outline' : 'quote'}>{steps.find((s) => s.current)?.label ?? t('Sent')}</Tag>
+        <Tag variant={status === 'accepted' ? 'solid' : status === 'declined' || (expired && !final) ? 'outline' : 'quote'}>
+          {expired && !final ? t('Expired') : steps.find((s) => s.current)?.label ?? t('Sent')}
+        </Tag>
       </div>
 
       {/* Sent → Viewed → Discussing → Accepted / Declined */}
@@ -466,40 +658,23 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             </p>
           )}
           {!answeredInApp && <p className="bw-body-sm text-sheet-foreground/70">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>}
-          <div className="grid grid-cols-1 @min-[420px]:grid-cols-2 gap-2">
-            {onCreateGig && (
-              <PillButton variant="white" size="md" loading={creatingGig} icon={<CalendarPlus className="w-4 h-4" />} onClick={onCreateGig}>
-                {hasGig ? t('Confirm & open gig') : t('Create gig from quote')}
-              </PillButton>
-            )}
-            {onPrepareContract && (
-              <PillButton variant="outline" size="md" className="border-sheet-foreground text-sheet-foreground" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
-                {t('Prepare contract')}
-              </PillButton>
-            )}
-            {onDeposit && (
-              <PillButton
-                variant="outline"
-                size="md"
-                className="border-sheet-foreground text-sheet-foreground"
-                icon={<Receipt className="w-4 h-4" />}
-                onClick={onDeposit}
-              >
-                {depositIn ? t('Deposit · received') : t('Deposit received')}
-              </PillButton>
-            )}
-            {onBalance && (
-              <PillButton
-                variant="outline"
-                size="md"
-                className={cn(!onDeposit && '@min-[420px]:col-span-2', 'border-sheet-foreground text-sheet-foreground')}
-                icon={<Wallet className="w-4 h-4" />}
-                onClick={onBalance}
-              >
-                {link.balance_paid_at ? t('Balance · paid') : link.balance_sent_at ? t('Final balance · asked') : t('Final balance')}
-              </PillButton>
-            )}
-          </div>
+          {nextSteps(true)}
+        </Card>
+      )}
+
+      {/* 156: past its date the client can't accept it: the way on is a new date, not a reminder. */}
+      {expired && !final && !revoked && (
+        <Card className="gap-2">
+          <p className="bw-body-sm">
+            {validDay && !isNaN(validDay.getTime())
+              ? t('Expired: it was valid until {date}. The client can no longer accept it.', { date: validDay.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
+              : t('Expired: the client can no longer accept it.')}
+          </p>
+          {onRenew && (
+            <PillButton size="md" icon={<Send className="w-4 h-4" />} onClick={onRenew}>
+              {t('Send with a new date')}
+            </PillButton>
+          )}
         </Card>
       )}
 
@@ -509,7 +684,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         </Card>
       )}
 
-      {unannounced && !final && !revoked && (
+      {unannounced && !final && !revoked && !expired && (
         <Card className="gap-2">
           <p className="bw-body-sm">{t('The client’s page already shows version {n}. Let them know.', { n: link.version })}</p>
           <PillButton size="md" icon={<Send className="w-4 h-4" />} onClick={() => onSend('updated')}>
@@ -570,6 +745,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               placeholder={t('e.g. Sure, I added the DJ set: the quote is updated.')}
               className="w-full rounded-[20px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-foreground resize-none"
             />
+            {reply.trim() && draftKey && !draftOrphaned && (
+              <p className="bw-label-xs text-muted-foreground">{t('Draft · kept on this device until you send it.')}</p>
+            )}
             {orphanNotice}
             {readdressNotice}
             <PillButton size="md" loading={replying} disabled={!reply.trim() || draftOrphaned || draftReaddressed} icon={<Send className="w-4 h-4" />} onClick={() => void sendReply()}>
@@ -590,7 +768,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       {/* Link actions */}
       {!revoked && (
         <div className="grid grid-cols-2 gap-2">
-          {!final && (
+          {!final && !expired && (
             <PillButton variant="outline" size="md" className="col-span-2" icon={<Bell className="w-4 h-4" />} onClick={() => onSend('reminder')}>
               {t('Remind client')}
             </PillButton>

@@ -1,0 +1,84 @@
+/**
+ * Dec 20 feedback on "Deposit received":
+ * 182 the gig couldn't be read: no "Mark deposit received" (nor the quote's 30%, nor
+ *     "the gig is created"), but "Couldn't check the deposit" with Try again;
+ * 306 a deposit already recorded opens as it is: "Received", its day and amount, Change;
+ * 142 (deposit part) "The gig is confirmed" only when the server says it is.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({ gig: vi.fn(), state: vi.fn(), record: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock('@/lib/services/quoteLinks', () => ({ getBalanceGig: mocks.gig, getQuoteLinkState: mocks.state }));
+vi.mock('@/lib/services/quotes', () => ({ recordQuoteDeposit: mocks.record }));
+
+vi.setConfig({ testTimeout: 60_000 });
+
+import { DepositReceivedSheet } from '../DepositReceivedSheet';
+
+const quote = {
+  id: '00000000-0000-4000-8000-000000000306', quoteNumber: 'Q-2026-0031', status: 'ACCEPTED', clientName: 'Emma Parker',
+  currency: 'USD', total: 3600, depositRequired: true, depositPercentage: 30, eventDate: '2026-12-31',
+} as any;
+const gig = (over: Record<string, unknown> = {}) => ({
+  data: { id: 'evt-1', status: 'tentative', currency: 'USD', event_date: '2026-12-31', fee: 3600, deposit_amount: null, deposit_paid: false, payment_status: 'pending', ...over },
+  error: null,
+});
+const receivedOn = (iso: string) => ({
+  data: { link: null, activity: [{ id: 'a1', kind: 'deposit_received', body: 'transfer', channel: null, version: 1, created_at: iso }] },
+  error: null,
+});
+
+beforeEach(() => {
+  mocks.gig.mockReset();
+  mocks.state.mockReset();
+  mocks.record.mockReset();
+  mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
+});
+afterEach(cleanup);
+
+describe('182 · the gig couldn’t be read', () => {
+  it('says so with Try again, and offers nothing to mark', async () => {
+    mocks.gig.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    expect(await screen.findByText('Couldn’t check the deposit')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark deposit received' })).toBeNull();
+    expect(screen.queryByText(/The gig is created from the quote/)).toBeNull();
+    expect(screen.queryByText('$1,080')).toBeNull();
+    mocks.gig.mockResolvedValueOnce(gig({ deposit_paid: true, deposit_amount: 960, status: 'confirmed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('$960')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t check the deposit')).toBeNull();
+  });
+});
+
+describe('306 · a deposit already recorded opens as it is', () => {
+  it('Received, its day and the amount, with Change', async () => {
+    mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 960, status: 'confirmed', payment_status: 'partial' }));
+    mocks.state.mockResolvedValue(receivedOn('2026-12-12T15:00:00.000Z'));
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    expect(await screen.findByText('$960')).toBeTruthy();
+    expect(screen.queryByText('$1,080')).toBeNull();
+    expect(await screen.findByText('Received · Dec 12')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    const field = (await screen.findByRole('textbox')) as HTMLInputElement;
+    expect(field.value).toBe('960');
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: true, created: false }, error: null });
+    fireEvent.change(field, { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.record).toHaveBeenCalledWith(quote.id, expect.objectContaining({ amount: 1000, received: true })));
+  });
+});
+
+describe('142 · "confirmed" only when it is', () => {
+  it('deposit recorded but the gig not confirmed: says so', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    expect(await screen.findByText('Deposit recorded. The gig is not confirmed yet: confirm it from the quote.')).toBeTruthy();
+    expect(screen.queryByText('Deposit recorded. The gig is confirmed.')).toBeNull();
+  });
+});

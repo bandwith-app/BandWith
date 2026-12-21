@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -62,6 +62,9 @@ import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { showAppToast } from '@/lib/appToast';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { PillButton } from '@/app/components/bw/Form';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -200,14 +203,43 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (editingQuote?.id && q.id === editingQuote.id) return;
     setFocusWhileEditing(q);
   };
+  // 159: the quote of a notification is not in the list (deleted, or the list is older):
+  // read it; gone, say so instead of opening the list in silence.
+  const checkedFocus = useRef<string | null>(null);
+  const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
+  const checkMissing = useCallback(
+    async (id: string) => {
+      setMissingFocus({ id, state: 'checking' });
+      const { data, error } = await getQuote(id);
+      const code = (error as { code?: string } | null)?.code;
+      if (data) {
+        setMissingFocus(null);
+        const q = dbQuoteToAppQuote(data);
+        setQuotes((prev) => (prev.some((x) => x.id === q.id) ? prev : [q, ...prev]));
+        setSelectedQuote(q);
+        return;
+      }
+      setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
+    },
+    []
+  );
   useEffect(() => {
     if (!focusQuoteId) return;
     const q = quotes.find((x) => x.id === focusQuoteId);
-    if (!q) return;
+    if (!q) {
+      // Only once the list is read: before that the quote may still come.
+      if (loading || !realQuotes || !isUuid(focusQuoteId) || checkedFocus.current === focusQuoteId) return;
+      // In the list just read, not yet on screen: it opens on the next render.
+      if (realQuotes.some((r) => r.id === focusQuoteId)) return;
+      checkedFocus.current = focusQuoteId;
+      onFocusConsumed?.();
+      void checkMissing(focusQuoteId);
+      return;
+    }
     if (!isCreating) setSelectedQuote(q);
     else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
     onFocusConsumed?.();
-  }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id]);
+  }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
@@ -382,23 +414,37 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
   };
 
+  // 158: the quote stays open, now Sent, and the app says so with Undo.
+  const setQuoteStatus = (id: string, patch: Partial<MockQuote>) => {
+    setQuotes(prev => prev.map(q => (q.id === id ? { ...q, ...patch } : q)));
+    setSelectedQuote(prev => (prev && prev.id === id ? { ...prev, ...patch } : prev));
+  };
   const handleSendQuote = async (quote: Quote) => {
-    const previous = quotes;
-    setQuotes(prev => prev.map(q => 
-      q.id === quote.id 
-        ? { ...q, status: 'SENT' as QuoteStatus, updatedAt: new Date().toISOString() }
-        : q
-    ));
-    setSelectedQuote(null);
+    const before: Partial<MockQuote> = { status: quote.status as QuoteStatus, sentAt: quote.sentAt };
+    setQuoteStatus(quote.id, { status: 'SENT' as QuoteStatus, updatedAt: new Date().toISOString() });
 
     const { data, error } = await sendQuoteDB(quote.id);
     if (error || !data) {
-      setQuotes(previous);
+      setQuoteStatus(quote.id, before);
       notify(errorText(error, t('Failed to mark quote as sent')), 'error');
       return;
     }
-    setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, ...dbQuoteToAppQuote(data), musicians: q.musicians } : q)));
+    const saved = dbQuoteToAppQuote(data);
+    setQuoteStatus(quote.id, { status: saved.status, sentAt: saved.sentAt, updatedAt: saved.updatedAt });
     onQuotesChanged?.();
+    showAppToast(t('Marked as sent'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        setQuoteStatus(quote.id, { status: 'DRAFT' as QuoteStatus, sentAt: undefined });
+        const back = await updateQuoteDB(quote.id, { status: 'draft', sent_at: null } as unknown as Parameters<typeof updateQuoteDB>[1]);
+        if (back.error || !back.data) {
+          setQuoteStatus(quote.id, { status: saved.status, sentAt: saved.sentAt });
+          notify(errorText(back.error, t('Couldn’t undo. Try again.')), 'error');
+          return;
+        }
+        onQuotesChanged?.();
+      },
+    });
   };
 
   const handleSetOutcome = async (quote: Quote, outcome: 'ACCEPTED' | 'DECLINED') => {
@@ -649,6 +695,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             </span>
           </div>
         </motion.section>
+
+        {/* 159: the quote a notification named is gone (or couldn't be read). */}
+        {missingFocus && missingFocus.state !== 'checking' && (
+          missingFocus.state === 'deleted' ? (
+            <Card role="status" className="gap-3">
+              <span className="bw-label-sm text-muted-foreground">{t('Quote')}</span>
+              <p className="bw-body-md">{t('This quote was deleted.')}</p>
+              <PillButton variant="outline" size="md" fullWidth={false} className="self-start" onClick={() => setMissingFocus(null)}>
+                {t('See all quotes')}
+              </PillButton>
+            </Card>
+          ) : (
+            <LoadFailed message={t('Couldn’t open this quote')} onRetry={() => void checkMissing(missingFocus.id)} />
+          )
+        )}
 
         {/* Quote list */}
         <section className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-4 items-stretch">

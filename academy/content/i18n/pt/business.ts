@@ -122,7 +122,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Os totais são calculados do mesmo jeito na tela, no PDF, na página do cliente e no banco de dados: subtotal, menos o desconto, mais o IVA, e depois o sinal como parte do total." },
-        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Quando o dinheiro chegar, toque em **Sinal recebido** no orçamento aceito e escolha como chegou: o show fica confirmado." },
+        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Quando o dinheiro chegar, toque em **Marcar sinal recebido** no orçamento aceito e escolha como chegou: o show fica confirmado. O orçamento passa a mostrar o sinal como recebido, com a data; na janela, **Trocar** corrige o valor ou marca como não recebido." },
       ],
     },
     {
@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
-        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças." },
+        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças. Fechar com alterações não salvas pergunta antes **Salvar as alterações?**. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa e mantém as suas alterações; **Comparar** mostra o que mudou." },
         {
           type: "table",
           head: ["Aba", "O que você define"],
@@ -405,7 +405,7 @@ const business: AreaText = {
           type: "list",
           title: "Outras ações",
           items: [
-            "**Lembrar o cliente**: abre a tela de compartilhamento com uma mensagem de lembrete (até o cliente responder).",
+            "**Lembrar o cliente**: abre a tela de compartilhamento com uma mensagem de lembrete (até o cliente responder). Depois da data de validade, o orçamento mostra **Expirado** no lugar, e **Enviar com uma nova data** abre o orçamento para escolher uma nova data antes de enviá-lo de novo.",
             "**Enviar a atualização**: aparece depois que você edita um orçamento enviado, porque “A página do cliente já mostra a versão {n}. Avise o cliente.”",
             "**Ver a página**: abre a página do cliente em modo de prévia.",
             "**Copiar link**: copia só o link.",
@@ -436,7 +436,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário: “Orçamento aceito. O show está confirmado.” A formação é avisada. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, já que foi você quem fez; os outros admins recebem **Orçamento aceito**, e os membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente)." },
-        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho**, use antes **Marcar como enviado** se você o enviou fora do app; isso só muda o status, não envia nada." },
+        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho**, use antes **Marcar como enviado** se você o enviou fora do app; isso só muda o status, não envia nada, e **Desfazer** na mensagem que aparece volta para rascunho." },
       ],
     },
     {
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Pelo orçamento",
           items: [
             "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
-            "No cartão de aceito, toque em **Criar show a partir do orçamento** (ou em **Confirmar e abrir o show** quando o orçamento já tem o evento no calendário).",
+            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show criado mas ainda não confirmado mostra **Ainda não confirmado**: **Tentar de novo** confirma e abre o show.",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envie o saldo", items: [
-          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou em **Saldo final** no orçamento aceito).",
+          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou em **Pedir o saldo** no orçamento aceito).",
           "Confira o valor: o total aceito, menos o sinal recebido, menos **Outros pagamentos recebidos**. Se o cachê do show for diferente do orçamento, toque em **Usar o cachê do show** ou **Usar o total do orçamento**.",
           "Escolha a data limite: **No dia do show**, **7 dias depois**, **14 dias depois** ou **Escolher uma data**.",
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
@@ -1361,7 +1361,7 @@ const business: AreaText = {
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },
     { q: "Por que não consigo voltar um ensaio para orçamento?", a: "Ensaios e shows pessoais nunca foram orçamentos, então não têm Voltar a orçamento.", roles: ["admin"] },
-    { q: "Os clientes podem pagar o sinal online?", a: "Pelo seu próprio link de pagamento do Stripe, configurado na tabela de preços, em Marca e pagamento: a página do cliente e o PDF mostram o link, e o dinheiro vai direto para você. Quando chegar, toque em Sinal recebido no orçamento aceito.", roles: ["admin"] },
+    { q: "Os clientes podem pagar o sinal online?", a: "Pelo seu próprio link de pagamento do Stripe, configurado na tabela de preços, em Marca e pagamento: a página do cliente e o PDF mostram o link, e o dinheiro vai direto para você. Quando chegar, toque em Marcar sinal recebido no orçamento aceito.", roles: ["admin"] },
     { q: "Os membros não veem Contratos. Tem algo errado?", a: "Não. Os contratos têm o cliente e o preço do show, então só os admins podem abri-los.", roles: ["admin", "member"] },
   ],
 

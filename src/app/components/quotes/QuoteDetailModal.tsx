@@ -24,6 +24,7 @@ import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
+import { shownQuoteStatus } from '@/lib/quoteExpiry';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -121,7 +122,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
   const displayTitle = quote.eventTitle || quote.eventName || t('Untitled');
   const eventTypeLabel = quote.eventType ? getEventTypeLabel(quote.eventType) : '';
-  const statusLabel = STATUS_LABEL[quote.status] || quote.status;
+  // 156: the status the list shows (an open quote past its date is Expired), never another one here.
+  const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
+  const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
   const venueName = quote.venueName || quote.venueCity || t('Venue TBD');
   const venueAddress = [quote.venueAddress, quote.venueName ? quote.venueCity : ''].filter(Boolean).join(', ');
 
@@ -346,6 +349,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onBalance={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsBalanceOpen(true) : undefined}
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
+                onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
               />
             )}
 
