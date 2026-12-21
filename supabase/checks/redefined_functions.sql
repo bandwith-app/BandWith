@@ -31,7 +31,7 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -50,8 +50,13 @@ SELECT v.fn AS function,
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
   -- 253 re-creates 233's sub reply: the first yes takes the spot, the others are covered
-  -- (233 → 253, soft: 233's lock-then-read lines stay, so the marker is 253's own).
-  ('bw_deputy_request_reply', '253', '084, 233', 'PERFORM public.bw_deputy_booked_notify(v_row.id);'),
+  -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
+  -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,
+  -- so the marker is 270's own.
+  ('bw_deputy_request_reply', '270', '084, 233, 253', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
+  -- 270 re-creates 086's cancel push trigger: quiet while a sub is being deleted (one notice
+  -- instead). 086 is on main: applied again after 270 it would send one push per request.
+  ('bw_trg_deputy_request_cancelled', '270', '086', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
   -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).
   -- 178 → 233 hard (its policy calls 178's bw_event_quote_hidden); 182 → 233 and 210 → 233 soft.
@@ -97,9 +102,15 @@ FROM (VALUES
   -- 268 re-creates 246's Home cards without a cancelled or deleted gig (246 → 268, hard: its
   -- guard raises without 246); 246's lines stay, so the marker is 268's own.
   ('bw_my_quote_reminders', '268', '246', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
+  -- 273 re-creates 090's text trigger: an invite with no start time gives the day only (090 is
+  -- live, no order to keep); the marker is 273's own.
+  ('bw_trg_app_notification_text', '273', '090', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
   -- 269 re-creates 265's answer RPC: a cancelled event takes no answer (265 → 269, hard: its
   -- guard raises without 265); 265's lines stay, so the marker is 269's own.
   ('bw_answer_own_invite', '269', '265', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
+  -- 271 re-creates 185's lineup save: a band member stored once (185 → 271, hard: its guard
+  -- raises without 185); 185's checks stay, so the marker is 271's own.
+  ('bw_quote_save_musicians', '271', '185', 'WHERE e.ord < x.ord'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 267 re-creates 197's suggestion review: a details suggestion handled with '{}' writes no notes

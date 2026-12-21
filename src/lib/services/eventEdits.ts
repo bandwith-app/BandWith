@@ -119,7 +119,7 @@ export async function saveLineupEdit(
       wanted.forEach((r) => {
         if (r.fee) memberFees[r.user_id] = Number(r.fee) || 0;
       });
-      await notifyEventMembersCreated(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.time || '20:00', ctx.eventType, ctx.actorId, ctx.actorName, added, {
+      await notifyEventMembersCreated(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, added, {
         venue: ctx.venue,
         memberFees,
         feeTbd: !!ctx.feeTbd,

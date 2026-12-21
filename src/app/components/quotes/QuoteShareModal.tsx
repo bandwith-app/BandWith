@@ -1204,7 +1204,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   <p role="alert" className="bw-body-sm text-destructive">{t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}</p>
                 ) : gigMismatch ? (
                   <p role="alert" data-testid="quote-gig-mismatch" className="bw-body-sm text-destructive">
-                    {t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.')}
+                    {t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.')}
                   </p>
                 ) : unpricedAt >= 0 ? (
                   <p role="alert" data-testid="quote-unpriced-option" className="bw-body-sm text-destructive">

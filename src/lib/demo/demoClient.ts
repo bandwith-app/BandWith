@@ -422,6 +422,18 @@ type Result = { data: any; error: any; count?: number | null; status: number; st
 /** The e2e suite took the network away (dev builds only; the public demo always answers). */
 const demoNetworkDown = () => !!import.meta.env.DEV && typeof navigator !== 'undefined' && navigator.onLine === false;
 
+/**
+ * The e2e suite makes reads of a table fail, or come back empty (dev builds
+ * only; the public demo always answers): window.__bwDemoReads =
+ * { setlist_songs: 'fail' | 'empty' | 'slow' } ('slow': the real answer,
+ * after 1.5 s). Writes are never touched.
+ */
+const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const f = (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads?.[table];
+  return f === 'fail' || f === 'empty' || f === 'slow' ? f : null;
+};
+
 class DemoQuery implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectStr: string | undefined;
@@ -695,6 +707,15 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
+    const fault = this.op === 'select' ? demoReadFault(this.name) : null;
+    // 'slow': the real answer, after a slow round-trip (a loading state to see).
+    const delay = fault === 'slow' ? 1500 : 40;
+    if (fault && fault !== 'slow') {
+      const out: Result = fault === 'empty'
+        ? { data: [], error: null, count: 0, status: 200, statusText: 'OK' }
+        : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
+      return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
+    }
     try {
       res = this.run();
     } catch (e: any) {
@@ -705,7 +726,7 @@ class DemoQuery implements PromiseLike<Result> {
       if (e instanceof DemoPlanLimit) reportPlanLimit(e.planLimit);
     }
     // Resolve on a later tick, like a network round-trip.
-    return new Promise<Result>((r) => setTimeout(() => r(res), 40)).then(onFulfilled, onRejected);
+    return new Promise<Result>((r) => setTimeout(() => r(res), delay)).then(onFulfilled, onRejected);
   }
   catch<B = never>(onRejected?: ((reason: any) => B | PromiseLike<B>) | null) {
     return this.then(undefined, onRejected);
@@ -2615,6 +2636,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = { ...view, venue_address: g.status === 'available' ? g.venue_address : null };
       break;
     }
+    // An edited quote's lineup (185's saves): the demo answers as a database
+    // without them, so the app writes the quote and its quote_musicians rows
+    // directly (services/quotes.ts fallbacks). Without this a lineup edit came
+    // back with nothing and the demo said the quote was not updated.
+    case 'bw_quote_save_with_lineup':
+    case 'bw_quote_save_lineup':
+    case 'bw_quote_save_musicians':
+      error = { code: 'PGRST202', message: `Could not find the function public.${fn}` };
+      break;
     // Quote confirmation link (099): the link and timeline are real in the demo, the page is not.
     case 'bw_quote_link_publish': {
       const links = table('quote_links');
@@ -3224,17 +3254,40 @@ const chainable = (p: any) => {
   return p;
 };
 
+/**
+ * e2e only (dev builds; the public demo never reads it): localStorage
+ * bw-e2e-rpc-faults = {"<rpc name>": "fail" | <ms>} makes that one RPC fail
+ * like a dropped connection, or answer that many ms late, while the rest of
+ * the backend answers (a read that fails before a save that works).
+ */
+const e2eRpcFault = (fn: string): 'fail' | number | null => {
+  if (!import.meta.env.DEV) return null;
+  try {
+    const v = (JSON.parse(localStorage.getItem('bw-e2e-rpc-faults') || '{}') as Record<string, unknown>)[fn];
+    return v === 'fail' || typeof v === 'number' ? v : null;
+  } catch {
+    return null;
+  }
+};
+const failedFetch = () => ({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' });
+
 // Offline (dev builds, the e2e suite): an RPC fails like a real one with no
 // network and writes nothing, as table requests do (DemoQuery.then).
-const rpc = (fn: string, args: Row = {}) =>
-  demoNetworkDown()
-    ? chainable(new Promise((r) => setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' }), 40)))
-    : rpcOnline(fn, args);
+const rpc = (fn: string, args: Row = {}) => {
+  if (demoNetworkDown()) return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
+  const fault = e2eRpcFault(fn);
+  if (fault === 'fail') return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
+  if (typeof fault === 'number') return chainable(new Promise((r) => setTimeout(() => r(rpcOnline(fn, args)), fault)));
+  return rpcOnline(fn, args);
+};
 
 // ------------------------------------------------------------------ client --
 
 export const createDemoClient = () => {
   const channels = new Set<any>();
+  // e2e: another admin's change while a sheet is open, without a reload (a
+  // reload closes it). The demo's own data, on this device only.
+  (globalThis as { __bwDemoDb?: () => DemoDB }).__bwDemoDb = getDB;
   return {
     from: (name: string) => new DemoQuery(name),
     rpc,

@@ -176,4 +176,15 @@ describe('editing a gig’s money (final total audit #2)', () => {
     const sent = await sentWith(onCreate, 'Save changes');
     expect(sent.details.pay).toBe('450');
   });
+
+  // Urgent 12-20 #71: every fee at 0 said "Event updated!" and saved the old fee again.
+  it('every fee brought to 0 saves 0, not the old $350', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={night as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByText('Band & compensation'));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Leo M.' }), { target: { value: '0' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '0' } });
+    const sent = await sentWith(onCreate, 'Save changes');
+    expect(sent.details.pay).toBe('0');
+  });
 });

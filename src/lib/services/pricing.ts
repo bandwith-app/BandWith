@@ -444,6 +444,35 @@ export const DEFAULT_BAND_PRICING: BandPricingSettings = {
   default_payment_terms: '30% deposit upon booking; 70% balance due on event date.',
 };
 
+/**
+ * What "Reset to recommended defaults" puts back (12-20, case 131): the rates
+ * and services only. Currency, country, tax, quote terms, home base, branding,
+ * signature, bank and contact details are the band's own and stay as they are.
+ */
+export const RATE_AND_SERVICE_KEYS = [
+  'pricing_mode', 'base_musician_rate', 'use_roster_member_fees', 'enable_external_sub_rate', 'external_sub_rate',
+  'lineup_packages', 'core_members_count', 'core_member_rate', 'session_musician_rate', 'ceremony_musician_fee',
+  'cocktail_musician_fee', 'dj_hourly_rate',
+  'band_markup_type', 'band_markup_value', 'margin_divisor',
+  'travel_calc_mode', 'travel_rate_per_km', 'travel_vehicles_count', 'free_travel_radius_km',
+  'default_travel_included', 'default_travel_mode',
+  'default_production_mode', 'default_production_tier', 'production_standard_fee', 'production_pro_fee',
+  'production_extra_location_fee',
+  'custom_services',
+  'seasonal_pricing_enabled', 'peak_season_multiplier', 'low_season_multiplier', 'peak_months', 'off_peak_months',
+] as const satisfies readonly (keyof BandPricingSettings)[];
+
+/** The band's settings with only its rates and services back to the defaults. */
+export function resetRatesAndServices(settings: BandPricingSettings): BandPricingSettings {
+  const next: BandPricingSettings = { ...settings };
+  for (const key of RATE_AND_SERVICE_KEYS) {
+    const value = DEFAULT_BAND_PRICING[key];
+    // Lists are copied: an edit after the reset never changes the defaults themselves.
+    (next as unknown as Record<string, unknown>)[key] = Array.isArray(value) ? structuredClone(value) : value;
+  }
+  return next;
+}
+
 const normalizeServiceCategory = (cat?: string): CustomServiceCategory => {
   if (cat === 'performance' || cat === 'production' || cat === 'logistics' || cat === 'custom') {
     return cat;
@@ -779,6 +808,30 @@ export function isFallbackPricing(settings: BandPricingSettings): boolean {
   return fallbackAnswers.has(settings);
 }
 
+/** The answers getBandPricing gave from this device's copy because the band's settings
+ * couldn't be read: they may be older than the band's (changed on another device). */
+const cachedAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True when these settings are this device's copy, answered because the band's settings
+ * couldn't be read. Fine to show and edit; never written back whole (review of 130, 12-20).
+ */
+export function isCachedPricing(settings: BandPricingSettings): boolean {
+  return cachedAnswers.has(settings);
+}
+
+/** The answers getBandPricing gave for a band whose row was read with no price list saved yet. */
+const neverSavedAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True on a first setup: the band's row was read and holds no price list yet. Only then may
+ * the band's logo and home base be written into it (fillIfEmpty); in a saved price list an
+ * empty one may have been cleared on purpose (review 5 of 130, 12-20).
+ */
+export function isNeverSavedPricing(settings: BandPricingSettings): boolean {
+  return neverSavedAnswers.has(settings);
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
@@ -799,6 +852,14 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       }
 
       const settings = data[0]?.private?.pricing_settings;
+      if (!error && !settings) {
+        // No price list saved yet: a copy left on this device is from before (another band
+        // state, or a list taken back) and must not be written back as the band's.
+        try { localStorage.removeItem(localKey); } catch { /* storage unavailable */ }
+        const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+        neverSavedAnswers.add(defaults);
+        return defaults;
+      }
       if (!error && settings) {
         const normalized = normalizeBandPricingSettings(settings as BandPricingSettings, effectiveId);
         // A full storage must not throw the band's settings away for the defaults.
@@ -816,6 +877,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     if (cached) {
       const normalized = normalizeBandPricingSettings(JSON.parse(cached), effectiveId);
       setActiveCurrency(normalized.currency, effectiveId);
+      if (!readBand) cachedAnswers.add(normalized);
       return normalized;
     }
   } catch {
@@ -860,6 +922,79 @@ export async function saveBandPricing(
   }
 
   return normalized;
+}
+
+/** The keys of `edited` that differ from `base` (what the form was loaded with), with their new values. */
+export function changedPricingKeys(
+  base: BandPricingSettings,
+  edited: BandPricingSettings,
+): Partial<BandPricingSettings> {
+  const changes: Record<string, unknown> = {};
+  const before = base as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(edited)) {
+    if (key === 'band_id') continue;
+    if (JSON.stringify(value) !== JSON.stringify(before[key])) changes[key] = value;
+  }
+  return changes as Partial<BandPricingSettings>;
+}
+
+/** The band's prices couldn't be read at Save: nothing was written. */
+export class PricesNotReadError extends Error {
+  constructor() {
+    super('Pricing not read');
+    this.name = 'PricesNotReadError';
+  }
+}
+
+/**
+ * Saves only `changes` over the band's settings as they are now: read again first, so
+ * what another device changed meanwhile stays (bank details, signature…). Throws
+ * PricesNotReadError, writing nothing, when they can't be read (the answer is this
+ * device's copy or the app's defaults); saveBandPricing's errors otherwise.
+ */
+export async function saveBandPricingChanges(
+  bandId: string,
+  changes: Partial<BandPricingSettings>,
+  opts?: {
+    // Hands over the prices as read before the write, so a caller can put keys back.
+    onRead?: (read: BandPricingSettings) => void;
+    // Written only on a first setup (no price list saved yet) and only where the fresh read is
+    // still empty: the band's logo and home base reach the quotes, nothing saved is overwritten.
+    fillIfEmpty?: Partial<BandPricingSettings>;
+  },
+): Promise<BandPricingSettings> {
+  const current = await getBandPricing(bandId);
+  if (isFallbackPricing(current) || isCachedPricing(current)) throw new PricesNotReadError();
+  opts?.onRead?.(current);
+  const fills = isNeverSavedPricing(current)
+    ? (Object.fromEntries(
+        Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
+      ) as Partial<BandPricingSettings>)
+    : {};
+  return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
+}
+
+/** The same JSON whatever the key order (the database keeps object keys in its own order). */
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v,
+  );
+
+/**
+ * Takes back a price list written on a first setup (the band had none) when what was just
+ * written is still there: the row goes back to no price list, so the band stays in its first
+ * setup. Changed meanwhile, or the prices can't be read: nothing is written. True when cleared.
+ */
+export async function clearBandPricingIfUnchanged(bandId: string, written: BandPricingSettings): Promise<boolean> {
+  if (!bandId || bandId === 'default') return false;
+  const current = await getBandPricing(bandId);
+  if (isFallbackPricing(current) || isCachedPricing(current) || isNeverSavedPricing(current)) return false;
+  if (stableJson(current) !== stableJson(normalizeBandPricingSettings(written, bandId))) return false;
+  const { data, error } = await supabase.from('bands').update({ pricing_settings: null }).eq('id', bandId).select('id');
+  if (error) throw new Error(error.message || 'Pricing not cleared');
+  if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not cleared');
+  try { localStorage.removeItem(`${STORAGE_KEY_PREFIX}${bandId}`); } catch { /* storage unavailable */ }
+  return true;
 }
 
 const BRANDING_MAX_EDGE = 1200;

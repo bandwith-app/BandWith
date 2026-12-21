@@ -149,6 +149,29 @@ describe('Only this date (Codex #297 round 3 B2 B3)', () => {
   });
 });
 
+// Review of urgent 233 (item 4): the one-off has its own copy of the setlist,
+// under a new id; the wizard re-points the version it loaded at that copy,
+// or its songs would be refused as someone else's setlist.
+describe('Only this date: which setlist the one-off has (urgent 233 review)', () => {
+  it("is the server's copy", async () => {
+    db.moveRpc = { data: { event_id: 'req-1', series_id: 'ev', skip_dates: [], setlist_id: 'sl-own' }, error: null };
+    const res = await moveRehearsalDateOnly({ eventId: 'ev', band_id: 'b1', date: '2099-12-08' }, { title: 'W', date: '2099-12-10', startTime: '19:00', endTime: '', clientId: 'req-1' });
+    expect(res).toEqual({ error: null, eventId: 'req-1', setlistId: 'sl-own' });
+  });
+
+  it('is none when the series had none', async () => {
+    db.moveRpc = { data: { event_id: 'req-1', series_id: 'ev', skip_dates: [], setlist_id: null }, error: null };
+    const res = await moveRehearsalDateOnly({ eventId: 'ev', band_id: 'b1', date: '2099-12-08' }, { title: 'W', date: '2099-12-10', startTime: '19:00', endTime: '', clientId: 'req-1' });
+    expect(res.setlistId).toBeNull();
+  });
+
+  it("is the app's copy without 195", async () => {
+    db.moveRpc = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
+    const res = await moveRehearsalDateOnly({ eventId: 'ev', band_id: 'b1', date: '2099-12-08' }, { title: 'W', date: '2099-12-10', startTime: '19:00', endTime: '', clientId: 'req-2' });
+    expect(res.setlistId).toBe('sl-copy');
+  });
+});
+
 describe('Only this date, Claude #297 r5', () => {
   const series = { eventId: 'ev', band_id: 'b1', date: '2099-12-08', seriesDate: '2099-12-01' };
   const wizard = {

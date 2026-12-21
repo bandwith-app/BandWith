@@ -60,6 +60,7 @@ import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 interface QuotesExpandedProps {
@@ -183,13 +184,29 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [creatingGig, setCreatingGig] = useState(false);
 
   // A notification about a quote opens it (once the list has it).
+  // 12-20 #293: with a quote open in the editor, the app asks first (keep
+  // editing, or discard and open the other quote): opened over the editor,
+  // its "Edit quote" saved the open quote's fields onto the other one.
+  const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
+  // Review #2: every way to another quote (a notification, a row of the list beside the
+  // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
+  // already in the editor is no other quote: nothing to ask.
+  const openQuote = (q: MockQuote) => {
+    if (!isCreating) {
+      setSelectedQuote(q);
+      return;
+    }
+    if (editingQuote?.id && q.id === editingQuote.id) return;
+    setFocusWhileEditing(q);
+  };
   useEffect(() => {
     if (!focusQuoteId) return;
     const q = quotes.find((x) => x.id === focusQuoteId);
     if (!q) return;
-    setSelectedQuote(q);
+    if (!isCreating) setSelectedQuote(q);
+    else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
     onFocusConsumed?.();
-  }, [focusQuoteId, quotes, onFocusConsumed]);
+  }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id]);
 
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
@@ -322,7 +339,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
-          if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.'), 'error');
+          if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), 'error');
           else if (pubError) notify(t('The client page could not be updated. Try again.'), 'error');
           else if (newRecipient) notify(t('New client, new link: the old one no longer works. Send the quote to the new client.'), 'success');
           else if (version && version > 1) notify(t('The client’s page now shows version {n}.', { n: version }), 'success');
@@ -482,6 +499,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
 
   const handleEditQuote = (quote: Quote) => {
+    // Review #2: another quote's Edit while one is in the editor asks first.
+    if (isCreating && editingQuote?.id !== quote.id) {
+      setFocusWhileEditing(quote as MockQuote);
+      return;
+    }
     setSelectedQuote(null);
     setEditingQuote(quote);
     // For now, just open creation wizard - in full implementation would pre-populate
@@ -644,7 +666,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               <motion.button
                 type="button"
                 key={quote.id}
-                onClick={() => setSelectedQuote(quote)}
+                onClick={() => openQuote(quote)}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 + i * 0.04 }}
@@ -719,7 +741,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           <AnimatePresence>
             {isCreating && (
               <QuoteCreationWizard
-                key={`quote-wizard-${wizardKey}`}
+                // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
+                key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
                   setIsCreating(false);
                   setEditingQuote(null);
@@ -733,6 +756,30 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               />
             )}
           </AnimatePresence>
+
+          {/* 12-20 #293: a notification about a quote while one is in the editor. */}
+          <UnsavedChangesSheet
+            open={!!focusWhileEditing}
+            title={t('Open another quote?')}
+            body={
+              editingQuote?.quoteNumber
+                ? t('You are editing {current}. Keep editing, or discard your changes and open {next}.', {
+                    current: String(editingQuote.quoteNumber),
+                    next: String(focusWhileEditing?.quoteNumber || t('the other quote')),
+                  })
+                : t('You are writing a new quote. Keep editing, or discard it and open {next}.', {
+                    next: String(focusWhileEditing?.quoteNumber || t('the other quote')),
+                  })
+            }
+            onKeepEditing={() => setFocusWhileEditing(null)}
+            onDiscard={() => {
+              const next = focusWhileEditing;
+              setFocusWhileEditing(null);
+              setIsCreating(false);
+              setEditingQuote(null);
+              if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);
+            }}
+          />
 
           {/* Quote Detail Modal */}
           <AnimatePresence>

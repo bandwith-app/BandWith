@@ -44,3 +44,13 @@ describe('gig invite: a member sees only their own fee', () => {
     expect(inviteFeeToShow({ member_fee: '360' })).toBe(360);
   });
 });
+
+// Urgent 12-20 #73 (review LOW 2): no start time, no "at 20:00" in the invite.
+describe('gig invite with no start time', () => {
+  it('says the day only, and keeps the time empty in the data', async () => {
+    await notifyEventMembersCreated('b1', 'e1', 'Tech Summit Afterparty', '2026-12-13', null, 'gig', 'admin', 'Leo M.', ['m1']);
+    const row = inserted.rows[0];
+    expect(row.body).toBe('Leo M. scheduled "Tech Summit Afterparty" for Sun, Dec 13. Confirm your availability.');
+    expect(row.data.event_time).toBeNull();
+  });
+});

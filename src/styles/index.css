@@ -826,6 +826,38 @@
 .bw-fold-split--stage .bw-fold-deck {
   background: #0d0d0d;
 }
+/* A Deck form with its own pinned action bar (`.bw-deck-actions`: the quote
+   wizard and the quote editor) ends at the Deck's bottom edge: the bar itself
+   keeps its buttons above the floating tab bar and paints the strip it floats
+   on, like the hubs' bottom bars. With the room left on the Deck instead, the
+   form scrolled on under the bar, and the editor's Save & share lay under the
+   pill's Close (urgent 12-20). */
+:root .bw-fold-split.bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+  padding-bottom: 0;
+}
+/* Focus, VoiceOver or a script's scrollIntoView keep a field clear of the
+   pinned bar: its 56px buttons, the 12px above them, 12px more, and the room
+   under them (the mini player's, when it is up). Not with the keyboard up:
+   then the bar is at the end of the form (below). */
+:root:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+  scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + 80px);
+}
+:root[data-bw-mini-player]:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+  scroll-padding-bottom: calc(max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px)) + 80px);
+}
+.bw-fold-deck .bw-deck-actions {
+  padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));
+}
+:root[data-bw-mini-player] .bw-fold-deck .bw-deck-actions {
+  padding-bottom: max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px));
+}
+/* Keyboard up: the actions go back to the end of the form, so a field lifted
+   above the keys (an Android foldable in tabletop keeps a strip of the Deck)
+   is never under them; the strip under the bar goes to the form. */
+:root[data-keyboard="open"] .bw-fold-deck .bw-deck-actions {
+  position: static;
+  padding-bottom: 12px;
+}
 /* Display type is one step bigger than the same text on the Deck. */
 .bw-fold-display .bw-label-xs { font-size: 11px; }
 .bw-fold-display .bw-label-sm { font-size: 12px; }

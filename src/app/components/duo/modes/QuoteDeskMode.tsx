@@ -300,7 +300,19 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
     </div>
   );
 
-  return <FoldSplit zIndex={zIndex} displayLabel={t('Quote preview')} deckLabel={t('Quote lines')} display={display} deck={deck} />;
+  // The wizard's form brings its own pinned action bar (`.bw-deck-actions`):
+  // the class lets the Deck end at its bottom edge (index.css). A class, not
+  // `:has()`: a `:has()` on the Deck slowed every keystroke on the fold.
+  return (
+    <FoldSplit
+      zIndex={zIndex}
+      className={form ? 'bw-fold-split--deck-actions' : undefined}
+      displayLabel={t('Quote preview')}
+      deckLabel={t('Quote lines')}
+      display={display}
+      deck={deck}
+    />
+  );
 };
 
 export default QuoteDeskMode;

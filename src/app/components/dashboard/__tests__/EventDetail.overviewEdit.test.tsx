@@ -154,15 +154,8 @@ describe('EventDetail: one overview to edit the event', () => {
       fireEvent.click(save);
     });
     expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
-    expect(mocks.updateEvent).toHaveBeenCalledWith('evt-a', {
-      title: 'Wedding Rossi & Bianchi',
-      event_date: '2099-12-12',
-      start_time: '19:30',
-      end_time: null,
-      event_type: 'wedding',
-      load_in_time: null,
-      soundcheck_time: null,
-    });
+    // Only what changed is written (urgent 12-20 #73): the times stay as they are.
+    expect(mocks.updateEvent).toHaveBeenCalledWith('evt-a', { title: 'Wedding Rossi & Bianchi' });
     expect(onEventUpdated).toHaveBeenCalled();
     expect(onToast).toHaveBeenCalledWith('Event updated!', 'success');
     // Shown at once, before the events list reloads.

@@ -79,6 +79,17 @@ describe('saveEventFields', () => {
 });
 
 describe('saveLineupEdit', () => {
+  // Urgent 12-20 #73 (review LOW 2): a gig with no start time is not announced at 20:00.
+  it('a gig with no start time invites with no time', async () => {
+    existing.data = [{ user_id: 'admin', status: 'confirmed', role: 'Guitar' }];
+    await saveLineupEdit({ ...ctx, time: '' }, [
+      { user_id: 'admin', fee: 300, status: 'confirmed' },
+      { user_id: 'u-new', role: 'Sax', fee: 250, status: 'pending' },
+    ], null);
+    expect(notifyEventMembersCreated).toHaveBeenCalledTimes(1);
+    expect((notifyEventMembersCreated.mock.calls[0] as unknown[])[4]).toBeNull();
+  });
+
   it('adds and removes as a diff and tells only who the Edit page told', async () => {
     existing.data = [
       { user_id: 'admin', status: 'confirmed', role: 'Guitar' },
