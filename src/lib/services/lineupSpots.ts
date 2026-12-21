@@ -28,8 +28,9 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
     const { data, error } = await supabase
       .from('event_members')
       .select('event_id, role, status, events!inner(id, title, event_date, status, event_type, band_id)')
-      .eq('user_id', userId)
-      .eq('events.band_id', bandId);
+      // The band is checked below, not with a filter on the embedded events
+      // (the demo client reads a dotted column as the row's own).
+      .eq('user_id', userId);
     if (error) return { data: [], error };
     const today = isoDay();
     const gigs = ((data || []) as any[])
