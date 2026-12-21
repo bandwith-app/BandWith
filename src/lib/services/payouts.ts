@@ -264,6 +264,25 @@ export async function confirmPayoutReceived(eventId: string): Promise<{ data: Pa
 
 /** The member's "Received" is too old to undo (281). */
 export const TOO_LATE_TO_UNDO = 'BW224';
+/**
+ * What an undo of "Received" came to (review 12-21):
+ * - 'done': undone, or (on a Try again) nothing of theirs is left to undo,
+ *   because the first tap reached the server and only its answer was lost;
+ * - 'refused': too late (BW224), no receipt of theirs (P0002), signed out (42501), or a database
+ *   before 281: only an admin can fix it, a retry never would;
+ * - 'retry': it didn't reach the server: Try again.
+ */
+export type UndoOutcome = 'done' | 'refused' | 'retry';
+export function undoOutcome(err: unknown, retry = false): UndoOutcome {
+  if (!err) return 'done';
+  const e = err as { code?: string; message?: string };
+  if (isMissingRpc(e)) return 'refused';
+  if (e.code === 'P0002') return retry ? 'done' : 'refused';
+  if (e.code === TOO_LATE_TO_UNDO) return 'refused';
+  // Signed out (42501): a retry can't work until they sign in again.
+  if (e.code === '42501') return 'refused';
+  return 'retry';
+}
 
 /**
  * The member: undo their own "Received" of this gig, right after tapping it

@@ -74,7 +74,7 @@ const gigs: AreaText = {
             "Öffne **Kalender** in der unteren Leiste.",
             "Tippe unter der Kopfzeile auf einen Typ: **ALLE**, **GIGS**, **PROBEN**, **ANGEBOTE** oder **ENTWÜRFE**. Raster, Legende und die Liste der anstehenden Termine folgen dem Filter.",
             "Bist du in zwei oder mehr Bands, tippe in der Zeile darüber auf eine Band: **Alle Bands**, einen Bandnamen oder **Privat**.",
-            "Tippe auf **ALLE** und **Alle Bands**, um wieder alles zu sehen.",
+            "Tippe auf **ALLE** und **Alle Bands**, um wieder alles zu sehen. Der Kalender öffnet sich jedes Mal auf **ALLE**; nur eine Zahl auf Start (wie **BESTÄTIGTE GIGS**) öffnet ihn schon gefiltert.",
           ],
         },
         { type: "p", text: "Die beiden Filter lassen sich kombinieren: **GIGS** mit einer Band zeigt nur die Gigs dieser Band. Der Bandfilter grenzt nur ein, was du ohnehin sehen kannst: Eine Band zu wählen zeigt dir nie mehr." },
@@ -457,7 +457,7 @@ const gigs: AreaText = {
             "**Titel, Datum & Zeiten** (**Optionen** › **Titel, Datum und Zeiten bearbeiten** oder eine Zeit-Kachel): Titel, Eventtyp, Datum, Beginn und Ende, Load-in und Soundcheck.",
             "**Location & Adresse** (der Stift neben der Location, oder die Location, wenn dort **Offen** steht): Name der Location, Adresse, Stadt und **Ort**.",
             "**Besetzung** (**ÄNDERN** neben **BESETZUNG**, oder **MUSIKER HINZUFÜGEN**): eine **Besetzungsvorlage** oder wer spielt, und die Gagen. Der Stift auf der Gagen-Karte (**Gage bearbeiten**): die Gagen, **Gage noch offen** und der Band-Zuschlag.",
-            "**AUFGABEN** und **KUNDE & NOTIZEN**: **ÄNDERN**, um Aufgaben hinzuzufügen, umzubenennen oder zu löschen (oder **To-do-Liste laden**), und um Kunde und **Notizen für die Band** zu ändern.",
+            "**AUFGABEN** und **KUNDE & NOTIZEN**: **ÄNDERN**, um Aufgaben hinzuzufügen, umzubenennen oder zu löschen (oder **To-do-Liste laden**), und um Kunde, Gäste, Dauer, Dresscode, Telefon und E-Mail des Kunden und **Notizen für die Band** zu ändern.",
           ],
         },
         {
@@ -596,7 +596,7 @@ const gigs: AreaText = {
             "**RIDER & BÜHNE** mit **ÖFFNEN**. Siehe [[rider-and-stage]].",
             "**SETLIST** mit der Zahl der Songs. Siehe [[gig-setlist]].",
             "**AUFGABEN** mit **{done} von {total} erledigt**: Tippe auf eine Aufgabe, um sie abzuhaken.",
-            "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das Kunde und Notizen ändert.",
+            "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das Kunde, Gäste, Dauer, Dresscode, Telefon und E-Mail des Kunden und Notizen ändert.",
             "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
           ],
         },
@@ -688,7 +688,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor." },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
             { role: "member", text: "Sieht die Vorschau und die ganze Setlist, nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
@@ -1405,7 +1405,7 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],
@@ -1594,7 +1594,7 @@ const gigs: AreaText = {
           items: [
             "Pinker Kopfbereich mit **PRIVAT** und **NUR DU** sowie die Kacheln **TREFFEN**, **START** und **ENDE**.",
             "Liegt ein Gig oder eine Probe einer Band am selben Datum, erscheint **TERMINKONFLIKT**. Tippe auf **ADMIN VON {band} BENACHRICHTIGEN**, um die Admins dieser Band zu warnen; danach steht dort **ADMIN BENACHRICHTIGT**.",
-            "**EINNAHMEN**: **Meine Gage** und ein Schalter **Bezahlt**. Die Gage bleibt beim Gig: Für ein Mitglied addiert **Verdient** im Archiv vergangener Termine nur Gagen aus Band-Gigs.",
+            "**EINNAHMEN**: **Meine Gage** und ein Schalter **Bezahlt**. Die Gage bleibt beim Gig: Im Archiv vergangener Termine zählt sie zu **{year} erhalten**, sobald **Bezahlt** an ist, sonst zu **Noch offen**.",
             "**Optionen** (…): **Ändern**, **Zum Kalender hinzufügen** und **Diesen Gig löschen** (dann **Ja, löschen**).",
           ],
         },
@@ -1604,17 +1604,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archiv vergangener Termine",
-      summary: "Blick zurück auf vergangene Gigs und Proben, was du dieses Jahr gespielt und was du verdient hast.",
+      summary: "Blick zurück auf vergangene Gigs und Proben, was du dieses Jahr gespielt hast, was eingegangen ist und was noch offen ist.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["vergangene Gigs", "Archiv", "Verlauf", "verdient", "gespielt", "unbezahlt"],
+      keywords: ["vergangene Gigs", "Archiv", "Verlauf", "verdient", "erhalten", "noch offen", "gespielt", "unbezahlt"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "Tippe im **Kalender** ganz unten auf **Archiv vergangener Termine**.",
-            "Lies die beiden Kennzahlen oben: **{year} gespielt** und **Verdient**.",
+            "Lies die Kennzahlen oben: **{year} erhalten**, **Noch offen** und **{year} gespielt**.",
             "Filtere mit **Alle**, **Bezahlt** oder **Unbezahlt**.",
             "Tippe auf einen Termin, um ihn zu öffnen.",
           ],
@@ -1623,10 +1623,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Verdient** addiert die Band-Gagen der Gigs des Jahres. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
-            { role: "member", text: "**Verdient** addiert deine eigenen Gagen aus Band-Gigs. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage bezahlt wurde. Angebote erscheinen nie." },
+            { role: "admin", text: "**{year} erhalten** ist, was Kunden für die Gigs des Jahres gezahlt haben: die ganze Gage, sobald ein Gig bezahlt ist, sonst die als erhalten erfasste Anzahlung. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
+            { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
           ],
         },
+        { type: "p", text: "Ein Gig, der in einer anderen Währung als der der Band gespeichert ist, wird nie zu diesen Zahlen addiert: Eine Zeile darunter zeigt, was in jeder anderen Währung eingegangen und noch offen ist." },
         { type: "p", text: "Im Kalender und in diesem Archiv wird ein Gig zu einem vergangenen, wenn sein Tag vorbei ist. Eine Show, die nach Mitternacht endet, bleibt auf ihrer eigenen Seite als anstehend offen, bis sie wirklich endet." },
       ],
     },

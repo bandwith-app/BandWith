@@ -26,6 +26,9 @@ import {
 import { openSongResource, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { useConfirm } from '@/app/components/bw/Sheets';
+import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useSystemBack } from '@/lib/backStack';
+import { scheduleDelete } from '@/lib/deferredDelete';
 
 /**
  * "My notes": a person's own layer over a band song (109). Notes on the song,
@@ -97,6 +100,29 @@ const useSheet = () =>
     () => sheet,
   );
 
+/**
+ * Notes deleted with Undo still open (case 62): off the screen at once, the
+ * real delete runs when the Undo time is up (deferredDelete.ts).
+ */
+const hiddenNotes = new Set<string>();
+const hiddenListeners = new Set<() => void>();
+let hiddenVersion = 0;
+const setNoteHidden = (id: string, hidden: boolean) => {
+  if (hidden) hiddenNotes.add(id);
+  else hiddenNotes.delete(id);
+  hiddenVersion++;
+  hiddenListeners.forEach((l) => l());
+};
+const useHiddenVersion = () =>
+  React.useSyncExternalStore(
+    (l) => {
+      hiddenListeners.add(l);
+      return () => hiddenListeners.delete(l);
+    },
+    () => hiddenVersion,
+    () => hiddenVersion,
+  );
+
 /** The first time: what "My notes" are, then the action. Later: the "i". */
 const withInfo = (then: () => void) => {
   if (myNotesInfoSeen()) then();
@@ -131,10 +157,23 @@ export const PersonalLayerScope: React.FC<{
   const [show, setShow] = useShowMyNotes();
   const [picking, setPicking] = React.useState(false);
   React.useEffect(() => setPicking(false), [song?.id]);
-  const placed = React.useMemo(() => placeNotes(song?.lyrics, layer.notes), [song?.lyrics, layer.notes]);
+  // Case 63: while picking the line, Back (Android, the browser, Esc) ends the
+  // picking only; the lyrics beneath stay open. Registered when the picking
+  // starts, so it is asked before the page it sits on.
+  useSystemBack(picking, () => {
+    setPicking(false);
+    return true;
+  });
+  const hiddenV = useHiddenVersion();
+  const notes = React.useMemo(
+    () => (hiddenNotes.size ? layer.notes.filter((n) => !hiddenNotes.has(n.id)) : layer.notes),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden set changed
+    [layer.notes, hiddenV],
+  );
+  const placed = React.useMemo(() => placeNotes(song?.lyrics, notes), [song?.lyrics, notes]);
   const value = React.useMemo<ScopeValue>(
-    () => ({ song, stage, onBandNote, show, setShow, picking, setPicking, notes: layer.notes, files: layer.files, placed }),
-    [song, stage, onBandNote, show, setShow, picking, layer.notes, layer.files, placed],
+    () => ({ song, stage, onBandNote, show, setShow, picking, setPicking, notes, files: layer.files, placed }),
+    [song, stage, onBandNote, show, setShow, picking, notes, layer.files, placed],
   );
   return <Scope.Provider value={value}>{children}</Scope.Provider>;
 };
@@ -559,17 +598,23 @@ const Sheets: React.FC = () => {
   const [anchor, setAnchor] = React.useState<NoteAnchor>({ type: 'song' });
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** Closing with changed words (case 62): asked first. */
+  const [asking, setAsking] = React.useState(false);
 
   React.useEffect(() => {
     if (s?.kind !== 'note') return;
     setBody(s.note?.body ?? '');
     setAnchor(s.anchor);
     setError(null);
+    setAsking(false);
   }, [s]);
 
+  const changed = s?.kind === 'note' && body.trim() !== (s.note?.body ?? '').trim();
   const close = () => {
     if (busy) return;
-    setSheet(null);
+    // X, a tap outside, a swipe or Back with changed words: the question first.
+    if (changed) setAsking(true);
+    else setSheet(null);
   };
 
   if (s?.kind === 'line') {
@@ -690,8 +735,8 @@ const Sheets: React.FC = () => {
   const base = anchor.type === 'song' ? null : { line: anchor.line, occ: anchor.occ };
   const canSave = body.trim().length > 0 && !busy;
 
-  const save = async () => {
-    if (!canSave) return;
+  const save = async (): Promise<boolean> => {
+    if (!canSave) return false;
     const owner = sheetOwner;
     setBusy(true);
     setError(null);
@@ -700,9 +745,11 @@ const Sheets: React.FC = () => {
     const { error: err, queued } = await savePersonalNote(song.id, anchor, body, note?.id, owner);
     setBusy(false);
     // Another account signed in meanwhile: nothing of this note reaches it.
-    if (viewer !== owner) return;
-    if (err) setError(userMessage(err, t('Couldn’t save the note. Try again.')));
-    else {
+    if (viewer !== owner) return false;
+    if (err) {
+      setError(userMessage(err, t('Couldn’t save the note. Try again.')));
+      return false;
+    } else {
       setSheet(null);
       haptic.confirm();
       setSaved(
@@ -713,15 +760,27 @@ const Sheets: React.FC = () => {
           : t('Note saved on the whole song'),
         owner,
       );
+      return true;
     }
   };
-  const remove = async () => {
+  // Case 62: the note leaves at once with "Note deleted · Undo"; the real
+  // delete runs when the Undo time is up (or the app goes to the background).
+  const remove = () => {
     if (!note || busy) return;
-    setBusy(true);
-    const { error: err } = await deletePersonalNote(song.id, note.id);
-    setBusy(false);
-    if (err) setError(userMessage(err, t('Couldn’t delete the note. Try again.')));
-    else setSheet(null);
+    const id = note.id;
+    setNoteHidden(id, true);
+    haptic.delete();
+    setSheet(null);
+    scheduleDelete({
+      key: `personal-note:${id}`,
+      label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
+      message: t('Note deleted'),
+      run: async () => {
+        const { error: err } = await deletePersonalNote(song.id, id);
+        return { error: err ? new Error(userMessage(err, t('Couldn’t delete the note. Try again.'))) : null };
+      },
+      restore: () => setNoteHidden(id, false),
+    });
   };
   const suggest = () => {
     setSheet(null);
@@ -749,7 +808,7 @@ const Sheets: React.FC = () => {
       zIndex={165}
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton onClick={save} disabled={!canSave} loading={busy}>
+          <PillButton onClick={() => void save()} disabled={!canSave} loading={busy}>
             {t('Save note')}
           </PillButton>
           <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -808,6 +867,26 @@ const Sheets: React.FC = () => {
         </label>
         {error && <FormError>{error}</FormError>}
       </div>
+      <UnsavedChangesSheet
+        open={asking}
+        title={t('Save your changes?')}
+        body={t('Save to keep your changes, or discard them.')}
+        saving={busy}
+        error={asking ? error : null}
+        onSave={
+          canSave
+            ? () =>
+                void save().then((ok) => {
+                  if (ok) setAsking(false);
+                })
+            : undefined
+        }
+        onDiscard={() => {
+          setAsking(false);
+          setSheet(null);
+        }}
+        onKeepEditing={() => setAsking(false)}
+      />
     </BwSheet>
   );
 };

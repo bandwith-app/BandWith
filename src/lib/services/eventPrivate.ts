@@ -8,6 +8,7 @@
  * revoke the rest. A member's own fee stays in event_members (071).
  */
 import { supabase } from '@/lib/supabase';
+import { readInChunks } from '@/lib/services/allPages';
 
 /** Columns every member may read: the gig and its logistics. */
 export const EVENT_PUBLIC_COLUMNS =
@@ -35,8 +36,9 @@ export async function getEventPrivate(
 ): Promise<{ data: EventPrivateRow[]; error: Error | null }> {
   const ids = [...new Set(eventIds.filter(Boolean))];
   if (ids.length === 0) return { data: [], error: null };
-  const { data, error } = await supabase.rpc('bw_event_private', { p_event_ids: ids });
-  if (error && isMissingRpc(error)) {
+  // The server cuts a table answer at 1,000 rows: read the ids in chunks so no event loses its price.
+  const { data, error } = await readInChunks<any>(ids, (chunk) => supabase.rpc('bw_event_private', { p_event_ids: chunk }) as any);
+  if (error && isMissingRpc(error as any)) {
     const legacy = await supabase
       .from('events')
       .select(`id, ${EVENT_PRIVATE_COLUMNS.join(', ')}`)
@@ -47,7 +49,7 @@ export async function getEventPrivate(
       error: null,
     };
   }
-  if (error) return { data: [], error: new Error(error.message) };
+  if (error) return { data: [], error: new Error((error as { message?: string }).message) };
   return {
     data: (Array.isArray(data) ? data : []).map((r: any) => ({
       event_id: r.event_id,

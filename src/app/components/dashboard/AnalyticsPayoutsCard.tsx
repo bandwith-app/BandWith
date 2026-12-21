@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Lock } from '@/app/components/icons';
 import { DotText, PillButton } from '@/app/components/bw';
-import { money } from '@/lib/currency';
-import { useT } from '@/lib/i18n';
+import { currencySymbol, money } from '@/lib/currency';
+import { intlLocale, useT } from '@/lib/i18n';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { isSharesLocked, payEventMembers, setMemberPayout } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED, type GigPayouts } from '@/lib/payoutsDue';
 import { instrumentText } from '@/lib/instruments';
@@ -11,6 +12,10 @@ import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { showAppToast } from '@/lib/appToast';
 import { todayLocal } from '@/lib/dates';
 import type { PayoutDetails } from '@/lib/payouts';
+
+/** Review 12-21: a gig saved in another currency reads its own (as Home's "Your turn"). */
+const gigMoney = (n: number, currency?: string | null): string =>
+  currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto');
 
 export interface PayoutPerson {
   name: string;
@@ -70,6 +75,11 @@ export const AnalyticsPayoutsCard: React.FC<{
     // Home and this card reload (usePayoutsDue listens).
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
     const sent = data.map((r) => r.user_id).filter(Boolean);
+    // Review 12-21: another admin or device sent them meanwhile: nothing to undo.
+    if (sent.length === 0) {
+      showAppToast(t('Already sent'), 'info');
+      return;
+    }
     showAppToast(t('Marked as sent'), 'success', { label: t('Undo'), onClick: () => undoAll(eventId, sent) });
   };
 
@@ -83,7 +93,7 @@ export const AnalyticsPayoutsCard: React.FC<{
   return (
     <div className="flex flex-col gap-3">
       {gigs.map((gig, gi) => {
-        const total = money(gig.total, 'auto');
+        const total = gigMoney(gig.total, gig.currency);
         return (
           <motion.section
             key={gig.eventId}
@@ -129,7 +139,7 @@ export const AnalyticsPayoutsCard: React.FC<{
                       {who?.name ?? t('Member')}
                       {who?.instrument ? <span className="opacity-60"> · {instrumentText(who.instrument)}</span> : null}
                     </span>
-                    <span className="bw-label-md shrink-0 tabular-nums">{money(p.fee, 'auto')}</span>
+                    <span className="bw-label-md shrink-0 tabular-nums">{gigMoney(p.fee, gig.currency)}</span>
                   </li>
                 );
               })}
@@ -164,9 +174,9 @@ export const AnalyticsPayoutsCard: React.FC<{
         open={!!askingGig}
         onClose={() => setAsking(null)}
         who={askingGig ? t('{count} musicians', { count: askingGig.payouts.length }) : ''}
-        amount={askingGig ? money(askingGig.total, 'auto') : ''}
+        amount={askingGig ? gigMoney(askingGig.total, askingGig.currency) : ''}
         lines={askingGig?.payouts.map((p) => ({ name: people[p.userId]?.name ?? t('Member'), amount: p.fee }))}
-        formatAmount={(n) => money(n, 'auto')}
+        formatAmount={(n) => gigMoney(n, askingGig?.currency)}
         today={todayLocal()}
         title={t('Mark as sent?')}
         confirmLabel={t('Confirm and tell them')}

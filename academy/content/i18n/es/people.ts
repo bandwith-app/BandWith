@@ -83,26 +83,26 @@ const people: AreaText = {
           type: "list",
           title: "Qué pasa después",
           items: [
-            "Usuario existente: recibe una notificación y una tarjeta **Invitación de banda** la próxima vez que abre BandWith. Tú ves «Invitación enviada a …. La verá la próxima vez que abra BandWith.»",
-            "Persona nueva: BandWith envía la invitación por email cuando puede. Ves «Invitación enviada por email a …» o, sin email, «Invitación creada para …. Compártela para que pueda unirse.»",
+            "Usuario existente: recibe una notificación, una tarjeta **Invitación de banda** la próxima vez que abre BandWith y la invitación por email. Ves «Invitación enviada a {name}, en la app y por email». Si el email no pudo salir, la hoja lo dice y muestra el código para compartir: la invitación sigue en la app.",
+            "Persona nueva: BandWith envía la invitación por email. Ves «Invitación enviada por email a {name}», o «Email no enviado a {name}. Comparte la invitación para que pueda unirse.» con el código para compartir. La hoja sigue abierta para la siguiente persona, y cada hoja nueva empieza en **Miembro**.",
             "Una invitación vale 7 días. El día 7, si sigue abierta, BandWith la renueva una vez por su cuenta 7 días más y envía a la dirección invitada un email de recordatorio. Si caduca después, el día 14, recibes un email.",
             "Volver a invitar a la misma dirección renueva la invitación otros 7 días.",
-            "Cuando se une, todos los de la banda reciben «… se ha unido a …».",
+            "Cuando se une, todos los de la banda reciben «… se ha unido a …». Si la rechaza, recibes «{name} ha rechazado», con **Invitar a otra persona** y **Enviar de nuevo**.",
           ],
         },
         {
           type: "list",
           title: "Mira quién no se ha unido todavía",
           items: [
-            "Los admins ven las invitaciones abiertas en **Miembros de la banda**, bajo **Invitados**: el nombre de la persona con un email medio oculto cuando ya usa BandWith (el email completo si es alguien nuevo), el rol y **Sin aceptar**, **Caducado** o **Rechazado**.",
-            "Toca ⋯ junto a una invitación y luego **Enviar de nuevo**: la invitación dura 7 días más y se vuelve a enviar. Si caducó o fue rechazada, el botón es **Invitar de nuevo**.",
+            "Los admins ven las invitaciones abiertas en **Miembros de la banda**, bajo **Invitados**: el nombre de la persona con un email medio oculto cuando ya usa BandWith (el email completo si es alguien nuevo), el rol y **Sin aceptar**, **Caducado** o **Rechazado**. Una invitación cuyo email nunca salió dice **Email no enviado**.",
+            "Toca ⋯ junto a una invitación y luego **Enviar de nuevo**: la invitación dura 7 días más y se vuelve a enviar. Si caducó o fue rechazada, el botón es **Invitar de nuevo**. Si el email no puede salir, una tarjeta dice «Email no enviado a {name}» con **Compartir el enlace** y **Reintentar**.",
             "**Copiar enlace** copia el enlace de invitación para que lo mandes tú a alguien nuevo en BandWith.",
             "**Cancelar invitación** y luego **Sí, cancélala**: el enlace y el código dejan de funcionar.",
           ],
         },
         { type: "note", tone: "privacy", text: "Los resultados de búsqueda muestran los emails parcialmente ocultos (por ejemplo gi•••@…) salvo que escribas la dirección exacta. Las personas que ya están en la banda no aparecen." },
         { type: "shot", id: "people-invite", caption: "La hoja Invitar miembro con la búsqueda, los resultados y la elección de rol." },
-        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. Quien la abre con otra dirección solo puede pedir unirse: cada admin de la banda recibe una tarjeta de **Solicitud para unirse** con esa dirección y toca **Aprobar** o **Rechazar**. Si la rechazan, la invitación sigue abierta para la dirección invitada." },
+        { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. Quien la abre con otra dirección solo puede pedir unirse: cada admin de la banda recibe una tarjeta de **Solicitud para unirse** con esa dirección y toca **Aprobar** o **Rechazar**. Si la rechazan, la invitación sigue abierta para la dirección invitada. Mientras nadie responde, la solicitud espera en **Miembros de la banda** bajo **Piden unirse**." },
       ],
     },
     {
@@ -120,7 +120,7 @@ const people: AreaText = {
           items: [
             "Abre BandWith. Una tarjeta **Invitación de banda** muestra quién te ha invitado, la banda, su tamaño y tu rol (**como miembro** o **como admin**).",
             "Toca **Unirme a la banda**. Ves «Te uniste a …» y la banda aparece en tu selector de bandas.",
-            "O toca **Rechazar**. Para decidir más tarde, toca la X (**Decidir luego**); la tarjeta vuelve a aparecer la próxima vez.",
+            "O toca **Rechazar**: la tarjeta pregunta antes, luego **Rechazar la invitación** o **Mantener la invitación**; quien te invitó se entera. Para decidir más tarde, toca la X (**Decidir luego**); la tarjeta vuelve a aparecer la próxima vez.",
           ],
         },
         {
@@ -182,7 +182,7 @@ const people: AreaText = {
             "Toca **Hacer admin** para darle derechos de admin, o **Hacer miembro** para quitárselos.",
           ],
         },
-        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona ve su nuevo rol la próxima vez que se carga su lista de bandas. Después su móvil borra los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un admin nuevo ve el cliente y los precios, y quien deja de ser admin ya no los conserva en el móvil." },
+        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona recibe una notificación («Ahora eres admin» o «Ahora eres miembro», con lo que puede ver) y su lista de bandas se recarga. Luego su teléfono borra los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un nuevo admin ve al cliente y los precios, un antiguo admin ya no los guarda en el teléfono." },
         { type: "note", tone: "warning", text: "No puedes convertir en miembro al último admin. Primero haz admin a otra persona." },
         { type: "p", text: "Para pasar la banda en un solo paso, abre la página del miembro, toca **Hacer admin y dejar el rol** y confirma: esa persona pasa a ser admin y tú, miembro. Funciona con todos los planes, Free incluido, donde una banda tiene sitio para un solo admin." },
         { type: "note", tone: "tip", text: "No puedes cambiar tu propio rol: tu página y el menú **⋯** de tu propia fila no muestran botones de rol. Pide a otro admin que te haga miembro." },
@@ -230,7 +230,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Puedes salir de cualquier banda en la que estés, cuando quieras." },
-            { role: "admin", text: "Puedes salir mientras la banda tenga otro admin. Si eres el único, la app abre **Pasa la banda**: elige quién será el admin, tú pasas a ser miembro y luego sales ([[make-admin]])." },
+            { role: "admin", text: "Puedes salir mientras la banda tenga otro admin. Si eres el único, la app abre **Pasa la banda**: elige quién será el admin, tú pasas a ser miembro y luego sales ([[make-admin]]). Si eres la única persona en la banda, **Salir de la banda** pasa a ser **Eliminar banda**: escribe el nombre de la banda para confirmar; también se van los bolos, las canciones y los presupuestos. Una banda con un plan de pago solo se elimina cuando termina su plan." },
           ],
         },
         {

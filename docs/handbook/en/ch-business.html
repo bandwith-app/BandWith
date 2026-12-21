@@ -623,9 +623,9 @@
     </tbody>
   </table>
   <ul>
-    <li>Every file has amounts with two decimals, a currency column and a total row, and opens cleanly in Excel, Numbers or Google Sheets.</li>
-    <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. Each sub has the fees agreed for the year’s gigs: subs are not marked paid in BandWith, and the line says so.</li>
-    <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and sub, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. The threshold BandWith uses is written under the list.</li>
+    <li>Every file has amounts with two decimals, a currency column and one total row for each currency: money on gigs saved in another currency than the band’s is never added to the band’s total. Files open cleanly in Excel, Numbers or Google Sheets.</li>
+    <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. Each sub has the fees agreed for the year’s gigs: subs are not marked paid in BandWith, and the line says so. A musician with gigs in more than one currency has a row for each currency in the file; on screen their money in another currency is listed apart (paid, still to pay, <b class="ui">Sent, not confirmed</b>), each in that currency.</li>
+    <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and sub, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. Only money in the band’s currency counts toward the 1099-NEC check: payments on gigs in another currency never do. The threshold BandWith uses is written under the list.</li>
     <li>BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address. A band counts as a US band by the country it invoices from, or by its currency when no country is set; other bands get the totals only.</li>
   </ul>
   <aside class="note tip">These marks are reminders for the band’s own bookkeeping. BandWith files nothing and gives no tax advice: check with an accountant.</aside>

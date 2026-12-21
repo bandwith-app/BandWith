@@ -6,7 +6,7 @@
  * | tempo  | a BPM                                              | fix               |
  * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
  * | chords | a chart, inline chords or chord rows               | words only, or nothing written: info |
- * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words, or tapped along a track since cut: fix |
+ * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words, lines new since (retap), or tapped along a track since cut: fix |
  * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
  *
  * A cut track with its sections marked (D4, songs.track_arrangement): the
@@ -20,6 +20,7 @@ import { asLineTiming, validLineTiming } from './lineTiming';
 import { chordRow, parseLyrics, splitChords } from './lyrics';
 import { barStarts, buildTimeline } from './playhead';
 import { trackArrangementFor } from './arrangement';
+import { retapLineNumbers } from './lineTimingCarry';
 
 export interface ReadinessSong {
   bpm?: number | null;
@@ -53,6 +54,7 @@ export type ReadinessDetail =
   | 'estimated'
   | 'stale'
   | 'trackCut'
+  | 'retap'
   | 'matches'
   | 'sections'
   | 'unknown'
@@ -62,6 +64,8 @@ export interface ReadinessCheck {
   key: ReadinessKey;
   status: ReadinessStatus;
   detail: ReadinessDetail;
+  /** 'retap': the lines to tap again, as the Lyrics timing screen numbers them (case 40). */
+  lines?: number[];
 }
 
 export interface Readiness {
@@ -128,8 +132,11 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   }
 
   const timing = words ? validLineTiming(song.lineTiming, song.lyrics) : null;
+  // The words changed and some lines are new (case 40): those lines need their time tapped again.
+  const retap = timing ? retapLineNumbers(song.lyrics, timing.retap) : [];
   // Tapped along the whole track, then its sections marked (D4): the taps don't fit the cut.
   if (timing && sections && timing.mode === 'tap') checks.push({ key: 'lines', status: 'fix', detail: 'trackCut' });
+  else if (retap.length) checks.push({ key: 'lines', status: 'fix', detail: 'retap', lines: retap });
   else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });

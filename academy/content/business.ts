@@ -1174,12 +1174,13 @@ const business: AreaModule = {
             ['**Payouts**', 'Payout to a musician, on the day it was paid, with the method.'],
           ],
         },
-        { type: 'p', text: 'Every file has amounts with two decimals, a currency column and a total row, and opens cleanly in Excel, Numbers or Google Sheets.' },
+        { type: 'p', text: 'Every file has amounts with two decimals, a currency column and one total row for each currency: money on gigs saved in another currency than the band’s is never added to the band’s total. Files open cleanly in Excel, Numbers or Google Sheets.' },
         {
           type: 'list',
           title: 'Year-end totals',
           items: [
             'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not confirmed**.',
+            'A musician with gigs in more than one currency has a row for each currency in the file. On screen, their money in another currency is listed apart: paid, still to pay and **Sent, not confirmed**, each in that currency.',
             'Paid in the year goes by payment date: a gig of last year paid in January counts this year.',
             'Each sub: the fees agreed for the year’s gigs. Subs are not marked paid in BandWith, and the line says so.',
           ],
@@ -1190,6 +1191,7 @@ const business: AreaModule = {
           items: [
             'In the year-end list, turn on **W-9 on file** next to a musician or a sub once you have their W-9 in your own files.',
             'Anyone at or over the 1099-NEC threshold for the year gets a **1099-NEC** tag, and **W-9 missing** while the switch is off.',
+            'Only money in the band’s currency counts toward the 1099-NEC check: payments on gigs in another currency never do.',
             'The threshold BandWith uses is written under the list, with the year it applies to.',
           ],
         },

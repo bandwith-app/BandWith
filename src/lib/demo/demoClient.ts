@@ -7,6 +7,7 @@
  * survive a reload; signing out wipes it.
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
+import { demoInvoke } from './demoFunctions';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -434,6 +435,22 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
   return f === 'fail' || f === 'empty' || f === 'slow' ? f : null;
 };
 
+/**
+ * The e2e suite makes writes to a table fail (dev builds only): window.__bwDemoWrites =
+ * { gear_items: 'fail' | 'refuse' | 'zero' }. 'fail': a server error;
+ * 'refuse': a row-level security refusal (42501, as a real insert answers);
+ * 'zero': no error and no row changed (how a real update answers a quiet
+ * refusal, Dec 20 feedback 219). Nothing is written.
+ */
+const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const f = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table];
+  return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
+};
+
+/** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
+const DEMO_MAX_ROWS = 1000;
+
 class DemoQuery implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectStr: string | undefined;
@@ -561,6 +578,7 @@ class DemoQuery implements PromiseLike<Result> {
       }
       if (this.from !== undefined) data = data.slice(this.from, (this.to ?? data.length) + 1);
       if (this.lim !== undefined) data = data.slice(0, this.lim);
+      if (import.meta.env.DEV && data.length > DEMO_MAX_ROWS) data = data.slice(0, DEMO_MAX_ROWS);
     }
     if (this.head) return ok(null, count);
     if (this.op !== 'select' && !this.returning) return ok(null, count);
@@ -706,6 +724,16 @@ class DemoQuery implements PromiseLike<Result> {
       return new Promise<Result>((r) =>
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
+    }
+    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name);
+    if (writeFault) {
+      const out: Result =
+        writeFault === 'zero'
+          ? { data: this.returning ? [] : null, error: null, count: 0, status: 200, statusText: 'OK' }
+          : writeFault === 'refuse'
+            ? { data: null, error: { message: `new row violates row-level security policy for table "${this.name}"`, code: '42501' }, status: 403, statusText: 'Forbidden' }
+            : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
+      return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
     }
     const fault = this.op === 'select' ? demoReadFault(this.name) : null;
     // 'slow': the real answer, after a slow round-trip (a loading state to see).
@@ -3346,7 +3374,8 @@ export const createDemoClient = () => {
     auth,
     storage,
     functions: {
-      invoke: async () => ({ data: { success: true, demo: true }, error: null }),
+      // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
+      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id }),
     },
     channel: (name: string) => {
       const ch = makeChannel(name);

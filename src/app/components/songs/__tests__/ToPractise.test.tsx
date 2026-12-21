@@ -18,7 +18,8 @@ vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ isAdmin: state.i
 vi.mock('@/lib/flags', () => ({ useBandFlag: () => state.flag }));
 const openSuggestChange = vi.fn();
 vi.mock('@/lib/services/songSuggestions', () => ({ openSuggestChange: (x: unknown) => openSuggestChange(x) }));
-const updateSong = vi.fn(async () => ({ error: null }));
+// Written: the row comes back (a save that wrote nothing is not "Saved", case 64).
+const updateSong = vi.fn(async () => ({ data: { id: 's1' }, error: null }));
 vi.mock('@/lib/services/songs', () => ({ updateSong: (...a: unknown[]) => updateSong(...(a as [])) }));
 
 import { FromRehearsalStrip } from '../FromRehearsalStrip';
