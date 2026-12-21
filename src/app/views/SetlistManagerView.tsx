@@ -925,11 +925,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const id = editingSetlistId;
     // 317: a new setlist still waiting isn't on the server: it leaves the queue (after its Undo).
     if (pending.setlists.some((s) => s.id === id)) {
-      setHiddenWaiting((prev) => new Set(prev).add(id));
-      closeSetlistEditor();
       // Out of the queue at once (the signal coming back can't send it meanwhile); Undo puts it back.
       const mine = (m: OfflineMutation) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id;
-      const taken = (await getPendingMutations().catch(() => [] as OfflineMutation[])).filter(mine);
+      const read = await getPendingMutations().then((all) => all.filter(mine)).catch(() => null);
+      if (!read) {
+        setNotice({ text: t('Could not delete the setlist'), error: true });
+        return;
+      }
+      const taken = read;
+      setHiddenWaiting((prev) => new Set(prev).add(id));
+      closeSetlistEditor();
       await removeQueuedMutations(mine);
       scheduleDelete({
         key: `setlist:${id}`,
@@ -937,7 +942,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         run: async () => ({ error: null }),
         restore: () => {
           void (async () => {
-            for (const m of taken) await enqueueMutation(m.type, m.payload, undefined, { owner: user?.id ?? null }).catch(() => undefined);
+            try {
+              for (const m of taken) await enqueueMutation(m.type, m.payload, undefined, { owner: m.payload?.owner ?? user?.id ?? null });
+            } catch (error) {
+              setNotice({ text: errorText(error, t('Could not restore the setlist')), error: true });
+            }
           })();
           setHiddenWaiting((prev) => {
             const next = new Set(prev);

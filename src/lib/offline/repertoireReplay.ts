@@ -63,10 +63,10 @@ export type ReplayOutcome = { ok: true } | { ok: false; error: unknown; refused?
 
 const code = (err: unknown): string => String((err as { code?: unknown } | null)?.code ?? '');
 /** Its own id met (a send whose reply was lost): already saved. Another unique rule is a refusal. */
-const isDuplicate = (err: unknown) => {
+const isDuplicate = (err: unknown, table: 'songs' | 'setlists') => {
   if (code(err) !== '23505') return false;
   const e = err as { message?: unknown; details?: unknown; constraint?: unknown } | null;
-  return /_pkey\b/.test(`${e?.message ?? ''} ${e?.details ?? ''} ${e?.constraint ?? ''}`);
+  return new RegExp(`\\b${table}_pkey\\b`).test(`${e?.message ?? ''} ${e?.details ?? ''} ${e?.constraint ?? ''}`);
 };
 /** Never going to pass as it is: no longer allowed, the band or a song gone, the setlist changed, a unique rule. */
 const isRefusal = (err: unknown) => ['42501', '23503', '23505', 'BW_SETLIST_CHANGED'].includes(code(err));
@@ -104,7 +104,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
       tellSongAdded(p, data);
       return { ok: true };
     }
-    if (!isDuplicate(error)) return fail(error);
+    if (!isDuplicate(error, 'songs')) return fail(error);
     // Already on the server (a reply lost). Changed since it was first sent: those values go on it now.
     if (p.edited) {
       const { id: _id, band_id: _band, status: _status, ...fields } = p.row as Record<string, unknown>;
@@ -123,7 +123,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   const songs = sendable(p.songs.filter((s) => !gone.has(s.song_id)));
   if (type === 'create_setlist') {
     const made = await createSetlist({ id: p.setlistId, band_id: p.bandId, name: p.name, is_template: false } as never);
-    if (made.error && !isDuplicate(made.error)) return fail(made.error);
+    if (made.error && !isDuplicate(made.error, 'setlists')) return fail(made.error);
     // Its songs and name in one go (188): sent again, the same.
     const res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name });
     if (res.error) return fail(res.error);

@@ -114,6 +114,9 @@ export async function createSongOrQueue(
   return { error: (error ?? new Error('not saved')) as Error };
 }
 
+/** What the Add song sheet shows (and so sends again in full when a waiting song is edited). */
+const SHEET_FIELDS = new Set(['title', 'artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart', 'status']);
+
 /**
  * A waiting song changed (its sheet saved again): the waiting copy takes the
  * new values, same id. False when it isn't waiting any more.
@@ -123,9 +126,10 @@ export function editQueuedSong(id: string, row: Partial<Song> & { title: string 
     (m) => m.type === 'create_song' && m.payload?.clientId === id,
     (m) => {
       const before = (m.payload as QueuedSong).row as Record<string, unknown>;
-      // Fields the sheet doesn't show (a link, where it came from) stay as they were.
-      const given = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined));
-      return { ...(m.payload as QueuedSong), row: { ...before, ...given, ...(before.source ? { source: before.source } : {}), id }, edited: true };
+      // Fields the sheet doesn't show (a link, its files, where it came from) stay as they were;
+      // the ones it shows are as saved now (one left empty is cleared).
+      const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !SHEET_FIELDS.has(k)));
+      return { ...(m.payload as QueuedSong), row: { ...kept, ...row, ...(before.source ? { source: before.source } : {}), id }, edited: true };
     },
     owner,
   );

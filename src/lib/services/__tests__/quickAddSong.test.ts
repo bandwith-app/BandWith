@@ -106,4 +106,15 @@ describe('linkFields', () => {
     expect(linkFields('https://example.com/demo.mp3')).toEqual({ audio_url: 'https://example.com/demo.mp3' });
     expect(linkFields('javascript:alert(1)')).toEqual({});
   });
+
+  it('the same song added again while the first is still saving: caught as already there (317 review)', async () => {
+    let finish: (v: unknown) => void = () => {};
+    svc.createSong.mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
+    const first = quickAddSong(base);
+    await new Promise((r) => setTimeout(r, 0));
+    const second = await quickAddSong(base);
+    expect(second.duplicateOf).toBe('Hudson River Blues');
+    finish({ data: { id: 'x', title: 'Hudson River Blues' }, error: null });
+    await first;
+  });
 });

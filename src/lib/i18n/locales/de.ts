@@ -6739,6 +6739,7 @@ const dict: Dictionary = {
   "This song was sent meanwhile. Open it from the list to change it.": "Dieser Song wurde inzwischen gesendet. Öffne ihn in der Liste, um ihn zu ändern.",
   "“{title}” added.": "„{title}“ hinzugefügt.",
   "“{title}” wasn’t added: it’s already in your library.": "„{title}“ wurde nicht hinzugefügt: Er ist schon in deiner Bibliothek.",
+  "Could not restore the setlist": "Die Setlist konnte nicht wiederhergestellt werden",
 };
 
 export default dict;
