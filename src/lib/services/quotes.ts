@@ -701,7 +701,14 @@ const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 
   }
 };
 
-export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
+/**
+ * The quote marked accepted, as before 294 (a database without bw_quote_mark_outcome).
+ * 12-20 #142: its date on hold is confirmed through the shared step (168/261)
+ * and the result is read: `gig.confirmed` false says the gig is still on hold.
+ */
+export const acceptQuote = async (
+  quoteId: string,
+): Promise<{ data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -717,19 +724,19 @@ export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null
 
     if (error) throw error;
 
-    // The tentative event created with the quote becomes a confirmed gig
-    // (the database trigger notifies the lineup).
-    if (data?.converted_to_event_id) {
-      const { error: evErr } = await supabase
-        .from('events')
-        .update({ status: 'confirmed' })
-        .eq('id', data.converted_to_event_id)
-        .eq('status', 'tentative');
-      if (evErr) console.warn('[quotes] accepted, but the event was not confirmed:', evErr);
-    }
     await recordOutcomeOnClientLink(quoteId, 'accepted');
+    // The tentative event created with the quote becomes a confirmed gig
+    // (the database trigger notifies the lineup). 12-20 #142: its own step,
+    // with its own result, never taken for granted.
+    let gig: { eventId: string; confirmed: boolean } | null = null;
+    if (data?.converted_to_event_id) {
+      const { data: res, error: evErr } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
+      if (evErr) console.warn('[quotes] accepted, but the event was not confirmed:', evErr);
+      const r = (res || {}) as { event_id?: string | null; confirmed?: boolean };
+      gig = { eventId: r.event_id || data.converted_to_event_id, confirmed: !evErr && r.confirmed === true };
+    }
 
-    return { data: await namedRow(data), error: null };
+    return { data: await namedRow(data), error: null, gig };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -759,6 +766,110 @@ export const declineQuote = async (
   } catch (error: any) {
     return { data: null, error };
   }
+};
+
+/** 294 (12-20 #144): the handle on a step's Undo (its history row's id, and what the app shows); the before-state is the server's. */
+export type QuoteOutcomeUndo = Record<string, unknown>;
+
+/** Why a gig can never be confirmed from its quote: cancelled, no longer on hold, or already played. */
+export type GigNotConfirmedReason = 'cancelled' | 'not_on_hold' | 'played';
+const knownGigReason = (r: unknown): GigNotConfirmedReason | undefined =>
+  r === 'cancelled' || r === 'not_on_hold' || r === 'played' ? r : undefined;
+/** The reason a gig step failed with, when "Try again" cannot help (undefined: it may be a passing failure). */
+export const gigNotConfirmedReason = (e: unknown): GigNotConfirmedReason | undefined => knownGigReason((e as { reason?: unknown } | null)?.reason);
+
+export interface QuoteOutcomeResult {
+  quote: Quote;
+  /** The quote's gig after the answer (null: no gig yet). A yes confirms it, or says it could not (and why, when it never can). */
+  gig: { eventId: string; confirmed: boolean; reason?: GigNotConfirmedReason } | null;
+  /** For its Undo (null: a database before 294, no Undo). */
+  undo: QuoteOutcomeUndo | null;
+}
+
+const rpcMissing = (e: unknown): boolean => {
+  const code = (e as { code?: string } | null)?.code;
+  return code === 'PGRST202' || code === '42883';
+};
+
+/** BWQ21 (294): the client, or another admin, answered meanwhile: nothing was written. */
+export const isAnsweredMeanwhileError = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'BWQ21';
+
+/**
+ * 12-20 #142 #144: "Accepted" / "Declined" (the client answered by phone or in
+ * person), one server step (294): the quote, the client's page, then for a yes
+ * the quote's gig, each with its result, and the record its Undo needs.
+ */
+export const markQuoteOutcome = async (
+  quoteId: string,
+  outcome: 'accepted' | 'declined',
+  reason?: string,
+): Promise<{ data: QuoteOutcomeResult | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null });
+    if (error && rpcMissing(error)) {
+      // A database before 294: the old writes, the gig's result read, no Undo.
+      const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null } =
+        outcome === 'accepted' ? await acceptQuote(quoteId) : await declineQuote(quoteId, reason);
+      if (old.error || !old.data) throw old.error || new Error('The answer was not recorded');
+      return { data: { quote: old.data, gig: old.gig ?? null, undo: null }, error: null };
+    }
+    if (error) throw error;
+    const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
+    if (!r.quote) throw new Error('The answer was not recorded');
+    return {
+      data: {
+        quote: r.quote,
+        gig: r.gig?.event_id
+          ? { eventId: r.gig.event_id, confirmed: r.gig.confirmed === true, ...(knownGigReason(r.gig.reason) ? { reason: knownGigReason(r.gig.reason) } : {}) }
+          : null,
+        undo: r.undo && typeof r.undo === 'object' ? r.undo : null,
+      },
+      error: null,
+    };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
+/**
+ * Its Undo. undone false: the quote, its page or its gig changed since
+ * (reason 'changed'), or the tap is more than 10 minutes old (reason 'too_late');
+ * nothing was undone. The record only names the step: its before-state is the server's.
+ */
+export const undoQuoteOutcome = async (
+  quoteId: string,
+  undo: QuoteOutcomeUndo,
+): Promise<{ data: { undone: boolean; quote: Quote | null; reason?: 'changed' | 'too_late' } | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase.rpc('bw_quote_outcome_undo', { p_quote_id: quoteId, p_undo: undo });
+    if (error) throw error;
+    const r = (data || {}) as { undone?: boolean; quote?: Quote | null; reason?: string };
+    return { data: { undone: r.undone === true, quote: r.quote ?? null, ...(r.undone !== true && r.reason === 'too_late' ? { reason: 'too_late' as const } : {}) }, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
+/** Why "Revert to quote" was refused (294). */
+export type RevertRefusal = 'deposit_paid' | 'paid' | 'played' | 'not_confirmed' | 'unknown';
+
+/**
+ * 12-20 #144 #161: Event Detail's "Revert to quote" (294). A yes the band
+ * recorded itself goes back with the gig; the client's own yes stays
+ * (quoteKept). Refused with its reason: a deposit paid, a gig played, not a
+ * confirmed gig any more. A database before 294: 264's step, no reason.
+ */
+export const revertEventToQuote = async (ev: { eventId: string }): Promise<{ undone: boolean; reason?: RevertRefusal; quoteKept?: boolean }> => {
+  const { data, error } = await supabase.rpc('bw_event_revert_to_quote', { p_event_id: ev.eventId });
+  if (error && rpcMissing(error)) {
+    const undone = await unconfirmQuoteEvent(ev);
+    return undone ? { undone } : { undone, reason: 'unknown' };
+  }
+  if (error) throw error;
+  const r = (data || {}) as { undone?: boolean; reason?: string; quote_kept?: boolean };
+  if (r.undone === true) return { undone: true, quoteKept: r.quote_kept === true };
+  const known: RevertRefusal[] = ['deposit_paid', 'paid', 'played', 'not_confirmed'];
+  return { undone: false, reason: known.includes(r.reason as RevertRefusal) ? (r.reason as RevertRefusal) : 'unknown' };
 };
 
 export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
@@ -1141,6 +1252,20 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
   }
 };
 
+/** Why the quote's gig did not confirm, from its status: cancelled, played, or no longer on hold. */
+const gigStatusReason = async (eventId: string): Promise<GigNotConfirmedReason | undefined> => {
+  try {
+    const { data } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
+    const st = String((data as { status?: string } | null)?.status ?? '').toLowerCase();
+    if (st === 'cancelled' || st === 'canceled') return 'cancelled';
+    if (st === 'completed') return 'played';
+    if (st && !['tentative', 'quoted', 'quote', 'confirmed'].includes(st)) return 'not_on_hold';
+  } catch {
+    // The reason is a courtesy: without it the app offers "Try again".
+  }
+  return undefined;
+};
+
 // One conversion at a time per quote: a double tap gets the same promise.
 const gigRuns = new Map<string, Promise<{ data: QuoteGigResult | null; error: Error | null }>>();
 
@@ -1159,7 +1284,11 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       // gig, tentative → confirmed. No gig yet: made here with its lineup.
       const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
       if (error) throw error;
-      const eventId = (confirmed as { event_id?: string | null } | null)?.event_id;
+      const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
+      const eventId = res.event_id;
+      // 12-20 #142: a gig that stays on hold (cancelled, or not a hold any
+      // more) is no "Gig confirmed": the caller says it was not.
+      if (eventId && res.confirmed !== true) throw Object.assign(new Error('The gig was not confirmed'), { reason: await gigStatusReason(eventId) });
       if (eventId) return { data: { eventId, created: false }, error: null };
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');

@@ -3,7 +3,7 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
-import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAfterClose } from '@/app/hooks/useAfterClose';
@@ -194,7 +194,9 @@ import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { markHoldIfEventMissing } from "@/lib/quoteHoldFailed";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
+import { revertRefusalText, revertDoneText } from '@/lib/quoteAnswer';
+import { savedQuoteMessage, retryQuoteHold, type QuoteHoldMiss } from '@/lib/quoteSaveSteps';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -636,10 +638,18 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, action: d.action, duration: d.type === 'error' ? 8000 : undefined });
+      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+    };
+    const onDismiss: EventListener = (e) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      setSaveToast((cur) => (cur && id && cur.id === id ? null : cur));
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
-    return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
+    window.addEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    return () => {
+      window.removeEventListener(APP_TOAST_EVENT, onToast);
+      window.removeEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    };
   }, []);
   useSignOutFailedNotice(); // after the listener above: a sign-out whose wipe threw left this account signed in
 
@@ -3378,6 +3388,9 @@ export default function AuthenticatedApp() {
       // One id for this save: a create that only timed out on the
       // client and its queued retry are the same row, never two.
       const clientEventId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined;
+      // 12-20 #160: the date on hold and its lineup are steps of their own; what did not go through is said.
+      // (An object: TypeScript keeps a `let` set in the closure below narrowed to null.)
+      const hold: { miss: QuoteHoldMiss; retry: { event: Record<string, unknown>; lineup: LineupRow[] } | null } = { miss: null, retry: null };
       const createdEventId = q.eventId || (await (async () => {
         const evD: Record<string, any> = {
           ...(clientEventId ? { id: clientEventId } : {}),
@@ -3426,6 +3439,7 @@ export default function AuthenticatedApp() {
           return await saveQuoteEventOffline();
         }
 
+        hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
         const creating = createEvent(evD);
         try {
           const { data: ev, error: evErr } = await Promise.race([
@@ -3435,10 +3449,19 @@ export default function AuthenticatedApp() {
           if (evErr && isOfflineError(evErr)) {
             return await saveQuoteEventOffline();
           }
-          if (ev?.id && memberRows.length > 0) {
-            await saveEventLineup(ev.id, memberRows as LineupRow[]);
+          if (!ev?.id) {
+            console.warn('[quotes] the date was not held:', evErr);
+            hold.miss = 'date';
+            return null;
           }
-          return ev?.id || null;
+          if (memberRows.length > 0) {
+            const { error: lineupErr } = await saveEventLineup(ev.id, memberRows as LineupRow[]);
+            if (lineupErr) {
+              console.warn('[quotes] the lineup was not added to the date:', lineupErr);
+              hold.miss = 'lineup';
+            }
+          }
+          return ev.id;
         } catch (err) {
           if (isOfflineError(err)) {
             // Timed out: if the event still lands, take it back (no quote holds it).
@@ -3447,6 +3470,7 @@ export default function AuthenticatedApp() {
               .catch(() => {});
             return await saveQuoteEventOffline();
           }
+          hold.miss = 'date';
           return null;
         }
       })());
@@ -3477,7 +3501,24 @@ export default function AuthenticatedApp() {
           // its next save holds the date, even after Quotes was closed and opened.
           markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
           ctx.close();
-          setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
+          // 12-20 #160: "saved" names what is still missing, with Try again (that step only).
+          const said = savedQuoteMessage(savedQuote.quote_number, hold.miss, t);
+          const retry = hold.retry;
+          const first = hold.miss;
+          if (first && retry) {
+            const tryAgain = async (miss: Exclude<QuoteHoldMiss, null>, eventId: string | null) => {
+              const r = await retryQuoteHold(savedQuote.id, miss, { ...retry, eventId });
+              if (r.miss) {
+                const again = savedQuoteMessage(savedQuote.quote_number, r.miss, t);
+                const next = r.miss;
+                showAppToast(again.message, 'error', { label: t('Try again'), onClick: () => tryAgain(next, r.eventId) });
+              } else showAppToast(t('Date held. Quote {number} is complete.', { number: savedQuote.quote_number }), 'success');
+              setMembersRefreshKey(prev => prev + 1);
+              refetchEvents().catch(() => {});
+              refetchExpandedQuotes();
+            };
+            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, createdEventId || null) });
+          } else setSaveToast({ message: said.message, type: said.type });
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3870,9 +3911,17 @@ export default function AuthenticatedApp() {
       // still the gig this confirm made, and a quote the client accepted on
       // their page keeps its acceptance; one the band marked accepted goes
       // back to Viewed / Sent / Draft.
-      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }, undo))) {
+      // 12-20 #144 #161: Event Detail's "Revert to quote" (no record) goes through 294's step,
+      // which brings back a yes the band recorded itself and says why when it can't.
+      const reverted = undo ? { undone: await unconfirmQuoteEvent({ eventId: ev.eventId }, undo) } : await revertEventToQuote({ eventId: ev.eventId });
+      if (!reverted.undone) {
         // Codex r8 #4: the toast's Undo was refused (the date or its quotes changed since that confirm).
-        if (undo) setSaveToast({ message: t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), type: 'error' });
+        setSaveToast({
+          message: undo
+            ? t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')
+            : revertRefusalText('reason' in reverted ? reverted.reason : undefined, t),
+          type: 'error',
+        });
         if (refetchEvents) await refetchEvents();
         return;
       }
@@ -3887,7 +3936,7 @@ export default function AuthenticatedApp() {
         };
       });
 
-      setSaveToast({ message: t('Back to a quote: confirm it as a gig again when the client says yes'), type: 'info' });
+      setSaveToast({ message: revertDoneText('quoteKept' in reverted ? reverted.quoteKept : false, t), type: 'info' });
 
       // If user was on Gigs filter, switch back to Quotes
       if (eventFilter === 'GIGS') {
@@ -5371,7 +5420,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />

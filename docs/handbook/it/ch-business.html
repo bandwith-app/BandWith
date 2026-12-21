@@ -242,7 +242,8 @@
     <li>Aprire il preventivo dalla schermata Quotes.</li>
     <li>In <b class="ui">Client answered by phone or in person?</b> toccare <b class="ui">Accepted</b> o <b class="ui">Declined</b>.</li>
   </ol>
-  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig (<b class="ui">Quote accepted. The gig is confirmed.</b>) e la formazione viene avvisata. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. All'admin che registra la risposta non arriva alcuna notifica.</p>
+  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig, e ogni passaggio dice il suo esito: <b class="ui">Quote accepted. The gig is confirmed.</b> solo quando lo è. Se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra <b class="ui">Gig: Not confirmed yet</b> con <b class="ui">Try again</b>. I musicisti lo sanno solo quando il gig è confermato, mai prima, e una volta sola: la sua formazione riceve <b class="ui">Gig confirmed</b>, gli altri membri <b class="ui">Date confirmed</b>. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. All'admin che registra la risposta non arriva alcuna notifica.</p>
+  <p>Toccato quello sbagliato? Il messaggio ha <b class="ui">Undo</b>, e anche il preventivo finché mostra quella risposta. Un preventivo con risposta non si modifica (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> apre un nuovo preventivo con gli stessi dati.</p>
   <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall'app si usa prima <b class="ui">Mark as sent</b>, che cambia solo lo stato e non invia nulla.</p>
 
   <h2>Dal preventivo al gig e gestione dei preventivi</h2>
@@ -321,7 +322,8 @@
     <li>Toccare <b class="ui">Options</b> (il pulsante … in alto), poi <b class="ui">Revert to quote</b>.</li>
     <li>Leggere l'avviso e toccare <b class="ui">Revert to quote</b>, oppure <b class="ui">Keep the gig</b>.</li>
   </ol>
-  <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Il preventivo collegato torna allo stato precedente al sì: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso.</p>
+  <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Se il sì l'hai registrato tu, il preventivo collegato torna allo stato precedente: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso. Se il cliente ha detto sì sulla sua pagina, il suo sì resta e la data torna in sospeso.</p>
+  <p>Quando non si può tornare indietro, l'app dice perché, per esempio <b class="ui">Can’t go back: the deposit is already paid</b>; lo stesso se il cliente ha già pagato tutto o il gig è già stato suonato.</p>
   <p>Prove e gig personali non hanno <b class="ui">Revert to quote</b>: non sono mai stati preventivi.</p>
   <aside class="note tip">Un membro che nel frattempo apre un link al gig vede <b class="ui">Not confirmed yet</b>; il gig torna nel suo calendario appena viene riconfermato.</aside>
 

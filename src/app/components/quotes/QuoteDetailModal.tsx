@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { motion } from 'motion/react';
-import { ArrowLeft, Check, Copy, Edit2, Send, Share2, Trash2, X } from '@/app/components/icons';
+import { ArrowLeft, Check, Copy, Edit2, RotateCcw, Send, Share2, Trash2, X } from '@/app/components/icons';
 import { Quote, getEventTypeLabel } from '@/app/data/quotes';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { useBand } from '@/lib/BandContext';
@@ -19,6 +19,7 @@ import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { isUuid } from '@/lib/services/quotes';
+import { gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
@@ -49,6 +50,19 @@ interface QuoteDetailModalProps {
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
   onDepositChanged?: (quote: Quote, eventId: string | null) => void;
+  /** An answer is being recorded (Accepted / Declined pressed). */
+  answering?: boolean;
+  /**
+   * 12-20 #142: the gig's step after "Accepted" (null: none to show). Not
+   * confirmed: the two steps are shown with their results, and Try again.
+   */
+  gigStep?: GigStep;
+  onRetryGig?: (quote: Quote) => void;
+  retryingGig?: boolean;
+  /** 12-20 #144: the answer just recorded here can be taken back. */
+  onUndoOutcome?: () => void;
+  /** Its Undo is running (the button waits for it). */
+  undoing?: boolean;
 }
 
 const getCurrencySym = (currency?: string): string => currencySymbol(currency || 'EUR');
@@ -87,6 +101,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onPrepareContract,
   notify,
   onDepositChanged,
+  answering,
+  gigStep,
+  onRetryGig,
+  retryingGig,
+  onUndoOutcome,
+  undoing,
 }) => {
   const t = useT();
   const { selectedBand } = useBand();
@@ -100,6 +120,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(false);
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
+  // 12-20 #144: why Edit is off, and the way to change it.
+  // Not while the answer is still being written: the optimistic state is no answer yet.
+  const editOffLine = canEdit || answering
+    ? null
+    : onUndoOutcome
+      ? t('To change it, undo or make a copy.')
+      : quote.status === 'ACCEPTED' || quote.status === 'DECLINED'
+        ? t('The client answered. To change it, make a copy.')
+        : t('To change it, make a copy.');
   const openShare = (kind: QuoteMessageKind) => {
     setShareKind(kind);
     setIsShareOpen(true);
@@ -294,6 +323,30 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             className="max-w-[640px] mx-auto w-full px-4 pt-5 flex flex-col gap-8"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}
           >
+            {/* 12-20 #142: "Accepted" is two steps; the gig's did not go through. */}
+            {quote.status === 'ACCEPTED' && gigStep && !gigStep.confirmed && (
+              <section className="flex flex-col gap-3" role="alert" data-testid="quote-gig-step">
+                <Card>
+                  <KeyValueRow label={t('Quote')} value={t('Accepted')} />
+                  <div className="flex items-baseline justify-between gap-3 min-w-0">
+                    <span className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{t('Gig')}</span>
+                    <span className="bw-label-md text-destructive text-right [overflow-wrap:anywhere]">
+                      {gigStep.reason ? t('Can’t be confirmed') : t('Not confirmed yet')}
+                    </span>
+                  </div>
+                  <p className="bw-body-sm text-muted-foreground">
+                    {gigStep.reason ? gigReasonText(gigStep.reason, t) : t('The musicians are told once the gig is confirmed.')}
+                  </p>
+                </Card>
+                {/* Try again only where it can help: a cancelled, played or no longer held gig never confirms. */}
+                {onRetryGig && !gigStep.reason && (
+                  <PillButton size="lg" loading={retryingGig} disabled={retryingGig} onClick={() => onRetryGig(quote)}>
+                    {t('Try again')}
+                  </PillButton>
+                )}
+              </section>
+            )}
+
             {/* Total */}
             <section className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
@@ -374,6 +427,24 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                   {t('Share quote')}
                 </PillButton>
               </div>
+              {editOffLine && (onDuplicate || onUndoOutcome) && (
+                <div className="flex flex-col gap-2" data-testid="quote-edit-off">
+                  <p className="bw-body-sm text-muted-foreground text-center [overflow-wrap:anywhere]">{editOffLine}</p>
+                  {/* Stacked: two labels side by side overflow a 320 px screen. */}
+                  <div className="flex flex-col gap-2">
+                    {onDuplicate && (
+                      <PillButton size="lg" icon={<Copy className="w-4 h-4" />} onClick={() => onDuplicate(quote)}>
+                        {t('Make a copy')}
+                      </PillButton>
+                    )}
+                    {onUndoOutcome && (
+                      <PillButton variant="outline" size="lg" icon={<RotateCcw className="w-4 h-4" />} loading={undoing} disabled={undoing} onClick={onUndoOutcome}>
+                        {t('Undo')}
+                      </PillButton>
+                    )}
+                  </div>
+                </div>
+              )}
               {quote.status === 'DRAFT' && onSend && (
                 // Only records the status: sending is Share quote's job.
                 <div className="flex flex-col gap-1">
@@ -387,17 +458,18 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 <div className="flex flex-col gap-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Client answered by phone or in person?')}</span>
                   <div className="grid grid-cols-2 gap-2">
-                    <PillButton variant="outline" size="lg" icon={<X className="w-4 h-4" />} onClick={() => onSetOutcome(quote, 'DECLINED')}>
+                    <PillButton variant="outline" size="lg" icon={<X className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'DECLINED')}>
                       {t('Declined')}
                     </PillButton>
-                    <PillButton size="lg" icon={<Check className="w-4 h-4" />} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
+                    <PillButton size="lg" icon={<Check className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
                       {t('Accepted')}
                     </PillButton>
                   </div>
                 </div>
               )}
               <div className="flex items-center justify-center gap-2 flex-wrap">
-                {onDuplicate && (
+                {/* Answered quotes have "Make a copy" above. */}
+                {onDuplicate && !editOffLine && (
                   <button
                     type="button"
                     onClick={() => onDuplicate(quote)}
