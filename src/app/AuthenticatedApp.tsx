@@ -144,6 +144,9 @@ import { newUuid } from "@/lib/uuid";
 import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { quoteSavedNotice } from '../lib/quoteSavedNotice';
+import { quoteAfterLineupNotSaved } from '../lib/quoteLineupNotSaved';
+import { newQuoteEditorProps } from './components/quotes/newQuoteHost';
 import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -3382,15 +3385,17 @@ export default function AuthenticatedApp() {
     q: NewQuoteInput,
     opts: NewQuoteOptions,
     ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
-  ) => {
-    if (quoteSaveRunningRef.current) return;
+  ): Promise<boolean> => {
+    // False: nothing was saved (the wizard stays open with the quote as typed).
+    if (quoteSaveRunningRef.current) return false;
+    let saved = false;
     const templateTasks = ctx.templateTasks;
     // The share sheet / PDF opens only after the quote is saved, so it
     // carries the number assigned by the database.
     const wantsShare = !!opts?.share;
     if (!realBand?.id) {
       setSaveToast({ message: t('Select a band before creating a quote.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
@@ -3401,7 +3406,8 @@ export default function AuthenticatedApp() {
       // 12-20 #160: the date on hold and its lineup are steps of their own; what did not go through is said.
       // (An object: TypeScript keeps a `let` set in the closure below narrowed to null.)
       const hold: { miss: QuoteHoldMiss; retry: { event: Record<string, unknown>; lineup: LineupRow[] } | null } = { miss: null, retry: null };
-      const createdEventId = q.eventId || (await (async () => {
+      // 121: a quote with no day picked holds no date (no tentative event, no hold card).
+      const createdEventId = q.eventId || (!q.eventDate ? null : await (async () => {
         const evD: Record<string, any> = {
           ...(clientEventId ? { id: clientEventId } : {}),
           band_id: realBand.id,
@@ -3411,8 +3417,8 @@ export default function AuthenticatedApp() {
           event_date: q.eventDate || todayLocal(),
           start_time: q.eventTimeStart || null,
           end_time: q.eventTimeEnd || null,
-          venue_name: q.venueName || 'TBD',
-          venue: q.venueName || 'TBD',
+          venue_name: q.venueName || null,
+          venue: q.venueName || null,
           venue_city: q.venueCity || null,
           venue_address: q.venueAddress || null,
           indoor_outdoor: q.indoorOutdoor || null,
@@ -3510,6 +3516,7 @@ export default function AuthenticatedApp() {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
           // its next save holds the date, even after Quotes was closed and opened.
           markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
+          saved = true;
           ctx.close();
           // 12-20 #160: "saved" names what is still missing, with Try again (that step only).
           const said = savedQuoteMessage(savedQuote.quote_number, hold.miss, t);
@@ -3518,6 +3525,16 @@ export default function AuthenticatedApp() {
           if (first && retry) {
             const tryAgain = async (miss: Exclude<QuoteHoldMiss, null>, eventId: string | null) => {
               const r = await retryQuoteHold(savedQuote.id, miss, { ...retry, eventId });
+              // The date is held only now: the to-do list it was started from goes on it too.
+              if (miss === 'date' && r.eventId && templateTasks?.length) {
+                const { error: taskErr } = await syncEventTasks(
+                  r.eventId,
+                  templateTasks.map((x) => ({ title: x.title, dueOffset: x.dueOffset })),
+                  q.eventDate || todayLocal(),
+                  [],
+                );
+                if (taskErr) showAppToast(t('Quote saved, but the to-do list was not added: {error}', { error: taskErr.message }), 'error');
+              }
               if (r.miss) {
                 const again = savedQuoteMessage(savedQuote.quote_number, r.miss, t);
                 const next = r.miss;
@@ -3528,7 +3545,10 @@ export default function AuthenticatedApp() {
               refetchExpandedQuotes();
             };
             showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, createdEventId || null) });
-          } else setSaveToast({ message: said.message, type: said.type });
+          } else {
+            // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
+            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
+          }
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3559,18 +3579,20 @@ export default function AuthenticatedApp() {
     } finally {
       quoteSaveRunningRef.current = false;
     }
+    return saved;
   };
 
   /** Saves the quote edited from its event, and keeps the event in step. */
   const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
-    if (!editing || quoteSaveRunningRef.current) return;
+    // False: nothing was saved (the editor's leave question stays, with Try again).
+    if (!editing || quoteSaveRunningRef.current) return false;
     // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
     // Review #7: said, and the editor closes (as when the quote could not be reloaded).
     if (q.id && q.id !== editing.quote.id) {
       setEditingLinkedQuote(null);
       setSaveToast({ message: t('This editor was showing another quote, so nothing was saved. Open the quote and make your change again.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
@@ -3590,25 +3612,30 @@ export default function AuthenticatedApp() {
             // Not reloaded (r9): the wizard would keep the old lineup, so it closes.
             setEditingLinkedQuote(null);
             setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved, and the quote could not be reloaded. Close it and open it again.'), type: 'error' });
-            return;
+            return false;
           }
           setEditingLinkedQuote({ ...editing, quote: dbQuoteToAppQuote(fresh.data as any) });
           setLinkedQuoteWizardKey((k) => k + 1);
           setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved. The quote now shows the lineup as it is: make your change again.'), type: 'error' });
-          return;
+          return false;
         }
         // The wizard stays open with what was typed.
         setSaveToast({ message: t('Quote not saved: {error}', { error: error?.message || t('unknown error') }), type: 'error' });
-        return;
+        return false;
       }
       // The lineup is saved with the quote and the gig on hold, in one go (185).
       let roster = editing.quote.musicians;
       let gigConfirmed = false;
       if (lineupEdit) {
-        if (lineupError || !lineup) {
+        const notSaved = quoteAfterLineupNotSaved<AppQuote>(editing.quote, dbQuoteToAppQuote(data as any) as AppQuote, { lineup, error: lineupError });
+        if (notSaved || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
-          return;
+          // Review (2nd) M2: the quote IS saved but the typed lineup is not: false keeps the leave
+          // question open ("Not saved"), so the lineup is never lost. The baseline moves to the
+          // saved quote first, so the next Save retries only the lineup. The device draft stays.
+          if (notSaved) setEditingLinkedQuote({ ...editing, quote: notSaved });
+          return false;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
         gigConfirmed = lineup.confirmed;
@@ -5430,7 +5457,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={openPricingThenReturn} onOpenEvent={(eventId) => { setExpandedCard(null); navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setExpandedCard(null); setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -5821,14 +5848,17 @@ export default function AuthenticatedApp() {
               setSaveToast({ message: t('Draft deleted'), type: 'success' });
             }}
           />
-          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard bandMembers={memoizedBandMembers} initialData={createEventInitialDate ? { eventDate: createEventInitialDate } : undefined} onClose={() => { setIsCreateEventOpen(false); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); }} onCreate={(q, opts) => saveNewQuote(q, opts, {
-            close: () => {
-              setIsCreateEventOpen(false);
-              setCreateEventInitialDate(null);
-              setCreateEventInitialTasks(undefined);
-            },
-            templateTasks: createEventInitialTasks,
-          })} />}</AnimatePresence>
+          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard
+            bandMembers={memoizedBandMembers}
+            {...newQuoteEditorProps({
+              date: createEventInitialDate,
+              tasks: createEventInitialTasks,
+              setOpen: setIsCreateEventOpen,
+              setDate: setCreateEventInitialDate,
+              setTasks: setCreateEventInitialTasks,
+              save: saveNewQuote,
+            })}
+          />}</AnimatePresence>
 
           <AnimatePresence key="nested-presence-edit-quote">
             {editingLinkedQuote && (
@@ -5840,6 +5870,8 @@ export default function AuthenticatedApp() {
                 initialClientName={editingLinkedQuote.quote.clientName}
                 onClose={() => setEditingLinkedQuote(null)}
                 onCreate={handleLinkedQuoteSave}
+                // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
+                onReloaded={(fresh) => setEditingLinkedQuote((cur) => (cur && cur.quote.id === fresh.id ? { ...cur, quote: fresh as AppQuote } : cur))}
               />
             )}
           </AnimatePresence>

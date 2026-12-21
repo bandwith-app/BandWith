@@ -36,7 +36,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
         { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
-        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, toca **Guardar borrador** arriba, en cada paso, o cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "En **Más detalles**, en el paso 1, puedes añadir la **Empresa** del cliente, **Interior o exterior**, las **Peticiones especiales**, las **Comidas para la banda** (**Incluido**, **Coste aparte** con su precio, o **Las pone el cliente**) y las **Notas internas**, que solo ven los admins. En el paso 2, el **País** es el de tu banda, salvo que elijas el lugar en la búsqueda u otro país." },
         { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
           type: "devices",
@@ -77,7 +78,7 @@ const business: AreaText = {
             ["Conceptos personalizados", "Paso 1, **Petición personalizada** bajo **Sets extra y extras**: escribe el **Nombre de la petición**, el **Precio** y la **Cantidad** y toca **Añadir**; toca el nuevo botón para cambiarlo o **Quitar**. O en el apartado **Producción y viaje**, **Sets elegidos y conceptos personalizados**: toca **Añadir concepto**. La línea nueva empieza vacía, sin nombre y con precio 0: escribe el **Nombre del concepto**, la **Cantidad** y el **Precio**. **Quitar concepto** lo elimina."],
             ["Sonido e iluminación", "Apartado **Producción y viaje**, **Producción de sonido e iluminación**: **Incluido en la base** o **Coste aparte**, nivel **PA estándar**, **PA pro** o **PA del cliente**, y el **Coste de producción**."],
             ["Viaje", "El paso 2 calcula la distancia de ida desde tu base al elegir un lugar; la línea de debajo dice **Desde la sede de la banda:** y el lugar, y **Cambiar** abre **Viaje y sonido** en tu lista de precios para moverla. **A def.** borra la distancia. En **Viaje y transporte** elige **Incluido**, **Coste aparte** o **Por el cliente**, y ajusta la distancia o el **Coste del viaje**."],
-            ["Alojamiento", "**Hotel y alojamiento**: **Incluido**, **Coste aparte**, **Hotel del cliente** o **No hace falta**, con **Habitaciones**, **Noches** y el **Coste de alojamiento**."],
+            ["Alojamiento", "**Hotel y alojamiento**: **Incluido**, **Coste aparte**, **Hotel del cliente** o **No hace falta**, con **Habitaciones**, **Noches** y el precio **Por habitación y noche**: el hotel cuesta habitaciones × noches × ese precio (5 habitaciones × 3 noches × 40 $ = 600 $). Con **Incluido** u **Hotel del cliente** el presupuesto lo dice."],
           ],
         },
         { type: "p", text: "La línea «Cachés de músicos» (o «Caché del paquete») bajo la formación muestra el total de la formación. Cuando tu hoja de precios añade un fondo de banda, lo indica, por ejemplo «incl. +10% fondo»." },
@@ -104,7 +105,7 @@ const business: AreaText = {
             "En **Descuento del paquete**, elige **Ninguno**, **% dto.** o **{currency} dto.**, y escribe el **Valor del descuento**.",
             "Cambia el **Tipo de IVA** si este presupuesto necesita otro, o activa **Exento de IVA** («Presupuesto con IVA al 0%»).",
             "Fija el porcentaje del **Anticipo** (**Anticipo de reserva**), o **Ninguno**.",
-            "Elige la **Validez**: el presupuesto es válido durante esos días a partir de hoy, y aparece como «Válido hasta el {date}».",
+            "Elige la **Validez**: el presupuesto es válido durante esos días a partir de hoy, y aparece como «Válido hasta el {date}». La validez de tu banda está en la lista, marcada «· el tuyo», y un presupuesto nuevo empieza con ella.",
             "Deja activado **Mostrar datos bancarios en el PDF** para imprimir tu cuenta bancaria en el PDF. Si dice «Añade tu cuenta bancaria en Marca y pagos», añádela primero: consulta [[branding-and-payment]].",
           ],
         },
@@ -113,7 +114,7 @@ const business: AreaText = {
           title: "Propuesta y condiciones",
           items: [
             "Abre **Propuesta con opciones y condiciones**.",
-            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto. El **Caché bruto** de una opción no puede estar por debajo de los extras del presupuesto (viaje, producción y conceptos añadidos), que cada opción incluye: la tarjeta indica **Al menos** ese importe, y el presupuesto no se guarda hasta que lo subas.",
+            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto. El **Caché bruto** de una opción no puede estar por debajo de los extras del presupuesto (viaje, producción y conceptos añadidos), que cada opción incluye: la tarjeta indica **Al menos** ese importe, y el presupuesto no se guarda hasta que lo subas. Las opciones que crea la app siguen al presupuesto: si cambias la formación o el precio, se recalculan. Si solo escribes el nombre de una opción o las palabras de la formación, su precio sigue al presupuesto; una opción cuyo **Caché bruto**, **Músicos** o **Descuento** cambias tú se queda como la escribiste y dice **Escrito por ti**.",
             "Escribe un **Subtítulo del presupuesto (opcional)**, que aparece bajo el título en el PDF.",
             "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo** o **PayPal**.",
             "Elige la **Política de cancelación**: **Flexible**, **Moderada** o **Estricta**.",
@@ -135,6 +136,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "No hay nada que activar. Cuando guardas un presupuesto nuevo con fecha, también como borrador, a cada miembro de la banda que no es admin se le pide que reserve esa fecha. El paso 3 de un presupuesto nuevo lo dice en **Disponibilidad de la formación**." },
+        { type: "p", text: "Un presupuesto nuevo empieza sin fecha. Hasta que eliges una, a nadie se le pide reservar un día: «La banda recibe el aviso solo cuando eliges una fecha.»" },
         {
           type: "steps",
           title: "Responde a una fecha en reserva (miembros)",
@@ -191,8 +193,9 @@ const business: AreaText = {
             "Tócalo y usa **Compartir** cuando esté listo para enviarlo.",
           ],
         },
-        { type: "p", text: "En una tablet, **Guardar borrador** está en la cabecera del editor." },
-        { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Solo reciben la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar. Consulta [[ask-lineup-availability]]." },
+        { type: "p", text: "En el teléfono, **Guardar borrador** está arriba en cada paso; en la tablet, en la cabecera del editor. Los dos guardan el borrador al momento." },
+        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Presupuesto** nuevo normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se borra, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrirlo**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no borra nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
+        { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Un borrador con fecha les da solo la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar; un borrador sin fecha no avisa a la banda hasta que elijas una. Consulta [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -613,6 +616,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo. **Enviar al cliente** en la edición envía la actualización por email al momento." },
+        { type: "p", text: "Si el cliente elige una opción, acepta o rechaza mientras editas, el presupuesto lo dice, por ejemplo «Maya Chen eligió Premium mientras lo editabas. El total ahora es $6,200.» **Volver a cargar el presupuesto** lo abre como está ahora (tus cambios no se guardan); **Seguir editando** continúa con tu edición, con una nota que avisa de que al guardar se queda tu versión del presupuesto, no la elección del cliente. Si alguien de tu banda marcó el presupuesto como aceptado o rechazado, el aviso lo dice en vez de nombrar al cliente." },
         {
           type: "steps",
           title: "Duplicar",

@@ -9,6 +9,7 @@
  * a new version: the same link then shows the latest one.
  */
 import { conditionsKey, quoteConditionRows } from '@/lib/quoteConditions';
+import { isTbdVenue } from '@/lib/venueTbd';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { parseLocalDate } from '@/lib/dates';
@@ -409,7 +410,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     date: quote.eventDate || null,
     start: quote.eventTimeStart ? quote.eventTimeStart.slice(0, 5) : null,
     end: quote.eventTimeEnd ? quote.eventTimeEnd.slice(0, 5) : null,
-    venue: clean(quote.venueName, 160),
+    // No venue yet (empty, or "TBD" as older quotes saved it): "TBD" in the client's language.
+    venue: isTbdVenue(quote.venueName) ? (clean(quote.venueCity, 120) ? null : tr('TBD', { context: 'doc' })) : clean(quote.venueName, 160),
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
     lineup: lineupName(count, lang),
@@ -708,6 +710,39 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     data: {
       link: row ? { ...row, lang: isLocale(row.lang) ? row.lang : 'en' } : null,
       activity: (activity.data || []) as unknown as QuoteActivity[],
+    },
+    error: null,
+  };
+}
+
+/**
+ * Case 145 (review L7): what the open quote needs to know about the client's
+ * answer, and nothing more: the link's answer columns and the latest answer
+ * row of the timeline (not the whole timeline, every 30 s). `byBand`: the row
+ * was written by someone signed in (the band marked it), not by the client's page.
+ */
+export interface QuoteAnswerState {
+  link: Pick<QuoteLinkRow, 'status' | 'responded_at' | 'accepted_name'> | null;
+  latest: { id: string; kind: 'accepted' | 'declined'; created_at: string; byBand: boolean } | null;
+}
+export async function getQuoteAnswerState(quoteId: string): Promise<Result<QuoteAnswerState>> {
+  const [link, latest] = await Promise.all([
+    supabase.from('quote_links').select('status, responded_at, accepted_name').eq('quote_id', quoteId).maybeSingle(),
+    supabase
+      .from('quote_activity')
+      .select('id, kind, created_at, actor_id')
+      .eq('quote_id', quoteId)
+      .in('kind', ['accepted', 'declined'])
+      .order('created_at', { ascending: false })
+      .limit(1),
+  ]);
+  if (link.error) return { data: null, error: asError(link.error) };
+  if (latest.error) return { data: null, error: asError(latest.error) };
+  const row = ((latest.data || []) as unknown as { id: string; kind: 'accepted' | 'declined'; created_at: string; actor_id?: string | null }[])[0];
+  return {
+    data: {
+      link: (link.data as QuoteAnswerState['link']) ?? null,
+      latest: row ? { id: row.id, kind: row.kind, created_at: row.created_at, byBand: !!row.actor_id } : null,
     },
     error: null,
   };

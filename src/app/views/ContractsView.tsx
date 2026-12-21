@@ -562,6 +562,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (error || !data) {
       console.warn('[contracts] rider sent:', error);
       const message = t('Shared, but not marked as sent.');
+      // Never a "Link copied" beside it, as if all was done.
+      setNotice(null);
       setNotMarked({ contract, message });
       setActionError(message);
       return false;

@@ -11,7 +11,6 @@ const ACADEMY = import.meta.glob('/academy/content/i18n/fr/business.ts', { query
 const KEYS = [
   '{name} will read that you’ll send the payment details for the deposit. Add your bank details or a payment link to show them on the quote.',
   'Your client will read that you’ll send the payment details for the deposit. Add your bank details or a payment link to show them on the quote.',
-  'Shared, but not marked as sent. Share the link again to mark it as sent.',
   'The client’s page was not updated: it still asks them to accept. Try again.',
   'The client’s page was not updated: it still asks them to answer. Try again.',
   '{email} may or may not have received it. The quote is marked as sent: check with them, or send it again.',

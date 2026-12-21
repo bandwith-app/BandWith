@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
         { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una piccola freccia in giù che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
-        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, tocca **Salva bozza** in alto, a ogni passo, oppure chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "In **Altri dettagli** al passo 1 puoi aggiungere l’**Azienda** del cliente, **Al chiuso o all’aperto**, le **Richieste speciali**, i **Pasti per la band** (**Incluso**, **Costo a parte** con il suo prezzo, oppure **Li offre il cliente**) e le **Note interne**, che vedono solo gli admin. Al passo 2 il **Paese** è quello della tua band, a meno che tu non scelga il locale dalla ricerca o un altro paese." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Voci personalizzate", "Passo 1, **Richiesta personalizzata** sotto **Set extra e aggiunte**: scrivi **Nome della richiesta**, **Prezzo** e **Quantità** e tocca **Aggiungi**; tocca la nuova etichetta per cambiarla o **Rimuovi**. Oppure nel pannello **Produzione e viaggio**, **Set scelti e voci personalizzate**: tocca **Aggiungi voce**. La nuova riga parte vuota, senza nome e con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
             ["Audio e luci", "Pannello **Produzione e viaggio**, **Produzione audio e luci**: **Incluso nella base** o **Costo a parte**, livello **PA standard**, **PA pro** o **PA cliente**, e il **Costo produzione**."],
             ["Viaggio", "Il passo 2 calcola la distanza di sola andata dalla tua base quando scegli un locale; la riga sotto dice **Dalla sede della band:** e il luogo, e **Cambia** apre **Viaggio e audio** nel tuo listino prezzi per spostarla. **Da def.** azzera la distanza. In **Viaggio e trasporto** scegli **Incluso**, **Costo a parte** o **Dal cliente**, e regola la distanza o il **Costo viaggio**."],
-            ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il **Costo alloggio**."],
+            ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il prezzo **A camera, a notte**: l’hotel costa camere × notti × quel prezzo (5 camere × 3 notti × 40 $ = 600 $). Con **Incluso** o **Hotel cliente** il preventivo lo dice."],
           ],
         },
         { type: "p", text: "La riga “Compensi musicisti” (o “Compenso pacchetto”) sotto la formazione mostra il totale della formazione. Quando il listino aggiunge una cassa band, lo dice, per esempio “incl. +10% cassa band”." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Sotto **Sconto pacchetto** scegli **Nessuno**, **% sconto** o **{currency} sconto**, poi scrivi il **Valore dello sconto**.",
             "Cambia l’**Aliquota IVA** se questo preventivo ne richiede una diversa, oppure attiva **Esente IVA** (“Preventivo con IVA allo 0%”).",
             "Imposta la percentuale dell’**Acconto** (**Acconto di prenotazione**), oppure **Nessuno**.",
-            "Scegli la **Validità**: il preventivo vale per quel numero di giorni da oggi, e compare come “Valido fino al {date}”.",
+            "Scegli la **Validità**: il preventivo vale per quel numero di giorni da oggi, e compare come “Valido fino al {date}”. La validità della tua band è nella lista, segnata «· il tuo», e un nuovo preventivo parte da quella.",
             "Lascia attivo **Mostra i dati bancari nel PDF** per stampare il tuo conto bancario nel PDF. Se dice “Aggiungi il tuo conto in Branding e pagamenti”, aggiungilo prima: vedi [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo. Il **Compenso lordo** di un’opzione non può essere sotto gli extra del preventivo (viaggio, produzione e voci aggiunte), che ogni opzione include: la scheda indica **Almeno** quell’importo, e il preventivo non si salva finché non lo alzi.",
+            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo. Il **Compenso lordo** di un’opzione non può essere sotto gli extra del preventivo (viaggio, produzione e voci aggiunte), che ogni opzione include: la scheda indica **Almeno** quell’importo, e il preventivo non si salva finché non lo alzi. Le opzioni create dall’app seguono il preventivo: se cambi la formazione o il prezzo, si ricalcolano. Se scrivi solo il nome di un’opzione o le parole della formazione, il suo prezzo continua a seguire il preventivo; un’opzione di cui cambi tu **Compenso lordo**, **Musicisti** o **Sconto** resta come l’hai scritta e riporta **Scritto da te**.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -136,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Non c’è niente da attivare. Quando salvi un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto **Disponibilità della formazione**." },
+        { type: "p", text: "Un nuovo preventivo parte senza data. Finché non ne scegli una, a nessuno viene chiesto di tenersi libero un giorno: «La band viene avvisata solo quando scegli una data.»" },
         {
           type: "steps",
           title: "Rispondi a una data in sospeso (membri)",
@@ -192,8 +194,9 @@ const business: AreaText = {
             "Toccala e usa **Condividi** quando è pronta da inviare.",
           ],
         },
-        { type: "p", text: "Su un tablet, **Salva bozza** si trova nell’intestazione del composer." },
-        { type: "note", tone: "privacy", text: "Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Ricevono solo la scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo. Vedi [[ask-lineup-availability]]." },
+        { type: "p", text: "Sul telefono **Salva bozza** è in alto a ogni passo; sul tablet, nell’intestazione del composer. Entrambi salvano subito la bozza." },
+        { type: "p", text: "Quello che scrivi in un nuovo preventivo resta anche su questo dispositivo, finché non lo salvi o lo scarti: se l’app si chiude, un semplice **Nuovo preventivo** si riapre come l’avevi lasciato, con **Stai riprendendo la tua bozza del** giorno e **Ricomincia** per iniziarne uno nuovo da zero: la vecchia bozza non viene cancellata, resta in attesa con le altre. Un preventivo iniziato da un giorno del calendario, da un cliente, da un titolo o da una lista di cose da fare non si apre mai su una vecchia bozza e non ne sovrascrive nessuna: se c’è già una bozza in attesa, il nuovo preventivo viene tenuto come un’altra bozza. Un avviso mostra il nome della bozza in attesa più recente (l’evento, altrimenti il cliente, altrimenti **Nuovo preventivo**) e dice **Hai una bozza non salvata del** giorno, con **Aprila**; se ce ne sono altre, stanno dietro un solo pulsante, **Mostrane altre 2** (con il tuo numero) (prima, se hai scritto qualcosa, ti viene chiesto se salvarlo o scartarlo). La bozza si apre come l’avevi lasciata, senza il giorno o la lista di cose da fare da cui eri appena partito. Una bozza iniziata con una sua lista di cose da fare la conserva, e salvandola la lista viene aggiunta, se il preventivo ha una data. **Salva bozza** e **Scarta** riguardano solo la bozza del preventivo sullo schermo, e **Ricomincia** non cancella niente. Se lasci un preventivo con modifiche per un’altra schermata (una notifica, il menu, la Posta), prima ti viene fatta la stessa domanda." },
+        { type: "note", tone: "privacy", text: "Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Una bozza con una data dà loro solo la scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo; una bozza senza data non dice nulla alla band finché non ne scegli una. Vedi [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -614,6 +617,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
+        { type: "p", text: "Se il cliente sceglie un’opzione, accetta o rifiuta mentre modifichi, il preventivo lo dice, per esempio «Maya Chen ha scelto Premium mentre lo modificavi. Ora il totale è $6,200.» **Ricarica il preventivo** lo apre com’è ora (le tue modifiche non restano); **Continua a modificare** prosegue con le tue modifiche, con una nota che avvisa che salvando resta la tua versione del preventivo, non la scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l’avviso lo dice invece di nominare il cliente." },
         {
           type: "steps",
           title: "Duplicare",

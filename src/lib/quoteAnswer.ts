@@ -60,9 +60,9 @@ type Seen = Pick<Quote, 'status' | 'total' | 'clientName' | 'acceptedOptionId' |
 /**
  * 12-20 #145: the quote as the screen had it, and as it is now that the
  * client answered on their page. A message when the answer is news (a yes, a
- * no, an option chosen); `editing`: the band has it open in the editor.
+ * no, an option chosen). In the editor the wizard says it itself.
  */
-export function clientAnswerNotice(before: Seen, after: Seen, editing: boolean, t: T, money: (n: number) => string): string | null {
+export function clientAnswerNotice(before: Seen, after: Seen, t: T, money: (n: number) => string): string | null {
   const answered = after.status !== before.status && (after.status === 'ACCEPTED' || after.status === 'DECLINED');
   const optionChosen = !!after.acceptedOptionId && after.acceptedOptionId !== before.acceptedOptionId;
   if (!answered && !optionChosen) return null;
@@ -76,10 +76,5 @@ export function clientAnswerNotice(before: Seen, after: Seen, editing: boolean, 
         ? t('{client} declined the quote', { client })
         : t('{client} accepted the quote', { client });
   const totalChanged = (after.total || 0) !== (before.total || 0);
-  if (editing) {
-    return totalChanged
-      ? t('{what} while you were editing. The total is now {total}: close the editor to see it.', { what, total: money(after.total || 0) })
-      : t('{what} while you were editing: close the editor to see it.', { what });
-  }
   return totalChanged ? t('{what}. The total is now {total}.', { what, total: money(after.total || 0) }) : what;
 }

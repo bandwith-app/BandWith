@@ -62,7 +62,7 @@ describe('Contracts & docs: the rider link went out but the rider is still a dra
     mocks.shareLink.mockResolvedValue('copied');
     mocks.update.mockResolvedValue({ data: null, error: new Error('offline') });
     await shareWebLink();
-    expect(await screen.findByText('Shared, but not marked as sent. Share the link again to mark it as sent.')).toBeTruthy();
+    expect(await screen.findByText('Shared, but not marked as sent.')).toBeTruthy();
     expect(screen.queryByText('Link copied')).toBeNull();
   });
 

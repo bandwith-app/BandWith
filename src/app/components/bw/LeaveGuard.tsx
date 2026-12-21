@@ -17,6 +17,7 @@ import { useT } from '@/lib/i18n';
  *
  * - `leave(proceed)`: asks first if dirty, else runs `proceed` now. Wrap
  *   every close of the form with it (X, Cancel, header Back, a tap outside).
+ *   A second argument replaces `onSave` for this question only.
  * - While dirty the guard is registered with `runGuarded` (unsavedGuard.ts),
  *   so the tab bar, other rows in a list, notifications and Back ask too.
  * - While dirty the browser asks before a reload or closing the tab.
@@ -62,7 +63,7 @@ export interface LeaveGuardOptions {
 
 export interface LeaveGuard {
   /** Runs `proceed` now, or after asking when there are changes. */
-  leave: (proceed: () => void) => void;
+  leave: (proceed: () => void, onSave?: () => unknown | Promise<unknown>) => void;
   /** The question; render it once, anywhere in the form. */
   sheet: React.ReactElement;
   /** The question is on screen. */
@@ -74,6 +75,8 @@ interface Pending {
   cancel: () => void;
   /** Asked by navigation (runGuarded), not by the form's own close. */
   fromNav: boolean;
+  /** This question's own Save, instead of the form's. */
+  onSave?: () => unknown | Promise<unknown>;
   /** Asked while the form's own save ran: goes on by itself if that save leaves the form clean. */
   waited?: boolean;
 }
@@ -142,11 +145,11 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   }, [dirty, beforeUnload]);
 
   const leave = useCallback(
-    (proceed: () => void) => {
+    (proceed: () => void, onSave?: () => unknown | Promise<unknown>) => {
       // While the form saves, its own ways out wait (it closes or shows why when done).
       if (opts.current.busy) return;
       if (!opts.current.dirty) proceed();
-      else ask({ proceed, cancel: () => {}, fromNav: false });
+      else ask({ proceed, cancel: () => {}, fromNav: false, onSave });
     },
     [ask]
   );
@@ -165,7 +168,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   finishRef.current = finish;
 
   const save = async () => {
-    const onSave = opts.current.onSave;
+    const onSave = pendingRef.current?.onSave ?? opts.current.onSave;
     if (!pendingRef.current || !onSave || savingRef.current || opts.current.busy) return;
     savingRef.current = true;
     setSaving(true);

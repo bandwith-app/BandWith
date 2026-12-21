@@ -42,7 +42,7 @@ export interface Quote {
   guest_count?: number;
   
   // Location
-  venue_name?: string;
+  venue_name?: string | null;
   venue_address?: string;
   venue_city?: string;
   venue_country?: string;
@@ -1052,8 +1052,9 @@ export const syncQuoteHoldEvent = async (
         ...(q.eventDate ? { event_date: q.eventDate } : {}),
         start_time: q.eventTimeStart || null,
         end_time: q.eventTimeEnd || null,
-        venue_name: q.venueName || 'TBD',
-        venue: q.venueName || 'TBD',
+        // No venue yet: empty (shown as the translated "TBD"), never the word.
+        venue_name: q.venueName || null,
+        venue: q.venueName || null,
         venue_city: q.venueCity || null,
         venue_address: q.venueAddress || null,
         indoor_outdoor: q.indoorOutdoor || null,
@@ -1153,7 +1154,8 @@ export const holdQuoteDate = async (
       event_date: q.eventDate,
       start_time: q.eventTimeStart || null,
       end_time: q.eventTimeEnd || null,
-      venue_name: q.venueName || 'TBD',
+      // No venue yet: empty (shown as the translated "TBD"), never the word.
+      venue_name: q.venueName || null,
       venue_city: q.venueCity || null,
       venue_address: q.venueAddress || null,
       indoor_outdoor: (q.indoorOutdoor || null) as Event['indoor_outdoor'],
@@ -1302,7 +1304,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
               personName({ full_name: (me as { full_name?: string } | null)?.full_name || user.user_metadata?.full_name, email: user.email }, 'Someone'),
               invited.map((r) => r.user_id),
               // Each musician's notification carries only their own fee.
-              { venue: quote.venue_name, memberFees: fees },
+              { venue: quote.venue_name ?? undefined, memberFees: fees },
             );
             if (notifyError) console.warn('[quotes] lineup saved, but not notified:', notifyError);
           }
@@ -1561,6 +1563,8 @@ const PRESENTATION_KEYS = [
   'mealsMode', 'showBankDetailsOnPdf', 'paymentTermsText', 'selectedMoments', 'includeProposalSummary',
   // 245: set by the server when the client chose an option; a later save keeps it.
   'acceptedOptionId',
+  // Block 7: a musician fee typed in the quote (reopened as it was, not guessed).
+  'musicianFeesTyped',
 ] as const;
 
 const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null => {
@@ -1636,7 +1640,8 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     event_time_start: textOrUndefined(q.eventTimeStart),
     event_time_end: textOrUndefined(q.eventTimeEnd),
     guest_count: intOrUndefined(q.guestCount),
-    venue_name: textOrUndefined(q.venueName),
+    // Cleared (or still to be decided): null, so an edit clears it too. Not given: untouched.
+    venue_name: q.venueName === undefined ? undefined : textOrNull(q.venueName),
     venue_address: textOrUndefined(q.venueAddress),
     venue_city: textOrUndefined(q.venueCity),
     venue_country: textOrUndefined(q.venueCountry),
@@ -1853,7 +1858,7 @@ export const dbQuoteToAppQuote = (
   eventTimeStart: q.event_time_start ? q.event_time_start.slice(0, 5) : '',
   eventTimeEnd: q.event_time_end ? q.event_time_end.slice(0, 5) : undefined,
   guestCount: q.guest_count,
-  venueName: q.venue_name,
+  venueName: q.venue_name ?? undefined,
   venueAddress: q.venue_address,
   venueCity: q.venue_city || '',
   venueCountry: q.venue_country || '',

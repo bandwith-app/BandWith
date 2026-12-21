@@ -45,7 +45,8 @@ const business: AreaModule = {
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
         { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
-        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with :x: and choose **Save draft**. See [[quote-drafts]]." },
+        { type: 'note', tone: 'tip', text: 'To keep a quote without sending it, tap **Save draft** at the top, on every step, or close the wizard with :x: and choose **Save draft**. See [[quote-drafts]].' },
+        { type: 'note', tone: 'tip', text: 'Under **More details** in step 1 you can add the client’s **Company**, **Indoor or outdoor**, **Special requests**, **Meals for the band** (**Included**, **Separate fee** with its price, or **Client provides**) and **Internal notes**, which only admins see. In step 2, the **Country** is your band’s, unless you pick the venue from the search or choose another.' },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
           type: 'devices',
@@ -86,7 +87,7 @@ const business: AreaModule = {
             ['Custom line items', 'Step 1, **Custom request** under **Extra sets & add-ons**: type the **Request name**, **Price** and **Quantity** and tap **Add**; tap the new chip to change it or **Remove** it. Or in the drawer **Production & travel**, **Selected sets & custom items**: tap **Add item**. The new line starts empty, with no name and a price of 0: type the **Item name**, the **Quantity** and the **Price**. **Remove item** deletes it.'],
             ['Sound & lighting', 'Drawer **Production & travel**, **Sound & lighting production**: **Included in base** or **Separate fee**, tier **Standard PA**, **Pro PA** or **Client PA**, and the **Production fee**.'],
             ['Travel', 'Step 2 calculates the one-way distance from your home base when you pick a venue; the line under it says **From band HQ:** and the place, and **Change** opens **Travel & sound** in your pricing sheet to move it. **TBD** clears the distance. In **Travel & transport** choose **Included**, **Separate fee** or **Client arranged**, and adjust the distance or **Travel fee**.'],
-            ['Accommodation', '**Hotel & accommodation**: **Included**, **Separate fee**, **Client hotel** or **Not needed**, with **Rooms**, **Nights** and the **Accommodation fee**.'],
+            ['Accommodation', '**Hotel & accommodation**: **Included**, **Separate fee**, **Client hotel** or **Not needed**, with **Rooms**, **Nights** and the price **Per room, per night**: the hotel costs rooms × nights × that price (5 rooms × 3 nights × $40 = $600). With **Included** or **Client hotel** the quote says so.'],
           ],
         },
         { type: 'p', text: 'The line "Musician fees" (or "Package fee") under the lineup shows the lineup total. When your pricing sheet adds a band fund, it says so, for example "incl. +10% fund".' },
@@ -113,7 +114,7 @@ const business: AreaModule = {
             'Under **Package discount** choose **None**, **% off** or **{currency} off**, then type the **Discount value**.',
             'Change the **VAT rate** if this quote needs a different one, or turn on **VAT exempt** ("Quote at 0% VAT").',
             'Set the **Deposit** (**Booking deposit**) percentage, or **None**.',
-            'Pick the **Validity**: the quote is valid for that many days from today, shown as "Valid until {date}".',
+            'Pick the **Validity**: the quote is valid for that many days from today, shown as "Valid until {date}". Your band’s own validity is in the list, marked “· yours”, and a new quote starts on it.',
             'Leave **Show bank details on PDF** on to print your bank account on the PDF. If it says "Add your bank account in Branding & payment", add it first: see [[branding-and-payment]].',
           ],
         },
@@ -122,7 +123,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it. The options the app makes follow the quote: change the lineup or the price and they are priced again. Typing only an option’s name or lineup words keeps its price following the quote; an option whose **Gross fee**, **Musicians** or **Discount** you change yourself stays as you typed it and says **Typed by you**.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -144,6 +145,7 @@ const business: AreaModule = {
       related: ['create-a-quote', 'quote-to-gig', 'quote-drafts'],
       body: [
         { type: 'p', text: 'There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under **Lineup availability**.' },
+        { type: 'p', text: 'A new quote starts without a date. Until you pick one, nobody is asked to keep a day free: “The band is told only when you pick a date.”' },
         {
           type: 'steps',
           title: 'Answer a hold (members)',
@@ -200,8 +202,9 @@ const business: AreaModule = {
             'Tap it and use **Share quote** when it is ready to go.',
           ],
         },
-        { type: 'p', text: 'On a tablet, **Save draft** is in the composer header.' },
-        { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. They only get the card asking them to keep the date free, with the day, the time and the place. See [[ask-lineup-availability]]." },
+        { type: 'p', text: 'On a phone, **Save draft** is at the top of every step; on a tablet, in the composer header. Either saves the draft straight away.' },
+        { type: 'p', text: 'What you type in a new quote is also kept on this device, until you save or discard it: if the app closes, a plain **New quote** opens again as you left it, with **Continuing your draft from** its date and **Start over** to begin a new one from nothing: the old draft is not deleted, it waits with the others. A quote started from a day on the calendar, a client, a title or a to-do list never opens on an old draft and never writes over one: if a draft is already waiting, the new quote is kept as another one. A notice names the newest draft waiting (the event, else the client, else **New quote**) and says **You have an unsaved draft from** its date, with **Open it**; if more are waiting, they are behind one button, **Show 2 more** (with your number) (if you typed something first, the app asks whether to save or discard it). The draft opens as you left it, without the day or the to-do list you had just started from. A draft that was started with its own to-do list keeps it, and saving it adds the list if the quote has a date. **Save draft** and **Discard** affect only the draft of the quote on screen, and **Start over** deletes nothing. Leaving a quote with changes for another screen (a notification, the menu, the Inbox) asks the same question first.' },
+        { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. A draft with a date gives them only the card asking them to keep the date free, with the day, the time and the place; a draft with no date tells the band nothing until you pick one. See [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -622,6 +625,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. **Send to client** on the edit emails the update straight away.' },
+        { type: 'p', text: 'If the client picks an option, accepts or declines while you are editing, the quote says so, for example “Maya Chen chose Premium while you were editing. The total is now $6,200.” **Reload the quote** opens it as it is now (what you changed is not kept); **Keep editing** goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.' },
         {
           type: 'steps',
           title: 'Duplicate',

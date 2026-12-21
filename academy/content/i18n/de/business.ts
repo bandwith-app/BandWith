@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
         { type: "note", tone: "tip", text: "Zahlenfelder (Gäste, Sets, Minuten pro Set, Entfernung, Rabatt, Steuersatz und Musiker jeder Option) haben einen kleinen Pfeil nach unten, der eine Liste gängiger Werte öffnet. Du kannst trotzdem jede Zahl eintippen." },
-        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, tippe oben in jedem Schritt auf **Entwurf speichern** oder schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Unter **Weitere Details** in Schritt 1 kannst du die **Firma** des Kunden, **Drinnen oder draußen**, **Besondere Wünsche**, **Essen für die Band** (**Inklusive**, **Separat** mit Preis oder **Stellt der Kunde**) und **Interne Notizen** eintragen, die nur Admins sehen. In Schritt 2 ist das **Land** das deiner Band, außer du wählst den Ort aus der Suche oder ein anderes Land." },
         { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Eigene Positionen", "Schritt 1, **Individueller Wunsch** unter **Extra-Sets & Add-ons**: Gib **Name des Wunsches**, **Preis** und **Menge** ein und tippe auf **Hinzufügen**; tippe auf den neuen Chip, um ihn zu ändern, oder auf **Entfernen**. Oder im Bereich **Produktion & Anfahrt**, **Gewählte Sets & eigene Posten**: Tippe auf **Posten hinzufügen**. Die neue Zeile ist leer, ohne Namen und mit Preis 0: Gib **Name des Postens**, **Menge** und **Preis** ein. **Posten entfernen** löscht ihn."],
             ["Ton & Licht", "Bereich **Produktion & Anfahrt**, **Ton- & Lichtproduktion**: **Im Grundpreis** oder **Separat**, Stufe **Standard-PA**, **Profi-PA** oder **Kunden-PA** und die **Produktionskosten**."],
             ["Anfahrt", "Schritt 2 berechnet die einfache Strecke von deiner Heimatbasis aus, sobald du eine Location wählst; die Zeile darunter zeigt **Ab Band-Basis:** und den Ort, und **Ändern** öffnet **Anfahrt & Ton** in deiner Preisliste, um sie zu verlegen. **Offen** löscht die Strecke. Wähle unter **Anfahrt & Transport** **Inklusive**, **Separat** oder **Durch Kunden** und pass Strecke oder **Fahrtkosten** an."],
-            ["Unterkunft", "**Hotel & Unterkunft**: **Inklusive**, **Separat**, **Kundenhotel** oder **Nicht nötig**, mit **Zimmer**, **Nächte** und **Unterkunftskosten**."],
+            ["Unterkunft", "**Hotel & Unterkunft**: **Inklusive**, **Separat**, **Kundenhotel** oder **Nicht nötig**, mit **Zimmer**, **Nächte** und dem Preis **Pro Zimmer und Nacht**: Das Hotel kostet Zimmer × Nächte × diesen Preis (5 Zimmer × 3 Nächte × 40 $ = 600 $). Bei **Inklusive** oder **Kundenhotel** steht das im Angebot."],
           ],
         },
         { type: "p", text: "Die Zeile „Musikergagen“ (oder „Paketgage“) unter der Besetzung zeigt die Summe der Besetzung. Schlägt dein Preisblatt etwas für die Bandkasse auf, steht das dabei, zum Beispiel „inkl. +10% Bandkasse“." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Wähle unter **Paketrabatt** **Keiner**, **% Rabatt** oder **{currency} Rabatt** und gib den **Rabattwert** ein.",
             "Ändere den **MwSt.-Satz**, wenn dieses Angebot einen anderen braucht, oder schalte **MwSt.-befreit** ein („Angebot mit 0% MwSt.“).",
             "Lege den Prozentsatz für **Anzahlung** (**Anzahlung für die Buchung**) fest oder **Keiner**.",
-            "Wähle die **Gültigkeit**: Das Angebot gilt ab heute so viele Tage, angezeigt als „Gültig bis {date}“.",
+            "Wähle die **Gültigkeit**: Das Angebot gilt ab heute so viele Tage, angezeigt als „Gültig bis {date}“. Die Gültigkeit deiner Band steht in der Liste, markiert mit „· deins“, und ein neues Angebot beginnt damit.",
             "Lass **Bankdaten im PDF anzeigen** an, damit dein Bankkonto im PDF steht. Steht dort „Füge dein Bankkonto unter Branding & Zahlung hinzu“, ergänze es zuerst: siehe [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen. Die **Bruttogage** einer Option darf nicht unter den Extras des Angebots liegen (Anfahrt, Produktion und hinzugefügte Posten), die jede Option enthält: Die Karte nennt **Mindestens** diesen Betrag, und das Angebot lässt sich erst speichern, wenn du sie erhöhst.",
+            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen. Die **Bruttogage** einer Option darf nicht unter den Extras des Angebots liegen (Anfahrt, Produktion und hinzugefügte Posten), die jede Option enthält: Die Karte nennt **Mindestens** diesen Betrag, und das Angebot lässt sich erst speichern, wenn du sie erhöhst. Die Optionen, die die App anlegt, folgen dem Angebot: Änderst du Besetzung oder Preis, werden sie neu berechnet. Tippst du nur den Namen einer Option oder die Worte zur Besetzung, folgt ihr Preis weiter dem Angebot; eine Option, deren **Bruttogage**, **Musiker** oder **Rabatt** du selbst änderst, bleibt so, wie du sie eingegeben hast, und zeigt **Von dir eingegeben**.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -136,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Es gibt nichts einzuschalten. Wenn du ein neues Angebot mit Datum speicherst, auch als Entwurf, wird jedes Mitglied der Band, das kein Admin ist, gebeten, sich diesen Termin freizuhalten. Schritt 3 eines neuen Angebots sagt das unter **Verfügbarkeit der Besetzung**." },
+        { type: "p", text: "Ein neues Angebot beginnt ohne Datum. Bis du eines wählst, wird niemand gebeten, sich einen Tag freizuhalten: „Die Band wird erst benachrichtigt, wenn du ein Datum wählst.“" },
         {
           type: "steps",
           title: "Auf einen freizuhaltenden Termin antworten (Mitglieder)",
@@ -192,8 +194,9 @@ const business: AreaText = {
             "Tippe darauf und nutze **Teilen**, wenn er fertig zum Versenden ist.",
           ],
         },
-        { type: "p", text: "Auf einem Tablet sitzt **Entwurf speichern** in der Kopfzeile des Editors." },
-        { type: "note", tone: "privacy", text: "Ein Angebotsentwurf wird nicht an den Kunden gesendet, und Mitglieder können ihn nicht öffnen. Sie bekommen nur die Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort. Siehe [[ask-lineup-availability]]." },
+        { type: "p", text: "Auf dem Telefon steht **Entwurf speichern** oben in jedem Schritt, auf dem Tablet in der Kopfzeile des Editors. Beide speichern den Entwurf sofort." },
+        { type: "p", text: "Was du in ein neues Angebot eingibst, bleibt auch auf diesem Gerät, bis du es speicherst oder verwirfst: Schließt sich die App, öffnet sich ein einfaches **Neues Angebot** wieder so, wie du es verlassen hast, mit **Du machst mit deinem Entwurf vom** Datum weiter und **Von vorn**, um bei null ein neues zu beginnen: Der alte Entwurf wird nicht gelöscht, er wartet bei den anderen. Ein Angebot, das von einem Kalendertag, einem Kunden, einem Titel oder einer Aufgabenliste aus gestartet wird, öffnet nie einen alten Entwurf und überschreibt auch keinen: Wartet schon ein Entwurf, wird das neue Angebot als weiterer Entwurf behalten. Ein Hinweis nennt den neuesten wartenden Entwurf (das Event, sonst den Kunden, sonst **Neues Angebot**) und sagt **Du hast einen nicht gespeicherten Entwurf vom** Datum mit **Öffnen**; warten noch mehr, stehen sie hinter einem einzigen Button, **2 weitere anzeigen** (mit deiner Zahl) (hast du etwas eingegeben, wirst du vorher gefragt, ob du es speichern oder verwerfen willst). Der Entwurf öffnet sich so, wie du ihn verlassen hast, ohne den Tag oder die Aufgabenliste, mit denen du gerade gestartet bist. Ein Entwurf, der mit einer eigenen Aufgabenliste begonnen wurde, behält sie, und beim Speichern wird die Liste hinzugefügt, wenn das Angebot ein Datum hat. **Entwurf speichern** und **Verwerfen** betreffen nur den Entwurf des Angebots auf dem Bildschirm, und **Von vorn** löscht nichts. Verlässt du ein geändertes Angebot für einen anderen Bildschirm (eine Benachrichtigung, das Menü, den Posteingang), kommt zuerst dieselbe Frage." },
+        { type: "note", tone: "privacy", text: "Ein Angebotsentwurf wird nicht an den Kunden gesendet, und Mitglieder können ihn nicht öffnen. Ein Entwurf mit Datum gibt ihnen nur die Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort; ein Entwurf ohne Datum sagt der Band nichts, bis du eines wählst. Siehe [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -614,6 +617,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst. **An Kunden senden** beim Bearbeiten schickt das Update sofort per E-Mail." },
+        { type: "p", text: "Wählt der Kunde eine Option, nimmt an oder lehnt ab, während du bearbeitest, sagt das Angebot es dir, zum Beispiel „Maya Chen hat Premium gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt $6,200.“ **Angebot neu laden** öffnet es so, wie es jetzt ist (deine Änderungen bleiben nicht); **Weiter bearbeiten** macht mit deiner Bearbeitung weiter, mit einem Hinweis, dass beim Speichern deine Version des Angebots bleibt, nicht die Wahl des Kunden. Hat jemand aus deiner Band das Angebot als angenommen oder abgelehnt markiert, sagt die Meldung das, statt den Kunden zu nennen." },
         {
           type: "steps",
           title: "Duplizieren",

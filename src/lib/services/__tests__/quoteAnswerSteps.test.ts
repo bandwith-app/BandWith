@@ -156,13 +156,10 @@ describe('#145: the client answered while the quote is open', () => {
   const after = { ...before, status: 'ACCEPTED', total: 5400, acceptedOptionId: 'p' };
   const money = (n: number) => `$${n.toLocaleString('en-US')}`;
   it('names the option and the new total', () => {
-    expect(clientAnswerNotice(before, after, false, t, money)).toBe('Emma chose Premium. The total is now $5,400.');
-  });
-  it('while editing: says so', () => {
-    expect(clientAnswerNotice(before, after, true, t, money)).toBe('Emma chose Premium while you were editing. The total is now $5,400: close the editor to see it.');
+    expect(clientAnswerNotice(before, after, t, money)).toBe('Emma chose Premium. The total is now $5,400.');
   });
   it('nothing new: nothing said', () => {
-    expect(clientAnswerNotice(before, { ...before, status: 'VIEWED' }, false, t, money)).toBeNull();
+    expect(clientAnswerNotice(before, { ...before, status: 'VIEWED' }, t, money)).toBeNull();
   });
 });
 

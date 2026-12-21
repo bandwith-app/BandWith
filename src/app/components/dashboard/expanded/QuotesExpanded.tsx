@@ -24,6 +24,7 @@ import {
 } from '@/app/data/quotes';
 import type { Quote } from '@/app/data/quotes';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
+import type { QuoteTemplateTask } from '@/app/components/quotes/newQuoteHost';
 // The wizard is the biggest screen: its own chunk, not part of the signed-in
 // app that every user loads. Warmed up while this list is open (below).
 const loadQuoteWizard = () => import('@/app/components/quotes/QuoteCreationWizard').then((m) => ({ default: m.QuoteCreationWizard }));
@@ -119,7 +120,10 @@ interface QuotesExpandedProps {
     opts: { share?: boolean; askAvailability?: boolean; send?: boolean } | undefined,
     close: () => void,
     openShare: (quote: Partial<Quote>, autoSend: boolean) => void,
-  ) => Promise<void>;
+    /** The to-do list of a restored or opened draft, to add to its event. */
+    templateTasks?: QuoteTemplateTask[],
+    // False: nothing was saved.
+  ) => Promise<boolean>;
   /**
    * 12-20 #308: a quote's gig was confirmed (or put back on hold) from here:
    * the calendar and an open gig page follow at once, no reload.
@@ -315,6 +319,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editing, or discard and open the other quote): opened over the editor,
   // its "Edit quote" saved the open quote's fields onto the other one.
   const [focusWhileEditing, setFocusWhileEditing] = useState<MockQuote | null>(null);
+  // Review M2: the open new quote's way to drop the draft it keeps on the device.
+  const wizardDiscardRef = useRef<(() => void) | null>(null);
+  // The to-do list of the device draft the new quote's editor is on.
+  const [newQuoteTasks, setNewQuoteTasks] = useState<QuoteTemplateTask[] | undefined>(undefined);
+  useEffect(() => {
+    if (!isCreating) setNewQuoteTasks(undefined);
+  }, [isCreating]);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
@@ -433,21 +444,24 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   }, [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
-  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
-    if (isSaving) return;
+  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean }) => {
+    // False: nothing was saved (the wizard stays open as typed, its leave question with Try again).
+    if (isSaving) return false;
     if (!currentBandId) {
       notify(t('No band selected — cannot save the quote'), 'error');
-      return;
+      return false;
     }
 
     const existing = quoteData.id ? quotes.find(q => q.id === quoteData.id) : undefined;
     if (!existing && onCreateNew) {
       setIsSaving(true);
       try {
-        await onCreateNew(
+        return await onCreateNew(
           quoteData,
           opts,
           () => {
+            // Saved on the way to a waiting draft ("Open it"): the editor stays, to open it.
+            if (opts?.openSavedDraft) return;
             setIsCreating(false);
             setEditingQuote(null);
           },
@@ -455,11 +469,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             setSharingAutoSend(autoSend);
             setSharingQuote(q);
           },
+          newQuoteTasks,
         );
       } finally {
         setIsSaving(false);
       }
-      return;
     }
     const record = appQuoteToDbRecord(quoteData, currentBandId);
     setIsSaving(true);
@@ -498,17 +512,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               setIsCreating(false);
               setEditingQuote(null);
               notify(t('Someone else changed this quote’s lineup meanwhile, so nothing was saved, and the quote could not be reloaded. Close it and open it again.'), 'error');
-              return;
+              return false;
             }
             const reloaded = dbQuoteToAppQuote(fresh.data) as MockQuote;
             setQuotes(prev => prev.map(q => (q.id === existing.id ? reloaded : q)));
             setEditingQuote(reloaded);
             setWizardKey(k => k + 1);
             notify(t('Someone else changed this quote’s lineup meanwhile, so nothing was saved. The quote now shows the lineup as it is: make your change again.'), 'error');
-            return;
+            return false;
           }
           notify(errorText(error, t('Failed to update quote')), 'error');
-          return; // keep the wizard open so nothing is lost
+          return false; // keep the wizard open so nothing is lost
         }
 
         // Saved: a copy is a quote now (kept even when something after this fails).
@@ -525,7 +539,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // A database before round 6's 185: the quote was saved alone.
             setQuotes(prev => prev.map(q => (q.id === existing.id ? ({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote) : q)));
             notify(errorText(lineupError, t('Quote saved, but the lineup was not')), 'error');
-            return; // keep the wizard open: saving again saves the lineup
+            // Review (2nd) M2: the quote IS saved but the typed lineup is not: answer false, so the
+            // leave question stays open ("Not saved") and the lineup is never lost. The baseline
+            // moves to the saved quote first (with its stored lineup), so the next Save retries
+            // only the lineup. The device draft is not cleared.
+            setEditingQuote({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote);
+            return false;
           }
           savedLineup = lineup.musicians;
           lineupOnHold = lineup.synced;
@@ -596,14 +615,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           setSharingAutoSend(step.autoSend);
           setSharingQuote(saved);
         });
-        return;
+        return true;
       }
 
       // ── Create: the DB assigns the quote number; share/PDF only after the insert returns ──
       const { data, error } = await createQuoteDB(record, appMusiciansToDb(quoteData.musicians));
       if (error || !data) {
         notify(errorText(error, t('Failed to create quote')), 'error');
-        return; // keep the wizard open so nothing is lost
+        return false; // keep the wizard open so nothing is lost
       }
 
       const { id: _localId, ...rest } = quoteData;
@@ -618,11 +637,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       } as MockQuote;
 
       setQuotes(prev => [saved, ...prev]);
-      setIsCreating(false);
-      setEditingQuote(null);
+      if (!opts?.openSavedDraft) {
+        setIsCreating(false);
+        setEditingQuote(null);
+      }
       notify(t('Quote {number} saved', { number: String(saved.quoteNumber) }), 'success');
       onQuotesChanged?.();
       if (opts?.share) setSharingQuote(saved);
+      return true;
     } finally {
       setIsSaving(false);
       savingRef.current = false;
@@ -873,45 +895,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (fresh.data) {
       const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
       replaceQuote(q.id, () => now);
+      // In the editor too: its own banner says it, with "Reload the quote" (useClientAnswerWatch).
       const editing = isCreating && editingQuote?.id === q.id;
-      const msg = clientAnswerNotice(q, now, editing, t, (n) => quoteMoney({ total: n, currency: now.currency }));
-      if (msg) notify(msg, editing ? 'error' : 'success');
+      const msg = editing ? null : clientAnswerNotice(q, now, t, (n) => quoteMoney({ total: n, currency: now.currency }));
+      if (msg) notify(msg, 'success');
     }
     onQuotesChanged?.();
   };
-
-  // 12-20 #145: the quote in the editor, answered by the client meanwhile
-  // (the quote's page is not open beside it to see it): checked every 30 s
-  // and when the app comes back, told once.
-  const editingSeen = useRef<string | null>(null);
-  useEffect(() => {
-    const open = editingQuote && isCreating && isUuid(editingQuote.id) && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(editingQuote.status);
-    if (!open || !editingQuote) return;
-    const base = editingQuote;
-    let alive = true;
-    const check = async () => {
-      if (document.hidden) return;
-      const fresh = await getQuote(base.id);
-      if (!alive || !fresh.data) return;
-      const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
-      const msg = clientAnswerNotice(base, now, true, t, (n) => quoteMoney({ total: n, currency: now.currency }));
-      const key = `${base.id}:${now.status}:${now.acceptedOptionId ?? ''}`;
-      if (!msg || editingSeen.current === key) return;
-      editingSeen.current = key;
-      setQuotes(prev => prev.map(x => (x.id === base.id ? now : x)));
-      notify(msg, 'error');
-      onQuotesChanged?.();
-    };
-    const timer = window.setInterval(() => void check(), 30_000);
-    const onFocus = () => void check();
-    window.addEventListener('focus', onFocus);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingQuote?.id, editingQuote?.status, isCreating]);
 
   const handleDuplicateQuote = async (quote: Quote) => {
     if (duplicatingRef.current) return;
@@ -1344,6 +1334,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
                 initialClientName={editingQuote?.clientName}
+                discardRef={wizardDiscardRef}
+                templateTasks={newQuoteTasks}
+                onDraftTasks={setNewQuoteTasks}
+                onForgetStart={() => setNewQuoteTasks(undefined)}
+                // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
+                onReloaded={(fresh) => {
+                  setEditingQuote(fresh as Quote);
+                  setQuotes(prev => prev.map(q => (q.id === fresh.id ? ({ ...q, ...fresh } as MockQuote) : q)));
+                }}
                 // A new quote saved through the app (onCreateNew) holds its
                 // date with a tentative event; the bare create does not.
                 holdsDate={!!onCreateNew}
@@ -1370,6 +1369,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               const next = focusWhileEditing;
               setFocusWhileEditing(null);
               discardUnsavedCopy();
+              // Review M2: a new quote discarded here keeps no draft on the device.
+              wizardDiscardRef.current?.();
               setIsCreating(false);
               setEditingQuote(null);
               if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);

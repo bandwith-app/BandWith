@@ -15,6 +15,8 @@ const RAW = import.meta.glob(
 ) as Record<string, string>;
 
 const OLD = /Wait a minute and try again|Aspetta un minuto e riprova|Espera un minuto y vuelve a intentarlo|Warte eine Minute und versuche es erneut|Attends une minute et réessaie|Espere um minuto e tente de novo/;
+// A contract's email has no countdown: its own paragraph still says to wait a minute.
+const CONTRACT = /One email a minute per contract|al minuto per contratto|minuto por contrato|pro Minute und Vertrag|minute et par contrat/;
 const COUNTDOWN: Record<string, RegExp> = {
   'academy/content/business.ts': /counts down[\s\S]*taken back/,
   'i18n/it/': /conto alla rovescia[\s\S]*annullato/,
@@ -31,7 +33,7 @@ describe('review 3 L5: the one-email-per-minute note matches the countdown', () 
     const files = Object.entries(RAW);
     expect(files.length).toBe(8);
     for (const [path, text] of files) {
-      const sentence = text.split('\n').filter((l) => /minute|minuto|Minute/.test(l) && /email|e-mail|E-Mail/i.test(l)).join('\n');
+      const sentence = text.split('\n').filter((l) => /minute|minuto|Minute/.test(l) && /email|e-mail|E-Mail/i.test(l) && !CONTRACT.test(l)).join('\n');
       expect(sentence, path).not.toMatch(OLD);
       const key = Object.keys(COUNTDOWN).find((k) => path.replace('../../../', '').includes(k) && (k !== 'academy/content/business.ts' || !path.includes('/i18n/')));
       expect(key, path).toBeTruthy();

@@ -1,6 +1,7 @@
 import { quoteConditionRows } from '@/lib/quoteConditions';
 import { Quote, QuotePackageOption } from '@/app/data/quotes';
 import { builtinText } from '@/lib/i18n/builtins';
+import { isTbdVenue } from '@/lib/venueTbd';
 import { BandPricingSettings, DEFAULT_BAND_PRICING, DEFAULT_QUOTE_DISCLAIMER, bankAccountLine, bankDetailRows, hasBankAccount } from '@/lib/services/pricing';
 import { supabase } from '@/lib/supabase';
 import { formatDistance } from '@/lib/units';
@@ -197,6 +198,17 @@ const docDate = (d: Date, lang: Locale, o: Intl.DateTimeFormatOptions = { month:
   d.toLocaleDateString(intlLocale(lang), o);
 
 /** "(Includes 3 sets…)" → "Includes 3 sets…"; "( Pro Production )" → "Pro Production"; "• PA" → "PA". */
+/**
+ * The venue on the PDF's ticket: its name (and city), the city alone, or,
+ * with neither, "Venue: TBD" in the client's language (never the word saved).
+ */
+export const pdfVenueFact = (quote: Partial<Quote>, lang: Locale): [string, string, string?] => {
+  const tr = trIn(lang);
+  const city = (quote.venueCity || '').trim();
+  if (!isTbdVenue(quote.venueName)) return [tr('Venue'), String(quote.venueName), quote.venueCity];
+  if (city) return [tr('City'), city];
+  return [tr('Venue'), tr('TBD', { context: 'doc' })];
+};
 const unwrap = (s: string) => s.replace(/^\(\s*/, '').replace(/\s*\)$/, '').replace(/^•\s*/, '');
 
 interface SingleQuotePageParams {
@@ -477,8 +489,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const t1 = formatClock(quote.eventTimeStart, lang === 'en');
   const t2 = formatClock(quote.eventTimeEnd, lang === 'en');
   if (t1) facts.push([tr('Time'), t2 ? `${t1}–${t2}` : t1]);
-  if (quote.venueName) facts.push([tr('Venue'), quote.venueName, quote.venueCity]);
-  else if (quote.venueCity) facts.push([tr('City'), quote.venueCity]);
+  facts.push(pdfVenueFact(quote, lang));
   if (quote.guestCount) facts.push([tr('Guests'), String(quote.guestCount)]);
   let fx = lx;
   const fy = ty + 82 + evSize + 32;
