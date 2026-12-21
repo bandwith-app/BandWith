@@ -63,7 +63,10 @@ describe('account deletion refusals', () => {
 
   it('the band members screen: admin or member text, no blank double line', () => {
     expect(viewSource).not.toContain('Another admin of this band is deleting');
-    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(3);
+    // Leave says it directly; remove and role go through userMessage, which
+    // puts the deletion refusal first (Dec 20 feedback 211/219).
+    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(1);
+    expect((viewSource.match(/userMessage\(\s*error,/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(viewSource).not.toMatch(/\n\s*\n\s*\n\s*const confirmRemoveMember/);
   });
 
