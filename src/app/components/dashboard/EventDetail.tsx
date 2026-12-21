@@ -108,6 +108,8 @@ import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
 import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
+import { LIVE_STEP_OF_CHECK } from '@/app/components/songs/SongLiveSection';
+import { openSongAt } from '@/lib/songEdit';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
@@ -1164,7 +1166,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
-    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} /> : null;
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} onOpen={(s, key) => s.songId && openSongAt({ id: s.songId, step: LIVE_STEP_OF_CHECK[key] })} /> : null;
   // Live mode with no signal (plan §3.4): this event's pack on the device.
   const packable =
     !isPersonalGig && !isQuote && !isPast && !!event.setlistId && !!event.band_id && !setlistLoading && setlistSongs.length > 0;
