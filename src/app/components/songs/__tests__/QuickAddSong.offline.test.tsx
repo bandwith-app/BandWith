@@ -130,7 +130,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     net.hang = true;
     const onKept = vi.fn();
     render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />);
-    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
+    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby (take 2)' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
     });
@@ -150,7 +150,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     const onKept = vi.fn();
     const el = (open: boolean) => <AddSongSheet open={open} onClose={onClose} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />;
     const { rerender } = render(el(true));
-    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
+    fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby (take 3)' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
     });

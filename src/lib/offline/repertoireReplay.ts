@@ -71,6 +71,9 @@ const isDuplicate = (err: unknown, table: 'songs' | 'setlists') => {
 /** Never going to pass as it is: no longer allowed, the band or a song gone, the setlist changed, a unique rule. */
 const isRefusal = (err: unknown) => ['42501', '23503', '23505', 'BW_SETLIST_CHANGED'].includes(code(err));
 
+/** The Add song sheet's optional fields: left empty in an edit, cleared on the server. */
+const CLEARABLE = ['artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart'];
+
 const sendable = (songs: QueuedSetlistSong[]) => songs.map(({ title: _title, ...s }) => s);
 const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: number }[] }, b: { name: string; songs: { song_id: string; set_number?: number }[] }) =>
   a.name === b.name &&
@@ -107,7 +110,10 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
     if (!isDuplicate(error, 'songs')) return fail(error);
     // Already on the server (a reply lost). Changed since it was first sent: those values go on it now.
     if (p.edited) {
-      const { id: _id, band_id: _band, status: _status, ...fields } = p.row as Record<string, unknown>;
+      const { id: _id, band_id: _band, status: _status, ...given } = p.row as Record<string, unknown>;
+      // A field of the sheet left empty in the edit is cleared on the server too.
+      const cleared = Object.fromEntries(CLEARABLE.filter((k) => !(k in given)).map((k) => [k, null]));
+      const fields = { ...cleared, ...given };
       const res = await supabase.from('songs').update(fields as never).eq('id', p.clientId).select('id');
       if (res.error) return fail(res.error);
       // Nothing written (no longer allowed to change it): refused, kept in the not-saved list.

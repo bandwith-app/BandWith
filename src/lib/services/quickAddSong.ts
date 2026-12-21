@@ -40,7 +40,9 @@ export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'y
  * while one is still saving): the same song a second time is caught here, as
  * the server can't see it yet. band + identity → title.
  */
-const addingNow = new Map<string, string>();
+const addingNow = new Map<string, { title: string; at: number }>();
+/** An add stuck longer than this (a file upload that never ends) no longer blocks the same song. */
+const ADDING_HOLD_MS = 30_000;
 
 /** Title of a song with the same title and artist in the band's library, if any. */
 export async function findDuplicateSong(bandId: string, title: string, artist: string): Promise<string | null> {
@@ -104,6 +106,23 @@ export interface QuickAddResult {
 }
 
 export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult> {
+  const key = `${input.bandId}:${songIdentity(input.title.trim(), (input.artist || '').trim())}`;
+  if (input.waitingId || !input.title.trim()) return addSong(input);
+  // Held from the first check to the end (the duplicate check can wait up to 4 s).
+  const held = addingNow.get(key);
+  const busy = !!held && Date.now() - held.at < ADDING_HOLD_MS;
+  if (!input.allowDuplicate && busy) return { duplicateOf: held!.title };
+  const mine = !busy;
+  const entry = { title: input.title.trim(), at: Date.now() };
+  if (mine) addingNow.set(key, entry);
+  try {
+    return await addSong(input);
+  } finally {
+    if (mine && addingNow.get(key) === entry) addingNow.delete(key);
+  }
+}
+
+async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
   const title = input.title.trim();
   const artist = (input.artist || '').trim();
   if (!title) return { error: new UserError(t('Song title is required')) };
@@ -115,8 +134,6 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   // 317: an answer within 4 s from the tap, or the song is kept on the phone.
   const cutoffAt = Date.now() + SEND_CUTOFF_MS;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const adding = `${input.bandId}:${songIdentity(title, artist)}`;
-  if (!input.allowDuplicate && !input.waitingId && addingNow.has(adding)) return { duplicateOf: addingNow.get(adding)! };
   if (!input.allowDuplicate && !input.waitingId) {
     const asked = offline ? ({ done: false } as const) : await beforeCutoff(findDuplicateSong(input.bandId, title, artist), cutoffAt);
     // No answer: the songs kept on this phone and the ones waiting are asked instead.
@@ -129,8 +146,6 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   if (offline && (input.recording || input.chart)) return { error: new UserError(t('Files need a connection. Add the song now and the file later.')) };
 
   const uploaded: string[] = [];
-  const mineNow = !input.waitingId && !addingNow.has(adding);
-  if (mineNow) addingNow.set(adding, title);
   try {
     // A member's files for a song they suggest go in their own folder (108).
     const upload = async (file: File) => {
@@ -190,7 +205,5 @@ export async function quickAddSong(input: QuickAddInput): Promise<QuickAddResult
   } catch (error) {
     if (uploaded.length) await removeSongFiles(uploaded);
     return { error: error as Error };
-  } finally {
-    if (mineNow) addingNow.delete(adding);
   }
 }
