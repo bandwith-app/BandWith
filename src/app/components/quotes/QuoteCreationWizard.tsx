@@ -446,6 +446,12 @@ export interface QuoteCreationWizardProps {
   bandMembers?: QuoteBandMember[];
   /** False when no event is linked or created (Quotes → New quote): no hold to promise. */
   holdsDate?: boolean;
+  /**
+   * Case 156: where the editor opens. 'validity': on the quote's validity
+   * (an expired quote sent again with a new date): the billing section open
+   * and its Validity field in view.
+   */
+  startAt?: 'validity';
 }
 
 /**
@@ -494,6 +500,7 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
   bandMembers,
   holdsDate = true,
   onReloadQuote,
+  startAt,
 }) => {
   const t = useT();
   // 12-20 #293: the quote this editor was opened on, for as long as it is open.
@@ -573,7 +580,9 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
       ? Math.max(0, Math.min(restored.step, restored.quote.eventDate ? 2 : 1))
       : !initialData?.eventDate && (initialData?.clientName || initialData?.eventName)
         ? 1
-        : 0
+        : startAt === 'validity' && initialData?.eventDate
+          ? 2
+          : 0
   );
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -675,12 +684,14 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
 
   // Accordion state for Edit mode (all 5 sections)
   // Case 126: a quote with no date (a copy) opens on Date & venue, where it gets one.
-  const opensOnDate = !initialData?.eventDate;
+  // Case 156: startAt 'validity' opens on Pricing, logistics & billing instead.
+  const opensOnValidity = startAt === 'validity';
+  const opensOnDate = !initialData?.eventDate && !opensOnValidity;
   const [expandedEditSections, setExpandedEditSections] = useState<Record<string, boolean>>({
-    client_event: !opensOnDate,
+    client_event: !opensOnDate && !opensOnValidity,
     date_venue: opensOnDate,
     lineup_moments: false,
-    pricing_billing: false,
+    pricing_billing: opensOnValidity,
     terms_notes: false,
   });
 
@@ -688,10 +699,23 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
     setExpandedEditSections(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Case 156: the Validity field in view (and focused) when the editor opens on it.
+  const validitySelectRef = useRef<HTMLSelectElement | null>(null);
+  useEffect(() => {
+    if (startAt !== 'validity') return;
+    const id = window.setTimeout(() => {
+      const el = validitySelectRef.current;
+      if (!el) return;
+      if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
+      el.focus({ preventScroll: true });
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [startAt]);
+
   // Consolidated 3 Review Drawers in Step 3 (Creation Mode)
   const [openReviewDrawer, setOpenReviewDrawer] = useState<
     'billing' | 'logistics' | 'proposal_terms' | null
-  >(initialData?.includeProposalSummary ? 'proposal_terms' : 'billing');
+  >(initialData?.includeProposalSummary && startAt !== 'validity' ? 'proposal_terms' : 'billing');
 
   const toggleReviewDrawer = (drawer: 'billing' | 'logistics' | 'proposal_terms') => {
     setOpenReviewDrawer(prev => (prev === drawer ? null : drawer));
@@ -3301,6 +3325,8 @@ const QuoteWizardForm: React.FC<QuoteCreationWizardProps & { onReloadQuote: (quo
           <FieldLabel>{t('Validity')}</FieldLabel>
           <div className="relative">
             <select
+              ref={validitySelectRef}
+              data-testid="quote-validity"
               aria-label={t('Quote validity (until {date})', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}
               value={validityDays}
               onChange={e => {

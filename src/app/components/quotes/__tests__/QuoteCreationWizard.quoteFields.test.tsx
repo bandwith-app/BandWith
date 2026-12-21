@@ -195,6 +195,25 @@ describe('126: a quote opened with no date', () => {
   });
 });
 
+// Case 156: "Send with a new date" on an expired quote opens the editor on its validity.
+describe('156: startAt validity', () => {
+  it('opens Pricing, logistics & billing with the Validity field (not the client section)', async () => {
+    render(
+      <QuoteCreationWizard
+        startAt="validity"
+        initialData={{ id: 'q3', quoteNumber: 'Q-2026-0015', status: 'SENT', clientName: 'Maya Chen', eventName: 'Chen wedding', eventDate: '2027-06-12', validUntil: '2026-12-01' } as never}
+        onClose={vi.fn()}
+        onCreate={vi.fn()}
+      />,
+    );
+    await screen.findByText('Editing');
+    await settle();
+    expect(screen.getByTestId('quote-validity')).toBeTruthy();
+    expect(screen.queryByDisplayValue('Maya Chen')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('quote-validity')), { timeout: 3000 });
+  });
+});
+
 // Hub fix: no venue (or TBD picked) is saved empty, never the word "TBD".
 describe('no venue: saved empty, not "TBD"', () => {
   it('nothing typed, or TBD picked: the venue saved is empty', async () => {
