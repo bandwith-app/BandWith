@@ -867,9 +867,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
                 </div>
               </div>
             ))}
-            <div className="flex flex-col gap-2">
+            {/* Mine and theirs side by side where there is room: all three fit the Duo's lower half. */}
+            <div className="@container"><div className="grid grid-cols-1 @min-[460px]:grid-cols-2 gap-2">
               {conflict.conflicts.some((c) => c.field === 'bandNotes') && (
-                <PillButton onClick={() => resolve('both')}>
+                <PillButton className="col-span-full" onClick={() => resolve('both')}>
                   {t('Keep both')}
                 </PillButton>
               )}
@@ -882,7 +883,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
               <PillButton variant="outline" className="border-current text-current" onClick={() => resolve('theirs')}>
                 {by ? t('Use {name}’s', { name: by }) : t('Use theirs')}
               </PillButton>
-            </div>
+            </div></div>
           </div>
         )}
       </BwSheet>

@@ -16,6 +16,11 @@ async function shot(app: App, info: TestInfo, name: string) {
   await app.page.screenshot({ path: `${SHOTS}${name}-${info.project.name}.png` });
 }
 
+/** The song page's bar: every button whole on the screen (a click alone would scroll to one pushed off the side). */
+async function barFits(app: App, names: string[]) {
+  for (const name of names) await expect(songPage(app).getByRole('button', { name: new RegExp(`^${app.t(name)}`) }).filter({ visible: true }).last(), name).toBeInViewport({ ratio: 0.99 });
+}
+
 const editor = (app: App) => app.page.getByTestId('song-editor').filter({ visible: true });
 
 /** The song's page, then its Editor (admins): the editor opens in the page. */
@@ -54,15 +59,20 @@ test.describe('Block 3 · song page and editor', () => {
     // The band's note stays in reach for players.
     await expect(page).toContainText('Capo 2 on acoustic.');
     await shot(app, info, '33-admin');
+    await barFits(app, ['Practice', 'Editor', 'Options']);
 
     await app.setRole('member');
     await openRepertoire(app);
     await openSong(app, 'Paper Boats');
     await expect(songPage(app).getByRole('button', { name: app.t('Editor'), exact: true })).toHaveCount(0);
     await expect(songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) })).toBeVisible();
-    // Members: Suggest a change where admins have the Editor.
-    await expect(songPage(app).getByRole('button', { name: app.t('Suggest a change'), exact: true })).toBeVisible();
     await shot(app, info, '33-member');
+    // Members: Suggest a change where admins have the Editor, if it fits; always in Options.
+    const suggest = songPage(app).getByRole('button', { name: app.t('Suggest a change'), exact: true }).filter({ visible: true });
+    await barFits(app, ['Practice', 'Options', ...((await suggest.count()) ? ['Suggest a change'] : [])]);
+    await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
+    await app.settle();
+    await expect(app.page.getByRole('dialog').getByRole('button', { name: app.t('Suggest a change'), exact: true })).toBeInViewport({ ratio: 0.99 });
   });
 
   test('@smoke 34 the editor opens in the song page; X asks, then back on the song', async ({ app }, info) => {
@@ -225,6 +235,8 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(ask).toContainText('Slow intro');
     await expect(ask).toContainText('Start on the bass');
     await shot(app, info, '251');
+    // The three ways out are whole on the screen, no scrolling (Duo laptop).
+    for (const b of await ask.getByRole('button', { name: new RegExp(`^${app.t('Keep both')}$|^${app.t('Use mine')}$|^${app.t('Use {name}’s', { name: '.*' })}$`) }).all()) await expect(b).toBeInViewport({ ratio: 0.99 });
     await ask.getByRole('button', { name: app.t('Keep both'), exact: true }).click();
     await expect.poll(async () => (await song(app, 'Paper Boats')).notes).toBe('Start on the bass\nSlow intro');
   });

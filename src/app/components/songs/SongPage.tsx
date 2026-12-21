@@ -331,6 +331,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
+    // Members: always here; the bar shows it too where it fits (case 33).
+    ...(isAdmin ? [] : [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => onSuggestChange(current) }]),
     ...(isAdmin && current.status !== 'ready'
       ? [
           {
@@ -570,7 +572,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 {t('Add lyrics & chords')}
               </PillButton>
             ) : (
-              <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+              <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4 hidden @min-[460px]:inline-flex" icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
                 {t('Suggest the lyrics')}
               </PillButton>
             ))}
@@ -622,15 +624,16 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         </section>
       </div>
 
-      <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practice}>
-          <span className="flex flex-col items-start leading-tight">
+      {/* Fits a 360 px phone and the Duo's pane: Practice gives way first, a member's Suggest a change moves to Options. */}
+      <div className="bw-sticky-cta @container sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <PillButton className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
+          <span className="flex flex-col items-start leading-tight min-w-0">
             <span>{t('Practice')}</span>
-            <span className="bw-label-xs opacity-80 font-mono normal-case">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}</span>
+            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full truncate">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}</span>
           </span>
         </PillButton>
         {isAdmin ? (
-          <PillButton variant="outline" fullWidth={false} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>
+          <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>
             {t('Editor')}
           </PillButton>
         ) : (
@@ -638,7 +641,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             {t('Suggest a change')}
           </PillButton>
         )}
-        <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
+        <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" className="shrink-0" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
       </div>
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
     </PersonalLayerScope>
