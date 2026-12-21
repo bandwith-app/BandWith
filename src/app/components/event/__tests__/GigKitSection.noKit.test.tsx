@@ -17,7 +17,7 @@ vi.mock('@/lib/haptics', () => ({
 const svc = vi.hoisted(() => ({
   load: vi.fn(),
   createKit: vi.fn(),
-  addKitToGig: vi.fn(async () => ({ error: null })),
+  addKitToGig: vi.fn(async (): Promise<{ error: Error | null }> => ({ error: null })),
 }));
 vi.mock('@/lib/services/gearKits', () => ({
   loadGigKits: svc.load,

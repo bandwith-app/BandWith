@@ -815,7 +815,7 @@ const people: AreaText = {
             "Öffne den Gig. Tippe im Bereich **EQUIPMENT-KIT** auf **KIT WÄHLEN** (oder **ÄNDERN**, wenn schon eins gesetzt ist).",
             "Tippe in **Kit für diesen Gig** neben jedem Kit, das du brauchst, auf **Kit hinzufügen**. Tippe auf **Kit hinzugefügt**, um eins wieder zu entfernen.",
             "Tippe auf **Fertig**.",
-            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, hake die Teile an und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig. Hat die Band noch kein Equipment, sagt er, es zuerst unter **Equipment** hinzuzufügen.",
+            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, hake die Teile an und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig. Hat die Band noch kein Equipment, sagt es, das Equipment zuerst unter **Equipment** hinzuzufügen.",
           ],
         },
         {
