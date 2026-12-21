@@ -36,7 +36,7 @@ import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/b
 import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { formDraftKey, readFormDraft, useFormDraft, type FormDraft } from '@/lib/formDraft';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -452,6 +452,8 @@ export interface QuoteCreationWizardProps {
    * and its Validity field in view.
    */
   startAt?: 'validity';
+  /** Started with a to-do list from the calendar: a new start, never over the saved draft (2nd review M1). */
+  startedWithTasks?: boolean;
   /**
    * Case 145: "Reload the quote" opened the editor again on the quote as saved now:
    * the parent's own copy (the baseline its save compares with) moves to it.
@@ -491,13 +493,17 @@ interface QuoteWizardDraft {
  * now (the client's answer in it), with nothing of the edit kept.
  */
 export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) => {
-  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean } | null>(null);
+  const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openSaved?: boolean } | null>(null);
+  // 2nd review M1: "Open it" leaves this start and opens the saved draft as a plain New quote.
+  const openSaved = !!reloaded?.openSaved;
   return (
     <QuoteWizardForm
       key={reloaded?.n ?? 0}
       {...props}
-      initialData={reloaded?.quote ?? props.initialData}
+      {...(openSaved ? { initialEventTitle: undefined, initialClientName: undefined, startedWithTasks: false } : {})}
+      initialData={openSaved ? undefined : (reloaded?.quote ?? props.initialData)}
       freshStart={!!reloaded?.fresh}
+      onOpenSavedDraft={() => setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openSaved: true }))}
       onReloadQuote={(quote) => {
         props.onReloaded?.(quote);
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote }));
@@ -508,7 +514,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
 };
 
 const QuoteWizardForm: React.FC<
-  QuoteCreationWizardProps & { onReloadQuote: (quote: Partial<Quote>) => void; onStartOver: () => void; freshStart: boolean }
+  QuoteCreationWizardProps & { onReloadQuote: (quote: Partial<Quote>) => void; onStartOver: () => void; onOpenSavedDraft: () => void; freshStart: boolean }
 > = ({
   onClose,
   onCreate,
@@ -519,9 +525,11 @@ const QuoteWizardForm: React.FC<
   holdsDate = true,
   onReloadQuote,
   onStartOver,
+  onOpenSavedDraft,
   freshStart,
   discardRef,
   startAt,
+  startedWithTasks,
 }) => {
   const t = useT();
   // 12-20 #293: the quote this editor was opened on, for as long as it is open.
@@ -537,15 +545,30 @@ const QuoteWizardForm: React.FC<
   const userId = useOptionalAuth()?.user?.id ?? null;
   // Review L8: the key is the band the quote was opened in, for as long as it is open
   // (a band switched meanwhile never writes this draft under the other band).
-  const [draftKey] = useState(() => (isSavedQuote(initialDataProp) ? null : formDraftKey('quote-new', userId, selectedBand?.id)));
+  // 2nd review L5: frozen on the first non-null value (user and band known), not on the first
+  // render: a cold start with the user still loading keeps its drafts.
+  const baseKeyNow = isSavedQuote(initialDataProp) ? null : formDraftKey('quote-new', userId, selectedBand?.id);
+  const firstRenderRef = useRef(true);
+  const frozenKeyRef = useRef<{ base: string; atMount: boolean; existing: FormDraft<QuoteWizardDraft> | null } | null>(null);
+  if (!frozenKeyRef.current && baseKeyNow) {
+    frozenKeyRef.current = { base: baseKeyNow, atMount: firstRenderRef.current, existing: readFormDraft<QuoteWizardDraft>(baseKeyNow) };
+  }
+  firstRenderRef.current = false;
+  const frozenKey = frozenKeyRef.current;
   // Review M1: the draft comes back only on a plain "New quote". A quote started from a day
-  // in the calendar, a client or a title is a new start: it never opens over an old draft
-  // (which stays on the device until this one is typed in).
+  // in the calendar, a client, a title or a to-do list is a new start (2nd review M1): it never
+  // writes over the saved draft. Its own work is kept under `${key}:started`, and a banner
+  // offers the saved draft ("Open it", after the leave question if this one has typing).
+  // A key that came late over a saved draft that was not restored does the same.
   const plainStart =
+    !startedWithTasks &&
     !initialEventTitle &&
     !initialClientName &&
     !Object.values(initialDataProp ?? {}).some((v) => v !== undefined && v !== null && v !== '');
-  const [restoredDraft] = useState(() => (draftKey && plainStart && !freshStart ? readFormDraft<QuoteWizardDraft>(draftKey) : null));
+  const ownsBase = !!frozenKey && plainStart && (frozenKey.atMount || !frozenKey.existing);
+  const draftKey = frozenKey ? (ownsBase ? frozenKey.base : `${frozenKey.base}:started`) : null;
+  const restoredDraft = frozenKey && ownsBase && frozenKey.atMount && !freshStart ? frozenKey.existing : null;
+  const savedElsewhere = frozenKey && !ownsBase ? frozenKey.existing : null;
   const restored = restoredDraft?.value ?? null;
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
   const deviceDraftRef = useRef<{ clear: () => void } | null>(null);
@@ -742,7 +765,29 @@ const QuoteWizardForm: React.FC<
   ) : null;
   // Review M1: a new quote opened on the draft kept on this device says so, and offers a fresh start.
   const draftBanner =
-    restoredDraft && !isEditing ? (
+    savedElsewhere && !isEditing ? (
+      <div role="status" data-testid="quote-draft-saved-elsewhere" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="bw-body-md min-w-0">
+          {t('You have an unsaved draft from {date}.', {
+            date: dateName(new Date(savedElsewhere.savedAt), { day: 'numeric', month: 'short' }),
+          })}
+        </p>
+        <PillButton
+          size="sm"
+          variant="outline"
+          fullWidth={false}
+          onClick={() =>
+            // This quote has typing: the leave question first (Save / Discard / Keep editing).
+            guard.leave(() => {
+              deviceDraftRef.current?.clear();
+              onOpenSavedDraft();
+            })
+          }
+        >
+          {t('Open it')}
+        </PillButton>
+      </div>
+    ) : restoredDraft && !isEditing ? (
       <div role="status" data-testid="quote-draft-restored" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
         <p className="bw-body-md min-w-0">
           {t('Continuing your draft from {date}', {
@@ -1531,7 +1576,11 @@ const QuoteWizardForm: React.FC<
       ? t('{rooms} × {nights} × {rate} = {amount}', {
           rooms: accommodationRooms === 1 ? t('1 room') : t('{count} rooms', { count: accommodationRooms }),
           nights: accommodationNights === 1 ? t('1 night', { context: 'hotel' }) : t('{count} nights', { count: accommodationNights }),
-          rate: formatQuoteMoney(accommodationRate, currencySymbol, intlLocale()),
+          // 2nd review L3: the rate is rounded to the cent; when the sum of the fee is a cent off
+          // rooms × nights × that rate, the line says the rate is rounded.
+          rate:
+            formatQuoteMoney(accommodationRate, currencySymbol, intlLocale()) +
+            (Math.abs(accommodationRooms * accommodationNights * (Math.round(accommodationRate * 100) / 100) - effectiveAccommodationFee) >= 0.005 ? ` ${t('(rounded)')}` : ''),
           amount: formatQuoteMoney(effectiveAccommodationFee, currencySymbol, intlLocale()),
         })
       : accommodationMode === 'included'

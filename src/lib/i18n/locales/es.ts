@@ -7,6 +7,9 @@ const dict: Dictionary = {
   "{client} accepted the quote while you were editing. The total is now {total}.": "{client} aceptó el presupuesto mientras lo editabas. El total ahora es {total}.",
   "{client} declined the quote while you were editing.": "{client} rechazó el presupuesto mientras lo editabas.",
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
+  "You have an unsaved draft from {date}.": "Tienes un borrador sin guardar del {date}.",
+  "Open it": "Abrirlo",
+  "(rounded)": "(redondeado)",
   "Continuing your draft from {date}": "Continúas con tu borrador del {date}",
   "Saving now keeps your version of the quote, over the client’s choice.": "Si guardas ahora, se queda tu versión del presupuesto, no la elección del cliente.",
   "Saving now keeps your version of the quote, over the answer it got.": "Si guardas ahora, se queda tu versión del presupuesto, no la respuesta recibida.",

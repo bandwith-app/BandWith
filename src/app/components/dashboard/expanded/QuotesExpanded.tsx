@@ -314,9 +314,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // A database before round 6's 185: the quote was saved alone.
             setQuotes(prev => prev.map(q => (q.id === existing.id ? ({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote) : q)));
             notify(errorText(lineupError, t('Quote saved, but the lineup was not')), 'error');
-            // Review L2: the quote IS saved: the leave question says so (it closes); the wizard
-            // stays open as typed, and saving again saves the lineup.
-            return true;
+            // Review (2nd) M2: the quote IS saved but the typed lineup is not: answer false, so the
+            // leave question stays open ("Not saved") and the lineup is never lost. The baseline
+            // moves to the saved quote first (with its stored lineup), so the next Save retries
+            // only the lineup. The device draft is not cleared.
+            setEditingQuote({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote);
+            return false;
           }
           savedLineup = lineup.musicians;
           lineupOnHold = lineup.synced;

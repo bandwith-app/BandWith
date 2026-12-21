@@ -202,7 +202,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'On a phone, **Save draft** is at the top of every step; on a tablet, in the composer header. Either saves the draft straight away.' },
-        { type: 'p', text: 'What you type in a new quote is also kept on this device, until you save or discard it: if the app closes, a plain **New quote** opens again as you left it, with **Continuing your draft from** its date and **Start over** to begin from nothing. A quote started from a day on the calendar or from a client never opens over an old draft. Leaving a quote with changes for another screen (a notification, the menu, the Inbox) asks the same question first.' },
+        { type: 'p', text: 'What you type in a new quote is also kept on this device, until you save or discard it: if the app closes, a plain **New quote** opens again as you left it, with **Continuing your draft from** its date and **Start over** to begin from nothing. A quote started from a day on the calendar, a client, a title or a to-do list never opens over an old draft and never writes over it: it keeps its own work apart, and a notice says **You have an unsaved draft from** its date, with **Open it** (if you typed something first, the app asks whether to save or discard it). Leaving a quote with changes for another screen (a notification, the menu, the Inbox) asks the same question first.' },
         { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. A draft with a date gives them only the card asking them to keep the date free, with the day, the time and the place; a draft with no date tells the band nothing until you pick one. See [[ask-lineup-availability]]." },
       ],
     },

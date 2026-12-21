@@ -3535,8 +3535,11 @@ export default function AuthenticatedApp() {
         if (lineupError || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
-          // Review L2: the quote IS saved (the leave question closes); the editor stays open as typed.
-          return true;
+          // Review (2nd) M2: the quote IS saved but the typed lineup is not: false keeps the leave
+          // question open ("Not saved"), so the lineup is never lost. The baseline moves to the
+          // saved quote first, so the next Save retries only the lineup. The device draft stays.
+          setEditingLinkedQuote({ ...editing, quote: { ...editing.quote, ...dbQuoteToAppQuote(data as any), musicians: editing.quote.musicians } as AppQuote });
+          return false;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
         gigConfirmed = lineup.confirmed;
@@ -5729,7 +5732,7 @@ export default function AuthenticatedApp() {
               setSaveToast({ message: t('Draft deleted'), type: 'success' });
             }}
           />
-          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard bandMembers={memoizedBandMembers} initialData={createEventInitialDate ? { eventDate: createEventInitialDate } : undefined} onClose={() => { setIsCreateEventOpen(false); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); }} onCreate={(q, opts) => saveNewQuote(q, opts, {
+          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard bandMembers={memoizedBandMembers} initialData={createEventInitialDate ? { eventDate: createEventInitialDate } : undefined} startedWithTasks={!!createEventInitialTasks} onClose={() => { setIsCreateEventOpen(false); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); }} onCreate={(q, opts) => saveNewQuote(q, opts, {
             close: () => {
               setIsCreateEventOpen(false);
               setCreateEventInitialDate(null);

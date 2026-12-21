@@ -2,7 +2,7 @@
  * Block 7 wizard review, the editor's host:
  * - M2: a new quote discarded because another quote opens over it drops its device draft.
  * - M5: after "Reload the quote" in the editor, the save compares with the quote as reloaded.
- * - L2: a quote saved without its lineup answers "saved" to the leave question.
+ * - 2nd review M2: a quote saved without its lineup answers false (the leave question stays) and moves the baseline.
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -148,11 +148,11 @@ describe('M5: Reload the quote moves the baseline', () => {
   });
 });
 
-describe('L2: a quote saved without its lineup is saved', () => {
-  it('the save answers true (the leave question closes), and the toast says what was not saved', async () => {
-    mocks.updateQuote.mockResolvedValue({ data: { ...row }, error: null });
-    mocks.saveQuoteLineup.mockResolvedValue({ data: null, error: new Error('lineup failed') });
-    mocks.payload = { musicians: [{ id: 'x', name: 'Sam Ortiz', instrument: 'Bass', fee: 350, isExternal: true }] };
+describe('2nd review M2: a quote saved without its lineup keeps the leave question open', () => {
+  it('the save answers false (the typed lineup is not lost), and the next save retries only the lineup', async () => {
+    mocks.updateQuote.mockResolvedValue({ data: { ...row, event_name: 'Rooftop wedding 2' }, error: null });
+    mocks.saveQuoteLineup.mockResolvedValueOnce({ data: null, error: new Error('lineup failed') });
+    mocks.payload = { eventName: 'Rooftop wedding 2', musicians: [{ id: 'x', name: 'Sam Ortiz', instrument: 'Bass', fee: 350, isExternal: true }] };
     const onShowToast = vi.fn();
     render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={onShowToast} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
     await clickAndSettle(await screen.findByText('detail edit'));
@@ -160,7 +160,18 @@ describe('L2: a quote saved without its lineup is saved', () => {
       fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 }));
     });
     await waitFor(() => expect(mocks.result.length).toBe(1));
-    expect(mocks.result[0]).toBe(true);
+    expect(mocks.result[0]).toBe(false);
     expect(JSON.stringify(onShowToast.mock.calls)).toContain('Quote saved, but the lineup was not');
+    // The editor is still there with what was typed, and the device draft was not cleared.
+    expect(screen.getByText('wizard save')).toBeTruthy();
+    expect(mocks.discard).not.toHaveBeenCalled();
+    // Save again: the baseline is the saved quote, so only the lineup is sent again.
+    mocks.saveQuoteLineup.mockResolvedValueOnce({ data: { musicians: [], confirmed: false, synced: false }, error: null });
+    await act(async () => {
+      fireEvent.click(screen.getByText('wizard save'));
+    });
+    await waitFor(() => expect(mocks.saveQuoteLineup).toHaveBeenCalledTimes(2));
+    const second = mocks.updateQuote.mock.calls[1][1] as Record<string, unknown>;
+    expect(second).not.toHaveProperty('event_name');
   });
 });
