@@ -811,7 +811,13 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email:' || p_request::text));
   SELECT q.id, q.token, q.status, q.band_id, q.event_id, q.created_by, d.user_id AS deputy_user,
          nullif(btrim(d.email), '') AS email, b.name AS band_name,
-         coalesce(nullif(btrim(e.title), ''), 'Gig') AS title, coalesce(p_day, e.event_date, e.date) AS day,
+         coalesce(nullif(btrim(e.title), ''), 'Gig') AS title,
+         -- A repeating event: its next date, not the series' first.
+         coalesce(p_day,
+                  CASE WHEN coalesce(e.is_recurring, false) AND e.recurrence_rule IS NOT NULL AND coalesce(e.event_date, e.date) IS NOT NULL
+                       THEN public.bw_calendar_next_occurrence(e.recurrence_rule, coalesce(e.event_date, e.date),
+                              (now() AT TIME ZONE public.bw_band_time_zone(e.band_id))::date) END,
+                  e.event_date, e.date) AS day,
          lower(coalesce(e.event_type::text, '')) AS event_type,
          coalesce(e.start_time, e."time") AS start, e.load_in_time,
          nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')), '') AS place
@@ -1006,7 +1012,10 @@ BEGIN
     IF cardinality(v_details) > 0 AND NOT EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
                                                    WHERE m.txid = txid_current() AND m.series_id = NEW.series_id)
        AND lower(coalesce(NEW.status::text, '')) NOT IN ('cancelled', 'canceled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring) THEN
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+       -- Its old name or notes were never theirs to see (a draft, a private quote).
+       AND coalesce(OLD.status::text, '') <> 'draft'
+       AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
       v_key := CASE WHEN cardinality(v_details) = 2 THEN 'details.both.title'
                     WHEN v_details[1] = 'title' THEN 'details.name.title' ELSE 'details.notes.title' END;
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
