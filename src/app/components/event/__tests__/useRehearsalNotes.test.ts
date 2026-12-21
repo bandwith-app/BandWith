@@ -170,4 +170,22 @@ describe('useRehearsalNotes: not read', () => {
     act(() => result.current.retry?.());
     await waitFor(() => expect(result.current.loadFailed).toBe(false));
   });
+
+  it('a background reload that fails after a good load keeps the list and sets no loadFailed (Dec 21 review)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      server = [{ id: 'kept', bandId: 'b', eventId: 'e', date: '2026-11-19', sessionId: null, songId: 's1', songTitle: 'Higher Ground', preset: 'ending', section: null, body: null, scope: 'band', status: 'open', markedAtS: null, createdBy: 'u2', okBy: null, okAt: null, createdAt: '2026-11-19T20:00:00.000Z', assignees: [] } as unknown as RehearsalNote];
+      const { result } = renderHook(() => useRehearsalNotes(opts));
+      await waitFor(() => expect(result.current.notes.map((n) => n.id)).toEqual(['kept']));
+      offline = true;
+      act(() => changeHandlers[0]());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(600);
+      });
+      expect(result.current.loadFailed).toBe(false);
+      expect(result.current.notes.map((n) => n.id)).toEqual(['kept']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

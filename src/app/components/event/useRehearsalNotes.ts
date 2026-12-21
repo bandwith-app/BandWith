@@ -89,12 +89,18 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   const [ops, setOps] = useState<NoteOp[]>(() => readOutbox(userId));
   const [refused, setRefused] = useState<RejectedNote[]>(() => readRejected(userId));
 
+  // A first good read happened: a later failed reload keeps that list.
+  const hadList = useRef(false);
+
   const reload = useCallback(async () => {
     if (!on) return;
     const rows = await fetchOccurrenceNotes(eventId!, date!);
     if (rows) {
+      hadList.current = true;
       setSaved(rows);
       setLoadFailed(false);
+    } else if (hadList.current) {
+      // A background reload failed after a good load: the list on screen stays.
     } else {
       // No signal: the notes kept in this rehearsal's live pack (plan §3.1).
       const kept = await occurrenceNotesFromPack(userId, eventId!, date!);
@@ -115,6 +121,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     setSaved([]);
     setLoaded(false);
     setLoadFailed(false);
+    hadList.current = false;
     if (!on) return;
     void reload();
     void flush();
