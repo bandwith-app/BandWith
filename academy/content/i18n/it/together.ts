@@ -755,9 +755,9 @@ const together: AreaText = {
           title: "Inviare un file o un link",
           items: [
             "Tocca **Aggiungi un file** (la graffetta accanto al campo del messaggio) e scegli un file PDF, Word, Excel, PowerPoint o di testo, un’immagine, una registrazione o un video. I documenti possono arrivare a 5 MB, audio e video a 25 MB.",
-            "Il messaggio mostra il file con nome, dimensione e **Apri** (**Riproduci** per audio e video). Toccalo: il file si apre nell’app, sopra la chat, e **Chiudi** ti riporta allo stesso messaggio. I file Word, Excel e PowerPoint (e i PDF su Android) si aprono in un’anteprima o nell’app che li legge; nel browser, **Scaricali**.",
+            "Il messaggio mostra il file con nome, dimensione e **Apri** (**Riproduci** per audio e video). Toccalo: il file si apre nell’app, sopra la chat, e **Chiudi** ti riporta allo stesso messaggio. I file Word, Excel e PowerPoint (e i PDF su telefono o tablet) si aprono in un’anteprima o nell’app che li legge; nel browser, **Scaricali**.",
             "Un file troppo grande lo dice prima che parta qualcosa, per esempio “Stage plan.pptx pesa 8 MB. Il limite è 5 MB.” Tocca **Invia un link** e incolla un link al file (Dropbox, Google Drive…).",
-            "Un link che inizia con https:// in un messaggio si può toccare: su telefono o tablet si apre nell’app, e chiudendolo torni qui; su un computer, in una nuova scheda. Mappe, WhatsApp, numeri di telefono e link di pagamento si aprono nella loro app.",
+            "Un link che inizia con https:// in un messaggio si può toccare: su telefono o tablet si apre nell’app, e chiudendolo torni qui; su un computer, in una nuova scheda. I link di mappe, WhatsApp e pagamenti si aprono nella loro app.",
           ],
         },
         {

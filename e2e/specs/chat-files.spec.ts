@@ -1,4 +1,4 @@
-import { test, expect, type App } from '../fixtures';
+import { test, expect, FIXED_NOW, type App } from '../fixtures';
 import { openChatTab } from '../support/hub';
 import { mkdirSync } from 'node:fs';
 
@@ -79,9 +79,19 @@ test.describe('files and links in the chat', () => {
     const viewer = page.getByRole('dialog', { name: 'Rider.pdf' });
     await expect(viewer).toBeVisible();
     await expect(viewer).toContainText(app.t('From {chat}', { chat: 'Velvet Static' }));
-    // The PDF itself, inline (web); the way to open it elsewhere is there too.
-    await expect(viewer.locator('iframe')).toHaveCount(1, { timeout: 15_000 });
-    await expect(viewer.getByRole('button', { name: app.t('Download') })).toBeVisible();
+    // The PDF itself, inline on a computer; on a phone or tablet (no paged
+    // PDF in a frame there) a clear Download. The way to open it elsewhere is
+    // in the header too.
+    const touchDevice = await page.evaluate(
+      () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+    );
+    if (touchDevice) {
+      await expect(viewer.getByText(app.t('Download it to open it.'))).toBeVisible({ timeout: 15_000 });
+      await expect(viewer.locator('iframe')).toHaveCount(0);
+    } else {
+      await expect(viewer.locator('iframe')).toHaveCount(1, { timeout: 15_000 });
+    }
+    await expect(viewer.getByRole('button', { name: app.t('Download') }).first()).toBeVisible();
     const vb = (await viewer.boundingBox())!;
     const cb = (await chatDetail(app).first().boundingBox())!;
     // Where the chat was: same column, not beyond it.
@@ -130,7 +140,8 @@ test.describe('files and links in the chat', () => {
       const msgs = db.messages as Record<string, unknown>[];
       const first = msgs.find((m) => (m.content as string) === 'Load-in is at 5 PM today, right?')!;
       const others = msgs.filter((m) => m.chat_id === first.chat_id).map((m) => m.sender_id as string);
-      const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+      // The app's clock (FIXED_NOW): "3 days ago" as the chat sees it.
+      const at = (minutesAgo: number) => new Date(FIXED_NOW.getTime() - minutesAgo * 60_000).toISOString();
       msgs.push({ ...first, id: 'b8000227-0000-4000-8000-000000000001', content: 'Can we try it in G?', created_at: at(60 * 24 * 3) });
       for (let i = 0; i < 70; i++) {
         msgs.push({

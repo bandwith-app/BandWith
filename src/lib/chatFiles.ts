@@ -147,6 +147,18 @@ export function formatFileSize(bytes: number, locale: string = intlLocale()): st
   return `${new Intl.NumberFormat(locale).format(Math.max(1, Math.round(bytes / 1024)))} KB`;
 }
 
+/**
+ * A size over a limit, said so it reads over it: 5,242,881 bytes is "5.1 MB",
+ * never "5 MB" next to "The limit is 5 MB" (rounded up, one decimal).
+ */
+export function formatOverLimit(bytes: number, limit: number, locale: string = intlLocale()): string {
+  const plain = formatFileSize(bytes, locale);
+  if (bytes <= limit || plain !== formatFileSize(limit, locale)) return plain;
+  const MB = 1024 * 1024;
+  const n = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.ceil((bytes / MB) * 10) / 10);
+  return `${n} MB`;
+}
+
 export type TextPart = { text: string; href?: string };
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;

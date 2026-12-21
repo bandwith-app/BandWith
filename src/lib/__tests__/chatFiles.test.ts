@@ -8,6 +8,7 @@ import {
   chatFilePath,
   checkChatFile,
   formatFileSize,
+  formatOverLimit,
   linkParts,
 } from '@/lib/chatFiles';
 
@@ -134,5 +135,12 @@ describe('chatFileName', () => {
     const cut = chatFileName(long);
     expect(Array.from(cut)).toHaveLength(200);
     expect(cut.endsWith('….pptx')).toBe(true);
+  });
+});
+
+describe('formatOverLimit', () => {
+  it('a size just over the limit reads over it', () => {
+    expect(formatOverLimit(5 * 1024 * 1024 + 1, 5 * 1024 * 1024, 'en-US')).toBe('5.1 MB');
+    expect(formatOverLimit(8 * 1024 * 1024, 5 * 1024 * 1024, 'en-US')).toBe('8 MB');
   });
 });

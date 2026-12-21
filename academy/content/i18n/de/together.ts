@@ -755,9 +755,9 @@ const together: AreaText = {
           title: "Eine Datei oder einen Link senden",
           items: [
             "Tippe auf **Datei hinzufügen** (die Büroklammer neben dem Nachrichtenfeld) und wähle eine PDF-, Word-, Excel-, PowerPoint- oder Textdatei, ein Bild, eine Aufnahme oder ein Video. Dokumente dürfen bis zu 5 MB groß sein, Audio und Video bis zu 25 MB.",
-            "Die Nachricht zeigt die Datei mit Namen, Größe und **Öffnen** (**Abspielen** bei Audio und Video). Tippe darauf: Die Datei öffnet sich in der App, über dem Chat, und **Schließen** bringt dich zur selben Nachricht zurück. Word-, Excel- und PowerPoint-Dateien (und PDFs auf Android) öffnen sich in einer Vorschau oder in der App, die sie liest; im Browser **lädst du sie herunter**.",
+            "Die Nachricht zeigt die Datei mit Namen, Größe und **Öffnen** (**Abspielen** bei Audio und Video). Tippe darauf: Die Datei öffnet sich in der App, über dem Chat, und **Schließen** bringt dich zur selben Nachricht zurück. Word-, Excel- und PowerPoint-Dateien (und PDFs auf einem Telefon oder Tablet) öffnen sich in einer Vorschau oder in der App, die sie liest; im Browser **lädst du sie herunter**.",
             "Eine zu große Datei sagt es, bevor etwas gesendet wird, zum Beispiel „Stage plan.pptx ist 8 MB groß. Die Grenze liegt bei 5 MB.“ Tippe auf **Stattdessen einen Link senden** und füge einen Link zur Datei ein (Dropbox, Google Drive…).",
-            "Ein Link in einer Nachricht, der mit https:// beginnt, lässt sich antippen: Auf einem Telefon oder Tablet öffnet er sich in der App, und wenn du sie schließt, bist du wieder hier; auf einem Computer in einem neuen Tab. Karten, WhatsApp, Telefonnummern und Zahlungslinks öffnen sich in ihrer eigenen App.",
+            "Ein Link in einer Nachricht, der mit https:// beginnt, lässt sich antippen: Auf einem Telefon oder Tablet öffnet er sich in der App, und wenn du sie schließt, bist du wieder hier; auf einem Computer in einem neuen Tab. Karten-, WhatsApp- und Zahlungslinks öffnen sich in ihrer eigenen App.",
           ],
         },
         {

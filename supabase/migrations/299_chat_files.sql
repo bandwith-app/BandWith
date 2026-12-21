@@ -74,6 +74,10 @@ DECLARE
   v_live text := '';
 BEGIN
   IF TG_OP = 'UPDATE' THEN
+    -- A file stays in the chat its folder names: its message can't move.
+    IF OLD.file_path IS NOT NULL THEN
+      NEW.chat_id := OLD.chat_id;
+    END IF;
     NEW.file_path := OLD.file_path;
     NEW.file_name := OLD.file_name;
     NEW.file_size := OLD.file_size;
@@ -164,9 +168,11 @@ ON CONFLICT (id) DO UPDATE
       file_size_limit = EXCLUDED.file_size_limit,
       allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- Has a message ever carried this file (p_live_only: one not deleted for
--- everyone)? Definer: the uploader may not read every such message (hidden
--- for them), and the answer must not depend on it.
+-- Has a message ever carried this file of mine (p_live_only: one not
+-- deleted for everyone)? Definer: the uploader may not read every such
+-- message (hidden for them), and the answer must not depend on it. Only
+-- for the caller's own folder (that is all the policies ask): anyone
+-- else's path reads as taken, so it tells nobody what was sent elsewhere.
 CREATE OR REPLACE FUNCTION public.bw_chat_file_used(p_name text, p_live_only boolean)
 RETURNS boolean
 LANGUAGE sql
@@ -174,11 +180,12 @@ STABLE
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.messages m
-     WHERE m.file_path = p_name
-       AND (NOT p_live_only OR NOT coalesce(m.deleted, false))
-  )
+  SELECT split_part(coalesce(p_name, ''), '/', 2) IS DISTINCT FROM auth.uid()::text
+      OR EXISTS (
+        SELECT 1 FROM public.messages m
+         WHERE m.file_path = p_name
+           AND (NOT p_live_only OR NOT coalesce(m.deleted, false))
+      )
 $$;
 REVOKE ALL ON FUNCTION public.bw_chat_file_used(text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_chat_file_used(text, boolean) TO authenticated;

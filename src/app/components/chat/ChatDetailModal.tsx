@@ -56,7 +56,7 @@ import { offlinePermission, readChatPermission, saveChatPermission, type ChatPer
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
-import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind, linkParts } from '@/lib/chatFiles';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
 import { openLinkInApp } from '@/lib/openLink';
@@ -1338,6 +1338,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const fail = (text: string, withRetry: boolean) => {
       if (!mountedRef.current || chatIdRef.current !== chatId) {
         showAppToast(t('Couldn’t send {name}.', { name }), 'error');
+        // No Try again to tap: an upload that landed is taken back (the
+        // server keeps it if a lost answer did save its message).
+        if (uploaded) void removeChatFile(path);
         return;
       }
       drop();
@@ -1940,7 +1943,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     {fileNotice.reason === 'too-big'
                       ? fileNotice.size == null
                         ? t('{name} is over the limit of {limit}.', { name: fileNotice.name, limit: formatFileSize(fileNotice.limit ?? 0) })
-                        : t('{name} is {size}. The limit is {limit}.', { name: fileNotice.name, size: formatFileSize(fileNotice.size), limit: formatFileSize(fileNotice.limit ?? 0) })
+                        : t('{name} is {size}. The limit is {limit}.', { name: fileNotice.name, size: formatOverLimit(fileNotice.size, fileNotice.limit ?? 0), limit: formatFileSize(fileNotice.limit ?? 0) })
                       : fileNotice.reason === 'empty'
                         ? t('{name} is empty.', { name: fileNotice.name })
                         : t('{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.', { name: fileNotice.name })}

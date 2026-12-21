@@ -94,6 +94,16 @@ describe('ChatFileViewer', () => {
     await waitFor(() => expect(files.open).toHaveBeenCalledTimes(1));
   });
 
+  it('a PDF on iPhone or iPad (only its first page in a frame) opens in Quick Look', async () => {
+    platform.native = true;
+    platform.name = 'ios';
+    render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    await settle();
+    expect(document.querySelector('iframe')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(files.open).toHaveBeenCalledTimes(1));
+  });
+
   it('a PDF in a browser on an Android phone: Download, not a blank frame', async () => {
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131', configurable: true });
     render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);

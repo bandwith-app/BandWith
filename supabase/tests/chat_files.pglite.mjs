@@ -195,6 +195,17 @@ r = await as(ANNA, `UPDATE public.messages SET file_path = '${DOC5}', file_size 
 ok(!r.error && r.rows[0]?.file_path === RIDER && Number(r.rows[0]?.file_size) === 1200 && r.rows[0]?.file_name === 'Rider.pdf',
   `an update keeps the file as sent (${r.error ?? JSON.stringify(r.rows[0])})`);
 
+// Nor move it to another chat: the file stays where its folder says.
+await db.exec(`INSERT INTO public.chat_participants (chat_id, user_id) VALUES ('${OTHER_CHAT}', '${ANNA}')`);
+r = await as(ANNA, `UPDATE public.messages SET chat_id = '${OTHER_CHAT}' WHERE id = '${riderMsg}' RETURNING chat_id`);
+ok(!r.error && r.rows[0]?.chat_id === CHAT, `a file message can't move to another chat (${r.error ?? JSON.stringify(r.rows[0])})`);
+await db.exec(`DELETE FROM public.chat_participants WHERE chat_id = '${OTHER_CHAT}' AND user_id = '${ANNA}'`);
+// Whether a name was sent is told only for one's own folder.
+r = await as(BEN, `SELECT public.bw_chat_file_used('${CHAT}/${ANNA}/never.pdf', false) AS used`);
+ok(!r.error && r.rows[0]?.used === true, "someone else's path reads as taken, never as free");
+r = await as(ANNA, `SELECT public.bw_chat_file_used('${CHAT}/${ANNA}/never.pdf', false) AS used`);
+ok(!r.error && r.rows[0]?.used === false, 'one of my own unsent names reads as free');
+
 // A plain message has no file fields, whatever the app sends.
 r = await as(BEN, `INSERT INTO public.messages (chat_id, sender_id, content, file_size, file_name) VALUES ('${CHAT}', '${BEN}', 'Got it', 99, 'x.pdf') RETURNING message_type, file_size, file_name`);
 ok(!r.error && r.rows[0]?.file_size === null && r.rows[0]?.file_name === null && r.rows[0]?.message_type === 'text',
