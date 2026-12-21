@@ -6648,6 +6648,17 @@ const dict: Dictionary = {
   "Already reminded in the last 6 hours": "Ya se le recordó en las últimas 6 horas",
   "Your answer is saved. {name} wasn't told yet.": "Tu respuesta está guardada. {name} aún no recibió el aviso.",
   "Your answer is saved. The admins weren't told yet.": "Tu respuesta está guardada. Los admins aún no recibieron el aviso.",
+  "Leave without saving?": "¿Salir sin guardar?",
+  "Save as a draft?": "¿Guardar como borrador?",
+  "You have unsaved changes. If you leave now, they are lost.": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
+  "Keep what you typed as a draft and finish it later, or discard it.": "Guarda lo que escribiste como borrador y termínalo después, o descártalo.",
+  "Save to keep your changes, or discard them.": "Guarda para conservar los cambios, o descártalos.",
+  "Not saved. You can’t change this anymore: ask a band admin.": "No guardado. Ya no puedes cambiar esto: pídeselo a un admin de la banda.",
+  "Couldn’t load": "No se pudo cargar",
+  "Couldn’t update. Saved copy from {when}.": "No se pudo actualizar. Copia guardada de {when}.",
+  "Couldn’t update. This is a saved copy.": "No se pudo actualizar. Es una copia guardada.",
+  "The expense was not saved": "El gasto no se guardó",
+  "Not saved. Try again.": "No guardado. Inténtalo de nuevo.",
 };
 
 export default dict;

@@ -72,6 +72,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
+import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
@@ -610,7 +611,7 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined });
+      if (d?.message) setSaveToast({ message: d.message, type: d.type, action: d.action, duration: d.type === 'error' ? 8000 : undefined });
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
     return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
@@ -6277,8 +6278,13 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
+      {/* Toasts read aloud (case 311): the toast shows inside a live region
+          that is always there, so screen readers announce it as it appears;
+          errors at once. Its words are on screen once, not copied. */}
+      {(['status', 'alert'] as const).map((region) => (
+      <div key={region} role={region} aria-live={region === 'alert' ? 'assertive' : 'polite'} data-bw-toast-live={region}>
       <AnimatePresence>
-        {saveToast && (
+        {saveToast && (saveToast.type === 'error') === (region === 'alert') && (
           saveToast.minimal ? (
             <motion.div key="layer-1"
               initial={{ opacity: 0, y: 16 * toastRise, scale: 0.95 }}
@@ -6288,7 +6294,7 @@ export default function AuthenticatedApp() {
               className="bw-toast fixed -translate-x-1/2 z-[250] px-4 py-2 rounded-full bw-label-sm text-white/95 bg-black/65 dark:bg-zinc-900/75 backdrop-blur-md border border-white/10 shadow-lg text-center whitespace-nowrap pointer-events-none select-none max-w-[85vw]"
               style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)', left: 'var(--bw-toast-center, calc((100vw - var(--bw-rail-w, 0px)) / 2))' }}
             >
-              {saveToast.message}
+              <ToastText toast={saveToast} />
             </motion.div>
           ) : (
             <motion.div key="layer-2"
@@ -6314,7 +6320,7 @@ export default function AuthenticatedApp() {
               ) : (
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
               )}
-              <span className="flex-1 text-left line-clamp-3 [overflow-wrap:anywhere]">{saveToast.message}</span>
+              <ToastText toast={saveToast} className="flex-1 text-left line-clamp-3 [overflow-wrap:anywhere]" />
               {saveToast.action && (
                 <button
                   onClick={(e) => {
@@ -6341,6 +6347,8 @@ export default function AuthenticatedApp() {
           )
         )}
       </AnimatePresence>
+      </div>
+      ))}
     </div>
   );
 }

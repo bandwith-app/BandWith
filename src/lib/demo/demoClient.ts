@@ -426,7 +426,7 @@ const demoNetworkDown = () => !!import.meta.env.DEV && typeof navigator !== 'und
  * The e2e suite makes reads of a table fail, or come back empty (dev builds
  * only; the public demo always answers): window.__bwDemoReads =
  * { setlist_songs: 'fail' | 'empty' | 'slow' } ('slow': the real answer,
- * after 1.5 s). Writes have their own switch, below.
+ * after 1.5 s). Writes are never touched.
  */
 const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
@@ -435,12 +435,16 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
 };
 
 /**
- * The e2e suite makes writes to a table fail (dev builds only):
- * window.__bwDemoWrites = { notifications: 'fail' }. Nothing is written.
+ * The e2e suite makes writes to a table fail (dev builds only): window.__bwDemoWrites =
+ * { gear_items: 'fail' | 'refuse' | 'zero' }. 'fail': a server error;
+ * 'refuse': a row-level security refusal (42501, as a real insert answers);
+ * 'zero': no error and no row changed (how a real update answers a quiet
+ * refusal, Dec 20 feedback 219). Nothing is written.
  */
-const demoWriteFails = (table: string): boolean => {
-  if (!import.meta.env.DEV || typeof window === 'undefined') return false;
-  return (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table] === 'fail';
+const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const f = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table];
+  return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
 };
 
 class DemoQuery implements PromiseLike<Result> {
@@ -716,7 +720,17 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
-    const fault = this.op === 'select' ? demoReadFault(this.name) : demoWriteFails(this.name) ? 'fail' : null;
+    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name);
+    if (writeFault) {
+      const out: Result =
+        writeFault === 'zero'
+          ? { data: this.returning ? [] : null, error: null, count: 0, status: 200, statusText: 'OK' }
+          : writeFault === 'refuse'
+            ? { data: null, error: { message: `new row violates row-level security policy for table "${this.name}"`, code: '42501' }, status: 403, statusText: 'Forbidden' }
+            : { data: null, error: { message: 'Simulated server error', code: '500' }, status: 500, statusText: 'Error' };
+      return new Promise<Result>((r) => setTimeout(() => r(out), 40)).then(onFulfilled, onRejected);
+    }
+    const fault = this.op === 'select' ? demoReadFault(this.name) : null;
     // 'slow': the real answer, after a slow round-trip (a loading state to see).
     const delay = fault === 'slow' ? 1500 : 40;
     if (fault && fault !== 'slow') {
