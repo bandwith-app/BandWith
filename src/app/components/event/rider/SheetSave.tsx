@@ -55,12 +55,15 @@ export const SheetSaveFooter: React.FC<{ saving: boolean; failed: boolean; onSav
       <p role="alert" className="bw-body-sm font-medium text-sheet-foreground rounded-[12px] bg-destructive/25 px-3 py-2">
         {t('Not saved. Your text is here.')}
       </p>
-      <PillButton loading={saving} onClick={onSave}>
-        {t('Try again')}
-      </PillButton>
-      <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" disabled={saving} onClick={onSave}>
-        {t('SAVE')}
-      </PillButton>
+      {/* A phone held sideways: side by side, so the typed text stays in view. */}
+      <div className="flex flex-col gap-2 [@media(max-height:520px)]:flex-row">
+        <PillButton loading={saving} onClick={onSave}>
+          {t('Try again')}
+        </PillButton>
+        <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" disabled={saving} onClick={onSave}>
+          {t('SAVE')}
+        </PillButton>
+      </div>
     </div>
   );
 };

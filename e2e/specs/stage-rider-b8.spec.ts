@@ -79,7 +79,15 @@ test.describe('Stage and rider (block 8)', () => {
     await sheet.getByRole('button', { name: app.t('SAVE'), exact: true }).click();
     await expect(sheet.getByRole('alert')).toContainText(app.t('Not saved. Your text is here.'));
     await expect(brings).toHaveValue('PA 2× 12" + sub\nDrums: Marta');
-    await expect(sheet.getByRole('button', { name: app.t('Try again') })).toBeVisible();
+    const again = sheet.getByRole('button', { name: app.t('Try again') });
+    await expect(again).toBeVisible();
+    // A phone held sideways: the two buttons share a row, so the typed text stays in view.
+    if ((app.page.viewportSize()?.height ?? 1000) <= 520) {
+      const a = (await again.boundingBox())!;
+      const b = (await sheet.getByRole('button', { name: app.t('SAVE'), exact: true }).boundingBox())!;
+      expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+      expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+    }
     await shot(app, '257-not-saved');
     await failStageWrites(app, false);
     await sheet.getByRole('button', { name: app.t('Try again') }).click();
