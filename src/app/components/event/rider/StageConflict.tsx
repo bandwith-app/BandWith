@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { useOnOpen } from './SheetSave';
 import type { StageData } from '@/lib/stagePlot';
 import { STAGE_FIELDS, type StageConflict, type StageField } from './useEventStage';
 
@@ -86,7 +85,12 @@ export const StageConflictSheet: React.FC<{
   const t = useT();
   const [both, setBoth] = useState(false);
   const c = conflict ?? null;
-  useOnOpen(!!c, () => setBoth(false));
+  // Each new question starts folded (one may replace another while open).
+  const [asked, setAsked] = useState(c);
+  if (c !== asked) {
+    setAsked(c);
+    setBoth(false);
+  }
   const who = c ? (c.byMe ? t('Other screen') : !c.by ? t('Venue') : c.byName ? firstName(c.byName) : t('Other admin')) : '';
   const rows = c ? STAGE_FIELDS.filter((f) => !same(c.mine[f], c.theirs[f])) : [];
   return (

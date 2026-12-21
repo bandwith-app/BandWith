@@ -87,6 +87,28 @@ function Harness({ initial, save }: { initial: StageData; save: (next: StageData
   return <RiderStageContent state={state} isAdmin eventTitle="Rooftop Session" people={[]} canEditPlot layout="stack" />;
 }
 
+describe('260: an editor saves with the stage it opened with', () => {
+  it('another admin\'s change arriving while the sheet is open is not counted as mine', async () => {
+    const save = vi.fn(async (_n: StageData, _from?: StageData | null) => true);
+    let push: (s: StageData) => void = () => {};
+    function Live() {
+      const [stage, setStage] = useState(base);
+      push = setStage;
+      const state = stateWith(stage, { save });
+      return <RiderStageContent state={state} isAdmin eventTitle="Rooftop Session" people={[]} canEditPlot layout="stack" />;
+    }
+    render(<Live />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
+    // Marta's save lands on screen (a conflict shows their stage).
+    act(() => push({ ...base, mixer: 'X32' }));
+    const sheet = screen.getByRole('dialog', { name: 'Who brings what' });
+    fireEvent.change(within(sheet).getByRole('textbox', { name: /BAND BRINGS/ }), { target: { value: 'PA\nLights' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'SAVE' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][1]).toMatchObject({ mixer: base.mixer });
+  });
+});
+
 describe('257: a sheet that could not save keeps my text', () => {
   it('"Who brings what": the typed lines stay, with the error and Try again above Save in the sheet', async () => {
     const save = vi.fn(async (_n: StageData) => false);

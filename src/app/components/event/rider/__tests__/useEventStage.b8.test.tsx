@@ -35,7 +35,7 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   updateContract: vi.fn(async (_id: string, patch: object) => ({ data: patch, error: null })),
 }));
 
-import { useEventStage } from '../useEventStage';
+import { mergeMine, useEventStage } from '../useEventStage';
 
 const PLOT = { id: 'p1', name: 'Full band', widthM: 7.3, depthM: 4.9, items: [] };
 const stored: StageData = { plots: [PLOT], inputs: [], mixer: 'XR18', bandBrings: ['PA'], venueProvides: ['Power'], venueAgreed: false, showInfo: {}, monitorMixes: [] };
@@ -191,7 +191,7 @@ describe('260: two admins on the same stage', () => {
     svc.saveEventStageChecked.mockResolvedValueOnce({ status: 'saved', revision: 6, venueAgreed: false, agreedResetAt: '2026-12-21T18:00:00Z' });
     const { result } = renderHook(() => useEventStage(opts));
     await waitFor(() => expect(result.current.stage?.venueAgreed).toBe(true));
-    const wider = { ...agreed, plots: [{ ...PLOT, width_m: 12.2 }] };
+    const wider = { ...agreed, plots: [{ ...PLOT, widthM: 12.2 }] };
     await act(async () => {
       await result.current.save(wider);
       // + New layout starts from the stage as the server stored it.
@@ -224,7 +224,7 @@ describe('260: two admins on the same stage', () => {
     act(() => result.current.closeConflict!());
     // Or an editor opened after their change: their mixer and tick, my list.
     await act(async () => {
-      await result.current.save({ ...theirs, venueProvides: mine.venueProvides });
+      await result.current.save({ ...theirs, venueProvides: mine.venueProvides }, theirs);
     });
     expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
     // The stale "not agreed" of the sheet is never sent as a change.
@@ -258,6 +258,48 @@ describe('260: two admins on the same stage', () => {
     const calls = svc.saveEventStageChecked.mock.calls;
     const merged = calls[calls.length - 1][2] as StageData;
     expect(merged).toMatchObject({ mixer: 'X32', bandBrings: ['PA', 'Lights'], venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
+  });
+
+  it('an editor opened after their change: setting a section back to the old value is mine', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    const theirs: StageData = { ...stored, mixer: 'X32', venueAgreed: true };
+    svc.saveEventStageChecked.mockImplementation(async () => ({ status: 'conflict', theirs, revision: 5, by: 'u-marta', byName: 'Marta Reyes', agreedResetAt: null }));
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.mixer).toBe('XR18'));
+    await act(async () => {
+      await result.current.save({ ...stored, venueProvides: ['Power', 'Two wedges'] });
+    });
+    act(() => result.current.closeConflict!());
+    // A new sheet, filled from their stage: I put the mixer back to XR18 and untick.
+    await act(async () => {
+      await result.current.save({ ...theirs, mixer: 'XR18', venueAgreed: false }, theirs);
+    });
+    expect(result.current.conflict?.mineChanged).toEqual(['mixer', 'venueAgreed']);
+    expect(svc.saveEventStageChecked.mock.calls[1][4]).toBe(true);
+    svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, st: StageData) => ({ status: 'saved', revision: 6, stage: st }));
+    await act(async () => {
+      await result.current.resolveConflict!('mine');
+    });
+    const calls = svc.saveEventStageChecked.mock.calls;
+    expect(calls[calls.length - 1][2]).toMatchObject({ mixer: 'XR18', venueAgreed: false });
+  });
+
+  it('Use mine merges layouts, channels and mixes one by one', () => {
+    const trio = { ...PLOT, id: 'p2', name: 'Trio' };
+    const from: StageData = { ...stored, plots: [PLOT, trio] };
+    // I made Full band wider.
+    const mine: StageData = { ...from, plots: [{ ...PLOT, widthM: 9 }, trio] };
+    // Marta renamed Trio and added Duo.
+    const theirs: StageData = { ...from, plots: [PLOT, { ...trio, name: 'Trio (acoustic)' }, { ...PLOT, id: 'p3', name: 'Duo' }] };
+    const out = mergeMine(from, mine, theirs);
+    expect(out.plots.map((p) => [p.id, p.name, p.widthM])).toEqual([
+      ['p1', PLOT.name, 9],
+      ['p2', 'Trio (acoustic)', PLOT.widthM],
+      ['p3', 'Duo', PLOT.widthM],
+    ]);
+    // Deleting a layout I had removes it, keeps hers.
+    const del = mergeMine(from, { ...from, plots: [PLOT] }, theirs);
+    expect(del.plots.map((p) => p.id)).toEqual(['p1', 'p3']);
   });
 
   it('"Use theirs" keeps their stage and drops my edit', async () => {

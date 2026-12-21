@@ -50,6 +50,7 @@ const dict: Dictionary = {
   "Changed after the venue agreed": "Alterado depois que o local concordou",
   "The venue agreed to v{version}. Send the new version so they see the stage as it is now.": "O local concordou com a v{version}. Envie a nova versão para que veja o palco como está agora.",
   "The venue hasn't seen these changes yet.": "O local ainda não viu estas mudanças.",
+  "Create the rider and share it so the venue sees the stage as it is now.": "Crie o rider e compartilhe para que o local veja o palco como está agora.",
   "Share the link again so the venue sees the stage as it is now.": "Compartilhe o link de novo para que o local veja o palco como está agora.",
   "Send the new version so the venue sees the stage as it is now.": "Envie a nova versão para que o local veja o palco como está agora.",
   "Send the new version": "Enviar a nova versão",

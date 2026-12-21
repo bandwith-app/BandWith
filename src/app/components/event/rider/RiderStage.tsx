@@ -245,7 +245,17 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       setBusy(null);
     }
   };
-  const save = (next: StageData) => state.save(next);
+  // 260: the stage an editor opened with. If another admin saves first, only
+  // what changed since then is mine (a sheet filled before their change still
+  // carries their old values for what I didn't touch).
+  const editorOpen = !!editingPlot || editingInputs || editingBrings || editingDay || editingMixes;
+  const [editFrom, setEditFrom] = useState<StageData | null>(null);
+  const [editWasOpen, setEditWasOpen] = useState(false);
+  if (editorOpen !== editWasOpen) {
+    setEditWasOpen(editorOpen);
+    setEditFrom(editorOpen ? stage ?? null : null);
+  }
+  const save = (next: StageData) => state.save(next, editorOpen && editFrom ? editFrom : stage ?? undefined);
   /** The mixes key only when they were loaded (a database before 209 has none to write). */
   const withMixes = (m: MonitorMix[] | undefined) => (m !== undefined ? { monitorMixes: m } : {});
   const base: StageData = stage ?? { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
@@ -290,7 +300,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         {!isAdmin
           ? t("The venue hasn't seen these changes yet.")
           : !state.sendNewVersion
-            ? t('Share the link again so the venue sees the stage as it is now.')
+            ? rider
+              ? t('Share the link again so the venue sees the stage as it is now.')
+              : t('Create the rider and share it so the venue sees the stage as it is now.')
             : rider?.answer
               ? t('The venue agreed to v{version}. Send the new version so they see the stage as it is now.', { version: rider.answer.version ?? rider.version })
               : t('Send the new version so the venue sees the stage as it is now.')}
@@ -744,8 +756,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           })()
         }
         onUseTheirs={() => {
+          const ask = plotAsk;
           void state.resolveConflict?.('theirs');
           closeEditors();
+          // Leaving still leaves; my edit is dropped either way.
+          if (ask?.kind === 'leave') ask.go();
         }}
       />
       {editingInputs && (
