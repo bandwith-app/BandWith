@@ -60,28 +60,37 @@ scripts/emulator-check.sh --from-cloud <run id>                # on the Mac, wit
 scripts/emulator-check.sh --duo-ok                             # after the Duo, as usual
 ```
 
-What runs (jobs in parallel, on standard runners: free for this public repo):
+What runs (standard runners: free for this public repo):
 
 1. **Demo web bundle** (ubuntu): the demo build of the commit with
-   `setup/bw-maestro-setup.js` injected, built once and shared by the device
-   jobs (`scripts/emulator-ci.sh web`, same steps as the local check).
-2. **iphone**, **ipad** (`xcode-27` macOS runner, Xcode 27.3, same build as the
-   Mac): a fresh simulator `App.app` (CocoaPods + xcodebuild, UTF-8 locale),
-   then the simulator ("BW Check iPhone" = iPhone 17 Pro Max, "BW Check iPad" =
-   iPad Pro 11-inch (M5), both iOS 27.0), the keyboard auto-minimization off,
-   and the flows: iPhone = tag `ios`, iPad = `ios` without `phone-only`.
-3. **android** (ubuntu with KVM): a debug APK (JDK 21) and BW_Check_API36
-   (Pixel 7, API 36, `hw.keyboard=yes`, `show_ime_with_hard_keyboard=1`), flows
-   tagged `android`.
-4. **Result**: reads every device's JUnit file and writes `result.json` (the
-   artifact `emulator-result`): same shape and pass rule as the local
-   `result.json` (every flow on all three devices passed). The run fails
-   otherwise and the job summary lists `FAILED: <flow> on <device>`.
+   `setup/bw-maestro-setup.js` injected, built once and shared
+   (`scripts/emulator-ci.sh web`, same steps as the local check).
+2. **iOS app** (`xcode-27` macOS runner, Xcode 27.3, the Mac's build 27C47):
+   one fresh simulator `App.app` (CocoaPods + xcodebuild, UTF-8 locale, ad hoc
+   signed). **Android APK** (ubuntu): one debug APK (JDK 21, `CAP_DEBUG`).
+3. Device jobs, started at the same time as the builds: each boots its device,
+   then takes the run's App.app / APK (`wait-artifact`), installs it and runs
+   its share of the flows (`BW_SHARD=k/n`: every n-th flow of the device's tag
+   set, by file name; together the shards run exactly the device's flows):
+   - **iphone 1/2, 2/2**: "BW Check iPhone", iPhone 17 Pro Max, iOS 27.0, tag `ios`
+   - **ipad 1/2, 2/2**: "BW Check iPad", iPad Pro 11-inch (M5), iOS 27.0, `ios`
+     without `phone-only`
+   - **android 1/3 … 3/3**: BW_Check_API36, Pixel 7, API 36, `hw.keyboard=yes`,
+     `show_ime_with_hard_keyboard=1`, tag `android`
 
-Every device job uploads `results-<device>`: Maestro's log, JUnit, the
+   Simulators get the keyboard auto-minimization off, as on the Mac.
+4. **Result**: reads every shard's JUnit file and writes `result.json` (the
+   artifact `emulator-result`): same shape and pass rule as the local
+   `result.json` (every flow on all three devices passed; a missing shard
+   fails its device). The run fails otherwise and the job summary lists
+   `FAILED: <flow> on <device>`.
+
+Every device job uploads `results-<device>-<shard>`: Maestro's log, JUnit, the
 screenshots (`screenshots/<device>--<flow>--<name>.png`), the failing step's
-hierarchy and the build logs. Pods, DerivedData, Gradle, the Android emulator
-and system image, and Maestro are cached between runs.
+hierarchy and a load log. The build jobs upload their logs. Pods,
+DerivedData, Gradle, the Android emulator and system image, and Maestro are
+cached between runs. The shard counts are in the workflow (`SHARDS` and the
+two matrices).
 
 The workflow uses its own `scripts/emulator-ci.sh` and
 `scripts/emulator-cloud.mjs` (from the branch it is started on) and the app,
