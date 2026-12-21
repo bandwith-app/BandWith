@@ -88,5 +88,5 @@
 268 #709 fix/final-audit-1218 aec97081
 269 #710 fix/final-total-1218 33f4f367
 270 #718 fix/urgent-1220 bc719d8d
-271 #718 fix/urgent-quotes d2b2d160
-273 #718 fix/urgent-gig-fee c99bf709
+271 #718 fix/urgent-1220 d2b2d160
+273 #718 fix/urgent-1220 c99bf709
