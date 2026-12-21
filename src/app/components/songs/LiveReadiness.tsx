@@ -25,6 +25,7 @@ import {
   type ReadinessKey,
   type SongRowLike,
 } from '@/lib/liveReadiness';
+import { retapLabel } from '@/lib/lineTimingCarry';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -60,6 +61,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Lines need a new sync: the words changed.');
     case 'trackCut':
       return t('Tapped along the whole track: it now plays only some sections.');
+    case 'retap':
+      return retapLabel(c.lines ?? [], t);
     case 'matches':
       return t('Close to the lyrics’ length.');
     case 'sections':

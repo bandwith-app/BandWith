@@ -31,6 +31,11 @@ export interface LineTiming {
   mode: 'tap' | 'bars';
   /** Bars per line, kept to edit them again (mode 'bars'). */
   bars?: number[];
+  /**
+   * Lines (liveLines indexes) whose start was guessed when the words changed
+   * (lineTimingCarry.ts, case 40): tap them again. Gone once synced again.
+   */
+  retap?: number[];
 }
 
 /** Voice part markers (plan §5.3): {bv}…{/bv}, {v2}, {all}, {sp}. */
@@ -84,7 +89,15 @@ export function asLineTiming(v: unknown): LineTiming | null {
   // Bars per line: kept only whole (one per line, a row with sung lines after it is 0), or dropped.
   const raw = Array.isArray(o.bars) ? o.bars : [];
   const bars = raw.length === at.length && raw.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0) ? (raw as number[]) : undefined;
-  return { v: 1, hash: o.hash, at, mode: o.mode === 'bars' ? 'bars' : 'tap', ...(bars?.some((b) => b > 0) ? { bars } : {}) };
+  const retap = Array.isArray(o.retap) ? o.retap.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < at.length) : [];
+  return {
+    v: 1,
+    hash: o.hash,
+    at,
+    mode: o.mode === 'bars' ? 'bars' : 'tap',
+    ...(bars?.some((b) => b > 0) ? { bars } : {}),
+    ...(retap.length ? { retap: [...new Set(retap)].sort((a, b) => a - b) } : {}),
+  };
 }
 
 /** The timing, when it still belongs to these lyrics (same words, one start per line, in order). */

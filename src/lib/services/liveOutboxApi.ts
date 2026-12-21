@@ -7,7 +7,7 @@
  */
 import { supabase } from '../supabase';
 import { diffSetlist } from '../setlistChanges';
-import { isDefiniteRefusal, queueLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow } from '../liveOutbox';
+import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow } from '../liveOutbox';
 import { isOfflineError } from '../offline/networkErrors';
 import { sessionUserId } from '../sessionUser';
 import { replaceSetlistSongs } from './songs';
@@ -122,4 +122,37 @@ export async function keepOrderOffline(
   if (!me || (owner !== undefined && owner !== me)) return false;
   queueLiveOp(me, { kind: 'order', ...order });
   return true;
+}
+
+/**
+ * "Use my order" (case 244): a Live order refused because someone changed
+ * the setlist meanwhile is saved over theirs. My songs go in my order; songs
+ * they added stay, after mine, in their sets; songs they took out stay out.
+ * Checked against the setlist as it is now (read here), so a third change
+ * meanwhile is refused again, never written over. No signal: it waits like
+ * any Live order.
+ */
+export async function applyMyOrder(userId: string, op: Extract<LiveOp, { kind: 'order' }>): Promise<{ error: unknown }> {
+  const { data, error } = await supabase
+    .from('setlist_songs')
+    .select('id, song_id, set_number, position')
+    .eq('setlist_id', op.setlistId)
+    .order('set_number', { ascending: true })
+    .order('position', { ascending: true });
+  if (error) return { error };
+  const now = (data ?? []) as { id: string; song_id: string; set_number: number | null; position: number | null }[];
+  const there = new Map(now.map((r) => [r.id, r]));
+  const mine = [...op.rows]
+    .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position)
+    .filter((r) => there.has(r.id));
+  const taken = new Set(mine.map((r) => r.id));
+  const added = now.filter((r) => !taken.has(r.id)).map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 }));
+  const merged = [...mine.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 })), ...added].sort(
+    (a, b) => a.set_number - b.set_number,
+  );
+  const rows: OrderRow[] = merged.map((r, i) => ({ ...r, setlist_id: op.setlistId, position: i + 1 }));
+  const before = now.map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
+  queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before });
+  await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+  return { error: null };
 }

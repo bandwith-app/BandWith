@@ -5,8 +5,21 @@ import { useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { useOnline } from '@/app/components/event/useLivePack';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, refusedKey, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
+import {
+  flushLiveOutbox,
+  LIVE_REFUSED_EVENT,
+  queueLiveOp,
+  readRefusedLiveOps,
+  refusedId,
+  refusedKey,
+  removeRefusedLiveOp,
+  restoreRefusedLiveOp,
+  type LiveOp,
+  type RefusedLiveOp,
+} from '@/lib/liveOutbox';
+import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
+import { userMessage } from '@/lib/userError';
 
 /**
  * Changes the server refused, kept on this phone: the same list as Settings ›
@@ -37,6 +50,13 @@ function useLiveRefused(userId?: string | null): RefusedLiveOp[] {
 // measured 41 px on the Duo.
 const TAP_44 = "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']";
 
+/** The change as it was queued, without what the refused list added to it. */
+function asLiveOp(item: RefusedLiveOp): LiveOp | null {
+  if (item.kind !== 'note' && item.kind !== 'noteDelete' && item.kind !== 'suggestion' && item.kind !== 'order') return null;
+  const { rid: _rid, why: _why, reason: _reason, ...op } = item as RefusedLiveOp & { kind: LiveOp['kind'] };
+  return op as LiveOp;
+}
+
 /**
  * "3 changes waiting for signal" (plan §3.5): notes, suggestions and the
  * leader's order made with no signal, kept on this phone until they are
@@ -56,10 +76,68 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
   const online = useOnline();
   const refused = useLiveRefused(userId);
   const [open, setOpen] = useState(false);
+  // Case 256: each button says what it did. `undo`: the last one removed, to put back.
+  const [said, setSaid] = useState<{ rid: string; text: string } | null>(null);
+  const [undo, setUndo] = useState<{ item: RefusedLiveOp; index: number } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => {
-    if (!refused.length) setOpen(false);
-  }, [refused.length]);
-  if (n <= 0 && !refused.length) return null;
+    if (!refused.length && !undo) setOpen(false);
+  }, [refused.length, undo]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 10_000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  if (n <= 0 && !refused.length && !(open && undo)) return null;
+
+  const copy = (rid: string, words: string) => {
+    const done = (ok: boolean) => setSaid({ rid, text: ok ? t('Copied') : t('Couldn’t copy. Select the words and copy them.') });
+    if (!navigator.clipboard?.writeText) return done(false);
+    navigator.clipboard.writeText(words).then(
+      () => done(true),
+      () => done(false),
+    );
+  };
+  const remove = (item: RefusedLiveOp) => {
+    if (!userId) return;
+    const index = refused.findIndex((o) => refusedId(o) === refusedId(item));
+    removeRefusedLiveOp(userId, refusedId(item));
+    setSaid(null);
+    setUndo({ item, index: Math.max(0, index) });
+  };
+  const putBack = () => {
+    if (!userId || !undo) return;
+    restoreRefusedLiveOp(userId, undo.item, undo.index);
+    setUndo(null);
+  };
+  // Sent again: out of this list; refused again, it comes back with why.
+  const tryAgain = async (item: RefusedLiveOp) => {
+    const op = asLiveOp(item);
+    if (!userId || !op) return;
+    const rid = refusedId(item);
+    setBusy(rid);
+    setUndo(null);
+    removeRefusedLiveOp(userId, rid);
+    queueLiveOp(userId, op);
+    await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+    setBusy(null);
+  };
+  // Case 244: my order over theirs (their new songs kept, after mine).
+  const applyMine = async (item: RefusedLiveOp) => {
+    const op = asLiveOp(item);
+    if (!userId || !op || op.kind !== 'order') return;
+    const rid = refusedId(item);
+    const index = refused.findIndex((o) => refusedId(o) === rid);
+    setBusy(rid);
+    setUndo(null);
+    removeRefusedLiveOp(userId, rid);
+    const { error } = await applyMyOrder(userId, op);
+    setBusy(null);
+    if (error) {
+      restoreRefusedLiveOp(userId, item, Math.max(0, index));
+      setSaid({ rid, text: userMessage(error, t('Couldn’t save your order. Try again.')) });
+    }
+  };
 
   const pill = cn(
     'self-start inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border bw-label-xs whitespace-nowrap overflow-hidden text-ellipsis',
@@ -99,7 +177,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
       )}
       <BwSheet open={open} onClose={() => setOpen(false)} overline={t('Offline & live')} title={t('Not saved')} closeLabel={t('Close')} zIndex={200}>
         <div className="flex flex-col gap-4">
-          <p className="bw-body-sm text-sheet-foreground/80">{t('These changes couldn’t be saved. Copy what you need, then remove them.')}</p>
+          {refused.length > 0 && (
+            <p className="bw-body-sm text-sheet-foreground/80">{t('These changes couldn’t be saved. Copy what you need, then remove them.')}</p>
+          )}
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
@@ -117,34 +197,64 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                         ? t('Gig or rehearsal change')
                         : null;
             const rid = refusedId(item);
+            const changed = item.kind === 'order' && item.reason === 'changed';
             return (
-              <div key={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">
+              <div key={rid} data-refused={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">
                 {what && <span className="bw-label-xs text-sheet-foreground/70">{what}</span>}
                 {words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
-                {item.why && (
-                  <span className="bw-body-sm text-sheet-foreground/70">
-                    {item.why === 'stuck' ? t('The server didn’t answer for too long.') : t('The server didn’t accept it.')}
+                {changed ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
+                ) : (
+                  item.why && (
+                    <span className="bw-body-sm text-sheet-foreground/70">
+                      {item.why === 'stuck' ? t('The server didn’t answer for too long.') : t('The server didn’t accept it.')}
+                    </span>
+                  )
+                )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {changed ? (
+                    <>
+                      <PillButton size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void applyMine(item)}>
+                        {t('Use my order')}
+                      </PillButton>
+                      <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>
+                        {t('Keep theirs')}
+                      </PillButton>
+                    </>
+                  ) : (
+                    <>
+                      {words && (
+                        <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} onClick={() => copy(rid, words)}>
+                          {t('Copy')}
+                        </PillButton>
+                      )}
+                      {asLiveOp(item) && (
+                        <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void tryAgain(item)}>
+                          {t('Try again')}
+                        </PillButton>
+                      )}
+                      <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>
+                        {t('Remove')}
+                      </PillButton>
+                    </>
+                  )}
+                </div>
+                {said?.rid === rid && (
+                  <span role="status" className="bw-body-sm text-sheet-foreground/80">
+                    {said.text}
                   </span>
                 )}
-                <div className="flex gap-2 pt-1">
-                  {words && (
-                    <PillButton
-                      variant="outline"
-                      size="sm"
-                      fullWidth={false}
-                      className={TAP_44}
-                      onClick={() => void navigator.clipboard?.writeText(words).catch(() => undefined)}
-                    >
-                      {t('Copy')}
-                    </PillButton>
-                  )}
-                  <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} onClick={() => userId && removeRefusedLiveOp(userId, rid)}>
-                    {t('Remove')}
-                  </PillButton>
-                </div>
               </div>
             );
           })}
+          {undo && (
+            <div role="status" className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/10 px-4 py-2">
+              <span className="flex-1 bw-label-md">{t('Removed')}</span>
+              <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} onClick={putBack}>
+                {t('Undo')}
+              </PillButton>
+            </div>
+          )}
         </div>
       </BwSheet>
     </>

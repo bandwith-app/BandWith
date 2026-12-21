@@ -54,7 +54,7 @@ export const UndoDeleteToast: React.FC = () => {
           style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
         >
           <span className="flex-1 min-w-0 bw-label-md line-clamp-2 [overflow-wrap:anywhere]">
-            {t('Deleted “{name}”', { name: latest.label })}
+            {latest.message ?? t('Deleted “{name}”', { name: latest.label })}
             {more > 0 && <span className="text-white/70"> {t('+{count} more', { count: more })}</span>}
           </span>
           <button

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
 import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
@@ -138,9 +139,12 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     };
   }, [on, load, userId]);
 
+  // A note deleted with Undo still open (case 62) is off the list already.
+  const hiddenV = useHiddenNotesVersion();
   const notes = useMemo(
-    () => (on ? applyOps(saved, ops, userId).filter((n) => n.bandId === bandId) : []),
-    [on, saved, ops, userId, bandId],
+    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => n.bandId === bandId)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden notes changed
+    [on, saved, ops, userId, bandId, hiddenV],
   );
   const hidden = useMemo(() => (on ? applyHidden(savedHidden, ops, userId) : new Set<string>()), [on, savedHidden, ops, userId]);
 

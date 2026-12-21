@@ -154,7 +154,12 @@ export type RefusedEventChange = {
  * A refused change, with its own id in the list (`rid`). `why`: refused by
  * the server, or `stuck` (it never answered, the stuck cap).
  */
-export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange) & { rid?: string; why?: 'refused' | 'stuck' };
+export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange) & {
+  rid?: string;
+  why?: 'refused' | 'stuck';
+  /** A Live order refused because someone changed the setlist meanwhile (case 244): Use my order / Keep theirs. */
+  reason?: 'changed';
+};
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
 
@@ -221,10 +226,15 @@ function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp
 }
 const newRid = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 /** Kept in the refused list; true only when really written (full list or storage: false). */
-export function keepRefused(userId: string, op: LiveOp | RefusedGigSetlist | RefusedEventChange, why?: 'refused' | 'stuck'): boolean {
+export function keepRefused(
+  userId: string,
+  op: LiveOp | RefusedGigSetlist | RefusedEventChange,
+  why?: 'refused' | 'stuck',
+  reason?: 'changed',
+): boolean {
   const list = readRefusedLiveOps(userId);
   if (list.length >= REFUSED_LIMIT) return false;
-  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}) } as RefusedLiveOp;
+  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;
 }
 /** The person copied what they needed: this one goes (by its id). */
@@ -336,6 +346,9 @@ const flushing = new Map<string, Promise<FlushResult>>();
  * Anything else (a server error, a timeout) stays queued and is tried again.
  */
 const DEFINITE_REFUSALS = new Set(['42501', 'PGRST116', 'BW_SETLIST_CONFLICT']);
+/** Someone changed the setlist meanwhile (the order was made on another one). */
+export const isSetlistConflict = (error: unknown): boolean =>
+  !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'BW_SETLIST_CONFLICT';
 export const isDefiniteRefusal = (error: unknown): boolean => {
   const code = String((error as { code?: unknown } | null)?.code ?? '');
   // Data the server will never take (22xxx: too long, bad value; 23xxx: a
@@ -449,7 +462,9 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
           why = 'stuck';
         }
         // Refused: its copy is written first; no room (list full, storage) → it stays queued.
-        if (error && !keepRefused(userId, op, why)) break;
+        // A Live order met someone else's newer setlist: kept to choose (Use my order / Keep theirs, case 244).
+        const changed = op.kind === 'order' && why === 'refused' && isSetlistConflict(error) ? 'changed' : undefined;
+        if (error && !keepRefused(userId, op, why, changed)) break;
         if (error) dropped++;
         else sent++;
         retryAfter.delete(userId);

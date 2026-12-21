@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -92,7 +92,9 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
   it('Back asks the same question', async () => {
     const { onClose } = open();
     await tapLines(3);
-    handleBackFromStack();
+    act(() => {
+      handleBackFromStack();
+    });
     expect(onClose).not.toHaveBeenCalled();
     expect(question()).toBeTruthy();
   });
@@ -101,7 +103,7 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     const { onClose } = open();
     await tapLines(3);
     const go = vi.fn();
-    runGuarded(go);
+    act(() => runGuarded(go));
     expect(go).not.toHaveBeenCalled();
     fireEvent.click(within(question()).getByRole('button', { name: 'Save and finish later' }));
     await waitFor(() => expect(go).toHaveBeenCalled());

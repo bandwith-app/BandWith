@@ -2,6 +2,27 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Block 3 setlists (timing kept, notes Undo, Live order, gig setlist link)
+  "Saved.": "Gespeichert.",
+  "Saved. Timing kept": "Gespeichert. Timing bleibt",
+  "Line {n} · Tap its time again": "Zeile {n} · Tippe ihren Einsatz neu",
+  "Lines {list} · Tap their time again": "Zeilen {list} · Tippe ihre Einsätze neu",
+  "Save 1 line?": "1 Zeile sichern?",
+  "Save {n} lines?": "{n} Zeilen sichern?",
+  "Save the bars per line?": "Takte pro Zeile sichern?",
+  "Save and finish later": "Sichern und später fertig machen",
+  "Your taps stay on this device. Open Lyrics timing again to pick up where you left off.": "Deine Taps bleiben auf diesem Gerät. Öffne Text-Timing wieder, um weiterzumachen, wo du warst.",
+  "Save the timing of every line, or keep going.": "Sichere das Timing jeder Zeile, oder mach weiter.",
+  "Note deleted": "Notiz gelöscht",
+  "Save to keep your changes, or discard them.": "Sichere, um deine Änderungen zu behalten, oder verwirf sie.",
+  "Saved, but not linked to the gig yet": "Gespeichert, aber noch nicht mit dem Gig verknüpft",
+  "Couldn’t load “{name}”. {error}": "„{name}“ konnte nicht geladen werden. {error}",
+  "“{name}” has no songs yet.": "„{name}“ hat noch keine Songs.",
+  "Couldn’t copy. Select the words and copy them.": "Kopieren ging nicht. Markiere den Text und kopiere ihn.",
+  "Couldn’t save your order. Try again.": "Deine Reihenfolge konnte nicht gespeichert werden. Versuch es noch einmal.",
+  "Your new song order wasn’t saved. Someone changed the setlist.": "Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.",
+  "Use my order": "Meine Reihenfolge nehmen",
+  "Keep theirs": "Ihre behalten",
   // Gig residencies (250)
   "How often": "Wie oft",
   "One night": "Ein Abend",

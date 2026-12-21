@@ -3278,7 +3278,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 onCancel={setlistDraft.discard}
                 onSave={() => void setlistDraft.save()}
                 saving={setlistDraft.saving}
-                error={setlistDraft.error}
+                // Not linked yet (250): said once, by the list, with Try again.
+                error={setlistDraft.linkPending ? null : setlistDraft.error}
               />
             ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked ? (
               <PillButton
