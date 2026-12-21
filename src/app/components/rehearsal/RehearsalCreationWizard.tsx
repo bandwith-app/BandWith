@@ -592,10 +592,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     }
     setIsSubmitting(true);
     const finalTitle = getEffectiveTitle();
+    // Nobody picked (106) before the account was read: an empty list would mean everyone.
+    const me = currentUserId || (data.audienceNone ? (await supabase.auth.getUser()).data?.user?.id : null);
+    if (data.audienceNone && !me) {
+      setIsSubmitting(false);
+      return;
+    }
     const submitData = {
       ...data,
       // Nobody picked (106): only you are on it; an empty list would mean everyone.
-      ...(data.audienceNone ? { audienceIds: currentUserId ? [currentUserId] : [] } : {}),
+      ...(data.audienceNone ? { audienceIds: [me] } : {}),
       title: finalTitle,
       endTime,
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,

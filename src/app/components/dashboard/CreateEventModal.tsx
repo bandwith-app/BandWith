@@ -2321,7 +2321,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // Step 4, check and create (96): the optional extras, then the gig as it
   // will be saved, last, right above Create.
-  const renderSummaryCard = () => (
+  const editDateButton = (
+      <PillButton variant={laptopPose ? 'outline' : 'dark'} size="sm" fullWidth={!laptopPose} className={laptopPose ? 'self-start' : undefined} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
+        {t('Edit date & venue')}
+      </PillButton>
+  );
+  // Laptop pose: the card already stands on the Display, only its button lies here.
+  const renderSummaryCard = () => laptopPose ? <div className="flex">{editDateButton}</div> : (
       <div
         className="rounded-[24px] p-5 flex flex-col gap-3"
         style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
@@ -2353,11 +2359,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-body-md">{lineupSummary}</span>
         </div>
 
-        <div className="pt-1">
-          <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
-            {t('Edit date & venue')}
-          </PillButton>
-        </div>
+        <div className="pt-1">{editDateButton}</div>
       </div>
   );
 
