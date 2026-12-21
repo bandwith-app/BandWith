@@ -49,6 +49,7 @@ import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved'
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
+import { useWayBack } from '@/app/hooks/useAfterClose';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
@@ -516,6 +517,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
   const [balanceResume, setBalanceResume] = useState(0);
+  const reopenBalance = useWayBack(`balance:event:${event.eventId}`, () => {
+    setBalanceResume((n) => n + 1);
+    setIsBalanceOpen(true);
+  });
   // F1 (D5): one amount per gig, the accepted quote's total (admins only).
   const agreed = isAdmin && eventType === 'gig' && !isPersonalGig && event.paymentStatus !== 'tbd' ? agreedFromQuote(linkedQuote) : null;
   const feeAmount = Number(event.price) || 0;
@@ -3847,10 +3852,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ? () => {
                   setIsBalanceOpen(false);
                   // 183: back from Pricing (saved or not) the balance sheet opens again and reads the new details.
-                  onOpenBandSettings(() => {
-                    setBalanceResume((n) => n + 1);
-                    setIsBalanceOpen(true);
-                  });
+                  onOpenBandSettings(reopenBalance);
                 }
               : undefined
           }

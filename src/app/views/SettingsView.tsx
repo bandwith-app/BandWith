@@ -2,7 +2,7 @@ import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
-import { Toggle, IconButton, NavBackButton, PillButton, Selector } from '@/app/components/bw';
+import { Toggle, IconButton, NavBackButton, PillButton, Selector, SectionBack } from '@/app/components/bw';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandLogo } from '@/app/components/ui/BrandLogo';
 import {
@@ -82,6 +82,16 @@ interface SettingsViewProps {
   isAdmin?: boolean;
   /** No real band (`!useBandFeatures()`): the deputy or the solo tour (src/lib/tourRole.ts). */
   isSolo?: boolean;
+  /**
+   * Opened over a sheet or page in front (the plan from a share sheet's limit
+   * message, 12-20 case 17): Settings comes in front of it, and closing it
+   * returns there.
+   */
+  front?: boolean;
+  /** Its Back, named for where it returns ("Back to the quote"). */
+  backLabel?: string;
+  /** Bumped each time a section is asked for while Settings is open (case 28). */
+  sectionAsk?: number;
 }
 
 /* Card / Icon tile building blocks: ../components/settings/rows.tsx */
@@ -94,6 +104,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   initialSection = 'notifications',
   isAdmin = false,
   isSolo = false,
+  front = false,
+  backLabel,
+  sectionAsk = 0,
 }) => {
   const { signOut, user } = useAuth();
   const appVersion = useAppVersion();
@@ -197,6 +210,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
     onClose();
   };
+
+  // A section asked for while Settings is open (the plan from its message,
+  // over Notifications) shows that section (12-20 case 28).
+  const askSeen = useRef(sectionAsk);
+  useEffect(() => {
+    if (askSeen.current === sectionAsk) return;
+    askSeen.current = sectionAsk;
+    if (isKnownSection(initialSection)) setActiveSection(initialSection);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionAsk, initialSection]);
 
   // System Back (Android) from a section returns to the list, like the header back.
   useSystemBack(!twoPane && !!activeSection && openedFromMenu, () => setActiveSection(null));
@@ -882,7 +905,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }}
     >
       <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
-        {withBack && <NavBackButton size="sm" onClick={handleBack} />}
+        {withBack && (backLabel ? <SectionBack label={backLabel} full onClick={handleBack} /> : <NavBackButton size="sm" onClick={handleBack} />)}
         <h1 className="bw-h2 text-foreground truncate min-w-0 flex-1">{title}</h1>
       </div>
     </div>
@@ -903,7 +926,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     exit: { y: '100%' },
     transition: { type: 'tween' as const, duration: 0.3, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] },
   };
-  const layerClass = 'fixed inset-0 z-[70] bg-[var(--bg)] text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen';
+  const layerClass = (front ? 'fixed inset-0 z-[150]' : 'fixed inset-0 z-[70]') + ' bg-[var(--bg)] text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen';
   const layerStyle: React.CSSProperties = { overscrollBehaviorX: 'none', touchAction: 'pan-y' };
 
   // Figma "Open · Settings / Privacy & account | Account / Delete – confirm":
@@ -952,7 +975,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="bw-pane-dialog fixed inset-0 z-[80] bg-black/65 flex items-center justify-center p-6"
+            className={cn('bw-pane-dialog fixed inset-0 bg-black/65 flex items-center justify-center p-6', front ? 'z-[160]' : 'z-[80]')}
             onClick={closeDeleteConfirm}
           >
             <motion.div

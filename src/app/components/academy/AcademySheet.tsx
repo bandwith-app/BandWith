@@ -5,6 +5,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { useT } from '@/lib/i18n';
 import { useCloseOnBack } from '@/lib/overlayBack';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useTheme } from '@/lib/ThemeContext';
 import { academyDevice, academyUrl, type AcademyDevice, type AcademyTarget } from '@/lib/academy';
 import { usePosture } from '@/lib/posture';
@@ -55,7 +56,12 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
   const { resolvedTheme } = useTheme();
   const laptop = useLaptopPose();
   const device = useAcademyDevice(laptop);
+  // iPhone Duo: the rail stays above the guide (12).
+  const { rail } = useRailLayout();
   useCloseOnBack(true, onClose);
+  // Another menu item, or a page opened from a notification: the guide goes
+  // with the screen it was about (12). Opened again, it starts on its topic.
+  useCloseOnNavigate(true, onClose);
 
   // The URL keeps the device the guide opened on (a new device would reload
   // it); later changes (the Duo opened or folded) are posted to the page,
@@ -115,7 +121,9 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="bw-pane-detail fixed inset-0 z-[200] flex flex-col bg-background text-foreground"
+      // iPhone Duo: under the rail (z-190), so a menu item stays a tap away
+      // and picking one closes the guide (12-20 case 12).
+      className={`bw-pane-detail fixed inset-0 ${rail ? 'z-[185]' : 'z-[200]'} flex flex-col bg-background text-foreground`}
       style={{ paddingTop: 'var(--safe-top, env(safe-area-inset-top))' }}
     >
       {bar}
