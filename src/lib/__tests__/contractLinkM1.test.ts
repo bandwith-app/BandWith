@@ -36,10 +36,10 @@ vi.mock('@/lib/supabase', () => ({
 import * as contracts from '@/lib/services/contracts';
 import {
   CONTRACT_EMAIL_STRINGS,
-  claimContractEmailSlot,
+  CONTRACT_EMAIL_REFUSALS,
   contractEmailIdempotencyKey,
   contractEmailVars,
-  contractEmailWaitMs,
+  contractGateRefusal,
   contractPageUrl,
   pickContractEmailLang,
 } from '../../../supabase/functions/_shared/contract-email';
@@ -85,8 +85,21 @@ describe('the app: the contract\'s link and its email', () => {
   });
 
   it('BandWith emails it: send-email, type contract, with the contract and the language', async () => {
-    expect(await contracts.sendContractEmail('c-1', 'fr')).toEqual({ ok: true });
+    expect(await contracts.sendContractEmail('c-1', 'fr')).toEqual({ ok: true, marked: true });
     expect(db.invoke).toEqual([{ fn: 'send-email', body: { type: 'contract', data: { contractId: 'c-1', lang: 'fr' } } }]);
+  });
+
+  it('review 2 M3: the server marks it Sent; the app is told when it could not (marked: false)', async () => {
+    db.invokeResult = { data: { success: true, marked: false }, error: null };
+    expect(await contracts.sendContractEmail('c-1', 'en')).toEqual({ ok: true, marked: false });
+  });
+
+  it('review 2 H1: every refusal code reaches the app (the daily cap, a signed contract, the plan)', async () => {
+    for (const code of ['daily_limit', 'contract_signed', 'plan_limit', 'no_client_email']) {
+      const context = new Response(JSON.stringify({ success: false, code }), { status: 429 });
+      db.invokeResult = { data: null, error: Object.assign(new Error('non-2xx'), { context }) };
+      expect(await contracts.sendContractEmail('c-1', 'en'), code).toMatchObject({ ok: false, code });
+    }
   });
 
   it('says why an email did not go (one a minute: how long to wait)', async () => {
@@ -161,48 +174,22 @@ describe('send-email: the contract email (review M1)', () => {
     expect(pickContractEmailLang('xx')).toBe('en');
   });
 
-  it('one email a minute per contract: of two taps only one takes the slot; a refused send gives it back', async () => {
-    let emailedAt: string | null = null;
-    const updates: Record<string, unknown>[] = [];
-    const client = {
-      from: (table: string) => ({
-        update: (values: Record<string, unknown>) => {
-          expect(table).toBe('contracts');
-          updates.push(values);
-          const filters: string[] = [];
-          const q: any = {
-            eq: (c: string, v: unknown) => {
-              filters.push(`${c}=${v}`);
-              return q;
-            },
-            or: (f: string) => {
-              filters.push(f);
-              return q;
-            },
-            select: async () => {
-              const free = emailedAt == null || Date.parse(emailedAt) < Date.parse(String(filters.find((f) => f.startsWith('emailed_at.is.null'))?.split('lt.')[1]));
-              if (!free) return { data: [], error: null };
-              emailedAt = String(values.emailed_at);
-              return { data: [{ id: 'c-1' }], error: null };
-            },
-            then: (resolve: (v: { error: null }) => void) => {
-              if (filters.includes(`emailed_at=${emailedAt}`)) emailedAt = (values.emailed_at as string | null) ?? null;
-              resolve({ error: null });
-            },
-          };
-          return q;
-        },
-      }),
-    };
-    const now = Date.parse('2026-12-21T15:00:00Z');
-    const first = await claimContractEmailSlot(client, 'c-1', null, now);
-    expect(first?.at).toBe('2026-12-21T15:00:00.000Z');
-    expect(await claimContractEmailSlot(client, 'c-1', null, now + 1000)).toBeNull();
-    expect(contractEmailWaitMs(emailedAt, now + 1000)).toBe(59_000);
-    await first!.release();
-    expect(emailedAt).toBeNull();
-    expect(await claimContractEmailSlot(client, 'c-1', null, now + 2000)).not.toBeNull();
-    expect(contractEmailIdempotencyKey('c-1', first!.at)).toBe('contract-email/c-1/2026-12-21T15:00:00.000Z');
+  it('review 2 H1: the server\'s gate says yes only with a token, an address and a slot; every refusal has a status and a code', () => {
+    const at = '2026-12-21T15:00:00+00:00';
+    expect(contractGateRefusal({ ok: true, token: TOKEN, to: 'events@northwind.example', at })).toBeNull();
+    // Anything else is a refusal, even an answer nobody expected.
+    expect(contractGateRefusal(null)).toMatchObject({ status: 409, code: 'not_allowed' });
+    expect(contractGateRefusal({ ok: true })).toMatchObject({ code: 'not_allowed' });
+    expect(contractGateRefusal({ ok: true, token: 'short', to: 'a@b.co', at })).toMatchObject({ code: 'not_allowed' });
+    expect(contractGateRefusal({ ok: false, code: 'constructor' })).toMatchObject({ code: 'not_allowed' });
+    expect(contractGateRefusal({ ok: false, code: 'daily_limit', limit: 30 })).toEqual({ status: 429, code: 'daily_limit', error: CONTRACT_EMAIL_REFUSALS.daily_limit.error });
+    expect(contractGateRefusal({ ok: false, code: 'contract_signed' })).toMatchObject({ status: 409, code: 'contract_signed' });
+    expect(contractGateRefusal({ ok: false, code: 'plan_limit' })).toMatchObject({ status: 402, code: 'plan_limit' });
+    expect(contractGateRefusal({ ok: false, code: 'rider' })).toMatchObject({ status: 400 });
+    expect(contractGateRefusal({ ok: false, code: 'no_client_email' })).toMatchObject({ status: 400 });
+    // One a minute: how long to wait, rounded up.
+    expect(contractGateRefusal({ ok: false, code: 'too_soon', retry_after: 41.2 })).toEqual({ status: 429, code: 'too_soon', error: 'An email was just sent', retry_after: 42 });
+    expect(contractEmailIdempotencyKey('c-1', at)).toBe(`contract-email/c-1/${at}`);
   });
 
   it('send-email: from the app only, an admin of the contract\'s band, never a rider, no attachment', () => {
@@ -210,16 +197,21 @@ describe('send-email: the contract email (review M1)', () => {
     const fn = SEND_EMAIL.slice(SEND_EMAIL.indexOf('async function sendContractEmail'), SEND_EMAIL.indexOf('async function sendQuoteFinalEmail'));
     expect(fn).toMatch(/caller\.kind !== "user"/);
     expect(fn).toMatch(/requireBandAdmin\(admin, caller\.id, c\.band_id\)/);
-    expect(fn).toMatch(/c\.type === "rider"/);
-    expect(fn).toMatch(/contractEmailWaitMs\(c\.emailed_at\)/);
-    expect(fn).toMatch(/claimContractEmailSlot\(/);
-    expect(fn).toMatch(/contractEmailIdempotencyKey\(c\.id, slot\.at\)/);
+    // Review 2 H1: the limits are the database's (one transaction), asked before anything is sent.
+    expect(fn).toMatch(/admin\.rpc\("bw_contract_email_begin", \{ p_contract_id: c\.id, p_user_id: caller\.id \}\)/);
+    expect(fn).toMatch(/contractGateRefusal\(gateRaw\)/);
+    expect(fn.indexOf('bw_contract_email_begin')).toBeLessThan(fn.indexOf('resend("/emails"'));
+    expect(fn.indexOf('RESEND_API_KEY')).toBeLessThan(fn.indexOf('bw_contract_email_begin'));
+    expect(fn).not.toMatch(/\.update\(/); // it never writes the contract itself: the database functions do
+    expect(fn).toMatch(/contractEmailIdempotencyKey\(c\.id, gate\.at\)/);
     expect(fn).toMatch(/replyTo\(\{ configured: REPLY_TO, person: caller\.email \}\)/);
-    expect(fn).toMatch(/sentNothing\(e\)\) \{\n\s+await slot\.release\(\)/);
+    expect(fn).toMatch(/sentNothing\(e\)\) \{\n\s+await give\(\)/);
+    // Accepted: the server marks a Draft contract Sent (M3).
+    expect(fn).toMatch(/admin\.rpc\("bw_contract_email_done", \{ p_contract_id: c\.id \}\)/);
+    expect(fn.indexOf('resend("/emails"')).toBeLessThan(fn.indexOf('bw_contract_email_done'));
     expect(fn).toMatch(/renderEmail\("contract-link"/);
     expect(fn).not.toMatch(/attachments/);
     // The admin check comes before anything about the contract is said.
-    expect(fn.indexOf('requireBandAdmin')).toBeLessThan(fn.indexOf('no_link'));
-    expect(fn.indexOf('requireBandAdmin')).toBeLessThan(fn.indexOf('no_client_email'));
+    expect(fn.indexOf('requireBandAdmin')).toBeLessThan(fn.indexOf('bw_contract_email_begin'));
   });
 });

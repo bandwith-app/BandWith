@@ -14,6 +14,8 @@ const db = vi.hoisted(() => ({
   ops: [] as { table: string; op: string; arg?: unknown }[],
   uploads: [] as { bucket: string; path: string }[],
   removed: [] as { bucket: string; paths: string[] }[],
+  /** What the bucket's signed-contracts folder holds (storage.list). */
+  stored: [] as string[],
 }));
 vi.mock('@/lib/supabase', () => ({
   getSafeUser: vi.fn(),
@@ -33,6 +35,10 @@ vi.mock('@/lib/supabase', () => ({
           db.uploads.push({ bucket, path });
           return { data: { path }, error: null };
         },
+        list: async (_folder: string, opts?: { search?: string }) => ({
+          data: db.stored.filter((n) => !opts?.search || n.includes(opts.search)).map((name) => ({ name })),
+          error: null,
+        }),
         remove: async (paths: string[]) => {
           db.removed.push({ bucket, paths });
           return { data: paths.map((name) => ({ name })), error: null };
@@ -63,6 +69,7 @@ beforeEach(() => {
   db.ops.length = 0;
   db.uploads.length = 0;
   db.removed.length = 0;
+  db.stored = [];
 });
 
 describe('B1 the signed copy is the contract\'s, for admins only', () => {
@@ -76,21 +83,23 @@ describe('B1 the signed copy is the contract\'s, for admins only', () => {
     expect(data?.file_url).toBe(`sb://band-files/${db.uploads[0].path}`);
   });
 
-  it('Replace removes the copy it replaces; a ref that isn\'t this contract\'s copy is never touched', async () => {
+  it('Replace keeps the earlier copy, under its own path (review 2 L4: Undo must not point to a deleted file)', async () => {
     const old = 'sb://band-files/b-1/signed-contracts/c-1-aaaa-old.pdf';
-    await contracts.saveSignedCopy({ ...signed, file_url: old }, pdf(), 'Wedding agreement (signed).pdf');
-    expect(db.removed).toEqual([{ bucket: 'band-files', paths: ['b-1/signed-contracts/c-1-aaaa-old.pdf'] }]);
-    db.removed.length = 0;
-    // A shared band file (a band_files row) or another contract's copy stays.
-    await contracts.saveSignedCopy({ ...signed, file_url: 'sb://band-files/b-1/1234-setlist.pdf' }, pdf(), 'x.pdf');
-    await contracts.saveSignedCopy({ ...signed, file_url: 'sb://band-files/b-1/signed-contracts/c-2-bbbb-other.pdf' }, pdf(), 'x.pdf');
+    const { data } = await contracts.saveSignedCopy({ ...signed, file_url: old }, pdf(), 'Wedding agreement (signed).pdf');
     expect(db.removed).toEqual([]);
+    expect(data?.file_url).toBe(`sb://band-files/${db.uploads[0].path}`);
+    expect(data?.file_url).not.toBe(old);
+    expect(db.uploads[0].path).toMatch(/^b-1\/signed-contracts\/c-1-/);
   });
 
-  it('deleting the contract removes its signed copy', async () => {
-    const { error } = await contracts.deleteContract('c-1', { band_id: 'b-1', file_url: 'sb://band-files/b-1/signed-contracts/c-1-aaaa-old.pdf' });
+  it('deleting the contract removes its signed copy and the earlier ones a Replace kept', async () => {
+    db.stored = ['c-1-aaaa-old.pdf', 'c-1-bbbb-new.pdf', 'c-2-cccc-other.pdf'];
+    const { error } = await contracts.deleteContract('c-1', { band_id: 'b-1', file_url: 'sb://band-files/b-1/signed-contracts/c-1-bbbb-new.pdf' });
     expect(error).toBeNull();
-    expect(db.removed).toEqual([{ bucket: 'band-files', paths: ['b-1/signed-contracts/c-1-aaaa-old.pdf'] }]);
+    expect(db.removed).toEqual([
+      { bucket: 'band-files', paths: ['b-1/signed-contracts/c-1-bbbb-new.pdf'] },
+      { bucket: 'band-files', paths: ['b-1/signed-contracts/c-1-aaaa-old.pdf', 'b-1/signed-contracts/c-1-bbbb-new.pdf'] },
+    ]);
   });
 
   it('only a PDF or a picture is taken', async () => {
@@ -125,6 +134,29 @@ describe('M3 Keep this date', () => {
     const kept = { ...signed, gig_date_kept: '2026-11-28' };
     expect(form.gigMovedTo(kept, { 'e-1': '2026-11-28' })).toBeNull();
     expect(form.gigMovedTo(kept, { 'e-1': '2026-12-05' })).toBe('2026-12-05');
+  });
+});
+
+describe('review 2 M2: "Keep this date" ends when the document\'s date or gig changes', () => {
+  const kept = { ...signed, status: 'draft' as const, gig_date_kept: '2026-11-28', event_date: '2026-11-21', client_name: 'Emma Parker' };
+  const edits = (over: Partial<contracts.ContractEdits> = {}): contracts.ContractEdits => ({
+    type: 'contract', title: 'Wedding agreement', clientName: 'Emma Parker', clientEmail: '', eventName: '', eventDate: '2026-11-21', expiresOn: '', content: '', eventId: 'e-1', ...over,
+  });
+  const patchOf = () => db.ops.find((o) => o.op === 'update')?.arg as Record<string, unknown>;
+
+  it('a new document date clears it', async () => {
+    await contracts.saveContractEdits('c-1', edits({ eventDate: '2026-11-28' }), kept);
+    expect(patchOf().gig_date_kept).toBeNull();
+  });
+
+  it('another gig clears it', async () => {
+    await contracts.saveContractEdits('c-1', edits({ eventId: 'e-2' }), kept);
+    expect(patchOf().gig_date_kept).toBeNull();
+  });
+
+  it('an edit that keeps the date and the gig leaves it alone', async () => {
+    await contracts.saveContractEdits('c-1', edits({ title: 'Wedding agreement v2' }), kept);
+    expect('gig_date_kept' in patchOf()).toBe(false);
   });
 });
 

@@ -141,27 +141,30 @@ export const CONTRACT_EMAIL_STRINGS: Record<ContractEmailLang, Strings> = {
     greet: "Olá, {name},",
     greetNoName: "Olá,",
     subject: "{band} — Contrato: {title}",
-    preheader: "{band} enviou-lhe o contrato “{title}” para ler e assinar.",
+    preheader: "{band} enviou para você o contrato “{title}” para ler e assinar.",
     kicker: "Contrato",
-    headline: "O seu contrato\nestá pronto.",
-    intro: "{band} enviou-lhe o contrato “{title}”. Abra-o para o ler e descarregar o PDF. Não precisa de conta.",
+    headline: "Seu contrato\nestá pronto.",
+    intro: "{band} enviou para você o contrato “{title}”. Abra para ler e baixar o PDF. Não precisa de conta.",
     cta: "Abrir o contrato",
     event: "Evento",
     date: "Data",
     pdfTitle: "O PDF",
-    pdfText: "Pode descarregar o PDF na página do contrato.",
+    pdfText: "Você pode baixar o PDF na página do contrato.",
     noteTitle: "A assinatura",
-    noteText: "Leia-o, assine-o e devolva-o a {band}: responda a este email com a cópia assinada.",
+    noteText: "Leia, assine e devolva para {band}: responda a este e-mail com a cópia assinada.",
     fallbackTitle: "O botão não funciona?",
     fallbackText: "Cole este link no seu navegador:",
-    footer: "Recebe este email porque {band} enviou um contrato para {to} através do BandWith. As respostas a este email chegam a {band}.",
+    footer: "Você está recebendo este e-mail porque {band} enviou um contrato para {to} pelo BandWith. As respostas a este e-mail chegam a {band}.",
   },
 };
+
+/** An own key (not "constructor", "toString"…): Object.hasOwn, spelled for the app's older TypeScript lib too. */
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
 export const pickContractEmailLang = (lang: unknown): ContractEmailLang =>
-  typeof lang === "string" && lang in CONTRACT_EMAIL_STRINGS ? (lang as ContractEmailLang) : "en";
+  typeof lang === "string" && hasOwn(CONTRACT_EMAIL_STRINGS, lang) ? (lang as ContractEmailLang) : "en";
 
 /** "2026-12-12" in the client's language ("December 12, 2026"); "" when unknown. */
 export function contractEmailDate(date: unknown, lang: ContractEmailLang): string {
@@ -224,61 +227,44 @@ export function contractEmailVars(i: ContractEmailInput): Record<string, string>
   };
 }
 
-// ── One email a minute per contract (the quote emails' rule, round 4) ──────
+// ── The server's gate (migration 297: bw_contract_email_begin) ─────────────
+// One email a minute per contract, 30 a band a day, a plan check on the first
+// send, never a signed contract or a rider: all decided in the database in one
+// transaction (review 2, H1). send-email only turns its answer into a response.
 
-/** The same interval as the quote emails (QUOTE_EMAIL_INTERVAL_MS). */
-export const CONTRACT_EMAIL_INTERVAL_MS = 60 * 1000;
-
-const ms = (iso: string | null | undefined) => {
-  const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? t : null;
+/** What bw_contract_email_begin answers when it refuses (the app turns each `code` into its own message). */
+export const CONTRACT_EMAIL_REFUSALS: Record<string, { status: number; error: string }> = {
+  rider: { status: 400, error: "A rider is shared with its own web link" },
+  contract_signed: { status: 409, error: "A signed contract is not emailed again" },
+  no_client_email: { status: 400, error: "The contract has no client email" },
+  too_soon: { status: 429, error: "An email was just sent" },
+  plan_limit: { status: 402, error: "The plan's client limit is reached" },
+  daily_limit: { status: 429, error: "The band reached today's limit of contract emails" },
 };
 
-/** How long until the contract may get another email (0 = now). */
-export function contractEmailWaitMs(emailedAt: string | null | undefined, now = Date.now(), intervalMs = CONTRACT_EMAIL_INTERVAL_MS): number {
-  const last = ms(emailedAt);
-  return last == null ? 0 : Math.max(0, last + intervalMs - now);
+export interface ContractGate {
+  ok: boolean;
+  code?: string;
+  token?: string;
+  to?: string;
+  at?: string;
+  retry_after?: number;
+  prev_emailed_at?: string | null;
+  prev_token?: string | null;
+  prev_token_email?: string | null;
 }
 
-// The part of the Supabase client used here (keeps this module testable).
-type Filter = {
-  eq: (column: string, value: unknown) => Filter;
-  or: (filters: string) => Filter;
-  select: (columns: string) => PromiseLike<{ data: unknown[] | null; error: unknown }>;
-} & PromiseLike<{ error: unknown }>;
-export interface ContractClaimClient {
-  from: (table: string) => { update: (values: Record<string, unknown>) => Filter };
+/** The refusal to send back for the gate's answer, or null when it let the send through (an unknown answer is a refusal too). */
+export function contractGateRefusal(gate: unknown): { status: number; code: string; error: string; retry_after?: number } | null {
+  const g = (gate ?? {}) as ContractGate;
+  if (g.ok === true && typeof g.token === "string" && /^[0-9a-f]{64}$/.test(g.token) && typeof g.to === "string" && typeof g.at === "string") return null;
+  const code = typeof g.code === "string" && hasOwn(CONTRACT_EMAIL_REFUSALS, g.code) ? g.code : "not_allowed";
+  const r = hasOwn(CONTRACT_EMAIL_REFUSALS, code) ? CONTRACT_EMAIL_REFUSALS[code] : { status: 409, error: "The contract can't be emailed now" };
+  const wait = Number(g.retry_after);
+  return { ...r, code, ...(code === "too_soon" && Number.isFinite(wait) && wait > 0 ? { retry_after: Math.ceil(wait) } : {}) };
 }
 
-/**
- * Takes the contract's email slot with one conditional update on
- * contracts.emailed_at (297): of two taps (or two admins) at the same
- * moment only one gets the row and sends. A refused send gives it back,
- * unless a later send took it meanwhile.
- */
-export async function claimContractEmailSlot(
-  admin: ContractClaimClient,
-  contractId: string,
-  previous: string | null,
-  now = Date.now(),
-  intervalMs = CONTRACT_EMAIL_INTERVAL_MS,
-): Promise<{ at: string; release: () => PromiseLike<unknown> } | null> {
-  const at = new Date(now).toISOString();
-  const cutoff = new Date(now - intervalMs).toISOString();
-  const { data, error } = await admin
-    .from("contracts")
-    .update({ emailed_at: at })
-    .eq("id", contractId)
-    .or(`emailed_at.is.null,emailed_at.lt.${cutoff}`)
-    .select("id");
-  if (error || !Array.isArray(data) || data.length === 0) return null;
-  return {
-    at,
-    release: () => admin.from("contracts").update({ emailed_at: previous }).eq("id", contractId).eq("emailed_at", at),
-  };
-}
-
-/** One key per claimed slot, so a retry of the same send is one email. */
+/** One key per slot the gate gave (its `at`), so a retry of the same send is one email. */
 export const contractEmailIdempotencyKey = (contractId: string, slotAt: string): string => `contract-email/${contractId}/${slotAt}`;
 
 export { MailServiceError };

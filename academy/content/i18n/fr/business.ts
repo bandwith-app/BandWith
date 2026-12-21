@@ -767,7 +767,7 @@ const business: AreaText = {
             "**Copier le lien** copie le message avec le lien (« Lien copié ») ; **WhatsApp** s’ouvre avec le même message. Le contrat passe **Envoyé** dès qu’il part : « Marqué comme envoyé ».",
           ],
         },
-        { type: "p", text: "Le lien ouvre toujours le contrat tel qu’il est maintenant ; aucun compte n’est nécessaire. Quand le client l’ouvre, le contrat passe **Vu**. Si tu modifies un contrat après l’avoir envoyé, sa page indique que le groupe le met à jour jusqu’à ce que tu l’envoies à nouveau. Un e-mail par minute et par contrat : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. »" },
+        { type: "p", text: "Le lien ouvre toujours le contrat tel qu’il est maintenant ; aucun compte n’est nécessaire. Quand le client l’ouvre, le contrat passe **Vu**. Si tu modifies un contrat après l’avoir envoyé, sa page indique que le groupe le met à jour jusqu’à ce que tu l’envoies à nouveau. Un e-mail par minute et par contrat : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Un groupe peut envoyer au plus 30 contrats par e-mail par jour (« Le groupe a atteint la limite d’aujourd’hui pour les e-mails de contrat. Partage le lien ou réessaie demain. »), et un contrat signé n’est pas renvoyé. Si tu envoies le contrat à une autre adresse, le lien reçu par la première adresse ne fonctionne plus. Quand BandWith l’a envoyé, un contrat en Brouillon passe tout seul à **Envoyé**." },
         {
           type: "steps",
           title: "Exporter ou imprimer",

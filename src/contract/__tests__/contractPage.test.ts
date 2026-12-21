@@ -70,6 +70,59 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('/contract.html sends the band member\'s session (review 2 L1)', () => {
+  const KEY = 'sb-example-auth-token';
+  const headersOf = (init: RequestInit) => (init.headers ?? {}) as Record<string, string>;
+  const watch = (answers: number[] = [200]) => {
+    const seen: Record<string, string>[] = [];
+    stub(view);
+    let n = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        seen.push(headersOf(init));
+        const status = answers[Math.min(n++, answers.length - 1)];
+        return new Response(status === 200 ? JSON.stringify(view) : '{}', { status });
+      }),
+    );
+    return seen;
+  };
+  afterEach(() => window.localStorage.removeItem(KEY));
+  const session = (over: Record<string, unknown> = {}) =>
+    window.localStorage.setItem(KEY, JSON.stringify({ access_token: 'member.jwt.token', expires_at: Math.floor(Date.now() / 1000) + 3600, ...over }));
+
+  it('a signed-in member: the Bearer token goes with the call (so the server knows it is the band)', async () => {
+    session();
+    const seen = watch();
+    await open(() => document.querySelector('h1'));
+    expect(seen).toHaveLength(1);
+    expect(seen[0].Authorization).toBe('Bearer member.jwt.token');
+    expect(seen[0].apikey).toBe('sb_publishable_test');
+  });
+
+  it('the client (no session): no Authorization header', async () => {
+    const seen = watch();
+    await open(() => document.querySelector('h1'));
+    expect(seen[0].Authorization).toBeUndefined();
+  });
+
+  it('an expired session is not sent', async () => {
+    session({ expires_at: Math.floor(Date.now() / 1000) - 60 });
+    const seen = watch();
+    await open(() => document.querySelector('h1'));
+    expect(seen[0].Authorization).toBeUndefined();
+  });
+
+  it('a revoked token never costs the page: asked again without it', async () => {
+    session();
+    const seen = watch([401, 200]);
+    await open(() => document.querySelector('h1'));
+    expect(seen).toHaveLength(2);
+    expect(seen[0].Authorization).toBe('Bearer member.jwt.token');
+    expect(seen[1].Authorization).toBeUndefined();
+  });
+});
+
 describe('/contract.html (12-20 review M1)', () => {
   it('reads the contract with the token only, and shows its printable fields', async () => {
     const calls = stub(view);

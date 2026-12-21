@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
   bandFiles: 0,
   // Review M1: the contract's client link and its email.
   calls: [] as string[],
-  emailResult: { ok: true } as { ok: boolean; code?: string },
+  emailResult: { ok: true, marked: true } as { ok: boolean; code?: string; marked?: boolean },
   external: [] as string[],
   shared: 0,
   /** Updates that fail (the next N), to see the rider's "Mark as sent". */
@@ -76,6 +76,11 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   sendContractEmail: vi.fn(async (id: string, lang: string) => {
     h.calls.push(`email:${id}:${lang}`);
     return h.emailResult;
+  }),
+  // Review 2 M3: after the email the app only reloads the contract (the server marked it Sent).
+  fetchContract: vi.fn(async (id: string) => {
+    h.calls.push(`reload:${id}`);
+    return { data: { ...h.rows.find((r) => r.id === id), status: 'sent', sent_at: '2026-12-21T15:00:00Z' }, error: null };
   }),
   markContractSent: vi.fn(async (id: string, email?: string | null) => {
     h.calls.push(`sent:${email ?? ''}`);
@@ -149,7 +154,7 @@ beforeEach(() => {
   h.deleted = [];
   h.bandFiles = 0;
   h.calls = [];
-  h.emailResult = { ok: true };
+  h.emailResult = { ok: true, marked: true };
   h.external = [];
   h.shared = 0;
   h.failUpdates = 0;
@@ -326,10 +331,23 @@ describe('Contracts & docs · block 6 review', () => {
     expect(h.updates[h.updates.length - 1]?.patch).toEqual({
       event_date: '2026-11-21',
       content: 'When and where: Nov 21 · Glenwood Manor.',
+      gig_date_kept: null,
       status: 'signed',
       signed_at: '2026-11-10T10:00:00Z',
       file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf',
     });
+  });
+
+  it('review 2 M2: following a gig that moved again clears the date kept before, and Undo puts it back', async () => {
+    h.rows = [{ ...wedding, gig_date_kept: '2026-11-28' }];
+    h.gigDates = { 'e-9': '2026-12-05' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
+    await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-12-05', gig_date_kept: null }));
+    const undo = toasts.find((x) => x.message === 'Date updated')?.action;
+    await undo!.onClick();
+    expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-21', gig_date_kept: '2026-11-28' });
   });
 
   it('H1 Not now leaves the signed contract as it is', async () => {
@@ -402,7 +420,8 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     expect(within(sheet).getByText('BandWith emails the client a link to the contract, with the PDF on its page.')).toBeTruthy();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
     fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'sent:emma.parker@example.com']));
+    // Review 2 M3: the server marks it Sent after the email; the app only reloads (no 'sent:' write from here).
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1']));
     // The server reads the address on the contract: saved before the email.
     expect(h.updates).toContainEqual({ id: 'c-1', patch: { client_email: 'emma.parker@example.com' } });
     expect(toasts.some((x) => x.message === 'Email sent to emma.parker@example.com')).toBe(true);
@@ -410,6 +429,35 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     expect(h.shared).toBe(0);
     expect(h.external).toEqual([]);
     await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
+  });
+
+  it('review 2 M3: the email went out but the server could not mark it Sent: "Mark as sent" retries that alone', async () => {
+    h.emailResult = { ok: true, marked: false };
+    const { sheet, ways } = await openSend();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
+    expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1']);
+    // The email is not sent a second time: only the mark is retried.
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1', 'sent:emma.parker@example.com']));
+    await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
+  });
+
+  it('review 2 H1: the band\'s daily cap and a signed contract each say so', async () => {
+    for (const [code, message] of [
+      ['daily_limit', 'The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.'],
+      ['contract_signed', 'This contract is signed, so it isn\'t emailed again.'],
+    ] as const) {
+      h.emailResult = { ok: false, code };
+      h.calls.length = 0;
+      const { sheet, ways } = await openSend();
+      fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
+      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      expect(await within(sheet).findByText(message)).toBeTruthy();
+      expect(h.calls.some((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toBe(false);
+      cleanup();
+    }
   });
 
   it('Email refused (one a minute): it says so and the contract is not marked sent', async () => {

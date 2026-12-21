@@ -64,6 +64,7 @@ import {
   standardTerms,
   type LinkableEvent,
   markContractSent,
+  fetchContract,
   checkContractSend,
   contractShareLink,
   sendContractEmail,
@@ -728,8 +729,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     const wentOut = !!contract.sent_at || contract.status === 'signed';
     const moved = moveDateInTextChecked(contract.content, contract.event_date!.slice(0, 10), date);
     const patch: Partial<Contract> = isRider(contract)
-      ? { event_date: date, content: moved.text, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
-      : { event_date: date, content: moved.text, ...(contract.status !== 'draft' ? { status: 'draft' as const, signed_at: null } : {}) };
+      ? { event_date: date, content: moved.text, gig_date_kept: null, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
+      : { event_date: date, content: moved.text, gig_date_kept: null, ...(contract.status !== 'draft' ? { status: 'draft' as const, signed_at: null } : {}) };
     const before = Object.fromEntries(Object.keys(patch).map((k) => [k, (contract as unknown as Record<string, unknown>)[k] ?? null])) as Partial<Contract>;
     const { data, error } = await updateContract(contract.id, patch);
     setBusy(null);
@@ -814,14 +815,29 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     return null;
   };
 
-  /** Review M1: the client's address is saved on the contract (send-email reads it there), then BandWith emails the link. */
-  const emailContract = async (contract: Contract, to: string, lang: Locale): Promise<{ ok: boolean; code?: string }> => {
+  /**
+   * Review M1: the client's address is saved on the contract (send-email reads it there), then BandWith emails the link.
+   * Review 2 M3: the server marks a Draft contract Sent once the email is accepted; here the contract is only reloaded.
+   */
+  const emailContract = async (contract: Contract, to: string, lang: Locale): Promise<{ ok: boolean; code?: string; marked?: boolean }> => {
     if ((contract.client_email ?? '').trim().toLowerCase() !== to.trim().toLowerCase()) {
       const { data, error } = await updateContract(contract.id, { client_email: to.trim() });
       if (error || !data) return { ok: false, code: 'not_saved' };
       replaceContract(data);
     }
-    return sendContractEmail(contract.id, lang);
+    const res = await sendContractEmail(contract.id, lang);
+    if (res.ok) {
+      const fresh = await fetchContract(contract.id);
+      if (fresh.data) replaceContract(fresh.data);
+    }
+    return res;
+  };
+
+  /** The email went out and the server marked the contract Sent: the send screen closes. */
+  const emailedAndMarked = () => {
+    setSendingId(null);
+    // It may have used the month's last client event: the admin's heads-up (planNudge).
+    void notePlanUse(bandId, 'client_events_month');
   };
 
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
@@ -1392,6 +1408,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         }}
         contractLink={(c, lang) => contractShareLink(c.id, lang)}
         emailContract={emailContract}
+        emailedAndMarked={emailedAndMarked}
       />
 
       {/* 12-20 #166: the signed copy, kept with the contract (admins only). */}

@@ -131,8 +131,9 @@
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
 -- 297 (12-20 review M3 and M1, block 6 #170 #167: a contract keeps its date when its gig moves, its
--- column and grant; the client's contract link, a line of each new function: bw_contract_share_link
--- and bw_contract_view),
+-- column and grant; the client's contract link and its server-side guard, a line of each new function:
+-- bw_contract_share_link, bw_contract_view, bw_contract_email_begin, bw_contract_email_release,
+-- bw_contract_email_done and the server-only columns' trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -371,6 +372,10 @@ marker(m, f, txt) AS (VALUES
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
   ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
   ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
+  ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
+  ('297', 'bw_contract_email_done', 'WHERE id = p_contract_id AND type <> ''rider'' AND status = ''draft'';'),
+  ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -906,8 +911,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, '12-20 review M1 (297)') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_share_link' AND strpos(src, '12-20 review M1 (297)') > 0)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_contract_view(text,boolean)'), 'EXECUTE'), false)
-          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_share_link(uuid)'), 'EXECUTE'), false),
-          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at; bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside)')
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_share_link(uuid)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'view_token_email')
+          AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols' AND tgrelid = to_regclass('public.contracts') AND NOT tgisinternal)
+          AND to_regclass('public.contract_email_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_daily', 'SELECT'), false)
+          AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false),
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band daily cap table contract_email_daily (no access for signed-in users)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

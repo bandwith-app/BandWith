@@ -767,7 +767,7 @@ const business: AreaText = {
             "**Copia link** copia il messaggio con il link (“Link copiato”); **WhatsApp** si apre con lo stesso messaggio. Il contratto risulta **Inviato** appena parte: “Segnato come inviato”.",
           ],
         },
-        { type: "p", text: "Il link apre sempre il contratto com’è ora; non serve un account. Quando il cliente lo apre, il contratto risulta **Visualizzato**. Se modifichi un contratto dopo averlo inviato, la sua pagina dice che la band lo sta aggiornando finché non lo invii di nuovo. Un’email al minuto per contratto: “Un’email è appena partita. Aspetta un minuto e riprova.”" },
+        { type: "p", text: "Il link apre sempre il contratto com’è ora; non serve un account. Quando il cliente lo apre, il contratto risulta **Visualizzato**. Se modifichi un contratto dopo averlo inviato, la sua pagina dice che la band lo sta aggiornando finché non lo invii di nuovo. Un’email al minuto per contratto: “Un’email è appena partita. Aspetta un minuto e riprova.” Una band può inviare al massimo 30 contratti al giorno per email (“La band ha raggiunto il limite di oggi per le email dei contratti. Condividi il link oppure riprova domani.”), e un contratto firmato non viene inviato di nuovo. Se invii il contratto a un altro indirizzo, il link ricevuto dal primo indirizzo smette di funzionare. Quando BandWith l’ha inviato, un contratto in Bozza passa da solo a **Inviato**." },
         {
           type: "steps",
           title: "Esportare o stampare",

@@ -49,7 +49,9 @@ export interface ContractSendSheetProps {
   /** Review M1: the contract's client link (/contract.html) in the client's language. */
   contractLink?: (contract: Contract, lang: Locale) => Promise<{ data: string | null; error: Error | null }>;
   /** Review M1: BandWith emails the client the link (the address saved on the contract first). */
-  emailContract?: (contract: Contract, to: string, lang: Locale) => Promise<{ ok: boolean; code?: string }>;
+  emailContract?: (contract: Contract, to: string, lang: Locale) => Promise<{ ok: boolean; code?: string; marked?: boolean }>;
+  /** Review 2 M3: the email went out and the server marked the contract Sent: close, nothing more to record. */
+  emailedAndMarked?: (contract: Contract) => void;
 }
 
 /** Starts a clipboard write inside the tap (iOS keeps it only there) for a text that comes later. */
@@ -76,7 +78,7 @@ const canShareFiles = (): boolean => {
   }
 };
 
-export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract }) => {
+export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract, emailedAndMarked }) => {
   const t = useT();
   const [email, setEmail] = useState('');
   const [lang, setLang] = useState<Locale>('en');
@@ -85,6 +87,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   const [error, setError] = useState<string | null>(null);
   /** Handed to the mail app / WhatsApp on a computer: did it go? */
   const [handedTo, setHandedTo] = useState<Channel | null>(null);
+  /** Review 2 M3: BandWith emailed it, but the contract could not be marked Sent: "Mark as sent" retries that alone. */
+  const [emailedNotMarked, setEmailedNotMarked] = useState(false);
 
   const id = contract?.id ?? null;
   useEffect(() => {
@@ -93,6 +97,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setLang(docLanguageFor(contract.client_email || contract.client_name));
     setError(null);
     setHandedTo(null);
+    setEmailedNotMarked(false);
     setBusy(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -237,14 +242,25 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
           setError(
             res.code === 'too_soon'
               ? t('An email was just sent. Wait a minute and try again.')
-              : res.code === 'email_not_configured'
-                ? t('Email is not set up on the server yet. Share the link instead.')
-                : t('The email could not be sent. Share the link instead.'),
+              : res.code === 'daily_limit'
+                ? t('The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow.')
+                : res.code === 'contract_signed'
+                  ? t('This contract is signed, so it isn\'t emailed again.')
+                  : res.code === 'email_not_configured'
+                    ? t('Email is not set up on the server yet. Share the link instead.')
+                    : t('The email could not be sent. Share the link instead.'),
           );
           return;
         }
         delivered = true;
-        if (await finish(c, to)) showAppToast(t('Email sent to {email}', { email: to }), 'success');
+        showAppToast(t('Email sent to {email}', { email: to }), 'success');
+        if (res.marked !== false) {
+          emailedAndMarked?.(c);
+          return;
+        }
+        // It went out but the server could not mark it Sent: say so, with "Mark as sent".
+        setError(t('Shared, but not marked as sent.'));
+        setEmailedNotMarked(true);
         return;
       }
       // F11: recorded (Sent) before the client gets the link.
@@ -296,7 +312,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     if (!contract || busy) return;
     setBusy('confirm');
     setError(null);
-    await finish(contract, handedTo === 'email' ? email.trim() : null);
+    await finish(contract, handedTo === 'email' || emailedNotMarked ? email.trim() : null);
     setBusy(null);
   };
 
@@ -335,13 +351,13 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       title={recipient ? t('Send to {name}', { name: recipient }) : t('Send to client')}
       zIndex={120}
       footer={
-        contract && handedTo ? (
+        contract && (handedTo || emailedNotMarked) ? (
           <div className="flex flex-col gap-2">
             <PillButton icon={<Send className="w-[18px] h-[18px]" />} loading={busy === 'confirm'} onClick={confirmSent}>
               {t('Mark as sent')}
             </PillButton>
             <PillButton variant="outline" className="border-sheet-foreground text-sheet-foreground" disabled={!!busy} onClick={close}>
-              {t('Not sent yet')}
+              {emailedNotMarked ? t('Close') : t('Not sent yet')}
             </PillButton>
           </div>
         ) : undefined
@@ -350,7 +366,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       {contract && message && (
         <div className="flex flex-col gap-4" data-testid="contract-send">
           {error && <FormError>{error}</FormError>}
-          {handedTo ? (
+          {emailedNotMarked ? null : handedTo ? (
             <p className="bw-body-md text-sheet-foreground/85 [overflow-wrap:anywhere]">
               {handedTo === 'email'
                 ? t('The PDF was saved and your email app opened with the message to {email}. Attach the PDF, send the email, then mark the document as sent.', { email: email.trim() })

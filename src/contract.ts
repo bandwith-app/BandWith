@@ -9,6 +9,7 @@
 
 import { CONTRACT_STRINGS, fill, pickContractLang, type ContractStrings } from './contract/strings';
 import { iconNode } from './app/components/icons/glyphs';
+import { authStorageKey } from './lib/supabaseEndpoint';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -81,14 +82,37 @@ async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
     if (state === 'updating') return { updating: true, title: DEMO.title, band_name: DEMO.band_name } as T;
     return (state === 'signed' ? { ...DEMO, status: 'signed', signed_at: '2026-11-25T12:00:00Z' } : DEMO) as T;
   }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    // Publishable keys go on `apikey` only: they are not JWTs.
-    headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY as string },
-    body: JSON.stringify(body),
-  });
+  // Review 2 L1: a signed-in band member opening the link sends their session, so the server knows they
+  // are the band (their own open never marks the contract Viewed). Anyone else sends none, as the client.
+  const bearer = storedAccessToken();
+  const call = (auth: string | null) =>
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      // Publishable keys go on `apikey` only: they are not JWTs.
+      headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY as string, ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+      body: JSON.stringify(body),
+    });
+  let res = await call(bearer);
+  // A stale or revoked token must never cost the client the page: ask again as an anonymous reader.
+  if (bearer && (res.status === 401 || res.status === 403)) res = await call(null);
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as T;
+}
+
+/** The access token of the session stored on this device, while it is still valid; null for the client (no account). */
+function storedAccessToken(): string | null {
+  try {
+    const key = authStorageKey(SUPABASE_URL);
+    const raw = key ? window.localStorage.getItem(key) : null;
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as { access_token?: unknown; expires_at?: unknown } | null;
+    const token = typeof stored?.access_token === 'string' ? stored.access_token : '';
+    const exp = Number(stored?.expires_at);
+    if (!token || (Number.isFinite(exp) && exp <= Date.now() / 1000 + 30)) return null;
+    return token;
+  } catch {
+    return null;
+  }
 }
 
 function simpleCard(kicker: string, title: string, body: string) {

@@ -32,7 +32,7 @@ const RIDER_TOKEN = 'a'.repeat(64);
 const OTHER_TOKEN = 'c'.repeat(64);
 
 await db.exec(`
-CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
@@ -46,6 +46,12 @@ CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT 
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, event_date date);
+-- 161 / 242's plan helpers, stubbed: a row in plan_full makes the band's client-event allowance run out.
+CREATE TABLE public.plan_full (band_id uuid);
+CREATE FUNCTION public.bw_plan_guard(b uuid, k text, a integer) RETURNS void LANGUAGE plpgsql AS $f$
+ BEGIN IF EXISTS (SELECT 1 FROM public.plan_full WHERE band_id = b) THEN RAISE EXCEPTION 'BW_PLAN_LIMIT:%', k USING ERRCODE = 'P0001'; END IF; END $f$;
+CREATE FUNCTION public.bw_client_send_lock(b uuid) RETURNS void LANGUAGE sql AS $f$ SELECT 1 $f$;
+CREATE FUNCTION public.bw_client_engagement_sent(b uuid, k text) RETURNS boolean LANGUAGE sql AS $f$ SELECT false $f$;
 CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
@@ -68,6 +74,8 @@ CREATE POLICY contracts_select ON public.contracts FOR SELECT TO authenticated U
 CREATE POLICY contracts_update ON public.contracts FOR UPDATE TO authenticated
   USING (public.bw_is_band_admin(band_id)) WITH CHECK (public.bw_is_band_admin(band_id));
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.contracts TO authenticated;
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON public.contracts, public.bands, public.events, public.band_members TO service_role;
 
 INSERT INTO auth.users VALUES ('${ADMIN}'), ('${MEMBER}'), ('${OUTSIDER}'), ('${OTHER_ADMIN}');
 INSERT INTO public.band_members VALUES ('${BAND}', '${ADMIN}', 'admin', true), ('${BAND}', '${MEMBER}', 'member', true), ('${OTHER_BAND}', '${OTHER_ADMIN}', 'admin', true);
@@ -191,6 +199,141 @@ const fx = (await db.query(`SELECT has_function_privilege('anon', 'public.bw_con
                                    has_function_privilege('authenticated', 'public.bw_contract_share_link(uuid)', 'EXECUTE') AS link_auth`)
   .catch(() => ({ rows: [] }))).rows[0];
 ok(fx?.view_anon === true && fx?.link_anon === false && fx?.link_auth === true, 'EXECUTE: the page for anyone, the link for signed-in users (admins inside)');
+
+// ── Review 2 ───────────────────────────────────────────────────────────────
+const svc = async (q, params = []) => {
+  await db.exec(`SET ROLE service_role;`);
+  try { return await db.query(q, params); } catch (e) { return { rows: [], error: e.message }; } finally { await db.exec('RESET ROLE;'); }
+};
+const row = async (cid) => (await db.query(`SELECT status, sent_at, emailed_at, view_token, view_token_email FROM public.contracts WHERE id = $1`, [cid])).rows[0];
+const begin = async (cid, user = ADMIN) => {
+  const r = await svc('SELECT public.bw_contract_email_begin($1, $2) AS v', [cid, user]);
+  return r.error ? { error: r.error } : r.rows[0].v;
+};
+const reset = (cid) => db.exec(`UPDATE public.contracts SET emailed_at = NULL WHERE id = '${cid}'`);
+const NEWC = id(20);
+await db.exec(`INSERT INTO public.contracts (id, band_id, title, type, status, client_name, client_email)
+               VALUES ('${NEWC}', '${BAND}', 'Fall fundraiser agreement', 'contract', 'draft', 'Maple Hill PTA', 'pta@maplehill.example')`);
+
+// H1 · emailed_at (and view_token_email) are the server's: a signed-in admin cannot write them,
+// and still edits every normal field of the contract.
+const wEmailed = await tryAs(ADMIN, `UPDATE public.contracts SET emailed_at = now() WHERE id = $1`, [NEWC]);
+const wTokenEmail = await tryAs(ADMIN, `UPDATE public.contracts SET view_token_email = 'x@y.example' WHERE id = $1`, [NEWC]);
+const wInsert = await tryAs(ADMIN, `INSERT INTO public.contracts (band_id, title, type, emailed_at) VALUES ($1, 'x', 'contract', now())`, [BAND]);
+ok(/server only/.test(wEmailed.error ?? '') && /server only/.test(wTokenEmail.error ?? '') && /server only/.test(wInsert.error ?? ''),
+  `an admin cannot write emailed_at or view_token_email (update, insert)${wEmailed.error ? '' : ': it was allowed'}`);
+const edit = await tryAs(ADMIN, `UPDATE public.contracts SET title = 'Fall fundraiser agreement v2', status = 'draft', event_name = 'Fall Fundraiser',
+    event_date = '2026-10-17', client_name = 'Maple Hill PTA', client_email = 'office@maplehill.example', content = 'Fee: $900.', file_url = NULL,
+    sent_at = NULL, viewed_at = NULL, signed_at = NULL, expires_at = '2026-09-30', version = 2, event_id = $2, gig_date_kept = '2026-10-17', updated_at = now()
+  WHERE id = $1 RETURNING title`, [NEWC, GIG]);
+ok(!edit.error && edit.rows.length === 1, `an admin still edits every normal contract field${edit.error ? `: ${edit.error}` : ''}`);
+await db.exec(`UPDATE public.contracts SET client_email = 'pta@maplehill.example', event_id = NULL, gig_date_kept = NULL WHERE id = '${NEWC}'`);
+const touch = await tryAs(ADMIN, `UPDATE public.contracts SET status = 'sent' WHERE id = $1 RETURNING status`, [NEWC]);
+await db.exec(`UPDATE public.contracts SET status = 'draft' WHERE id = '${NEWC}'`);
+ok(!touch.error, 'an update that leaves emailed_at as it is passes the trigger');
+const beginPriv = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_contract_email_begin(uuid, uuid)', 'EXECUTE') AS a,
+    has_function_privilege('anon', 'public.bw_contract_email_begin(uuid, uuid)', 'EXECUTE') AS n,
+    has_function_privilege('service_role', 'public.bw_contract_email_begin(uuid, uuid)', 'EXECUTE') AS s`).catch(() => ({ rows: [{}] }))).rows[0];
+ok(beginPriv.s === true && beginPriv.a === false && beginPriv.n === false, 'the email gate is for the server (service role) only');
+
+// H1 · who, what, how many.
+for (const [who, name] of [[MEMBER, 'a member'], [OUTSIDER, 'an outsider'], [OTHER_ADMIN, 'another band\'s admin']]) {
+  const r = await begin(NEWC, who);
+  ok(/Not allowed/.test(r.error ?? ''), `${name} cannot start a contract email`);
+}
+ok(/Not allowed/.test((await begin(id(99))).error ?? ''), 'an unknown contract gets the same answer');
+ok((await begin(RIDER)).code === 'rider', 'a rider is refused');
+const signedTry = await begin(WEDDING);
+ok(signedTry.code === 'contract_signed' && (await row(WEDDING)).emailed_at == null, 'a signed contract is never emailed (nothing recorded)');
+await db.exec(`UPDATE public.contracts SET client_email = NULL WHERE id = '${NEWC}'`);
+ok((await begin(NEWC)).code === 'no_client_email', 'no client email: refused');
+await db.exec(`UPDATE public.contracts SET client_email = 'not-an-address' WHERE id = '${NEWC}'`);
+ok((await begin(NEWC)).code === 'no_client_email', 'a malformed address: refused');
+await db.exec(`UPDATE public.contracts SET client_email = 'pta@maplehill.example' WHERE id = '${NEWC}'`);
+await db.exec(`INSERT INTO public.plan_full VALUES ('${BAND}')`);
+const planned = await begin(NEWC);
+ok(planned.code === 'plan_limit' && (await row(NEWC)).emailed_at == null
+   && (await db.query(`SELECT count(*)::int AS n FROM public.contract_email_daily`)).rows[0].n === 0,
+  'the plan guard runs on the server: a first send over the allowance is refused, nothing recorded');
+await db.exec(`DELETE FROM public.plan_full`);
+const first = await begin(NEWC);
+const mine = await row(NEWC);
+ok(first.ok === true && /^[0-9a-f]{64}$/.test(first.token) && first.to === 'pta@maplehill.example' && mine.emailed_at != null && mine.view_token === first.token,
+  `a first send is allowed: the link is made and the minute taken${first.error ? `: ${first.error}` : ''}`);
+const soon = await begin(NEWC);
+ok(soon.code === 'too_soon' && soon.retry_after > 0 && soon.retry_after <= 60, 'again at once: one a minute (too_soon)');
+
+// The daily cap: 30 a band a day; 31st refused; another band has its own; a release gives one back.
+let sentOk = 1, capHit = null;
+for (let i = 0; i < 40 && !capHit; i++) {
+  await reset(NEWC);
+  const r = await begin(NEWC);
+  if (r.ok) sentOk++; else capHit = r;
+}
+ok(sentOk === 30 && capHit?.code === 'daily_limit' && capHit?.limit === 30, `the band's 31st contract email in a day is refused (${sentOk} sent, ${capHit?.code})`);
+const cap2 = await begin(GALA);
+ok(cap2.code === 'daily_limit', 'the cap is the band\'s, not the contract\'s');
+await db.exec(`UPDATE public.contracts SET client_email = 'hall@hoboken.example' WHERE id = '${OTHER}'`);
+const otherCap = await begin(OTHER, OTHER_ADMIN);
+ok(otherCap.ok === true, 'another band is not affected by it');
+// Failed-send release: the minute, the count and the link go back.
+await db.exec(`UPDATE public.contract_email_daily SET n = 29 WHERE band_id = '${BAND}'`);
+await reset(NEWC);
+const pre = await row(NEWC);
+const b1 = await begin(NEWC);
+ok(b1.ok === true, 'one send left in the day');
+const rel = await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5)', [NEWC, b1.at, b1.prev_emailed_at, b1.prev_token, b1.prev_token_email]);
+const post = await row(NEWC);
+const cnt = (await db.query(`SELECT n FROM public.contract_email_daily WHERE band_id = $1`, [BAND])).rows[0].n;
+ok(!rel.error && post.emailed_at == null && cnt === 29, `a refused send gives back the minute and the day's count${rel.error ? `: ${rel.error}` : ''}`);
+const b2 = await begin(NEWC);
+ok(b2.ok === true, 'and the send can be tried again');
+await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5)', [NEWC, '2020-01-01T00:00:00Z', null, null, null]);
+ok((await row(NEWC)).emailed_at != null, 'a release for an older slot changes nothing');
+
+// M1 · the link follows the address.
+await db.exec(`DELETE FROM public.contract_email_daily; UPDATE public.contracts SET emailed_at = NULL WHERE id = '${NEWC}'`);
+const tokA = (await row(NEWC)).view_token;
+ok((await view(tokA)).rows[0]?.v?.title === 'Fall fundraiser agreement v2' || (await view(tokA)).rows[0]?.v?.title != null, 'the link emailed to the first address opens the contract');
+const same = await begin(NEWC);
+ok(same.ok === true && same.token === tokA, 'the same address again keeps the same token');
+await reset(NEWC);
+await db.exec(`UPDATE public.contracts SET client_email = 'new.treasurer@maplehill.example' WHERE id = '${NEWC}'`);
+const moved = await begin(NEWC);
+ok(moved.ok === true && moved.token !== tokA && /^[0-9a-f]{64}$/.test(moved.token) && (await row(NEWC)).view_token_email === 'new.treasurer@maplehill.example',
+  'emailed to another address: a new token');
+ok(((await view(tokA)).rows[0]?.v ?? null) === null, 'the old link stops working');
+ok((await view(moved.token)).rows[0]?.v?.title != null, 'the new link opens the contract');
+await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5)', [NEWC, moved.at, moved.prev_emailed_at, moved.prev_token, moved.prev_token_email]);
+ok((await row(NEWC)).view_token === tokA && (await view(tokA)).rows[0]?.v?.title != null, 'a refused send puts the old link back');
+
+// M3 · Resend accepted it: Draft becomes Sent on the server.
+await db.exec(`UPDATE public.contracts SET status = 'draft', sent_at = NULL WHERE id = '${NEWC}'`);
+const done = await svc('SELECT public.bw_contract_email_done($1) AS d', [NEWC]);
+const sentRow = await row(NEWC);
+ok(!done.error && sentRow.status === 'sent' && sentRow.sent_at != null, `after the email, a Draft contract is Sent with its send date${done.error ? `: ${done.error}` : ''}`);
+const firstSent = sentRow.sent_at;
+await db.exec(`UPDATE public.contracts SET status = 'draft' WHERE id = '${NEWC}'`);
+await svc('SELECT public.bw_contract_email_done($1)', [NEWC]);
+ok((await row(NEWC)).status === 'sent' && String((await row(NEWC)).sent_at) === String(firstSent), 'changed after sending (Draft again): Sent again, the first send date kept');
+await db.exec(`UPDATE public.contracts SET status = 'viewed' WHERE id = '${NEWC}'`);
+await svc('SELECT public.bw_contract_email_done($1)', [NEWC]);
+ok((await row(NEWC)).status === 'viewed', 'a Viewed contract stays Viewed');
+await svc('SELECT public.bw_contract_email_done($1)', [RIDER]);
+ok((await row(RIDER)).status === 'sent' && (await row(WEDDING)).status === 'signed', 'riders and signed contracts are not touched');
+const doneApp = await tryAs(ADMIN, 'SELECT public.bw_contract_email_done($1)', [NEWC]);
+ok(!!doneApp.error, 'the app cannot call the server-only functions');
+
+// L2 · only the first open writes.
+await db.exec(`UPDATE public.contracts SET status = 'sent', viewed_at = NULL WHERE id = '${NEWC}'`);
+await view(tokA);
+const x1 = (await db.query(`SELECT xmin::text AS x, status FROM public.contracts WHERE id = $1`, [NEWC])).rows[0];
+await view(tokA); await view(tokA);
+const x2 = (await db.query(`SELECT xmin::text AS x, status FROM public.contracts WHERE id = $1`, [NEWC])).rows[0];
+ok(x1.status === 'viewed' && x1.x === x2.x, 'the second and later opens write nothing');
+await db.exec(`UPDATE public.contracts SET status = 'sent' WHERE id = '${NEWC}'`);
+await view(tokA);
+ok((await row(NEWC)).status === 'viewed', 'a Sent contract (sent again) goes to Viewed on the next open');
 
 const rerun = await db.exec(readFileSync(MIG, 'utf8')).then(() => null, (e) => e.message);
 ok(rerun === null, `297 runs twice${rerun ? `: ${rerun}` : ''}`);

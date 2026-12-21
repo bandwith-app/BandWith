@@ -2975,6 +2975,8 @@ const dict: Dictionary = {
   "Attach a PDF or a picture of the signed contract.": "Adjunta un PDF o una foto del contrato firmado.",
   "Check the date in Notes & terms": "Revisa la fecha en Notas y condiciones",
   "Keep this date": "Mantener esta fecha",
+  "The band reached today's limit of contract emails. Share the link instead, or try again tomorrow.": "La banda alcanzó el límite de hoy de emails de contratos. Comparte el enlace o inténtalo de nuevo mañana.",
+  "This contract is signed, so it isn't emailed again.": "Este contrato está firmado, así que no se vuelve a enviar por email.",
   "The document keeps its date": "El documento mantiene su fecha",
   "Signed copy of the earlier version": "Copia firmada de la versión anterior",
   "Update the signed contract?": "¿Actualizar el contrato firmado?",

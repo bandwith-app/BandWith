@@ -776,7 +776,7 @@ const business: AreaModule = {
             '**Copy link** puts the message with the link on the clipboard ("Link copied"); **WhatsApp** opens with the same message. The contract is marked **Sent** as it goes out: "Marked as sent".',
           ],
         },
-        { type: 'p', text: 'The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows **Viewed**. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract: "An email was just sent. Wait a minute and try again."' },
+        { type: 'p', text: 'The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows **Viewed**. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract: "An email was just sent. Wait a minute and try again." A band can email at most 30 contracts a day ("The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow."), and a signed contract is not emailed again. Email the contract to a different address and the link the first address got stops working. When BandWith has emailed it, a Draft contract is marked **Sent** by itself.' },
         {
           type: 'steps',
           title: 'Export or print',
