@@ -968,7 +968,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Deine Notizen erscheinen hervorgehoben unter ihrer Zeile. Notizen zum ganzen Song stehen über dem Songtext.",
-            "Tippe auf eine Notiz, um sie zu ändern, oder tippe auf **Notiz löschen**.",
+            "Tippe auf eine Notiz, um sie zu ändern, oder tippe auf **Notiz löschen**: Sie verschwindet sofort, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du eine Notiz mit geänderten Worten, fragt die App zuerst „Änderungen sichern?“.",
+            "Während du die Zeile für eine neue Notiz wählst, beendet Zurück (oder Esc) nur die Auswahl: Der Text bleibt offen.",
             "Eine Notiz bleibt bei ihrer Zeile, auch wenn ein Admin die Akkorde bearbeitet oder Teile verschiebt. Gibt es die Zeile im Song nicht mehr, wandert die Notiz nach oben, damit sie nicht verloren geht.",
             "Schalte **Meine Notizen** aus, um sie auszublenden, zum Beispiel auf der Bühne. Die Einstellung bleibt auf diesem Gerät gespeichert.",
           ],
@@ -1510,6 +1511,7 @@ const music: AreaText = {
             "In Live kannst du auch eine Zeile des Songtexts gedrückt halten und auf **Notiz für die Band** tippen: Die Notiz öffnet sich direkt mit diesem Song, Teil und dieser Zeile.",
             "Admins schreiben für die ganze Band oder für jedes Mitglied; Mitglieder für die Band oder für sich selbst. Die ganze Band liest alle Notizen.",
             "Wer eine Notiz bekommt, tippt nach dem Üben auf **Geübt**; ein Admin tippt auf **OK**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
+            "**Ändern** öffnet die Notiz; **Löschen** entfernt sie für die Band, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du sie mit Änderungen, fragt die App zuerst „Änderungen sichern?“.",
             "Die Seite der Probe zeigt die Notizen unter **PROBENNOTIZEN**, nach Song. Notizen erscheinen sofort auf den anderen Handys in Live; ohne Internet warten sie auf dem Handy und gehen raus, sobald es wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, hat der Bildschirm am Boden einen Notizblock: **Markieren**, ein Preset mit einem Tipp, oder **Schreiben…**.",
           ],
         },
@@ -1519,7 +1521,7 @@ const music: AreaText = {
           items: [
             "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Zu erledigen** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
-            "Die Seite des Songs zeigt **Aus den Proben** über deinen Notizen. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …**, Mitglieder **Der Band vorschlagen**.",
+            "Die Seite des Songs zeigt **Aus den Proben** über deinen Notizen. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen als Fokus-Songs an, ein Tipp pro Song. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
             "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** in den Einstellungen schaltet das aus.",
@@ -2153,7 +2155,8 @@ const music: AreaText = {
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Handy gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
-            "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** und **Entfernen**.",
+            "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
+            "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",
           ],
         },
         {

@@ -354,6 +354,10 @@ marker(m, f, txt) AS (VALUES
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
   ('269', 'bw_answer_own_invite', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
+  ('293', 'bw_trg_member_role_notify', 'IF auth.uid() IS NOT DISTINCT FROM NEW.user_id THEN RETURN NEW; END IF;'),
+  ('293', 'bw_trg_invite_declined_notify', 'IF NEW.invited_by IS NOT NULL AND public.bw_is_band_admin(NEW.band_id, NEW.invited_by) THEN'),
+  ('293', 'bw_trg_invite_declined_notify', 'AND lower(btrim(p.full_name)) IS DISTINCT FROM lower(split_part(NEW.email, ''@'', 1))'),
+  ('293', 'bw_trg_invite_accepted_details', 'AND nullif(btrim(m.instrument), '''') IS NULL;'),
   ('270', 'bw_deputy_request_reply', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
   ('270', 'bw_trg_deputy_deleted_free_spots', 'WHERE r.deputy_id = OLD.id AND r.status IN (''pending'', ''maybe'', ''available'', ''unavailable'')'),
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
@@ -451,6 +455,7 @@ source(m, pr) AS (VALUES
   ('256', '#639'),
   ('262', '#691'),
   ('273', '#718'),
+  ('293', '#737'),
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
@@ -872,6 +877,15 @@ FROM (VALUES
   -- 273 (urgent 12-20 #73): an invite with no start time is not announced at 20:00 (the proof is its line, markers above).
   ('273', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'urgent 12-20 #73') > 0),
           'bw_trg_app_notification_text: no start time gives the day only, not 20:00'),
+  -- 293 (Dec 20 feedback, block 5 H3): a declined invite tells who sent it, a role change tells the
+  -- person, the invite's name and instrument are kept (the proof is its triggers and columns, markers above).
+  ('293', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_invite_declined_notify' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_invite_accepted_details' AND tg.tgrelid = to_regclass('public.band_invitations'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_member_role_notify' AND tg.tgrelid = to_regclass('public.band_members'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_member_removed_push' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'band_invitations'
+                        AND c.column_name = 'invitee_instrument'),
+          'triggers bw_invite_declined_notify and bw_invite_accepted_details on band_invitations, bw_member_role_notify on band_members, bw_notifications_member_removed_push on notifications; column band_invitations.invitee_instrument'),
   -- 268 (final audit 12-18 #10): the reminder body (the proof is its line, markers above), the
   -- column and the trigger that marks a quote whose gig was deleted.
   ('268', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_retired' AND tg.tgrelid = to_regclass('public.events'))

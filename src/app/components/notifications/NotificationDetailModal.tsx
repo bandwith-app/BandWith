@@ -30,6 +30,7 @@ import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
+import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
@@ -911,6 +912,16 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {detailNotif?.type === 'rehearsal_poll' ? t('Vote on dates') : t('View proposal')}
                   </PillButton>
                 </div>
+              ) : detailNotif && inviteNoticeKind(detailNotif) ? (
+                // Dec 20 feedback 206 / 202 / 291: a request to join is answered here, and
+                // a declined invite offers the next step.
+                <InviteNoticeActions
+                  notification={detailNotif}
+                  laterLabel={viewingIndex !== null && !split ? t('Back to list') : t('Close')}
+                  onLater={viewingIndex !== null && !split ? backToList : handleClose}
+                  // Band members of that band (the switch asked as for any band screen).
+                  onOpenMembers={onNavigate ? () => onNavigate({ ...detailNotif, type: 'member_joined' }) : undefined}
+                />
               ) : detailTarget && onNavigate ? (
                 <div className="flex items-center gap-3">
                   <PillButton

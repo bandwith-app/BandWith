@@ -33,6 +33,7 @@ import {
   Bell,
   RotateCcw,
 } from '@/app/components/icons';
+import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar, DotText } from '@/app/components/bw';
 import { HeaderAction, IconButton, Tag, ListRow } from '@/app/components/bw/Screen';
@@ -985,6 +986,22 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   }}
                 >
                   {t('Band settings')}
+                </PillButton>
+              )}
+
+              {/* 216: alone in the band, it can be deleted from here too (the
+                  Delete sheet on Band members: name typed, paid plan checked). */}
+              {isAdmin && rosterMembers.filter((m) => m.is_active !== false).length === 1 && rosterMembers.some((m) => m.user_id === user?.id) && (
+                <PillButton
+                  size="md"
+                  variant="danger"
+                  icon={<Trash2 aria-hidden className="w-[18px] h-[18px]" />}
+                  onClick={() => {
+                    requestDeleteBandSheet();
+                    onEditBand?.();
+                  }}
+                >
+                  {t('Delete band')}
                 </PillButton>
               )}
 

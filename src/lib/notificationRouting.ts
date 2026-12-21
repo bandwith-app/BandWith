@@ -161,6 +161,8 @@ export function isAdminOnlyNotice(type: string | undefined | null, data?: Record
   // 256's "Sam wants to join" card (type system) names an applicant's email:
   // the band's admins decide it (Codex rev 2 #5).
   if (data?.kind === 'join_request') return true;
+  // 293's "Ana declined" (Dec 20 feedback 202) names who was invited: admins too.
+  if (data?.kind === 'invite_declined') return true;
   return kind.startsWith('payment_') && !isLineupPaymentNotice(kind, data);
 }
 

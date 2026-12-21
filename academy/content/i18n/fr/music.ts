@@ -968,7 +968,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Tes notes s’affichent sous leur ligne, surlignées. Les notes sur tout le morceau s’affichent au-dessus des paroles.",
-            "Touche une note pour la changer ou touche **Supprimer la note**.",
+            "Touche une note pour la changer ou touche **Supprimer la note** : elle disparaît aussitôt, avec **Note supprimée** et **Annuler** pendant 10 secondes. Fermer une note dont les mots ont changé demande d’abord « Enregistrer les modifications ? ».",
+            "Pendant que tu choisis la ligne d’une nouvelle note, Retour (ou Échap) annule seulement le choix : les paroles restent ouvertes.",
             "Une note reste sur sa ligne même quand un admin modifie les accords ou déplace des sections. Si sa ligne n’existe plus dans le morceau, elle remonte en haut pour ne pas se perdre.",
             "Désactive **Mes notes** pour les masquer, par exemple sur scène. Ce réglage est gardé sur cet appareil.",
           ],
@@ -1510,6 +1511,7 @@ const music: AreaText = {
             "Dans le Live, tu peux aussi garder le doigt sur une ligne des paroles et toucher **Note pour le groupe** : la note s’ouvre déjà sur ce morceau, cette section et cette ligne.",
             "Les admins écrivent pour tout le groupe ou pour n’importe quel membre ; les membres, pour le groupe ou pour eux-mêmes. Tout le groupe lit toutes les notes.",
             "La personne visée touche **Travaillé** après avoir bossé la note ; un admin touche **OK** quand le groupe l’a en place (l’auteur aussi, pour une note aux membres).",
+            "**Modifier** ouvre la note ; **Supprimer** la retire pour le groupe avec **Note supprimée** et **Annuler** pendant 10 secondes. La fermer avec des modifications demande d’abord « Enregistrer les modifications ? ».",
             "La page de la répétition liste les notes sous **NOTES DE RÉPÉTITION**, par morceau. Les notes arrivent tout de suite sur les autres téléphones dans le Live ; sans internet elles attendent sur le téléphone et partent au retour du réseau. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol a un bloc-notes : **Marquer**, un preset en un geste, ou **Écrire…**.",
           ],
         },
@@ -1519,7 +1521,7 @@ const music: AreaText = {
           items: [
             "Sur l’accueil, la liste À vous a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À faire** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
-            "La page du morceau affiche **Des répétitions** au-dessus de tes notes. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …**, les membres **Suggérer au groupe**.",
+            "La page du morceau affiche **Des répétitions** au-dessus de tes notes. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **OK** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes comme morceaux à travailler, un toucher chacun. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
             "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push** dans les Réglages la coupe.",
@@ -2175,7 +2177,8 @@ const music: AreaText = {
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Enregistré sur ce téléphone**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
-            "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** et **Retirer**.",
+            "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** (il indique **Copié**), **Réessayer** et **Retirer** (il indique **Retirée** avec **Annuler**).",
+            "Un nouvel ordre des morceaux fait pendant que quelqu’un d’autre modifiait la setlist (aussi quand tu touches Quitter juste après un déplacement) indique « Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist. » : **Utiliser mon ordre** enregistre le tien, en gardant après les tiens les morceaux ajoutés ; **Garder le leur** abandonne le tien.",
           ],
         },
         {
