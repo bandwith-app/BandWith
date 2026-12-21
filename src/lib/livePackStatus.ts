@@ -268,13 +268,19 @@ export async function fetchEventPackStatus(eventId: string): Promise<MemberPackS
   }
 }
 
-/** Admins: one push asking a member to download (at most every 6 hours). */
-export async function remindPackDownload(eventId: string, userId: string): Promise<boolean> {
+/**
+ * Admins: one push asking a member to download (at most every 6 hours).
+ * 'sent'; 'refused' when the server says no by its own rule (the gig more
+ * than 7 days away, reminded in the last 6 hours, the member already has it:
+ * 170 + 198 give no reason); 'error' when no answer came (#247).
+ */
+export async function remindPackDownload(eventId: string, userId: string): Promise<'sent' | 'refused' | 'error'> {
   try {
     const { data, error } = await supabase.rpc('bw_live_pack_remind', { p_event_id: eventId, p_user_id: userId });
-    return !error && data !== false;
+    if (error) return 'error';
+    return data === false ? 'refused' : 'sent';
   } catch {
-    return false;
+    return 'error';
   }
 }
 

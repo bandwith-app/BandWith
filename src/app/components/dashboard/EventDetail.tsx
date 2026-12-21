@@ -1171,7 +1171,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onAsk={() => setPackSheetOpen(true)}
         pending={packPending}
       />
-      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
+      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
   ) : null;
   const rehearsalSession = useRehearsalSession({

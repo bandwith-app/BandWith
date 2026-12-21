@@ -68,7 +68,11 @@ describe('a Going after an admin handover (Codex audit 12-17, follow-up of #6)',
   it('the app sends every Going through it', async () => {
     const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     expect(src).not.toMatch(/notifyEventResponse\(\[/);
-    expect(src.match(/notifyAdminsOfAnswer\(/g)?.length).toBe(3);
+    // 12-20 #288: every answer's notice goes through src/lib/answerNotice.ts, which reports a failure.
+    expect(src).not.toMatch(/notifyAdminsOfAnswer\(|notifyMemberDroppedOut\(|notifyMemberDeclined\(/);
+    const helper = (await import('@/lib/answerNotice.ts?raw')).default;
+    expect(helper.match(/notifyAdminsOfAnswer\(/g)?.length).toBe(1);
+    expect(helper).not.toMatch(/notifyEventResponse\(/);
   });
 });
 

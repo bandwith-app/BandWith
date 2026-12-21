@@ -2127,14 +2127,14 @@ const music: AreaText = {
             "Abra o show ou o ensaio. Embaixo da setlist, procure **Offline: … de … membros prontos**.",
             "Se todos estiverem prontos, aparece “Todos têm o setlist no celular.” Não há mais nada a fazer.",
             "Se não, toque na linha. Ela mostra quem ainda não está pronto.",
-            "Toque em **Lembrar** ao lado de um nome. A pessoa recebe um push pedindo para baixar, e o botão diz **Lembrete enviado**.",
+            "Toque em **Lembrar** ao lado de um nome. A pessoa recebe um push pedindo para baixar, e a linha diz quando, por exemplo **Lembrete enviado: 15:10**.",
           ],
         },
         {
           type: "list",
           items: [
             "Um membro está pronto quando o app de celular ou tablet dele tem a versão mais recente desta setlist. Depois que você muda a setlist, ele volta a contar quando o celular dele se atualizar.",
-            "Cada membro recebe no máximo um lembrete a cada 6 horas para o mesmo show.",
+            "Cada membro recebe no máximo um lembrete a cada 6 horas para o mesmo show. Os lembretes funcionam a partir de 7 dias antes do show: antes disso, a linha diz a partir de que dia, por exemplo **Lembrar a partir de 8 de jan.**",
             "Os membros que só usam o app na web não podem ficar prontos: a cópia para quando não há sinal fica nos apps de celular e tablet.",
           ],
         },
