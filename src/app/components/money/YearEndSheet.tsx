@@ -319,11 +319,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         )}
                         {otherMember.map((o) => (
                           <div key={o.currency} className="flex flex-col gap-1 min-w-0" data-testid="year-end-other" data-currency={o.currency}>
-                            <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                              {t('Also on gigs in other currencies: {amounts}', {
-                                amounts: t('Paid {paid} · still to pay {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
-                              })}
-                            </p>
+                            {/* Review 12-21 (4): no "Paid 0 · still to pay 0" line when only sent money is there. */}
+                            {(o.paid > 0 || o.due > 0) && (
+                              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-other-paid">
+                                {t('Also on gigs in other currencies: {amounts}', {
+                                  amounts: t('Paid {paid} · still to pay {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
+                                })}
+                              </p>
+                            )}
                             {o.unconfirmed > 0 && (
                               <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
                                 {t('Sent, not confirmed: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}

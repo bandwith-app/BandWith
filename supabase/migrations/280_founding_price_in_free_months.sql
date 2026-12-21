@@ -536,10 +536,14 @@ BEGIN
   END IF;
 
   -- The founding price: kept once given; given only when the status allows it.
+  -- 280: decided by the subscription's first event only (a later event never
+  -- gives it back), and for Pro only while the band's founding months are open
+  -- (a founder status lent by another payer's live founding plan doesn't count).
   v_founding := COALESCE(a.founding, false);
-  IF prod.offering = 'founder' AND NOT v_founding THEN
+  IF prod.offering = 'founder' AND NOT v_founding AND a.id IS NULL THEN
     v_founding := CASE prod.plan
       WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false)
+                      AND public.bw_founding_window_open(v_band, v_at)
       ELSE EXISTS (
         SELECT 1 FROM band_members m
          WHERE m.user_id = v_payer AND m.role = 'admin' AND COALESCE(m.is_active, true)
@@ -548,6 +552,8 @@ BEGIN
     IF NOT v_founding THEN
       v_flags := array_append(v_flags, 'founder_price_without_founder_status');
     END IF;
+  ELSIF prod.offering = 'founder' AND NOT v_founding THEN
+    v_flags := array_append(v_flags, 'founder_price_without_founder_status');
   ELSIF prod.offering = 'standard' THEN
     v_founding := false;
   END IF;

@@ -1695,7 +1695,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         deletingExpense: gigExpenses.deleting,
         // Review L6: a delete that failed says so where it was asked.
         // (the expense sheet shows its own while it is open over the list).
-        expenseError: editingExpenseId ? null : gigExpenses.deleteError?.message ?? null,
+        // Review 12-21 (4): an id whose row is gone (deleted elsewhere) no longer hides the error.
+        expenseError: editingExpense ? null : gigExpenses.deleteError?.message ?? null,
       }
     : {};
   const depositAmount = Number(event.depositAmount) || 0;

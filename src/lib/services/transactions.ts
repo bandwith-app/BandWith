@@ -33,18 +33,24 @@ export interface Transaction {
  * overview reads it. A gig not found, or a read that failed: absent, so the row counts in the
  * band's currency, as a gig with no currency does in the overview.
  */
-const gigCurrencies = async (eventIds: (string | null | undefined)[]): Promise<Map<string, string>> => {
+const gigCurrencies = async (eventIds: (string | null | undefined)[], strict = false): Promise<Map<string, string>> => {
   const ids = [...new Set(eventIds.filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();
+  // Review 12-21 (4): for totals (strict), a failed read is an error, never a sum of every currency.
+  const failed = () => {
+    if (strict) throw new Error('Couldn’t read the gigs’ currencies');
+    return new Map<string, string>();
+  };
   try {
     const { data, error } = await supabase.from('events').select('id, currency').in('id', ids);
-    if (error || !data) return new Map();
+    if (error || !data) return failed();
     return new Map(
       (data as { id: string; currency: string | null }[])
         .filter((r) => !!r.currency)
         .map((r) => [String(r.id), String(r.currency).trim().toUpperCase()]),
     );
-  } catch {
+  } catch (e) {
+    if (strict) throw e;
     return new Map();
   }
 };
@@ -223,8 +229,13 @@ export const getFinancialStats = async (
     if (error) throw error;
 
     const rows = (transactions || []) as { amount: number | string; type: string; event_id?: string | null }[];
-    const curOf = await gigCurrencies(rows.map((r) => r.event_id));
-    const band = bandCurrency ?? bandCurrencyIfActive(bandId);
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id), true);
+    // Review 12-21 (4): the band's currency is read when not given (the band may
+    // not be the active one), so nothing falls back to adding every row together.
+    const band = bandCurrency
+      ?? bandCurrencyIfActive(bandId)
+      ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
+      ?? null;
     // In cents, per currency ('' = the band's).
     const sums = new Map<string, { income: number; expense: number }>();
     for (const tx of rows) {

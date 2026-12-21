@@ -367,6 +367,7 @@ describe('undoOutcome', () => {
     expect(undoOutcome(err('P0002'), true)).toBe('done');
     expect(undoOutcome(err('PGRST202'))).toBe('refused');
     expect(undoOutcome(err('42883'))).toBe('refused');
+    expect(undoOutcome(err('42501'))).toBe('refused');
     expect(undoOutcome(err(undefined, 'Failed to fetch'))).toBe('retry');
     expect(undoOutcome(err(undefined, 'Failed to fetch'), true)).toBe('retry');
   });

@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const db = vi.hoisted(() => ({
   transactions: [] as Record<string, unknown>[],
   events: [] as { id: string; currency: string | null }[],
+  eventsError: null as { message: string } | null,
+  bandCurrency: 'USD' as string | null,
 }));
 
 vi.mock('../../supabase', () => {
@@ -26,12 +28,13 @@ vi.mock('../../supabase', () => {
   };
   const events = () => ({
     select: () => ({
-      in: async (_col: string, ids: string[]) => ({ data: db.events.filter((e) => ids.includes(e.id)), error: null }),
+      in: async (_col: string, ids: string[]) => (db.eventsError ? { data: null, error: db.eventsError } : { data: db.events.filter((e) => ids.includes(e.id)), error: null }),
     }),
   });
+  const bands = () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { pricing_currency: db.bandCurrency }, error: null }) }) }) });
   return {
     getSafeUser: async () => ({ data: { user: { id: 'u1' } } }),
-    supabase: { from: (table: string) => (table === 'events' ? events() : tx()) },
+    supabase: { from: (table: string) => (table === 'events' ? events() : table === 'bands' ? bands() : tx()) },
   };
 });
 
@@ -48,6 +51,8 @@ beforeEach(() => {
     { id: 'gig-usd', currency: 'USD' },
     { id: 'gig-eur', currency: 'eur' },
   ];
+  db.eventsError = null;
+  db.bandCurrency = 'USD';
 });
 
 describe('the ledger, one total per currency (review M5)', () => {
@@ -66,5 +71,22 @@ describe('the ledger, one total per currency (review M5)', () => {
     expect(byId.get('t1')).toBeNull();
     expect(byId.get('t3')).toBe('USD');
     expect(byId.get('t4')).toBe('EUR');
+  });
+});
+
+// Review 12-21 (4): the path the app uses (no currency passed, the band not the active one).
+describe('the ledger as the app reads it', () => {
+  it("reads the band's currency itself, so the euro gig still counts apart", async () => {
+    const { data, error } = await getFinancialStats('b1', 2026);
+    expect(error).toBeNull();
+    expect(data!.totalExpenses).toBe(225);
+    expect(data!.otherTotals).toEqual([{ currency: 'EUR', totalIncome: 0, totalExpenses: 120, netProfit: -120 }]);
+  });
+
+  it("a failed read of the gigs' currencies is an error, not one total of everything", async () => {
+    db.eventsError = { message: 'timeout' };
+    const { data, error } = await getFinancialStats('b1', 2026);
+    expect(data).toBeNull();
+    expect(error).not.toBeNull();
   });
 });

@@ -26,6 +26,7 @@ vi.mock('@/lib/supabase', () => {
 });
 const mocks = vi.hoisted(() => ({
   deleteTransaction: vi.fn(),
+  gone: false,
   setPaid: vi.fn(async () => true),
   markAllPaid: vi.fn(async () => true),
   confirmReceived: vi.fn(async () => true),
@@ -79,7 +80,7 @@ globalThis.ResizeObserver = class {
 
 vi.mock('@/lib/services/transactions', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/transactions')>()),
-  getGigExpenses: async () => ({ data: [{ id: 'x40', title: 'Parking', amount: 40, category: 'PARKING', date: '2026-11-28' }], error: null }),
+  getGigExpenses: async () => (mocks.gone ? { data: [], error: null } : { data: [{ id: 'x40', title: 'Parking', amount: 40, category: 'PARKING', date: '2026-11-28' }], error: null }),
   deleteTransaction: (id: string) => mocks.deleteTransaction(id),
 }));
 
@@ -110,6 +111,7 @@ const refused = 'Not deleted: only band admins can delete this, or it was alread
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.gone = false;
 });
 
 const feeSheet = async () => {
@@ -147,5 +149,22 @@ describe('EventDetail: a gig expense not deleted says so (review L6)', () => {
     await confirmDelete();
     await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('x40'));
     expect(await within(edit).findByText('The expense was not deleted. Check your connection and try again.')).toBeTruthy();
+  });
+
+  // Review 12-21 (4): deleted elsewhere meanwhile. The reload takes the row away and the edit
+  // sheet with it: the refusal shows on the Fee & payouts sheet instead of nowhere.
+  it('from the expense sheet, already deleted elsewhere: the row goes and the refusal shows on the fee sheet', async () => {
+    mocks.deleteTransaction.mockImplementation(async () => {
+      mocks.gone = true;
+      return { error: Object.assign(new Error(refused), { refused: true }) };
+    });
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Edit Parking' }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit expense' });
+    fireEvent.click(within(edit).getByRole('button', { name: 'Delete' }));
+    await confirmDelete();
+    await waitFor(() => expect(within(sheet).queryByRole('button', { name: 'Edit Parking' })).toBeNull());
+    expect(await within(sheet).findByText(refused)).toBeTruthy();
   });
 });

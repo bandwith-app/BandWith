@@ -309,6 +309,12 @@ const blOffer = async (h, u) => {
   const r = await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
   const a = await h.acct('sub_mv3');
   ok(a.founding === false, `a founder status lent by another payer's plan does not carry the founding price (got ${a.founding}, ${r.note})`);
+  // Review 12-21 (4): the next renewal doesn't give it back.
+  await h.apply('paddle', ev({ type: 'subscription.updated', subscription_id: 'sub_mv3', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  ok((await h.acct('sub_mv3')).founding === false, 'and the next renewal does not give the founding price back');
+  // A first founder-price Pro for X, bought now, gets no founding price either: X's months are over.
+  await h.apply('paddle', ev({ type: 'subscription.created', subscription_id: 'sub_new_x', payer_user_id: BOB, band_id: X, price_id: 'pri_pro_f' }));
+  ok((await h.acct('sub_new_x')).founding === false, 'a new founder-price Pro on X after its months ended has no founding price');
 }
 {
   const h = await fresh();
