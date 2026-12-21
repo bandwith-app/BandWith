@@ -141,9 +141,12 @@ case "$cmd" in
     logf="${1:?log file}"
     # No GPU on the runner: SwiftShader. The local check uses the Mac's GPU
     # because there the two iOS simulators share the machine; here the
-    # emulator has the runner to itself.
+    # emulator has the runner to itself. Vulkan off: on the headless runner
+    # its SwiftShader path took the emulator down mid-run once ("device
+    # offline"); the WebView draws with GLES either way.
     nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -port "$AVD_PORT" -no-window -no-audio -no-boot-anim \
-      -no-snapshot -gpu "${BW_AVD_GPU:-swiftshader_indirect}" -accel on >"$logf" 2>&1 &
+      -no-snapshot -gpu "${BW_AVD_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back none -camera-front none \
+      -accel on >"$logf" 2>&1 &
     echo $!
     ;;
 
