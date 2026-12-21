@@ -90,5 +90,5 @@
 270 #718 fix/urgent-1220 bc719d8d
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
-280 #720 block7-money 54b3d6e4
+280 #720 block7-money adb97fa2
 281 #720 block7-money ee8c1e79
