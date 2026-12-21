@@ -91,4 +91,4 @@
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
 293 #737 b45/h3-invites cd224854
-290 #731 b45/e3-cancel PENDING
+290 #731 b45/e3-cancel 75b7cfc3
