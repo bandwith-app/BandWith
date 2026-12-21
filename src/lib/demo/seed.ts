@@ -287,6 +287,8 @@ export const buildSeed = (): DemoDB => {
       // Plan F6: the deposit came in, the rest is late (Analytics → clients who owe).
       deposit_amount: 700, deposit_paid: true, deposit_paid_on: day(-40), payment_status: 'partial' }),
     ev(8, { band_id: null, title: 'Vocal lesson', event_type: 'other', event_date: day(3), start_time: '11:00', end_time: '12:00', venue_name: 'Astoria Voice Studio', venue_city: 'Queens', fee: null }),
+    // Block 7 (case 187): an older year in "My money", two years back.
+    ev(10, { title: 'Brooklyn Bowl Holiday Show', event_type: 'gig', status: 'completed', event_date: `${new Date().getFullYear() - 2}-12-12`, start_time: '21:00', end_time: '23:30', venue_name: 'Brooklyn Bowl', venue_city: 'Brooklyn', fee: 1200, payment_status: 'paid', paid_on: `${new Date().getFullYear() - 2}-12-14`, client_name: 'Brooklyn Bowl' }),
   ];
 
   const paidRow = (daysAgo: number, method: string, note: string | null = null) => ({
@@ -294,6 +296,8 @@ export const buildSeed = (): DemoDB => {
   });
   const payoutOf = (eventId: string, userId: string) => {
     if (eventId === id(607)) return paidRow(17, userId === IDS.sam ? 'venmo' : 'zelle');
+    // Settled long ago: no "Payouts due" for the old show.
+    if (eventId === id(610)) return { paid_at: `${new Date().getFullYear() - 2}-12-15T15:00:00.000Z`, paid_method: 'zelle', paid_on: `${new Date().getFullYear() - 2}-12-15`, paid_note: null };
     if (eventId === id(602) && userId === IDS.marta) return paidRow(2, 'zelle', 'Advance from the deposit');
     if (eventId === id(602) && userId === IDS.jonah) return paidRow(1, 'cash');
     return { paid_at: null, paid_method: null, paid_on: null, paid_note: null };

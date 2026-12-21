@@ -1611,7 +1611,7 @@ const gigs: AreaText = {
           items: [
             "Intestazione rosa con **PERSONALE** e **SOLO TU**, e riquadri **RITROVO**, **INIZIO** e **FINE**.",
             "Se un gig o una prova della band cade nella stessa data, compare **SOVRAPPOSIZIONE**. Tocca **AVVISA L’ADMIN ({band})** per avvisare gli admin di quella band; poi diventa **ADMIN AVVISATO**.",
-            "**GUADAGNI**: **Il mio compenso** e un interruttore **Pagato**. Il compenso resta sul gig: per un membro, **Incassato** nell’archivio degli eventi passati somma solo i compensi dei gig della band.",
+            "**GUADAGNI**: **Il mio compenso** e un interruttore **Pagato**. Il compenso resta sul gig: nell’archivio degli eventi passati conta in **Incassato nel {year}** quando **Pagato** è attivo, altrimenti in **Ancora da incassare**.",
             "**Opzioni** (…): **Modifica**, **Aggiungi al calendario** ed **Elimina questo gig** (poi **Sì, elimina**).",
           ],
         },
@@ -1621,17 +1621,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archivio degli eventi passati",
-      summary: "Riguarda gig e prove passati, quanto hai suonato quest’anno e quanto hai guadagnato.",
+      summary: "Riguarda gig e prove passati, quanto hai suonato quest’anno, cosa è entrato e cosa resta da incassare.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["gig passati", "archivio", "storico", "guadagnato", "suonati", "non pagati"],
+      keywords: ["gig passati", "archivio", "storico", "guadagnato", "incassato", "da incassare", "suonati", "non pagati"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "In **Calendario**, tocca **Archivio eventi passati** in fondo.",
-            "Leggi le due metriche in alto: **Suonati nel {year}** e **Incassato**.",
+            "Leggi le metriche in alto: **Incassato nel {year}**, **Ancora da incassare** e **Suonati nel {year}**.",
             "Filtra con **Tutto**, **Pagato** o **Non pagato**.",
             "Tocca un evento per aprirlo.",
           ],
@@ -1640,10 +1640,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato** somma i compensi della band dei gig dell’anno. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
-            { role: "member", text: "**Incassato** somma i tuoi compensi sui gig della band. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato pagato. I preventivi non compaiono mai." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato per i gig dell’anno: il compenso intero quando un gig è pagato, altrimenti l’acconto registrato come ricevuto. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },
+        { type: "p", text: "Un gig salvato in una valuta diversa da quella della band non viene mai sommato a queste cifre: una riga sotto mostra cosa è entrato e cosa resta da incassare in ogni altra valuta." },
         { type: "p", text: "Nel Calendario e in questo archivio, un gig diventa passato quando il suo giorno è finito. Uno show che finisce dopo mezzanotte resta aperto come in arrivo nella sua pagina finché non finisce davvero." },
       ],
     },

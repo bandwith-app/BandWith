@@ -1611,7 +1611,7 @@ const gigs: AreaText = {
           items: [
             "En-tête rose avec **PERSO** et **QUE TOI**, et les tuiles **RDV**, **DÉBUT** et **FIN**.",
             "Si un concert ou une répétition du groupe tombe le même jour, **CONFLIT D’AGENDA** apparaît. Touche **PRÉVIENS L’ADMIN DE {band}** pour avertir les admins de ce groupe ; le bouton indique alors **ADMIN PRÉVENU**.",
-            "**REVENUS** : **Mon cachet** et un interrupteur **Payé**. Le cachet reste sur le concert : pour un membre, **Gagné** dans les archives des événements n’additionne que les cachets des concerts du groupe.",
+            "**REVENUS** : **Mon cachet** et un interrupteur **Payé**. Le cachet reste sur le concert : dans les archives des événements, il compte dans **Encaissé en {year}** quand **Payé** est activé, sinon dans **Encore à encaisser**.",
             "**Options** (…) : **Modifier**, **Ajouter au calendrier** et **Supprimer ce concert** (puis **Oui, supprimer**).",
           ],
         },
@@ -1621,17 +1621,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Archives des événements",
-      summary: "Retrouve tes concerts et répétitions passés, ce que tu as joué cette année et ce que tu as gagné.",
+      summary: "Retrouve tes concerts et répétitions passés, ce que tu as joué cette année, ce qui est rentré et ce qui reste à encaisser.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["concerts passés", "archives", "historique", "gagné", "joué", "non payé"],
+      keywords: ["concerts passés", "archives", "historique", "gagné", "encaissé", "à encaisser", "joué", "non payé"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "Sur **Calendrier**, touche **Archives des événements** en bas.",
-            "Lis les deux chiffres en haut : **Joués en {year}** et **Gagné**.",
+            "Lis les chiffres en haut : **Encaissé en {year}**, **Encore à encaisser** et **Joués en {year}**.",
             "Filtre avec **Tout**, **Payé** ou **Non payé**.",
             "Touche un événement pour l’ouvrir.",
           ],
@@ -1640,10 +1640,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Gagné** additionne les cachets du groupe des concerts de l’année. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
-            { role: "member", text: "**Gagné** additionne tes propres cachets sur les concerts du groupe. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été payé. Les devis n’apparaissent jamais." },
+            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pour les concerts de l’année : le cachet entier quand un concert est payé, sinon l’acompte enregistré comme reçu. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
+            { role: "member", text: "**Encaissé en {year}** additionne tes propres cachets sur les concerts du groupe une fois le paiement arrivé et confirmé avec **Reçu** dans Mon argent ; un paiement envoyé et pas encore confirmé reste à encaisser. **Encore à encaisser** est le reste, années précédentes comprises. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été envoyé. Les devis n’apparaissent jamais." },
           ],
         },
+        { type: "p", text: "Un concert enregistré dans une autre devise que celle du groupe n’est jamais ajouté à ces chiffres : une ligne en dessous indique ce qui est encaissé et ce qui reste à encaisser dans chaque autre devise." },
         { type: "p", text: "Dans le calendrier et dans ces archives, un concert devient passé quand sa journée est terminée. Un concert qui finit après minuit reste ouvert comme à venir sur sa propre page jusqu’à sa vraie fin." },
       ],
     },

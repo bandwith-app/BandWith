@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pausar** para o tempo (um intervalo não conta) e **Retomar** continua. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
             "No fim, todos veem o **Resumo do ensaio**: o tempo ensaiado sem intervalos e as músicas tocadas (cada música na tela enquanto o tempo corria conta uma vez). O admin ainda pode **Retomar o ensaio**.",
             "A sessão é salva: fechar o Live ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
-            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar**.",
+            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Com a letra na tela, mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
           ],
         },
         {
@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
             "Para uma música que não está no setlist, toque em + (**Tocar uma música fora do setlist**) e escolha no repertório. Ela entra no setlist logo depois da música atual, para todos.",
-            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho.",
+            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair do Live enquanto o áudio toca (**Sair do Live**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar no Live** deixa tocando, **Parar e sair** para.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "A tela cheia da cabine: o setlist à esquerda, Paper Boats preparada à direita, e Tocar em sincronia." },
@@ -2166,6 +2166,7 @@ const music: AreaText = {
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
             "A nova ordem da setlist feita pelo líder no Live.",
+            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois.",
           ],
         },
         {
@@ -2179,6 +2180,7 @@ const music: AreaText = {
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
             "Uma nota, uma sugestão ou uma nova ordem que o servidor recusa fica no celular: a etiqueta diz **1 alteração não foi salva**. Toque nela para ver, com **Copiar** (diz **Copiado**), **Tentar de novo** e **Remover** (diz **Removida** com **Desfazer**).",
             "Uma nova ordem de músicas feita enquanto outra pessoa alterava a setlist (também se você toca em Sair logo depois de mover) diz “Sua nova ordem de músicas não foi salva. Alguém alterou a setlist.”: **Usar minha ordem** salva a sua, mantendo depois das suas as músicas que adicionaram; **Manter a deles** descarta a sua.",
+            "Uma música ou setlist nova que o servidor recusa mostra **Não salvo** no Repertório: toque nela para ver o que era, com **Copiar**, **Tentar de novo** e **Remover**. Com sinal fraco, uma música ou setlist sem resposta em 4 segundos fica no celular, e a folha de adicionar música sempre pode ser fechada.",
           ],
         },
         {

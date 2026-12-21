@@ -1159,12 +1159,13 @@ const business: AreaText = {
             ["**Auszahlungen**", "Auszahlung an einen Musiker, an dem Tag, an dem sie bezahlt wurde, mit der Zahlungsart."],
           ],
         },
-        { type: "p", text: "Jede Datei hat Beträge mit zwei Nachkommastellen, eine Währungsspalte und eine Summenzeile und öffnet sich sauber in Excel, Numbers oder Google Sheets." },
+        { type: "p", text: "Jede Datei hat Beträge mit zwei Nachkommastellen, eine Währungsspalte und eine Summenzeile pro Währung: Geld aus Gigs, die in einer anderen Währung als der der Band gespeichert sind, wird nie zur Summe der Band addiert. Die Dateien öffnen sich sauber in Excel, Numbers oder Google Sheets." },
         {
           type: "list",
           title: "Jahressummen",
           items: [
             "Jeder Musiker: seine Gigs, was im Jahr bezahlt wurde und was noch offen ist. Eine Zahlung, die der Musiker noch nicht bestätigt hat, steht getrennt, als **Gesendet, nicht bestätigt**.",
+            "Ein Musiker mit Gigs in mehr als einer Währung hat in der Datei eine Zeile pro Währung. Auf dem Bildschirm steht sein Geld in einer anderen Währung getrennt: bezahlt, noch offen und **Gesendet, nicht bestätigt**, jeweils in dieser Währung.",
             "„Im Jahr bezahlt“ geht nach Zahlungsdatum: Ein Gig aus dem letzten Jahr, der im Januar bezahlt wurde, zählt in diesem Jahr.",
             "Jede Vertretung: die für die Gigs des Jahres vereinbarten Gagen. Vertretungen werden in BandWith nicht als bezahlt markiert, und die Zeile sagt das.",
           ],
@@ -1175,6 +1176,7 @@ const business: AreaText = {
           items: [
             "Schalte in der Jahresliste **W-9 liegt vor** neben einem Musiker oder einer Vertretung ein, sobald du deren W-9 in deinen eigenen Unterlagen hast.",
             "Wer die 1099-NEC-Schwelle des Jahres erreicht oder überschreitet, bekommt ein Tag **1099-NEC** und **W-9 fehlt**, solange der Schalter aus ist.",
+            "Für die 1099-NEC-Prüfung zählt nur Geld in der Währung der Band: Zahlungen für Gigs in einer anderen Währung zählen nie.",
             "Die Schwelle, die BandWith verwendet, steht unter der Liste, mit dem Jahr, für das sie gilt.",
           ],
         },

@@ -46,6 +46,9 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { handleBackFromStack } from '@/lib/backStack';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+// The signed-in account, as the app sets it (saves look at its offline queue first, 317).
+setOfflineQueueUser('me');
 
 afterEach(() => {
   cleanup();
