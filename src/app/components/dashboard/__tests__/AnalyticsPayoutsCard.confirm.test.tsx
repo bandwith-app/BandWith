@@ -72,12 +72,13 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     expect(more.textContent).toContain('$1,000');
     fireEvent.click(more);
     for (const name of ['Ava', 'Sam', 'Kai', 'Mia']) expect(who.getByText(name)).toBeTruthy();
-    // How and when.
-    expect(within(sheet).getByRole('group', { name: 'How it was paid' })).toBeTruthy();
+    // When; no one method for everyone (UX audit 12-15 D-5): each keeps their own.
+    expect(within(sheet).queryByRole('group', { name: 'How it was paid' })).toBeNull();
+    expect(within(sheet).getByText(/recorded without a method/)).toBeTruthy();
     expect((within(sheet).getByLabelText('Paid on') as HTMLInputElement).value).toBe('2026-12-20');
   });
 
-  it('"Confirm and tell them" sends the method and date; the toast offers Undo, which takes every payout back', async () => {
+  it('"Confirm and tell them" sends the date and no method (D-5); the toast offers Undo, which takes every payout back', async () => {
     payEventMembers.mockResolvedValue({ data: ['leo', 'ava', 'sam', 'kai', 'mia'].map(stamp), error: null });
     setMemberPayout.mockResolvedValue({ data: null, error: null });
     const changed = vi.fn();
@@ -85,9 +86,8 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
     const sheet = within(screen.getByRole('dialog'));
-    fireEvent.click(sheet.getByRole('button', { name: 'Bank transfer' }));
     fireEvent.click(sheet.getByRole('button', { name: 'Confirm and tell them' }));
-    await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1', { method: 'bank', paidOn: '2026-12-20', note: null }));
+    await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1', { method: null, paidOn: '2026-12-20', note: null }));
     await waitFor(() => expect(showAppToast).toHaveBeenCalled());
     const [message, type, action] = showAppToast.mock.calls[0] as [string, string, { label: string; onClick: () => Promise<void> }];
     expect(message).toBe('Marked as sent');

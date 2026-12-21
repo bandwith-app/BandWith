@@ -56,13 +56,13 @@ test.describe('175: Analytics "Mark all as sent" asks first, and can be undone',
     await more.click();
     await expect(who.getByRole('listitem')).toHaveCount(5);
 
-    // How: a bank transfer, today.
-    await sheet.getByRole('button', { name: app.t('Bank transfer'), exact: true }).click();
+    // When: today. No one method for everyone (UX audit 12-15 D-5).
+    await expect(sheet.getByRole('group', { name: app.t('How it was paid') })).toHaveCount(0);
     await sheet.getByRole('button', { name: app.t('Confirm and tell them'), exact: true }).click();
     await expect(sheet).toBeHidden();
     const sent = toast(app, 'Marked as sent');
     await expect(sent).toBeVisible();
-    await expect.poll(async () => (await festPayouts(app)).filter((m) => m.paid_at && m.paid_method === 'bank').length).toBe(5);
+    await expect.poll(async () => (await festPayouts(app)).filter((m) => m.paid_at && m.paid_method === null).length).toBe(5);
     await app.check('payouts marked as sent, toast with Undo');
 
     // Undo: every payout of that tap taken back, the card is back.

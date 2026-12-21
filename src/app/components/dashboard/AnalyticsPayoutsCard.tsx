@@ -159,7 +159,7 @@ export const AnalyticsPayoutsCard: React.FC<{
           </motion.section>
         );
       })}
-      {/* 12-20 #175: who gets what, how and when, before anyone is told. */}
+      {/* 12-20 #175: who gets what and when, before anyone is told. */}
       <PayoutSheet
         open={!!askingGig}
         onClose={() => setAsking(null)}
@@ -171,6 +171,8 @@ export const AnalyticsPayoutsCard: React.FC<{
         title={t('Mark as sent?')}
         confirmLabel={t('Confirm and tell them')}
         awaitsReceipt
+        // UX audit 12-15 D-5: no one method is recorded for everyone.
+        bulk
         onConfirm={(details) => askingGig && void markAll(askingGig.eventId, details)}
         saving={!!askingGig && marking === askingGig.eventId}
         error={
