@@ -16,11 +16,29 @@ const state = vi.hoisted(() => ({
   quoteLogo: 'https://cdn.example.com/hudson.png',
   // The band's prices couldn't be read: getBandPricing answered the app's defaults (130).
   pricesFail: false,
+  // ... or this device's copy of them (review of 130).
+  pricesCached: false,
+  // The price list's save fails (offline at that moment).
+  pricingSaveFails: false,
+  home: null as string | null,
 }));
 const getBandPricing = vi.hoisted(() =>
-  vi.fn(async () => ({ band_logo_url: state.quoteLogo, bank_account_number: '000123456789', fallback: state.pricesFail })),
+  vi.fn(async () => ({
+    band_logo_url: state.quoteLogo,
+    bank_account_number: '000123456789',
+    fallback: state.pricesFail,
+    cached: state.pricesCached,
+  })),
 );
-const saveBandPricing = vi.hoisted(() => vi.fn(async (_p: Record<string, unknown>) => {}));
+const pricing = vi.hoisted(() => {
+  class PricesNotReadError extends Error {}
+  return { PricesNotReadError };
+});
+const saveBandPricing = vi.hoisted(() =>
+  vi.fn(async (_p: Record<string, unknown>) => {
+    if (state.pricingSaveFails) throw new Error('Failed to fetch');
+  }),
+);
 const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => ({ data: null, error: null })),
 );
@@ -35,7 +53,7 @@ vi.mock('@/lib/AuthContext', () => ({
 vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ mode: 'system', setMode: vi.fn(), resolvedTheme: 'light' }) }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => {
-    const band = { id: 'b1', name: 'Hudson Line', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo };
+    const band = { id: 'b1', name: 'Hudson Line', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo, home_base_address: state.home };
     return { isAdmin: state.isAdmin, selectedBand: band, bands: [band], loading: false, error: null, refreshBands: vi.fn(async () => {}) };
   },
 }));
@@ -49,9 +67,25 @@ vi.mock('@/lib/services/pricing', () => ({
   uploadBandBrandingAsset: vi.fn(),
   getBandPricing,
   isFallbackPricing: (s: { fallback?: boolean }) => !!s.fallback,
+  isCachedPricing: (s: { cached?: boolean }) => !!s.cached,
+  PricesNotReadError: pricing.PricesNotReadError,
+  // As in pricing.ts: the band's prices read again, only the changes on top (its own tests: pricing.saveChanges).
+  saveBandPricingChanges: async (_bandId: string, changes: Record<string, unknown>) => {
+    const current = await getBandPricing();
+    if (current.fallback || current.cached) throw new pricing.PricesNotReadError();
+    await saveBandPricing({ ...current, ...changes });
+    return { ...current, ...changes };
+  },
   saveBandPricing,
 }));
-vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
+// A place picked from the suggestions (with its coordinates).
+vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
+  VenueAutocomplete: ({ onSelect }: { onSelect: (p: Record<string, unknown>) => void }) => (
+    <button type="button" onClick={() => onSelect({ name: 'Queens', city: 'Queens', country: 'US', latitude: 40.73, longitude: -73.79 })}>
+      Pick Queens
+    </button>
+  ),
+}));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -68,14 +102,16 @@ beforeEach(() => {
   state.logo = 'https://cdn.example.com/hudson.png';
   state.quoteLogo = 'https://cdn.example.com/hudson.png';
   state.pricesFail = false;
+  state.pricesCached = false;
+  state.pricingSaveFails = false;
+  state.home = null;
   getBandPricing.mockClear();
   updateBand.mockClear();
   saveBandPricing.mockClear();
 });
 afterEach(cleanup);
 
-const renderHub = (extra: { startEditingBand?: boolean } = {}) =>
-  render(
+const hub = (extra: { startEditingBand?: boolean } = {}) => (
     <IdentityHub
       {...extra}
       isOpen
@@ -89,8 +125,9 @@ const renderHub = (extra: { startEditingBand?: boolean } = {}) =>
       onAddEntity={vi.fn()}
       onOpenPricing={vi.fn()}
       onOpenBandSettings={vi.fn()}
-    />,
-  );
+    />
+);
+const renderHub = (extra: { startEditingBand?: boolean } = {}) => render(hub(extra));
 
 const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
 const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit$/i }));
@@ -179,5 +216,56 @@ describe('Band details: opened from Band settings', () => {
   it('opens closed otherwise', () => {
     renderHub();
     expect(screen.queryByRole('button', { name: /save details/i })).toBeNull();
+  });
+});
+
+// Review of 130 (12-20): more ways the band's prices or the form went wrong.
+describe('Band details: the prices, reviewed', () => {
+  it('only this device\'s copy of the prices: a logo change saves nothing and says so', async () => {
+    state.pricesCached = true;
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your prices.");
+    expect(updateBand).not.toHaveBeenCalled();
+    expect(saveBandPricing).not.toHaveBeenCalled();
+  });
+
+  it('a home base picked earlier does not make a later name change wait for the prices', async () => {
+    const view = renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Queens' }));
+    save();
+    await waitFor(() => expect(saveBandPricing).toHaveBeenCalledTimes(1));
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_origin_address: 'Queens, US', band_origin_lat: 40.73, band_origin_lng: -73.79 });
+    // The band now has that home base; then the prices can't be read and only the name changes.
+    state.home = 'Queens, US';
+    view.rerender(hub());
+    state.pricesFail = true;
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(2));
+    expect(updateBand.mock.calls[1][1]).toMatchObject({ name: 'Hudson Line NYC' });
+    expect(saveBandPricing).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('the price list is saved before the band, and a failed save says so in the form', async () => {
+    state.pricingSaveFails = true;
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    // Nothing half-saved: the band keeps its logo when its quotes couldn't take the change.
+    expect(updateBand).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
+
+    state.pricingSaveFails = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
+    expect(updateBand.mock.calls[0][1]).toHaveProperty('logo_url', null);
   });
 });

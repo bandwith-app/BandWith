@@ -42,6 +42,11 @@ vi.mock('@/lib/services/pricing', async (importOriginal) => {
       band_origin_lng: -73.94,
     })),
     saveBandPricing: vi.fn(async (s: Record<string, unknown>) => s),
+    saveBandPricingChanges: vi.fn(async (bandId: string, changes: Record<string, unknown>) => ({
+      ...real.DEFAULT_BAND_PRICING,
+      band_id: bandId,
+      ...changes,
+    })),
   };
 });
 

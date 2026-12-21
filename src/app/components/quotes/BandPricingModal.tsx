@@ -37,9 +37,12 @@ import {
   CLUB_ROCK_SERVICE_PRESETS,
   CORPORATE_JAZZ_PRESETS,
   getBandPricing,
+  changedPricingKeys,
+  isCachedPricing,
   isFallbackPricing,
+  PricesNotReadError,
   resetRatesAndServices,
-  saveBandPricing,
+  saveBandPricingChanges,
   uploadBandBrandingAsset,
   calculateSmartQuote,
   calculateTravelFeeFromSettings,
@@ -295,6 +298,10 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [pricesLoad, setPricesLoad] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [pricesAttempt, setPricesAttempt] = useState(0);
   const pricesReady = pricesLoad === 'ready';
+  // Save read the band's prices again and couldn't: nothing written, the edits stay here.
+  const [savePricesFailed, setSavePricesFailed] = useState(false);
+  // The settings as read, before any edit: Save writes only what differs from them.
+  const loadedPricesRef = useRef<BandPricingSettings | null>(null);
   const [presetFeedback, setPresetFeedback] = useState<string | null>(null);
   const [isSubRateOpen, setIsSubRateOpen] = useState(false);
   // Stage units (src/lib/stageUnits.ts): the band's, until an admin picks here; saved in bands.settings.
@@ -362,11 +369,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     if (!isOpen || !effectiveBandId) {
       pricesReadForRef.current = null;
       setPricesLoad('loading');
+      setSavePricesFailed(false);
       return;
     }
     let current = true;
     const reread = pricesReadForRef.current === effectiveBandId;
-    if (!reread) setPricesLoad('loading');
+    if (!reread) {
+      setPricesLoad('loading');
+      setSavePricesFailed(false);
+    }
     getBandPricing(effectiveBandId)
       .then((res) => {
         if (!current) return;
@@ -376,7 +387,10 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           if (!reread) setPricesLoad('failed');
           return;
         }
+        // A later read that only found this device's copy keeps what is on screen.
+        if (reread && isCachedPricing(res)) return;
         pricesReadForRef.current = effectiveBandId;
+        loadedPricesRef.current = res;
         setSettings({
           ...res,
           band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
@@ -544,16 +558,22 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     if (!pricesReady) return;
     setSaving(true);
     setSaveError(false);
+    setSavePricesFailed(false);
     let saved: BandPricingSettings;
     try {
-      saved = await saveBandPricing({ ...settings, band_id: effectiveBandId });
+      // Only what was changed here, over the band's prices read again now: a copy on this
+      // device (or one changed meanwhile on another) is never written back whole.
+      const edited = { ...settings, band_id: effectiveBandId };
+      saved = await saveBandPricingChanges(effectiveBandId, changedPricingKeys(loadedPricesRef.current ?? edited, edited));
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.
       console.warn('[BandPricingModal] pricing not saved:', err);
       setSaving(false);
-      setSaveError(true);
+      if (err instanceof PricesNotReadError) setSavePricesFailed(true);
+      else setSaveError(true);
       return;
     }
+    loadedPricesRef.current = saved;
     setSettings(saved);
     if (effectiveBandId && effectiveBandId !== 'default') {
       try {
@@ -2170,8 +2190,18 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               {t('Not saved. Check your connection and try again.')}
             </p>
           )}
-          <PillButton onClick={handleSave} loading={saving} disabled={!pricesReady} icon={<Check className="w-[18px] h-[18px]" />}>
-            {savedSuccess ? t('Saved') : t('Save changes')}
+          {savePricesFailed && (
+            <p role="alert" className="bw-body-sm text-destructive text-center">
+              {t("Couldn't load your prices.")}
+            </p>
+          )}
+          <PillButton
+            onClick={handleSave}
+            loading={saving}
+            disabled={!pricesReady}
+            icon={savePricesFailed ? <RotateCcw className="w-[18px] h-[18px]" /> : <Check className="w-[18px] h-[18px]" />}
+          >
+            {savedSuccess ? t('Saved') : savePricesFailed ? t('Try again') : t('Save changes')}
           </PillButton>
         </div>
       </div>

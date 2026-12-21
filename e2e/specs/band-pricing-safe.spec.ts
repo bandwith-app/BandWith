@@ -32,13 +32,19 @@ const shot = async (app: App, name: string) => {
 const pricingOf = async (app: App): Promise<Pricing> => (((await app.readDb()).bands[0] as { pricing_settings: Pricing }).pricing_settings);
 const bandOf = async (app: App) => (await app.readDb()).bands[0] as { name: string; logo_url: string | null; pricing_settings: Pricing };
 
-/** The band's private data (bw_band_private) fails or answers `ms` late; no copy of the prices on this device. */
-const setPriceListRead = (app: App, fault: 'fail' | number | null) =>
-  app.page.evaluate((f) => {
-    if (f === null) localStorage.removeItem('bw-e2e-rpc-faults');
-    else localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_band_private: f }));
-    for (const k of Object.keys(localStorage)) if (k.startsWith('bandwith_pricing_settings_')) localStorage.removeItem(k);
-  }, fault);
+/**
+ * The band's private data (bw_band_private) fails or answers `ms` late. No copy of the prices on
+ * this device, unless `keepCopy` (the copy the app cached when it last read them).
+ */
+const setPriceListRead = (app: App, fault: 'fail' | number | null, opts: { keepCopy?: boolean } = {}) =>
+  app.page.evaluate(
+    ({ f, keepCopy }) => {
+      if (f === null) localStorage.removeItem('bw-e2e-rpc-faults');
+      else localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_band_private: f }));
+      if (!keepCopy) for (const k of Object.keys(localStorage)) if (k.startsWith('bandwith_pricing_settings_')) localStorage.removeItem(k);
+    },
+    { f: fault, keepCopy: !!opts.keepCopy },
+  );
 
 /** The Pricing sheet. On wide screens a hub page with its own Save changes stays open under it. */
 const sheet = (app: App) =>
@@ -108,6 +114,51 @@ test.describe('Band pricing is never saved over with defaults (130)', () => {
   });
 });
 
+// Review of 130: the copy of the prices this device cached counted as the band's own when the
+// read failed, and Save wrote all of it back. Save now reads the band's prices again and
+// applies only what was changed here.
+test.describe('A copy of the prices on this device is never saved back whole (130)', () => {
+  const NEW_ACCOUNT = '000999888777';
+  const fee = (app: App) => sheet(app).getByLabel(app.t('Default fee per musician'));
+
+  /** This device has the band's prices cached; another device then changes the bank account; this device can't read it. */
+  const staleCopy = async (app: App) => {
+    await setPriceListRead(app, 'fail', { keepCopy: true });
+    await app.editDb((d) => {
+      (d.bands[0] as { pricing_settings: Pricing }).pricing_settings.bank_account_number = NEW_ACCOUNT;
+    });
+    await openPricing(app);
+    await expect(fee(app)).toBeVisible();
+    await fee(app).fill('400');
+  };
+
+  test('another device changed the bank account: one rate edited here keeps the new account', async ({ app }) => {
+    await staleCopy(app);
+    // The connection is back by the time of Save.
+    await setPriceListRead(app, null, { keepCopy: true });
+    await saveChanges(app).click();
+    await expect(savedButton(app)).toBeVisible();
+    expect(await pricingOf(app)).toMatchObject({ ...BANK, bank_account_number: NEW_ACCOUNT, base_musician_rate: 400 });
+  });
+
+  test('@smoke the read at Save fails: nothing is written and the edit stays', async ({ app }) => {
+    await staleCopy(app);
+    const before = await pricingOf(app);
+    await saveChanges(app).click();
+    await expect(pricesAlert(app)).toBeVisible();
+    await shot(app, 'urg130-save-could-not-read');
+    await app.check('Pricing, Save could not read the prices');
+    expect(await pricingOf(app)).toEqual(before);
+    await expect(fee(app)).toHaveValue('400');
+
+    await setPriceListRead(app, null, { keepCopy: true });
+    await sheet(app).getByRole('button', { name: app.t('Try again'), exact: true }).click();
+    await expect(savedButton(app)).toBeVisible();
+    await expect(pricesAlert(app)).toHaveCount(0);
+    expect(await pricingOf(app)).toMatchObject({ bank_account_number: NEW_ACCOUNT, base_musician_rate: 400 });
+  });
+});
+
 test.describe('Edit band details leaves the price list alone when it cannot be read (130)', () => {
   const editBand = async (app: App) => {
     await openHub(app);
@@ -168,7 +219,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
   });
 });
 
-test('@smoke 131 Reset to recommended defaults resets rates and services only', async ({ app, duo }) => {
+test('@smoke 131 Reset to recommended defaults resets rates and services only', async ({ app }) => {
   await app.editDb((d) => {
     Object.assign((d.bands[0] as { pricing_settings: Pricing }).pricing_settings, {
       base_musician_rate: 333,
@@ -184,11 +235,12 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
   await openPricing(app);
   await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('RULES & TAX'))}(\\s+\\d+)?$`, 'i') }).click();
   await sheet(app).getByRole('button', { name: app.t('Reset to recommended defaults') }).click();
-  await expect(sheet(app).getByText(app.t(RESET_QUESTION))).toBeVisible();
+  const question = sheet(app).getByText(app.t(RESET_QUESTION));
+  await expect(question).toBeVisible();
+  // In the middle of the screen: in Laptop pose, on the fold the question's text, not a field.
+  await question.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(app, 'urg131-question');
-  // The question sits at the end of a scrolled sheet: in Laptop pose some field of that sheet
-  // always crosses the fold there, as anywhere mid-scroll (Pricing is checked at its top in settings.spec).
-  if (!duo?.foldBand) await app.check('Pricing, reset question');
+  await app.check('Pricing, reset question');
   await sheet(app).getByRole('button', { name: app.t('Confirm reset') }).click();
   await saveChanges(app).click();
   await expect(savedButton(app)).toBeVisible();

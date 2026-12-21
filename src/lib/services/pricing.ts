@@ -808,6 +808,18 @@ export function isFallbackPricing(settings: BandPricingSettings): boolean {
   return fallbackAnswers.has(settings);
 }
 
+/** The answers getBandPricing gave from this device's copy because the band's settings
+ * couldn't be read: they may be older than the band's (changed on another device). */
+const cachedAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True when these settings are this device's copy, answered because the band's settings
+ * couldn't be read. Fine to show and edit; never written back whole (review of 130, 12-20).
+ */
+export function isCachedPricing(settings: BandPricingSettings): boolean {
+  return cachedAnswers.has(settings);
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
@@ -845,6 +857,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     if (cached) {
       const normalized = normalizeBandPricingSettings(JSON.parse(cached), effectiveId);
       setActiveCurrency(normalized.currency, effectiveId);
+      if (!readBand) cachedAnswers.add(normalized);
       return normalized;
     }
   } catch {
@@ -889,6 +902,43 @@ export async function saveBandPricing(
   }
 
   return normalized;
+}
+
+/** The keys of `edited` that differ from `base` (what the form was loaded with), with their new values. */
+export function changedPricingKeys(
+  base: BandPricingSettings,
+  edited: BandPricingSettings,
+): Partial<BandPricingSettings> {
+  const changes: Record<string, unknown> = {};
+  const before = base as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(edited)) {
+    if (key === 'band_id') continue;
+    if (JSON.stringify(value) !== JSON.stringify(before[key])) changes[key] = value;
+  }
+  return changes as Partial<BandPricingSettings>;
+}
+
+/** The band's prices couldn't be read at Save: nothing was written. */
+export class PricesNotReadError extends Error {
+  constructor() {
+    super('Pricing not read');
+    this.name = 'PricesNotReadError';
+  }
+}
+
+/**
+ * Saves only `changes` over the band's settings as they are now: read again first, so
+ * what another device changed meanwhile stays (bank details, signature…). Throws
+ * PricesNotReadError, writing nothing, when they can't be read (the answer is this
+ * device's copy or the app's defaults); saveBandPricing's errors otherwise.
+ */
+export async function saveBandPricingChanges(
+  bandId: string,
+  changes: Partial<BandPricingSettings>,
+): Promise<BandPricingSettings> {
+  const current = await getBandPricing(bandId);
+  if (isFallbackPricing(current) || isCachedPricing(current)) throw new PricesNotReadError();
+  return saveBandPricing({ ...current, ...changes, band_id: bandId || 'default' });
 }
 
 const BRANDING_MAX_EDGE = 1200;

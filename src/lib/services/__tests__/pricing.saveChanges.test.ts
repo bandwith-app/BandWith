@@ -1,0 +1,84 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+/**
+ * Review of urgent 130 (12-20): a copy of the prices cached on this device counted as the
+ * band's own when the read failed, and Save wrote that whole copy back, so bank details
+ * changed on another device came back old. Now an answer from the cache is marked, and a
+ * save re-reads the band's prices and applies only the keys the user changed.
+ */
+const rpc = vi.fn();
+const update = vi.fn();
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: (...a: unknown[]) => rpc(...a),
+    from: () => ({
+      update: (row: unknown) => {
+        update(row);
+        return { eq: () => ({ select: async () => ({ data: [{ id: 'b1' }], error: null }) }) };
+      },
+    }),
+  },
+}));
+vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
+
+import { changedPricingKeys, getBandPricing, isCachedPricing, isFallbackPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
+
+const KEY = 'bandwith_pricing_settings_b1';
+const server = (settings: Record<string, unknown>) =>
+  rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { band_id: 'b1', ...settings } } }], error: null });
+
+beforeEach(() => {
+  rpc.mockReset();
+  update.mockReset();
+  localStorage.clear();
+});
+
+describe('isCachedPricing', () => {
+  it('the read failed and this device has a copy: the copy is marked', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ band_id: 'b1', currency: 'USD', bank_account_number: 'OLD' }));
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    const s = await getBandPricing('b1');
+    expect(s.bank_account_number).toBe('OLD');
+    expect(isCachedPricing(s)).toBe(true);
+    expect(isFallbackPricing(s)).toBe(false);
+  });
+
+  it('the band’s prices read from the server are not', async () => {
+    server({ currency: 'USD' });
+    expect(isCachedPricing(await getBandPricing('b1'))).toBe(false);
+  });
+});
+
+describe('changedPricingKeys', () => {
+  it('only the keys the user changed', () => {
+    const base = { band_id: 'b1', currency: 'USD', base_musician_rate: 250, custom_services: [{ id: 'a' }] } as never;
+    const edited = { band_id: 'b1', currency: 'USD', base_musician_rate: 400, custom_services: [{ id: 'a' }] } as never;
+    expect(changedPricingKeys(base, edited)).toEqual({ base_musician_rate: 400 });
+  });
+});
+
+describe('saveBandPricingChanges', () => {
+  it('another device changed the bank account: one rate edited here keeps the new account', async () => {
+    // This device opened Pricing on its old copy (the read failed then).
+    localStorage.setItem(KEY, JSON.stringify({ band_id: 'b1', currency: 'USD', bank_account_number: 'OLD', base_musician_rate: 250 }));
+    // At Save the band's prices are read again: the other device's account is there.
+    server({ currency: 'USD', bank_account_number: 'NEW', base_musician_rate: 250 });
+    const saved = await saveBandPricingChanges('b1', { base_musician_rate: 400 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { bank_account_number: 'NEW', base_musician_rate: 400 } });
+    expect(saved).toMatchObject({ bank_account_number: 'NEW', base_musician_rate: 400 });
+  });
+
+  it('the read at Save fails: nothing is written', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ band_id: 'b1', currency: 'USD', bank_account_number: 'OLD' }));
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    await expect(saveBandPricingChanges('b1', { base_musician_rate: 400 })).rejects.toBeInstanceOf(PricesNotReadError);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('no copy here and no answer: nothing is written', async () => {
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    await expect(saveBandPricingChanges('b1', { base_musician_rate: 400 })).rejects.toBeInstanceOf(PricesNotReadError);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
