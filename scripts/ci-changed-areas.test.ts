@@ -68,6 +68,14 @@ describe('ci.yml E2E layout', () => {
     expect(job('e2e-site')).toMatch(/pnpm e2e:site --test-list "\$RUNNER_TEMP\/shard-tests\.txt"/);
   });
 
+  // 12-20: in one job the lifecycle paths took 9-12 minutes, the run's tail.
+  it('splits the lifecycle model paths over 2 time-balanced shards', () => {
+    expect(job('e2e-lifecycles')).toMatch(/shard: \[1, 2\]/);
+    expect(job('e2e-lifecycles')).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\} --out "\$RUNNER_TEMP\/shard-tests\.txt" -- specs\/xstate-lifecycles\.spec\.ts\n/);
+    expect(job('e2e-lifecycles')).toMatch(/pnpm e2e --test-list "\$RUNNER_TEMP\/shard-tests\.txt"/);
+    expect(job('e2e-lifecycles')).not.toMatch(/E2E_SKIP_LIFECYCLES/);
+  });
+
   // Build once: the E2E jobs serve the builds of "Build E2E apps" (e2e/build.ts).
   it('builds the E2E apps once and hands them to every E2E job', () => {
     expect(job('e2e-build')).toMatch(/run: pnpm e2e:build app site/);

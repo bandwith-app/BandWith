@@ -4,7 +4,8 @@
  * shards are balanced with (scripts/e2e-split.mjs), from real CI runs.
  *
  * It reads the list reporter's lines ("✓ 12 [project] › e2e/specs/x.spec.ts:10:5
- * › title (12.3s)") in the logs of the "E2E (n/N)" and "E2E site (n/N)" jobs,
+ * › title (12.3s)") in the logs of the "E2E (n/N)", "E2E lifecycles (n/N)" and
+ * "E2E site (n/N)" jobs,
  * adds up the attempts of a retried test, and keeps the median over the runs.
  * Stale timings are harmless (a test with no timing gets an estimate and still
  * runs); refresh when the shards drift more than a couple of minutes apart.
@@ -24,7 +25,8 @@ const REPO = process.env.GITHUB_REPOSITORY || 'bandwith-app/BandWith';
 // 599 skipped tests ran ~12 minutes longer on 3 workers (~3.7 s each); the
 // site's 540 added ~0.4 minute on 2 workers (~0.05 s each).
 const KINDS = [
-  { name: 'app', job: /^E2E \(\d+\/\d+\)$/, prefix: 'e2e/specs/', skippedCost: 3.7 },
+  // The app's shards and its lifecycle job(s): both split with app.json.
+  { name: 'app', job: /^E2E (\(\d+\/\d+\)|lifecycles( \(\d+\/\d+\))?)$/, prefix: 'e2e/specs/', skippedCost: 3.7 },
   { name: 'site', job: /^E2E site \(\d+\/\d+\)$/, prefix: 'e2e/site/', skippedCost: 0.05 },
 ];
 

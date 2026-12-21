@@ -277,13 +277,19 @@ jobs:
           include-hidden-files: true
 
   # Lifecycle model paths (e2e/models → specs/xstate-lifecycles.spec.ts),
-  # beside the shards instead of inside them. Same setup as the shards.
+  # beside the shards instead of inside them. Same setup as the shards. In one
+  # job they took 9-12 minutes, as long as the slowest app shard: two shards,
+  # split by measured time like the others (their timings are in app.json).
   e2e-lifecycles:
-    name: E2E lifecycles
+    name: E2E lifecycles (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
@@ -291,12 +297,14 @@ jobs:
         with:
           artifact: e2e-app-build
           path: e2e/.app
-      - run: pnpm e2e specs/xstate-lifecycles.spec.ts
+      - name: Pick this shard's tests (balanced by time)
+        run: node scripts/e2e-split.mjs --config e2e/playwright.config.ts --timings e2e/timings/app.json --shard=${{ matrix.shard }}/${{ strategy.job-total }} --out "$RUNNER_TEMP/shard-tests.txt" -- specs/xstate-lifecycles.spec.ts
+      - run: pnpm e2e --test-list "$RUNNER_TEMP/shard-tests.txt"
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-report-lifecycles
+          name: e2e-report-lifecycles-${{ matrix.shard }}
           path: |
             e2e/.report/
             e2e/.results/

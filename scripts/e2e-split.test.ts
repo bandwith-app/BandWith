@@ -71,6 +71,30 @@ describe('collectTests', () => {
     ]);
     expect(new Set(tests.map((x: T) => x.id)).size).toBe(3);
   });
+
+  // e2e/specs/xstate-lifecycles.spec.ts wraps tests in test.describe(() => ...):
+  // Playwright leaves an anonymous describe out of the title path, so must we,
+  // or the whole file falls back to one unit (12-20: 78 tests in one shard).
+  it('leaves anonymous describes out of the title path', () => {
+    const report = {
+      suites: [
+        {
+          title: 'l.spec.ts',
+          file: 'l.spec.ts',
+          specs: [],
+          suites: [
+            {
+              title: 'Model',
+              file: 'l.spec.ts',
+              specs: [],
+              suites: [{ title: '', file: 'l.spec.ts', specs: [{ title: 'path A', id: 'x', file: 'l.spec.ts', tests: [{ projectName: 'phone' }] }], suites: [] }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(collectTests(report).map((x: T) => x.titles)).toEqual([['Model', 'path A']]);
+  });
 });
 
 describe('splitTests', () => {

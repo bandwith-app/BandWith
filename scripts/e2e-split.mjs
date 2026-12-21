@@ -25,6 +25,7 @@
  *   node scripts/e2e-split.mjs --config e2e/playwright.config.ts \
  *     --timings e2e/timings/app.json --shard=3/24 --out "$RUNNER_TEMP/shard.txt"
  *   pnpm e2e --test-list "$RUNNER_TEMP/shard.txt"
+ * Arguments after "--" filter the list (as for playwright test), e.g. one spec file.
  * Refresh the timings from real runs with scripts/e2e-timings.mjs.
  */
 import { spawnSync } from 'node:child_process';
@@ -53,7 +54,9 @@ export function collectTests(report) {
         });
       }
     }
-    for (const child of suite.suites ?? []) walk(child, [...titles, child.title]);
+    // An anonymous describe has no title in the test's title path (Playwright
+    // Suite.titlePath), nor in --test-list matching or the reporter's lines.
+    for (const child of suite.suites ?? []) walk(child, child.title ? [...titles, child.title] : titles);
   };
   // The top-level suites are the files: their title is the file name, not a describe.
   for (const fileSuite of report.suites ?? []) walk(fileSuite, []);
@@ -254,7 +257,11 @@ function listTests(config, extra = []) {
   }
 }
 
-function main(argv) {
+function main(all) {
+  // Arguments after "--" go to `playwright test --list` as is (file filters).
+  const dash = all.indexOf('--');
+  const argv = dash >= 0 ? all.slice(0, dash) : all;
+  const filters = dash >= 0 ? all.slice(dash + 1) : [];
   // --name value or --name=value
   const arg = (name) => {
     const eq = argv.find((a) => a.startsWith(`--${name}=`));
@@ -275,7 +282,7 @@ function main(argv) {
   if (current < 1 || current > total) throw new Error(`e2e-split: shard ${shardArg} out of range`);
   const timings = timingsFile && existsSync(timingsFile) ? JSON.parse(readFileSync(timingsFile, 'utf8')) : { tests: {} };
 
-  const report = listTests(config);
+  const report = listTests(config, filters);
   const tests = collectTests(report);
   if (!tests.length) throw new Error('e2e-split: playwright listed no tests');
   const serialFiles = serialFilesIn(report.config.rootDir, new Set(tests.map((x) => x.file)));
@@ -288,7 +295,7 @@ function main(argv) {
   console.log(`e2e-split: shard ${current}/${total} takes ${mine.tests.length} tests (~${Math.round(mine.load / 60)} test minutes)`);
 
   // Proof before running: Playwright selects exactly this shard's tests.
-  const picked = collectTests(listTests(config, ['--test-list', out]));
+  const picked = collectTests(listTests(config, [...filters, '--test-list', out]));
   const want = new Set(mine.tests.map((x) => x.id));
   const got = new Set(picked.map((x) => x.id));
   const missing = [...want].filter((id) => !got.has(id));
