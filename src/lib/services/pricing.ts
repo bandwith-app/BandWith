@@ -935,9 +935,12 @@ export class PricesNotReadError extends Error {
 export async function saveBandPricingChanges(
   bandId: string,
   changes: Partial<BandPricingSettings>,
+  // Hands over the prices as read before the write, so a caller can put keys back.
+  opts?: { onRead?: (read: BandPricingSettings) => void },
 ): Promise<BandPricingSettings> {
   const current = await getBandPricing(bandId);
   if (isFallbackPricing(current) || isCachedPricing(current)) throw new PricesNotReadError();
+  opts?.onRead?.(current);
   return saveBandPricing({ ...current, ...changes, band_id: bandId || 'default' });
 }
 

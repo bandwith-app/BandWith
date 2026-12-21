@@ -276,9 +276,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             : {}),
         };
         // The price list first: when its save can't go through, the band is not half-saved.
+        let pricesBefore: BandPricingSettings | null = null;
         if (Object.keys(pricingChanges).length > 0) {
           try {
-            await saveBandPricingChanges(activeBandDetails.id, pricingChanges);
+            await saveBandPricingChanges(activeBandDetails.id, pricingChanges, {
+              onRead: (read) => {
+                pricesBefore = read;
+              },
+            });
           } catch (err) {
             if (err instanceof PricesNotReadError) {
               // The band's prices couldn't be read: nothing is saved, Try again sends it all again.
@@ -288,15 +293,29 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             throw err;
           }
         }
-        await updateBand(activeBandDetails.id, {
-          name: trimmedName,
-          description: editBandDescription.trim() || undefined,
-          home_base_address: editBandCity.trim() || undefined,
-          // null takes the logo away; leaving the key out kept the old one (12-06).
-          logo_url: editBandLogoUrl || null,
-          // Only when changed: the other settings are not rewritten from a copy that may be old.
-          ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
-        });
+        try {
+          await updateBand(activeBandDetails.id, {
+            name: trimmedName,
+            description: editBandDescription.trim() || undefined,
+            home_base_address: editBandCity.trim() || undefined,
+            // null takes the logo away; leaving the key out kept the old one (12-06).
+            logo_url: editBandLogoUrl || null,
+            // Only when changed: the other settings are not rewritten from a copy that may be old.
+            ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
+          });
+        } catch (err) {
+          // The band didn't take it: its quotes get back what they had, so both still agree.
+          const before = pricesBefore as BandPricingSettings | null;
+          if (before) {
+            const undo = Object.fromEntries(
+              Object.keys(pricingChanges).map((key) => [key, before[key as keyof BandPricingSettings]]),
+            ) as Partial<BandPricingSettings>;
+            await saveBandPricingChanges(activeBandDetails.id, undo).catch((undoErr) =>
+              console.error('Failed to put the quotes back:', undoErr),
+            );
+          }
+          throw err;
+        }
         await refreshBands();
         onBandUpdated?.();
       }
@@ -845,6 +864,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           variant="outline"
                           className="flex-1 min-w-0"
                           onClick={() => {
+                            // Cancel forgets the edit, a picked place included.
+                            setEditBandName(activeBandDetails?.name || selectedBand.name || '');
+                            setEditBandDescription(activeBandDetails?.description || '');
+                            setEditBandCity(activeBandDetails?.home_base_address || '');
+                            setEditBandLogoUrl(activeBandDetails?.logo_url || '');
+                            setEditBandColor(savedBandColor);
+                            setEditBandCoords(null);
                             setBandSaveProblem(null);
                             setIsEditingBandDetails(false);
                           }}

@@ -390,12 +390,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         // A later read that only found this device's copy keeps what is on screen.
         if (reread && isCachedPricing(res)) return;
         pricesReadForRef.current = effectiveBandId;
-        loadedPricesRef.current = res;
-        setSettings({
+        // The form fills the logo and home base from the band's details. Save compares
+        // with this same object, so only what was changed here is written.
+        const shown = {
           ...res,
           band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
           band_origin_address: res.band_origin_address || selectedBand?.home_base_address || '',
-        });
+        };
+        loadedPricesRef.current = shown;
+        setSettings(shown);
         setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
         setPricesLoad('ready');
       })

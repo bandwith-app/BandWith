@@ -1,6 +1,7 @@
 import { test, expect, DB_KEY, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 import { openHub } from '../support/hub';
+import { expectHealthy } from '../support/health';
 
 /**
  * The band's price list is safe (urgent 12-20, cases 130 and 131).
@@ -58,7 +59,7 @@ const pricesAlert = (app: App) => sheet(app).getByRole('alert').filter({ hasText
 
 async function openPricing(app: App) {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('PRICING, FEES & SERVICES'))}`, 'i') }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Pricing, fees & services'))}`, 'i') }).first().click();
   await expect(app.page.getByRole('button', { name: app.t('Close pricing') }).first()).toBeVisible();
 }
 
@@ -219,7 +220,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
   });
 });
 
-test('@smoke 131 Reset to recommended defaults resets rates and services only', async ({ app }) => {
+test('@smoke 131 Reset to recommended defaults resets rates and services only', async ({ app, duo }) => {
   await app.editDb((d) => {
     Object.assign((d.bands[0] as { pricing_settings: Pricing }).pricing_settings, {
       base_musician_rate: 333,
@@ -233,15 +234,35 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
     });
   });
   await openPricing(app);
-  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('RULES & TAX'))}(\\s+\\d+)?$`, 'i') }).click();
+  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Rules & tax'))}(\\s+\\d+)?$`, 'i') }).click();
   await sheet(app).getByRole('button', { name: app.t('Reset to recommended defaults') }).click();
   const question = sheet(app).getByText(app.t(RESET_QUESTION));
   await expect(question).toBeVisible();
-  // In the middle of the screen: in Laptop pose, on the fold the question's text, not a field.
-  await question.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await shot(app, 'urg131-question');
-  await app.check('Pricing, reset question');
-  await sheet(app).getByRole('button', { name: app.t('Confirm reset') }).click();
+  const confirm = sheet(app).getByRole('button', { name: app.t('Confirm reset') });
+  if (duo?.foldBand) {
+    // Laptop pose: the sheet's own scroller puts the question just under the fold. Only the
+    // question's region (its text and its buttons) is checked against the fold: the rows
+    // above it change height with the language, and none of them is part of this step.
+    const fold = duo.foldBand;
+    await question.evaluate((el, f) => {
+      let scroller = el.parentElement;
+      while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) {
+        scroller = scroller.parentElement;
+      }
+      scroller?.scrollBy({ top: el.getBoundingClientRect().top - (f.bottom + 16), behavior: 'instant' });
+    }, fold);
+    await shot(app, 'urg131-question');
+    for (const [what, part] of [['question', question], ['Confirm reset', confirm]] as const) {
+      const box = (await part.boundingBox())!;
+      expect(box.y >= fold.bottom || box.y + box.height <= fold.top, `${what} off the fold`).toBe(true);
+    }
+    await expectHealthy(app.page, 'Pricing, reset question', { foldBand: null });
+  } else {
+    await question.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(app, 'urg131-question');
+    await app.check('Pricing, reset question');
+  }
+  await confirm.click();
   await saveChanges(app).click();
   await expect(savedButton(app)).toBeVisible();
 

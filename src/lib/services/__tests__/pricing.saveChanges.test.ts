@@ -81,4 +81,13 @@ describe('saveBandPricingChanges', () => {
     await expect(saveBandPricingChanges('b1', { base_musician_rate: 400 })).rejects.toBeInstanceOf(PricesNotReadError);
     expect(update).not.toHaveBeenCalled();
   });
+
+  it('hands over the prices as read before the write (to put keys back later)', async () => {
+    server({ currency: 'USD', band_logo_url: 'https://cdn.example.com/quotes.png' });
+    const onRead = vi.fn();
+    await saveBandPricingChanges('b1', { band_logo_url: '' }, { onRead });
+    expect(onRead).toHaveBeenCalledTimes(1);
+    expect(onRead.mock.calls[0][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/quotes.png' });
+    expect(update.mock.calls[0][0]).toMatchObject({ pricing_settings: { band_logo_url: '' } });
+  });
 });

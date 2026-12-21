@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   // The price list's save fails (offline at that moment).
   pricingSaveFails: false,
   home: null as string | null,
+  // The band's own save fails after its quotes took the change (review 2 of 130).
+  bandSaveFails: false,
 }));
 const getBandPricing = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -40,7 +42,10 @@ const saveBandPricing = vi.hoisted(() =>
   }),
 );
 const updateBand = vi.hoisted(() =>
-  vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => ({ data: null, error: null })),
+  vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => {
+    if (state.bandSaveFails) throw new Error('Failed to fetch');
+    return { data: null, error: null };
+  }),
 );
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -70,9 +75,14 @@ vi.mock('@/lib/services/pricing', () => ({
   isCachedPricing: (s: { cached?: boolean }) => !!s.cached,
   PricesNotReadError: pricing.PricesNotReadError,
   // As in pricing.ts: the band's prices read again, only the changes on top (its own tests: pricing.saveChanges).
-  saveBandPricingChanges: async (_bandId: string, changes: Record<string, unknown>) => {
+  saveBandPricingChanges: async (
+    _bandId: string,
+    changes: Record<string, unknown>,
+    opts?: { onRead?: (read: Record<string, unknown>) => void },
+  ) => {
     const current = await getBandPricing();
     if (current.fallback || current.cached) throw new pricing.PricesNotReadError();
+    opts?.onRead?.(current);
     await saveBandPricing({ ...current, ...changes });
     return { ...current, ...changes };
   },
@@ -105,6 +115,7 @@ beforeEach(() => {
   state.pricesCached = false;
   state.pricingSaveFails = false;
   state.home = null;
+  state.bandSaveFails = false;
   getBandPricing.mockClear();
   updateBand.mockClear();
   saveBandPricing.mockClear();
@@ -267,5 +278,35 @@ describe('Band details: the prices, reviewed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).toHaveProperty('logo_url', null);
+  });
+});
+
+describe('Band details: review 2 of 130', () => {
+  it('the band\'s save fails after its quotes took the change: the quotes get their logo back, the form says so', async () => {
+    state.bandSaveFails = true;
+    state.quoteLogo = 'https://cdn.example.com/hudson-quotes.png';
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Check your connection and try again.');
+    await waitFor(() => expect(saveBandPricing).toHaveBeenCalledTimes(2));
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: '' });
+    expect(saveBandPricing.mock.calls[1][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/hudson-quotes.png' });
+  });
+
+  it('Cancel forgets the edit: a place picked then cancelled is not saved with a later name change', async () => {
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Queens' }));
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    openEdit();
+    expect((screen.getByLabelText('Band name') as HTMLInputElement).value).toBe('Hudson Line');
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC', home_base_address: undefined });
+    expect(saveBandPricing).not.toHaveBeenCalled();
   });
 });
