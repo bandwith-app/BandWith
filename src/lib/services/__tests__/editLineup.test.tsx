@@ -116,6 +116,8 @@ async function save(onCreate: ReturnType<typeof vi.fn>) {
 
 describe('M1: a failed lineup or money read overwrites nothing', () => {
   const untouched = async (onCreate: ReturnType<typeof vi.fn>) => {
+    // Said in the form as it opens.
+    expect(screen.getByRole('alert').textContent).toContain(COULD_NOT);
     h.membersFail = h.moneyFails = false;
     const { sent, rows } = await save(onCreate);
     expect(rows).toEqual([]);
