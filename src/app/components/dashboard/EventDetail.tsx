@@ -2373,7 +2373,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
               {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
-              <UnsavedPartsCard eventId={event.eventId} className={spanAll} />
+              <UnsavedPartsCard
+                eventId={event.eventId}
+                className={spanAll}
+                onRetried={() => {
+                  void reloadMembers();
+                  void reloadTasks();
+                  riderStage.reload();
+                  setSetlistReloadKey((k) => k + 1);
+                  // A setlist linked by the retry is the event's own field.
+                  onEventUpdated?.();
+                }}
+              />
 
               {/* ─── A DATE DELETED FROM THE SERIES (Claude #297 r5 minors 5, 6) ─── */}
               {cancelledDate && (

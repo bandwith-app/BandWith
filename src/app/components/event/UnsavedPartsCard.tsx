@@ -11,7 +11,12 @@ import { retryUnsavedParts, useUnsavedParts, type UnsavedPart } from '@/lib/unsa
  * each by name, and one Try again (Dec 20 feedback 78, 79). The lineup's
  * invitations wait for the lineup: "Nobody was invited" until it saves.
  */
-export const UnsavedPartsCard: React.FC<{ eventId?: string | null; className?: string }> = ({ eventId, className }) => {
+export const UnsavedPartsCard: React.FC<{
+  eventId?: string | null;
+  className?: string;
+  /** After each Try again: the page reads the parts that saved. */
+  onRetried?: () => void;
+}> = ({ eventId, className, onRetried }) => {
   const t = useT();
   const parts = useUnsavedParts(eventId);
   const [busy, setBusy] = useState(false);
@@ -38,6 +43,7 @@ export const UnsavedPartsCard: React.FC<{ eventId?: string | null; className?: s
     setBusy(true);
     try {
       const done = await retryUnsavedParts(eventId);
+      onRetried?.();
       if (done) showAppToast(t('Saved'), 'success');
     } finally {
       setBusy(false);
