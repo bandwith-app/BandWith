@@ -1,59 +1,143 @@
 /**
- * Urgent 12-20 #73, third review of 5363f52c3 (LOW 2): a quote edited from
- * its event moved the gig's day and start time even when another admin had
- * confirmed it meanwhile (gigConfirmed only knew when the lineup changed),
- * and 258 then asked everyone again. The day and start time follow the
- * quote only while the gig is still on hold. Made-up band (New York).
+ * Urgent 12-20 #73, a quote edited from its event (linkedQuoteEvent.ts).
+ * Third review of 5363f52c3 (LOW 2): the day and start time follow the quote
+ * only while the gig is still a hold; one confirmed meanwhile keeps them
+ * (258 would ask everyone again). Fourth review of 838eae09f:
+ * - MEDIUM 1: a hold is every status bw_event_is_quote (111) counts as one:
+ *   not confirmed or completed ('tentative', 'quoted', 'quote', none...);
+ * - MEDIUM 2: the caller learns whether the gig moved, and whether it kept a
+ *   day or time other than the quote's (said to the user);
+ * - LOW 4: one edit is one write (the change-notify trigger fires once).
+ * Made-up band (New York).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Row = Record<string, any>;
 const db: { events: Row[] } = { events: [] };
+const writes: Row[] = [];
+
+/** PostgREST's or=(...) for what the module sends: col.is.null, col.not.in.(a,b), col.eq.x. */
+const orPred = (expr: string) => {
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of expr) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) (parts.push(cur), (cur = ''));
+    else cur += ch;
+  }
+  parts.push(cur);
+  const preds = parts.map((p) => {
+    const [col, a, b, ...rest] = p.split('.');
+    if (a === 'is' && b === 'null') return (r: Row) => r[col] == null;
+    if (a === 'not' && b === 'in') {
+      const list = rest.join('.').replace(/^\(|\)$/g, '').split(',');
+      return (r: Row) => r[col] != null && !list.includes(r[col]);
+    }
+    if (a === 'eq') return (r: Row) => String(r[col]) === [b, ...rest].join('.');
+    throw new Error(`unexpected filter ${p}`);
+  });
+  return (r: Row) => preds.some((f) => f(r));
+};
 
 vi.mock('@/lib/supabase', () => {
   const from = (table: 'events') => {
     const filters: Array<(r: Row) => boolean> = [];
     let patch: Row | null = null;
+    let single = false;
     const b: Record<string, any> = {};
     b.update = (p: Row) => ((patch = p), b);
     b.select = () => b;
     b.eq = (c: string, v: unknown) => (filters.push((r) => r[c] === v), b);
-    b.single = () => b;
-    b.maybeSingle = () => b;
+    b.or = (expr: string) => (filters.push(orPred(expr)), b);
+    b.single = () => ((single = true), b);
+    b.maybeSingle = () => ((single = true), b);
     b.then = (ok: (v: unknown) => unknown) => {
       const hit = db[table].filter((r) => filters.every((f) => f(r)));
-      if (patch) hit.forEach((r) => Object.assign(r, patch));
-      return Promise.resolve({ data: hit[0] ? { ...hit[0] } : null, error: null }).then(ok);
+      if (patch && hit.length) (writes.push(patch), hit.forEach((r) => Object.assign(r, patch)));
+      const rows = hit.map((r) => ({ ...r }));
+      const data = single ? rows[0] ?? null : rows;
+      const error = single && !rows[0] ? { message: 'no row' } : null;
+      return Promise.resolve({ data, error }).then(ok);
     };
     return b;
   };
-  return { supabase: { from } };
+  return { supabase: { from }, getSafeUser: vi.fn() };
 });
 
 import { updateLinkedQuoteEvent } from '../linkedQuoteEvent';
 
-const ev = (status: string): Row => ({
-  id: 'evt-1', status, title: 'Gala', event_date: '2099-06-12', start_time: '20:00', end_time: '23:00', fee: 2000,
+const ev = (status: string | null): Row => ({
+  id: 'evt-1', status, title: 'Gala', event_date: '2099-06-12', start_time: '20:00:00', end_time: '23:00:00', fee: 2000,
 });
-const fields = { title: 'Gala at Pier 17', end_time: '23:30', fee: 2400 };
-const when = { event_date: '2099-06-13', start_time: null };
+const fields = { title: 'Gala at Pier 17', fee: 2400, client_name: 'Northwind' };
+const when = { event_date: '2099-06-13', start_time: null, end_time: '23:30' };
 
 beforeEach(() => {
   db.events = [];
+  writes.length = 0;
 });
 
 describe('a quote edited from its event', () => {
-  it('a gig still on hold follows the quote: day, time and the rest', async () => {
-    db.events = [ev('tentative')];
-    const { error } = await updateLinkedQuoteEvent('evt-1', fields, when);
-    expect(error).toBeNull();
-    expect(db.events[0]).toMatchObject({ ...fields, ...when, status: 'tentative' });
-  });
+  for (const status of ['tentative', 'quoted', 'quote', null]) {
+    it(`a hold (${status ?? 'no status'}) follows the quote in one write: day, times and the rest`, async () => {
+      db.events = [ev(status)];
+      const r = await updateLinkedQuoteEvent('evt-1', fields, when);
+      expect(r).toEqual({ error: null, moved: true, heldBack: false });
+      expect(db.events[0]).toMatchObject({ ...fields, ...when, status });
+      expect(writes).toHaveLength(1);
+    });
+  }
 
-  it('a gig confirmed meanwhile keeps its day and start time; the rest follows', async () => {
+  for (const status of ['confirmed', 'completed']) {
+    it(`a gig ${status} meanwhile keeps its day and times, says so, in one write; the rest follows`, async () => {
+      db.events = [ev(status)];
+      const r = await updateLinkedQuoteEvent('evt-1', fields, when);
+      expect(r).toEqual({ error: null, moved: false, heldBack: true });
+      expect(db.events[0]).toMatchObject({ ...fields, event_date: '2099-06-12', start_time: '20:00:00', end_time: '23:00:00', status });
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).not.toHaveProperty('event_date');
+      expect(writes[0]).not.toHaveProperty('start_time');
+      expect(writes[0]).not.toHaveProperty('end_time');
+    });
+  }
+
+  it('a confirmed gig already on the quote’s day and times: nothing to say', async () => {
     db.events = [ev('confirmed')];
-    const { error } = await updateLinkedQuoteEvent('evt-1', fields, when);
-    expect(error).toBeNull();
-    expect(db.events[0]).toMatchObject({ ...fields, event_date: '2099-06-12', start_time: '20:00', status: 'confirmed' });
+    const r = await updateLinkedQuoteEvent('evt-1', fields, { event_date: '2099-06-12', start_time: '20:00', end_time: '23:00' });
+    expect(r).toEqual({ error: null, moved: false, heldBack: false });
+  });
+});
+
+// Fourth review (MEDIUM 2): what the user is told after the save.
+import { linkedQuoteSaveToast } from '../linkedQuoteEvent';
+import it_ from '@/lib/i18n/locales/it';
+import es from '@/lib/i18n/locales/es';
+import fr from '@/lib/i18n/locales/fr';
+import de from '@/lib/i18n/locales/de';
+import pt from '@/lib/i18n/locales/pt';
+
+const t = (s: string, v?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k] ?? ''));
+const HELD = 'The gig was confirmed meanwhile: its day and time stay.';
+
+describe('the message after a quote edited from its event', () => {
+  it('the gig kept its day and time: said so', () => {
+    expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: true }, t)).toEqual({ message: HELD, type: 'success' });
+  });
+  it('the lineup and the day both kept: both said', () => {
+    const m = linkedQuoteSaveToast({ eventError: null, lineupKept: true, heldBack: true }, t).message;
+    expect(m).toContain('the gig’s lineup was not changed');
+    expect(m).toContain('its day and time stay');
+  });
+  it('nothing kept: "Quote updated"; an error: the error', () => {
+    expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: false }, t)).toEqual({ message: 'Quote updated', type: 'success' });
+    expect(linkedQuoteSaveToast({ eventError: new Error('offline'), lineupKept: false, heldBack: true }, t)).toEqual({
+      message: 'Quote updated, but the event was not: offline',
+      type: 'error',
+    });
+  });
+  it('translated in every language, French with tu', () => {
+    for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt })) expect((dict as Record<string, string>)[HELD], lang).toBeTruthy();
   });
 });

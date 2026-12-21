@@ -3235,6 +3235,9 @@ const rpc = (fn: string, args: Row = {}) =>
 
 export const createDemoClient = () => {
   const channels = new Set<any>();
+  // e2e: another admin's change while a sheet is open, without a reload (a
+  // reload closes it). The demo's own data, on this device only.
+  (globalThis as { __bwDemoDb?: () => DemoDB }).__bwDemoDb = getDB;
   return {
     from: (name: string) => new DemoQuery(name),
     rpc,

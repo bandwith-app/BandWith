@@ -225,3 +225,46 @@ test('73: the full Edit page keeps a gig with no start or end time without them 
   expect(db.event_members.filter((m) => m.event_id === TECH).map((m) => `${m.user_id}:${m.status}`)).toEqual(answersBefore);
   expect(db.notifications.slice(before).filter((n) => n.reference_id === TECH)).toHaveLength(0);
 });
+
+test('73: a quote edited while another admin confirmed its gig: the gig keeps its day and time, and says so @smoke', async ({ app }) => {
+  // Found here, not this fix: on a tablet in portrait the docked nav covers
+  // the quote editor's Cancel / Save / Save & share (reported to the hub).
+  test.skip(test.info().project.name === 'ipad-portrait', 'quote editor actions under the docked nav on tablet portrait (separate bug)');
+  const W = EVENT_IDS.wedding;
+  await app.editDb((db) => {
+    db.events.find((e) => e.id === W)!.status = 'tentative';
+    const q = db.quotes.find((x) => x.converted_to_event_id === W)!;
+    // No client link: nothing is republished (that has its own message).
+    db.quote_links = db.quote_links.filter((l) => l.quote_id !== q.id);
+  });
+  const before = (await app.readDb()).events.find((e) => e.id === W)!;
+  const next = new Date(`${before.event_date}T12:00:00`);
+  next.setDate(next.getDate() + 1);
+  const movedTo = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Edit quote');
+  const save = app.page.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).last();
+  await expect(save).toBeVisible();
+  await app.settle();
+  // Meanwhile another admin confirms the gig and moves it a day later
+  // (the demo's own data, changed without a reload).
+  await app.page.evaluate(
+    ({ id, day }) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+      const e = db.events.find((x) => x.id === id)!;
+      e.status = 'confirmed';
+      e.event_date = day;
+    },
+    { id: W, day: movedTo },
+  );
+  await save.click();
+  await expect(app.page.getByText(app.t('The gig was confirmed meanwhile: its day and time stay.'))).toBeVisible();
+  await shot(app, '73-quote-edit-confirmed-meanwhile');
+
+  const after = (await app.readDb()).events.find((e) => e.id === W)!;
+  expect(after.status).toBe('confirmed');
+  expect(after.event_date).toBe(movedTo);
+  expect(after.start_time).toBe(before.start_time);
+  expect(after.end_time).toBe(before.end_time);
+});

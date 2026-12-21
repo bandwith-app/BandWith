@@ -17,7 +17,7 @@ describe('AuthenticatedApp: no start time stays no start time', () => {
   // updateLinkedQuoteEvent, written only while the gig is still on hold.
   it('a quote edit moves the day and start time only of a gig on hold', () => {
     expect(app).toMatch(/updateLinkedQuoteEvent\(\s*editing\.eventId,/);
-    expect(app).toMatch(/\{ event_date: merged\.eventDate, start_time: merged\.eventTimeStart \|\| null \}/);
+    expect(app).toMatch(/\{ event_date: merged\.eventDate, start_time: merged\.eventTimeStart \|\| null, end_time: merged\.eventTimeEnd \|\| null \}/);
   });
   // Second review of 25417754a (MEDIUM 2): the full Edit page saved 20:00
   // for a gig with no start time, and 258 asked everyone again.
