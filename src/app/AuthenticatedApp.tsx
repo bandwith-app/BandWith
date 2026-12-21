@@ -567,16 +567,6 @@ export default function AuthenticatedApp() {
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
   const [saveToast, setSaveToast] = useSaveToast();
-  // Each toast its own node in the live regions, so the same words twice ("Saved", "Saved") are read twice (311).
-  const toastKeys = useRef({ map: new WeakMap<object, number>(), next: 0 });
-  const toastKey = (toast: object): number => {
-    const keys = toastKeys.current;
-    const known = keys.map.get(toast);
-    if (known !== undefined) return known;
-    keys.next += 1;
-    keys.map.set(toast, keys.next);
-    return keys.next;
-  };
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -6239,16 +6229,13 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
-      {/* Toasts read aloud (case 311): live regions that are always there, so
-          screen readers announce the text when it changes; errors at once. */}
-      <div className="sr-only" role="status" aria-live="polite" data-bw-toast-live="">
-        {saveToast && saveToast.type !== 'error' ? <span key={toastKey(saveToast)}>{saveToast.message}</span> : null}
-      </div>
-      <div className="sr-only" role="alert" aria-live="assertive" data-bw-toast-alert="">
-        {saveToast?.type === 'error' ? <span key={toastKey(saveToast)}>{saveToast.message}</span> : null}
-      </div>
+      {/* Toasts read aloud (case 311): the toast shows inside a live region
+          that is always there, so screen readers announce it as it appears;
+          errors at once. Its words are on screen once, not copied. */}
+      {(['status', 'alert'] as const).map((region) => (
+      <div key={region} role={region} aria-live={region === 'alert' ? 'assertive' : 'polite'} data-bw-toast-live={region}>
       <AnimatePresence>
-        {saveToast && (
+        {saveToast && (saveToast.type === 'error') === (region === 'alert') && (
           saveToast.minimal ? (
             <motion.div key="layer-1"
               initial={{ opacity: 0, y: 16 * toastRise, scale: 0.95 }}
@@ -6311,6 +6298,8 @@ export default function AuthenticatedApp() {
           )
         )}
       </AnimatePresence>
+      </div>
+      ))}
     </div>
   );
 }
