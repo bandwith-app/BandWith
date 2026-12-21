@@ -33,6 +33,7 @@ const snare = { id: 'inv-2', band_id: 'band-1', name: 'Snare', category: 'Instru
 const svc = vi.hoisted(() => ({
   list: vi.fn(),
   update: vi.fn(),
+  create: vi.fn(),
   kits: { kits: [] as unknown[], links: [] as unknown[], uses: [] as unknown[] },
   createKit: vi.fn(),
   updateKit: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/inventory')>()),
   listInventory: svc.list,
   updateInventoryItem: svc.update,
+  createInventoryItem: svc.create,
 }));
 vi.mock('@/lib/services/gearKits', () => ({
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
@@ -157,6 +159,36 @@ describe('gear on a tablet: another row asks first (267)', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Item name/) as HTMLInputElement).value).toBe('Snare'));
     expect(svc.update).toHaveBeenCalledWith('inv-1', expect.objectContaining({ location: 'Room 2' }), expect.anything());
+  });
+
+  it('a member changing their own item: opening a band item asks first; Discard opens it to read', async () => {
+    shell.hub = 'top';
+    svc.list.mockResolvedValue({ data: [{ ...pa, owner_id: 'me' }, snare], error: null });
+    render(<InventoryView onBack={() => {}} bandId="band-1" canEdit={false} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
+    const pane = await screen.findByTestId('gear-item-detail');
+    fireEvent.change(within(pane).getByDisplayValue('PA speakers'), { target: { value: 'PA speakers 12"' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open Snare' }));
+    const question = await screen.findByRole('dialog', { name: 'Save PA speakers?' });
+    expect(screen.queryByTestId('gear-item-view')).toBeNull();
+    fireEvent.click(within(question).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByTestId('gear-item-view')).toHaveTextContent('Snare');
+  });
+
+  it('a new item saved: it stays open beside the list, not as changed, with "… added"', async () => {
+    shell.hub = 'top';
+    svc.create.mockResolvedValue({ data: { ...snare, id: 'inv-9', name: 'XLR cable', category: 'Cables', private_loaded: true }, error: null });
+    render(<InventoryView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add equipment' }));
+    const pane = await screen.findByTestId('gear-item-detail');
+    fireEvent.change(within(pane).getByPlaceholderText('e.g. Vocal mic, drum kit, DI box'), { target: { value: 'XLR cable' } });
+    fireEvent.click(within(pane).getByRole('button', { name: 'Save item' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('XLR cable added', 'success'));
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(await screen.findByDisplayValue('XLR cable')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Snare' }));
+    expect(await screen.findByDisplayValue('Snare')).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: /^Save / })).toBeNull();
   });
 
   it('no changes: another row opens at once', async () => {

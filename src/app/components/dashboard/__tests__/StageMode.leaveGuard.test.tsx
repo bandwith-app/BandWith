@@ -1,11 +1,12 @@
 /**
  * Dec 20 feedback 243: Live with the band's click, count-in or Play running,
  * or this phone playing the backing track, asks before the tab bar (or any
- * guarded navigation) closes it: "Leave Live?" Stay / Leave.
+ * guarded navigation) closes it: "Leave Live?" Stay / Leave, or the stage
+ * manager's own question (case 241) when the audio plays here.
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -39,29 +40,43 @@ const playing = (): StageRegia =>
     playExtra: vi.fn(), nowPlaying: null,
   }) as unknown as StageRegia;
 
+/** The band's Play, started here (no audio on this device). */
+const bandPlay = () => ({ playhead: { mine: true, state: { on: true } } }) as unknown as Partial<StageLiveControls>;
+const renderStage = (over: { live?: StageLiveControls; regia?: StageRegia }) => {
+  const onClose = vi.fn();
+  render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="b1" live={over.live ?? live()} regia={over.regia} onClose={onClose} />);
+  return onClose;
+};
+
 describe('Live and the tab bar (243)', () => {
-  it('the backing track playing here: Exit asks first', () => {
-    const onClose = vi.fn();
-    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="b1" live={live()} regia={playing()} onClose={onClose} />);
+  it('the band’s Play running: Exit asks "Leave Live?"', () => {
+    const onClose = renderStage({ live: live(bandPlay()) });
     fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Leave Live?')).toBeTruthy();
   });
 
-  it('navigation asks; Stay cancels it, Leave closes Live and goes on', () => {
-    const onClose = vi.fn();
-    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="b1" live={live()} regia={playing()} onClose={onClose} />);
+  // One question, whichever runs: with the audio on this device it is the
+  // stage manager's (case 241), and only that one.
+  it.each([
+    ['the band’s Play', () => ({ live: live(bandPlay()) }), 'Leave Live?', 'Stay', 'Leave'],
+    ['the audio to the mixer', () => ({ regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
+    ['both', () => ({ live: live(bandPlay()), regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
+  ])('%s: navigation asks once; staying cancels it, leaving closes Live and goes on', async (_what, over, title, stay, leave) => {
+    const onClose = renderStage(over());
     expect(hasUnsavedChanges()).toBe(true);
     const go = vi.fn();
     const cancel = vi.fn();
     act(() => runGuarded(go, cancel));
-    expect(screen.getByText('Leave Live?')).toBeTruthy();
-    const stays = screen.getAllByRole('button', { name: 'Stay' });
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(['Leave Live?', 'Stop the band’s audio?'].filter((q) => screen.queryByText(q))).toEqual([title]);
+    const stays = screen.getAllByRole('button', { name: stay });
     fireEvent.click(stays[stays.length - 1]);
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(go).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText(title)).toBeNull());
     act(() => runGuarded(go));
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    fireEvent.click(screen.getByRole('button', { name: leave }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledTimes(1);
   });

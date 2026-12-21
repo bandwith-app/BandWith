@@ -3,15 +3,19 @@
  * FROM INVENTORY", the kit chip, how many items need a look, each item's
  * status). Self-contained: loads its own data (migration 094), so the event
  * detail only places it. Admins pick or change the kit here.
+ *
+ * 12-20 feedback case 264: with no kit in the band yet, admins see a Gear row "No kit yet" with
+ * "Make a gear kit" (the new kit goes on this gig); a read that failed says so, with Try again.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { SectionTitle } from './parts';
 import { KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
-import { loadGigKits, removeKitFromGig, addKitToGig, type GigKits } from '@/lib/services/gearKits';
+import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
+import { KitEditorSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { useT } from '@/lib/i18n';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { userMessage } from '@/lib/userError';
@@ -28,6 +32,11 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [making, setMaking] = useState(false);
+  const [makeSaving, setMakeSaving] = useState(false);
+  const [makeError, setMakeError] = useState<string | null>(null);
+  // A kit made here but not yet put on the gig (the link failed): a retry only links it.
+  const madeKitId = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: next, error } = await loadGigKits(eventId, bandId);
@@ -69,9 +78,37 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     );
   };
 
-  // Nothing to show: no kit on this gig and no way to add one.
-  if (!data && !loadError) return null;
-  // Dec 20 feedback 263: the gear didn't load; the section stays and says so.
+  // Case 264: a new kit made from this gig goes on this gig.
+  /** True when made and on the gig (the kit sheet's leave question waits for it). */
+  const makeKit = async (value: KitEditorValue): Promise<boolean> => {
+    setMakeSaving(true);
+    setMakeError(null);
+    let kitId = madeKitId.current;
+    if (!kitId) {
+      const made = await createKit(bandId, value.name, value.notes, value.itemIds);
+      if (made.error || !made.data) {
+        setMakeSaving(false);
+        setMakeError(userMessage(made.error, t('Could not save the kit.')));
+        return false;
+      }
+      kitId = made.data.id;
+      madeKitId.current = kitId;
+    }
+    const linked = await addKitToGig(kitId, eventId);
+    setMakeSaving(false);
+    if (linked.error) {
+      // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
+      // reloads as it closes (then Pick a kit can put it on the gig).
+      setMakeError(userMessage(linked.error, t('Could not add the kit to the gig.')));
+      return false;
+    }
+    madeKitId.current = null;
+    setMaking(false);
+    void load();
+    return true;
+  };
+
+  // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
   if (loadError) {
     const retry = async () => {
       setRetrying(true);
@@ -85,7 +122,45 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       </section>
     );
   }
-  if (gigKits.length === 0 && (!canEdit || (data?.kits.length ?? 0) === 0)) return null;
+  if (!data) return null;
+  const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
+  if (noKitYet)
+    return (
+      <section className="flex flex-col gap-3" aria-label={t('Gear')}>
+        <SectionTitle title={t('GEAR KIT')} />
+        <div className="rounded-[16px] border-[1.5px] border-dashed border-border p-4 flex items-center gap-3 flex-wrap">
+          <Box className="w-5 h-5 shrink-0 text-muted-foreground" />
+          <span className="flex-1 min-w-[10rem] flex flex-col gap-1">
+            <span className="bw-body-sm text-muted-foreground">{t('No kit yet')}</span>
+            {/* No gear in the band yet: a kit would be empty, so it says where to add gear first. */}
+            {data.inventory.length === 0 && <span className="bw-body-sm text-muted-foreground">{t('Add your gear in Gear & inventory first, then make a kit here.')}</span>}
+          </span>
+          {data.inventory.length > 0 && (
+            <PillButton size="md" variant="dark" fullWidth={false} onClick={() => setMaking(true)}>
+              {t('Make a gear kit')}
+            </PillButton>
+          )}
+        </div>
+        <KitEditorSheet
+          open={making}
+          kit={null}
+          initialItemIds={[]}
+          inventory={data.inventory}
+          saving={makeSaving}
+          error={makeError}
+          zIndex={120}
+          onClose={() => {
+            setMaking(false);
+            madeKitId.current = null;
+            if (makeError) void load();
+            setMakeError(null);
+          }}
+          onSave={makeKit}
+        />
+      </section>
+    );
+  // Nothing to show: no kit on this gig and no way to add one.
+  if (gigKits.length === 0 && (!canEdit || data.kits.length === 0)) return null;
 
   return (
     <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>

@@ -20,7 +20,7 @@ afterEach(cleanup);
 
 const kit = { id: 'k1', band_id: 'b1', name: 'Club kit', notes: null, created_at: '2026-11-01T00:00:00Z' };
 
-const Host: React.FC<{ save?: (v: KitEditorValue) => Promise<boolean>; error?: string | null }> = ({ save, error = null }) => {
+const Host: React.FC<{ save?: (v: KitEditorValue) => Promise<boolean>; error?: string | null; onAddItems?: () => void }> = ({ save, error = null, onAddItems }) => {
   const [open, setOpen] = useState(true);
   return (
     <>
@@ -34,6 +34,7 @@ const Host: React.FC<{ save?: (v: KitEditorValue) => Promise<boolean>; error?: s
         error={error}
         onClose={() => setOpen(false)}
         onSave={save ?? (async () => true)}
+        onAddItems={onAddItems}
       />
     </>
   );
@@ -62,6 +63,17 @@ describe('gear kit sheet: leaving (23)', () => {
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save Club kit?' })).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
     expect(save).toHaveBeenCalledWith({ name: 'Club PA', notes: '', itemIds: [] });
+  });
+
+  it('typed: Add items asks too, and goes on only once left', async () => {
+    const onAddItems = vi.fn();
+    render(<Host onAddItems={onAddItems} />);
+    fireEvent.change(screen.getByLabelText(/Kit name/), { target: { value: 'Club PA' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add items' }));
+    const question = await screen.findByRole('dialog', { name: 'Save Club kit?' });
+    expect(onAddItems).not.toHaveBeenCalled();
+    fireEvent.click(within(question).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(onAddItems).toHaveBeenCalledTimes(1));
   });
 
   it('a failed save stays by the button with Try again', async () => {

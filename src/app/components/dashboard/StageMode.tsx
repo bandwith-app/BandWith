@@ -17,7 +17,9 @@ import type { SongChart } from '@/lib/ireal';
 import { durations, easings } from '@/styles/motion';
 import { haptic } from '@/lib/haptics';
 import { FIT, FitText } from '@/app/components/bw/FitText';
-import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
+import { BwSheet, HeaderAction, IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -28,7 +30,6 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
@@ -47,7 +48,7 @@ import { StagePeekPill } from './StagePeek';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import type { LiveKind } from '@/lib/liveMode';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
-import { RehearsalSessionBar, RehearsalSummaryDialog, summaryOf } from './RehearsalSession';
+import { RehearsalDeckControls, RehearsalSessionBar, RehearsalSummaryDialog, summaryOf } from './RehearsalSession';
 import { NoteSheetsHost, RehearsalNotesBar, marksToWrite, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
@@ -253,6 +254,18 @@ interface StageModeProps {
    */
   songOpen?: boolean;
   onSongOpenChange?: (open: boolean) => void;
+  /**
+   * The rehearsal summary is up (or down). In Laptop pose the floor wedge (FloorWedgeMode, over
+   * Stage mode) steps aside while it is, so the summary is never under it (12-20 feedback case 245).
+   */
+  onSummaryOpenChange?: (open: boolean) => void;
+  /** A bump opens the summary of an ended rehearsal (the floor wedge's Summary). */
+  summaryRequest?: number;
+  /**
+   * Set to Stage mode's own Exit (which asks first while the band's audio, beat light, count-in or
+   * Play run): the floor wedge's Exit goes through it (12-20 feedback case 241).
+   */
+  exitRef?: React.MutableRefObject<(() => void) | null>;
   onClose: () => void;
 }
 
@@ -289,6 +302,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   regia,
   songOpen,
   onSongOpenChange,
+  onSummaryOpenChange,
+  summaryRequest,
+  exitRef,
   onClose,
 }) => {
   const t = useT();
@@ -308,6 +324,19 @@ export const StageMode: React.FC<StageModeProps> = ({
     setSummaryAsked(false);
     session?.dismissSummary();
   };
+  // Case 245: the parent hears when the summary is up (the floor wedge steps aside), and can ask for it.
+  const summaryChangeRef = useRef(onSummaryOpenChange);
+  summaryChangeRef.current = onSummaryOpenChange;
+  useEffect(() => {
+    summaryChangeRef.current?.(summaryOpen);
+  }, [summaryOpen]);
+  useEffect(() => () => summaryChangeRef.current?.(false), []);
+  const summaryAskSeen = useRef(summaryRequest);
+  useEffect(() => {
+    if (summaryRequest === summaryAskSeen.current) return;
+    summaryAskSeen.current = summaryRequest;
+    if (summaryRequest) setSummaryAsked(true);
+  }, [summaryRequest]);
   // Struck off for tonight is a gig-night thing: not on rehearsals.
   const canStrike = !rehearsal && !!live?.canStrike;
   // Stage manager mode: the Regia's ▶ on each song with audio, and a song off the setlist.
@@ -523,21 +552,44 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const runsForBand =
     !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
-  // Dec 20 feedback 243: this phone playing the backing track to the mixer
-  // stops too when Live closes; and the tab bar (Home, Calendar, Chat on an
-  // open Duo or a tablet) asks the same question as Exit Live.
-  const audioHere = !!regia?.on && regia.status === 'playing';
-  const leaveStops = runsForBand || audioHere;
+  // This device plays the band's audio to the mixer (the stage manager, 12-20 feedback case 241):
+  // leaving Live stops it mid-song. Exit, Back, Android Back and the tab bar (Home, Calendar,
+  // Chat on an open Duo or a tablet, case 243) ask first, and the same way when only the
+  // band's click, count-in or Play runs.
+  const audioToMixer = !!regia?.on && regia.status === 'playing';
+  const [audioAsk, setAudioAsk] = useState(false);
+  // The move held by the question (a tab, a notification), or null: only closing Live.
+  const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {
+    navLeave.current?.cancel();
+    navLeave.current = nav;
+    if (audioToMixer) setAudioAsk(true);
+    else setLeaveAsk(true);
+  };
+  useUnsavedGuard(runsForBand || audioToMixer, (proceed, cancel) => askLeave({ proceed, cancel }));
+  const stayInLive = () => {
+    const nav = navLeave.current;
+    navLeave.current = null;
+    setAudioAsk(false);
+    setLeaveAsk(false);
+    nav?.cancel();
+  };
+  const leaveLive = () => {
+    const nav = navLeave.current;
+    navLeave.current = null;
+    setAudioAsk(false);
+    setLeaveAsk(false);
+    onClose();
+    nav?.proceed();
+  };
+  const stopAndExit = () => {
+    void regia?.stop();
+    leaveLive();
+  };
   const requestClose = () => {
-    if (leaveStops) setLeaveAsk(true);
+    if (runsForBand || audioToMixer) askLeave(null);
     else onClose();
   };
-  const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
-  useUnsavedGuard(leaveStops, (proceed, cancel) => {
-    navLeave.current?.cancel();
-    navLeave.current = { proceed, cancel };
-    setLeaveAsk(true);
-  });
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
@@ -601,6 +653,15 @@ export const StageMode: React.FC<StageModeProps> = ({
     haptic.tap();
     requestClose();
   };
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+  useEffect(() => {
+    if (!exitRef) return;
+    exitRef.current = () => handleCloseRef.current();
+    return () => {
+      exitRef.current = null;
+    };
+  }, [exitRef]);
 
   // Black canvas: light system icons, and the iPhone Duo rail in dark glass.
   useEffect(() => setStatusBarTone('dark'), []);
@@ -1835,7 +1896,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         </VoiceAssignmentScope>
       )}
       {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half. */}
-      {v2Song && laptop && live && !regiaFull && (
+      {v2Song && laptop && live && !regiaFull && !summaryOpen && (
         <FoldSplit
           variant="stage"
           // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
@@ -1866,6 +1927,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           }
           deck={
             <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
+              {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
+              {session && <RehearsalDeckControls session={session} onShowSummary={() => setSummaryAsked(true)} />}
               {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
             </StageV2LaptopDeck>
           }
@@ -1930,24 +1993,31 @@ export const StageMode: React.FC<StageModeProps> = ({
           {takenShown.name ? t('{name} took the lead', { name: takenShown.name }) : t('Another admin took the lead')}
         </div>
       )}
+      <BwSheet
+        open={audioAsk}
+        onClose={stayInLive}
+        title={t('Stop the band’s audio?')}
+        tone="light"
+        zIndex={180}
+        footer={
+          <div className="flex flex-col gap-2">
+            <PillButton onClick={stayInLive}>{t('Stay in Live')}</PillButton>
+            <PillButton variant="outline" onClick={stopAndExit}>
+              {t('Stop and exit')}
+            </PillButton>
+          </div>
+        }
+      >
+        <p className="bw-body-md text-muted-foreground">{t('It’s playing to the mixer.')}</p>
+      </BwSheet>
       <ConfirmSheet
         open={leaveAsk}
         title={t('Leave Live?')}
         body={t('The beat light, the count-in and Play stop for the whole band.')}
         confirmLabel={t('Leave')}
         cancelLabel={t('Stay')}
-        onConfirm={() => {
-          setLeaveAsk(false);
-          const nav = navLeave.current;
-          navLeave.current = null;
-          onClose();
-          nav?.proceed();
-        }}
-        onCancel={() => {
-          navLeave.current?.cancel();
-          navLeave.current = null;
-          setLeaveAsk(false);
-        }}
+        onConfirm={leaveLive}
+        onCancel={stayInLive}
       />
       {regiaFull && live && (
         <StageRegiaFull

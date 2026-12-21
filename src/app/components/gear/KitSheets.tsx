@@ -9,6 +9,7 @@ import { ActionError } from '@/app/components/bw/SaveStatus';
 import type { InventoryItem } from '@/lib/services/inventory';
 import type { GearKit, KitGig } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { GearStatus, gearCategoryLabel, kitGigDate } from './KitParts';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
@@ -30,8 +31,20 @@ export const KitEditorSheet: React.FC<{
   onClose: () => void;
   /** Resolves true when saved (the leave question's Save waits for it). */
   onSave: (value: KitEditorValue) => void | Promise<boolean>;
+  /**
+   * Delete kit. The question (which gigs use it) and the Undo belong to the caller (12-20 feedback
+   * case 268); without `deleteAsks`, a second tap confirms here as before.
+   */
   onDelete?: () => void;
-}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, onClose, onSave, onDelete }) => {
+  deleteAsks?: boolean;
+  /** No gear yet (case 264): "Add items" goes to the gear list's Add equipment. */
+  onAddItems?: () => void;
+  /** The gear list didn't load (case 264): say so, with Try again, never "add items first". */
+  inventoryFailed?: boolean;
+  onRetryInventory?: () => void;
+  /** Above the gig page's own sheets (case 264: a kit made from a gig). */
+  zIndex?: number;
+}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, onClose, onSave, onDelete, deleteAsks, onAddItems, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
   const t = useT();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -74,7 +87,7 @@ export const KitEditorSheet: React.FC<{
       onClose={close}
       overline={t('Gear kit')}
       title={kit ? t('Edit kit') : t('New kit')}
-      zIndex={110}
+      zIndex={zIndex}
       leaveGuard={{
         dirty,
         busy,
@@ -90,7 +103,7 @@ export const KitEditorSheet: React.FC<{
             {kit ? t('Save changes') : t('Create kit')}
           </PillButton>
           {kit && onDelete && (
-            <PillButton variant="danger" loading={deleting} disabled={saving} onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
+            <PillButton variant="danger" loading={deleting} disabled={saving} onClick={() => (deleteAsks || confirmDelete ? onDelete() : setConfirmDelete(true))}>
               {confirmDelete ? t('Tap again to delete the kit') : t('Delete kit')}
             </PillButton>
           )}
@@ -126,8 +139,25 @@ export const KitEditorSheet: React.FC<{
             <span className="flex-1">{t('Items from your inventory')}</span>
             <span>{t('{count} selected', { count: itemIds.length })}</span>
           </legend>
-          {inventory.length === 0 ? (
-            <p className="bw-body-sm text-sheet-foreground/70">{t('Add items to your gear list first, then bundle them into a kit.')}</p>
+          {inventoryFailed && inventory.length === 0 ? (
+            <div role="alert" className="flex flex-col items-start gap-3">
+              <p className="bw-body-sm text-sheet-foreground/80">{t("Couldn't load your gear")}</p>
+              {onRetryInventory && (
+                <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetryInventory}>
+                  {t('Try again')}
+                </PillButton>
+              )}
+            </div>
+          ) : inventory.length === 0 ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="bw-body-sm text-sheet-foreground/70">{t('Add items to your gear list first, then bundle them into a kit.')}</p>
+              {/* A name already typed asks first, like every other way out (12-20 feedback case 23). */}
+              {onAddItems && (
+                <PillButton size="md" variant="white" fullWidth={false} onClick={() => runGuarded(onAddItems)}>
+                  {t('Add items')}
+                </PillButton>
+              )}
+            </div>
           ) : (
             <>
               {inventory.length > 8 && <SearchField inline value={query} onChange={setQuery} label={t('Search items')} placeholder={t('Search items…')} className="bg-white/10 text-white" />}

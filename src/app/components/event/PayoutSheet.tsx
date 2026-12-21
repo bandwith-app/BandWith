@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
@@ -74,13 +74,36 @@ export const PayoutSheet: React.FC<{
   bulk?: boolean;
   /** Payout details: take the payout back, asked first by the caller (D-6). */
   onUndo?: () => void;
-}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt, bulk, onUndo }) => {
+  /**
+   * 12-20 #175 (Analytics "Mark all as sent"): who gets what, in place of
+   * the who / amount line; the first one, then the rest together until tapped.
+   */
+  lines?: { name: string; amount: number }[];
+  /** Formats `lines`' amounts. */
+  formatAmount?: (n: number) => string;
+  /** The sheet's title and its button, when the caller asks it as a question. */
+  title?: string;
+  confirmLabel?: string;
+}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt, bulk, onUndo, lines, formatAmount, title, confirmLabel }) => {
   const t = useT();
   const { methods } = usePayoutWords();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [paidOn, setPaidOn] = useState(today);
   const [note, setNote] = useState('');
   const [allMethods, setAllMethods] = useState(false);
+  const [allLines, setAllLines] = useState(false);
+  // Review 12-21: after "{count} more", focus goes to the next musician (the button is gone).
+  const nextLineRef = useRef<HTMLLIElement>(null);
+  const [focusNext, setFocusNext] = useState(false);
+  const expandLines = () => {
+    setAllLines(true);
+    setFocusNext(true);
+  };
+  useEffect(() => {
+    if (!focusNext) return;
+    nextLineRef.current?.focus();
+    setFocusNext(false);
+  }, [focusNext]);
   // What was copied last ("recipient" | "amount" | "note"), or that the clipboard said no.
   const [copied, setCopied] = useState<'recipient' | 'amount' | 'note' | 'failed' | null>(null);
 
@@ -92,6 +115,7 @@ export const PayoutSheet: React.FC<{
     setPaidOn(initial?.paidOn || today);
     setNote(initial?.note || '');
     setAllMethods(false);
+    setAllLines(false);
     setCopied(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -151,18 +175,48 @@ export const PayoutSheet: React.FC<{
       zIndex={130}
       leaveGuard={{ dirty }}
       overline={t('Admin only')}
-      title={editing ? t('Payout details') : markLabel}
+      title={editing ? t('Payout details') : title ?? markLabel}
       footer={
         <PillButton variant="primary" onClick={confirm} disabled={!dateOk} loading={saving}>
-          {editing ? t('Save') : markLabel}
+          {editing ? t('Save') : confirmLabel ?? markLabel}
         </PillButton>
       }
     >
       <div className="dark flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3">
-          <span className="bw-label-sm truncate min-w-0">{who}</span>
-          <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
-        </div>
+        {lines && lines.length > 0 ? (
+          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who is paid')}>
+            {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
+              <li
+                key={i}
+                ref={i === 1 ? nextLineRef : undefined}
+                tabIndex={i === 1 && allLines ? -1 : undefined}
+                className={`outline-none focus:ring-2 focus:ring-inset focus:ring-ring rounded-sm flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
+                <span className="bw-label-sm truncate min-w-0">{l.name}</span>
+                <span className="bw-label-md tabular-nums shrink-0">{(formatAmount ?? String)(l.amount)}</span>
+              </li>
+            ))}
+            {!allLines && lines.length > 2 && (
+              <li className="border-t border-foreground/10">
+                <button
+                  type="button"
+                  aria-expanded={false}
+                  onClick={expandLines}
+                  className="w-full flex items-center justify-between gap-3 min-h-11 py-2 min-w-0 cursor-pointer text-left"
+                >
+                  <span className="bw-label-sm truncate min-w-0 underline underline-offset-4">{t('{count} more', { count: lines.length - 1 })}</span>
+                  <span className="bw-label-md tabular-nums shrink-0">
+                    {(formatAmount ?? String)(Math.round(lines.slice(1).reduce((n, l) => n + l.amount, 0) * 100) / 100)}
+                  </span>
+                </button>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3">
+            <span className="bw-label-sm truncate min-w-0">{who}</span>
+            <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
+          </div>
+        )}
 
         {pay && !editing && (
           <div className="flex flex-col gap-3 rounded-[20px] border-[1.5px] border-foreground/25 px-4 py-4" data-testid="pay-block">

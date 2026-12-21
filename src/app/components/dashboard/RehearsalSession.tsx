@@ -150,6 +150,72 @@ export const RehearsalSessionBar: React.FC<{
   );
 };
 
+/**
+ * The rehearsal's controls on a deck, where Live's own timer bar lies under the fold split (the
+ * Duo folded like a laptop: the floor wedge, Live v2's deck; 12-20 feedback case 245): Pause /
+ * Resume and End rehearsal (asked first) for the admin, Summary for everyone once it ended.
+ * Starting stays in Live, unfolded. `next`: the next song, said while the lyrics fill the display.
+ */
+export const RehearsalDeckControls: React.FC<{
+  session?: RehearsalSessionControls;
+  onShowSummary?: () => void;
+  next?: string | null;
+  className?: string;
+}> = ({ session, onShowSummary, next, className }) => {
+  const t = useT();
+  const status = session?.status ?? 'idle';
+  const canControl = !!session?.canControl;
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const running = status === 'live' || status === 'paused';
+  useEffect(() => {
+    if (!running) setConfirmEnd(false);
+  }, [running]);
+  const controls = !!session?.enabled && ((canControl && running) || (status === 'ended' && !!onShowSummary));
+  if (!controls && !next) return null;
+  const pill = 'flex items-center justify-center gap-2 min-h-11 px-4 rounded-full bw-label-md uppercase whitespace-nowrap';
+  const tap = (fn: () => void) => () => {
+    haptic.tap();
+    fn();
+  };
+  return (
+    <div role="group" aria-label={t('Rehearsal timer')} data-deck-row="rehearsal" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 shrink-0', className)}>
+      {next ? <span className="flex-1 min-w-[8rem] bw-label-md normal-case text-white/70 truncate">{t('Next: {title}', { title: next })}</span> : <span className="flex-1" />}
+      {!controls ? null : confirmEnd ? (
+        <span className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+          <span className="bw-label-md uppercase text-white">{t('End rehearsal?')}</span>
+          <button type="button" onClick={tap(() => setConfirmEnd(false))} className={cn(pill, 'border border-white/40 text-white')}>
+            {t('Keep going')}
+          </button>
+          <button
+            type="button"
+            onClick={tap(() => {
+              setConfirmEnd(false);
+              session?.end();
+            })}
+            className={cn(pill, 'bg-white text-black')}
+          >
+            {t('End now')}
+          </button>
+        </span>
+      ) : running ? (
+        <span className="flex items-center gap-2 ml-auto">
+          <button type="button" onClick={tap(() => (status === 'live' ? session?.pause() : session?.resume()))} className={cn(pill, 'border border-white/40 text-white')}>
+            {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
+            {status === 'live' ? t('Pause') : t('Resume')}
+          </button>
+          <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
+            {t('End rehearsal')}
+          </button>
+        </span>
+      ) : (
+        <button type="button" onClick={tap(() => onShowSummary?.())} className={cn(pill, 'ml-auto border border-white/40 text-white')}>
+          {t('Summary')}
+        </button>
+      )}
+    </div>
+  );
+};
+
 /** The songs played and how long, from a session (live) or what was saved. */
 export const summaryOf = (state: SessionState | null, total: number): SessionSummary | null =>
   state ? buildSummary(state, total, Date.now()) : null;

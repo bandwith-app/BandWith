@@ -13,10 +13,17 @@
  * reaches the 1099-NEC threshold. Mileage keeps the rate the band recorded;
  * the IRS rate printed next to it comes from the one dated table of the
  * gig expenses (gigExpenses.ts, plan F2). Everything here is pure.
+ *
+ * One total per currency (block 7 review, case 180): every row is in its
+ * gig's own currency (a gig with none saved, and a band expense, in the
+ * band's), and each file ends with one total per currency, the band's first,
+ * never a sum across currencies. The band-currency totals are the overview's
+ * (it leaves the other currencies out the same way, bandCurrencyRows). Only
+ * payments in the band's currency count toward the 1099-NEC check.
  */
 import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
-import { clientPayments, countsAsMusician, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
+import { clientPayments, countsAsMusician, gigOtherCurrency, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
 
 // ------------------------------------------------------------------ CSV
 
@@ -98,38 +105,63 @@ export interface ExportLabels {
 
 const inYear = (d: string | null | undefined, year: number): boolean => !!d && d.startsWith(`${year}-`);
 const sum = (values: number[]): number => values.reduce((n, v) => n + toCents(v), 0) / 100;
-/** The currency the gigs are in (the band's); empty when none is on record. */
+/** The currency the gigs are in (the first on record): the band's when the caller does not say; empty when none. */
 const currencyOf = (rows: OverviewRows): string => rows.gigs.find((g) => g.currency)?.currency ?? '';
+/** The band's currency: the one given, else the gigs' (as before). */
+const bandCode = (rows: OverviewRows, currency?: string | null): string => String(currency ?? '').trim().toUpperCase() || currencyOf(rows);
+/** Each gig's currency: its own when it is not the band's, else the band's. */
+const gigCurrencies = (rows: OverviewRows, band: string): ((eventId: string | null | undefined) => string) => {
+  const of = new Map(rows.gigs.map((g) => [g.id, gigOtherCurrency(g, band) ?? band]));
+  return (eventId) => (eventId ? of.get(eventId) ?? band : band);
+};
+/** The band's currency first (always there), then the others by code. */
+const byBandFirst = (band: string) => (a: string, b: string): number => (a === band ? -1 : b === band ? 1 : a.localeCompare(b));
+/** One total per currency, the band's first (always, 0 when nothing). */
+const totalsByCurrency = (items: { currency: string; amount: number }[], band: string): [string, number][] => {
+  const acc = new Map<string, number>([[band, 0]]);
+  for (const x of items) acc.set(x.currency, (acc.get(x.currency) ?? 0) + toCents(x.amount));
+  return [...acc.entries()].sort(([a], [b]) => byBandFirst(band)(a, b)).map(([c, n]) => [c, n / 100]);
+};
 
 // ------------------------------------------------------------------ income, expenses, payouts
 
-/** The client payments recorded in `year`, each on the day it was recorded. */
-export function incomeCsv(rows: OverviewRows, year: number, l: ExportLabels): string {
-  const cur = currencyOf(rows);
-  const list = clientPayments(rows).filter((p) => inYear(p.date, year));
+/** The client payments recorded in `year`, each on the day it was recorded, in its gig's currency. `currency`: the band's. */
+export function incomeCsv(rows: OverviewRows, year: number, l: ExportLabels, currency?: string | null): string {
+  const band = bandCode(rows, currency);
+  const curOf = gigCurrencies(rows, band);
+  const list = clientPayments(rows)
+    .filter((p) => inYear(p.date, year))
+    .map((p) => ({ ...p, currency: curOf(p.eventId) }));
   const kind = { deposit: l.deposit, balance: l.balance, payment: l.payment };
   return csv([
     [l.date, l.gigDate, l.gig, l.client, l.kind, l.amount, l.currency, l.note],
-    ...list.map((p): CsvCell[] => [p.date, p.gigDate, p.title || l.untitled, p.client, kind[p.kind], amount(p.amount), cur, p.approx ? l.approx : null]),
-    [null, null, null, null, l.total, amount(sum(list.map((p) => p.amount))), cur, null],
+    ...list.map((p): CsvCell[] => [p.date, p.gigDate, p.title || l.untitled, p.client, kind[p.kind], amount(p.amount), p.currency, p.approx ? l.approx : null]),
+    ...totalsByCurrency(list, band).map(([c, v]): CsvCell[] => [null, null, null, null, l.total, amount(v), c, null]),
   ]);
 }
 
-/** The expenses dated in `year`. `us`: also the IRS mileage rate of that date (the dated table of gigExpenses). */
-export function expensesCsv(rows: OverviewRows, year: number, l: ExportLabels, opts: { us: boolean }): string {
-  const cur = currencyOf(rows);
+/**
+ * The expenses dated in `year`, an expense of a gig in that gig's currency, a band expense in the
+ * band's. `us`: also the IRS mileage rate of that date (the dated table of gigExpenses). `currency`: the band's.
+ */
+export function expensesCsv(rows: OverviewRows, year: number, l: ExportLabels, opts: { us: boolean; currency?: string | null }): string {
+  const band = bandCode(rows, opts.currency);
+  const curOf = gigCurrencies(rows, band);
   const titleOf = new Map(rows.gigs.map((g) => [g.id, g.title || l.untitled]));
-  const list = rows.expenses.filter((e) => inYear(e.date, year)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const list = rows.expenses
+    .filter((e) => inYear(e.date, year))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .map((e) => ({ ...e, currency: curOf(e.eventId) }));
   const head: CsvCell[] = [l.date, l.category, l.title, l.gig, l.amount, l.currency, l.distance, l.unit, l.rate];
   if (opts.us) head.push(l.irsRate);
   return csv([
     head,
     ...list.map((e) => {
-      const row: CsvCell[] = [e.date, e.category, e.title, e.eventId ? titleOf.get(e.eventId) ?? null : null, amount(e.amount), cur, e.distance, e.distanceUnit, e.distanceRate];
+      const row: CsvCell[] = [e.date, e.category, e.title, e.eventId ? titleOf.get(e.eventId) ?? null : null, amount(e.amount), e.currency, e.distance, e.distanceUnit, e.distanceRate];
       if (opts.us) row.push(e.distance != null && e.distanceUnit === 'mi' ? irsMileageRate(e.date) : null);
       return row;
     }),
-    [null, null, null, l.total, amount(sum(list.map((e) => e.amount))), cur, null, null, null, ...(opts.us ? [null] : [])],
+    ...totalsByCurrency(list, band).map(([c, v]): CsvCell[] => [null, null, null, l.total, amount(v), c, null, null, null, ...(opts.us ? [null] : [])]),
   ]);
 }
 
@@ -158,18 +190,21 @@ const paidPayouts = (rows: OverviewRows, sent = false): PaidPayout[] => {
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.eventId.localeCompare(b.eventId) || a.userId.localeCompare(b.userId));
 };
 
-/** The payouts paid in `year`, each on the day it was paid. */
-export function payoutsCsv(rows: OverviewRows, year: number, l: ExportLabels): string {
-  const cur = currencyOf(rows);
+/** The payouts paid in `year`, each on the day it was paid, in its gig's currency. `currency`: the band's. */
+export function payoutsCsv(rows: OverviewRows, year: number, l: ExportLabels, currency?: string | null): string {
+  const band = bandCode(rows, currency);
+  const curOf = gigCurrencies(rows, band);
   const gigOf = new Map(rows.gigs.map((g) => [g.id, g]));
-  const list = paidPayouts(rows).filter((p) => inYear(p.day, year));
+  const list = paidPayouts(rows)
+    .filter((p) => inYear(p.day, year))
+    .map((p) => ({ ...p, currency: curOf(p.eventId), amount: p.fee }));
   return csv([
     [l.paidOn, l.musician, l.gig, l.gigDate, l.amount, l.currency, l.method],
     ...list.map((p): CsvCell[] => {
       const g = gigOf.get(p.eventId);
-      return [p.day, p.name || l.unknown, g?.title || l.untitled, g?.date ?? null, amount(p.fee), cur, p.method ? l.methods[p.method as PayoutMethod] ?? p.method : null];
+      return [p.day, p.name || l.unknown, g?.title || l.untitled, g?.date ?? null, amount(p.fee), p.currency, p.method ? l.methods[p.method as PayoutMethod] ?? p.method : null];
     }),
-    [null, null, null, l.total, amount(sum(list.map((p) => p.fee))), cur, null],
+    ...totalsByCurrency(list, band).map(([c, v]): CsvCell[] => [null, null, null, l.total, amount(v), c, null]),
   ]);
 }
 
@@ -214,6 +249,17 @@ export function nec1099Threshold(year: number): { amount: number; asOf: number }
 export type PayeeKind = 'member' | 'deputy';
 export const payeeKey = (kind: PayeeKind, id: string): string => `${kind}:${id}`;
 
+/** A payee's money on the year's gigs in one other currency than the band's (180): never in their band-currency figures. */
+export interface YearEndOther {
+  currency: string;
+  /** Their gigs of the year in that currency. */
+  gigs: number;
+  paid: number;
+  due: number;
+  unconfirmed: number;
+  agreed: number;
+}
+
 export interface YearEndPayee {
   kind: PayeeKind;
   /** The member's user id, or the deputy's id (band_deputies); a deputy removed since: their name. */
@@ -221,19 +267,21 @@ export interface YearEndPayee {
   /** False for a deputy no longer in the band's list: no W-9 flag can be kept for them. */
   flaggable: boolean;
   name: string | null;
-  /** Gigs of the year they are on (not declined). */
+  /** Gigs of the year they are on (not declined), in every currency. */
   gigs: number;
-  /** Members: paid in the year, by payment date. */
+  /** Members: paid in the year, by payment date, in the band's currency. */
   paid: number;
-  /** Members: fees on the year's gigs not paid yet (not sent). */
+  /** Members: fees on the year's gigs not paid yet (not sent), in the band's currency. */
   due: number;
-  /** Members: sent in the year, not confirmed by them yet. Not counted as paid (M1). */
+  /** Members: sent in the year, not confirmed by them yet, in the band's currency. Not counted as paid (M1). */
   unconfirmed: number;
-  /** Deputies: the fees agreed for the year's gigs (the app does not mark deputies paid). */
+  /** Deputies: the fees agreed for the year's gigs (the app does not mark deputies paid), in the band's currency. */
   agreed: number;
+  /** The same figures on gigs in other currencies, one entry per currency, by code (180). */
+  other: YearEndOther[];
   /** US bands only (null elsewhere). */
   w9OnFile: boolean | null;
-  /** US bands only: paid (deputies: agreed) is at or over the threshold. */
+  /** US bands only: paid (deputies: agreed) in the band's currency is at or over the threshold. */
   reaches1099: boolean | null;
 }
 
@@ -241,86 +289,171 @@ export interface YearEndPack {
   year: number;
   us: boolean;
   payees: YearEndPayee[];
+  /** In the band's currency. */
   totals: { paid: number; due: number; unconfirmed: number; agreed: number };
+  /** The other currencies' totals, one per currency, by code (180): never in `totals`. */
+  otherTotals: { currency: string; paid: number; due: number; unconfirmed: number; agreed: number }[];
   /** US bands only. */
   threshold: { amount: number; asOf: number } | null;
 }
 
-/** Totals per musician and deputy for `year`. `w9`: payeeKey of everyone whose W-9 is on file. */
-export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string> }): YearEndPack {
+type Money = { gigs: number; paid: number; due: number; unconfirmed: number; agreed: number };
+const noMoney = (): Money => ({ gigs: 0, paid: 0, due: 0, unconfirmed: 0, agreed: 0 });
+
+/**
+ * Totals per musician and deputy for `year`. `w9`: payeeKey of everyone whose W-9 is on file.
+ * `currency`: the band's (else the gigs'); money on a gig in another currency is kept apart, per
+ * currency, and never counts toward the 1099-NEC threshold (a threshold in dollars).
+ */
+export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolean; w9?: ReadonlySet<string>; currency?: string | null }): YearEndPack {
   const { year, us } = opts;
   const threshold = us ? nec1099Threshold(year) : null;
+  const band = bandCode(rows, opts.currency);
+  const curOf = gigCurrencies(rows, band);
   const yearGigs = new Set(rows.gigs.filter((g) => isBookedGig(g) && inYear(g.date, year)).map((g) => g.id));
 
-  const members = new Map<string, { name: string | null; gigs: number; paid: number; due: number; unconfirmed: number }>();
+  // Per payee: the band's currency, and each other one apart (in cents).
+  type Row = { name: string | null; money: Map<string, Money> };
+  const at = (r: Row, eventId: string): Money => {
+    const cur = curOf(eventId);
+    let m = r.money.get(cur);
+    if (!m) r.money.set(cur, (m = noMoney()));
+    return m;
+  };
+  const members = new Map<string, Row>();
   const member = (userId: string, name: string | null) => {
     let m = members.get(userId);
-    if (!m) members.set(userId, (m = { name: null, gigs: 0, paid: 0, due: 0, unconfirmed: 0 }));
+    if (!m) members.set(userId, (m = { name: null, money: new Map() }));
     m.name = m.name ?? name;
     return m;
   };
   for (const p of rows.payouts) {
     if (!yearGigs.has(p.eventId) || !countsAsMusician(p)) continue;
-    const m = member(p.userId, p.name);
+    const m = at(member(p.userId, p.name), p.eventId);
     m.gigs += 1;
     if (!p.paidAt) m.due += toCents(p.fee);
   }
   // Paid in the year, by payment date: also for a gig of another year.
-  for (const p of paidPayouts(rows)) if (inYear(p.day, year)) member(p.userId, p.name).paid += toCents(p.fee);
+  for (const p of paidPayouts(rows)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId).paid += toCents(p.fee);
   // Sent in the year and still waiting for the member's "Received": shown apart, never as paid.
-  for (const p of paidPayouts(rows, true)) if (inYear(p.day, year)) member(p.userId, p.name).unconfirmed += toCents(p.fee);
+  for (const p of paidPayouts(rows, true)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId).unconfirmed += toCents(p.fee);
 
-  const deputies = new Map<string, { id: string; flaggable: boolean; name: string; gigs: number; agreed: number }>();
+  const deputies = new Map<string, Row & { id: string; flaggable: boolean }>();
   for (const d of rows.deputies) {
     if (!yearGigs.has(d.eventId)) continue;
     const key = d.deputyId ?? `name:${d.name}`;
     let row = deputies.get(key);
-    if (!row) deputies.set(key, (row = { id: d.deputyId ?? d.name, flaggable: !!d.deputyId, name: d.name, gigs: 0, agreed: 0 }));
-    row.gigs += 1;
-    row.agreed += toCents(d.fee);
+    if (!row) deputies.set(key, (row = { id: d.deputyId ?? d.name, flaggable: !!d.deputyId, name: d.name, money: new Map() }));
+    const m = at(row, d.eventId);
+    m.gigs += 1;
+    m.agreed += toCents(d.fee);
   }
 
   const flag = (kind: PayeeKind, id: string, flaggable: boolean, counted: number): Pick<YearEndPayee, 'w9OnFile' | 'reaches1099'> =>
     us && threshold
       ? { w9OnFile: flaggable && !!opts.w9?.has(payeeKey(kind, id)), reaches1099: counted >= toCents(threshold.amount) }
       : { w9OnFile: null, reaches1099: null };
+  const others = (r: Row): YearEndOther[] =>
+    [...r.money.entries()]
+      .filter(([c]) => c !== band)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, m]) => ({ currency, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, unconfirmed: m.unconfirmed / 100, agreed: m.agreed / 100 }));
+  const payee = (kind: PayeeKind, id: string, flaggable: boolean, r: Row): YearEndPayee => {
+    const own = r.money.get(band) ?? noMoney();
+    const other = others(r);
+    return {
+      kind,
+      id,
+      flaggable,
+      name: r.name,
+      gigs: own.gigs + other.reduce((n, o) => n + o.gigs, 0),
+      paid: own.paid / 100,
+      due: own.due / 100,
+      unconfirmed: own.unconfirmed / 100,
+      agreed: own.agreed / 100,
+      other,
+      // Only the band's currency: the threshold is in it (a euro payout is never "$").
+      ...flag(kind, id, flaggable, kind === 'member' ? own.paid : own.agreed),
+    };
+  };
 
   const payees: YearEndPayee[] = [
     ...[...members.entries()]
-      .filter(([, m]) => m.gigs > 0 || m.paid > 0 || m.unconfirmed > 0)
-      .map(([id, m]): YearEndPayee => ({ kind: 'member', id, flaggable: true, name: m.name, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, unconfirmed: m.unconfirmed / 100, agreed: 0, ...flag('member', id, true, m.paid) }))
+      .map(([id, m]) => payee('member', id, true, m))
+      .filter((p) => p.gigs > 0 || p.paid > 0 || p.unconfirmed > 0 || p.other.some((o) => o.paid > 0 || o.unconfirmed > 0))
       .sort((a, b) => b.paid - a.paid || b.due - a.due || (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id)),
-    ...[...deputies.values()]
-      .map((d): YearEndPayee => ({ kind: 'deputy', id: d.id, flaggable: d.flaggable, name: d.name, gigs: d.gigs, paid: 0, due: 0, unconfirmed: 0, agreed: d.agreed / 100, ...flag('deputy', d.id, d.flaggable, d.agreed) }))
-      .sort((a, b) => b.agreed - a.agreed || (a.name ?? '').localeCompare(b.name ?? '')),
+    ...[...deputies.values()].map((d) => payee('deputy', d.id, d.flaggable, d)).sort((a, b) => b.agreed - a.agreed || (a.name ?? '').localeCompare(b.name ?? '')),
   ];
+
+  const otherTotals = new Map<string, Money>();
+  for (const p of payees)
+    for (const o of p.other) {
+      const t = otherTotals.get(o.currency) ?? noMoney();
+      otherTotals.set(o.currency, t);
+      t.paid += toCents(o.paid);
+      t.due += toCents(o.due);
+      t.unconfirmed += toCents(o.unconfirmed);
+      t.agreed += toCents(o.agreed);
+    }
 
   return {
     year,
     us,
     payees,
     totals: { paid: sum(payees.map((p) => p.paid)), due: sum(payees.map((p) => p.due)), unconfirmed: sum(payees.map((p) => p.unconfirmed)), agreed: sum(payees.map((p) => p.agreed)) },
+    otherTotals: [...otherTotals.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, t]) => ({ currency, paid: t.paid / 100, due: t.due / 100, unconfirmed: t.unconfirmed / 100, agreed: t.agreed / 100 })),
     threshold,
   };
 }
 
-/** The pack as a CSV. `formatMoney`: how the threshold line prints its amount (default "$2,000.00"). */
+/**
+ * The pack as a CSV, one row per payee and currency (the band's first) and one total per currency.
+ * `currency`: the band's. `formatMoney`: how the threshold line prints its amount (default "$2,000.00").
+ */
 export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string, formatMoney?: (v: number) => string): string {
   const cur = currency || '';
   const yn = (v: boolean | null) => (v === null ? null : v ? l.yes : l.no);
   // "Sent, not confirmed" only when something is waiting: a pack with every payout confirmed keeps its columns.
-  const waiting = pack.totals.unconfirmed > 0;
+  const waiting = pack.totals.unconfirmed > 0 || (pack.otherTotals ?? []).some((o) => o.unconfirmed > 0);
   const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, ...(waiting ? [l.unconfirmed] : []), l.agreed, l.currency];
   if (pack.us) head.push(l.w9, l.reaches1099);
-  const body = pack.payees.map((p) => {
+  const line = (member: boolean, first: CsvCell[], m: { paid: number; due: number; unconfirmed: number; agreed: number }, code: string): CsvCell[] => [
+    ...first,
+    member ? amount(m.paid) : null,
+    member ? amount(m.due) : null,
+    ...(waiting ? [member ? amount(m.unconfirmed) : null] : []),
+    member ? null : amount(m.agreed),
+    code,
+  ];
+  const body = pack.payees.flatMap((p) => {
     const member = p.kind === 'member';
-    const row: CsvCell[] = [p.name || l.unknown, member ? l.member : l.deputy, p.gigs, member ? amount(p.paid) : null, member ? amount(p.due) : null, ...(waiting ? [member ? amount(p.unconfirmed) : null] : []), member ? null : amount(p.agreed), cur];
-    if (pack.us) row.push(yn(p.w9OnFile), yn(p.reaches1099));
+    const other = p.other ?? [];
+    const otherGigs = other.reduce((n, o) => n + o.gigs, 0);
+    const name = p.name || l.unknown;
+    const type = member ? l.member : l.deputy;
+    const out: CsvCell[][] = [];
+    // The band's currency row; left out for someone only on gigs in other currencies.
+    if (other.length === 0 || p.gigs > otherGigs || p.paid > 0 || p.due > 0 || p.unconfirmed > 0 || p.agreed > 0) {
+      const row = line(member, [name, type, p.gigs - otherGigs], p, cur);
+      if (pack.us) row.push(yn(p.w9OnFile), yn(p.reaches1099));
+      out.push(row);
+    }
+    for (const o of other) {
+      // The 1099 check is in the band's currency only: no Yes/No on another currency's row.
+      const row = line(member, [name, type, o.gigs], o, o.currency);
+      if (pack.us) row.push(null, null);
+      out.push(row);
+    }
+    return out;
+  });
+  const totals: CsvCell[][] = [{ currency: cur, ...pack.totals }, ...(pack.otherTotals ?? [])].map((t) => {
+    const row: CsvCell[] = [l.total, null, null, amount(t.paid), amount(t.due), ...(waiting ? [amount(t.unconfirmed)] : []), amount(t.agreed), t.currency];
+    if (pack.us) row.push(null, null);
     return row;
   });
-  const total: CsvCell[] = [l.total, null, null, amount(pack.totals.paid), amount(pack.totals.due), ...(waiting ? [amount(pack.totals.unconfirmed)] : []), amount(pack.totals.agreed), cur];
-  if (pack.us) total.push(null, null);
-  const out: CsvCell[][] = [head, ...body, total];
+  const out: CsvCell[][] = [head, ...body, ...totals];
   if (pack.us && pack.threshold) {
     const money = formatMoney ?? ((v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     out.push([], [l.threshold.replace('{year}', String(pack.threshold.asOf)).replace('{amount}', money(pack.threshold.amount))], [l.notAdvice]);

@@ -10,6 +10,11 @@ import { genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { sessionUserId } from '@/lib/sessionUser';
+import { offlineQueueUser } from '@/lib/offline/syncQueue';
+import { readRepertoire } from '@/lib/offline/repertoire';
+import { isOfflineError } from '@/lib/offline/networkErrors';
+import { usePendingRepertoire } from '@/lib/offline/repertoireQueue';
 
 export interface PickedSong {
   id: string;
@@ -51,6 +56,12 @@ interface SongPickerProps {
    * ("Set 1"): shown as such, and ticking one moves it to this set.
    */
   elsewhere?: Record<string, string>;
+  /**
+   * 317: songs waiting on this phone to be sent can be picked (the Repertoire's
+   * setlist editor: a setlist holding one is sent right after it). Off for a
+   * gig's setlist, which is saved at once.
+   */
+  withWaiting?: boolean;
 }
 
 
@@ -69,6 +80,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   bandId: bandIdProp,
   bandAdmin,
   elsewhere,
+  withWaiting = false,
 }) => {
   const t = useT();
   const { selectedBand, isAdmin: selectedIsAdmin } = useBand();
@@ -97,7 +109,11 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       setLoadError(null);
       const { data, error } = await getSongs(bandId, { columns: 'list' });
       if (cancelled) return;
-      if (error) setLoadError(userMessage(error, t("Couldn't load your song library.")));
+      // 317: no signal, the songs kept on this phone (Repertoire keeps them).
+      const kept = error && isOfflineError(error) ? await readRepertoire(await sessionUserId(), bandId) : null;
+      if (cancelled) return;
+      if (kept) setSongs(kept.songs);
+      else if (error) setLoadError(userMessage(error, t("Couldn't load your song library.")));
       else if (data) setSongs(data);
       setLoading(false);
     };
@@ -105,14 +121,20 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     return () => { cancelled = true; };
   }, [isOpen, bandId, reloadKey]);
 
+  // 317: the songs waiting to be sent, first, when this list may hold them.
+  const pending = usePendingRepertoire(withWaiting && isOpen ? bandId : null, offlineQueueUser());
+  const listed = useMemo(
+    () => (pending.songs.length ? [...pending.songs.filter((p) => !songs.some((s) => s.id === p.id)), ...songs] : songs),
+    [pending.songs, songs],
+  );
   const filtered = useMemo(() => {
-    if (!search.trim()) return songs;
+    if (!search.trim()) return listed;
     const q = search.toLowerCase();
-    return songs.filter(s =>
+    return listed.filter(s =>
       s.title.toLowerCase().includes(q) ||
       (s.artist && s.artist.toLowerCase().includes(q))
     );
-  }, [songs, search]);
+  }, [listed, search]);
 
   // Filter chips: the genre tags of the band's songs.
   const categories = useMemo(() => genresOf(songs), [songs]);
@@ -156,12 +178,12 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   const commitMulti = useCallback(() => {
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
     if (!onSelectMultiple) return;
-    const selected = songs.filter(s => multiSelected.has(s.id)).map(s => ({
+    const selected = listed.filter(s => multiSelected.has(s.id)).map(s => ({
       id: s.id, title: s.title, artist: s.artist || '',
       duration_seconds: s.duration_seconds, category: s.category,
     }));
     onSelectMultiple(selected);
-  }, [multiSelected, unselected, songs, onSelectMultiple, onRemoveSelected]);
+  }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected]);
   // Dec 20 feedback 23: songs ticked or unticked, and every way out asks
   // first (Save adds them); untouched, the picker closes at once. Once added
   // or discarded, the ticks go: the picker opens clean next time.
@@ -377,6 +399,8 @@ export const SongPicker: React.FC<SongPickerProps> = ({
           isAdmin={!!isAdmin}
           initialTitle={addTitle}
           onSaved={handleAdded}
+          // Kept on the phone: picked here only where a waiting song can be.
+          onKept={withWaiting ? handleAdded : undefined}
           zIndex={zIndex + 10}
         />
       )}
