@@ -13,7 +13,8 @@ const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
-import { isAdminOnlyNotice } from '@/lib/notificationRouting';
+import { isSubNotEmailed } from '../SubNotEmailedActions';
+import { isAdminOnlyNotice, pushTarget } from '@/lib/notificationRouting';
 
 const notice = (email_kind: string, over: Record<string, unknown> = {}) => ({
   id: 'n1',
@@ -42,6 +43,17 @@ beforeEach(() => {
 describe('M2: "We couldn’t email Sam"', () => {
   it('is for the band’s admins only', () => {
     expect(isAdminOnlyNotice('system', { kind: 'sub_not_emailed' })).toBe(true);
+  });
+
+  it('L4: only the server’s own notice opens the message (a member can write an event_update)', () => {
+    expect(isSubNotEmailed(notice('cancelled'))).toBe(true);
+    expect(isSubNotEmailed({ ...notice('cancelled'), type: 'event_update' })).toBe(false);
+  });
+
+  it('a tap on its push opens the notice itself, where the message is', () => {
+    expect(pushTarget('system', { kind: 'sub_not_emailed', notification_id: 'n1', event_id: 'e1' })).toEqual({ screen: 'notice', noticeId: 'n1' });
+    expect(pushTarget('event_update', { kind: 'sub_not_emailed', notification_id: 'n1', event_id: 'e1' })).toEqual({ screen: 'event', eventId: 'e1' });
+    expect(pushTarget('chat_message', { chat_id: 'c1', notification_id: 'n1' })).toEqual({ screen: 'chat', chatId: 'c1' });
   });
 
   it.each([

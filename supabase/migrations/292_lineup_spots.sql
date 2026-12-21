@@ -41,6 +41,10 @@
 --    "Stop these emails" table and RPCs, bw_sub_email_results for the band's
 --    admins, bw_sub_email_text for typed text, and the cron job
 --    bw-sub-email-flush (every minute: retries, 30-day pruning).
+-- 6. A sub deleted from Subs while booked on a gig that repeats is withdrawn
+--    and told: 270's bw_trg_deputy_deleted_free_spots, one line changed. And
+--    264's read policy on notifications keeps two more of the admins' private
+--    notices to current admins ('sub_not_emailed', 293's 'invite_declined').
 --
 -- Additive: one column (deputy_requests.answered_email, no client write), two
 -- tables (server only, RLS on, no policy, no grant), functions, triggers and
@@ -691,8 +695,17 @@ BEGIN
                OR o.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request_id)))
           AND o.reason IS NULL AND o.replaced_at IS NULL
           AND ((p_dedupe IS NOT NULL AND o.kind = p_kind AND o.dedupe = p_dedupe)
+               -- One burst, one email: unless it went to another address, or
+               -- they heard since that the gig is on (re-review L2, L3).
                OR (p_kind IN ('cancelled', 'withdrawn') AND o.kind IN ('cancelled', 'withdrawn')
-                   AND o.created_at > now() - interval '10 minutes'))) THEN
+                   AND o.created_at > now() - interval '10 minutes'
+                   AND o.email = v_email
+                   AND NOT EXISTS (
+                     SELECT 1 FROM public.sub_email_outbox n
+                      WHERE (n.request_id = p_request_id
+                             OR n.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request_id)))
+                        AND n.kind = 'changed' AND n.reason IS NULL AND n.replaced_at IS NULL
+                        AND n.created_at > o.created_at)))) THEN
     RETURN jsonb_build_object('id', NULL, 'reason', 'duplicate');
   END IF;
   -- Another gig of the same transaction: no new email, no cap counted.
@@ -956,7 +969,9 @@ BEGIN
     RETURNING id INTO v_id;
     -- 293's push, when it is there.
     IF to_regprocedure('public.bw_invite_role_push(uuid, text, text, jsonb)') IS NOT NULL THEN
-      PERFORM public.bw_invite_role_push(v_user, v_title, v_body, v_data || jsonb_build_object('type', 'system', 'notification_id', v_id));
+      -- Ids only (re-review L1): the sub's address and phone stay in the notice.
+      PERFORM public.bw_invite_role_push(v_user, v_title, v_body, jsonb_build_object('type', 'system', 'kind', 'sub_not_emailed', 'server', true,
+        'band_id', v.band_id, 'event_id', v.event_id, 'request_id', v.request_id, 'notification_id', v_id));
     END IF;
   END LOOP;
 EXCEPTION WHEN others THEN
@@ -964,6 +979,30 @@ EXCEPTION WHEN others THEN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_unsent(uuid) FROM PUBLIC, anon, authenticated;
+
+-- An email nobody misses any more: the sub is on BandWith now, or the request
+-- it is about is gone ('withdrawn' and 'cancelled' need none).
+CREATE OR REPLACE FUNCTION public.bw_sub_email_moot(v public.sub_email_outbox)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.band_deputies d WHERE d.id = v.deputy_id AND d.user_id IS NOT NULL)
+      -- Several gigs: only when none of them has a live request.
+      OR (v.kind = 'changed' AND NOT EXISTS (
+            SELECT 1 FROM public.deputy_requests q
+             WHERE q.id IN (SELECT v.request_id
+                            UNION SELECT (g ->> 'request_id')::uuid
+                              FROM jsonb_array_elements(coalesce(v.payload -> 'gigs', '[]'::jsonb)) g)
+               AND q.closed_reason IS NULL AND q.status IN ('pending', 'available', 'maybe')))
+      OR (v.kind IN ('reminder', 'rehearsal') AND NOT EXISTS (
+            SELECT 1 FROM public.deputy_requests q
+             WHERE q.id = v.request_id AND q.closed_reason IS NULL
+               AND (q.status = 'available' OR (v.kind = 'rehearsal' AND q.status = 'maybe'))))
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_moot(public.sub_email_outbox) FROM PUBLIC, anon, authenticated;
 
 -- send-email takes a due row, once. It checks again that the email still makes
 -- sense ('changed': still asked or booked; 'reminder': still booked;
@@ -980,7 +1019,6 @@ AS $$
 DECLARE
   v public.sub_email_outbox;
   v_dep record;
-  v_status text;
   v_reason text;
 BEGIN
   SELECT * INTO v FROM public.sub_email_outbox WHERE id = p_id FOR UPDATE;
@@ -989,21 +1027,11 @@ BEGIN
      OR v.claimed_at > now() - interval '10 minutes' OR v.next_try_at > now() THEN
     RETURN;
   END IF;
-  SELECT q.status INTO v_status FROM public.deputy_requests q WHERE q.id = v.request_id AND q.closed_reason IS NULL;
   -- The sub's row may be gone (removed from Subs): then the address reserved.
-  SELECT d.user_id, lower(btrim(coalesce(d.email, ''))) AS email INTO v_dep
+  SELECT lower(btrim(coalesce(d.email, ''))) AS email INTO v_dep
     FROM public.band_deputies d WHERE d.id = v.deputy_id;
   IF v.event_day < public.bw_sub_email_today(v.band_id)
-     OR v_dep.user_id IS NOT NULL
-     -- Several gigs: obsolete only when none of them has a live request.
-     OR (v.kind = 'changed' AND NOT EXISTS (
-           SELECT 1 FROM public.deputy_requests q
-            WHERE q.id IN (SELECT v.request_id
-                           UNION SELECT (g ->> 'request_id')::uuid
-                             FROM jsonb_array_elements(coalesce(v.payload -> 'gigs', '[]'::jsonb)) g)
-              AND q.closed_reason IS NULL AND q.status IN ('pending', 'available', 'maybe')))
-     OR (v.kind = 'reminder' AND v_status IS DISTINCT FROM 'available')
-     OR (v.kind = 'rehearsal' AND coalesce(v_status, '') NOT IN ('available', 'maybe')) THEN
+     OR public.bw_sub_email_moot(v) THEN
     v_reason := 'obsolete';
   ELSIF v_dep.email IS NOT NULL AND v_dep.email <> v.email THEN
     v_reason := 'address_changed';
@@ -1082,14 +1110,19 @@ BEGIN
     v_n := v_n + 1;
   END LOOP;
   -- M2: given up (5 attempts, or a day with nobody sending): tell the admins.
-  FOR r IN SELECT o.id FROM public.sub_email_outbox o
+  -- What no longer matters is closed in silence (re-review L5).
+  FOR r IN SELECT o.id, public.bw_sub_email_moot(o) AS moot FROM public.sub_email_outbox o
             WHERE o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL AND o.told_at IS NULL
               AND o.band_id IS NOT NULL
               AND (o.claimed_at IS NULL OR o.claimed_at <= now() - interval '10 minutes')
               AND (o.attempts >= 5 OR o.send_after <= now() - interval '24 hours')
             ORDER BY o.send_after LIMIT 100
               FOR UPDATE SKIP LOCKED LOOP
-    PERFORM public.bw_sub_email_unsent(r.id);
+    IF r.moot THEN
+      UPDATE public.sub_email_outbox SET reason = 'obsolete' WHERE id = r.id;
+    ELSE
+      PERFORM public.bw_sub_email_unsent(r.id);
+    END IF;
   END LOOP;
   -- pg_cron keeps a row per run, for ever: keep a day of this job's (as 174).
   IF to_regclass('cron.job_run_details') IS NOT NULL THEN
@@ -1231,6 +1264,8 @@ BEGIN
               FROM public.sub_email_outbox o
              WHERE (o.request_id = NEW.id OR o.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', NEW.id)))
                AND o.kind IN ('cancelled', 'withdrawn') AND o.replaced_at IS NULL
+               -- Sent to an address corrected since: they didn't hear it (re-review L3).
+               AND o.email = coalesce((SELECT lower(btrim(coalesce(d.email, ''))) FROM public.band_deputies d WHERE d.id = NEW.deputy_id), o.email)
              ORDER BY o.created_at DESC LIMIT 1) THEN
       RETURN NULL;
     END IF;
@@ -1250,6 +1285,100 @@ DROP TRIGGER IF EXISTS bw_deputy_withdrawn_email ON public.deputy_requests;
 CREATE TRIGGER bw_deputy_withdrawn_email
   AFTER UPDATE OF status ON public.deputy_requests
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_withdrawn_email();
+
+-- A sub deleted from Subs (270's trigger, one line changed): booked on a gig
+-- that repeats, they are withdrawn and told too.
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_deleted_free_spots()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_today date;
+  v_asked uuid[];
+  v_ids uuid[];
+  v_spot text;
+  v_uid uuid;
+  v_band text;
+  v_flag text := current_setting('bw.deputy_deleting', true);
+BEGIN
+  -- urgent 12-20 #296: the sub's open and accepted requests for gigs still
+  -- to come are withdrawn, so each spot they held is open again for the next
+  -- yes. A gig already played keeps its booking (fees, history, profit).
+  -- The band's today where 216's zone is there, else the server's.
+  IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NOT NULL THEN
+    v_today := (now() AT TIME ZONE public.bw_band_time_zone(OLD.band_id))::date;
+  ELSE
+    v_today := current_date;
+  END IF;
+  -- The spots to lock: 'unavailable' too, as 253's reply can still turn it
+  -- to yes (third review); the update below reads again after the locks.
+  SELECT array_agg(r.id ORDER BY r.id) INTO v_asked
+    FROM public.deputy_requests r
+    JOIN public.events e ON e.id = r.event_id
+   WHERE r.deputy_id = OLD.id AND r.status IN ('pending', 'maybe', 'available', 'unavailable')
+     -- 292 (re-review M2): a gig that repeats counts by its next date.
+     AND (coalesce(e.event_date, e.date) IS NULL
+          OR public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) >= v_today);
+  IF v_asked IS NULL THEN RETURN OLD; END IF;
+  -- 253's lock of each spot, in one order, before any row (as the reply).
+  -- This trigger's name sorts before 182's bw_band_deputy_delete_rotate,
+  -- which row-locks the sub's requests: BEFORE triggers fire by name, so
+  -- the spot locks come first here too, and a yes for the same spot at the
+  -- same time waits instead of deadlocking (second review of 270).
+  FOR v_spot IN
+    SELECT DISTINCT 'bw_deputy_spot:' || r.event_id::text || ':' || coalesce(r.replaces_user_id::text, lower(btrim(coalesce(r.role, ''))))
+      FROM public.deputy_requests r WHERE r.id = ANY (v_asked)
+     ORDER BY 1
+  LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_spot, 0));
+  END LOOP;
+  -- 086's cancel trigger stays quiet for these: one notice below.
+  PERFORM set_config('bw.deputy_deleting', '1', true);
+  -- Only the rows this delete really withdrew (one changed meanwhile, e.g.
+  -- answered no, is neither written nor counted).
+  WITH done AS (
+    UPDATE public.deputy_requests
+       SET status = 'cancelled', updated_at = now()
+     WHERE id = ANY (v_asked) AND status IN ('pending', 'maybe', 'available')
+    RETURNING id
+  )
+  SELECT array_agg(id ORDER BY id) INTO v_ids FROM done;
+  PERFORM set_config('bw.deputy_deleting', coalesce(v_flag, ''), true);
+  -- A sub on BandWith hears it once: one request as 086 says it, several in
+  -- one line; none withdrawn, nothing. A notice that fails never blocks the
+  -- delete (as 086's cancel trigger).
+  BEGIN
+    IF cardinality(v_ids) = 1 THEN
+      PERFORM public.bw_deputy_notify(v_ids[1], 'withdrawn');
+    ELSIF cardinality(v_ids) > 1 AND OLD.user_id IS NOT NULL THEN
+      v_uid := OLD.user_id;
+      SELECT b.name INTO v_band FROM public.bands b WHERE b.id = OLD.band_id;
+      PERFORM public.bw_notify(
+        ARRAY[v_uid], NULL, 'deputy_gig_changed',
+        coalesce(v_band, 'The band') || ' no longer needs you',
+        'Your requests for ' || cardinality(v_ids) || ' gigs were withdrawn.',
+        jsonb_build_object('kind', 'sub_removed', 'band_name', v_band, 'count', cardinality(v_ids)),
+        NULL, NULL, NULL);
+    END IF;
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'bw_trg_deputy_deleted_free_spots notice: %', SQLERRM;
+  END;
+  RETURN OLD;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_deleted_free_spots() FROM PUBLIC, anon, authenticated;
+
+-- Re-review of #736, M3: 264's read policy with two more of the admins' private
+-- notices, read only while the reader is an admin of that band. "We couldn't
+-- email Sam" holds the sub's email and phone; 293's "Ana declined" who was invited.
+DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
+CREATE POLICY "notifications_select_own" ON public.notifications
+  AS PERMISSIVE FOR SELECT TO public
+  USING (user_id = auth.uid()
+         AND (coalesce(data ->> 'kind', '') NOT IN ('payout_flagged', 'payout_received', 'join_request', 'sub_not_emailed', 'invite_declined')
+              OR (band_id IS NOT NULL AND public.bw_is_band_admin(band_id, auth.uid()))));
 
 -- 7 ---------------------------------------------------------------------------
 -- Re-review of #736, N1: an answer (responded_at) is written by the sub's own

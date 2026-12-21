@@ -60,6 +60,8 @@ FROM (VALUES
   ('bw_deputy_request_reply', '292', '084, 233, 253, 270', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   -- 270 re-creates 086's cancel push trigger: quiet while a sub is being deleted (one notice
   -- instead). 086 is on main: applied again after 270 it would send one push per request.
+  -- 292 re-creates 270's delete trigger with one line changed (270 → 292, hard).
+  ('bw_trg_deputy_deleted_free_spots', '292', '270', '292 (re-review M2): a gig that repeats counts by its next date.'),
   ('bw_trg_deputy_request_cancelled', '270', '086', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
   -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).

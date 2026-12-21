@@ -109,6 +109,19 @@ export function notificationTarget(
   return null;
 }
 
+/**
+ * Where a tap on a push leads: as its row in the inbox, but "We couldn't email Sam"
+ * (292) opens the notice itself, which holds the message ready to send.
+ */
+export function pushTarget(
+  type: string | undefined | null,
+  data?: Record<string, unknown> | null,
+): NotificationTarget | { screen: 'notice'; noticeId: string } | null {
+  const noticeId = str(data?.notification_id);
+  if (type === 'system' && data?.kind === 'sub_not_emailed' && noticeId) return { screen: 'notice', noticeId };
+  return notificationTarget(type, data);
+}
+
 /** Button label for the detail page's "open" action. */
 export function notificationTargetLabel(target: NotificationTarget): string {
   switch (target.screen) {
@@ -208,7 +221,7 @@ export function notificationBandId(n: { band_id?: string | null; data?: Record<s
  * `notificationId`: an inbox row that goes away once its screen is open
  * (kept when the user cancels the band switch).
  */
-export function navigateToNotificationTarget(target: NotificationTarget | null, bandId?: string, notificationId?: string): void {
+export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string): void {
   const detail = {
     ...(target ?? { screen: 'home' }),
     ...(target && bandId ? { bandId } : {}),
