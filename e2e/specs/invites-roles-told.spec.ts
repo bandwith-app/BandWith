@@ -106,8 +106,10 @@ test('199 201: the Invited list tags an email that never went, and an account to
   await expect(app.page.getByText(app.t('Email not sent'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   const both = app.page.getByText(new RegExp(escapeRe(app.t('In the app and by email · until {date}', { date: '__' })).split('__')[0])).filter({ visible: true }).first();
   await expect(both).toBeVisible();
-  // Both rows on screen for the picture (the list scrolls under the Invite button).
-  await both.scrollIntoViewIfNeeded();
+  // The whole line is read on every screen: it wraps, never cut with an ellipsis.
+  expect(await both.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  // Both rows on screen for the picture, clear of the Invite button.
+  await both.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(app, '201');
 });
 
@@ -126,7 +128,36 @@ test('214: someone who joins while Band members is open shows up, marked just jo
   await expect(app.page.getByText('Nina Diaz').filter({ visible: true }).first()).toBeVisible();
   const joined = app.page.getByText(new RegExp(escapeRe(app.t('just joined')))).filter({ visible: true }).first();
   await expect(joined).toBeVisible();
-  await joined.scrollIntoViewIfNeeded();
+  // The whole line is read on every screen: it wraps, never cut with an ellipsis.
+  expect(await joined.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  // A row that scrolls under the Invite button goes under it: its "…" button
+  // must not show through the button's band (it did on Duo closed).
+  expect(await app.page.evaluate(() => {
+    const cta = document.querySelector('.bw-pane-hub > .bw-sticky-cta');
+    if (!cta) return true; // wide shells: the Invite button sits in the hub header, nothing scrolls under it
+    const scroller = cta.parentElement as HTMLElement;
+    const row = [...document.querySelectorAll('[data-testid="member-row"]')].find((r) => r.textContent?.includes('Nina Diaz'));
+    const btns = row ? row.querySelectorAll('button') : [];
+    const btn = btns[btns.length - 1] as HTMLElement | undefined;
+    if (!btn) return false;
+    const top = cta.getBoundingClientRect().top;
+    const b = btn.getBoundingClientRect();
+    scroller.scrollTop += b.top + b.height / 2 - (top + 6);
+    const c = btn.getBoundingClientRect();
+    const y = c.top + c.height / 2;
+    const r = cta.getBoundingClientRect();
+    if (y < r.top || y > r.bottom) return true; // the list cannot scroll that far here
+    const hit = document.elementFromPoint(c.left + c.width / 2, y);
+    return !!hit && cta.contains(hit);
+  })).toBe(true);
+  // The new row fully on screen for the picture, clear of the Invite button.
+  await joined.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const rowBox = await app.page.getByTestId('member-row').filter({ hasText: 'Nina Diaz' }).filter({ visible: true }).first().boundingBox();
+  const cta = app.page.locator('.bw-pane-hub > .bw-sticky-cta').filter({ visible: true });
+  if (rowBox && (await cta.count())) {
+    const ctaBox = await cta.first().boundingBox();
+    if (ctaBox) expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(ctaBox.y + 1);
+  }
   await shot(app, '214');
 });
 

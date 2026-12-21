@@ -145,6 +145,11 @@ describe('Band members: invites say what happened (H3)', () => {
     rerender(<BandMembersView onClose={() => {}} />);
     expect(await screen.findByText('Nina Diaz')).toBeTruthy();
     expect(screen.getByText(/just joined/)).toBeTruthy();
+    // Narrow screens wrap the line instead of cutting it (hub review of the 214 screens).
+    expect(screen.getByText(/just joined/).className).not.toMatch(/\btruncate\b/);
+    // The Invite button's band sits above the rows' "…" buttons (z-10), so nothing shows through.
+    const cta = screen.getAllByRole('button', { name: 'Invite member' }).map((b) => b.closest('.bw-sticky-cta')).find(Boolean);
+    expect(cta?.className).toMatch(/\bz-20\b/);
   });
 
   it('216: alone in the band, leaving is Delete band, after typing its name', async () => {

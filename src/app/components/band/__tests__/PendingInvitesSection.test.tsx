@@ -124,6 +124,8 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" />);
     const item = await screen.findByRole('listitem');
     expect(within(item).getByText(/In the app and by email/)).toBeTruthy();
+    // Narrow screens wrap the line instead of cutting it with an ellipsis.
+    expect(within(item).getByText(/In the app and by email/).className).not.toMatch(/\btruncate\b/);
   });
 
   it('copies the invite link', async () => {
