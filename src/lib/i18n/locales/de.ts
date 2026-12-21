@@ -6645,6 +6645,8 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Aktualisierung nicht möglich. Das ist eine gespeicherte Kopie.",
   "The expense was not saved": "Die Ausgabe wurde nicht gespeichert",
   "Not saved. Try again.": "Nicht gespeichert. Versuch es noch einmal.",
+  "Draft: {text}": "Entwurf: {text}",
+  "Couldn’t load your gigs": "Deine Gigs konnten nicht geladen werden",
 };
 
 export default dict;

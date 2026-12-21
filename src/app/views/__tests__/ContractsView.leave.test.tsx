@@ -1,0 +1,182 @@
+/**
+ * Dec 20 feedback 164: a contract (or rider) typed and left with Back was
+ * lost: no question, empty fields on reopening. Now Back asks "Save as a
+ * draft?", the form keeps a draft on the device, Discard clears it and a
+ * real save clears it.
+ * Dec 20 feedback 172: the gigs not loaded made "For a band event" vanish
+ * without a word; now it says so, with Try again.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react';
+
+const svc = vi.hoisted(() => ({
+  listLinkableEvents: vi.fn(),
+  createContract: vi.fn(),
+  saveContractEdits: vi.fn(),
+}));
+
+const existing = {
+  id: 'c-1',
+  band_id: 'b-1',
+  event_id: null,
+  title: 'Performance agreement',
+  type: 'contract',
+  status: 'draft',
+  client_name: 'Emma Parker',
+  content: 'Two sets of 45 minutes.',
+  version: 1,
+  created_at: '2026-11-01T10:00:00Z',
+};
+
+vi.mock('@/lib/services/contracts', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/contracts')>()),
+  listContracts: vi.fn(async () => ({ data: [existing], error: null })),
+  listLinkableEvents: svc.listLinkableEvents,
+  createContract: svc.createContract,
+  saveContractEdits: svc.saveContractEdits,
+  fetchBandName: vi.fn(async () => 'Velvet Static'),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+vi.setConfig({ testTimeout: 20000 });
+
+import { ContractsView } from '../ContractsView';
+import { handleBackFromStack } from '@/lib/backStack';
+
+const gig = { id: 'e-1', title: 'Rooftop Session', event_date: '2026-11-16', client_name: null, client_email: null, venue_name: null };
+
+beforeEach(() => {
+  localStorage.clear();
+  svc.listLinkableEvents.mockReset().mockResolvedValue([gig]);
+  svc.createContract.mockReset().mockImplementation(async (f: { title: string }) => ({
+    data: { ...existing, id: 'c-2', title: f.title },
+    error: null,
+  }));
+  svc.saveContractEdits.mockReset().mockResolvedValue({ data: existing, error: null });
+});
+afterEach(cleanup);
+
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const openNew = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Create document' }));
+  await screen.findByLabelText('Document title *');
+};
+const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
+const formBack = () => fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+const question = () => screen.queryByText('Save as a draft?');
+
+describe('Contracts: leaving the form (164)', () => {
+  it('an untouched new contract closes at once', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    formBack();
+    expect(question()).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+  });
+
+  it('Back asks "Save as a draft?"; Save draft keeps it and reopening a new contract restores it', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    type('Document title *', 'Performance agreement');
+    type('Client / venue *', 'Emma Parker');
+    formBack();
+    expect(question()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    // Nothing was created: the draft is on this device.
+    expect(svc.createContract).not.toHaveBeenCalled();
+    await openNew();
+    expect(field('Document title *').value).toBe('Performance agreement');
+    expect(field('Client / venue *').value).toBe('Emma Parker');
+  });
+
+  it('the system Back asks the same question instead of closing the form', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    type('Document title *', 'Performance agreement');
+    let handled = false;
+    act(() => {
+      handled = handleBackFromStack();
+    });
+    expect(handled).toBe(true);
+    expect(question()).not.toBeNull();
+    expect(screen.getByLabelText('Document title *')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(question()).toBeNull(), { timeout: 4000 });
+    expect(field('Document title *').value).toBe('Performance agreement');
+  });
+
+  it('a new rider asks too; Discard clears the draft', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    fireEvent.click(screen.getByRole('button', { name: 'Rider' }));
+    type('Document title *', 'Technical rider');
+    // The draft was written meanwhile (a reload would find it).
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 600));
+    });
+    formBack();
+    expect(question()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    await openNew();
+    expect(field('Document title *').value).toBe('');
+  });
+
+  it('a real save clears the draft and closes without asking', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    type('Document title *', 'Performance agreement');
+    type('Client / venue *', 'Emma Parker');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 600));
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create contract' }).at(-1)!);
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    expect(question()).toBeNull();
+    expect(svc.createContract).toHaveBeenCalledTimes(1);
+    await openNew();
+    expect(field('Document title *').value).toBe('');
+  });
+
+  it('changes to an existing contract ask before Back too', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Performance agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(field('Document title *').value).toBe('Performance agreement');
+    formBack();
+    // Unchanged: it closes at once.
+    expect(question()).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Performance agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    type('Document title *', 'Performance agreement v2');
+    formBack();
+    expect(question()).not.toBeNull();
+  });
+});
+
+describe('Contracts: gigs not loaded (172)', () => {
+  it('says the gigs could not be loaded, with Try again, where the choice was', async () => {
+    svc.listLinkableEvents.mockRejectedValueOnce(new Error('Failed to fetch'));
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    expect(await screen.findByText('Couldn’t load your gigs')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Rooftop Session/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Rooftop Session/ })).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load your gigs')).toBeNull();
+  });
+});
