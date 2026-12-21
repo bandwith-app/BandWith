@@ -139,6 +139,8 @@ await db.exec(`CREATE TRIGGER bw_band_deputy_delete_rotate BEFORE DELETE ON publ
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_deputy_delete_rotate();`);
 await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'));
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_deputy_request_open'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_monthly_date'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_next_occurrence'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/270_deleted_sub_frees_spot.sql`, 'utf8'));
 await db.exec(`CREATE SCHEMA cron;
@@ -261,7 +263,7 @@ await db.exec(`UPDATE events SET start_time = '20:00' WHERE id = '${REH}'`);
 nina = await toNina();
 ok(nina.length === 1 && nina[0].type === 'deputy_gig_changed' && nina[0].data?.kind === 'changed',
   `284: moved → Nina (asked, not answered yet) gets a push (${JSON.stringify(nina.map((n) => n.data?.kind))})`);
-ok((await emails()).length === 0, '284: 291 sends no change email of its own');
+ok((await emails()).length === 0, '284: a move is 298’s email, not 291’s');
 await db.exec(`DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET venue_name = 'Spin Studios', venue_city = 'Brooklyn' WHERE id = '${REH}'`);
 ok((await toNina()).length === 1, '284: place changed → push');
@@ -275,7 +277,16 @@ await db.exec(`DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1,"skip_dates":["2027-01-19"]}' WHERE id = '${REH}'`);
 nina = await toNina();
 ok(nina.some((n) => n.data?.kind === 'skipped'), '284: one date skipped → push');
-ok((await emails()).length === 0, '284: and still no email from 291');
+// A queued email, sent or waiting (the skipped date and the poll wait two minutes: an undo sends nothing).
+const queued = async () => q(`SELECT kind, request_id, dedupe, event_day::text AS day, payload, reason, send_after > now() + interval '1 minute' AS waits
+  FROM sub_email_outbox WHERE lower(email) = 'sam@example.com' AND payload ->> 'what' IS NOT NULL ORDER BY created_at`);
+let rows = await queued();
+ok(rows.length === 1 && rows[0].kind === 'rehearsal' && rows[0].payload.what === 'skipped' && rows[0].payload.day === '2027-01-19' && rows[0].reason === null && rows[0].waits,
+  `284: one date skipped → Sam (no account) gets an email, two minutes later (${JSON.stringify(rows)})`);
+await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = '${REH}'`);
+await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1,"skip_dates":["2027-01-19"]}' WHERE id = '${REH}'`);
+ok((await queued()).length === 1, '284: the same date skipped again is one email');
+await db.exec(`DELETE FROM sub_email_outbox;`);
 
 // 285 · a poll for the gig's rehearsal asks its subs too.
 await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
@@ -285,8 +296,13 @@ INSERT INTO rehearsal_poll_options (id, poll_id, proposed_date, start_time) VALU
 await db.exec(`UPDATE rehearsal_polls SET for_event_id = '${GIG}', status = 'polling' WHERE id = '${POLL}'`).catch((e) => console.log('  (', e.message, ')'));
 nina = await toNina();
 mail = await emails();
-ok(nina.some((n) => n.data?.kind === 'poll') && mail.length === 0,
-  `285: poll opened → Nina push, no email from 291 (${JSON.stringify([nina.map((n) => n.data?.kind), mail.length])})`);
+ok(nina.some((n) => n.data?.kind === 'poll'), `285: poll opened → Nina push (${JSON.stringify([nina.map((n) => n.data?.kind), mail.length])})`);
+rows = await queued();
+ok(rows.length === 1 && rows[0].payload.what === 'poll' && rows[0].payload.poll_id === POLL && rows[0].request_id === samGigReq && rows[0].reason === null && rows[0].waits
+  && !('token' in rows[0].payload),
+  `285: and Sam (no account) an email with their gig link, once the dates are in (${JSON.stringify(rows)})`);
+await db.exec(`UPDATE rehearsal_polls SET status = 'proposed' WHERE id = '${POLL}'; UPDATE rehearsal_polls SET status = 'polling' WHERE id = '${POLL}'`);
+ok((await queued()).length === 1, '285: the same poll opened again is one email');
 const samGigTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [GIG, SAM]))[0].token;
 await as(null);
 const polls = (await tryRpc(`SELECT public.bw_deputy_polls($1) AS v`, [samGigTok])).rows?.[0]?.v ?? [];
@@ -339,6 +355,13 @@ await db.exec(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ('${V
 INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status) VALUES ('${BAND}', '${GIG}', '${VIC}', 'Vic Stranger', 'available');
 DELETE FROM test_emails; DELETE FROM sub_email_outbox;`);
 const never = await invite(await newRehearsal(id(70), GIG), VIC);
+// A sub we can't email about a poll or a skipped date is never missed in silence: the admin's app reads why.
+// (292 writes the same refusal once in 10 minutes, and the invite just had it: cleared first.)
+await db.exec(`DELETE FROM sub_email_outbox`);
+await db.exec(`INSERT INTO rehearsal_polls (id, band_id, created_by, title, status, for_event_id) VALUES ('${id(90)}', '${BAND}', '${ADMIN}', 'Another one', 'polling', '${GIG}')`);
+const vicPoll = await q(`SELECT reason FROM sub_email_outbox WHERE deputy_id = $1 AND payload ->> 'what' = 'poll'`, [VIC]);
+ok(vicPoll.length === 1 && vicPoll[0].reason === 'not_answered', `285: a sub not emailed leaves the reason for the admin (${JSON.stringify(vicPoll)})`);
+await db.exec(`DELETE FROM sub_email_outbox`);
 ok(never === 'link' && (await emails()).length === 0, `relay: "available" set by an admin is not an answer: nothing sent (${never})`);
 const forged = await tryRpc(`UPDATE deputy_requests SET responded_at = now() WHERE deputy_id = $1 RETURNING id`, [VIC]);
 ok(!!forged.error, 'relay: and the admin cannot write the answer');

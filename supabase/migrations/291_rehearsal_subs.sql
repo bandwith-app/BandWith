@@ -31,13 +31,15 @@
 --     under 292's caps and stops. Otherwise the admin sends the link.
 --  5. Changes: subs on BandWith who have not answered yet get a push (086
 --     pushes those who answered), as do all asked for a skipped date or new
---     songs. 291 sends no change email (298 owns changed/cancelled).
+--     songs. A skipped date is emailed to the subs with no account too, once
+--     per date (292's gate); a move or a cancel is 298's email.
 --     For a repeating rehearsal the request covers every date.
 --  6. bw_deputy_request_rehearsal(token): what the sub's page and app add
 --     for a rehearsal: the gig it is for and its songs (title, artist, key,
 --     BPM). Nothing else of the band.
 --  7. rehearsal_polls.for_event_id: a poll for the gig's rehearsal. When it
---     opens, the gig's booked subs on BandWith are asked (push). All answer
+--     opens, the gig's booked subs are asked: a push on BandWith, an email
+--     through 292's gate with no account, once per poll. All answer
 --     with their gig link (bw_deputy_polls, bw_deputy_poll_answer; no
 --     account needed); the band reads their answers (bw_poll_sub_answers).
 --  8. The push texts for rehearsals in the reader's language (a BEFORE
@@ -198,10 +200,14 @@ END;
 $$;
 
 -- 4/5/7 · Tell one sub ---------------------------------------------------------
--- On BandWith: a push. No account: only the invitation can be an email, and
--- only through 292's gate, asked for the GIG's request (the sub's yes to the
--- gig is the answer that counts). 291 keeps no queue, caps or dispatch of its
--- own. p_kind: rehearsal (asked) | changed | skipped | setlist | poll.
+-- On BandWith: a push. No account: the invitation, a skipped date and a new
+-- poll are an email, only through 292's gate, asked for the GIG's request (the
+-- sub's yes to the gig is the answer that counts). 291 keeps no queue, caps or
+-- dispatch of its own. The skipped date and the poll wait two minutes, and
+-- send-email reads them again: undone meanwhile, nothing goes. One we can't
+-- email keeps its reason in the outbox (bw_sub_email_results), so the admin's
+-- app offers the message. p_kind: rehearsal (asked) | changed | skipped |
+-- setlist | poll.
 -- Returns push | email (reserved, or already sent for this rehearsal) | link
 -- (nothing was sent: the admin sends the link) | none.
 CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_notify(
@@ -264,11 +270,32 @@ BEGIN
     RETURN 'push';
   END IF;
 
-  IF p_kind <> 'rehearsal' OR v_ev.for_event_id IS NULL THEN RETURN 'link'; END IF;
+  IF p_kind NOT IN ('rehearsal', 'skipped', 'poll') OR (p_kind = 'rehearsal' AND v_ev.for_event_id IS NULL) THEN RETURN 'link'; END IF;
   -- The sub's yes to the gig: 292 checks it was answered, from this address.
   SELECT r.id INTO v_gig_req FROM public.deputy_requests r
    WHERE r.event_id = v_ev.for_event_id AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
    ORDER BY r.responded_at DESC NULLS LAST LIMIT 1;
+  IF p_kind IN ('skipped', 'poll') THEN
+    -- A poll's request is the gig's own; a rehearsal without a gig has only its own.
+    v_res := public.bw_sub_email_reserve(
+      coalesce(v_gig_req, v_req.id), 'rehearsal',
+      p_kind || ':' || CASE p_kind WHEN 'poll' THEN p_extra ->> 'poll_id' ELSE v_req.event_id::text || ':' || (p_extra ->> 'skipped_date') END,
+      CASE p_kind WHEN 'skipped' THEN (p_extra ->> 'skipped_date')::date END,
+      now() + interval '2 minutes',
+      jsonb_strip_nulls(jsonb_build_object(
+        'what', p_kind,
+        'name', public.bw_sub_email_text(v_req.deputy_name, 80),
+        'band', public.bw_sub_email_text(v_band, 80),
+        'for_title', public.bw_sub_email_text(v_for, 80),
+        'venue', CASE WHEN p_kind = 'skipped' THEN public.bw_sub_email_text(v_ev.venue, 80) END,
+        'city', CASE WHEN p_kind = 'skipped' THEN public.bw_sub_email_text(v_ev.city, 80) END,
+        'day', p_extra ->> 'skipped_date',
+        'poll_id', p_extra ->> 'poll_id',
+        'rehearsal_id', CASE WHEN p_kind = 'skipped' THEN v_req.event_id END,
+        'rehearsal_request_id', v_req.id
+      )));
+    RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;
+  END IF;
   IF v_gig_req IS NULL THEN RETURN 'link'; END IF;
   v_res := public.bw_sub_email_reserve(
     v_gig_req, 'rehearsal', v_req.event_id::text,
@@ -405,8 +432,7 @@ REVOKE ALL ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.bw_rehearsal_invite_subs(uuid, uuid[]) TO authenticated;
 
 -- 5 · Changes reach the subs on BandWith -------------------------------------
--- Pushes only: emails about changed or cancelled events are 298's, through
--- 292's gate. 086 pushes subs who answered yes or maybe (moved, place,
+-- Emails about a move or a cancel are 298's, through 292's gate. 086 pushes subs who answered yes or maybe (moved, place,
 -- cancelled); here the ones not answered yet, the skipped date and the
 -- setlist. With 298 applied, its trigger tells every sub asked of a move or
 -- place change, so this one stays quiet about those.

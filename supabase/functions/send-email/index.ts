@@ -922,7 +922,26 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
       await admin.rpc("bw_sub_email_sent", { p_id: id });
       return json({ success: true, skipped: "rehearsal gone" });
     }
-    const email = subRehearsalEmail(row, appUrl(), req.token);
+    // Undone in the two minutes it waited (the date is back, the poll closed): nothing to say.
+    let pollDates: string[] = [];
+    let undone = false;
+    if (row.payload?.what === "skipped") {
+      const { data: ev, error: evError } = await admin.from("events").select("recurrence_rule, status").eq("id", String(row.payload.rehearsal_id ?? "")).maybeSingle();
+      if (evError) throw new HttpError(500, "Could not read the rehearsal");
+      const skips = (ev?.recurrence_rule as { skip_dates?: unknown } | null)?.skip_dates;
+      undone = !ev || ev.status === "cancelled" || !Array.isArray(skips) || !skips.includes(row.payload.day);
+    } else if (row.payload?.what === "poll") {
+      const { data: poll, error: pollError } = await admin.from("rehearsal_polls").select("status, rehearsal_poll_options(proposed_date)")
+        .eq("id", String(row.payload.poll_id ?? "")).maybeSingle();
+      if (pollError) throw new HttpError(500, "Could not read the poll");
+      pollDates = ((poll?.rehearsal_poll_options ?? []) as { proposed_date: string }[]).map((o) => o.proposed_date).sort();
+      undone = poll?.status !== "polling" || pollDates.length === 0;
+    }
+    if (undone) {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "undone meanwhile" });
+    }
+    const email = subRehearsalEmail(row, appUrl(), req.token, pollDates);
     if (!email) throw new HttpError(422, "The queued email can't be written");
     const { subject, html } = renderEmail("sub-rehearsal", email.vars);
     const result = await resend("/emails", {
