@@ -2562,7 +2562,13 @@ export default function AuthenticatedApp() {
 
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
-  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
+  const closeIdentity = () => {
+    const close = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (twoPane) setShowEditProfile(false); if (activeTab === "More") setActiveTab("Home"); };
+    // Dec 20 feedback 21 (review): on open Duo the profile pane closes with
+    // the hub, so its typed changes ask first.
+    if (twoPane && showEditProfile) runGuarded(close);
+    else close();
+  };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   useEffect(() => {
     const on = twoPane && !!selectedChat && !!selectedEvent;
