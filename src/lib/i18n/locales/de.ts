@@ -38,7 +38,6 @@ const dict: Dictionary = {
   "Other admin": "Anderer Admin",
   "See both": "Beide ansehen",
   "Use mine": "Meine nehmen",
-  "Keep theirs": "Ihre behalten",
   "Your change is not saved yet. The stage on screen is the one saved now.": "Deine Änderung ist noch nicht gespeichert. Auf dem Bildschirm ist die jetzt gespeicherte Bühne.",
   "What differs": "Was sich unterscheidet",
   "YOURS": "DEINE",
