@@ -76,7 +76,8 @@ function fallbacks(timings) {
   const everything = [];
   for (const [file, projects] of Object.entries(timings?.tests ?? {})) {
     for (const [project, tests] of Object.entries(projects)) {
-      const values = Object.values(tests);
+      // Skipped tests (0) say nothing about how long a new test takes.
+      const values = Object.values(tests).filter((v) => v > 0);
       if (!values.length) continue;
       fileMean.set(`${project}|${file}`, values.reduce((a, b) => a + b, 0) / values.length);
       if (!perProject.has(project)) perProject.set(project, []);
@@ -91,10 +92,19 @@ function fallbacks(timings) {
 }
 fallbacks.cache = new WeakMap();
 
+/**
+ * A test skipped at run time (test.skip in its body, fixme) has no duration in
+ * the report, so the timings hold 0 for it, but it may still set up its
+ * fixtures: on 12-20 the app's 599 such tests cost ~3.7 s each (a browser
+ * context and the app), the site's 540 almost nothing. A timings file can say
+ * its own (`skippedCost`); this is the default.
+ */
+export const SKIPPED_COST = 3.7;
+
 /** Expected seconds for one test. */
 export function estimateCost(test, timings) {
   const measured = timings?.tests?.[test.file]?.[test.project]?.[test.titles.join(SEP)];
-  if (typeof measured === 'number') return measured;
+  if (typeof measured === 'number') return measured > 0 ? measured : (timings.skippedCost ?? SKIPPED_COST);
   const fb = fallbacks(timings ?? {});
   return fb.fileMean.get(`${test.project}|${test.file}`) ?? fb.projectMedian.get(test.project) ?? fb.overall;
 }

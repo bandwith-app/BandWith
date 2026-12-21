@@ -8,7 +8,7 @@
  * durations in e2e/timings, and every test must still run exactly once.
  */
 import { describe, expect, it } from 'vitest';
-import { collectTests, estimateCost, parseLogLine, parseTestList, splitTests, testListText } from './e2e-split.mjs';
+import { SKIPPED_COST, collectTests, estimateCost, parseLogLine, parseTestList, splitTests, testListText } from './e2e-split.mjs';
 
 type T = { project: string; file: string; titles: string[]; id: string };
 
@@ -152,6 +152,23 @@ describe('estimateCost', () => {
   });
   it('uses the mean of the same file and project for a new test', () => {
     expect(estimateCost(t('phone', 'k.spec.ts', 'new'), tm)).toBe(30);
+  });
+  // 12-20 (PR #716, first run): the 599 tests skipped at run time cost 0 in the
+  // timings, all landed in one shard, and it ran 21.6 minutes against ~10 for
+  // the others: a skipped test still sets up its fixtures, about 3.7 s.
+  it('gives a test skipped at run time the cost of its setup, not zero', () => {
+    const skipped = t('phone', 'k.spec.ts', 'skipped here');
+    expect(estimateCost(skipped, timings([[skipped, 0]]))).toBe(SKIPPED_COST);
+    expect(SKIPPED_COST).toBeGreaterThanOrEqual(3);
+    // The site's skipped tests return before any setup: its file says so.
+    expect(estimateCost(skipped, { ...timings([[skipped, 0]]), skippedCost: 0.05 })).toBe(0.05);
+  });
+  it('spreads skipped tests over the shards instead of piling them in one', () => {
+    const skipped = Array.from({ length: 40 }, (_, i) => t('phone', 's.spec.ts', `skipped ${i}`));
+    const busy = Array.from({ length: 8 }, (_, i) => t('phone', 'b.spec.ts', `busy ${i}`));
+    const tm2 = timings([...skipped.map((x): [T, number] => [x, 0]), ...busy.map((x): [T, number] => [x, 20])]);
+    const perShard = splitTests([...skipped, ...busy], tm2, 4).map((s: { tests: T[] }) => s.tests.filter((x) => x.file === 's.spec.ts').length);
+    expect(Math.max(...perShard) - Math.min(...perShard)).toBeLessThanOrEqual(2);
   });
   it('uses the project median for a new file, then the overall median', () => {
     expect(estimateCost(t('duo-open', 'new.spec.ts', 'new'), tm)).toBe(60);

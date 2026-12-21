@@ -1,5 +1,5 @@
 name: E2E setup
-description: Node, pnpm, the dependencies, the Playwright browsers with their system packages, and the e2e typecheck. Run after actions/checkout.
+description: Node, pnpm, the dependencies, and the Playwright browsers with their system packages. Run after actions/checkout. (The e2e typecheck runs once, in CI's "Typecheck, lint, build" job.)
 runs:
   using: composite
   steps:
@@ -60,5 +60,3 @@ runs:
         mkdir -p "$HOME/apt-debs"
         cp /var/cache/apt/archives/*.deb "$HOME/apt-debs/" 2>/dev/null || true
         [ "$ok" = 1 ]
-    - run: pnpm e2e:typecheck
-      shell: bash

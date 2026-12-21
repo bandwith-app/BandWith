@@ -19,9 +19,13 @@ import { fileURLToPath } from 'node:url';
 import { parseLogLine } from './e2e-split.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'bandwith-app/BandWith';
+// skippedCost: seconds a test skipped at run time still takes (the report
+// gives it no duration). Measured on 12-20 (PR #716): a shard with the app's
+// 599 skipped tests ran ~12 minutes longer on 3 workers (~3.7 s each); the
+// site's 540 added ~0.4 minute on 2 workers (~0.05 s each).
 const KINDS = [
-  { name: 'app', job: /^E2E \(\d+\/\d+\)$/, prefix: 'e2e/specs/' },
-  { name: 'site', job: /^E2E site \(\d+\/\d+\)$/, prefix: 'e2e/site/' },
+  { name: 'app', job: /^E2E \(\d+\/\d+\)$/, prefix: 'e2e/specs/', skippedCost: 3.7 },
+  { name: 'site', job: /^E2E site \(\d+\/\d+\)$/, prefix: 'e2e/site/', skippedCost: 0.05 },
 ];
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -80,7 +84,7 @@ function main(runIds) {
     const count = Object.values(tests).reduce((a, p) => a + Object.values(p).reduce((b, t) => b + Object.keys(t).length, 0), 0);
     const out = path.join(root, 'e2e/timings', `${kind.name}.json`);
     mkdirSync(path.dirname(out), { recursive: true });
-    writeFileSync(out, `${JSON.stringify({ version: 1, runs: runIds.map(Number), tests }, null, 1)}\n`);
+    writeFileSync(out, `${JSON.stringify({ version: 1, runs: runIds.map(Number), skippedCost: kind.skippedCost, tests }, null, 1)}\n`);
     console.log(`${kind.name}: ${count} tests from ${runs.length} runs → ${path.relative(root, out)}`);
   }
 }
