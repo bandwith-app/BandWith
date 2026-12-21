@@ -231,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Tu peux quitter n’importe quel groupe dont tu fais partie, quand tu veux." },
-            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app ouvre **Confier le groupe** : choisis qui devient admin, tu deviens membre, puis tu pars ([[make-admin]]). Si tu es la seule personne du groupe, **Quitter le groupe** devient **Supprimer le groupe** : tape le nom du groupe pour confirmer ; les concerts, morceaux et devis partent aussi. Un groupe avec une offre payante n’est supprimé qu’après la fin de l’offre." },
+            { role: "admin", text: "Tu peux partir tant que le groupe a un autre admin. Si tu es le seul, l’app ouvre **Confier le groupe** : choisis qui devient admin, tu deviens membre, puis tu pars ([[make-admin]]). Si tu es la seule personne du groupe, **Quitter le groupe** devient **Supprimer le groupe** : tape le nom du groupe pour confirmer ; les concerts, morceaux et devis partent aussi. Un groupe avec une formule payante n’est supprimé qu’après la fin de la formule." },
           ],
         },
         {

@@ -231,7 +231,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "member", text: "Du kannst jede Band, in der du bist, jederzeit verlassen." },
-            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, öffnet die App **Band übergeben**: Wähle, wer Admin wird, du wirst Mitglied und kannst dann gehen ([[make-admin]]). Bist du die einzige Person in der Band, wird **Band verlassen** zu **Band löschen**: Gib zur Bestätigung den Namen der Band ein; Gigs, Songs und Angebote gehen mit. Eine Band mit kostenpflichtigem Plan wird erst gelöscht, wenn ihr Plan endet." },
+            { role: "admin", text: "Du kannst gehen, solange die Band einen weiteren Admin hat. Bist du der einzige, öffnet die App **Band übergeben**: Wähle, wer Admin wird, du wirst Mitglied und kannst dann gehen ([[make-admin]]). Bist du die einzige Person in der Band, wird **Band verlassen** zu **Band löschen**: Gib zur Bestätigung den Namen der Band ein; Gigs, Songs und Angebote gehen mit. Eine Band mit Bezahltarif wird erst gelöscht, wenn ihr Tarif endet." },
           ],
         },
         {

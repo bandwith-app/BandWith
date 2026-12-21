@@ -77,13 +77,15 @@ test('199 209 210: the invite sheet says when the email did not go, stays open, 
 test('208: an invite sheet closed after choosing Admin opens again on Member @smoke', async ({ app }) => {
   await openMembers(app);
   await openInviteSheet(app);
-  const admin = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Admin'))}`) }).filter({ visible: true }).first();
+  // Inside the sheet: the Members list behind has its own "Members" / "Admins" buttons.
+  const sheet = () => app.page.getByRole('dialog').filter({ visible: true }).last();
+  const admin = sheet().getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Admin'))}\\b`) }).first();
   await admin.click();
   await expect(admin).toHaveAttribute('aria-pressed', 'true');
-  await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Close'), exact: true }).click();
+  await sheet().getByRole('button', { name: app.t('Close'), exact: true }).click();
   await app.settle();
   await openInviteSheet(app);
-  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Member'))}`) }).filter({ visible: true }).first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet().getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Member'))}\\b`) }).first()).toHaveAttribute('aria-pressed', 'true');
   await shot(app, '208');
 });
 

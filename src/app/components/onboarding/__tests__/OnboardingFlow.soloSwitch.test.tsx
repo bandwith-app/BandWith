@@ -57,7 +57,8 @@ describe('221: switching to solo asks before the band goes', () => {
     expect(ob.discard).not.toHaveBeenCalled();
     expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
     expect(screen.getByText(/This removes 6 songs and 2 invites too\./)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Keep the band' }).at(-1)!);
+    const keep = screen.getAllByRole('button', { name: 'Keep the band' });
+    fireEvent.click(keep[keep.length - 1]);
     expect(ob.discard).not.toHaveBeenCalled();
     expect(ob.start).not.toHaveBeenCalledWith('solo');
   });

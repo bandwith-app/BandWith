@@ -6661,7 +6661,7 @@ const dict: Dictionary = {
   "just joined": "gerade beigetreten",
   "Delete band": "Band löschen",
   "Delete {band}?": "{band} löschen?",
-  "{band} has a paid plan. End the plan in Settings first, then you can delete the band.": "{band} hat einen kostenpflichtigen Plan. Beende zuerst den Plan in den Einstellungen, dann kannst du die Band löschen.",
+  "{band} has a paid plan. End the plan in Settings first, then you can delete the band.": "{band} hat einen Bezahltarif. Beende zuerst den Tarif in den Einstellungen, dann kannst du die Band löschen.",
   "You’re the only one in {band}, so leaving deletes it. Gigs, songs and quotes go too.": "Du bist allein in {band}, also löscht Verlassen die Band. Gigs, Songs und Angebote gehen mit.",
   "Type the band’s name": "Gib den Namen der Band ein",
   "Invite code · {name}": "Einladungscode · {name}",

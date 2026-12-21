@@ -154,7 +154,8 @@ describe('Band members: invites say what happened (H3)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete band' }));
     expect(await screen.findByText('Delete Velvet Static?')).toBeTruthy();
     expect(screen.queryByText("You're the only admin. Make someone else admin before you leave.")).toBeNull();
-    const del = screen.getAllByRole('button', { name: 'Delete band' }).at(-1)!;
+    const dels = screen.getAllByRole('button', { name: 'Delete band' });
+    const del = dels[dels.length - 1];
     expect((del as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Type the band’s name'), { target: { value: 'velvet static' } });
     expect((del as HTMLButtonElement).disabled).toBe(false);
