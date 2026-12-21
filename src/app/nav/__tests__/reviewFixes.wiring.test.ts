@@ -114,12 +114,17 @@ describe('review 2', () => {
 
   it('M1: Back closes a page over another before sheets beneath it', () => {
     const chain = block(app, 'backChainRef.current = (mode, asked = false) => {', '// 2. Modals');
-    expect(chain.indexOf('if (top.over) {')).toBeGreaterThan(-1);
-    expect(chain.indexOf('if (top.over) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
+    expect(chain.indexOf('if (top.over && !onTop) {')).toBeGreaterThan(-1);
+    expect(chain.indexOf('if (top.over && !onTop) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
   });
 
   it('M3: Home’s next gig waits for a gig asked for by id', () => {
-    expect(app).toMatch(/if \(Date\.now\(\) < eventPendingUntilRef\.current\) return;\s*handleEventCardClick\(next\);/);
+    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next);');
+    expect(effect).toContain('homeAutoDetailRef.current = done;');
+    // Asked before the visit counts as done: a gig that can't open leaves Home its own (review 3 L4).
+    const wait = app.indexOf('if (Date.now() < eventPendingUntilRef.current || eventLoadError) return;');
+    expect(wait).toBeGreaterThan(-1);
+    expect(wait).toBeLessThan(app.indexOf('const { done, open } = homeAutoDetail('));
   });
 });
 
@@ -154,7 +159,8 @@ describe('CI 50864731202', () => {
 
 describe('local e2e 12-21', () => {
   it('18: a page opened from the Inbox is in front: the Inbox waits beneath, undrawn', () => {
-    expect(app).toMatch(/isOpen=\{isNotificationsOpen && !\(inboxInStack && !inboxOpen\)\}/);
+    expect(app).toContain('const isNotificationsOpen = inboxOpen || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));');
+    expect(app).toMatch(/isOpen=\{isNotificationsOpen\}/);
   });
   it('12: on the iPhone Duo the guide sits under the rail, so a menu item stays a tap away', async () => {
     const academy = (await import('../../components/academy/AcademySheet.tsx?raw')).default as string;
@@ -192,5 +198,23 @@ describe('2 in Repertoire (CI shots 12-21)', () => {
     const rep = (await import('../../views/SetlistManagerView.tsx?raw')).default as string;
     expect(rep).toContain("|| (hubShell === 'rail' && !!suggestionsScreen)}");
     expect(rep).toContain("if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();");
+  });
+});
+
+describe('review 3', () => {
+  it('H1: on the iPhone Duo a page opened from the Inbox has the menu', () => {
+    expect(app).toContain("const inboxPageInFront = inboxOpen && !!nav.top.detail && nav.top.detail.id !== 'notification';");
+    expect(app).toContain('!!expandedCard || (isNotificationsOpen && !inboxPageInFront) || isDayPickerOpen');
+  });
+
+  it('M2: a residency in front stays under the tablet’s menu (z 103) and over Settings (z 100/101)', async () => {
+    const res = (await import('../../components/residency/ResidencyScreen.tsx?raw')).default as string;
+    const z = Number(/front \? 'z-\[(\d+)\]'/.exec(res)?.[1]);
+    expect(z).toBeGreaterThan(101);
+    expect(z).toBeLessThan(103);
+  });
+
+  it('L3: Back closes a form opened on top of an over page before that page', () => {
+    expect(app).toContain('const onTop = s.eventLoadError || s.showPersonalGigModal || s.showNewChat || s.showProposeRehearsalModal;');
   });
 });

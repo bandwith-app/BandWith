@@ -2240,7 +2240,13 @@ export default function AuthenticatedApp() {
   // The inbox stays open while empty (after Clear or the last swipe), so it
   // can show "No notifications yet" instead of not opening at all.
   const [inboxOpen, setInboxOpen] = useLayerFlag(nav, 'inbox');
-  const isNotificationsOpen = inboxOpen || !!selectedNotification || selectedNotifications.length > 0;
+  // A page opened from it (Repertoire for a lyrics correction) is a place of its
+  // own in front: the Inbox waits beneath with its list kept (18), so it is not
+  // on screen, and the Duo's menu and the bell's count show as on any page.
+  const inboxInStack = nav.state.stack.some((p) => p.hub?.id === 'inbox');
+  const isNotificationsOpen = inboxOpen || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));
+  // A gig or chat opened from the Inbox: the page in front, the Inbox behind it.
+  const inboxPageInFront = inboxOpen && !!nav.top.detail && nav.top.detail.id !== 'notification';
   // The inbox as of the latest tap, not the latest render: a bell tapped while
   // Home is loading lands between a render and its effects, and Home's
   // next-gig effect (still seeing the inbox closed) opened the gig behind it
@@ -2768,7 +2774,6 @@ export default function AuthenticatedApp() {
    */
   // The Inbox left the model (a menu item, Back, Settings): its list goes too,
   // so it never stays on screen without its layer (review 2 H1 follow-up).
-  const inboxInStack = nav.state.stack.some((p) => p.hub?.id === 'inbox');
   const inboxWasInStack = useRef(inboxInStack);
   useEffect(() => {
     if (inboxWasInStack.current && !inboxInStack) {
@@ -3211,7 +3216,9 @@ export default function AuthenticatedApp() {
       // review 2 M1). Its own sheets answered step 0.
       {
         const top = topOf(nav.now());
-        if (top.over) {
+        // Except a form or message opened on top of that page (the menu's "+").
+        const onTop = s.eventLoadError || s.showPersonalGigModal || s.showNewChat || s.showProposeRehearsalModal;
+        if (top.over && !onTop) {
           nav.close(top.over.id);
           return true;
         }
@@ -4091,6 +4098,9 @@ export default function AuthenticatedApp() {
       autoDetailBandRef.current = shownBandId;
       homeAutoDetailRef.current = false;
     }
+    // A gig from a push or link is on its way: it opens, not Home's next one.
+    // One that can't open says so first; Home's next gig then shows after it.
+    if (Date.now() < eventPendingUntilRef.current || eventLoadError) return;
     const pool = shownBandId ? visuallyFilteredEvents.filter((e) => e.band_id === shownBandId) : visuallyFilteredEvents;
     const next = nextAutoDetailEvent(pool, todayLocal());
     const { done, open } = homeAutoDetail(homeAutoDetailRef.current, {
@@ -4117,11 +4127,9 @@ export default function AuthenticatedApp() {
     });
     homeAutoDetailRef.current = done;
     if (!open || !next) return;
-    // A gig from a push or link is on its way: it opens, not Home's next one.
-    if (Date.now() < eventPendingUntilRef.current) return;
     handleEventCardClick(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not
@@ -5560,7 +5568,8 @@ export default function AuthenticatedApp() {
             ? // iPhone Duo: layers that hand their Back/close to the rail hide
               // the tabs themselves (only on the pane they cover when open);
               // these few register nothing with it.
-              !!expandedCard || isNotificationsOpen || isDayPickerOpen || (!twoPane && (!!rsvpNotification || !!pollNotification || !!votePollId))
+              // A page opened from the Inbox has the menu, like anywhere else.
+              !!expandedCard || (isNotificationsOpen && !inboxPageInFront) || isDayPickerOpen || (!twoPane && (!!rsvpNotification || !!pollNotification || !!votePollId))
             : wideLayout
               ? // Tablet (docked nav, Part U · U1.5): hubs, details and Settings
                 // screens are laid out beside / above the nav and keep it, in
@@ -5926,10 +5935,7 @@ export default function AuthenticatedApp() {
           </AnimatePresence>
 
           <NotificationDetailModal key="notification-detail"
-            // A page opened from it (Repertoire for a lyrics correction) is a
-            // place of its own in front: the Inbox waits beneath, undrawn, and
-            // Back returns to it with its list (18).
-            isOpen={isNotificationsOpen && !(inboxInStack && !inboxOpen)}
+            isOpen={isNotificationsOpen}
             // A gig or chat opened from it is in front (12-20 case 18, review B1).
             behind={inboxOpen && !!nav.top.detail}
             onClose={closeInbox}

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { eventDetail, isWide, openCreate, systemBack } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
@@ -367,36 +367,67 @@ test.describe('navigation model', () => {
     await expect(app.page.locator('[data-wizard-type="gig"]').filter({ visible: true })).not.toHaveCount(0);
     await expect(app.page.locator('[data-wizard-type="rehearsal"]').filter({ visible: true })).toHaveCount(0);
   });
-  test('18: a page opened from the Inbox is in front; Back returns to the Inbox with its list (review B1, H1)', async ({ app }) => {
+  /** The bell, then the Inbox: a dialog, or a plain list beside the page opened from it. */
+  const openInbox = async (app: App) => {
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).first().click();
     await app.settle();
     const inbox = app.page.getByRole('dialog', { name: app.t('Notifications') }).or(app.page.getByRole('region', { name: app.t('Notifications') }));
     await expect(inbox.first()).toBeVisible();
-    // A notice that opens a page (the lyrics correction opens its song).
+    return inbox;
+  };
+  /** The page is what a finger meets at its middle: nothing is drawn over it. */
+  const middleIsClear = (page: Locator) =>
+    page.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && el.contains(hit);
+    });
+
+  /** A notice that opens a page of another section: the lyrics correction, in Repertoire. */
+  const pageFromInbox = async (app: App) => {
+    const inbox = await openInbox(app);
     await inbox.first().getByText(/Lyrics correction/i).first().click();
     await app.settle();
-    // What is drawn at the middle of the page in front is not the Inbox list.
-    const inList = await app.page.evaluate(() => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const hit = document.elementFromPoint(w - 40, h / 2);
-      return !!hit?.closest('[aria-label="Notifications"]') && !!hit?.closest('[aria-label="Notifications"]')?.textContent?.includes('Vote on rehearsal dates') && !hit?.closest('.bw-pane-detail');
-    });
-    expect(inList).toBe(false);
+    const suggestion = app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true });
+    await expect(suggestion).toBeVisible();
+    await expect(suggestion).toContainText('Paper Boats');
+    await expect.poll(() => middleIsClear(suggestion)).toBe(true);
     // Never three columns (2): where the hub keeps its filter rail, the rail
     // folds while the suggestion is open beside the songs.
     if (test.info().project.name === 'ipad-landscape') {
       await expect(app.page.locator('.bw-hub-shell[data-bw-hub-folded]')).toHaveCount(1);
+      expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
     }
     await shot(app.page, '18-inbox-page');
     // Back closes the suggestion, then the song list it came with, then the Inbox shows again.
     for (let i = 0; i < 3 && !(await inbox.first().isVisible()); i++) await systemBack(app);
+    await expect(suggestion).toHaveCount(0);
     await expect(inbox.first()).toBeVisible();
     // The list is there, with the other items still to handle (review 2 H1).
     await expect(inbox.first().getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
     // One Back closes it.
     await systemBack(app);
     await expect(inbox).toHaveCount(0);
-  });
+  };
+  test('18: a page opened from the Inbox is in front; Back returns to the Inbox with its list (review B1, H1)', async ({ app }) => pageFromInbox(app));
+  test('18: a page opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => pageFromInbox(app));
+
+  /** A chat opened from the Inbox: drawn over it, and Back returns to the list. */
+  const chatFromInbox = async (app: App) => {
+    const inbox = await openInbox(app);
+    await inbox.first().getByText('+1, then straight into September!').first().click();
+    await app.settle();
+    const chat = app.page.locator('.bw-chat-detail').last();
+    await expect(chat).toBeVisible();
+    await expect.poll(() => middleIsClear(chat)).toBe(true);
+    await shot(app.page, '18-inbox-chat');
+    await systemBack(app);
+    await expect(app.page.locator('.bw-chat-detail')).toHaveCount(0);
+    await expect(inbox.first()).toBeVisible();
+    await expect(inbox.first().getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
+  };
+  test('18/1: a chat opened from the Inbox is in front; Back returns to the list (review B1)', async ({ app }) => chatFromInbox(app));
+  test('18/1: a chat opened from the Inbox is in front on the two screens too @duo-book', async ({ app }) => chatFromInbox(app));
 
   test('10: a gig opened from a kit in Gear closes back to Gear', async ({ app }) => {
     await openHubPage(app, 'Gear');
