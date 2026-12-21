@@ -293,12 +293,13 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             }}
           >
             {folded && onCloseDetail && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="shrink-0 flex items-center justify-between gap-3">
                 <SectionBack label={title} onClick={onCloseDetail} />
                 {whenFolded?.action}
               </div>
             )}
-            {folded && whenFolded?.tools}
+            {/* shrink-0: a long list would squeeze a row that scrolls sideways flat. */}
+            {folded && whenFolded?.tools && <div className="shrink-0 flex flex-col gap-3">{whenFolded.tools}</div>}
             {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
             {children}
           </section>

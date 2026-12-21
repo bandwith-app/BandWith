@@ -192,7 +192,11 @@ test.describe('navigation model', () => {
     await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
     await expect(list.getByRole('button', { name: app.t('Add equipment'), exact: true })).toBeVisible();
     await expect(list.getByRole('textbox', { name: app.t('Search equipment') }).or(list.getByRole('searchbox', { name: app.t('Search equipment') }))).toBeVisible();
-    await list.getByRole('group', { name: app.t('Category') }).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Microphones'))}`, 'i') }).click();
+    // At their full height above a long list, not squeezed by it.
+    const chips = list.getByRole('group', { name: app.t('Category') });
+    expect((await chips.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    expect((await app.page.getByTestId('section-back').boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    await chips.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Microphones'))}`, 'i') }).click();
     await expect(list.getByText('Shure SM58')).toBeVisible();
     await expect(list.getByText('XR18 mixer')).toHaveCount(0);
     // The item stays open beside the filtered list.
