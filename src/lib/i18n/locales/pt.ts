@@ -6645,6 +6645,11 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Não foi possível atualizar. Esta é uma cópia salva.",
   "The expense was not saved": "A despesa não foi salva",
   "Not saved. Try again.": "Não salvo. Tente de novo.",
+  "Couldn’t load your gear": "Não foi possível carregar o seu equipamento",
+  "Couldn’t load your kits": "Não foi possível carregar os seus kits",
+  "Couldn’t load the gear": "Não foi possível carregar o equipamento",
+  "No match for “{query}”": "Nenhum resultado para “{query}”",
+  "Save {name}?": "Salvar {name}?",
 };
 
 export default dict;
