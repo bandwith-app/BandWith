@@ -1262,6 +1262,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
         {typePills('md')}
       </div>
 
+      {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
+      {loadFailed && allEvents.length === 0 && !loading && (
+        <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+      )}
+
           {/* ═══ ACTIVE REHEARSAL POLLS & PROPOSALS ═══ */}
           {activePolls.length > 0 && (
             <div className="flex flex-col gap-3">
@@ -1561,7 +1566,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
             ) : loadFailed && allEvents.length === 0 ? (
-              <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+              // Said once, at the top of the page; never "Nothing scheduled" here.
+              null
             ) : upcomingEvents.length > 0 ? (
               listedUpcoming.map((event) => renderUpcomingCard(event))
             ) : (
@@ -1808,6 +1814,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           }}
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
+          unloaded={loadFailed && allEvents.length === 0 ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
           filters={
             <>
               {bandPills}

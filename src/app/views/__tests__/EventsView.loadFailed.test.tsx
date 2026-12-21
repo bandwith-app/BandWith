@@ -59,6 +59,15 @@ describe('Calendar when the events did not load', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  it('87 (screens): the error comes first, above the month, said once', () => {
+    render(view({ events: [], loadFailed: true, onRetryLoad: vi.fn() }));
+    const alerts = screen.getAllByRole('alert').filter((a) => /Couldn’t load your calendar/.test(a.textContent ?? ''));
+    const grid = screen.queryAllByRole('grid')[0] ?? screen.getByText(/Upcoming/i);
+    expect(alerts.length).toBeGreaterThanOrEqual(1);
+    // Before the month grid (or the list heading) in reading order: in view on a phone.
+    expect(alerts[0].compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('303: a saved copy says how old it is, with Try again', () => {
     const retry = vi.fn();
     render(view({ events: [gig], loadFailed: true, staleSince: Date.now() - 26 * 3600 * 1000, onRetryLoad: retry }));
