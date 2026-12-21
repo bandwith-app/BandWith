@@ -125,12 +125,14 @@ test.describe('member', () => {
     await expect(eventDetail(app)).toBeVisible();
     const inAll = app.page.getByRole('button', { name: app.t("I'm in for all nights"), exact: true }).filter({ visible: true }).first();
     await expect(inAll).toBeVisible();
-    // Another admin moves the first night while the member looks at it.
-    await app.editDb((db) => {
-      const ev = db.events.find((e) => e.id === night(0))!;
+    // Another admin moves the first night while the member looks at it: the
+    // demo's own data, changed in place (editDb reloads, which closes the page).
+    await app.page.evaluate((id) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+      const ev = db.events.find((e) => e.id === id)!;
       ev.event_date = '2027-02-14';
       ev.date = '2027-02-14';
-    });
+    }, night(0));
     await inAll.click();
     const notice = app.page.getByTestId('residency-moved').filter({ visible: true }).first();
     await expect(notice).toContainText(app.t('The date changed. Check it and answer again.'));
