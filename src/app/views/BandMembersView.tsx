@@ -53,7 +53,8 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { PendingInvitesSection } from '@/app/components/band/PendingInvitesSection';
 import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
-import { INVITE_SHEET_EVENT, takeInviteSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
+import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
+import { userMessage } from '@/lib/userError';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { isValidEmail } from '@/lib/services/contracts';
@@ -291,6 +292,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Dec 20 feedback 216: alone in the band (a test band), leaving is deleting it.
   const aloneInBand = !!myRow && myRow.role === 'admin' && members.length === 1;
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // 216 as drawn: Settings' band card asks for the Delete sheet (alone in the band).
+  useEffect(() => {
+    if (!aloneInBand) return;
+    const take = () => {
+      if (takeDeleteBandSheetRequest()) setDeleteOpen(true);
+    };
+    take();
+    window.addEventListener(DELETE_BAND_SHEET_EVENT, take);
+    return () => window.removeEventListener(DELETE_BAND_SHEET_EVENT, take);
+  }, [aloneInBand]);
   const handleLeave = () => {
     setActionMenuId(null);
     if (aloneInBand) {
@@ -458,6 +469,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       // none), never the one before.
       setSearchQuery('');
       setSearchResults([]);
+      // Review M1 (208): the next person in the open sheet starts as Member again.
+      setInviteRole('member');
       const share = result.token ? { code: result.token, url: result.inviteUrl, name: displayName } : null;
       // 199/201: "sent" only when the email went. Without it an account still
       // sees the invite in the app; a new person needs the link shared.
@@ -480,8 +493,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         );
       }
       return true;
-    } catch (e: any) {
-      setError(e?.message || t('We couldn’t send the invite. Try again.'));
+    } catch (e) {
+      // Rule 6: never the server's text (review L1).
+      setError(userMessage(e, t('We couldn’t send the invite. Try again.')));
       return false;
     } finally {
       setInviting(false);
@@ -685,11 +699,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="bw-label-md truncate">{name}</span>
                         </div>
-                        <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-muted-foreground">
+                        <span className="flex items-start gap-1.5 min-w-0 bw-body-sm text-muted-foreground">
                           {memberInstrument(member) && (
-                            <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                            <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0 mt-[0.2em]" aria-hidden />
                           )}
-                          <span className="truncate">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join(' · ')}</span>
+                          {/* Wraps on narrow screens: "just joined" is never cut (Dec 20 feedback 214). */}
+                          <span className="min-w-0 break-words">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join(' · ')}</span>
                         </span>
                       </div>
                       </button>
@@ -813,6 +828,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   : undefined
               }
               onLeave={self ? handleLeave : undefined}
+              leaveDeletesBand={self && aloneInBand}
               onHandOver={
                 isAdmin && !self && m.role !== 'admin' && m.is_active !== false
                   ? () => setHandOver({ candidates: [{ userId: m.user_id, name: memberLabel(m) }] })
@@ -1184,7 +1200,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
       {/* Primary CTA (Figma Button, lime) */}
       {isAdmin && !loading && (
-        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        // z-20: above the rows' "…" buttons (z-10), which showed through on Duo closed.
+        <div className="bw-sticky-cta sticky bottom-0 z-20 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
               {members.length === 0 ? t('Invite first member') : t('Invite member')}

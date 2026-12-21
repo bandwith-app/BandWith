@@ -88,12 +88,13 @@ DECLARE
   v_name text := nullif(btrim(NEW.invitee_name), '');
 BEGIN
   IF NEW.accepted_by IS NULL THEN RETURN NEW; END IF;
+  -- Only an empty band instrument: one the joiner chose (saved on the
+  -- profile before the accept, copied by bw_accept_invitation) stays theirs.
   IF v_inst IS NOT NULL THEN
     UPDATE band_members m
        SET instrument = v_inst
      WHERE m.band_id = NEW.band_id AND m.user_id = NEW.accepted_by
-       AND (nullif(btrim(m.instrument), '') IS NULL
-            OR m.instrument IS NOT DISTINCT FROM (SELECT nullif(btrim(p.instrument), '') FROM profiles p WHERE p.id = NEW.accepted_by));
+       AND nullif(btrim(m.instrument), '') IS NULL;
   END IF;
   IF v_name IS NOT NULL THEN
     UPDATE profiles p SET full_name = v_name
@@ -222,8 +223,13 @@ BEGIN
   END IF;
   IF coalesce(array_length(v_to, 1), 0) = 0 THEN RETURN NEW; END IF;
 
-  -- Their name; an account's address is never shown in full (232).
-  SELECT true, nullif(btrim(p.full_name), '') INTO v_has_account, v_acc_name
+  -- Their name; an account's address is never shown in full (232), nor a
+  -- profile name that is the address or its first part (232's guard).
+  SELECT true,
+         CASE WHEN strpos(coalesce(p.full_name, ''), '@') = 0
+               AND lower(btrim(p.full_name)) IS DISTINCT FROM lower(split_part(NEW.email, '@', 1))
+              THEN nullif(btrim(p.full_name), '') END
+    INTO v_has_account, v_acc_name
     FROM profiles p WHERE lower(p.email) = lower(NEW.email) LIMIT 1;
   v_who := coalesce(v_acc_name, nullif(btrim(NEW.invitee_name), ''),
                     CASE WHEN coalesce(v_has_account, false)

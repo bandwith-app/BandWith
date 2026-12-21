@@ -210,7 +210,8 @@ interface OnboardingContextType extends OnboardingState {
    */
   saveBand: (data: { name: string; avatarUrl?: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** "Just my own gigs" chosen after the band was made: the empty band goes. */
-  discardOnboardingBand: () => Promise<void>;
+  /** False when the server kept the band (nothing changed here then). */
+  discardOnboardingBand: () => Promise<boolean>;
   /** "Ready to rock": invites one more bandmate now (the band exists). Throws on failure. */
   inviteNow: (invite: MemberInvite) => Promise<SentInvite>;
   /** The last screen's Try again: the songs and invites that did not go (222, 200). */
@@ -462,10 +463,15 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
   const discardOnboardingBand = useCallback(async () => {
     const bandId = stateRef.current.bandId;
-    if (!bandId) return;
-    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [], failedSongIds: [], failedInvites: [] }));
+    if (!bandId) return true;
+    // Review L6: removed on the server first; a refusal keeps the band here too, and is told.
     const { error } = await deleteBand(bandId);
-    if (error) console.warn('[Onboarding] The empty band could not be removed:', error);
+    if (error) {
+      console.warn('[Onboarding] The band could not be removed:', error);
+      return false;
+    }
+    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [], failedSongIds: [], failedInvites: [] }));
+    return true;
   }, []);
 
   /** The profile and the creator's instrument in the band (also done again at the end). */

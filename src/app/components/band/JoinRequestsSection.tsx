@@ -3,6 +3,7 @@ import { Card } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { loadJoinRequestCards, type JoinRequestCard } from '@/app/components/notifications/JoinRequestsPrompt';
 
 /**
@@ -23,16 +24,29 @@ export const JoinRequestsSection: React.FC<{
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<{ id: string; message: string } | null>(null);
 
+  // A failed read is not "no one asked" (b2 rule): it says so, with Try again.
+  const [failed, setFailed] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
+
   const load = React.useCallback(() => {
-    void loadJoinRequestCards(userId)
-      .then((list) => setCards(list.filter((c) => c.bandId === bandId)))
-      .catch(() => {});
+    return loadJoinRequestCards(userId, [], bandId)
+      .then((list) => {
+        setCards(list.filter((c) => c.bandId === bandId));
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
   }, [userId, bandId]);
 
+  const retry = () => {
+    setRetrying(true);
+    void load().finally(() => setRetrying(false));
+  };
+
   React.useEffect(() => {
-    load();
-    window.addEventListener('bw:refresh-invites', load);
-    return () => window.removeEventListener('bw:refresh-invites', load);
+    void load();
+    const onRefresh = () => void load();
+    window.addEventListener('bw:refresh-invites', onRefresh);
+    return () => window.removeEventListener('bw:refresh-invites', onRefresh);
   }, [load]);
 
   const decide = async (card: JoinRequestCard, approve: boolean) => {
@@ -64,7 +78,7 @@ export const JoinRequestsSection: React.FC<{
     }
   };
 
-  if (cards.length === 0 && !notice) return null;
+  if (cards.length === 0 && !notice && !failed) return null;
   return (
     <section aria-labelledby="join-requests-title" className="flex flex-col gap-3 pt-2" data-testid="join-requests">
       <h2 id="join-requests-title" className="bw-h3">{t('Asked to join')}</h2>
@@ -93,6 +107,7 @@ export const JoinRequestsSection: React.FC<{
           ))}
         </ul>
       )}
+      {failed && <LoadFailed message={t('Couldn’t load the requests to join.')} onRetry={retry} retrying={retrying} />}
       {notice && (
         <Card className="py-3">
           <p role="status" className="bw-body-sm">{notice}</p>

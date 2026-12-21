@@ -101,6 +101,10 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
       if (result.emailSent) {
         setNotSent(null);
         flash(t('Invite sent again to {email}.', { email: sentence(whoOf(inv)) }));
+      } else if (result.emailRecent) {
+        // Review L2: the email went a few minutes ago; a new one is refused for 10 minutes.
+        setNotSent(null);
+        flash(t('Email already sent to {name} a few minutes ago.', { name: sentence(whoOf(inv)) }));
       } else {
         setNotSent(inv);
       }
@@ -197,13 +201,14 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                     {inv.emailHidden && inv.inviteeName && (
                       <span className="bw-body-sm text-muted-foreground truncate">{inv.email}</span>
                     )}
-                    <span className="flex items-center gap-2 min-w-0">
+                    {/* Wraps on narrow screens: the line is never cut (Dec 20 feedback 201). */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                       <Tag variant={inv.status === 'expired' || emailMissing ? 'outline' : 'subtle'}>
                         {emailMissing
                           ? t('Email not sent')
                           : inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired') : t('Declined')}
                       </Tag>
-                      <span className="bw-body-sm text-muted-foreground truncate">{[role, when].join(' · ')}</span>
+                      <span className="bw-body-sm text-muted-foreground min-w-0 break-words">{[role, when].join(' · ')}</span>
                     </span>
                   </span>
                   <IconButton

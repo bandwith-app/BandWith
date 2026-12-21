@@ -1,6 +1,7 @@
 import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/AuthContext';
 import { decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
@@ -35,6 +36,30 @@ export function takeInviteSheetRequest(): boolean {
 }
 export const INVITE_SHEET_EVENT = OPEN_INVITE_KEY;
 
+const OPEN_DELETE_KEY = 'bw:members-open-delete-band';
+
+/** Band members opens with its Delete band sheet (Settings, alone in the band: 216). */
+export function requestDeleteBandSheet() {
+  try {
+    sessionStorage.setItem(OPEN_DELETE_KEY, '1');
+  } catch {
+    /* storage blocked: Members just opens */
+  }
+  window.dispatchEvent(new Event(OPEN_DELETE_KEY));
+}
+
+/** Band members: asked to open its Delete band sheet? Asks once. */
+export function takeDeleteBandSheetRequest(): boolean {
+  try {
+    if (sessionStorage.getItem(OPEN_DELETE_KEY) !== '1') return false;
+    sessionStorage.removeItem(OPEN_DELETE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export const DELETE_BAND_SHEET_EVENT = OPEN_DELETE_KEY;
+
 /**
  * The buttons of an invite notice's page:
  * - someone asked to join with another email (206): Approve, Decline, Decide
@@ -50,6 +75,7 @@ export const InviteNoticeActions: React.FC<{
   onOpenMembers?: () => void;
 }> = ({ notification, onLater, laterLabel, onOpenMembers }) => {
   const t = useT();
+  const { profile } = useAuth();
   const kind = inviteNoticeKind(notification);
   const d = notification.data ?? {};
   const name = String(d.name ?? d.email ?? '');
@@ -88,14 +114,25 @@ export const InviteNoticeActions: React.FC<{
     setError(null);
     try {
       const bandId = String(d.band_id ?? notification.band_id ?? '');
-      const result = await inviteToBand({ bandId, invitationId: String(d.invitation_id) });
+      // Review L3: by its id (the server keeps its role), with the admin's name for the email.
+      const result = await inviteToBand({
+        bandId,
+        invitationId: String(d.invitation_id),
+        ...(profile?.full_name ? { inviterName: profile.full_name } : {}),
+      });
       setDone(
         result.emailSent
           ? { text: t('Invite sent again to {email}.', { email: name.replace(/\.+$/, '') }) }
           : { text: t('Invite renewed for {name}. Email not sent: share the link from Band members.', { name }), warn: true },
       );
-    } catch {
-      setError(t('We couldn’t send the invite. Try again.'));
+    } catch (e) {
+      // Cancelled meanwhile (invite-member: 404 Invitation not found).
+      const status = (e as { status?: number; context?: { status?: number } } | null);
+      setError(
+        status?.context?.status === 404 || status?.status === 404
+          ? t('This invite was cancelled. Invite them again from Band members.')
+          : t('We couldn’t send the invite. Try again.'),
+      );
     } finally {
       setBusy(null);
     }

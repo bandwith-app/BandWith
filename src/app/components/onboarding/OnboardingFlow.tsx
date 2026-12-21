@@ -68,7 +68,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   } = useOnboarding();
   // Dec 20 feedback 221: "Just my own gigs" after the band was made asks
   // first, saying what goes with it.
-  const [confirmSolo, setConfirmSolo] = useState(false);
+  // Review M4: "Join my band" is the other way back from the band; it asks too.
+  const [confirmSolo, setConfirmSolo] = useState<false | 'solo' | 'join'>(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const goSolo = () => {
     startOnboarding('solo');
     goToStep(1);
@@ -712,7 +715,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               onSelectSolo={() => {
                 // Back from "Name your band" after it was made: the band goes, after asking.
                 if (onboardingBandId) {
-                  setConfirmSolo(true);
+                  setRemoveError(null);
+                  setConfirmSolo('solo');
                   return;
                 }
                 goSolo();
@@ -720,12 +724,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               onSelectBand={() => goToStep(2)}
               onSelectJoin={() => {
                 setInviteCodeError(null);
+                if (onboardingBandId) {
+                  setRemoveError(null);
+                  setConfirmSolo('join');
+                  return;
+                }
                 setJoinMyBand(true);
               }}
               onBack={handleBackToWelcome}
             />
             <ConfirmSheet
-              open={confirmSolo}
+              open={!!confirmSolo}
               title={t('Remove {band}?', { band: onboardingBandData?.name || t('the band') })}
               body={confirmSolo && (() => {
                 const songs = onboardingSavedSongs.length;
@@ -733,20 +742,42 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 const songText = songs > 0 ? (songs === 1 ? t('1 song') : t('{count} songs', { count: songs })) : null;
                 const inviteText = invites > 0 ? (invites === 1 ? t('1 invite') : t('{count} invites', { count: invites })) : null;
                 const items = songText && inviteText ? t('{a} and {b}', { a: songText, b: inviteText }) : songText ?? inviteText;
-                if (!items) return t('The band you named goes. You can make one again later.');
-                return [t('This removes {items} too.', { items }), inviteText ? t('People you invited can’t join it any more.') : null]
-                  .filter(Boolean)
-                  .join(' ');
+                const text = !items
+                  ? t('The band you named goes. You can make one again later.')
+                  : [t('This removes {items} too.', { items }), inviteText ? t('People you invited can’t join it any more.') : null]
+                      .filter(Boolean)
+                      .join(' ');
+                return (
+                  <>
+                    {text}
+                    {removeError && <span role="alert" className="block mt-3 text-destructive">{removeError}</span>}
+                  </>
+                );
               })()}
+              busy={removing}
               confirmLabel={t('Remove it')}
               cancelLabel={t('Keep the band')}
               destructive
               onConfirm={() => {
-                setConfirmSolo(false);
-                void discardOnboardingBand();
-                goSolo();
+                const next = confirmSolo;
+                setRemoving(true);
+                setRemoveError(null);
+                void discardOnboardingBand().then((ok) => {
+                  setRemoving(false);
+                  if (!ok) {
+                    // Review L6: the band stayed on the server: say so, nothing moves on.
+                    setRemoveError(t('We couldn’t remove {band}. Check your connection and try again.', { band: onboardingBandData?.name || t('the band') }));
+                    return;
+                  }
+                  setConfirmSolo(false);
+                  if (next === 'join') setJoinMyBand(true);
+                  else goSolo();
+                });
               }}
-              onCancel={() => setConfirmSolo(false)}
+              onCancel={() => {
+                setConfirmSolo(false);
+                setRemoveError(null);
+              }}
             />
             {/* Signed in with an invite already waiting (sent to this email) */}
             <PendingInvitesPrompt userId={user?.id} onJoined={() => onComplete()} />

@@ -321,9 +321,9 @@ export type InviteToBandResult =
    * The person already has an account: they see the invite in the app, and
    * (Dec 20 feedback 201) get the email too when `emailSent`.
    */
-  | { kind: 'existing_user'; token: string | null; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean }
+  | { kind: 'existing_user'; token: string | null; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean; emailRecent?: boolean }
   /** New person: share `inviteUrl` (also emailed when `emailSent`). */
-  | { kind: 'invited'; token: string; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean };
+  | { kind: 'invited'; token: string; inviteUrl: string | null; emailSent: boolean; detailsSaved?: boolean; emailRecent?: boolean };
 
 /**
  * Invites someone to a band (admins only, enforced by the `invite-member`
@@ -349,7 +349,8 @@ export async function inviteToBand(input: {
       email: input.email,
       userId: input.userId,
       invitationId: input.invitationId,
-      role: input.role ?? 'member',
+      // Renewed by its id, the server keeps the invite's own role (review L3).
+      role: input.role ?? (input.invitationId ? undefined : 'member'),
       ...(input.inviteeName?.trim() ? { inviteeName: input.inviteeName.trim() } : {}),
       ...(input.inviteeInstrument?.trim() ? { inviteeInstrument: input.inviteeInstrument.trim() } : {}),
     },
@@ -365,8 +366,10 @@ export async function inviteToBand(input: {
   // invite sent again by its id, gets it too. emailSent is only true when it
   // went: a refusal (sent minutes ago, email off, no connection) is not "sent".
   let emailSent = false;
+  // send-email refuses a second email within 10 minutes (429): it went, minutes ago (review L2).
+  let emailRecent = false;
   if (inviteUrl && token) {
-    const { success } = await sendOnboardingInviteEmail(
+    const { success, error: emailError } = await sendOnboardingInviteEmail(
       input.bandId,
       input.email ?? '',
       data.bandName ?? '',
@@ -376,8 +379,9 @@ export async function inviteToBand(input: {
       token
     );
     emailSent = success;
+    emailRecent = !success && (emailError as { context?: { status?: number } } | null)?.context?.status === 429;
   }
-  const extra = detailsSaved === undefined ? {} : { detailsSaved };
+  const extra = { ...(detailsSaved === undefined ? {} : { detailsSaved }), ...(emailRecent ? { emailRecent } : {}) };
   if (data.userExists) return { kind: 'existing_user', token, inviteUrl, emailSent, ...extra };
   return { kind: 'invited', token: token ?? '', inviteUrl, emailSent, ...extra };
 }

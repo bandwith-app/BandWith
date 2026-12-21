@@ -6654,6 +6654,10 @@ const dict: Dictionary = {
   "Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.": "Ensaio confirmado, mas suas {count} músicas não foram salvas. Abra-o para tentar de novo.",
   "Rehearsal confirmed, but the poll couldn’t be linked to it.": "Ensaio confirmado, mas não foi possível vincular a enquete a ele.",
   // Invites and roles (Dec 20 feedback, block 5 H3)
+  "We couldn’t remove {band}. Check your connection and try again.": "Não conseguimos remover {band}. Verifique sua conexão e tente de novo.",
+  "This invite was cancelled. Invite them again from Band members.": "Este convite foi cancelado. Convide de novo em Membros da banda.",
+  "Email already sent to {name} a few minutes ago.": "Email já enviado para {name} há poucos minutos.",
+  "Couldn’t load the requests to join.": "Não foi possível carregar os pedidos para entrar.",
   "{band} was not deleted. Try again.": "{band} não foi excluída. Tente de novo.",
   "Invite sent to {name}, in the app and by email.": "Convite enviado para {name}, no app e por email.",
   "{name} sees the invite in the app. Email not sent: share the link too.": "{name} vê o convite no app. Email não enviado: compartilhe o link também.",
