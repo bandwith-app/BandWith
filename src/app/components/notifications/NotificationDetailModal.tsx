@@ -126,6 +126,12 @@ interface NotificationDetailModalProps {
    * needs my answer, which stays in the list).
    */
   onClearAll?: (ids: string[]) => void;
+  /**
+   * A page opened from the Inbox is in front (a gig, a chat: 12-20 case 18).
+   * Two panes: the list stays beside it, with no detail page of its own and
+   * no focus trap. One pane: the Inbox waits behind it, not shown.
+   */
+  behind?: boolean;
 }
 
 const formatTime = (dateStr: string): string => {
@@ -277,6 +283,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   inviteEvents,
   bandNames,
   onClearAll,
+  behind = false,
 }) => {
   // The invite's own event: from every event on this phone; conflicts: the calendar only (rev4 #8).
   const ownEvents = inviteEvents ?? calendarEvents;
@@ -348,17 +355,20 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // page is shown until you pick another.
   const { twoPane } = useRailLayout();
   const split = twoPane && !notification;
+  // Behind a page opened from it: one pane shows that page only (18).
+  const shown = isOpen && !(behind && !split);
   // Two pages: the list and the detail are one modal dialog with one focus
-  // trap, so the keyboard moves between them.
+  // trap, so the keyboard moves between them. Beside a page opened from it,
+  // the list is only a list: that page has the keyboard.
   // The app's messages show above the answers, on the phone's page and on the split's (115, 298).
   const barRef = useToastClear();
   const paneBarRef = useToastClear();
   const splitRef = useRef<HTMLDivElement | null>(null);
-  useFocusTrap(splitRef, isOpen && split);
+  useFocusTrap(splitRef, isOpen && split && !behind);
   // One page: the inbox is a modal dialog with its own trap. Folding the Duo
   // swaps one trap for the other in one go: focus moves into the new frame.
   const pageRef = useRef<HTMLDivElement | null>(null);
-  useFocusTrap(pageRef, isOpen && !split);
+  useFocusTrap(pageRef, shown && !split);
 
   // Filtered notifications
   const displayedNotifications = filter === 'unread'
@@ -382,7 +392,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const others = displayedNotifications.filter((n) => !needsAnswer(n) && !waitingOf(n));
   const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
   const firstDetail = displayedNotifications.find((n) => !(isPollNotif(n) && onOpenPoll));
-  const autoIndex = split && viewingIndex === null && firstDetail ? allNotifications.indexOf(firstDetail) : null;
+  const autoIndex = split && !behind && viewingIndex === null && firstDetail ? allNotifications.indexOf(firstDetail) : null;
 
   // Determine which notification to show in detail view
   const detailNotif = viewed
@@ -488,7 +498,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
   // Android Back and Escape from an opened item return to the list, like its
   // Back button (two pages show both, so there it closes the inbox).
-  useSystemBack(isOpen && viewingIndex !== null && !split, backToList);
+  useSystemBack(isOpen && !behind && viewingIndex !== null && !split, backToList);
 
   const handleAction = (action: string, notificationId?: string) => {
     setViewingId(null);
@@ -1138,7 +1148,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   return (
     <AnimatePresence>
-      {isOpen && !split && (
+      {shown && !split && (
         <motion.div
           key={"notifications"}
           ref={pageRef}
@@ -1190,8 +1200,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         <div
           key={"notifications-split"}
           ref={splitRef}
-          role="dialog"
-          aria-modal="true"
+          role={behind ? 'region' : 'dialog'}
+          aria-modal={behind ? undefined : 'true'}
           aria-label={t('Notifications')}
           tabIndex={-1}
           // Holds both pages (each placed by its own pane class); touches go
@@ -1219,7 +1229,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           </div>
         </motion.div>
         <AnimatePresence>
-      {detailNotif && (
+      {detailNotif && !behind && (
         <motion.div
           key={"notifications-detail"}
           initial={{ opacity: 0, y: 12 }}

@@ -49,6 +49,11 @@ interface InventoryViewProps {
   ownerNames?: Record<string, string>;
   /** Opens a gig from a kit's "Next gig" card. */
   onOpenEvent?: (eventId: string) => void;
+  /**
+   * A gig opened from a kit is in front (12-20 case 10): the kit waits,
+   * not drawn over it, and is there again when the gig closes.
+   */
+  detailInFront?: boolean;
 }
 
 type GearTab = 'items' | 'kits';
@@ -123,7 +128,7 @@ const formFromItem = (item: InventoryItem): InventoryInput => ({
   ownerId: item.owner_id ?? null,
 });
 
-export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent }) => {
+export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
   const t = useT();
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
@@ -258,10 +263,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   }, [tab, twoPane, wide, openKitId, kits]);
   // Android Back and Escape close a kit first, then Inventory (not on the open
   // Duo, where a kit is always shown beside the list).
-  useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
+  useSystemBack(!!openKitId && !detailInFront && !(twoPane && !wide), () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
-  useSystemBack(!!hubShell && !!editing, () => closeSheet());
-  useSystemBack(!!hubShell && !!viewing, () => setViewing(null));
+  useSystemBack(!!hubShell && !!editing && !detailInFront, () => closeSheet());
+  useSystemBack(!!hubShell && !!viewing && !detailInFront, () => setViewing(null));
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
@@ -493,18 +498,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   );
   /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
      starts above the fold; in the tablet rail the chips wrap. py-1: room for the 44 px tap. */
-  const categoryChips = (
+  const categoryChips = (wrap: boolean) => (
     <div
       role="group"
       aria-label={t('Category')}
-      className={hubShell === 'rail' ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
+      className={wrap ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
     >
       {categories.map((cat) => {
         const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
         return (
           <Selector
             key={cat}
-            size={hubShell === 'rail' ? 'sm' : 'md'}
+            size={wrap ? 'sm' : 'md'}
             selected={selectedCategory === cat}
             onClick={() => {
               setJustAdded(null);
@@ -701,7 +706,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     hubShell &&
     createPortal(
       <AnimatePresence>
-        {editing && (
+        {/* A gig opened from a notification is in front: the item waits beneath, as it was. */}
+        {editing && !detailInFront && (
           <motion.div
             key={editing === 'new' ? 'new' : editing.id}
             initial={{ x: '100%' }}
@@ -757,7 +763,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     hubShell &&
     createPortal(
       <AnimatePresence>
-        {viewing && (
+        {viewing && !detailInFront && (
           <motion.div
             key={`view-${viewing.id}`}
             initial={{ x: '100%' }}
@@ -832,7 +838,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <>
         {!hubShell && searchField}
 
-        {!hubShell && categoryChips}
+        {!hubShell && categoryChips(false)}
 
         {listError && <FormError>{listError}</FormError>}
 
@@ -981,7 +987,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           under the trailing page that is already open (the profile editor, an event). */}
       {createPortal(
       <AnimatePresence>
-        {openKit && openSummary && (
+        {openKit && openSummary && !detailInFront && (
           <KitDetail
             key={openKit.id}
             kit={openKit}
@@ -1037,7 +1043,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Add / edit item (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!hubShell && !!editing}
+        open={!hubShell && !!editing && !detailInFront}
         onClose={closeSheet}
         overline={t('Gear & inventory')}
         title={isNew ? t('Add equipment') : t('Edit equipment')}
@@ -1068,7 +1074,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
       <BwSheet
-        open={!hubShell && !!viewing}
+        open={!hubShell && !!viewing && !detailInFront}
         onClose={() => setViewing(null)}
         overline={t('Gear & inventory')}
         title={viewing?.name ?? ''}
@@ -1145,7 +1151,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           extra={
             showKits ? undefined : (
               <>
-                {categoryChips}
+                {categoryChips(hubShell === 'rail')}
                 {hubShell === 'rail' && !loading && items.length > 0 && (
                   <dl className="flex flex-col gap-2 pt-2" data-testid="gear-stats">
                     {[
@@ -1177,6 +1183,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             ) : undefined
           }
           detailOpen={!!openKit || !!editing || !!viewing}
+          // With an item open the rail folds away: search, filters and Add stay over the
+          // list, so the next item is one tap away (265).
+          folded={
+            showKits
+              ? undefined
+              : {
+                  action: gearCta && editing !== 'new' && (
+                    <IconButton label={canEdit ? t('Add equipment') : t('Add my gear')} variant="filled" icon={<Plus />} onClick={openAdd} />
+                  ),
+                  tools: (
+                    <>
+                      {searchField}
+                      {categoryChips(false)}
+                    </>
+                  ),
+                }
+          }
           onCloseDetail={() => {
             closeSheet();
             setViewing(null);

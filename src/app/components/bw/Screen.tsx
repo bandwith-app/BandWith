@@ -137,6 +137,34 @@ export const NavBackButton: React.FC<
   return <IconButton label={label} icon={icon ?? <ArrowLeft />} onClick={onClick} {...rest} />;
 };
 
+/**
+ * "← Members": the way back to the section a detail was opened from (12-20
+ * cases 1, 2). A text pill, so the section's name says where it goes.
+ */
+export const SectionBack: React.FC<{
+  label: string;
+  onClick: () => void;
+  /** `label` is the whole text ("Back to the quote"), not a place's name. */
+  full?: boolean;
+  className?: string;
+}> = ({ label, onClick, full = false, className }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={full ? label : t('Back to {name}', { name: label })}
+    data-testid="section-back"
+    className={cn(
+      'self-start min-h-11 -ml-1 pl-2 pr-4 rounded-full inline-flex items-center gap-2 text-foreground',
+      'bw-label-sm hover:bg-foreground/[0.06] active:scale-[var(--press-scale,0.97)] transition-transform',
+      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      className,
+    )}
+  >
+    <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden />
+    <span className="truncate">{label}</span>
+  </button>
+);
+
 /* ───────────────────────────────── Tag ───────────────────────────────── */
 
 export type TagStyle = 'solid' | 'outline' | 'accent' | 'subtle' | 'gig' | 'rehearsal' | 'quote' | 'personal' | 'past';

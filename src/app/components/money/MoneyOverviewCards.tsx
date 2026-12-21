@@ -13,6 +13,7 @@ import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine,
 import { useLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { useWayBack } from '@/app/hooks/useAfterClose';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -283,6 +284,7 @@ export const ClientsOweCard: React.FC<{
   // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
   const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
   const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
+  const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   return (
@@ -312,7 +314,7 @@ export const ClientsOweCard: React.FC<{
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
           onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
-          onReopen={() => setBalance((b) => (b ? { ...b, open: true, resume: b.resume + 1 } : b))}
+          onReopen={() => reopen(balance.client)}
         />
       )}
     </Card>
