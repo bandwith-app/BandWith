@@ -404,7 +404,7 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
-  ('298', 'bw_sub_email_enqueue', '-- Gigs of the same save, for the same sub: one email.'),
+  ('298', 'bw_sub_email_enqueue', 'PERFORM public.bw_sub_email_reserve_gig(p_request, p_kind, v_gig, v_payload,'),
   ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_drop_gig(p_request, ''changed'');'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
@@ -940,20 +940,6 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
-          -- 298 takes these two over and drops them.
-          AND (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
-               OR (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
-                   AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_answer_guard' AND tg.tgrelid = to_regclass('public.deputy_requests'))
-          AND to_regclass('public.sub_email_outbox') IS NOT NULL
-          AND to_regclass('public.sub_email_stops') IS NOT NULL
-          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'deputy_requests' AND c.column_name = 'answered_email')
-          AND (SELECT count(DISTINCT n) FROM fn WHERE n IN ('bw_sub_email_reserve', 'bw_sub_email_update', 'bw_sub_email_drop', 'bw_sub_email_flush', 'bw_sub_email_claim',
-                 'bw_sub_email_sent', 'bw_sub_email_release', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_stop_state', 'bw_sub_email_text')) = 11
-          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
-          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
-          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events (until 298 drops them), bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
   -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
   ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_sole_admin')

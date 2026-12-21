@@ -394,7 +394,7 @@ $$;
 -- ── 5. Every hour: the day-before reminders ─────────────────────────────────
 DO $c$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+  IF to_regclass('cron.job') IS NOT NULL THEN
     PERFORM cron.unschedule('bw-event-reminders') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-event-reminders');
     PERFORM cron.schedule('bw-event-reminders', '5 * * * *', 'SELECT public.bw_event_reminder_sweep()');
   ELSE
