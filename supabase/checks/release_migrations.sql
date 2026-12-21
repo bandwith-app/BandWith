@@ -126,6 +126,8 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
+-- re-creates; the move, the leaver's trigger and the withdrawn email are its own),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -359,6 +361,10 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
+  ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
+  ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
+  ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -448,7 +454,8 @@ source(m, pr) AS (VALUES
   ('268', '#709'),
   ('269', '#710'),
   ('270', '#718'),
-  ('271', '#718')
+  ('271', '#718'),
+  ('292', '#736')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -883,7 +890,16 @@ FROM (VALUES
           'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot'),
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
-          'bw_quote_save_musicians: a band member sent twice is stored once')
+          'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
+  -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
+  -- and 178's request open with its line, markers above).
+  ('292', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_left_spots' AND tg.tgrelid = to_regclass('public.band_members'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND to_regclass('public.sub_email_outbox') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
+          'triggers bw_band_member_left_spots on band_members and bw_deputy_withdrawn_email on deputy_requests; table sub_email_outbox; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
