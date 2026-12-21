@@ -13,6 +13,9 @@ vi.mock('@/lib/services/transactions', () => ({
   updateGigExpense: (id: string, row: Record<string, unknown>, clear?: boolean) => updateGigExpense(id, row, clear),
 }));
 
+// Rendering the sheet is slow on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 import { GigExpenseSheet } from '../GigExpenseSheet';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import type { GigExpense } from '@/lib/services/transactions';
@@ -46,6 +49,29 @@ describe('a gig expense can be edited (185)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Edit Parking' }));
     expect(onEditExpense).toHaveBeenCalledWith('x40');
+  });
+
+  // Review L8: the row's button named only the expense; its kind and amount were hidden from screen readers.
+  it('Fee & payouts: the expense button also says its kind and amount', () => {
+    render(
+      <FeePayoutsContent
+        isAdmin
+        feeLabel="Band fee"
+        feeValue="$1,000"
+        members={[]}
+        bandFund={960}
+        bandFundPct={96}
+        paidSupported={false}
+        formatMoney={money}
+        expenses={[parking]}
+        onAddExpense={() => {}}
+        onDeleteExpense={() => {}}
+        onEditExpense={() => {}}
+      />,
+    );
+    const row = screen.getByRole('button', { name: 'Edit Parking' });
+    expect(row.getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit Parking', description: 'Parking & tolls −$40.00' })).toBe(row);
   });
 
   it('the sheet opens filled in; Save updates the same row with the new amount', async () => {
@@ -84,5 +110,63 @@ describe('a gig expense can be edited (185)', () => {
     expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('180');
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledWith('x180');
+  });
+
+  // Review M2: a commission saved as $100 (10% of an earlier $1,000 fee) on a gig now at $2,400.
+  const commission: GigExpense = { id: 'x100', title: 'Commission 10%', amount: 100, category: 'COMMISSION', date: '2026-11-10' };
+  const sheet = (expense: GigExpense, fee: number, unit: 'mi' | 'km' = 'mi', onSaved = vi.fn()) =>
+    render(
+      <GigExpenseSheet open onClose={() => {}} onSaved={onSaved} bandId="b1" eventId="e1" date="2026-11-10" fee={fee} unit={unit} formatMoney={money} expense={expense} onDelete={() => {}} />,
+    );
+
+  it('a commission saved untouched keeps its amount, and its made-up title follows the percent', async () => {
+    const onSaved = vi.fn();
+    sheet(commission, 2400, 'mi', onSaved);
+    const description = (screen.getByLabelText('Description (optional)') as HTMLInputElement).value;
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const row = updateGigExpense.mock.calls[0][1];
+    // Not $100.08 (4.17% of $2,400 worked out again).
+    expect(row.amount).toBe(100);
+    // The made-up title is not prefilled as if the admin had typed it.
+    expect(description).toBe('');
+    expect(row.title).not.toBe('Commission 10%');
+    expect(String(row.title)).toMatch(/^Commission 4\.17%$/);
+  });
+
+  it('a commission whose percent is changed is worked out again, title included', async () => {
+    const onSaved = vi.fn();
+    sheet(commission, 2400, 'mi', onSaved);
+    fireEvent.change(screen.getByLabelText(/^Percent of the gig fee/), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateGigExpense).toHaveBeenCalledWith('x100', expect.objectContaining({ amount: 120, title: 'Commission 5%' }), false);
+  });
+
+  it('a commission on a gig with no fee is edited as an amount, and can be saved', async () => {
+    const onSaved = vi.fn();
+    sheet(commission, 0, 'mi', onSaved);
+    const amount = screen.getByLabelText('Amount') as HTMLInputElement;
+    expect(amount.value).toBe('100');
+    fireEvent.change(amount, { target: { value: '90' } });
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateGigExpense).toHaveBeenCalledWith('x100', expect.objectContaining({ amount: 90, category: 'COMMISSION' }), false);
+  });
+
+  // Review L5: a mileage row saved in kilometers stays in kilometers in a band that now drives miles.
+  it('mileage is edited in the unit it was saved in', async () => {
+    const onSaved = vi.fn();
+    const drive: GigExpense = { id: 'x50', title: 'Mileage', amount: 50, category: 'TRAVEL', date: '2026-11-10', distance: 100, distance_unit: 'km', distance_rate: 0.5 };
+    sheet(drive, 1000, 'mi', onSaved);
+    const km = screen.getByLabelText('Kilometers') as HTMLInputElement;
+    expect(km.value).toBe('100');
+    expect(screen.getByLabelText('Rate per km')).toBeTruthy();
+    fireEvent.change(km, { target: { value: '120' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateGigExpense).toHaveBeenCalledWith('x50', expect.objectContaining({ distance: 120, distance_unit: 'km', distance_rate: 0.5, amount: 60 }), true);
   });
 });

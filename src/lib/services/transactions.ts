@@ -116,14 +116,23 @@ export const updateTransaction = async (
   }
 };
 
-export const deleteTransaction = async (transactionId: string): Promise<{ error: Error | null }> => {
+/**
+ * Review L9: RLS refusing a delete removes no row and answers no error, so
+ * the deleted rows are read back: none is a refusal (or a row already gone),
+ * said in the app's words (`refused`).
+ */
+export const deleteTransaction = async (transactionId: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('transactions')
       .delete()
-      .eq('id', transactionId);
+      .eq('id', transactionId)
+      .select('id');
 
     if (error) throw error;
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      return { error: Object.assign(new Error(t('Not deleted: only band admins can delete this, or it was already deleted.')), { refused: true }) };
+    }
 
     return { error: null };
   } catch (error: any) {
@@ -205,9 +214,13 @@ export interface GigExpense {
 const GIG_EXPENSE_COLUMNS = 'id, title, amount, category, date, description';
 const DISTANCE_COLUMNS = 'distance, distance_unit, distance_rate';
 
-/** 42703 / PGRST204: a database before 204 (no distance columns yet). */
+/**
+ * 42703 / PGRST204: a database before 204 (no distance columns yet). Only
+ * those codes: review L4, a CHECK on the distance (transactions_distance_shape)
+ * names it too, and is an error to show, not a reason to save without it.
+ */
 const isMissingDistance = (error: { code?: string; message?: string } | null | undefined): boolean =>
-  !!error && (error.code === '42703' || error.code === 'PGRST204' || /distance/i.test(error.message || ''));
+  !!error && (error.code === '42703' || error.code === 'PGRST204');
 
 /** The gig's expenses (admins only: RLS returns none to members). */
 export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpense[]; error: Error | null }> => {

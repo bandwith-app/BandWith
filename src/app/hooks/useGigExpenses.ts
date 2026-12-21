@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTransaction, getGigExpenses, type GigExpense } from '@/lib/services/transactions';
+import { t } from '@/lib/i18n';
 
 /**
  * A gig's expenses (plan F2), admins only: loaded when `enabled`, reloaded
@@ -10,6 +11,8 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   const [expenses, setExpenses] = useState<GigExpense[]>([]);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Review L6: a delete that failed, for the screen it was asked from (the expense's id and what to say).
+  const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -32,15 +35,19 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
 
   const remove = useCallback(async (id: string) => {
     setDeleting(id);
+    setDeleteError(null);
     const { error: err } = await deleteTransaction(id);
     setDeleting(null);
     if (err) {
-      setError(err.message);
+      // A refusal is said in the app's words; anything else is most likely the connection.
+      setDeleteError({ id, message: err.refused ? err.message : t('The expense was not deleted. Check your connection and try again.') });
       return false;
     }
     setExpenses((list) => list.filter((e) => e.id !== id));
     return true;
   }, []);
 
-  return { expenses, reload, remove, deleting, error };
+  const clearDeleteError = useCallback(() => setDeleteError(null), []);
+
+  return { expenses, reload, remove, deleting, error, deleteError, clearDeleteError };
 }

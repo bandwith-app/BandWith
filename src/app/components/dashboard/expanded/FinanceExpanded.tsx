@@ -81,22 +81,26 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     FOOD: t('Food'),
   };
 
+  /** The form as a new movement starts: empty. */
+  const resetFields = () => {
+    setEditing(null);
+    setTxType('income');
+    setTxTitle('');
+    setTxAmount('');
+    setTxCategory('GIG');
+    setTxDate(todayLocal());
+  };
+
   const closeSheet = () => {
     setShowAddTransaction(false);
-    setEditing(null);
+    // Review M1: an opened row's fields go with it (a new movement half typed stays).
+    if (editing) resetFields();
     setTxError(null);
   };
 
   const openAdd = () => {
     // A new movement starts empty, never with the one opened last.
-    if (editing) {
-      setEditing(null);
-      setTxType('income');
-      setTxTitle('');
-      setTxAmount('');
-      setTxCategory('GIG');
-      setTxDate(todayLocal());
-    }
+    if (editing) resetFields();
     setTxError(null);
     setShowAddTransaction(true);
   };
@@ -148,12 +152,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     } else {
       setTxError(null);
       setShowAddTransaction(false);
-      setEditing(null);
-      setTxTitle('');
-      setTxAmount('');
-      setTxCategory('GIG');
-      setTxType('income');
-      setTxDate(todayLocal());
+      resetFields();
       onTransactionAdded?.();
     }
     setSaving(false);
@@ -178,10 +177,20 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       setTxError(serverErrorText(error, t('Could not delete the transaction')));
       return;
     }
-    setEditing(null);
+    // Review M1: the deleted row's fields never prefill the next "Add".
+    resetFields();
     setShowAddTransaction(false);
     setTxError(null);
     onTransactionAdded?.();
+  };
+
+  // Review L7: a gig's expense (event_id) stays an expense: income is the gig's fee, not a ledger row.
+  const typeLocked = !!editing?.event_id;
+  const pickType = (type: 'income' | 'expense') => {
+    // The type already on keeps the category picked (a gig expense's own included).
+    if (type === txType || typeLocked) return;
+    setTxType(type);
+    setTxCategory(type === 'income' ? 'GIG' : 'EQUIPMENT');
   };
 
   const stats = financialStats || { totalIncome: 0, totalExpenses: 0, netProfit: 0 };
@@ -329,28 +338,26 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           )}
           {/* Type */}
           <div className="flex gap-2" role="group" aria-label={t('Transaction type')}>
-            <Selector
-              size="md"
-              selected={txType === 'income'}
-              onClick={() => {
-                setTxType('income');
-                setTxCategory('GIG');
-              }}
-              icon={<ArrowDownLeft className="w-3.5 h-3.5" />}
-            >
-              {t('Income')}
-            </Selector>
-            <Selector
-              size="md"
-              selected={txType === 'expense'}
-              onClick={() => {
-                setTxType('expense');
-                setTxCategory('EQUIPMENT');
-              }}
-              icon={<ArrowUpRight className="w-3.5 h-3.5" />}
-            >
-              {t('Expense')}
-            </Selector>
+            {(!typeLocked || txType === 'income') && (
+              <Selector
+                size="md"
+                selected={txType === 'income'}
+                onClick={typeLocked ? undefined : () => pickType('income')}
+                icon={<ArrowDownLeft className="w-3.5 h-3.5" />}
+              >
+                {t('Income')}
+              </Selector>
+            )}
+            {(!typeLocked || txType === 'expense') && (
+              <Selector
+                size="md"
+                selected={txType === 'expense'}
+                onClick={typeLocked ? undefined : () => pickType('expense')}
+                icon={<ArrowUpRight className="w-3.5 h-3.5" />}
+              >
+                {t('Expense')}
+              </Selector>
+            )}
           </div>
 
           <PillField

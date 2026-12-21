@@ -203,12 +203,47 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bandId, quoteId, eventId, quote.convertedToEventId]);
 
+  // Review L1 (183): "Set up payments" closes the sheet for Pricing and its
+  // caller opens it again after. That return keeps the draft (other payments,
+  // note, cash note, due date, ways) and reads only the band's payment
+  // details again: a way just set up is switched on.
+  const pricingReturn = useRef<{ bank: boolean; stripe: boolean } | null>(null);
+  const goPricing = onOpenPricing
+    ? () => {
+        pricingReturn.current = balanceSetup(settings);
+        onOpenPricing();
+      }
+    : undefined;
+  const refreshPayments = useCallback(
+    async (before: { bank: boolean; stripe: boolean }) => {
+      const s = await getBandPricing(bandId).catch(() => null);
+      if (!alive.current || !s) return;
+      setSettings(s);
+      const now = balanceSetup(s);
+      const added = (['bank', 'stripe'] as const).filter((w) => now[w] && !before[w]);
+      if (added.length) setWays((was) => [...new Set([...was, ...added])]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bandId],
+  );
+
   useEffect(() => {
     if (!open) return;
-    setLoaded(false);
+    const back = pricingReturn.current;
+    pricingReturn.current = null;
     setFlash(null);
+    // A draft worth keeping: the sheet had loaded (link and all).
+    if (back && loaded && !loadError) {
+      void refreshPayments(back);
+      return;
+    }
+    // Nothing to keep (it never loaded): read it all, other payments included.
+    if (back) otherSeeded.current = false;
+    setLoaded(false);
     void load();
-  }, [open, load]);
+    // Only the sheet opening runs this; `loaded` is read as it was then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, load, refreshPayments]);
 
   // ── The facts and the plan.
   const lang: Locale = link?.lang ?? docLanguageFor(quote.clientName);
@@ -275,7 +310,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const otherSeeded = useRef(false);
   useEffect(() => {
     if (!open) {
-      otherSeeded.current = false;
+      // Off to Pricing (review L1): what was typed stays for the return.
+      if (!pricingReturn.current) otherSeeded.current = false;
       return;
     }
     if (!loaded || otherSeeded.current) return;
@@ -672,8 +708,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       case 'no_setup':
         return {
           text: t('No bank details or Stripe link yet. The client can only pay in cash.'),
-          action: onOpenPricing ? (
-            <PillButton size="sm" variant="white" fullWidth={false} onClick={onOpenPricing}>
+          action: goPricing ? (
+            <PillButton size="sm" variant="white" fullWidth={false} onClick={goPricing}>
               {t('Set up payments')}
             </PillButton>
           ) : undefined,
@@ -950,8 +986,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                         onChange={(e) => setCashNote(e.target.value)}
                       />
                     )}
-                    {(!setup.bank || !setup.stripe) && onOpenPricing && !has('no_setup') && (
-                      <button type="button" onClick={onOpenPricing} className="self-start bw-label-sm underline underline-offset-4">
+                    {(!setup.bank || !setup.stripe) && goPricing && !has('no_setup') && (
+                      <button type="button" onClick={goPricing} className="self-start bw-label-sm underline underline-offset-4">
                         {t('Set up payments')}
                       </button>
                     )}

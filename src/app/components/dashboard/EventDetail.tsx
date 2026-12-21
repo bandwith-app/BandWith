@@ -1686,8 +1686,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         expenses: gigExpenses.expenses,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
-        onEditExpense: (id: string) => setEditingExpenseId(id),
+        onEditExpense: (id: string) => {
+          gigExpenses.clearDeleteError();
+          setEditingExpenseId(id);
+        },
         deletingExpense: gigExpenses.deleting,
+        // Review L6: a delete that failed says so where it was asked.
+        // (the expense sheet shows its own while it is open over the list).
+        expenseError: editingExpenseId ? null : gigExpenses.deleteError?.message ?? null,
       }
     : {};
   const depositAmount = Number(event.depositAmount) || 0;
@@ -3862,6 +3868,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           expense={editingExpense}
           onDelete={deleteExpense}
           deleting={!!editingExpense && gigExpenses.deleting === editingExpense.id}
+          deleteError={editingExpense && gigExpenses.deleteError?.id === editingExpense.id ? gigExpenses.deleteError.message : null}
           bandId={event.band_id as string}
           eventId={event.eventId as string}
           date={event.date}

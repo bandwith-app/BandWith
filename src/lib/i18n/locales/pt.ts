@@ -6661,6 +6661,9 @@ const dict: Dictionary = {
   // Block 7 review 12-21 (payouts)
   "Already sent": "Já enviados",
   "Couldn’t undo. Try again.": "Não foi possível desfazer. Tente de novo.",
+  // Block 7 review (12-21): a refused delete, a gig expense not deleted.
+  "Not deleted: only band admins can delete this, or it was already deleted.": "Não excluído: só os admins da banda podem excluir isto, ou já foi excluído.",
+  "The expense was not deleted. Check your connection and try again.": "A despesa não foi excluída. Verifique a conexão e tente de novo.",
 };
 
 export default dict;

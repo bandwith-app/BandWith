@@ -66,10 +66,14 @@ export const GigExpenseSheet: React.FC<{
   /** 185: Delete in the edit sheet (the caller asks first). */
   onDelete?: (id: string) => void;
   deleting?: boolean;
-}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense = null, onDelete, deleting = false }) => {
+  /** Review L6: the delete asked here failed: what to say. */
+  deleteError?: string | null;
+}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense = null, onDelete, deleting = false, deleteError = null }) => {
   const t = useT();
   const labels = useExpenseLabels();
-  const irsRate = unit === 'mi' ? irsMileageRate(date) : null;
+  // Review L5: a mileage row keeps the unit it was saved in (the band may drive the other one now).
+  const distUnit: DistanceUnit = expense?.distance != null && expense.distance_unit ? expense.distance_unit : unit;
+  const irsRate = distUnit === 'mi' ? irsMileageRate(date) : null;
   const [category, setCategory] = useState<GigExpenseCategory>('TRAVEL');
   const [title, setTitle] = useState('');
   const [distance, setDistance] = useState('');
@@ -81,6 +85,14 @@ export const GigExpenseSheet: React.FC<{
   // 185: a travel expense saved as an amount (no distance) is edited as an amount.
   const [travelAsAmount, setTravelAsAmount] = useState(false);
   const mileage = category === 'TRAVEL' && !travelAsAmount;
+  // Review M2: a commission is a percent of the fee only when there is a fee; else it's an amount.
+  const commissionPct = category === 'COMMISSION' && fee > 0;
+  // Review M2: an edited commission keeps its saved amount until its percent is changed.
+  const [pctTouched, setPctTouched] = useState(false);
+  const commissionAuto = (title: string) => {
+    const label = labels.COMMISSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${label} [0-9]+([.,][0-9]+)?\\s?%$`).test(title.trim());
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -89,12 +101,14 @@ export const GigExpenseSheet: React.FC<{
       const c = chipOf(expense.category);
       const hasDistance = expense.distance != null && !!expense.distance_unit;
       setCategory(c);
-      setTitle(expense.title || '');
+      // Review M2: "Commission 10%" was made up by the app: it follows the percent, not kept as typed.
+      setTitle(c === 'COMMISSION' && commissionAuto(expense.title || '') ? '' : expense.title || '');
       setDistance(hasDistance ? String(expense.distance) : '');
       setRate(hasDistance ? String(expense.distance_rate ?? '') : irsRate != null ? String(irsRate) : '');
       setPct(c === 'COMMISSION' && fee > 0 ? String(Math.round((expense.amount * 10000) / fee) / 100) : '');
       setAmount(String(expense.amount));
       setTravelAsAmount(c === 'TRAVEL' && !hasDistance);
+      setPctTouched(false);
       return;
     }
     setCategory('TRAVEL');
@@ -104,6 +118,7 @@ export const GigExpenseSheet: React.FC<{
     setPct('');
     setAmount('');
     setTravelAsAmount(false);
+    setPctTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, expense?.id]);
 
@@ -114,9 +129,12 @@ export const GigExpenseSheet: React.FC<{
 
   const total = useMemo(() => {
     if (mileage) return mileageAmount(num(distance), num(rate));
-    if (category === 'COMMISSION') return Math.round(fee * num(pct)) / 100;
+    if (commissionPct) {
+      if (!pctTouched && expense && chipOf(expense.category) === 'COMMISSION') return expense.amount;
+      return Math.round(fee * num(pct)) / 100;
+    }
     return num(amount);
-  }, [category, mileage, distance, rate, pct, amount, fee]);
+  }, [category, mileage, commissionPct, pctTouched, expense, distance, rate, pct, amount, fee]);
 
   // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
   const online = useOnline();
@@ -124,11 +142,11 @@ export const GigExpenseSheet: React.FC<{
     if (total <= 0 || saving || !online) return;
     setSaving(true);
     setError(null);
-    const name = title.trim() || (category === 'COMMISSION' && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
+    const name = title.trim() || (commissionPct && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
     // An edited expense keeps its own date.
     const day = expense?.date ? String(expense.date).slice(0, 10) : date;
     const row = mileage
-      ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit, rate: num(rate) })
+      ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit: distUnit, rate: num(rate) })
       : expenseRow({ bandId, eventId, date: day, category, title: name, amount: total });
     const { error: err } = expense
       ? await updateGigExpense(expense.id, row, expense.distance != null)
@@ -183,14 +201,14 @@ export const GigExpenseSheet: React.FC<{
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <PillField
-                label={unit === 'mi' ? t('Miles') : t('Kilometers')}
+                label={distUnit === 'mi' ? t('Miles') : t('Kilometers')}
                 inputMode="decimal"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value)}
                 placeholder="0"
               />
               <PillField
-                label={unit === 'mi' ? t('Rate per mile') : t('Rate per km')}
+                label={distUnit === 'mi' ? t('Rate per mile') : t('Rate per km')}
                 inputMode="decimal"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
@@ -203,12 +221,15 @@ export const GigExpenseSheet: React.FC<{
               </span>
             )}
           </div>
-        ) : category === 'COMMISSION' ? (
+        ) : commissionPct ? (
           <PillField
             label={t('Percent of the gig fee ({fee})', { fee: formatMoney(fee) })}
             inputMode="decimal"
             value={pct}
-            onChange={(e) => setPct(e.target.value)}
+            onChange={(e) => {
+              setPct(e.target.value);
+              setPctTouched(true);
+            }}
             placeholder="10"
           />
         ) : (
@@ -228,7 +249,7 @@ export const GigExpenseSheet: React.FC<{
           <span className="bw-label-sm text-muted-foreground">{t('Expense')}</span>
           <span className="bw-h2 tabular-nums">{formatMoney(total)}</span>
         </div>
-        {error && <FormError>{error}</FormError>}
+        {(error || deleteError) && <FormError>{error || deleteError}</FormError>}
       </div>
     </BwSheet>
   );
