@@ -76,7 +76,7 @@ const row = {
   client_email: 'emma@hudsonevents.example', event_name: 'Year-End Gala', event_date: '2027-12-18',
   currency: 'USD', total: 4700, converted_to_event_id: GIG, musicians: [],
 } as unknown as DbQuote;
-const UNDO = { outcome: 'accepted', at: '2026-12-20T15:00:00Z', quote: { status: 'sent' } };
+const UNDO = { outcome: 'accepted', at: new Date().toISOString(), quote: { status: 'sent' } };
 
 const open = async (props: Record<string, unknown> = {}) => {
   const onShowToast = vi.fn();
@@ -256,5 +256,24 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     expect(said.some((m) => m.startsWith('The gig is still not confirmed. '))).toBe(true);
     for (const m of said) expect(m).not.toContain('..');
     expect(screen.getByTestId('detail').getAttribute('data-reason')).toBe('');
+  });
+
+  it('review 4 L4: an Undo after 10 minutes says so (not "the quote changed"), and its toast and button go', async () => {
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined' } }, error: null });
+    mocks.undo.mockResolvedValue({ data: { undone: false, quote: null, reason: 'too_late' }, error: null });
+    const { onShowToast } = await open();
+    await tap('tap declined');
+    await tap('undo here');
+    expect(onShowToast).toHaveBeenCalledWith('Too late to undo: it’s been more than 10 minutes.', 'error');
+    expect(onShowToast.mock.calls.map((c) => c[0])).not.toContain('Can’t undo it: the quote changed meanwhile.');
+    expect(screen.queryByText('undo here')).toBeNull();
+  });
+
+  it('review 4 L4: the Undo button is not offered once the tap is more than 10 minutes old', async () => {
+    const old = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+    mocks.mark.mockResolvedValue({ data: { quote: { ...row, status: 'declined' }, gig: null, undo: { ...UNDO, outcome: 'declined', at: old } }, error: null });
+    await open();
+    await tap('tap declined');
+    expect(screen.queryByText('undo here')).toBeNull();
   });
 });

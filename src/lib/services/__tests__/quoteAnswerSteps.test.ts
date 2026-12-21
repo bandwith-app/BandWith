@@ -110,6 +110,9 @@ describe('#144: Undo, and an answer that came first', () => {
     expect(r.data).toEqual({ undone: true, quote: { id: 'q1', status: 'sent' } });
     rpc.mockResolvedValueOnce({ data: { undone: false, reason: 'changed' }, error: null });
     expect((await undoQuoteOutcome('q1', undo)).data?.undone).toBe(false);
+    // Review 4 L4: the 10 minutes are over: its own reason, not "changed".
+    rpc.mockResolvedValueOnce({ data: { undone: false, reason: 'too_late' }, error: null });
+    expect((await undoQuoteOutcome('q1', undo)).data).toEqual({ undone: false, quote: null, reason: 'too_late' });
   });
 
   it('BWQ21: the client answered meanwhile', async () => {

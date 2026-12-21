@@ -436,6 +436,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setSelectedQuote(prev => (prev && prev.id === id ? (next(prev as MockQuote) as Quote) : prev));
   };
 
+  // An Undo is for a tap made by mistake: its button is gone after 10 minutes (the server says 'too_late' too).
+  const undoStillOpen = (undo: QuoteOutcomeUndo) => {
+    const at = Date.parse(String((undo as { at?: unknown }).at ?? ''));
+    return !Number.isFinite(at) || Date.now() - at <= 10 * 60 * 1000;
+  };
+
   const undoOutcome = async (quoteId: string, undo: QuoteOutcomeUndo) => {
     if (undoingRef.current) return;
     undoingRef.current = true;
@@ -450,6 +456,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         return;
       }
       let back = data.undone ? data.quote : null;
+      if (!data.undone && data.reason === 'too_late') {
+        // Review 4 L4: not "the quote changed": the 10 minutes are over.
+        dropUndo(quoteId);
+        notify(t('Too late to undo: it’s been more than 10 minutes.'), 'error');
+        return;
+      }
       if (!data.undone) {
         // "Changed": the quote may already be what it was before (an Undo that
         // landed twice, or on another device): that is done, not an error.
@@ -981,7 +993,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 retryingGig={retryingGig}
                 undoing={undoing}
                 onUndoOutcome={
-                  answerSteps[selectedQuote.id]?.undo && ['ACCEPTED', 'DECLINED'].includes(selectedQuote.status)
+                  answerSteps[selectedQuote.id]?.undo && undoStillOpen(answerSteps[selectedQuote.id]!.undo!) && ['ACCEPTED', 'DECLINED'].includes(selectedQuote.status)
                     ? () => undoOutcome(selectedQuote.id, answerSteps[selectedQuote.id]!.undo!)
                     : undefined
                 }

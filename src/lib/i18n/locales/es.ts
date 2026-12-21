@@ -6677,6 +6677,7 @@ const dict: Dictionary = {
   "{what}. The total is now {total}.": "{what}. El total ahora es {total}.",
   "Could not undo it": "No se pudo deshacer",
   "Can’t undo it: the quote changed meanwhile.": "No se puede deshacer: el presupuesto cambió mientras tanto.",
+  "Too late to undo: it’s been more than 10 minutes.": "Demasiado tarde para deshacerlo: han pasado más de 10 minutos.",
   "Answer undone": "Respuesta deshecha",
   "This quote was answered meanwhile: it now shows the answer.": "Este presupuesto recibió una respuesta mientras tanto: ahora la muestra.",
   "The gig is still not confirmed": "El concierto sigue sin confirmar",

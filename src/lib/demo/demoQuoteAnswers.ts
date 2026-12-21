@@ -91,13 +91,19 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     // The gig as this step left it: its Undo is refused once it is anything else.
     eventBefore = { ...was, at: g.updated_at ?? null, status_after: lower(g.status), confirmed_here: confirmedHere };
   }
+  // As the server (review 4): the before-state is kept on the demo's own side (a table the app never reads);
+  // the app's record names the step and carries only what the screen shows.
+  const record = { outcome, at: now, quote: before, link: linkBefore, activity_id: activityId, event: eventBefore };
+  const store = ctx.table('quote_outcome_undo');
+  for (let i = store.length - 1; i >= 0; i--) if (Date.parse(String(store[i].created_at)) < Date.now() - 60 * 60 * 1000) store.splice(i, 1);
+  store.push({ activity_id: activityId, quote_id: q.id, band_id: q.band_id, actor_id: ctx.uid, created_at: now, record });
   ctx.persist();
   return {
     handled: true,
     data: {
       quote: { ...q },
       gig,
-      undo: { outcome, at: now, quote: before, link: linkBefore, activity_id: activityId, event: eventBefore },
+      undo: { outcome, at: now, activity_id: activityId, quote: { status: before.status }, event: eventBefore ? { id: (eventBefore as Row).id } : null },
     },
   };
 }
@@ -105,11 +111,18 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
 function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   const q = ctx.table('quotes').find((x) => x.id === args.p_quote_id);
   if (!q || !ctx.isAdmin(q.band_id)) return { handled: true, error: { message: 'Not allowed', code: '42501' } };
-  const u = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Row | null;
-  const b = (u?.quote && typeof u.quote === 'object' ? u.quote : null) as Row | null;
-  const outcome = lower(u?.outcome);
-  if (!u || !b || !['accepted', 'declined'].includes(outcome) || !u.at || !u.activity_id || !OPEN.includes(lower(b.status))
-      || (u.event && typeof u.event === 'object' && (u.event as Row).fee != null && !/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(String((u.event as Row).fee)))) {
+  const given = (args.p_undo && typeof args.p_undo === 'object' ? args.p_undo : null) as Row | null;
+  if (!given || !given.activity_id) return { handled: true, error: { message: 'Nothing to undo', code: '22023' } };
+  // The before-state is the server's, never the app's: only the history row's id is read from the app's record.
+  const store = ctx.table('quote_outcome_undo');
+  const kept = store.find((r) => r.activity_id === given.activity_id && r.quote_id === q.id && r.band_id === q.band_id && r.actor_id === ctx.uid);
+  if (!kept) return { handled: true, data: { undone: false, reason: 'changed' } };
+  // An Undo is for a tap made by mistake: not 10 minutes later (281's window).
+  if (Date.now() - Date.parse(String(kept.created_at)) > 10 * 60 * 1000) return { handled: true, data: { undone: false, reason: 'too_late' } };
+  const u = kept.record as Row;
+  const b = (u.quote && typeof u.quote === 'object' ? u.quote : null) as Row | null;
+  const outcome = lower(u.outcome);
+  if (!b || !['accepted', 'declined'].includes(outcome) || !OPEN.includes(lower(b.status))) {
     return { handled: true, error: { message: 'Nothing to undo', code: '22023' } };
   }
   const l = ctx.table('quote_links').find((x) => x.quote_id === q.id);
@@ -122,8 +135,6 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     .sort((a, b2) => String(b2.created_at).localeCompare(String(a.created_at)))[0];
   const stepRow = ctx.table('quote_activity').find((a) => a.id === u.activity_id && a.quote_id === q.id && a.kind === outcome && a.created_at === u.at && a.actor_id === ctx.uid && a.actor_id);
   const changed =
-    // An Undo is for a tap made by mistake: not 10 minutes later (281's window).
-    Date.now() - Date.parse(String(u.at)) > 10 * 60 * 1000 ||
     !stepRow ||
     // "Confirmed here" is the step's to say: the gig carries the step's own time.
     (!!be && be.confirmed_here === true && (!g || (g.updated_at ?? null) !== u.at)) ||
@@ -151,6 +162,7 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     l.accepted_client_name = bl.accepted_client_name ?? null;
     l.updated_at = new Date().toISOString();
   }
+  store.splice(store.indexOf(kept), 1);
   const acts = ctx.table('quote_activity');
   const i = acts.findIndex((a) => a.id === u.activity_id && a.quote_id === q.id);
   if (i >= 0) acts.splice(i, 1);

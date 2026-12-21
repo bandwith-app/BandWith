@@ -243,6 +243,8 @@ const undo = async (uid, q, rec) => {
   const r = await as(uid, `SELECT public.bw_quote_outcome_undo($1, $2::jsonb) AS r`, [q, JSON.stringify(rec)]);
   return r.error ? { error: r.error } : r.rows[0].r;
 };
+/** Review 4: the step's before-state lives on the server (a table the app can't read). */
+const srv = async (r) => (await one(`SELECT record, created_at::text AS created_at FROM quote_outcome_undo WHERE activity_id = '${r.undo?.activity_id}'`).catch(() => null));
 const revert = async (uid, ev) => {
   const r = await as(uid, `SELECT public.bw_event_revert_to_quote($1) AS r`, [ev]);
   return r.error ? { error: r.error } : r.rows[0].r;
@@ -488,7 +490,7 @@ const r16 = await mark(ADA, Q16, 'accepted');
 const h16 = await holdRow(EV16);
 ok(r16.gig?.confirmed === true && h16.confirmed_once_at !== null && h16.history_cutoff_at !== null && h16.pp !== null,
   "M1: the step's confirmation sets the hold row's confirmed_once_at, history cut-off and private periods (178's own)");
-ok(r16.undo?.hold?.existed === true, 'M1: the record has the hold row as it was');
+ok((await srv(r16))?.record?.hold?.existed === true && r16.undo?.hold === undefined, 'M1: the server keeps the hold row as it was; the app\'s record has none');
 const u16 = await undo(ADA, Q16, r16.undo);
 ok(u16?.undone === true, `M1: the Undo of Accepted goes through (${JSON.stringify(u16).slice(0, 60)})`);
 const k16 = await holdRow(EV16);
@@ -501,7 +503,7 @@ ok(!c16.error && (await stillPrivate(EV16)) === true, `M1: cancelled after the U
 await addQuote(Q17, EV17, { noRef: true });
 ok((await count(`event_date_holds WHERE event_id = '${EV17}'`)) === 0, 'M1: a ready date on hold nobody announced yet (no hold row)');
 const r17 = await mark(ADA, Q17, 'accepted');
-ok(!r17.error && r17.undo?.hold?.existed === false, `M1: the record says there was no hold row (${r17.error ?? 'ok'})`);
+ok(!r17.error && (await srv(r17))?.record?.hold?.existed === false, `M1: the server\'s record says there was no hold row (${r17.error ?? 'ok'})`);
 const u17 = await undo(ADA, Q17, r17.undo);
 ok(u17?.undone === true, 'M1: the Undo goes through');
 const k17 = await holdRow(EV17);
@@ -535,23 +537,28 @@ ok((await toldConfirmed(MARTA, Q18)) === 1, 'L2: someone told nothing before sti
 // L3: confirmed_here and the fee are the server's to decide.
 await addQuote(Q19, EV19, { evStatus: 'confirmed' });
 const r19 = await mark(ADA, Q19, 'accepted');
-ok(r19.gig?.confirmed === true && r19.undo?.event?.confirmed_here === false, 'L3: the gig was already confirmed: the step did not confirm it');
+ok(r19.gig?.confirmed === true && (await srv(r19))?.record?.event?.confirmed_here === false && r19.undo?.event?.confirmed_here === undefined,
+  'L3: the gig was already confirmed: the step did not confirm it (the server says so; the app\'s record has no such field)');
 const forged19 = structuredClone(r19.undo);
 forged19.event.confirmed_here = true;
 forged19.event.fee = '1';
+forged19.hold = { existed: false };
 const f19 = await undo(ADA, Q19, forged19);
 const g19 = await one(`SELECT status, fee::int AS fee FROM events WHERE id = '${EV19}'`);
-ok(f19?.undone === false && f19.reason === 'changed' && g19.status === 'confirmed' && g19.fee === 1800,
-  `L3: a record that claims the step confirmed the gig is refused, the gig is left alone (${JSON.stringify(f19).slice(0, 50)}, ${g19.status}, ${g19.fee})`);
+ok(f19?.undone === true && g19.status === 'confirmed' && g19.fee === 1800,
+  `L3: a record that claims the step confirmed the gig has no effect: the quote goes back, the gig stays as it was (${JSON.stringify(f19).slice(0, 50)}, ${g19.status}, ${g19.fee})`);
 await addQuote(Q20, EV20, {});
 const r20 = await mark(ADA, Q20, 'accepted');
-ok(r20.undo?.event?.confirmed_here === true, 'L3: a real step confirms the gig itself');
+ok((await srv(r20))?.record?.event?.confirmed_here === true, 'L3: a real step confirms the gig itself (the server\'s record)');
+// L2: the app's flag says "not confirmed here", the fee is nonsense: the server knows the step confirmed it.
 const bad20 = structuredClone(r20.undo);
+bad20.event.confirmed_here = false;
 bad20.event.fee = '-5';
 const f20 = await undo(ADA, Q20, bad20);
 const g20 = await one(`SELECT status, fee::int AS fee FROM events WHERE id = '${EV20}'`);
-ok(f20?.undone !== true && g20.status === 'confirmed' && g20.fee !== -5, `L3: a fee the gig could not have is refused (${JSON.stringify(f20).slice(0, 60)}, ${g20.status}, ${g20.fee})`);
-ok((await undo(ADA, Q20, r20.undo))?.undone === true, 'L3: the real record still undoes it');
+ok(f20?.undone === true && g20.status === 'tentative' && g20.fee === 1800,
+  `L2: confirmed_here = false in the app's record, but the step really confirmed the gig: it is undone, fee as it was (${JSON.stringify(f20).slice(0, 60)}, ${g20.status}, ${g20.fee})`);
+ok(!(await srv(r20)), 'the server\'s row goes with a successful Undo');
 
 // L4: an Undo is for a tap made by mistake: not 10 minutes later.
 const shiftTs = async (t, mins) => (await one(`SELECT ('${t}'::timestamptz - interval '${mins} minutes')::text AS t`)).t;
@@ -564,10 +571,13 @@ const age = async (q, ev, mins, rec) => {
     UPDATE events SET updated_at = updated_at - interval '${mins} minutes' WHERE id = '${ev}';
     UPDATE event_date_holds SET released_at = released_at - interval '${mins} minutes', announced_at = announced_at - interval '${mins} minutes' WHERE event_id = '${ev}' AND released_at IS NOT NULL;
     ALTER TABLE quotes ENABLE TRIGGER update_quotes_updated_at; ALTER TABLE events ENABLE TRIGGER update_events_updated_at; COMMIT;`);
-  const shifted = structuredClone(rec);
-  shifted.at = await shiftTs(rec.at, mins);
-  shifted.event.at = await shiftTs(rec.event.at, mins);
-  return shifted;
+  // The server's own row ages with it (its record's times, and its created_at).
+  const row = await srv({ undo: rec });
+  const sr = structuredClone(row ? row.record : rec);
+  sr.at = await shiftTs(sr.at, mins);
+  if (sr.event) sr.event.at = await shiftTs(sr.event.at, mins);
+  if (row) await db.exec(`UPDATE quote_outcome_undo SET created_at = created_at - interval '${mins} minutes', record = '${JSON.stringify(sr)}'::jsonb WHERE activity_id = '${rec.activity_id}'`);
+  return rec;
 };
 await addQuote(Q21, EV21, { hold: true });
 const r21 = await mark(ADA, Q21, 'accepted');
@@ -577,9 +587,9 @@ await addQuote(Q22, EV22, { hold: true });
 const r22 = await mark(ADA, Q22, 'accepted');
 const s22 = await age(Q22, EV22, 11, r22.undo);
 const late22 = await undo(ADA, Q22, s22);
-ok(late22?.undone === false && (await one(`SELECT status FROM quotes WHERE id = '${Q22}'`)).status === 'accepted'
+ok(late22?.undone === false && late22.reason === 'too_late' && (await one(`SELECT status FROM quotes WHERE id = '${Q22}'`)).status === 'accepted'
    && (await one(`SELECT status FROM events WHERE id = '${EV22}'`)).status === 'confirmed',
-  `L4: 11 minutes after it, the Undo is refused and nothing moves (${JSON.stringify(late22).slice(0, 60)})`);
+  `L4: 11 minutes after it, the Undo is refused as too late and nothing moves (${JSON.stringify(late22).slice(0, 60)})`);
 // L4: no client page: the history row still says which admin wrote the answer.
 await addQuote(Q23, null, { link: null });
 const r23 = await mark(ADA, Q23, 'accepted');
@@ -589,6 +599,54 @@ const o23 = await undo(OTTO, Q23, r23.undo);
 ok(o23?.undone === false && (await one(`SELECT status FROM quotes WHERE id = '${Q23}'`)).status === 'accepted', `L4: another admin cannot replay the record of an answer with no page (${JSON.stringify(o23).slice(0, 50)})`);
 const a23 = await undo(ADA, Q23, r23.undo);
 ok(a23?.undone === true && (await count(`quote_activity WHERE quote_id = '${Q23}'`)) === 0, 'L4: the admin who wrote it can undo it, and the history row goes');
+
+// ── 7. Review 4: M1 (a forged hold), L3 (a released hold stays released, no stray notices), the table's grants ──
+const [Q25, Q26, Q27] = [125, 126, 127].map(id);
+const [EV25, EV26, EV27] = [225, 226, 227].map(id);
+// M1: the app's record claims a hold row as it never was: nothing of it is used.
+await addQuote(Q25, EV25, { hold: true, noRef: true });
+const r25 = await mark(ADA, Q25, 'accepted');
+const forged25 = { ...r25.undo, hold: { existed: true, confirmed_once_at: null, history_cutoff_at: '2000-01-01T00:00:00Z', private_periods: '{(,2000-01-01 00:00:00+00]}' } };
+const u25 = await undo(ADA, Q25, forged25);
+const k25 = await holdRow(EV25);
+ok(u25?.undone === true && k25.confirmed_once_at === null && k25.history_cutoff_at === null && k25.pp === null,
+  `M1: a forged hold in the app's record changes nothing: the hold row is as the server found it (${JSON.stringify(k25)})`);
+const c25 = await as(ADA, `UPDATE events SET status = 'cancelled' WHERE id = '${EV25}'`);
+ok(!c25.error && (await stillPrivate(EV25)) === true, 'M1: and a cancel after it still hides the event from the members');
+// ... the table is the server's: the app can't read or write it.
+for (const who of [ADA, null]) {
+  const rd = await as(who, `SELECT * FROM quote_outcome_undo`);
+  const wr = await as(who, `INSERT INTO quote_outcome_undo (activity_id, quote_id, band_id, actor_id, created_at, record) VALUES (gen_random_uuid(), '${Q1}', '${BAND}', '${ADA}', now(), '{}')`);
+  ok(!!rd.error && !!wr.error, `the Undo's table is closed to ${who ? 'signed-in users' : 'anon'} (${(rd.error ?? '').slice(0, 40)})`);
+}
+const rls = await one(`SELECT relrowsecurity AS rls FROM pg_class WHERE oid = 'public.quote_outcome_undo'::regclass`).catch(() => ({ rls: false }));
+ok(rls.rls === true, 'quote_outcome_undo: row level security is on');
+
+// L3: a hold released before the step stays released after the Undo, and the Undo itself says nothing.
+await addQuote(Q26, EV26, { hold: true });
+await db.exec(`UPDATE event_date_holds SET released_at = now() - interval '30 minutes', release_reason = 'quote_closed' WHERE event_id = '${EV26}'`);
+const before26 = await one(`SELECT released_at::text AS r, release_reason, announced_at::text AS a FROM event_date_holds WHERE event_id = '${EV26}'`);
+const r26 = await mark(ADA, Q26, 'accepted');
+const told26 = await count(`notifications WHERE reference_id = '${EV26}' AND type IN ('date_hold', 'date_hold_released')`);
+const u26 = await undo(ADA, Q26, r26.undo);
+const after26 = await one(`SELECT released_at::text AS r, release_reason, announced_at::text AS a FROM event_date_holds WHERE event_id = '${EV26}'`);
+ok(!r26.error && u26?.undone === true && after26.r === before26.r && after26.release_reason === before26.release_reason && after26.a === before26.a,
+  `L3: a hold already released before the step is released the same way after the Undo (${JSON.stringify(before26)} / ${JSON.stringify(after26)})`);
+ok((await count(`notifications WHERE reference_id = '${EV26}' AND type IN ('date_hold', 'date_hold_released')`)) === 0 && told26 >= 0,
+  'L3: and the step and its Undo leave no "on hold" or "free again" notice for it');
+
+// L3: the quote is past its valid_until (its hold was released as expired): Accepted and then Undo sends no new notice.
+await addQuote(Q27, EV27, { hold: true });
+await db.exec(`UPDATE quotes SET valid_until = public.bw_date_hold_today() - 2 WHERE id = '${Q27}'`);
+const hold27 = await holdOf(EV27);
+const pre27 = await count(`notifications WHERE reference_id = '${EV27}' AND type IN ('date_hold', 'date_hold_released')`);
+const r27 = await mark(ADA, Q27, 'accepted');
+const n27 = await count(`notifications WHERE reference_id = '${EV27}' AND type IN ('date_hold', 'date_hold_released')`);
+const u27 = await undo(ADA, Q27, r27.undo);
+const h27 = await holdOf(EV27);
+ok(!r27.error && u27?.undone === true && (await count(`notifications WHERE reference_id = '${EV27}' AND type IN ('date_hold', 'date_hold_released')`)) === pre27
+   && h27.release_reason === hold27.release_reason && (h27.released_at === null) === (hold27.released_at === null),
+  `L3: past valid_until, Accepted then Undo: no new "on hold" / "free again" and the hold as it was (${JSON.stringify(hold27)} / ${JSON.stringify(h27)}, ${n27} at the step)`);
 
 // Signed-in users only.
 for (const fn of ['bw_quote_mark_outcome(uuid, text, text)', 'bw_quote_outcome_undo(uuid, jsonb)', 'bw_event_revert_to_quote(uuid)']) {

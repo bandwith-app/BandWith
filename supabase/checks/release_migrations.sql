@@ -132,7 +132,7 @@
 -- bw_undo_payout_received),
 -- 294 (12-20 #142 #144 #161: Accepted / Declined as one server step with each result and an Undo,
 -- "Date confirmed" only for a confirmed gig, "Revert to quote" that says why not; a line of 246's
--- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs),
+-- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs, and its Undo's server-side table),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -378,7 +378,11 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_quote_outcome_undo', 'UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL'),
   ('294', 'bw_quote_tell_date_confirmed', 'AND n.created_at >= (SELECT h.announced_at FROM public.event_date_holds h WHERE h.event_id = v_gig));'),
   ('294', 'bw_quote_mark_outcome', 'SELECT jsonb_build_object(''existed'', true, ''confirmed_once_at'', h.confirmed_once_at,'),
-  ('294', 'bw_quote_outcome_undo', 'now() - v_at > interval ''10 minutes'''),
+  ('294', 'bw_quote_outcome_undo', 'IF now() - v_row.created_at > interval ''10 minutes'' THEN'),
+  ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''too_late'');'),
+  ('294', 'bw_quote_outcome_undo', 'p_undo := v_row.record;'),
+  ('294', 'bw_quote_outcome_undo', 'release_reason = ho ->> ''release_reason'','),
+  ('294', 'bw_quote_mark_outcome', 'VALUES (v_activity, p_quote_id, v_band, auth.uid(), v_now, v_rec);'),
   ('294', 'bw_quote_outcome_undo', 'private_periods = nullif(ho ->> ''private_periods'', '''')::tstzmultirange'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
@@ -914,8 +918,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_outcome_undo' AND strpos(src, '12-20 #144') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_revert_to_quote' AND strpos(src, '12-20 #144 #161') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_zz_quote_gig_confirmed_notify' AND tg.tgrelid = to_regclass('public.events'))
-          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_mark_outcome(uuid, text, text)'), 'EXECUTE'),
-          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events')
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_mark_outcome(uuid, text, text)'), 'EXECUTE')
+          -- review 4: the Undo's before-state table is the server's (RLS on, no grant for the app's roles)
+          AND to_regclass('public.quote_outcome_undo') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.quote_outcome_undo') AND c.relrowsecurity)
+          AND NOT has_table_privilege('anon', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE')
+          AND NOT has_table_privilege('authenticated', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE'),
+          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events; table quote_outcome_undo (RLS on, closed to anon and signed-in users)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -109,7 +109,7 @@ describe('demo 294', () => {
     expect((mine.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row).undone).toBe(false);
   });
 
-  it('review L4: an Undo 11 minutes after the tap is refused, 9 minutes after it works', () => {
+  it('review L4: an Undo 11 minutes after the tap is refused as too late, 9 minutes after it works', () => {
     const run = (mins: number) => {
       const { db, call } = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: 4000 });
       const r = call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
@@ -118,12 +118,15 @@ describe('demo 294', () => {
       db.quotes[0].updated_at = then;
       db.quote_activity[0].created_at = then;
       db.events[0].updated_at = then;
-      const undo = { ...(r.undo as Row), at: then, event: { ...((r.undo as Row).event as Row), at: then } };
-      return { db, undone: (call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: undo }).data as Row).undone };
+      // The step's own row ages with it (the app's record is not read).
+      const kept = db.quote_outcome_undo[0];
+      kept.created_at = then;
+      Object.assign(kept.record, { at: then, event: { ...(kept.record.event as Row), at: then } });
+      return { db, out: call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: r.undo }).data as Row };
     };
-    expect(run(9).undone).toBe(true);
+    expect(run(9).out.undone).toBe(true);
     const late = run(11);
-    expect(late.undone).toBe(false);
+    expect(late.out).toEqual({ undone: false, reason: 'too_late' });
     expect(late.db.quotes[0].status).toBe('accepted');
     expect(late.db.events[0].status).toBe('confirmed');
   });
@@ -142,17 +145,23 @@ describe('demo 294', () => {
     expect(db.quote_activity).toHaveLength(0);
   });
 
-  it('review L3: a record that claims the step confirmed the gig, or a fee that cannot be, is refused', () => {
+  it('review 4 L2 L3: nothing about the gig is read from the app\'s record: a forged "confirmed here" or fee has no effect', () => {
+    // The step did not confirm this gig: a record that says it did cannot make the Undo touch it.
     const done = setup({ id: 'e1', band_id: 'b1', status: 'confirmed', fee: 1800 });
     const r = done.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
     const forged = { ...(r.undo as Row), event: { ...((r.undo as Row).event as Row), confirmed_here: true, fee: 1 } };
-    expect((done.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: forged }).data as Row).undone).toBe(false);
+    expect((done.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: forged }).data as Row).undone).toBe(true);
     expect(done.db.events[0]).toMatchObject({ status: 'confirmed', fee: 1800 });
+    // The step did confirm it: a record that says it did not, with a nonsense fee, still undoes it at its real old fee.
     const real = setup({ id: 'e1', band_id: 'b1', status: 'tentative', fee: 4000 });
     const r2 = real.call('bw_quote_mark_outcome', { p_quote_id: 'q1', p_outcome: 'accepted' }).data as Row;
-    const neg = { ...(r2.undo as Row), event: { ...((r2.undo as Row).event as Row), fee: -5 } };
-    expect(real.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: neg }).error?.code).toBe('22023');
-    expect(real.db.events[0]).toMatchObject({ status: 'confirmed', fee: 4700 });
+    expect((r2.undo as Row).hold).toBeUndefined();
+    expect(((r2.undo as Row).event as Row).confirmed_here).toBeUndefined();
+    const neg = { ...(r2.undo as Row), event: { ...((r2.undo as Row).event as Row), confirmed_here: false, fee: -5 } };
+    expect((real.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: neg }).data as Row).undone).toBe(true);
+    expect(real.db.events[0]).toMatchObject({ status: 'tentative', fee: 4000 });
+    // Its row is gone with the Undo: a replay finds nothing.
+    expect(real.call('bw_quote_outcome_undo', { p_quote_id: 'q1', p_undo: neg }).data).toEqual({ undone: false, reason: 'changed' });
   });
 
   it('#161: Revert to quote with the deposit paid is refused, with its reason', () => {

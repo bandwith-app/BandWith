@@ -39,8 +39,14 @@
 --      the step wrote (to the admins, the members, the lineup, the hold's
 --      "free again") go with it. Only within 10 minutes of the tap, and only
 --      by the admin who wrote the answer (its history row, with a client page
---      or without one); what the record says about the gig (confirmed here,
---      its fee) is checked against the gig and its hold, not trusted.
+--      or without one). Review 4: nothing the Undo puts back comes from the
+--      app. The step writes its before-state (the quote, its page, the gig, the
+--      date's hold row, whether the step confirmed the gig) to a table the app
+--      can't read or write (quote_outcome_undo); the app's record carries only
+--      the history row's id. A hold that was already released before the step
+--      stays released after the Undo, and the Undo itself sends no "on hold" or
+--      "free again" for a hold that existed before. After 10 minutes it says
+--      'too_late', not 'changed'.
 --   3. Members hear "Date confirmed" only once the quote's gig is confirmed:
 --      at the acceptance when the gig already is, otherwise when the gig is
 --      confirmed (a new trigger on events; "Create gig from quote" included).
@@ -61,8 +67,10 @@
 -- trigger function and its trigger on events; re-creates 246's
 -- bw_trg_quote_accepted_notify (the members' part moves to the helper) and
 -- 268's bw_my_quote_reminders (one line). 264's bw_event_unconfirm_gig stays
--- as it is (the toast's Undo after "Confirm as Gig"). No table, column,
--- policy or table grant changes; no row is changed by the migration itself.
+-- as it is (the toast's Undo after "Confirm as Gig"). No column,
+-- policy or table grant changes on existing tables; one new table,
+-- quote_outcome_undo (RLS on, no policy, no grant for anon or signed-in users);
+-- no row is changed by the migration itself.
 -- Needs 099, 168, 178, 246, 261 and 268.
 -- ============================================================================
 BEGIN;
@@ -84,6 +92,22 @@ BEGIN
   END IF;
 END
 $guard$;
+
+-- ── 0. The Undo's before-state, kept on the server (review 4 M1 L2 L3) ──────
+-- One row per answer step, written by bw_quote_mark_outcome, read and deleted
+-- by bw_quote_outcome_undo (both SECURITY DEFINER). The app never reads or
+-- writes it: what the Undo puts back (the hold row, "confirmed here", the gig's
+-- fee) can't be forged.
+CREATE TABLE IF NOT EXISTS public.quote_outcome_undo (
+  activity_id uuid PRIMARY KEY,
+  quote_id uuid NOT NULL REFERENCES public.quotes(id) ON DELETE CASCADE,
+  band_id uuid NOT NULL,
+  actor_id uuid NOT NULL,
+  created_at timestamptz NOT NULL,
+  record jsonb NOT NULL
+);
+ALTER TABLE public.quote_outcome_undo ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.quote_outcome_undo FROM PUBLIC, anon, authenticated;
 
 -- ── 1. "Date confirmed" to the members, once the quote's gig is confirmed ────
 -- 246's members' part, moved here: the notice in their language and Home's
@@ -419,6 +443,7 @@ DECLARE
   v_reason_gig text;
   v_gig_after text;
   v_gig_at timestamptz;
+  v_rec jsonb;
 BEGIN
   IF v_outcome NOT IN ('accepted', 'declined') THEN
     RAISE EXCEPTION 'Outcome must be accepted or declined' USING ERRCODE = '22023';
@@ -432,8 +457,10 @@ BEGIN
       FROM public.events e WHERE e.id = v_gig FOR NO KEY UPDATE;
     -- 294 (review M1): the date's hold row as it is before this step (what
     -- confirming the gig sets on it, the Undo puts back).
+    -- Review 4 L3: and whether it was released / when it was announced.
     SELECT jsonb_build_object('existed', true, 'confirmed_once_at', h.confirmed_once_at,
-                              'history_cutoff_at', h.history_cutoff_at, 'private_periods', h.private_periods::text)
+                              'history_cutoff_at', h.history_cutoff_at, 'private_periods', h.private_periods::text,
+                              'released_at', h.released_at, 'release_reason', h.release_reason, 'announced_at', h.announced_at)
       INTO v_hold FROM public.event_date_holds h WHERE h.event_id = v_gig;
     IF v_hold IS NULL THEN v_hold := jsonb_build_object('existed', false); END IF;
   END IF;
@@ -513,13 +540,9 @@ BEGIN
     SELECT lower(coalesce(e.status::text, '')), e.updated_at INTO v_gig_after, v_gig_at FROM public.events e WHERE e.id = v_gig;
   END IF;
 
-  SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id;
-  RETURN jsonb_build_object(
-    'quote', to_jsonb(v_q),
-    'gig', CASE WHEN v_gig IS NULL THEN NULL
-                ELSE jsonb_build_object('event_id', v_gig, 'confirmed', v_confirmed, 'failed', v_failed, 'reason', v_reason_gig) END,
-    -- What bw_quote_outcome_undo puts back, and how this step left things.
-    'undo', jsonb_build_object(
+  -- What bw_quote_outcome_undo puts back, and how this step left things: kept
+  -- here (review 4), not handed to the app.
+  v_rec := jsonb_build_object(
       'outcome', v_outcome,
       'at', v_now,
       'quote', jsonb_build_object('status', v_before.status, 'responded_at', v_before.responded_at,
@@ -534,15 +557,33 @@ BEGIN
       'event', CASE WHEN v_gig IS NOT NULL
                     THEN jsonb_build_object('id', v_gig, 'status', v_gig_status, 'fee', v_gig_fee,
                                             'currency', v_gig_currency, 'at', v_gig_at,
-                                            'status_after', v_gig_after, 'confirmed_here', v_confirmed_here) END));
+                                            'status_after', v_gig_after, 'confirmed_here', v_confirmed_here) END);
+  DELETE FROM public.quote_outcome_undo u WHERE u.created_at < v_now - interval '1 hour';
+  INSERT INTO public.quote_outcome_undo (activity_id, quote_id, band_id, actor_id, created_at, record)
+  VALUES (v_activity, p_quote_id, v_band, auth.uid(), v_now, v_rec);
+
+  SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id;
+  RETURN jsonb_build_object(
+    'quote', to_jsonb(v_q),
+    'gig', CASE WHEN v_gig IS NULL THEN NULL
+                ELSE jsonb_build_object('event_id', v_gig, 'confirmed', v_confirmed, 'failed', v_failed, 'reason', v_reason_gig) END,
+    -- The app's handle on its Undo: the history row's id, and what it shows.
+    -- Nothing in it is read back by the server but the id.
+    'undo', jsonb_build_object(
+      'outcome', v_outcome,
+      'at', v_now,
+      'activity_id', v_activity,
+      'quote', jsonb_build_object('status', v_before.status),
+      'event', CASE WHEN v_gig IS NOT NULL THEN jsonb_build_object('id', v_gig) END));
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_quote_mark_outcome(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_mark_outcome(uuid, text, text) TO authenticated;
 
 -- Its Undo: everything back as it was, only while nothing changed since. The
--- record comes from the app, so nothing in it is trusted: it is checked
--- against the quote, its page, its history and its gig as they are now.
+-- app sends the step's history row id and nothing else is read from it: the
+-- before-state is the server's own (quote_outcome_undo), and it is still
+-- checked against the quote, its page, its history and its gig as they are now.
 CREATE OR REPLACE FUNCTION public.bw_quote_outcome_undo(p_quote_id uuid, p_undo jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -552,10 +593,11 @@ AS $$
 -- 294 (12-20 #144): an answer marked by mistake, taken back.
 DECLARE
   v_band uuid := public.bw_quote_admin_band(p_quote_id);
-  v_outcome text := lower(coalesce(p_undo ->> 'outcome', ''));
-  b jsonb := p_undo -> 'quote';
-  bl jsonb := p_undo -> 'link';
-  be jsonb := p_undo -> 'event';
+  v_row public.quote_outcome_undo;
+  v_outcome text;
+  b jsonb;
+  bl jsonb;
+  be jsonb;
   v_at timestamptz;
   v_status text;
   v_link_status text;
@@ -565,24 +607,31 @@ DECLARE
   v_ev_status text;
   v_ev_at timestamptz;
   v_changed boolean;
-  ho jsonb := p_undo -> 'hold';
+  ho jsonb;
   v_conf_here boolean;
 BEGIN
-  IF jsonb_typeof(p_undo) IS DISTINCT FROM 'object' OR v_outcome NOT IN ('accepted', 'declined')
-     OR jsonb_typeof(b) IS DISTINCT FROM 'object'
-     OR NOT coalesce(pg_input_is_valid(p_undo ->> 'at', 'timestamptz'), false)
-     OR lower(coalesce(b ->> 'status', '')) NOT IN ('sent', 'viewed', 'negotiating')
-     OR NOT coalesce(pg_input_is_valid(p_undo ->> 'activity_id', 'uuid'), false)
-     OR (jsonb_typeof(be) = 'object' AND NOT (coalesce(pg_input_is_valid(be ->> 'id', 'uuid'), false)
-                                              AND coalesce(pg_input_is_valid(be ->> 'at', 'timestamptz'), false)))
-     -- 294 (review L3 M1): what goes back on the gig and on its hold row is read
-     -- from the record, so it is checked for what it may hold.
-     OR (jsonb_typeof(be) = 'object' AND be ->> 'fee' IS NOT NULL AND be ->> 'fee' !~ '^[0-9]{1,10}(\.[0-9]{1,2})?$')
-     OR (jsonb_typeof(be) = 'object' AND (jsonb_typeof(ho) IS DISTINCT FROM 'object'
-          OR coalesce(ho ->> 'existed', '') NOT IN ('true', 'false')
-          OR (ho ->> 'confirmed_once_at' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'confirmed_once_at', 'timestamptz'), false))
-          OR (ho ->> 'history_cutoff_at' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'history_cutoff_at', 'timestamptz'), false))
-          OR (ho ->> 'private_periods' IS NOT NULL AND NOT coalesce(pg_input_is_valid(ho ->> 'private_periods', 'tstzmultirange'), false)))) THEN
+  IF jsonb_typeof(p_undo) IS DISTINCT FROM 'object'
+     OR NOT coalesce(pg_input_is_valid(p_undo ->> 'activity_id', 'uuid'), false) THEN
+    RAISE EXCEPTION 'Nothing to undo' USING ERRCODE = '22023';
+  END IF;
+  -- 294 (review 4 M1 L2 L3): the before-state is the server's, never the app's.
+  SELECT * INTO v_row FROM public.quote_outcome_undo u
+   WHERE u.activity_id = (p_undo ->> 'activity_id')::uuid AND u.quote_id = p_quote_id
+     AND u.band_id = v_band AND u.actor_id IS NOT DISTINCT FROM auth.uid() FOR UPDATE;
+  IF v_row.activity_id IS NULL THEN
+    RETURN jsonb_build_object('undone', false, 'reason', 'changed');
+  END IF;
+  -- 294 (review L4): an Undo is for a tap made by mistake, not for later (281's 10 minutes).
+  IF now() - v_row.created_at > interval '10 minutes' THEN
+    RETURN jsonb_build_object('undone', false, 'reason', 'too_late');
+  END IF;
+  p_undo := v_row.record;
+  v_outcome := lower(coalesce(p_undo ->> 'outcome', ''));
+  b := p_undo -> 'quote';
+  bl := p_undo -> 'link';
+  be := p_undo -> 'event';
+  ho := p_undo -> 'hold';
+  IF v_outcome NOT IN ('accepted', 'declined') OR jsonb_typeof(b) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'Nothing to undo' USING ERRCODE = '22023';
   END IF;
   v_at := (p_undo ->> 'at')::timestamptz;
@@ -606,9 +655,7 @@ BEGIN
   --  * the gig is the one the step saw, in the state it left it (a "Try
   --    again" confirmation, "Create gig", a deposit, an edit all move it).
   v_changed :=
-       -- 294 (review L4): an Undo is for a tap made by mistake, not for later (281's 10 minutes).
-       now() - v_at > interval '10 minutes'
-    OR lower(coalesce(v_q.status::text, '')) <> v_outcome
+       lower(coalesce(v_q.status::text, '')) <> v_outcome
     OR v_q.responded_at IS DISTINCT FROM v_at
     OR v_q.updated_at IS DISTINCT FROM v_at
     OR public.bw_quote_client_said_yes(p_quote_id)
@@ -629,8 +676,10 @@ BEGIN
     -- 294 (review L3): "confirmed here" is the server's to say: this step wrote
     -- the gig (its updated_at is the step's) and confirmed its hold.
     OR (v_conf_here AND (v_ev_at IS DISTINCT FROM v_at
-                         OR NOT EXISTS (SELECT 1 FROM public.event_date_holds h
-                                         WHERE h.event_id = v_ev AND h.release_reason = 'confirmed' AND h.released_at = v_at)))
+                         -- (a hold already released before the step has nothing of the step's to find)
+                         OR (NOT (ho ->> 'existed' = 'true' AND ho ->> 'released_at' IS NOT NULL)
+                             AND NOT EXISTS (SELECT 1 FROM public.event_date_holds h
+                                              WHERE h.event_id = v_ev AND h.release_reason = 'confirmed' AND h.released_at = v_at))))
     OR (v_ev IS NULL AND public.bw_quote_gig_id(p_quote_id) IS NOT NULL);
   IF v_changed THEN
     RETURN jsonb_build_object('undone', false, 'reason', 'changed');
@@ -644,8 +693,11 @@ BEGIN
     PERFORM pg_advisory_xact_lock(178, hashtext(v_ev::text));
     -- Only a hold that was announced before the step (review M1): one the step
     -- announced itself leaves with its notices (below), and goes on from there.
+    -- Review 4 L3: and only one that was open before it: a hold already released
+    -- stays released (its row is put back below).
     UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL
-     WHERE h.event_id = v_ev AND h.released_at = v_at AND h.announced_at < v_at;
+     WHERE h.event_id = v_ev AND h.released_at = v_at AND h.announced_at < v_at
+       AND ho ->> 'existed' = 'true' AND ho ->> 'released_at' IS NULL;
   END IF;
 
   -- The gig first (a held date is live while the quote is still accepted; the
@@ -715,6 +767,20 @@ BEGIN
     END IF;
   END IF;
 
+  -- Review 4 L3: the hold row's own release and announcement as they were, after
+  -- the revert above (178's sync may have re-announced or released it again).
+  IF v_ev IS NOT NULL AND ho ->> 'existed' = 'true' THEN
+    UPDATE public.event_date_holds h
+       SET released_at = nullif(ho ->> 'released_at', '')::timestamptz,
+           release_reason = ho ->> 'release_reason',
+           announced_at = coalesce(nullif(ho ->> 'announced_at', '')::timestamptz, h.announced_at)
+     WHERE h.event_id = v_ev;
+    -- ... and the Undo's own writes sent nothing about it: no "on hold", no "free again".
+    DELETE FROM public.notifications n
+     WHERE n.band_id = v_band AND n.created_at = now() AND n.reference_id = v_ev
+       AND n.reference_type = 'date_hold' AND n.type IN ('date_hold', 'date_hold_released');
+  END IF;
+
   -- The notices the step wrote (in its own transaction: the same time): the
   -- admins' "accepted", the members' "Date confirmed" and card, the lineup's
   -- "Gig confirmed", and 178's hold notices about the date ("free again" after
@@ -727,6 +793,7 @@ BEGIN
           OR (v_ev IS NOT NULL AND n.reference_id = v_ev AND n.reference_type IN ('event', 'date_hold')
               AND n.type IN ('event_confirmed', 'date_hold_released', 'date_hold')));
   DELETE FROM public.quote_date_reminders r WHERE r.quote_id = p_quote_id AND r.created_at = v_at;
+  DELETE FROM public.quote_outcome_undo u WHERE u.activity_id = v_row.activity_id;
 
   SELECT * INTO v_q FROM public.quotes q WHERE q.id = p_quote_id;
   RETURN jsonb_build_object('undone', true, 'quote', to_jsonb(v_q));

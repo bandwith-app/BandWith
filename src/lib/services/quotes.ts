@@ -675,7 +675,7 @@ export const declineQuote = async (
   }
 };
 
-/** 294 (12-20 #144): what bw_quote_mark_outcome changed, for its Undo (opaque to the app). */
+/** 294 (12-20 #144): the handle on a step's Undo (its history row's id, and what the app shows); the before-state is the server's. */
 export type QuoteOutcomeUndo = Record<string, unknown>;
 
 /** Why a gig can never be confirmed from its quote: cancelled, no longer on hold, or already played. */
@@ -738,16 +738,20 @@ export const markQuoteOutcome = async (
   }
 };
 
-/** Its Undo. undone false: the quote, its page or its gig changed since (nothing was undone). */
+/**
+ * Its Undo. undone false: the quote, its page or its gig changed since
+ * (reason 'changed'), or the tap is more than 10 minutes old (reason 'too_late');
+ * nothing was undone. The record only names the step: its before-state is the server's.
+ */
 export const undoQuoteOutcome = async (
   quoteId: string,
   undo: QuoteOutcomeUndo,
-): Promise<{ data: { undone: boolean; quote: Quote | null } | null; error: Error | null }> => {
+): Promise<{ data: { undone: boolean; quote: Quote | null; reason?: 'changed' | 'too_late' } | null; error: Error | null }> => {
   try {
     const { data, error } = await supabase.rpc('bw_quote_outcome_undo', { p_quote_id: quoteId, p_undo: undo });
     if (error) throw error;
-    const r = (data || {}) as { undone?: boolean; quote?: Quote | null };
-    return { data: { undone: r.undone === true, quote: r.quote ?? null }, error: null };
+    const r = (data || {}) as { undone?: boolean; quote?: Quote | null; reason?: string };
+    return { data: { undone: r.undone === true, quote: r.quote ?? null, ...(r.undone !== true && r.reason === 'too_late' ? { reason: 'too_late' as const } : {}) }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
