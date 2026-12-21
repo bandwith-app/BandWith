@@ -30,6 +30,28 @@ describe('sub-notice email (282, 193)', () => {
     expect(subNoticeDate(null)).toBe('Date to be confirmed');
   });
 
+  it('L6: one email for a sub taken off several gigs names each of them', () => {
+    const mail = subNoticeEmail(
+      row({
+        event_title: 'Club night',
+        event_date: '2027-01-15',
+        venue: 'Mercury Lounge, New York',
+        more_gigs: [{ title: 'Rooftop Session', date: '2027-01-23', venue: 'Westlight, Brooklyn' }],
+      }),
+      'https://app.bandwith.fun',
+    );
+    expect(mail?.vars).toMatchObject({
+      EventName: 'Club night and Rooftop Session',
+      EventDate: 'Fri, Jan 15, 2027 · Sat, Jan 23, 2027',
+      Venue: 'Mercury Lounge, New York · Westlight, Brooklyn',
+    });
+    const many = subNoticeEmail(
+      row({ more_gigs: [1, 2, 3].map((n) => ({ title: `Gig ${n}`, date: null, venue: null })) }),
+      'x',
+    );
+    expect(many?.vars.EventName).toBe('Rooftop Session, Gig 1, Gig 2 and Gig 3');
+  });
+
   it('sends nothing without a valid address or for another kind', () => {
     expect(subNoticeEmail(row({ email: 'not an email' }), 'x')).toBeNull();
     expect(subNoticeEmail(row({ kind: 'other' }), 'x')).toBeNull();

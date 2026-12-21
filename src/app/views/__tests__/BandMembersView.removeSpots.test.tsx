@@ -33,6 +33,7 @@ vi.mock('@/lib/services/bands', () => ({
     data: [
       { id: 'm1', user_id: 'me', band_id: 'b1', role: 'admin', is_active: true, instrument: 'Guitar', profile: { id: 'me', full_name: 'Leo M.', email: 'leo@example.com' } },
       { id: 'm2', user_id: 'u-jonah', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u-jonah', full_name: 'Jonah R.', email: 'jonah@example.com' } },
+      { id: 'm3', user_id: 'u-marta', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u-marta', full_name: 'Marta C.', email: 'marta@example.com' } },
     ],
     error: null,
   })),
@@ -106,6 +107,24 @@ describe('192: removing a member shows the gigs that lose them', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     });
     expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
+  });
+
+  it("L8: a late answer about Jonah's gigs never lands in Marta's sheet", async () => {
+    let answerJonah: (v: unknown) => void = () => {};
+    gigs.mockImplementation((_band: string, uid: string) =>
+      uid === 'u-jonah' ? new Promise((r) => { answerJonah = r; }) : Promise.resolve({ data: [], error: null }),
+    );
+    render(<BandMembersView onClose={() => {}} />);
+    await askRemove();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Marta C.' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Remove from band/ }));
+    expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
+    await act(async () => {
+      answerJonah({ data: [{ eventId: 'e1', title: 'Club night', date: '2027-01-15', role: 'Bass' }], error: null });
+    });
+    expect(screen.queryByText('Club night')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Gigs that lose Marta C.' })).toBeNull();
   });
 
   it('a refused removal never shows the server text', async () => {

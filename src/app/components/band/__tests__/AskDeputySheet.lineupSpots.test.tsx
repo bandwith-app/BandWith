@@ -139,6 +139,32 @@ describe('196: moving a sub to this spot never loses the first request', () => {
   });
 });
 
+describe('L3: "Will confirm later" asks first too', () => {
+  it('one tap on Cancel request of a "will confirm later" cancels nothing: it asks', async () => {
+    listRequests.mockResolvedValue({ data: [request({ status: 'maybe', fee_offered: 300 })], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
+    const ask = await screen.findByRole('dialog', { name: 'Cancel Sam Okafor’s request?' });
+    expect(cancelReq).not.toHaveBeenCalled();
+    expect(within(ask).getByText('Sam Okafor said they’ll confirm later.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel and write to Sam Okafor' }));
+    });
+    await waitFor(() => expect(cancelReq).toHaveBeenCalledWith('r1'));
+  });
+
+  it('a request not answered yet still goes in one tap', async () => {
+    listRequests.mockResolvedValue({ data: [request({ status: 'pending', responded_at: null })], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
+    const cancelButton = await screen.findByRole('button', { name: 'Cancel request' });
+    await act(async () => {
+      fireEvent.click(cancelButton);
+    });
+    await waitFor(() => expect(cancelReq).toHaveBeenCalledWith('r1'));
+    expect(screen.queryByRole('dialog', { name: /Cancel Sam Okafor’s/ })).toBeNull();
+  });
+});
+
 describe('197: the agreed fee stays', () => {
   it('while the answers load, a sub is not shown as never asked and nothing can be sent', async () => {
     let answer: (v: unknown) => void = () => {};
@@ -151,6 +177,9 @@ describe('197: the agreed fee stays', () => {
       answer({ data: [request({})], error: null });
     });
     expect(await screen.findByText('$300 agreed')).toBeTruthy();
+    // As drawn (D): "Accepted", then the fee agreed.
+    expect(screen.getByText('Accepted')).toBeTruthy();
+    expect(screen.queryByText('Available')).toBeNull();
     // A yes: the buttons send the recap, never a new request.
     expect(screen.getByText('Send recap')).toBeTruthy();
     expect(open).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 // Dec 20 feedback, case 193: deleting a sub who is booked or asked for gigs
 // to come said only "removed from the band's list". The admin now sees those
@@ -69,6 +69,33 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(await screen.findByText('We email Nina Alvarez that they’re no longer needed. The spots open again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('H1: a sub with an email who never answered is not emailed: their link just closes', async () => {
+    live.mockResolvedValue({ data: [gigs[1]], error: null });
+    list.mockResolvedValue({ data: [{ ...base, id: 'd2', name: 'Nina Alvarez', phone: null, email: 'nina@example.com', user_id: null }], error: null });
+    render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Nina Alvarez/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
+    expect(await screen.findByText('Nina Alvarez hasn’t answered yet: their reply link closes. The spots open again.')).toBeTruthy();
+    expect(screen.queryByText(/We email Nina Alvarez/)).toBeNull();
+  });
+
+  it('L8: an older answer arriving late never replaces the newer one', async () => {
+    let late: (v: unknown) => void = () => {};
+    live.mockImplementationOnce(() => new Promise((r) => { late = r; })).mockResolvedValue({ data: [], error: null });
+    list.mockResolvedValue({ data: [{ ...base, id: 'd1', name: 'Sam Okafor', phone: '+12015550123', email: null, user_id: null }], error: null });
+    render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Sam Okafor/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete sub' }));
+    expect(await screen.findByText("Sam Okafor is removed from the band's list. You can add them again later.")).toBeTruthy();
+    await act(async () => {
+      late({ data: gigs, error: null });
+    });
+    expect(screen.queryByText('Club night')).toBeNull();
+    expect(screen.getByText("Sam Okafor is removed from the band's list. You can add them again later.")).toBeTruthy();
   });
 
   it('a sub on BandWith is told in the app', async () => {

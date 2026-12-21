@@ -10,7 +10,8 @@ import type { Locator } from '@playwright/test';
  *   192 removing Jonah lists his gigs; after it, each one offers Find a sub
  *       (the gig opens over Band members), and his answer there is "declined";
  *   193 deleting a booked sub lists the gig and says the sub is told;
- *   194 a new date: the booked sub with no account gets the message ready;
+ *   194 a new date: "Saved. N people told", and the booked sub with no account
+ *       gets the message ready; deleting the gig asks to tell them first;
  *   195 cancelling a booked sub asks first;
  *   196 moving a sub to another spot is one step;
  *   197 a sub who said yes for $300 shows "$300 agreed".
@@ -134,10 +135,25 @@ test('194: a new date with a booked sub with no account: the message is ready @s
   const tell = app.page.getByRole('dialog', { name: app.t('Tell {name}', { name: 'Noa B.' }) });
   await expect(tell).toContainText(app.t('{name} has no account. Send them the change.', { name: 'Noa B.' }));
   await expect(tell.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  // As drawn: the toast says who was told, not only "Event updated!".
+  await expect(app.page.getByText(/^Saved\. \d+ (people|person) told$/).filter({ visible: true }).first()).toBeVisible();
   await app.check('gig moved: the message for Noa');
   // The save toast sits over the sheet for a few seconds: the screen without it.
-  await expect(app.page.getByText(app.t('Event updated!'))).toHaveCount(0, { timeout: 15_000 });
+  await expect(app.page.getByText(/^Saved\. \d+ (people|person) told$/)).toHaveCount(0, { timeout: 15_000 });
   await shot(app, '194');
+});
+
+test('194: deleting a gig with Noa booked asks to tell Noa first @smoke', async ({ app }) => {
+  await weddingWithNoa(app);
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Delete this gig');
+  const tell = app.page.getByRole('dialog', { name: app.t('Tell {name}', { name: 'Noa B.' }) });
+  await expect(tell).toContainText(app.t('{name} has no account. Tell them the gig is off.', { name: 'Noa B.' }));
+  await expect(tell.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  await app.check('delete a gig with a booked sub: tell them first');
+  await shot(app, '194-delete');
+  await tell.getByRole('button', { name: app.t('Confirm delete') }).click();
+  await expect.poll(async () => (await app.readDb()).events.some((e) => e.id === EVENT_IDS.wedding)).toBe(false);
 });
 
 test('195: cancelling a booked sub asks first, and Keep keeps them @smoke', async ({ app }) => {
@@ -171,6 +187,7 @@ test('196: a sub asked for Marta moves to Jonah’s spot in one step @smoke', as
 test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ app }) => {
   await weddingWithNoa(app);
   const sheet = await findSubFor(app, 'Marta C.');
+  await expect(sheet).toContainText(app.t('Accepted'));
   await expect(sheet).toContainText(app.t('{fee} agreed', { fee: '$300' }));
   await expect(sheet).toContainText(app.t('Send recap'));
   await app.check('Find a sub: the agreed fee');

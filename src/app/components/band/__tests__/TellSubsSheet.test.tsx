@@ -14,7 +14,8 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
-import { TellSubsSheet, gigChangeForSubs, subsToTell } from '../TellSubsSheet';
+import { TellSubsSheet, gigChangeForSubs, subsToTell, peopleToldCount, savedToldMessage } from '../TellSubsSheet';
+import { t } from '@/lib/i18n';
 import type { DeputyRequest } from '@/lib/services/deputies';
 
 const sam = { id: 'd1', band_id: 'b1', name: 'Sam Okafor', instrument: 'bass', phone: '+12015550123', email: null, notes: null, default_fee: 200, user_id: null };
@@ -66,5 +67,63 @@ describe('194: booked subs with no account are told of a change', () => {
     expect(body).toContain('"Rooftop Session" has changed');
     expect(body).toContain('Sun, Jan 24, 2027 · 9:00 PM');
     expect(body).toContain('$300');
+  });
+});
+
+describe('194 / M2: "Saved. N people told", and a gig called off', () => {
+  it('counts the subs on BandWith who hear of the change in the app', async () => {
+    const { data, linked } = await subsToTell('b1', [
+      req({}),
+      req({ id: 'r2', deputy_id: 'd2', deputy_name: 'Luca T.' }),
+      req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'pending' }),
+    ]);
+    expect(data).toHaveLength(1);
+    expect(linked).toBe(1);
+  });
+
+  it('the people told: the lineup but me, the ones who said no or left, plus those subs', () => {
+    const members = [
+      { userId: 'me', status: 'confirmed' as const },
+      { userId: 'u-marta', status: 'confirmed' as const },
+      { userId: 'u-leo', status: 'pending' as const },
+      { userId: 'u-kai', status: 'maybe' as const },
+      { userId: 'u-ana', status: 'declined' as const },
+      { userId: 'u-jonah', status: 'declined' as const, leftBand: true },
+    ];
+    expect(peopleToldCount(members, 'me', 1)).toBe(4);
+    expect(savedToldMessage(4, t)).toBe('Saved. 4 people told');
+    expect(savedToldMessage(1, t)).toBe('Saved. 1 person told');
+    expect(savedToldMessage(0, t)).toBe('Event updated!');
+  });
+
+  it('called off: only the booked subs we cannot reach (no account, no email) are listed', async () => {
+    const { data } = await subsToTell(
+      'b1',
+      [req({}), req({ id: 'r2', deputy_id: 'd2', deputy_name: 'Luca T.' }), req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'maybe' })],
+      'called_off',
+    );
+    expect(data.map((x) => x.deputy.name)).toEqual(['Sam Okafor']);
+  });
+
+  it('called off: the sheet says the gig is off, the message says so, and the next step is a button', () => {
+    const onDelete = vi.fn();
+    render(
+      <TellSubsSheet
+        open
+        onClose={() => {}}
+        ctx={ctx}
+        subs={[{ deputy: sam, request: req({}) }]}
+        reason="called_off"
+        action={{ label: 'Delete gig', danger: true, onClick: onDelete }}
+      />,
+    );
+    expect(screen.getByText('Sam Okafor has no account. Tell them the gig is off.')).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Message Sam Okafor' });
+    fireEvent.click(within(group).getByRole('button', { name: 'Text message' }));
+    const body = decodeURIComponent(opened.urls[0]);
+    expect(body).toContain('Rooftop Session');
+    expect(body).not.toContain('has changed');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete gig' }));
+    expect(onDelete).toHaveBeenCalled();
   });
 });

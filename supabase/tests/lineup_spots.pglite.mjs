@@ -9,6 +9,11 @@
 //   282  / 193  a sub with no account gets an email when a request of theirs
 //        is withdrawn (sub_email_outbox + bw_dispatch_email 'sub_notice'),
 //        deleted from Subs (270) included.
+// Review of #736: H1 only a sub who answered is emailed, with a cap per band
+// a day and per address an hour; L6 one email per sub (every gig in it); M2
+// a gig deleted or called off emails its booked subs; L1 one notice per
+// admin per departure; L7 the instrument in the admin's language; L10 old
+// outbox rows go.
 //
 // PGlite with 233's reply, 253, 270 and 178's open (the state before), then
 // the migration under test (292 file, or /dev/null: FAILs expected).
@@ -27,9 +32,11 @@ const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } el
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const [BAND, ADMIN, MARTA, GIG, NINA, SAM, USER_NINA, GIG2, KIM, IVO, PAST_GIG, REH, CANCELLED_GIG, JONAH, ADMIN2, ADMIN3, LEO, NOA, QUOTE_GIG] =
   [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 16, 20, 21, 22, 23, 24, 25, 26, 27].map(id);
-const fnFrom = (file, name) => {
+const [GALA, PIER, BAND2, GIG_B2, DEP_B2] = [30, 31, 32, 33, 34].map(id);
+const fnFrom = (file, name, last = false) => {
   const sql = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
-  const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+  const head = `CREATE OR REPLACE FUNCTION public.${name}(`;
+  const start = last ? sql.lastIndexOf(head) : sql.indexOf(head);
   const end = sql.indexOf('$$;', sql.indexOf('AS $$', start)) + 3;
   if (start < 0 || end < 3) throw new Error(`${name} not found in ${file}`);
   return sql.slice(start, end);
@@ -93,6 +100,12 @@ BEGIN
     FROM unnest(p_user_ids) u WHERE u IS NOT NULL;
   GET DIAGNOSTICS v = ROW_COUNT; RETURN v;
 END; $f$;
+-- 180's member_left notice (bw_trg_band_member_changed) needs these.
+CREATE TABLE public.account_deletions_pending (user_id uuid, committed_at timestamptz);
+CREATE FUNCTION public.bw_active_band_member_ids(p_band_id uuid, p_admins_only boolean DEFAULT false) RETURNS uuid[] LANGUAGE sql STABLE AS $f$
+  SELECT coalesce(array_agg(user_id), '{}'::uuid[]) FROM public.band_members
+   WHERE band_id = p_band_id AND coalesce(is_active, true) AND (NOT p_admins_only OR role = 'admin'); $f$;
+CREATE FUNCTION public.bw_former_member_label(p_lang text) RETURNS text LANGUAGE sql IMMUTABLE AS $f$ SELECT 'Former member'::text; $f$;
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT jsonb_build_object('closed', r.status = 'cancelled', 'status', r.status, 'changes', '[]'::jsonb, 'fee', r.fee_offered)
@@ -129,7 +142,9 @@ INSERT INTO events (id, band_id, title, event_date, date, venue_name, venue_city
   ('${REH}', '${BAND}', 'Weekly rehearsal', '2027-01-12', '2027-01-12', 'Blackbox Studios', 'Queens', 'USD', 'confirmed', 'rehearsal'),
   ('${PAST_GIG}', '${BAND}', 'Summer Fest', '2025-07-10', '2025-07-10', 'Pier 17', 'New York', 'USD', 'completed', 'gig'),
   ('${CANCELLED_GIG}', '${BAND}', 'Block party', '2027-02-02', '2027-02-02', 'Prospect Park', 'Brooklyn', 'USD', 'cancelled', 'gig'),
-  ('${QUOTE_GIG}', '${BAND}', 'Hoboken wedding', '2027-03-05', '2027-03-05', 'Pier A', 'Hoboken', 'USD', 'quote', 'gig');
+  ('${QUOTE_GIG}', '${BAND}', 'Hoboken wedding', '2027-03-05', '2027-03-05', 'Pier A', 'Hoboken', 'USD', 'quote', 'gig'),
+  ('${GALA}', '${BAND}', 'Harbor Gala', '2027-02-10', '2027-02-10', 'Liberty House', 'Jersey City', 'USD', 'confirmed', 'gig'),
+  ('${PIER}', '${BAND}', 'Pier party', '2027-02-20', '2027-02-20', 'Pier 46', 'New York', 'USD', 'confirmed', 'gig');
 INSERT INTO event_members (event_id, user_id, fee, role, status) VALUES
   ('${GIG}', '${JONAH}', 250, 'Bass', 'confirmed'), ('${GIG2}', '${JONAH}', 250, 'Bass', 'confirmed'),
   ('${REH}', '${JONAH}', 0, 'Bass', 'confirmed'), ('${PAST_GIG}', '${JONAH}', 250, 'Bass', 'confirmed'),
@@ -141,7 +156,15 @@ INSERT INTO band_deputies (id, band_id, name, instrument, user_id, email, phone)
   ('${KIM}', '${BAND}', 'Kim Park', 'Bass', null, null, '+12015550124'),
   ('${IVO}', '${BAND}', 'Ivo M.', 'Keys', null, 'ivo@example.com', null),
   ('${NOA}', '${BAND}', 'Noa B.', 'Drums', null, 'noa@example.com', null);
+INSERT INTO bands VALUES ('${BAND2}', 'Ferry Lights');
+INSERT INTO events (id, band_id, title, event_date, date, status, event_type) VALUES ('${GIG_B2}', '${BAND2}', 'Harbor dance', '2027-02-12', '2027-02-12', 'confirmed', 'gig');
+INSERT INTO band_deputies (id, band_id, name, instrument, user_id, email, phone) VALUES ('${DEP_B2}', '${BAND2}', 'Rae T.', 'Sax', null, 'rae@example.com', null);
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, responded_at) VALUES ('${BAND2}', '${GIG_B2}', '${DEP_B2}', 'Rae T.', 'available', now());
 `);
+// 046/180: everyone else in the band is told who left (member_left, inbox only).
+await db.exec(fnFrom('180_account_deletion_safety.sql', 'bw_trg_band_member_changed', true));
+await db.exec(`CREATE TRIGGER bw_band_member_changed_notify AFTER INSERT OR UPDATE OF is_active OR DELETE ON public.band_members
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_member_changed();`);
 
 const migSql = readFileSync(MIG, 'utf8');
 try {
@@ -240,14 +263,91 @@ await db.exec(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy
 await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE event_id = '${PAST_GIG}'`);
 ok((await one(`SELECT count(*)::int AS n FROM test_dispatch`)).n === 0, '282: a past gig emails nobody');
 
-// 193: Noa (no account, email) deleted from Subs with two upcoming requests: an email for each gig.
+const dispatched = async () => (await one(`SELECT count(*)::int AS n FROM test_dispatch`)).n;
+const rowsFor = async (email) => {
+  try { return (await db.query(`SELECT * FROM sub_email_outbox WHERE lower(email) = $1 ORDER BY created_at`, [email])).rows; } catch { return null; }
+};
+
+// H1: a request the sub never answered (pending, no answer) was only ever
+// sent by the admin's own message: our email would be the first they hear.
+await db.exec(`DELETE FROM test_dispatch`);
+const samAsked = await open(GIG2, SAM, JONAH, 'Bass', 200);
+await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${samAsked.id}'`);
+ok((await dispatched()) === 0 && (await rowsFor('sam@example.com'))?.length === 1,
+  `H1: a request never answered emails nobody (${await dispatched()})`);
+// "Will confirm later" is an answer: that sub is told.
+const samMaybe = await open(PIER, SAM, JONAH, 'Bass', 200);
+await db.exec(`UPDATE deputy_requests SET status = 'maybe', responded_at = now() WHERE id = '${samMaybe.id}'`);
+await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${samMaybe.id}'`);
+ok((await dispatched()) === 1 && (await rowsFor('sam@example.com'))?.length === 2, '282: a "will confirm later" taken off is emailed');
+
+// H1: no more than 3 emails to one address in an hour (earlier ones here: 2 + 1 made up).
+await db.exec(`INSERT INTO sub_email_outbox (request_id, band_id, kind, email, created_at) VALUES (gen_random_uuid(), '${BAND}', 'withdrawn', 'sam@example.com', now() - interval '20 minutes')`).catch(() => {});
+const samGala = await open(GALA, SAM, JONAH, 'Bass', 200);
+await db.exec(`UPDATE deputy_requests SET status = 'available', responded_at = now() WHERE id = '${samGala.id}'`);
+await db.exec(`DELETE FROM test_dispatch`);
+await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${samGala.id}'`);
+ok((await dispatched()) === 0, `H1: a 4th email to the same address within the hour is not sent (${await dispatched()})`);
+await db.exec(`DELETE FROM sub_email_outbox WHERE email = 'sam@example.com' AND request_id NOT IN (SELECT id FROM deputy_requests)`).catch(() => {});
+
+// H1: no more than 20 emails a day for one band (made-up earlier rows).
+await db.exec(`INSERT INTO sub_email_outbox (request_id, band_id, kind, email, created_at)
+  SELECT gen_random_uuid(), '${BAND}', 'withdrawn', 'fan' || g || '@example.com', now() - interval '3 hours' FROM generate_series(1, 20) g`).catch(() => {});
+const ivoPier = await open(PIER, IVO, LEO, 'Guitar', 120);
+await db.exec(`UPDATE deputy_requests SET status = 'available', responded_at = now() WHERE id = '${ivoPier.id}'`);
+await db.exec(`DELETE FROM test_dispatch`);
+await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${ivoPier.id}'`);
+ok((await dispatched()) === 0, `H1: past 20 emails in a day the band sends no more (${await dispatched()})`);
+await db.exec(`DELETE FROM sub_email_outbox WHERE email LIKE 'fan%@example.com'`).catch(() => {});
+
+// L10: rows older than 30 days are cleared when the next one is queued.
+await db.exec(`INSERT INTO sub_email_outbox (request_id, band_id, kind, email, created_at, sent_at)
+  VALUES (gen_random_uuid(), '${BAND}', 'withdrawn', 'old@example.com', now() - interval '40 days', now() - interval '40 days')`).catch(() => {});
+
+// M2: a gig deleted with Ivo booked (no account, email): he is emailed; Kim
+// (phone only) is the admin's to tell; Nina (on BandWith) gets 086's push;
+// a sub who never answered gets nothing.
+const ivoGala = await open(GALA, IVO, LEO, 'Guitar', 120);
+await db.exec(`UPDATE deputy_requests SET status = 'available', responded_at = now() WHERE id = '${ivoGala.id}'`);
+const ninaGala = await open(GALA, NINA, MARTA, 'Bass', 200);
+await db.exec(`UPDATE deputy_requests SET status = 'available', responded_at = now() WHERE id = '${ninaGala.id}'`);
+const noaGala = await open(GALA, NOA, ADMIN3, 'Drums', 150);
+await db.exec(`DELETE FROM test_dispatch`);
+await db.exec(`DELETE FROM events WHERE id = '${GALA}'`);
+const ivoMail = await rowsFor('ivo@example.com');
+ok(ivoMail?.length === 1 && ivoMail[0].event_title === 'Harbor Gala' && (await dispatched()) === 1,
+  `M2: a gig deleted emails the booked sub with no account (${JSON.stringify(ivoMail?.map((r) => r.event_title))})`);
+ok(!(await rowsFor('noa@example.com'))?.length, 'M2: a sub who never answered is not emailed for a deleted gig');
+ok((await one(`SELECT count(*)::int AS n FROM sub_email_outbox WHERE email = 'old@example.com'`).catch(() => ({ n: -1 }))).n === 0,
+  'L10: outbox rows older than 30 days are cleared');
+
+// M2: the gig called off (cancelled) too.
+await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, venue_name, venue_city, currency, status, event_type)
+  VALUES ('${GALA}', '${BAND}', 'Harbor Gala', '2027-02-10', '2027-02-10', 'Liberty House', 'Jersey City', 'USD', 'confirmed', 'gig')`);
+const ivoGala2 = await open(GALA, IVO, LEO, 'Guitar', 120);
+await db.exec(`UPDATE deputy_requests SET status = 'maybe', responded_at = now() WHERE id = '${ivoGala2.id}'`);
+await db.exec(`DELETE FROM test_dispatch`);
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${GALA}'`);
+ok((await rowsFor('ivo@example.com'))?.length === 2 && (await dispatched()) === 1, 'M2: a gig called off emails the booked sub with no account');
+await db.exec(`DELETE FROM events WHERE id = '${GALA}'`);
+ok((await dispatched()) === 1, 'M2: deleting it after calling it off emails nobody again');
+
+// 193 + L6: Noa (no account, email), booked on one gig and "will confirm
+// later" on another, deleted from Subs: one email naming both gigs.
 const noa1 = await open(GIG, NOA, MARTA, 'Drums', 150);
-await db.exec(`UPDATE deputy_requests SET status = 'available' WHERE id = '${noa1.id}'`);
+await db.exec(`UPDATE deputy_requests SET status = 'available', responded_at = now() WHERE id = '${noa1.id}'`);
+await db.exec(`UPDATE deputy_requests SET status = 'maybe', responded_at = now() WHERE id = '${asked.id}'`);
+await db.exec(`DELETE FROM test_dispatch`);
 await db.exec(`DELETE FROM band_deputies WHERE id = '${NOA}'`);
-let noaMail = [];
-try { noaMail = (await db.query(`SELECT email, event_title FROM sub_email_outbox WHERE email = 'noa@example.com' ORDER BY event_title`)).rows; } catch { /* no table */ }
-ok(noaMail.length === 2 && noaMail.map((m) => m.event_title).join() === 'Club night,Rooftop Session',
-  `193: a sub with no account deleted from Subs is emailed for each gig they held (${JSON.stringify(noaMail)})`);
+const noaMail = (await rowsFor('noa@example.com')) ?? [];
+const noaGigs = noaMail.flatMap((m) => [m.event_title, ...((m.more_gigs ?? []).map((g) => g.title))]).sort().join();
+ok(noaMail.length === 1 && noaGigs === 'Club night,Rooftop Session' && (await dispatched()) === 1,
+  `193 / L6: a sub with no account deleted from Subs gets one email naming every gig (${JSON.stringify(noaMail.map((m) => [m.event_title, m.more_gigs]))})`);
+
+// A band deleted with a booked sub: nothing blocks it, nothing is queued.
+let bandErr = null;
+try { await db.exec(`DELETE FROM bands WHERE id = '${BAND2}'`); } catch (e) { bandErr = e.message; }
+ok(!bandErr && !(await rowsFor('rae@example.com'))?.length, `M2: deleting a whole band still works and emails nobody (${bandErr})`);
 
 // The claim: one send per row.
 let claims = [];
@@ -275,10 +375,18 @@ ok(!!lena && lena.title === 'Jonah R. is no longer in the band' && lena.body ===
   && lena.data?.count === 2 && lena.data?.kind === 'left_band' && lena.reference_id === GIG,
   `289: another admin gets a push with the gigs that need bass (${JSON.stringify(lena && [lena.title, lena.body, lena.data?.count])})`);
 const giulia = toAdmins.find((n) => n.user_id === ADMIN3);
-ok(!!giulia && giulia.title === 'Jonah R. non è più nella band' && /^2 gig da coprire \(Bass\): Club night/.test(giulia.body),
+ok(!!giulia && giulia.title === 'Jonah R. non è più nella band' && /^2 gig da coprire \(Basso\): Club night/.test(giulia.body),
   `289: in the admin's language (${JSON.stringify(giulia && [giulia.title, giulia.body])})`);
 ok(!toAdmins.some((n) => n.user_id === ADMIN), '289: the admin who removed him saw the gigs in the app: no push');
 ok(!toAdmins.some((n) => n.user_id === MARTA || n.user_id === LEO), '289: members get no push (046 tells them he left)');
+const leftFor = async (uid, who) => (await one(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND type = 'member_left' AND data ->> 'member_user_id' = $2`, [uid, who])).n;
+ok((await leftFor(ADMIN2, JONAH)) === 0 && (await leftFor(ADMIN3, JONAH)) === 0,
+  `L1: an admin told of the gigs gets that one notice, not also "left" (${await leftFor(ADMIN2, JONAH)}, ${await leftFor(ADMIN3, JONAH)})`);
+ok((await leftFor(MARTA, JONAH)) === 1 && (await leftFor(ADMIN, JONAH)) === 1, 'L1: the members (and the admin who removed him) still get "left the band"');
+const instr = async (i, l) => (await one(`SELECT bw_instrument_text($1, $2) AS t`, [i, l]).catch(() => ({ t: 'missing' }))).t;
+ok((await instr('Bass', 'it')) === 'Basso' && (await instr('DJ', 'en')) === 'DJ' && (await instr('Keys', 'en')) === 'keys'
+  && (await instr('Harp', 'fr')) === 'Harp' && (await instr('drums', 'de')) === 'Schlagzeug' && (await instr(null, 'it')) === null,
+  `L7: the instrument in the reader's language (${await instr('Bass', 'it')}, ${await instr('DJ', 'en')}, ${await instr('drums', 'de')})`);
 
 // Leo leaves by himself: every admin is told "left the band"; 1 gig.
 await as(LEO);
