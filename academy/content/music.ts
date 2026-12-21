@@ -651,18 +651,19 @@ const music: AreaModule = {
     {
       id: "who-sings-what",
       title: "Say who sings what",
-      summary: "Give each voice part to the members who sing it, for every gig or only for one setlist.",
+      summary: "Give each singer a color, their part and the lines they sing, for every gig or only for one setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["assign singers", "vocal parts", "harmony singers", "sub singer", "who sings", "singers"],
+      keywords: ["assign singers", "vocal parts", "harmony singers", "sub singer", "who sings", "singers", "singer colors", "add a voice", "harmony above"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
             "Open a song that has voice parts: in the song reader, or in Live.",
-            "In the legend at the top of the lyrics, tap **Who sings what**.",
-            "Under each part, tap the members who sing it. Tap a name again to take it off.",
+            "In the legend at the top of the lyrics, tap **Who sings what**. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
+            "To add a singer, tap **Add a voice**, tap a member, type their part in **Their part**, for example “Harmony above”, and tap **Add**. A song can have as many voices as it needs.",
+            "Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.",
             "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a sub sings.",
             "Tap **Save**.",
           ],
@@ -670,45 +671,48 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "The first time, the parts are filled in from each member's instrument: “Backing vocals” goes to Backing, “Lead vocals” to Lead. Change what you need and save.",
+            "The first time, the singers are filled in from each member's instrument: “Backing vocals” goes to Backing, “Lead vocals” to Lead. Change what you need and save.",
+            "A line you don't give to anyone goes to the singers of its part. Lines everyone sings show Everyone.",
+            "To take a singer off, tap the cross beside their name.",
             "To go back to the song's own parts on a gig, open **This gig only** and tap **Use the song’s parts**.",
-            "The names show in the legend, and each singer sees their own part highlighted ([[highlight-my-part]]).",
+            "In the lyrics, each line shows its singer's name in their color, and each singer can keep only their own lines bright ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Says who sings what, for the song or for one gig." },
-            { role: "member", text: "Sees the names in the legend. Can't change them." },
+            { role: "member", text: "Sees the names in the legend and next to each line. Can't change them." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Who sings what on a gig: Every gig or This gig only, and the members under each part." },
+        { type: "shot", id: "who-sings-what", caption: "Who sings what on a gig: Every gig or This gig only, each singer in their own color, and Add a voice." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Highlight your own part",
-      summary: "Keep the lines you sing bright and dim the others a little, on your own device.",
+      title: "See only your part",
+      summary: "Choose Everyone to see every line alike, or My part to keep your lines bright and dim the others a little, on your own device.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["my part", "dim", "highlight", "singer", "backing singer", "dimmed lines"],
+      keywords: ["my part", "everyone", "dim", "highlight", "singer", "backing singer", "dimmed lines"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Open a song with voice parts in the reader, Live.",
-            "**Highlight my part** in the legend is on: your lines stay bright and the others are dimmed a little.",
-            "The first time, a hint says “Lines you don’t sing are dimmed.” Tap **Got it**.",
-            "To see every line the same, tap **Highlight my part** to turn it off. Tap it again to turn it back on.",
+            "Open a song with voice parts in the song reader, or in Live.",
+            "**My part** in the legend is on: your lines stay bright and the others are dimmed a little.",
+            "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Got it**.",
+            "To see every line the same, tap **Everyone**. Tap **My part** to dim the others again.",
           ],
         },
         {
           type: "list",
           items: [
             "Your part comes from **Who sings what**. If nothing is set there, it comes from your instrument in the band: with “Backing vocals” you see Backing highlighted.",
+            "Once the song says who sings what, each line starts with its singer's name in their color, with **Everyone** and with **My part**.",
             "Lines everyone sings (**All**) always stay bright.",
-            "The switch shows only when the song has a part for you. It is kept on this device and applies to every song.",
+            "**Everyone** and **My part** show only when you sing in the song. Your choice is kept on this device and applies to every song.",
           ],
         },
       ],
@@ -2268,7 +2272,7 @@ const music: AreaModule = {
     },
     {
       q: "Why are some lines of the lyrics dimmed?",
-      a: "Highlight my part is on: the lines you don't sing are dimmed a little. Tap Highlight my part at the top of the song to see them all.",
+      a: "My part is on: the lines you don't sing are dimmed a little. Tap Everyone at the top of the song to see them all.",
     },
     {
       q: "Can I hear the click?",
@@ -2318,7 +2322,7 @@ const music: AreaModule = {
     { term: "Floor wedge", definition: "Live on a dual-screen device folded like a laptop: the song on the upright half; the chords, the sections and the buttons on the flat half.", see: "stage-mode-on-devices" },
     { term: "Offline setlist", definition: "The copy of a gig's or rehearsal's setlist kept on your phone for when there is no signal: lyrics, chords, voice parts and your own notes.", see: "live-mode-offline" },
     { term: "Voice part", definition: "Who sings a line or a few words: Lead, 2nd voice, Backing, All or Spoken, each with its own look.", see: "voice-parts" },
-    { term: "Highlight my part", definition: "A switch on each device that keeps the lines you sing bright and dims the others a little.", see: "highlight-my-part" },
+    { term: "My part", definition: "The choice in a song's legend that keeps the lines you sing bright and dims the others a little. Everyone shows every line alike. Kept on each device.", see: "highlight-my-part" },
     { term: "Count-in", definition: "The countdown on every phone, in the song's tempo and time signature, that ends with GO where the band comes in.", see: "count-in" },
     { term: "Moving highlight", definition: "In Live, the chord to play now and the line being sung light up in time with the leader. On to start with; each device can hide it in Options.", see: "follow-the-tempo" },
   ],
@@ -2448,7 +2452,7 @@ const music: AreaModule = {
     },
     {
       id: "voice-parts-stage",
-      how: "Give Paper Boats voice parts ({bv} on the answer lines, {v2} on one verse line, {all} on the first chorus line) and Who sings what (Lead: Lena P., 2nd voice: Marta C., Backing: Sam O. and you). As a member, open Rooftop Session in Live, Lyrics & chords tab, Highlight my part on, and close the first-time hint with Got it.",
+      how: "Give Paper Boats voice parts ({bv} on the answer lines, {v2} on one verse line, {all} on the first chorus line) and Who sings what (Lead: Lena P., 2nd voice: Marta C., Backing: Sam O. and you). As a member, open Rooftop Session in Live, Lyrics & chords tab, My part on (Everyone off), and close the first-time hint with Got it.",
       role: "member",
       viewport: "phone",
     },

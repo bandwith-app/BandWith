@@ -647,18 +647,19 @@ const music: AreaText = {
     {
       id: "who-sings-what",
       title: "Festlegen, wer was singt",
-      summary: "Gib jede Stimme den Mitgliedern, die sie singen, für jeden Gig oder nur für eine Setlist.",
+      summary: "Gib jeder Person, die singt, eine Farbe, ihre Stimme und ihre Zeilen, für jeden Gig oder nur für eine Setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["Sänger zuweisen", "Gesangsstimmen", "Chorsänger", "Harmoniestimmen", "Vertretung singt", "wer singt", "Sänger", "Sängerin"],
+      keywords: ["Sänger zuweisen", "Gesangsstimmen", "Chorsänger", "Harmoniestimmen", "Vertretung singt", "wer singt", "Sänger", "Sängerin", "Farben der Sänger", "Stimme hinzufügen", "Harmonie darüber"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen: im Song-Reader oder im Bühnen- oder Live.",
-            "Tippe in der Legende oben im Songtext auf **Wer singt was**.",
-            "Tippe unter jeder Stimme auf die Mitglieder, die sie singen. Tippe noch einmal auf einen Namen, um ihn zu entfernen.",
+            "Öffne einen Song mit Gesangsstimmen: im Song-Reader oder in Live.",
+            "Tippe in der Legende oben im Songtext auf **Wer singt was**. Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
+            "Um jemanden hinzuzufügen, tippe auf **Stimme hinzufügen**, tippe auf ein Mitglied, schreibe die Stimme in **Ihre Stimme**, zum Beispiel „Harmonie darüber“, und tippe auf **Hinzufügen**. Ein Song kann so viele Stimmen haben, wie er braucht.",
+            "Tippe auf einen Namen, dann darunter auf die Stimmen, die die Person singt, und auf die Textzeilen, die sie singt: Jede angetippte Zeile bekommt ihre Farbe. Tippe noch einmal auf eine Zeile, um sie wieder wegzunehmen.",
             "Wähle bei einem Gig **Jeder Gig**, um es im Song zu speichern, oder **Nur dieser Gig** für diese Setlist, zum Beispiel wenn eine Vertretung singt.",
             "Tippe auf **Speichern**.",
           ],
@@ -666,45 +667,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Beim ersten Mal werden die Stimmen nach dem Instrument jedes Mitglieds vorausgefüllt: „Backing Vocals“ kommt zu Chor, „Lead Vocals“ zu Hauptstimme. Ändere, was nötig ist, und speichere.",
+            "Beim ersten Mal werden die Personen nach dem Instrument jedes Mitglieds vorausgefüllt: „Backing Vocals“ kommt zu Chor, „Lead Vocals“ zu Lead. Ändere, was nötig ist, und speichere.",
+            "Eine Zeile, die du niemandem gibst, gehört denen, die ihre Stimme singen. Zeilen, die alle singen, zeigen Alle.",
+            "Um jemanden zu entfernen, tippe auf das Kreuz neben dem Namen.",
             "Um bei einem Gig zu den Stimmen des Songs zurückzukehren, öffne **Nur dieser Gig** und tippe auf **Stimmen des Songs verwenden**.",
-            "Die Namen erscheinen in der Legende, und jede Person sieht ihre eigene Stimme hervorgehoben ([[highlight-my-part]]).",
+            "Im Songtext zeigt jede Zeile den Namen der Person, die sie singt, in ihrer Farbe, und jede Person kann nur ihre eigenen Zeilen hell lassen ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Legt fest, wer was singt, für den Song oder für einen Gig." },
-            { role: "member", text: "Sieht die Namen in der Legende. Kann sie nicht ändern." },
+            { role: "member", text: "Sieht die Namen in der Legende und neben jeder Zeile. Kann sie nicht ändern." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, und die Mitglieder unter jeder Stimme." },
+        { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, jede Person in ihrer Farbe, und Stimme hinzufügen." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Deine eigene Stimme hervorheben",
-      summary: "Halte die Zeilen, die du singst, hell und blende die anderen etwas ab, auf deinem eigenen Gerät.",
+      title: "Nur deine Stimme sehen",
+      summary: "Wähle Alle, um jede Zeile gleich zu sehen, oder Meine Stimme, um deine Zeilen hell zu halten und die anderen etwas abzublenden, auf deinem eigenen Gerät.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["meine Stimme", "abblenden", "hervorheben", "Sänger", "Chorsänger", "abgeblendete Zeilen", "mein Part"],
+      keywords: ["meine Stimme", "alle", "abblenden", "hervorheben", "Sänger", "Chorsänger", "abgeblendete Zeilen", "mein Part"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen im Reader, in Live.",
-            "**Meine Stimme hervorheben** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
-            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgeblendet.“ Tippe auf **Verstanden**.",
-            "Um alle Zeilen gleich zu sehen, tippe auf **Meine Stimme hervorheben**, um es auszuschalten. Tippe noch einmal, um es wieder einzuschalten.",
+            "Öffne einen Song mit Gesangsstimmen im Song-Reader oder in Live.",
+            "**Meine Stimme** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
+            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
+            "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
           ],
         },
         {
           type: "list",
           items: [
             "Deine Stimme kommt aus **Wer singt was**. Ist dort nichts festgelegt, kommt sie von deinem Instrument in der Band: Mit „Backing Vocals“ siehst du Chor hervorgehoben.",
+            "Sobald der Song sagt, wer was singt, beginnt jede Zeile mit dem Namen der Person, die sie singt, in ihrer Farbe, mit **Alle** wie mit **Meine Stimme**.",
             "Zeilen, die alle singen (**Alle**), bleiben immer hell.",
-            "Der Schalter erscheint nur, wenn der Song eine Stimme für dich hat. Er wird auf diesem Gerät gemerkt und gilt für jeden Song.",
+            "**Alle** und **Meine Stimme** erscheinen nur, wenn du im Song singst. Deine Wahl wird auf diesem Gerät gemerkt und gilt für jeden Song.",
           ],
         },
       ],
@@ -2243,7 +2247,7 @@ const music: AreaText = {
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",
-      a: "„Meine Stimme hervorheben“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Meine Stimme hervorheben“, um alle zu sehen.",
+      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Alle“, um alle zu sehen.",
     },
     {
       q: "Kann ich den Klick hören?",
@@ -2293,7 +2297,7 @@ const music: AreaText = {
     { term: "Bodenmonitor", definition: "Live auf einem Dual-Screen-Gerät, wie ein Laptop gefaltet: der Song auf der aufrechten Hälfte; Akkorde, Teile und Tasten auf der flachen Hälfte.", see: "stage-mode-on-devices" },
     { term: "Offline-Setlist", definition: "Die Kopie der Setlist eines Gigs oder einer Probe, die für Orte ohne Empfang auf deinem Handy bleibt: Songtexte, Akkorde, Gesangsstimmen und deine eigenen Notizen.", see: "live-mode-offline" },
     { term: "Gesangsstimme", definition: "Wer eine Zeile oder ein paar Wörter singt: Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen, jede mit eigenem Aussehen.", see: "voice-parts" },
-    { term: "Meine Stimme hervorheben", definition: "Ein Schalter auf jedem Gerät, der die Zeilen, die du singst, hell hält und die anderen etwas abblendet.", see: "highlight-my-part" },
+    { term: "Meine Stimme", definition: "Die Wahl in der Legende eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
     { term: "Einzählen", definition: "Der Countdown auf jedem Handy, im Tempo und in der Taktart des Songs, der mit LOS endet, wo die Band einsetzt.", see: "count-in" },
     { term: "Mitlaufende Markierung", definition: "In Live leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird, im Takt mit dem Leader. Am Anfang an; jedes Gerät kann sie in den Optionen ausblenden.", see: "follow-the-tempo" },
   ],

@@ -1,11 +1,11 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookOpen, Loader2, Music, Pause, Play, Square } from '@/app/components/icons';
-import { openLyrics } from '@/lib/lyrics';
+import { BookOpen, Loader2, Music, Pause, Play, Square, X } from '@/app/components/icons';
+import { openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { IconButton } from '@/app/components/bw/Screen';
 import { openSongResource } from '@/lib/services/songFiles';
-import { seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { useT } from '@/lib/i18n';
 
 const clock = (s: number) => {
@@ -32,7 +32,10 @@ export const MiniPlayer: React.FC = () => {
   // list and lift their bottom action above it (release gate 2: it covered the last
   // Contracts card and, on the iPad, "Create document"). styles/index.css.
   const box = React.useRef<HTMLDivElement | null>(null);
-  const shown = !!p.track;
+  // The reader open on this song has the player in it (Practice, case 47): one player on screen.
+  const reader = useLyricsDoc();
+  const inReader = !!p.track && !!reader?.songId && reader.songId === p.track.id;
+  const shown = !!p.track && !inReader;
   React.useLayoutEffect(() => {
     const root = document.documentElement;
     const clear = () => {
@@ -77,7 +80,7 @@ export const MiniPlayer: React.FC = () => {
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence>
-      {p.track && (
+      {p.track && !inReader && (
         <motion.div
           key="mini-player"
           ref={box}
@@ -138,7 +141,9 @@ export const MiniPlayer: React.FC = () => {
                 }
               />
             )}
-            <IconButton label={tr('Stop')} variant="sheet" size="sm" icon={<Square />} onClick={stopPlayer} />
+            {/* Stop goes back to 0:00 and the player stays; X closes it (case 47). */}
+            {p.status !== 'error' && <IconButton label={tr('Stop')} variant="sheet" size="sm" icon={<Square />} disabled={busy} onClick={rewindPlayer} />}
+            <IconButton label={tr('Close the player')} variant="sheet" size="sm" icon={<X />} onClick={stopPlayer} />
           </div>
           {p.duration > 0 && p.status !== 'error' && (
             <input

@@ -1,0 +1,95 @@
+import React from 'react';
+import { Capacitor } from '@capacitor/core';
+import { FileText, Loader2 } from '@/app/components/icons';
+import { PillButton } from '@/app/components/bw';
+import { useT } from '@/lib/i18n';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { resolveSongFileUrl } from '@/lib/services/songFiles';
+import { openBandChart, CHART_OFFLINE_MISSING } from '@/lib/bandChartOpen';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { cn } from './utils';
+
+/** What the score file is, from its name: a picture shows as one, anything else as a document. */
+export function scoreKind(ref: string): 'image' | 'pdf' {
+  const path = ref.split(/[?#]/)[0].toLowerCase();
+  return /\.(png|jpe?g|webp|gif|heic)$/.test(path) ? 'image' : 'pdf';
+}
+
+/**
+ * A browser on Android (the app's WebView included) can't draw a PDF in a
+ * page: there the score opens in the phone's own viewer, one tap away.
+ * Everywhere else (the web, iPhone, iPad) it shows in the view itself.
+ */
+const inlinePdf = () => Capacitor.getPlatform() !== 'android';
+
+/** The score's address to show: a signed link online; offline, the copy a gig's pack keeps on this device. */
+async function scoreUrl(ref: string, userId: string | null | undefined, songId: string | null | undefined): Promise<string | null> {
+  if (getIsNetworkOnline()) {
+    const url = await resolveSongFileUrl(ref).catch(() => null);
+    if (url) return url;
+  }
+  if (!userId || !songId || !Capacitor.isNativePlatform()) return null;
+  const { bandChartFromPacks } = await import('@/lib/livePackStore');
+  const kept = await bandChartFromPacks(userId, songId, ref).catch(() => null);
+  if (!kept?.local) return null;
+  const { Filesystem } = await import('@capacitor/filesystem');
+  const { uri } = await Filesystem.getUri({ path: kept.local.path, directory: kept.local.directory as never });
+  return Capacitor.convertFileSrc(uri);
+}
+
+/**
+ * The score uploaded to a song (songs.chart_url), as a view next to Lyrics,
+ * Lyrics & chords and the Chord chart (case 46): in Practice, Live and the
+ * rehearsal page alike (SongBody).
+ */
+export const ScoreView: React.FC<{ score: string; songId?: string | null; title?: string; className?: string }> = ({ score, songId, title, className }) => {
+  const t = useT();
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const [state, setState] = React.useState<{ ref: string; url: string | null } | null>(null);
+  const [problem, setProblem] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    setProblem(null);
+    void scoreUrl(score, userId, songId).then((url) => live && setState({ ref: score, url }));
+    return () => {
+      live = false;
+    };
+  }, [score, userId, songId]);
+  const kind = scoreKind(score);
+  const open = async () => {
+    setProblem(null);
+    const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
+    if (r === 'offline-missing') setProblem(t(CHART_OFFLINE_MISSING));
+    else if (r === 'failed') setProblem(t('Could not open the chart. Try again.'));
+  };
+  const url = state?.ref === score ? state.url : undefined;
+  const label = title ? t('Score · {title}', { title }) : t('Score');
+  return (
+    <div data-testid="score-view" className={cn('w-full flex flex-col gap-3 pt-4', className)}>
+      {url === undefined ? (
+        <div className="flex items-center justify-center py-16" role="status" aria-label={t('Loading…')}>
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : url && kind === 'image' ? (
+        <img src={url} alt={label} className="w-full h-auto rounded-[12px] bg-white" />
+      ) : url && inlinePdf() ? (
+        <iframe src={url} title={label} className="w-full rounded-[12px] bg-white border-0" style={{ height: 'max(70vh, 480px)' }} />
+      ) : (
+        <div className="flex flex-col items-start gap-3 rounded-[20px] bg-card text-card-foreground p-4">
+          <FileText className="w-6 h-6" aria-hidden />
+          <p className="bw-body-md">
+            {url ? t('This phone shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
+          </p>
+          <PillButton size="md" fullWidth={false} onClick={() => void open()}>
+            {t('Open the score')}
+          </PillButton>
+        </div>
+      )}
+      {problem && (
+        <p role="alert" className="bw-body-sm text-destructive">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+};

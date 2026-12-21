@@ -110,3 +110,12 @@
 [data-chord-passing='word'] > .bw-chord {
   visibility: hidden;
 }
+
+/* Practice counting in (case 48): the first line to sing is lit before bar 1,
+   as the line being sung will be. */
+[data-practice-first] {
+  color: inherit;
+  background-color: color-mix(in srgb, var(--accent-gig, #d5fb46) 22%, transparent);
+  box-shadow: -3px 0 0 0 var(--accent-gig, #d5fb46);
+  border-radius: 0 4px 4px 0;
+}

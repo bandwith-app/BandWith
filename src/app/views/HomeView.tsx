@@ -25,7 +25,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
-import { openSongPage } from '@/lib/services/rehearsalNotes';
+import { openPracticeSong } from '@/lib/practiceOpen';
 import { repeatDates } from '@/lib/recurrence';
 import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
 import { money } from '@/lib/currency';
@@ -627,8 +627,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
-    onPractise: (songId) => {
-      if (contextBand?.id) void openSongPage(songId, contextBand.id);
+    // Case 57: the reader opens at once (loading, then the song; offline, the copy on this phone; or why not).
+    onPractise: (songId, title) => {
+      if (contextBand?.id) void openPracticeSong(songId, contextBand.id, { title, userId: currentUserId });
     },
   };
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).

@@ -15,6 +15,7 @@ import {
   type SongView,
 } from '@/lib/songFormat';
 import { ChordChartView } from './ChordChart';
+import { ScoreView } from './ScoreView';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
@@ -25,7 +26,7 @@ const listeners = new Set<() => void>();
 const readChoice = (): SongView | null => {
   try {
     const v = localStorage.getItem(VIEW_KEY);
-    return v && (SONG_VIEWS as string[]).includes(v) ? (v as SongView) : null;
+    return v && ([...SONG_VIEWS, 'score'] as string[]).includes(v) ? (v as SongView) : null;
   } catch {
     return null;
   }
@@ -70,7 +71,7 @@ export function useSongViewPreference(): [SongView, (v: SongView) => void] {
  * (`chords`, `structure`) stay, so everyone's pick carries over.
  */
 export const songViewLabel = (v: SongView, t: (k: string) => string) =>
-  v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Lyrics & chords') : t('Chord chart');
+  v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Lyrics & chords') : v === 'score' ? t('Score') : t('Chord chart');
 
 /** Lyrics · Lyrics & chords · Chord chart: one tap switches (only the views this song has). */
 export const SongViewTabs: React.FC<{
@@ -164,10 +165,15 @@ export const SongBody: React.FC<{
   chartClassName?: string;
   /** The chart's "What the symbols mean" legend (off on the floor wedge, read at a glance). */
   showLegend?: boolean;
-}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true }) => {
+  /** The song (the score's copy kept on this device, offline). */
+  songId?: string | null;
+  title?: string;
+}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title }) => {
   const t = useT();
   const shown = resolveView(view, song);
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
+  // The score uploaded to the song (case 46): the file itself.
+  if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
   if (shown === 'structure') {
     return song.chart ? (
       <ChordChartView chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />

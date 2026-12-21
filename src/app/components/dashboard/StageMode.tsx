@@ -145,6 +145,8 @@ export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongF
   chart?: SongChart;
   /** songs.audio_url: what the Regia plays (stage manager mode). */
   audio?: string;
+  /** songs.chart_url: the score, a view like the others (case 46; livePack.songFromRow). */
+  score?: string;
 }
 
 /**
@@ -421,7 +423,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   const [songView, setSongView] = useSongViewPreference();
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const lyricsContent = useMemo(() => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart }), [lyricsSong?.lyrics, lyricsSong?.chart]);
+  // The score uploaded to the song is a view like the others (case 46).
+  const lyricsContent = useMemo(
+    () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null }),
+    [lyricsSong?.lyrics, lyricsSong?.chart, lyricsSong?.score],
+  );
   const shownView = resolveView(songView, lyricsContent);
   const showChords = showLyrics && shownView !== 'lyrics';
   // Live v2: the NOW box reads the chords where the song body draws them (bars or lyrics).
@@ -478,7 +484,13 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
-  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: currentSong, isLeader: !!live?.isLeader, regiaPlaying, style: countStyle, v2: !!live?.v2 });
+  // Case 68: counted in at the tempo of the first section played (an intro left out of the order doesn't set it).
+  const countInSong = useMemo(() => {
+    if (!currentSong || !followSong || followSong.id !== currentSong.id) return currentSong;
+    const track = trackArrangementFor(followSong.trackArrangement, followSong.audio);
+    return { ...currentSong, arrangement: resolveArrangement(followSong.arrangement, followSong.setlistArrangement, { track }) };
+  }, [currentSong, followSong]);
+  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, style: countStyle, v2: !!live?.v2 });
   const [countSheet, setCountSheet] = useState(false);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =
@@ -983,7 +995,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         }}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
-        playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
+        playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(countInSong ?? currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
         hint={trackOn ? t('Track + band') : undefined}
         onOptions={p.onOptions}
         style={p.style}
@@ -1599,6 +1611,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                 <SongBody
                   song={lyricsContent}
                   view={songView}
+                  songId={lyricsSong?.songId}
+                  title={lyricsSong?.title}
                   size={lyricsSize.size}
                   muted="text-white/60"
                   line="border-white/25"
@@ -1905,6 +1919,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                     <SongBody
                       song={lyricsContent}
                       view={songView}
+                      songId={lyricsSong?.songId}
+                      title={lyricsSong?.title}
                       size={lyricsSize.size}
                       muted="text-white/60"
                       line="border-white/25"

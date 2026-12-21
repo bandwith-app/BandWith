@@ -1092,7 +1092,7 @@ span.bw-voice-bv[data-voice-cont='true'] {
   font-style: normal;
   font-variant-caps: normal;
 }
-/* "Highlight my part": the parts I don't sing step back a little. */
+/* My part (Everyone / My part chips): the parts I don't sing step back a little. */
 [data-voice-dim='true'] {
   opacity: 0.5;
 }

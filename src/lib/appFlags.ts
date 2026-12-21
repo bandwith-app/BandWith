@@ -22,7 +22,7 @@ import { onAppResume } from '@/lib/appResume';
 export const APP_FLAG_DEFAULTS = {
   /** Offline live pack: downloads ahead of time, consent sheet, ready rows, Settings › Offline & live. */
   live_pack: true,
-  /** Voice part colours, legend, Highlight my part, Who sings what, the Voice row of the chord editor. */
+  /** Voice part colours, legend, Everyone / My part, Who sings what, the Voice row of the chord editor. */
   voice_parts: true,
   /** Follow the tempo (the playhead) on Stage. */
   follow_tempo: true,

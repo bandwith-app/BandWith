@@ -145,7 +145,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can the lyrics show who sings which line?',
-      a: 'Yes. In BandWith an admin marks a line, or a few words, as Lead, 2nd voice, Backing, All or Spoken, and says who sings what. Each part looks different in the lyrics, and with Highlight my part every singer sees their own lines bright and the rest dimmed, in the reader and on stage.',
+      a: 'Yes. In BandWith an admin marks a line, or a few words, as Lead, 2nd voice, Backing, All or Spoken, and says who sings what: each singer gets a color, and their name shows next to their lines. Each part looks different in the lyrics, and with My part every singer sees their own lines bright and the rest dimmed, in the reader and on stage. Everyone shows every line.',
     },
   ],
   stage: [
