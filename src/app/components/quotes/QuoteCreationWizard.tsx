@@ -4155,11 +4155,17 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <div className="max-w-xl mx-auto w-full">{!laptopPose && editActionsWithNotice}</div>
           </div>
         </div>
-        {/* Laptop pose: the same sections and actions on the Deck. */}
+        {/* Laptop pose: the same sections and actions on the Deck. Like the
+            new-quote steps (and the gig wizard), the actions stay pinned to
+            the Deck's bottom edge above the bar (`.bw-deck-actions`): in the
+            flow they scrolled under its pill (Close + profile), and a tap on
+            Save & share's left half closed the editor (urgent 12-20). */}
         {renderQuoteDesk(
           <>
             {renderEditAccordionView()}
-            {editActionsWithNotice}
+            <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
+              {editActionsWithNotice}
+            </div>
           </>,
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
@@ -4678,9 +4684,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             activeColor="var(--surface-inverse)"
           />
           {stepBody}
-          {/* Like the gig wizard's, the actions stay in reach on the Deck
-              (whose own bottom padding already clears the rail). */}
-          <div className="sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
+          {/* Like the gig wizard's, the actions stay in reach on the Deck,
+              pinned to its bottom edge above the bar (`.bw-deck-actions`). */}
+          <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
             {stepActionsWithNotice}
           </div>
         </>,

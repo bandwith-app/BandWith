@@ -826,6 +826,25 @@
 .bw-fold-split--stage .bw-fold-deck {
   background: #0d0d0d;
 }
+/* A Deck form with its own pinned action bar (`.bw-deck-actions`: the quote
+   wizard and the quote editor) ends at the Deck's bottom edge: the bar itself
+   keeps its buttons above the floating tab bar and paints the strip it floats
+   on, like the hubs' bottom bars. With the room left on the Deck instead, the
+   form scrolled on under the bar, and the editor's Save & share lay under the
+   pill's Close (urgent 12-20). */
+:root .bw-fold-split:not(.bw-fold-split--stage) .bw-fold-deck:has(.bw-deck-actions) {
+  padding-bottom: 0;
+}
+.bw-fold-deck .bw-deck-actions {
+  padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));
+}
+:root[data-bw-mini-player] .bw-fold-deck .bw-deck-actions {
+  padding-bottom: max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px));
+}
+/* Keyboard up: the bar is under the keys, so the strip goes to the form. */
+:root[data-keyboard="open"] .bw-fold-deck .bw-deck-actions {
+  padding-bottom: 12px;
+}
 /* Display type is one step bigger than the same text on the Deck. */
 .bw-fold-display .bw-label-xs { font-size: 11px; }
 .bw-fold-display .bw-label-sm { font-size: 12px; }
