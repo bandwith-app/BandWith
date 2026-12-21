@@ -258,8 +258,9 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   await app.tab('Calendar');
   const card = app.page.locator('[id^="bw-ev-card-"]').filter({ hasText: 'Hudson Valley Wedding' }).filter({ visible: true }).first();
   await card.scrollIntoViewIfNeeded();
-  // Two panes: the gig is already open beside the list when the chip is tapped.
-  if (await isWide(app)) {
+  // Two panes side by side: the gig is already open beside the list when the chip is tapped.
+  // (A tablet held upright is wide with one pane: there the gig would cover the list.)
+  if (await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'))) {
     // The card's own button lies over its text (aria-labelledby: the whole card).
     await card.locator(':scope > button[aria-labelledby]').click();
     await expect(eventDetail(app)).toBeVisible();
