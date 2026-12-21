@@ -1889,7 +1889,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       travelIncluded: isEditing && travelUnchanged && initialData?.travelIncluded !== undefined ? initialData.travelIncluded : travelMode !== 'separate',
       travelFee: effectiveTravelFee,
       travelDistanceKm,
-      travelMode,
+      // Second review LOW 4: travel left alone keeps its stored mode, none included (a quote
+      // saved before the mode existed): the PDF's travel line reads it.
+      travelMode: isEditing && travelUnchanged ? initialData?.travelMode : travelMode,
       accommodationNeeded:
         isEditing && accommodationUnchanged && initialData?.accommodationNeeded !== undefined
           ? initialData.accommodationNeeded

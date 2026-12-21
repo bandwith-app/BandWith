@@ -29,6 +29,7 @@ globalThis.ResizeObserver = class {
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 import { clientQuoteItems } from '@/lib/services/quoteLinks';
+import { pdfTravelTerms } from '@/lib/services/quotePdf';
 import { localDatePlus } from '../quoteEditOpen';
 
 afterEach(cleanup);
@@ -161,6 +162,20 @@ describe('a save keeps what the client page shows (#295, review #5)', () => {
     const after = clientQuoteItems({ ...legacy, ...saved } as never, 'en');
     expect(after).toEqual(before);
     expect([saved.soundFee, saved.travelFee, saved.soundIncluded, saved.productionTier, saved.travelIncluded]).toEqual([900, 150, true, 'none', true]);
+  });
+  // Second review LOW 4: saved before travelMode existed, travel not included, with a fee.
+  // The PDF read "Complete travel expenses included" (no mode); a rename saved 'separate'
+  // and the PDF turned it into "Travel expenses: $150".
+  it('renamed, a quote saved without a travel mode keeps its PDF travel line', async () => {
+    const old = { ...legacy, travelMode: undefined, travelIncluded: false, travelFee: 150 };
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={old as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('Editing');
+    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala 2027' } });
+    const saved = await saveNow(onCreate);
+    const before = pdfTravelTerms(old as never, 'en', '$');
+    expect(before).toBe('Complete travel expenses included');
+    expect(pdfTravelTerms({ ...old, ...saved } as never, 'en', '$')).toBe(before);
   });
 });
 
