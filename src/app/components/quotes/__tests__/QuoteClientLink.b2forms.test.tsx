@@ -131,6 +131,15 @@ describe('142 · a gig not confirmed says so', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
   });
+
+  it('the answer card above already offers Try again: the row says it failed, with no second button', async () => {
+    markQuoteConfirmFailed(QUOTE_ID);
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} gigRetryAbove onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect((await screen.findByText('Not confirmed yet')).className).toMatch(/text-destructive/);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
 });
 
 describe('Review H1 · an accepted quote is not a failure', () => {
