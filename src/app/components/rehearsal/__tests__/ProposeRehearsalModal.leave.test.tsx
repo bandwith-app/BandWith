@@ -87,3 +87,23 @@ describe('propose rehearsal: sending (272, 316)', () => {
     expect(screen.queryByText(/row-level/)).toBeNull();
   });
 });
+
+describe('propose rehearsal: its own save running (Dec 21 review)', () => {
+  it('X opens no question while the create is pending; after it fails the text is still there', async () => {
+    let done: (v: unknown) => void = () => {};
+    svc.create.mockReturnValue(new Promise((r) => { done = r; }));
+    const { onClose } = await open();
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => {
+      done({ data: null, error: { message: 'x', code: '42501' } });
+    });
+    expect((screen.getByLabelText('Topic') as HTMLInputElement).value).toBe('Tighten the wedding set');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
