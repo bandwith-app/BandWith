@@ -77,6 +77,7 @@ describe('317: Repertoire with no signal', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Harlem Nocturne');
     fireEvent.click(screen.getAllByRole('button').filter((b) => /add song/i.test((b.textContent || '').trim()))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Write it/ }));
     fireEvent.change(await screen.findByLabelText(/song title/i), { target: { value: 'Brooklyn Bridge Blues' } });
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Add song' }).pop()!);

@@ -387,7 +387,7 @@ describe('Files in Words: what is there is visible and removable', () => {
   });
 
   it('case 50: with no recording, Easy lists the four ways; each opens its own field, saved in its own place', async () => {
-    render(<SongPage {...props({ song: { ...song, audio_url: null, youtube_url: null, spotify_id: null } as Song })} />);
+    render(<SongPage {...props({ song: { ...song, audio_url: undefined, youtube_url: undefined, spotify_id: undefined } as Song })} />);
     const editor = await openEditor('Easy');
     const ways = () => within(editor).queryByRole('group', { name: 'Add a recording' });
     expect(within(ways()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Upload a file', 'Dropbox or Drive linkFollows the lyrics', 'YouTubeVideo stays visible', 'SpotifyIts own player']);
