@@ -43,5 +43,6 @@ plan screen says the first payment is today, the account is saved with the
 founding price, and a refund inside the window gives the band back its free
 months.
 
-When every row reads `true` (Paddle's restore reads empty), the hub tells the
+When every row reads `true` (Paddle's restore reads empty; Apple's refund stays
+`false` in the sandbox, see step 4), the hub tells the
 owner; turning `plans_checkout` on stays the owner's call.
