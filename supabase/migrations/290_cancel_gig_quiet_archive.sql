@@ -1,0 +1,371 @@
+-- ============================================================================
+-- 290 · Cancel a gig, remove a past one (Dec 20 feedback, block 4 E3, #74 #75).
+--
+-- #74: "Remove from archive" on a past event deleted it and 178's
+-- bw_trg_event_changed sent the lineup "Gig cancelled … was removed from the
+-- calendar" (and 086's bw_trg_deputy_gig_changed told its subs) for a gig
+-- played long ago. A deleted event whose show is over in the band's time
+-- (bw_event_over, below: as the app's isGigOver, the day after it, or the end
+-- of a show that runs past midnight) now tells nobody. A cancelled gig that is
+-- deleted is not announced a second time either (the subs' trigger already
+-- skipped it). The hold's bookkeeping (bw_date_hold_gone) runs as before.
+--
+-- #75: the app's new "Cancel gig" sets status 'cancelled' (the lineup is told
+-- "Gig cancelled", as 178 does) and keeps the gig and everything on it; Undo
+-- and "Put the gig back" set it to 'confirmed' again. 178 said nothing then:
+-- the people told it was off now get "Gig back on" (event_update, data
+-- back_on), and the subs still asked or booked get a new request / their
+-- recap again (086's bw_deputy_notify kinds 'request' and 'recap').
+--
+-- Re-creates 178's bw_trg_event_changed and 086's bw_trg_deputy_gig_changed
+-- with the same signatures, SECURITY DEFINER and search_path; their triggers
+-- are left as they are. New helper bw_event_over (no grant to anyone: the
+-- triggers call it). No table, column, policy or row is changed; no grant
+-- changes.
+-- Needs 178 (bw_trg_event_changed, bw_event_quote_private), 216
+-- (bw_band_time_zone) and 086 (bw_deputy_notify).
+-- ============================================================================
+BEGIN;
+
+DO $guard$
+BEGIN
+  IF to_regprocedure('public.bw_trg_event_changed()') IS NULL
+     OR to_regprocedure('public.bw_event_quote_private(uuid, text, text, uuid)') IS NULL
+     OR to_regprocedure('public.bw_band_time_zone(uuid)') IS NULL
+     OR to_regprocedure('public.bw_trg_deputy_gig_changed()') IS NULL
+     OR to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL THEN
+    RAISE EXCEPTION '290 needs 178 (bw_trg_event_changed, bw_event_quote_private), 216 (bw_band_time_zone) and 086 (bw_trg_deputy_gig_changed, bw_deputy_notify)';
+  END IF;
+END;
+$guard$;
+
+-- The show is over in the band's time zone (New York for a personal event):
+-- from the day after it, or from its end when it runs past midnight. No day:
+-- never over.
+CREATE OR REPLACE FUNCTION public.bw_event_over(p_band uuid, p_day date, p_start time, p_end time)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+  SELECT p_day IS NOT NULL
+     AND (now() AT TIME ZONE public.bw_band_time_zone(p_band))
+         >= CASE WHEN p_start IS NOT NULL AND p_end IS NOT NULL AND p_end < p_start
+                 THEN (p_day + 1) + p_end
+                 ELSE (p_day + 1)::timestamp END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_event_over(uuid, date, time, time) FROM PUBLIC, anon, authenticated;
+
+-- 178's, with the past delete quiet and the gig back on announced (290).
+CREATE OR REPLACE FUNCTION public.bw_trg_event_changed()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_kind text;
+  v_label text;
+  v_when text;
+  v_changes text[] := '{}';
+  v_recipients uuid[];
+  v_data jsonb;
+  v_was_quote boolean;
+  v_is_quote boolean;
+  v_hold_changed boolean;
+  -- 290: the event's day and show are over (the band's time).
+  v_over boolean := false;
+  ev record;
+BEGIN
+  IF TG_OP = 'DELETE' THEN ev := OLD; ELSE ev := NEW; END IF;
+  -- 178: the hold's lock before any write to event_date_holds. The UPDATE
+  -- already holds the events row, so the order is: events row, then the
+  -- hold's lock, then the hold row. Everywhere: quote_links row, quotes
+  -- row, events row, hold's lock, hold row. The quote triggers lock the
+  -- events row before the hold's lock too (a link write: its quotes row
+  -- before that); bw_answer_date_hold takes the events row (KEY SHARE, as
+  -- its FK would) before the lock; the sweep takes the lock and the hold
+  -- row, never the events row. Personal events (no band) have no hold: no
+  -- lock.
+  IF OLD.band_id IS NOT NULL OR (TG_OP = 'UPDATE' AND NEW.band_id IS NOT NULL) THEN
+    PERFORM pg_advisory_xact_lock(178, hashtext(ev.id::text));
+  END IF;
+  v_kind := CASE WHEN lower(coalesce(ev.event_type::text, 'gig')) = 'rehearsal' THEN 'rehearsal' ELSE 'gig' END;
+  v_label := CASE WHEN v_kind = 'rehearsal' THEN 'Rehearsal' ELSE 'Gig' END;
+  v_when := coalesce(to_char(ev.event_date, 'Dy DD Mon'), 'date TBD') ||
+            CASE WHEN coalesce(ev.start_time, ev."time") IS NOT NULL
+                 THEN ' · ' || to_char(coalesce(ev.start_time, ev."time"), 'HH24:MI') ELSE '' END;
+  ev.title := coalesce(ev.title, v_label);
+  v_data := jsonb_build_object(
+    'event_id', ev.id,
+    'event_title', ev.title,
+    'event_type', ev.event_type::text,
+    'event_date', ev.event_date,
+    'subtitle', ev.title,
+    'tag', 'event-' || ev.id
+  );
+  -- 178: a quote, or a quote cancelled before it became a gig.
+  v_was_quote := OLD.band_id IS NOT NULL AND public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id);
+
+  -- A gig (confirmed or played, from a quote, or with a hold row) keeps a
+  -- record that it was one before anything changes, so a later cancel is a
+  -- gig's cancel even when it predates 178 (no history cut-off: its chat was
+  -- the lineup's). Released at once: no hold, and the sweep ignores it while
+  -- it is a gig.
+  IF TG_OP = 'UPDATE' AND NOT v_was_quote AND OLD.band_id IS NOT NULL AND OLD.quote_id IS NULL
+     AND lower(coalesce(OLD.status::text, '')) IN ('confirmed', 'completed')
+     AND lower(coalesce(OLD.event_type::text, '')) <> 'rehearsal'
+     AND (EXISTS (SELECT 1 FROM quotes q WHERE q.converted_to_event_id = OLD.id)
+          OR EXISTS (SELECT 1 FROM event_date_holds h WHERE h.event_id = OLD.id AND h.confirmed_once_at IS NULL)) THEN
+    INSERT INTO event_date_holds (event_id, band_id, announced_at, released_at, release_reason, confirmed_once_at)
+    VALUES (OLD.id, OLD.band_id, now(), now(), 'pre178', now())
+    ON CONFLICT (event_id) DO UPDATE SET confirmed_once_at = EXCLUDED.confirmed_once_at
+      WHERE event_date_holds.confirmed_once_at IS NULL;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    -- 290 (Dec 20 feedback #74): removed from the archive, a past event tells
+    -- nobody ("Gig cancelled" went out for a gig played a year ago); the
+    -- hold's bookkeeping below still runs.
+    v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),
+      coalesce(OLD.start_time, OLD."time"), OLD.end_time);
+    IF v_was_quote THEN
+      -- 178: the quote's name only to its admins; members: "free again".
+      IF NOT v_over THEN
+        PERFORM public.bw_notify(public.bw_active_band_member_ids(OLD.band_id, true), OLD.band_id, 'event_cancelled',
+          v_label || ' cancelled', OLD.title || ' · ' || v_when || ' was removed from the calendar.',
+          v_data || jsonb_build_object('deleted', true), OLD.id, 'event');
+      END IF;
+      PERFORM public.bw_date_hold_gone(OLD.id, OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD."time"),
+        OLD.end_time, coalesce(nullif(btrim(OLD.venue_name), ''), OLD.venue), OLD.venue_city);
+      RETURN OLD;
+    END IF;
+    -- Skip drafts nobody was told about. 290 (#74, #75): a cancelled gig was
+    -- told "cancelled" already, and a past one is only taken off the archive.
+    IF coalesce(OLD.status::text, '') IN ('draft', 'cancelled') OR v_over THEN RETURN OLD; END IF;
+    v_recipients := public.bw_event_recipient_ids(OLD.id, OLD.band_id, v_was_quote);
+    PERFORM public.bw_notify(v_recipients, OLD.band_id, 'event_cancelled',
+      v_label || ' cancelled', OLD.title || ' · ' || v_when || ' was removed from the calendar.',
+      v_data || jsonb_build_object('deleted', true), OLD.id, 'event');
+    RETURN OLD;
+  END IF;
+
+  v_is_quote := NEW.band_id IS NOT NULL AND public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id);
+
+  -- Back to a quote ("Revert to quote"): members leave its chat, and the
+  -- confirmation is undone (a live hold starts again below; one that isn't
+  -- live keeps no 'confirmed' row, so a new confirmation sets a new cut-off).
+  IF v_is_quote AND NOT v_was_quote THEN
+    -- A private period starts now (the gig's own chat before it stays).
+    PERFORM public.bw_quote_private_period(NEW.id, NEW.band_id, true,
+      lower(coalesce(OLD.status::text, '')) IN ('confirmed', 'completed'));
+    UPDATE event_date_holds SET release_reason = 'reverted'
+     WHERE event_id = NEW.id AND release_reason = 'confirmed';
+    PERFORM public.bw_quote_chat_prune(NEW.id);
+  ELSIF v_was_quote AND NOT v_is_quote THEN
+    -- Out of privacy, whatever the way (confirmed, draft or pending, made a
+    -- rehearsal, cancelled once a gig): the private period ends now.
+    PERFORM public.bw_quote_private_period(NEW.id, NEW.band_id, false);
+  END IF;
+
+  -- UPDATE
+  IF NEW.status::text IS DISTINCT FROM OLD.status::text AND NEW.status::text = 'cancelled' THEN
+    IF v_was_quote THEN
+      PERFORM public.bw_notify(public.bw_active_band_member_ids(NEW.band_id, true), NEW.band_id, 'event_cancelled',
+        v_label || ' cancelled', NEW.title || ' · ' || v_when || ' has been cancelled.',
+        v_data, NEW.id, 'event');
+      PERFORM public.bw_date_hold_sync(NEW.id, false);
+      -- Once a gig, members see it cancelled; what was written while it was
+      -- a quote again is a private period (closed above).
+      IF NOT EXISTS (SELECT 1 FROM event_date_holds h WHERE h.event_id = NEW.id
+                   AND (h.release_reason = 'confirmed' OR h.confirmed_once_at IS NOT NULL)) THEN
+        -- Never a gig: it stays a quote's, also with no hold announced yet
+        -- (a standalone tentative event): a released hold row records that.
+        INSERT INTO event_date_holds (event_id, band_id, announced_at, released_at, release_reason)
+        VALUES (NEW.id, NEW.band_id, now(), now(), 'cancelled')
+        ON CONFLICT (event_id) DO NOTHING;
+      END IF;
+      RETURN NEW;
+    END IF;
+    v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, v_was_quote);
+    PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_cancelled',
+      v_label || ' cancelled', NEW.title || ' · ' || v_when || ' has been cancelled.',
+      v_data, NEW.id, 'event');
+    RETURN NEW;
+  END IF;
+
+  -- 290 (Dec 20 feedback #75): "Cancel gig" undone (Undo, Put the gig back):
+  -- the people told it was off hear it is on again.
+  IF coalesce(OLD.status::text, '') = 'cancelled' AND lower(coalesce(NEW.status::text, '')) IN ('confirmed', 'completed')
+     AND NOT v_was_quote AND NOT v_is_quote THEN
+    v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, false);
+    PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_update',
+      v_label || ' back on', NEW.title || ' · ' || v_when || ' is on again.',
+      v_data || jsonb_build_object('back_on', true), NEW.id, 'event');
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status::text IS DISTINCT FROM OLD.status::text AND NEW.status::text = 'confirmed'
+     AND coalesce(OLD.status::text, 'draft') IN ('draft', 'pending', 'tentative') THEN
+    v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, v_is_quote);
+    PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_confirmed',
+      v_label || ' confirmed', NEW.title || ' · ' || v_when || ' is on. Check your lineup and times.',
+      v_data || jsonb_build_object('gig_confirmed', true), NEW.id, 'event');
+    IF v_was_quote THEN
+      PERFORM public.bw_date_hold_sync(NEW.id, false);
+      PERFORM public.bw_quote_event_confirmed(NEW.id);
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status::text = 'draft' THEN
+    IF v_was_quote THEN PERFORM public.bw_date_hold_sync(NEW.id, false); END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.event_date IS DISTINCT FROM OLD.event_date THEN v_changes := array_append(v_changes, 'date'::text); END IF;
+  IF coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")
+     OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN
+    v_changes := array_append(v_changes, 'time'::text);
+  END IF;
+  IF NEW.load_in_time IS DISTINCT FROM OLD.load_in_time OR NEW.soundcheck_time IS DISTINCT FROM OLD.soundcheck_time THEN
+    v_changes := array_append(v_changes, 'load-in / soundcheck'::text);
+  END IF;
+  IF NEW.venue_name IS DISTINCT FROM OLD.venue_name OR NEW.venue_address IS DISTINCT FROM OLD.venue_address
+     OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN
+    v_changes := array_append(v_changes, 'venue'::text);
+  END IF;
+
+  IF array_length(v_changes, 1) > 0 THEN
+    IF v_was_quote OR v_is_quote THEN
+      -- 178: a quote's changes, with its name, to its admins only.
+      v_recipients := public.bw_active_band_member_ids(NEW.band_id, true);
+    ELSE
+      v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, false);
+    END IF;
+    PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_update',
+      v_label || ' updated', NEW.title || ' · ' || v_when || ' — new ' || array_to_string(v_changes, ', ') || '.',
+      v_data || jsonb_build_object('changes', to_jsonb(v_changes)), NEW.id, 'event', interval '2 minutes');
+  END IF;
+
+  IF v_was_quote OR v_is_quote THEN
+    -- A new day or time: "I'm free" was for the old one. The hold's lock
+    -- first (the one bw_answer_date_hold takes), so an answer can't land
+    -- between the clear and the change.
+    IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+       OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")
+       OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN
+      PERFORM pg_advisory_xact_lock(178, hashtext(NEW.id::text));
+      DELETE FROM event_hold_answers WHERE event_id = NEW.id;
+    END IF;
+    -- What a hold shows: day, start and end time, venue name, city.
+    v_hold_changed := coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+      OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")
+      OR NEW.end_time IS DISTINCT FROM OLD.end_time
+      OR NEW.venue_name IS DISTINCT FROM OLD.venue_name OR NEW.venue IS DISTINCT FROM OLD.venue
+      OR NEW.venue_city IS DISTINCT FROM OLD.venue_city;
+    PERFORM public.bw_date_hold_sync(NEW.id, v_hold_changed);
+    -- Confirmed some other way (e.g. from 'quoted'): its lineup back in its chat.
+    IF v_was_quote AND NOT v_is_quote AND lower(coalesce(NEW.status::text, '')) IN ('confirmed', 'completed') THEN
+      PERFORM public.bw_quote_event_confirmed(NEW.id);
+    END IF;
+  END IF;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  -- A deadlock or a serialization failure fails the write (a revert lands
+  -- with its whole state or not at all); anything else never blocks the
+  -- calendar because of a notification.
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_event_changed: %', SQLERRM;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW;
+END;
+$function$;
+
+-- 086's, the same two changes for the subs (290).
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_gig_changed()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_changes text[] := '{}';
+  v_address boolean := false;
+  r record;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    -- 290 (Dec 20 feedback #74): a past gig removed from the archive tells no sub.
+    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled')
+       AND NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time) THEN
+      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = OLD.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
+        PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+      END LOOP;
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF coalesce(NEW.status, '') = 'draft' THEN RETURN NEW; END IF;
+
+  -- 290 (Dec 20 feedback #75): the gig is back on after "Cancel gig": a sub
+  -- who said yes is confirmed again, one still asked is asked again.
+  IF coalesce(OLD.status, '') = 'cancelled' AND coalesce(NEW.status, '') <> 'cancelled' THEN
+    FOR r IN SELECT q.id, q.status FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+              WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
+      PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
+    END LOOP;
+    RETURN NEW;
+  END IF;
+
+  IF coalesce(NEW.status, '') = 'cancelled' THEN
+    IF coalesce(OLD.status, '') <> 'cancelled' THEN
+      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
+        PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+      END LOOP;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
+    v_changes := array_append(v_changes, 'date'::text);
+  END IF;
+  IF coalesce(NEW.start_time, NEW.time) IS DISTINCT FROM coalesce(OLD.start_time, OLD.time)
+     OR NEW.end_time IS DISTINCT FROM OLD.end_time THEN
+    v_changes := array_append(v_changes, 'time'::text);
+  END IF;
+  IF NEW.load_in_time IS DISTINCT FROM OLD.load_in_time OR NEW.soundcheck_time IS DISTINCT FROM OLD.soundcheck_time THEN
+    v_changes := array_append(v_changes, 'load-in / soundcheck'::text);
+  END IF;
+  IF coalesce(NEW.venue_name, NEW.venue) IS DISTINCT FROM coalesce(OLD.venue_name, OLD.venue)
+     OR NEW.venue_city IS DISTINCT FROM OLD.venue_city THEN
+    v_changes := array_append(v_changes, 'venue'::text);
+  END IF;
+  v_address := NEW.venue_address IS DISTINCT FROM OLD.venue_address;
+
+  IF cardinality(v_changes) = 0 AND NOT v_address THEN RETURN NEW; END IF;
+
+  -- Only deputies who answered yes or maybe (the address only counts for a
+  -- yes: before that they never saw it).
+  FOR r IN SELECT q.id, q.status FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+            WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('available', 'maybe') LOOP
+    IF cardinality(v_changes) > 0 THEN
+      PERFORM public.bw_deputy_notify(r.id, 'changed',
+        CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
+             THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
+    ELSIF r.status = 'available' THEN
+      PERFORM public.bw_deputy_notify(r.id, 'changed', ARRAY['address']::text[]);
+    END IF;
+  END LOOP;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  -- Never block the calendar because of a notification.
+  RAISE WARNING 'bw_trg_deputy_gig_changed: %', SQLERRM;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_gig_changed() FROM PUBLIC, anon, authenticated;
+
+COMMIT;

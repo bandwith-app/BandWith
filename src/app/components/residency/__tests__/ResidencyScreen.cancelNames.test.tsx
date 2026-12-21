@@ -105,7 +105,8 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     renderPage({ onNotify });
     await screen.findByText('Edit all upcoming nights');
     fireEvent.click(within(nightRow(/Dec 25/)).getByRole('button', { name: 'Cancel this night' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel this night' }));
+    const ask = await screen.findByRole('dialog', { name: 'Cancel this night?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel this night' }));
     await waitFor(() => expect(svc.cancelNight).toHaveBeenCalledWith('n2'));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Dec 25 cancelled', expect.objectContaining({ label: 'Undo' })));
     const undo = onNotify.mock.calls.find((c) => c[0] === 'Dec 25 cancelled')![1] as { onClick: () => Promise<void> };

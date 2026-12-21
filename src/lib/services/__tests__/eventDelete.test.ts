@@ -32,7 +32,7 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: { from: (table: string) => builder(table) } };
 });
-vi.mock('../setlists', () => ({ deleteSetlist: vi.fn(async () => ({ error: null })) }));
+vi.mock('../songs', () => ({ deleteSetlist: vi.fn(async () => ({ error: null })) }));
 
 import { deleteBandEvent, deleteLinkedQuotes } from '../eventDelete';
 

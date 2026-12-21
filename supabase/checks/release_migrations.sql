@@ -126,6 +126,9 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
+-- put back tells its lineup and subs; a line of 178's event trigger and of 086's subs trigger it
+-- re-creates, and of its new bw_event_over),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -359,6 +362,10 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true), NEW.id, ''event'');'),
+  ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
+  ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -448,7 +455,8 @@ source(m, pr) AS (VALUES
   ('268', '#709'),
   ('269', '#710'),
   ('270', '#718'),
-  ('271', '#718')
+  ('271', '#718'),
+  ('290', '#731')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -883,7 +891,14 @@ FROM (VALUES
           'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot'),
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
-          'bw_quote_save_musicians: a band member sent twice is stored once')
+          'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
+  -- gig put back tells its lineup and subs (the proof is its lines, markers above).
+  ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #75') > 0)
+          AND to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)') IS NOT NULL
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)'), 'EXECUTE'),
+          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: its subs asked again; bw_event_over, not callable by users')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -31,7 +31,7 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 178 → 290.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -111,6 +111,11 @@ FROM (VALUES
   -- 271 re-creates 185's lineup save: a band member stored once (185 → 271, hard: its guard
   -- raises without 185); 185's checks stay, so the marker is 271's own.
   ('bw_quote_save_musicians', '271', '185', 'WHERE e.ord < x.ord'),
+  -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
+  -- bw_event_quote_private) and 086's subs trigger function (086 is live, no order to keep):
+  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced.
+  ('bw_trg_event_changed', '290', '178', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('bw_trg_deputy_gig_changed', '290', '086', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 267 re-creates 197's suggestion review: a details suggestion handled with '{}' writes no notes
