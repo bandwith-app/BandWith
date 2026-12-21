@@ -72,6 +72,17 @@ async function openSection(app: App, step: string) {
   await app.settle();
 }
 
+/** The element is whole inside the viewport (nothing below the screen's edge). */
+async function expectOnScreen(app: App, el: ReturnType<App['page']['locator']>) {
+  const box = await el.boundingBox();
+  const vp = app.page.viewportSize()!;
+  expect(box, 'on screen').not.toBeNull();
+  expect(box!.y, 'top inside the screen').toBeGreaterThanOrEqual(0);
+  expect(box!.x, 'left inside the screen').toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height, `bottom inside the screen (${vp.height})`).toBeLessThanOrEqual(vp.height);
+  expect(box!.x + box!.width, `right inside the screen (${vp.width})`).toBeLessThanOrEqual(vp.width);
+}
+
 /** A local calendar date `days` from today, as the seed writes it. */
 const dayFromToday = (app: App, days: number) =>
   app.page.evaluate((n) => {
@@ -88,6 +99,10 @@ test.describe('293: a notification about another quote while one is being edited
     await notifyQuote(app, BIRTHDAY);
     const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
     await expect(ask).toBeVisible();
+    await app.settle();
+    // Both answers on screen, whole, on every device and pose (the sheet settled).
+    await expectOnScreen(app, ask.getByRole('button', { name: app.t('Keep editing') }).last());
+    await expectOnScreen(app, ask.getByRole('button', { name: app.t('Discard') }));
     await app.page.screenshot({ path: test.info().outputPath('ask.png') });
     await ask.getByRole('button', { name: app.t('Keep editing') }).last().click();
     await expect(ask).toBeHidden();
@@ -136,6 +151,9 @@ test.describe('293, review: every way to another quote goes through the same que
     await app.page.getByRole('button', { name: /^Rachel Kim 40th birthday party/ }).first().click();
     const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
     await expect(ask).toBeVisible();
+    await app.settle();
+    await expectOnScreen(app, ask.getByRole('button', { name: app.t('Keep editing') }).last());
+    await expectOnScreen(app, ask.getByRole('button', { name: app.t('Discard') }));
     await app.page.screenshot({ path: testInfo.outputPath('ask-list.png') });
     await ask.getByRole('button', { name: app.t('Keep editing') }).last().click();
     await expect(titleField(app)).toHaveValue('My edited title');
