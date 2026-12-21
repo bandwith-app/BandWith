@@ -774,7 +774,7 @@ export const syncQuoteHoldEvent = async (
       .update({
         title: q.eventName || q.clientName || t('Quote Event'),
         ...(q.eventDate ? { event_date: q.eventDate } : {}),
-        start_time: q.eventTimeStart || '20:00',
+        start_time: q.eventTimeStart || null,
         end_time: q.eventTimeEnd || null,
         venue_name: q.venueName || 'TBD',
         venue: q.venueName || 'TBD',

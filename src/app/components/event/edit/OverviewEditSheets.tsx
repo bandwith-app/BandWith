@@ -25,6 +25,7 @@ import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import {
   amountOf,
+  changedColumns,
   changedPatch,
   costCardPatch,
   eventCardPatch,
@@ -233,10 +234,11 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const set = (p: Partial<EventCardValues>) => setV((prev) => ({ ...prev, ...p }));
-  // Only what the admin changed (a gig with no start time yet opens on 20:00).
+  // Only the fields the admin changed are written (urgent 12-20 #73: a title
+  // edit on a gig with no start time saved 20:00 and asked the lineup again).
   const askMove = kind === 'rehearsal' && initial.recurrence !== 'once' && v.recurrence !== 'once' && !!v.date && v.date !== initial.date;
   const patch = JSON.stringify(v) !== JSON.stringify(initial)
-    ? changedPatch(event, eventCardPatch(kind, v, event, askMove ? moveScope ?? undefined : undefined))
+    ? changedColumns(event, eventCardPatch(kind, v, event, askMove ? moveScope ?? undefined : undefined))
     : null;
   const moveOnly = askMove && moveScope === 'date';
   // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
@@ -361,7 +363,8 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-start">{t('Start time')}</Label>
-          <TimePicker id="ovw-start" value={v.startTime} onChange={(x) => set({ startTime: x })} accentColor={accent} textSize="text-lg" showIcon className={PICKER_FIELD} overline={overline} />
+          {/* No start time yet: it stays empty until one is picked (8 PM too, #73). */}
+          <TimePicker id="ovw-start" value={v.startTime} onChange={(x) => set({ startTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty={!initial.startTime} emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-end">{t('End time')}</Label>
@@ -668,13 +671,11 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const dirty =
     JSON.stringify([...selected].sort()) !== JSON.stringify([...initial.ids].sort()) ||
     (kind === 'gig' && selected.some((id) => amountOf(fees[id]) !== amountOf(initial.fees[id])));
-  // A gig's fee follows its lineup: the musicians' fees plus the extra band fee.
-  const extra = extraFeeOf(event.price, initial.ids.map((id) => amountOf(initial.fees[id])));
-  const feePatch =
-    kind === 'gig'
-      ? changedPatch(event, gigFeePatch({ memberFees: wanted.map((r) => Number(r.fee) || 0), extra, tbd, wasTbd: tbd, previousPrice: event.price }))
-      : null;
-  const total = wanted.reduce((n, r) => n + (Number(r.fee) || 0), 0) + extra;
+  // What the client pays stays as it is (urgent 12-20 #70): a musician added
+  // or taken off changes the band's share, never the gig's fee. Edit fee is
+  // where the fee itself changes (and asks why it differs from a quote).
+  const gigFee = amountOf(event.price);
+  const bandShare = Math.round((gigFee - wanted.reduce((n, r) => n + (Number(r.fee) || 0), 0)) * 100) / 100;
 
   return (
     <EditSheet
@@ -690,7 +691,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       error={kind === 'gig' && feesUnknown ? t('The fees could not be loaded, so the lineup cannot be saved yet. Try again when you are back online.') : error}
       onSave={() => {
         if (kind === 'gig' && feesUnknown) return;
-        run(() => api.saveLineup(wanted, feePatch, tbd, openedIds.current));
+        run(() => api.saveLineup(wanted, null, tbd, openedIds.current));
       }}
     >
       {kind === 'gig' && rosterIds.length > 1 && (
@@ -757,9 +758,24 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
         })}
       </div>
       {kind === 'gig' && (
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
-          <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
-          <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(total)}</span>
+        <div className="flex flex-col gap-2 pt-3 border-t border-border">
+          {!tbd && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="bw-label-sm text-muted-foreground">{t('Extra band fee / services')}</span>
+              <span className="bw-label-md tabular-nums">
+                {bandShare < 0 ? `-${money(-bandShare)}` : money(bandShare)}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <span className="bw-label-sm text-muted-foreground">{t('Gig fee')}</span>
+            <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(gigFee)}</span>
+          </div>
+          {!tbd && bandShare < 0 && (
+            <p className="bw-body-sm text-muted-foreground" role="note">
+              {t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.')}
+            </p>
+          )}
         </div>
       )}
     </EditSheet>
@@ -815,12 +831,21 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 
   const memberFee = (id: string) => (tbd ? 0 : amountOf(id in fees ? fees[id] : initial.fees[id]));
   const feesChanged = members.some((m) => memberFee(m.userId) !== amountOf(initial.fees[m.userId]));
+  // The lineup may cost more than the gig's fee (Edit lineup keeps the
+  // client's price, #70). That shortfall stays as it is, out of sight: each
+  // change moves the price only by what changed (second review of 25417754a:
+  // musicians + extra reset it, $1,250 for Leo $50 lower on a $1,000 gig).
+  const offset = wasTbd
+    ? 0
+    : Math.min(0, Math.round((amountOf(event.price) - members.reduce((n, m) => n + amountOf(initial.fees[m.userId]), 0)) * 100) / 100);
+  const musicians = members.reduce((n, m) => n + memberFee(m.userId), 0);
+  // Never below nothing: fees lowered past the shortfall bring the gig to 0.
+  const bandShare = tbd ? 0 : Math.max(amountOf(extra) + offset, -musicians);
   const feePatch = gigFeePatch({
     memberFees: members.map((m) => memberFee(m.userId)),
-    extra: tbd ? 0 : amountOf(extra),
+    extra: bandShare,
     tbd,
     wasTbd,
-    previousPrice: event.price,
   });
   const newFee = amountOf(feePatch.fee);
   const offAgreed = !!agreed && !tbd && differsFromAgreed(newFee, agreed);
@@ -832,8 +857,9 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   });
   const dirty = feesChanged || !!eventPatch;
   const services = (pricing.custom_services || []).filter((s) => s.is_active);
-  const total = members.reduce((n, m) => n + memberFee(m.userId), 0) + (tbd ? 0 : amountOf(extra));
-  const match = agreed ? extraToMatch(members.map((m) => memberFee(m.userId)), agreed.total) : null;
+  const total = musicians + bandShare;
+  // The extra that brings the gig to the quote, the shortfall counted.
+  const match = agreed ? extraToMatch([...members.map((m) => memberFee(m.userId)), offset], agreed.total) : null;
 
   const save = () =>
     run(() =>
@@ -917,6 +943,11 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
         <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
         <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(total)}</span>
       </div>
+      {!tbd && bandShare < 0 && (
+        <p role="note" className="bw-body-sm text-muted-foreground">
+          {t('The musicians cost more than the gig fee. The client’s price moves only by what you change.')}
+        </p>
+      )}
       {agreed && !tbd && (
         <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
           <div className="flex items-center justify-between gap-3">

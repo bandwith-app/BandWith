@@ -8,6 +8,7 @@ import {
   EDIT_CARDS,
   EDIT_PAGE_FIELDS,
   changedPatch,
+  changedColumns,
   costCardPatch,
   eventCardPatch,
   eventCardValues,
@@ -88,7 +89,7 @@ describe('field → card coverage', () => {
       ...Object.keys(eventCardPatch('gig', eventCardValues(gig))),
       ...Object.keys(venueCardPatch('gig', venueCardValues('gig', gig))),
       ...Object.keys(notesCardPatch('gig', { clientName: 'x', notes: 'y' })),
-      ...Object.keys(gigFeePatch({ memberFees: [1], extra: 0, tbd: true, wasTbd: false, previousPrice: 0 })),
+      ...Object.keys(gigFeePatch({ memberFees: [1], extra: 0, tbd: true, wasTbd: false })),
     ]);
     const rehCols = new Set([
       ...Object.keys(eventCardPatch('rehearsal', eventCardValues(rehearsal))),
@@ -118,12 +119,12 @@ describe('event card', () => {
     });
   });
 
-  it('saves the gig columns like the Edit page (empty times null, start 20:00 by default)', () => {
+  it('saves the gig columns like the Edit page (empty times null, an empty start too: urgent 12-20 #73)', () => {
     const v = { ...eventCardValues(gig), title: '  New title ', startTime: '', endTime: '', loadInTime: '', soundcheckTime: '' };
     expect(eventCardPatch('gig', v)).toEqual({
       title: 'New title',
       event_date: '2026-12-05',
-      start_time: '20:00',
+      start_time: null,
       end_time: null,
       event_type: 'wedding',
       load_in_time: null,
@@ -185,11 +186,11 @@ describe('notes, fee and cost', () => {
   });
 
   it('saves the fee as the Edit page did', () => {
-    expect(gigFeePatch({ memberFees: [400, 400], extra: 200, tbd: false, wasTbd: false, previousPrice: '900' })).toEqual({ fee: 1000 });
-    expect(gigFeePatch({ memberFees: [400], extra: 0, tbd: true, wasTbd: false, previousPrice: '900' })).toEqual({ fee: 0, payment_status: 'tbd' });
-    expect(gigFeePatch({ memberFees: [300], extra: 0, tbd: false, wasTbd: true, previousPrice: '0' })).toEqual({ fee: 300, payment_status: 'pending' });
-    // A total of 0 keeps the fee already saved.
-    expect(gigFeePatch({ memberFees: [0], extra: 0, tbd: false, wasTbd: false, previousPrice: '750' })).toEqual({ fee: 750 });
+    expect(gigFeePatch({ memberFees: [400, 400], extra: 200, tbd: false, wasTbd: false })).toEqual({ fee: 1000 });
+    expect(gigFeePatch({ memberFees: [400], extra: 0, tbd: true, wasTbd: false })).toEqual({ fee: 0, payment_status: 'tbd' });
+    expect(gigFeePatch({ memberFees: [300], extra: 0, tbd: false, wasTbd: true })).toEqual({ fee: 300, payment_status: 'pending' });
+    // Urgent 12-20 #71: a total of 0 is saved as 0 (it brought the old fee back).
+    expect(gigFeePatch({ memberFees: [0], extra: 0, tbd: false, wasTbd: false })).toEqual({ fee: 0 });
   });
 
   it('saves a free rehearsal as 0', () => {
@@ -245,5 +246,41 @@ describe('a counted rehearsal series moved to another day keeps its number of da
   it('a title edit leaves the stored end alone', () => {
     const patch = eventCardPatch('rehearsal', { ...eventCardValues(mondays), title: 'Rehearsal B' }, { recurrence_rule: rule, date: '2027-01-04' });
     expect(patch.recurrence_rule).toEqual(rule);
+  });
+});
+
+// Urgent 12-20 #73: a gig with no start time. Correcting only its title
+// saved 20:00 as the start, so the server (258) put every yes back to
+// pending and told the lineup the gig moved to 8:00 PM; 8 PM picked by hand
+// could not be saved (it was what the sheet opened on).
+describe('a gig with no start time: only what was changed is saved', () => {
+  const noTime: EditableEvent = { ...gig, time: '19:00', timeSet: false };
+
+  it('opens with the start time empty, not on 20:00', () => {
+    expect(eventCardValues(noTime).startTime).toBe('');
+  });
+
+  it('a title edit writes the title alone', () => {
+    const v = { ...eventCardValues(noTime), title: 'Wedding at Villa Rosa (Saturday)' };
+    expect(changedColumns(noTime, eventCardPatch('gig', v))).toEqual({ title: 'Wedding at Villa Rosa (Saturday)' });
+  });
+
+  it('8 PM picked by hand is a change, and is saved', () => {
+    const v = { ...eventCardValues(noTime), startTime: '20:00' };
+    expect(changedColumns(noTime, eventCardPatch('gig', v))).toEqual({ start_time: '20:00' });
+  });
+
+  it('nothing changed: nothing to write', () => {
+    expect(changedColumns(noTime, eventCardPatch('gig', eventCardValues(noTime)))).toBeNull();
+    expect(changedColumns(gig, eventCardPatch('gig', eventCardValues(gig)))).toBeNull();
+  });
+
+  it('a gig with a start time: a title edit leaves the times alone', () => {
+    const v = { ...eventCardValues(gig), title: 'Rossi wedding' };
+    expect(changedColumns(gig, eventCardPatch('gig', v))).toEqual({ title: 'Rossi wedding' });
+  });
+
+  it('the overview keeps showing no time after a save without one', () => {
+    expect(eventDataPatch({ start_time: null }, noTime)).toMatchObject({ timeSet: false });
   });
 });

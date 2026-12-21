@@ -136,8 +136,9 @@ export function eventCardValues(ev: EditableEvent): EventCardValues {
     eventType: (ev.eventType || '').toLowerCase(),
     recurrence: recurrenceOf(ev.is_recurring, ev.recurrence_rule),
     date: ev.date || '',
-    // No start time yet: 20:00, as the Edit page offered.
-    startTime: (ev.timeSet === false ? '' : hhmm(ev.time)) || '20:00',
+    // No start time yet: it stays empty (urgent 12-20 #73: opening on 20:00
+    // saved 20:00 with any other edit, and 8 PM itself could not be saved).
+    startTime: ev.timeSet === false ? '' : hhmm(ev.time),
     endTime: hhmm(ev.endTime),
     loadInTime: hhmm(ev.loadInTime),
     soundcheckTime: hhmm(ev.soundcheckTime),
@@ -162,7 +163,7 @@ export function eventCardPatch(
   const base: Record<string, unknown> = {
     title: v.title.trim(),
     event_date: v.date,
-    start_time: v.startTime || '20:00',
+    start_time: v.startTime || null,
     end_time: v.endTime || null,
   };
   if (kind === 'rehearsal') {
@@ -323,18 +324,17 @@ export function extraFeeOf(price: unknown, memberFees: number[]): number {
 
 /**
  * events.fee and payment_status of a gig, as the Edit page saved them:
- * "Fee TBD" saves 0 and 'tbd'; leaving TBD sets 'pending'; a total of 0
- * keeps the fee already saved.
+ * "Fee TBD" saves 0 and 'tbd'; leaving TBD sets 'pending'. A total of 0 is
+ * saved as 0 (urgent 12-20 #71: it brought the old fee back).
  */
 export function gigFeePatch(opts: {
   memberFees: number[];
   extra: number;
   tbd: boolean;
   wasTbd: boolean;
-  previousPrice: unknown;
 }): Record<string, unknown> {
   const total = round2(opts.memberFees.reduce((a, b) => a + (Number(b) || 0), 0) + (Number(opts.extra) || 0));
-  const fee = opts.tbd ? 0 : total || amountOf(opts.previousPrice);
+  const fee = opts.tbd ? 0 : total;
   return {
     fee,
     ...(opts.tbd ? { payment_status: 'tbd' } : opts.wasTbd ? { payment_status: 'pending' } : {}),
@@ -416,6 +416,20 @@ export function changedPatch(ev: EditableEvent, patch: Record<string, unknown>):
 }
 
 /**
+ * Only the columns of the card's update that differ from what is saved, or
+ * null when none does. The "Title, date & times" card writes only these
+ * (urgent 12-20 #73): a title edit never rewrites the times, so the server
+ * (258) never asks the lineup again for a time nobody touched.
+ */
+export function changedColumns(ev: EditableEvent, patch: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  for (const [col, value] of Object.entries(patch)) {
+    if (changedPatch(ev, { [col]: value })) out[col] = value;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
  * The saved columns as EventData fields: the overview shows a save at once,
  * before the events list reloads.
  */
@@ -435,8 +449,9 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
         out.date = ev.seriesDate && value === ev.seriesDate ? ev.date : String(value ?? '');
         break;
       case 'start_time':
-        out.time = String(value || '20:00');
-        out.timeSet = true;
+        // No start time: the overview keeps saying so (urgent 12-20 #73).
+        out.time = value ? String(value) : ev.time;
+        out.timeSet = !!value;
         break;
       case 'end_time':
         out.endTime = str(value);

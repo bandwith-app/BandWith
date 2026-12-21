@@ -65,6 +65,7 @@ import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency"
 import { bookedUserIds } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
+import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
@@ -3338,7 +3339,7 @@ export default function AuthenticatedApp() {
           event_type: q.eventType || 'other',
           status: 'tentative' as const,
           event_date: q.eventDate || todayLocal(),
-          start_time: q.eventTimeStart || '20:00',
+          start_time: q.eventTimeStart || null,
           end_time: q.eventTimeEnd || null,
           venue_name: q.venueName || 'TBD',
           venue: q.venueName || 'TBD',
@@ -3515,11 +3516,12 @@ export default function AuthenticatedApp() {
       // saved (round 6: the row the database returns, with its own totals
       // and another admin's changes; never the wizard's copy).
       const merged = { ...q, ...dbQuoteToAppQuote(data as any) } as AppQuote;
-      const { error: eventErr } = await updateEvent(editing.eventId, {
+      // The day and times only while the gig is still a hold: one confirmed
+      // meanwhile (by anyone, lineup changed or not) keeps them, or 258 would
+      // ask everyone again (third and fourth reviews of 5363f52c3/838eae09f).
+      // One write either way; the user is told when the gig kept its own.
+      const { error: eventErr, heldBack } = await updateLinkedQuoteEvent(editing.eventId, {
         title: merged.eventName || merged.clientName || t('Quote Event'),
-        event_date: merged.eventDate,
-        start_time: merged.eventTimeStart || '20:00',
-        end_time: merged.eventTimeEnd || null,
         venue_name: merged.venueName || null,
         venue: merged.venueName || null,
         venue_city: merged.venueCity || null,
@@ -3527,22 +3529,19 @@ export default function AuthenticatedApp() {
         indoor_outdoor: merged.indoorOutdoor || null,
         fee: Number((data as any)?.total) || 0,
         client_name: merged.clientName || null,
-      } as any);
+      }, { event_date: merged.eventDate, start_time: merged.eventTimeStart || null, end_time: merged.eventTimeEnd || null });
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
-      setSaveToast(eventErr
-        ? { message: t('Quote updated, but the event was not: {error}', { error: eventErr.message }), type: 'error' }
-        : gigConfirmed
-          ? { message: t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), type: 'success' }
-          : { message: t('Quote updated'), type: 'success' });
+      setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack }, t));
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
       // quote the client already has (emailing it by itself on Send to client).
       republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then((republished) => {
         const { data: version, error: pubError, newRecipient } = republished;
         if (pubError && isGigMismatchError(pubError)) {
-          // Re-audit #1, round 3: the gig did not follow the quote (its update failed): nothing published.
-          setSaveToast({ message: t('This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.'), type: 'error' });
+          // Re-audit #1, round 3: the gig did not follow the quote: nothing published. A confirmed
+          // gig never follows a quote, so saving again would loop: fix it from the gig (fourth review).
+          setSaveToast({ message: t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), type: 'error' });
         } else if (pubError) setSaveToast({ message: t('The client page could not be updated. Try again.'), type: 'error' });
         else if (newRecipient) setSaveToast({ message: t('New client, new link: the old one no longer works. Send the quote to the new client.'), type: 'success' });
         else if (version && version > 1) setSaveToast({ message: t('The client’s page now shows version {n}.', { n: version }), type: 'success' });
@@ -4322,7 +4321,9 @@ export default function AuthenticatedApp() {
       // No venue yet: stored empty (the app shows a translated "TBD"), so
       // calendar feeds and other languages never get the English word.
       const venueFinal = location || null;
-      const timeFinal = time || "20:00";
+      // Urgent 12-20 #73 (second review): a gig with no start time keeps
+      // none; 20:00 here asked its lineup's yes again (258).
+      const timeFinal = time || null;
       const eventData: Record<string, any> = {
         band_id: realBand.id,
         title: title || t('Untitled Event'),
@@ -4407,7 +4408,7 @@ export default function AuthenticatedApp() {
         }
         const moved = await moveRehearsalDateOnly(
           { eventId: data._editingEventId, band_id: realBand.id, date: editingEventData?.date ?? null, seriesDate: editingEventData?.seriesDate ?? null },
-          { title: title || '', date, startTime: timeFinal, endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
+          { title: title || '', date, startTime: timeFinal || '', endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
         );
         if (moved.error || !moved.eventId) {
           setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
@@ -4775,7 +4776,7 @@ export default function AuthenticatedApp() {
                 // Each new musician's own fee, as on a new gig.
                 const perMemberFees: Record<string, number> = {};
                 (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || "20:00", eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+                await notifyEventMembersCreated(realBand.id, data._editingEventId, title || "Event", date, time || null, eventType, user.id, creatorName, addedOnEdit, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
               }
               if (removedOnEdit.length > 0) {
                 await notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", date, eventType, user.id, creatorName, removedOnEdit);
@@ -4835,7 +4836,7 @@ export default function AuthenticatedApp() {
               (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
               // A gig with nobody on it invites no one (an empty list would mean the whole band).
               const invites = newEventInvites(!!isRehearsalWizard, invitedIds, user.id, realBand.member_count || 1);
-              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || "20:00", eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
+              if (invites.send) await notifyEventMembersCreated(realBand.id, saved.id, title || "Event", date, time || null, eventType, user.id, creatorName, invitedIds, { venue: location, memberFees: perMemberFees, feeTbd: !!data.feeTbd });
               const invitedCount = invites.pendingCount;
               if (invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, saved.id, title || "Event", eventType, invitedCount);
             } catch (err) { console.error("Notify error:", err); }
@@ -5400,9 +5401,10 @@ export default function AuthenticatedApp() {
               ? // Tablet (docked nav, Part U · U1.5): hubs, details and Settings
                 // screens are laid out beside / above the nav and keep it, in
                 // portrait too (a/13, a/18, a/21); composers and full-screen
-                // layers hide it.
-                !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
-              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || showEditProfile || showNewChat
+                // layers hide it. The quote editor opened from a gig's options
+                // is one: in portrait the tab bar covered its Save (urgent 12-20).
+                !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || !!editingLinkedQuote || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
+              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
         }
         isAdmin={isAdmin}
         isSolo={isSolo}

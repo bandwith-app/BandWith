@@ -6611,6 +6611,9 @@ const dict: Dictionary = {
   "This request ended: its invite was used or cancelled.": "Cette demande est close : son invitation a été utilisée ou annulée.",
   "This date was already confirmed as a gig.": "Cette date était déjà confirmée comme concert.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Ce devis et son concert n’ont pas les mêmes dates ou horaires. Ouvrez le devis et enregistrez les bons (le concert suit), puis renvoyez-le.",
+  "This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.": "Ce devis et son concert n’ont pas les mêmes dates ou horaires. Change la date ou l’horaire depuis le concert lui-même, ou aligne le devis sur ceux du concert, puis renvoie-le.",
+  "The gig was confirmed meanwhile: its day and time stay.": "Le concert a été confirmé entre-temps : son jour et son horaire restent les mêmes.",
+  "The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.": "Le concert a été confirmé entre-temps : le devis est enregistré ; la formation, le jour et l’horaire du concert restent les mêmes.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "Impossible de lire la devise de ce concert, rien n’a donc été envoyé. Vérifiez votre connexion et réessayez.",
   "Asked for another musician’s spot on this gig.": "Contacté pour la place d’un autre musicien sur cette date.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Il a déjà dit oui pour cette place. Annule d’abord cette demande pour lui proposer celle-ci.",
@@ -6628,6 +6631,8 @@ const dict: Dictionary = {
   "This quote expired on {date}. Renew it for {count} days?": "Ce devis a expiré le {date}. Le renouveler pour {count} jours ?",
   "Renew from today": "Renouveler à partir d’aujourd’hui",
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Cet éditeur affichait un autre devis, rien n’a donc été enregistré. Ouvrez le devis et refaites la modification.",
+  "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Les musiciens coûtent plus que le cachet du concert. Pour changer ce que paie le client, utilise Modifier le cachet.",
+  "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Les musiciens coûtent plus que le cachet du concert. Le prix du client ne change que de ce que tu modifies.",
 };
 
 export default dict;

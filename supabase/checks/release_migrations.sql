@@ -124,6 +124,8 @@
 -- of the reminder RPC it re-creates, keeping 246's, and of its trigger function; re-audit #7: a line
 -- of the insert trigger that keeps a new quote, a duplicate too, from starting retired),
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
+-- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
+-- 20:00; a line of 090's text trigger it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -343,6 +345,7 @@ marker(m, f, txt) AS (VALUES
   ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
+  ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
@@ -428,6 +431,7 @@ source(m, pr) AS (VALUES
   ('252', '#634'),
   ('256', '#639'),
   ('262', '#691'),
+  ('273', '#0'),
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
@@ -844,6 +848,9 @@ FROM (VALUES
   -- 267 (Codex final audit 12-18, songs #8): the review handles a details suggestion without writing the notes.
   ('267', EXISTS (SELECT 1 FROM body WHERE n = 'bw_review_song_suggestion' AND strpos(src, 'IF p_applied = ''{}''::jsonb THEN') > 0),
           'bw_review_song_suggestion handles p_applied ''{}'' without writing the notes'),
+  -- 273 (urgent 12-20 #73): an invite with no start time is not announced at 20:00 (the proof is its line, markers above).
+  ('273', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'urgent 12-20 #73') > 0),
+          'bw_trg_app_notification_text: no start time gives the day only, not 20:00'),
   -- 268 (final audit 12-18 #10): the reminder body (the proof is its line, markers above), the
   -- column and the trigger that marks a quote whose gig was deleted.
   ('268', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_gig_retired' AND tg.tgrelid = to_regclass('public.events'))

@@ -6611,6 +6611,9 @@ const dict: Dictionary = {
   "This request ended: its invite was used or cancelled.": "Esta solicitud terminó: su invitación se usó o se canceló.",
   "This date was already confirmed as a gig.": "Esta fecha ya estaba confirmada como concierto.",
   "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Abre el presupuesto y guarda las correctas (el concierto se ajusta) y vuelve a enviarlo.",
+  "This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.": "Este presupuesto y su concierto tienen fechas u horas distintas. Cambia la fecha o la hora desde el propio concierto, o ajusta el presupuesto a las del concierto, y luego envíalo de nuevo.",
+  "The gig was confirmed meanwhile: its day and time stay.": "Mientras tanto se confirmó el concierto: su día y su hora se mantienen.",
+  "The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.": "El concierto se confirmó mientras tanto: el presupuesto está guardado; la formación, el día y la hora del concierto se mantienen.",
   "Couldn’t read this gig’s currency, so nothing was sent. Check your connection and try again.": "No se pudo leer la moneda de este concierto, así que no se envió nada. Revisa tu conexión y vuelve a intentarlo.",
   "Asked for another musician’s spot on this gig.": "Contactado para el puesto de otro músico en esta fecha.",
   "They said yes to that spot. Cancel that request first to ask them for this one.": "Ya dijo que sí a ese puesto. Cancela primero esa solicitud para pedirle este.",
@@ -6628,6 +6631,8 @@ const dict: Dictionary = {
   "This quote expired on {date}. Renew it for {count} days?": "Este presupuesto venció el {date}. ¿Renovarlo por {count} días?",
   "Renew from today": "Renovar desde hoy",
   "This editor was showing another quote, so nothing was saved. Open the quote and make your change again.": "Este editor mostraba otro presupuesto, así que no se guardó nada. Abre el presupuesto y vuelve a hacer el cambio.",
+  "The musicians cost more than the gig fee. To change what the client pays, use Edit fee.": "Los músicos cuestan más que el caché del concierto. Para cambiar lo que paga el cliente, usa Editar caché.",
+  "The musicians cost more than the gig fee. The client’s price moves only by what you change.": "Los músicos cuestan más que el caché del concierto. El precio del cliente cambia solo en lo que tú cambies.",
 };
 
 export default dict;
