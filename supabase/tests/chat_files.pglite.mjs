@@ -1,0 +1,221 @@
+// Migration 299 (feedback 12-20, cases 223 225): files in the chat.
+// A file sits in the private bucket chat-files at <chat id>/<sender id>/<file>.
+// Only people who can read the message that carries it can read it (the
+// messages' own read rules decide, the quote-history ones included); a
+// file no message points at, or whose message was deleted for everyone, is
+// read by nobody. Senders upload only into their own folder of a chat they
+// are in. The server checks the size, not only the app: documents up to
+// 5 MB, audio and video up to 25 MB (the bucket's limit), measured from the
+// stored object, never from what the app says.
+//
+// PGlite with stand-ins for Supabase's auth and storage, the chat tables and
+// 175's read rule on messages, then the migration. Failing first: with
+// /dev/null as the migration nothing is there and the checks FAIL.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node chat_files.pglite.mjs <repo> [299-file]
+//   node chat_files.pglite.mjs <repo> /dev/null    # before: FAILs expected
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/299_chat_files.sql`;
+const db = new PGlite();
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [CHAT, OTHER_CHAT, ANNA, BEN, OUTSIDER, LEFT] = [1, 2, 3, 4, 5, 6].map(id);
+const MB = 1024 * 1024;
+
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth; CREATE SCHEMA storage;
+GRANT USAGE ON SCHEMA public, auth, storage TO authenticated, anon;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text,
+  owner uuid DEFAULT auth.uid(), owner_id text DEFAULT auth.uid()::text, metadata jsonb);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
+CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
+  SELECT (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+GRANT EXECUTE ON FUNCTION storage.foldername(text) TO authenticated;
+
+CREATE TABLE public.profiles (id uuid PRIMARY KEY);
+CREATE TABLE public.chats (id uuid PRIMARY KEY, type text, band_id uuid, event_id uuid);
+CREATE TABLE public.chat_participants (chat_id uuid, user_id uuid, PRIMARY KEY (chat_id, user_id));
+CREATE TABLE public.messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chat_id uuid NOT NULL REFERENCES public.chats(id) ON DELETE CASCADE,
+  sender_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  content text NOT NULL,
+  message_type varchar(20) DEFAULT 'text',
+  attachments jsonb DEFAULT '[]'::jsonb,
+  metadata jsonb DEFAULT '{}'::jsonb,
+  edited boolean DEFAULT false,
+  deleted boolean DEFAULT false,
+  deleted_at timestamptz,
+  client_id uuid,
+  created_at timestamptz DEFAULT now()
+);
+-- 175's rule, reduced: the chats someone is in (people who left are out).
+CREATE TABLE public.gone (user_id uuid);
+CREATE FUNCTION public.bw_my_chat_ids() RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT coalesce(array_agg(cp.chat_id), '{}') FROM chat_participants cp
+   WHERE cp.user_id = auth.uid() AND NOT EXISTS (SELECT 1 FROM gone g WHERE g.user_id = cp.user_id) $f$;
+CREATE FUNCTION public.bw_hidden_quote_chat_ids() RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT '{}'::uuid[] $f$;
+GRANT EXECUTE ON FUNCTION public.bw_my_chat_ids(), public.bw_hidden_quote_chat_ids() TO authenticated;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.messages TO authenticated;
+CREATE POLICY messages_select_participant ON public.messages FOR SELECT TO authenticated
+  USING (chat_id = ANY ((SELECT public.bw_my_chat_ids())::uuid[]));
+CREATE POLICY messages_insert_participant ON public.messages FOR INSERT TO authenticated
+  WITH CHECK (sender_id = auth.uid() AND chat_id = ANY ((SELECT public.bw_my_chat_ids())::uuid[]));
+CREATE POLICY messages_update_own ON public.messages FOR UPDATE TO authenticated
+  USING (sender_id = auth.uid()) WITH CHECK (sender_id = auth.uid() AND chat_id = ANY ((SELECT public.bw_my_chat_ids())::uuid[]));
+
+INSERT INTO public.profiles (id) VALUES ('${ANNA}'), ('${BEN}'), ('${OUTSIDER}'), ('${LEFT}');
+INSERT INTO public.chats (id, type) VALUES ('${CHAT}', 'band'), ('${OTHER_CHAT}', 'band');
+INSERT INTO public.chat_participants (chat_id, user_id) VALUES
+  ('${CHAT}', '${ANNA}'), ('${CHAT}', '${BEN}'), ('${CHAT}', '${LEFT}'), ('${OTHER_CHAT}', '${OUTSIDER}');
+`);
+
+try {
+  await db.exec(readFileSync(MIG, 'utf8'));
+} catch (e) {
+  console.log('FAIL migration does not run:', e.message);
+  fails++;
+}
+
+const as = async (user, sql) => {
+  await db.exec(`RESET ROLE; SELECT set_config('request.jwt.claims', '${user ? JSON.stringify({ sub: user }) : ''}', false);`);
+  await db.exec(user ? 'SET ROLE authenticated' : 'SET ROLE anon');
+  try {
+    return { rows: (await db.query(sql)).rows, error: null };
+  } catch (e) {
+    return { rows: [], error: e.message };
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+};
+const put = (user, name, size, mime) =>
+  as(user, `INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('chat-files', '${name}', '${JSON.stringify({ size, mimetype: mime })}') RETURNING name`);
+const send = (user, chat, path, name, size, mime) =>
+  as(user, `INSERT INTO public.messages (chat_id, sender_id, content, file_path, file_name, file_size, file_mime)
+            VALUES ('${chat}', '${user}', 'Sent a file: ${name}', '${path}', '${name}', ${size}, '${mime}') RETURNING id, message_type, file_size, file_mime`);
+const canRead = async (user, name) => (await as(user, `SELECT name FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${name}'`)).rows.length === 1;
+
+// The bucket: private, 25 MB, the owner's file types, nothing a browser runs.
+let r;
+const bucket = (await db.query(`SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'chat-files'`)).rows[0];
+ok(!!bucket && bucket.public === false, 'the bucket chat-files exists and is private');
+ok(Number(bucket?.file_size_limit) === 25 * MB, `its limit is 25 MB (${bucket?.file_size_limit})`);
+const types = bucket?.allowed_mime_types ?? [];
+for (const m of [
+  'application/pdf', 'text/plain',
+  'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'audio/mpeg', 'audio/mp4', 'audio/wav', 'video/mp4', 'video/quicktime',
+]) ok(types.includes(m), `it takes ${m}`);
+for (const m of ['text/html', 'image/svg+xml', 'application/javascript']) ok(!types.includes(m), `it refuses ${m}`);
+
+// Columns on messages, readable and writable by the app.
+const cols = (await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'messages' AND column_name LIKE 'file\\_%'`)).rows.map((x) => x.column_name).sort();
+ok(JSON.stringify(cols) === JSON.stringify(['file_mime', 'file_name', 'file_path', 'file_size']), `messages has file_path, file_name, file_size, file_mime (${cols})`);
+
+// Uploads: only into my own folder of a chat I am in.
+const RIDER = `${CHAT}/${ANNA}/rider.pdf`;
+r = await put(ANNA, RIDER, 1200, 'application/pdf');
+ok(!r.error && r.rows.length === 1, `a member uploads into their folder of the chat (${r.error ?? ''})`);
+r = await put(ANNA, `${CHAT}/${BEN}/fake.pdf`, 10, 'application/pdf');
+ok(!!r.error, "nobody uploads into someone else's folder");
+r = await put(ANNA, `${OTHER_CHAT}/${ANNA}/x.pdf`, 10, 'application/pdf');
+ok(!!r.error, 'nobody uploads into a chat they are not in');
+r = await put(OUTSIDER, `${CHAT}/${OUTSIDER}/x.pdf`, 10, 'application/pdf');
+ok(!!r.error, 'an outsider cannot upload into the chat');
+r = await as(null, `INSERT INTO storage.objects (bucket_id, name) VALUES ('chat-files', '${CHAT}/${ANNA}/anon.pdf')`);
+ok(!!r.error, 'anon cannot upload');
+
+// Not sent yet: nobody reads it (no message carries it).
+ok(!(await canRead(BEN, RIDER)), 'a file no message points at is read by nobody');
+
+// Sent: the size and type come from the stored object, not from the app.
+r = await send(ANNA, CHAT, RIDER, 'Rider.pdf', 5, 'application/pdf');
+ok(!r.error && r.rows[0]?.message_type === 'file' && Number(r.rows[0]?.file_size) === 1200,
+  `the message carries the file, its size as stored (${r.error ?? JSON.stringify(r.rows[0])})`);
+const riderMsg = r.rows[0]?.id;
+ok(await canRead(BEN, RIDER), 'another member of the chat reads the file');
+ok(await canRead(ANNA, RIDER), 'the sender reads it');
+ok(!(await canRead(OUTSIDER, RIDER)), 'an outsider cannot read it');
+ok(!(await canRead(null, RIDER)), 'anon cannot read it');
+await db.exec(`INSERT INTO public.gone (user_id) VALUES ('${LEFT}')`);
+ok(!(await canRead(LEFT, RIDER)), 'someone who left the chat cannot read it');
+
+// Server-side limits: documents 5 MB, audio and video 25 MB.
+const BIG_DOC = `${CHAT}/${ANNA}/stage-plan.pptx`;
+await put(ANNA, BIG_DOC, 8 * MB, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+r = await send(ANNA, CHAT, BIG_DOC, 'Stage plan.pptx', 1000, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+ok(!!r.error && /chat_file_too_large/.test(r.error), `an 8 MB document is refused by the server, whatever the app says (${r.error ?? 'saved'})`);
+const DOC5 = `${CHAT}/${ANNA}/five.pdf`;
+await put(ANNA, DOC5, 5 * MB, 'application/pdf');
+r = await send(ANNA, CHAT, DOC5, 'Five.pdf', 5 * MB, 'application/pdf');
+ok(!r.error, `a 5 MB document goes (${r.error ?? ''})`);
+const DEMO = `${CHAT}/${ANNA}/intro.mp3`;
+await put(ANNA, DEMO, 20 * MB, 'audio/mpeg');
+r = await send(ANNA, CHAT, DEMO, 'Intro idea.mp3', 20 * MB, 'audio/mpeg');
+ok(!r.error, `a 20 MB recording goes (${r.error ?? ''})`);
+const CLIP = `${CHAT}/${ANNA}/clip.mp4`;
+await put(ANNA, CLIP, 26 * MB, 'video/mp4');
+r = await send(ANNA, CHAT, CLIP, 'Clip.mp4', 1, 'video/mp4');
+ok(!!r.error && /chat_file_too_large/.test(r.error), 'a 26 MB video is refused');
+
+// A message can only carry the sender's own upload in that chat.
+r = await send(ANNA, CHAT, `${CHAT}/${ANNA}/never-uploaded.pdf`, 'Ghost.pdf', 10, 'application/pdf');
+ok(!!r.error, 'a message cannot point at a file that was never uploaded');
+await put(OUTSIDER, `${OTHER_CHAT}/${OUTSIDER}/secret.pdf`, 10, 'application/pdf');
+r = await send(OUTSIDER, OTHER_CHAT, `${OTHER_CHAT}/${OUTSIDER}/secret.pdf`, 'Secret.pdf', 10, 'application/pdf');
+ok(!r.error, `the outsider sends a file in their own chat (${r.error ?? ''})`);
+await db.exec(`INSERT INTO public.chat_participants (chat_id, user_id) VALUES ('${OTHER_CHAT}', '${ANNA}')`);
+r = await send(ANNA, CHAT, `${OTHER_CHAT}/${OUTSIDER}/secret.pdf`, 'Secret.pdf', 10, 'application/pdf');
+ok(!!r.error, "a message cannot carry another chat's file into this chat");
+r = await send(BEN, CHAT, RIDER, 'Rider.pdf', 1200, 'application/pdf');
+ok(!!r.error, "a message cannot carry someone else's upload");
+await db.exec(`DELETE FROM public.chat_participants WHERE chat_id = '${OTHER_CHAT}' AND user_id = '${ANNA}'`);
+
+// The file stays what it was sent as: an edit can't repoint it.
+r = await as(ANNA, `UPDATE public.messages SET file_path = '${DOC5}', file_size = 1, file_name = 'Other.pdf' WHERE id = '${riderMsg}' RETURNING file_path, file_size, file_name`);
+ok(!r.error && r.rows[0]?.file_path === RIDER && Number(r.rows[0]?.file_size) === 1200 && r.rows[0]?.file_name === 'Rider.pdf',
+  `an update keeps the file as sent (${r.error ?? JSON.stringify(r.rows[0])})`);
+
+// A plain message has no file fields, whatever the app sends.
+r = await as(BEN, `INSERT INTO public.messages (chat_id, sender_id, content, file_size, file_name) VALUES ('${CHAT}', '${BEN}', 'Got it', 99, 'x.pdf') RETURNING message_type, file_size, file_name`);
+ok(!r.error && r.rows[0]?.file_size === null && r.rows[0]?.file_name === null && r.rows[0]?.message_type === 'text',
+  `a text message stays text (${r.error ?? JSON.stringify(r.rows[0])})`);
+
+// Deleted for everyone: the file goes with it.
+r = await as(ANNA, `UPDATE public.messages SET deleted = true, content = '' WHERE id = '${riderMsg}' RETURNING id`);
+ok(!r.error && r.rows.length === 1, 'the sender deletes the message for everyone');
+ok(!(await canRead(BEN, RIDER)), 'once deleted for everyone, nobody reads the file');
+
+// Removing a stored file: only its uploader.
+r = await as(BEN, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);
+ok(!r.error && r.rows.length === 0, "a member cannot remove someone else's file");
+r = await as(ANNA, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${RIDER}' RETURNING name`);
+ok(!r.error && r.rows.length === 1, 'the uploader removes their own file');
+r = await as(ANNA, `UPDATE storage.objects SET name = '${CHAT}/${ANNA}/renamed.mp3' WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);
+ok(!r.error && r.rows.length === 0, 'a stored file cannot be renamed or moved');
+
+// Safe to run twice.
+try {
+  await db.exec(readFileSync(MIG, 'utf8'));
+  ok(true, 'the migration runs a second time');
+} catch (e) {
+  ok(false, `the migration runs a second time (${e.message})`);
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
