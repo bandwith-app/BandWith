@@ -80,7 +80,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   };
 
   const recipient = contract?.client_name?.trim();
-  const message = contract ? buildSendMessage({ ...contract, client_email: email.trim() || contract.client_email }, bandName, lang) : null;
+  const message = contract ? buildSendMessage({ ...contract, client_email: isValidEmail(email) ? email.trim() : contract.client_email }, bandName, lang) : null;
 
   const finish = async (c: Contract, to: string | null) => {
     const err = await markSent(c, to);
@@ -120,7 +120,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       }
       if (to && isValidEmail(to)) rememberDocLanguage(to, lang);
       await loadLocale(lang);
-      const c = { ...contract, client_email: to || contract.client_email };
+      // Review L1: only a valid address goes into the PDF (WhatsApp needs none).
+      const c = { ...contract, client_email: isValidEmail(to) ? to : contract.client_email };
       const { subject, body } = buildSendMessage(c, bandName, lang);
       const blob = await makePdf(c, lang);
       const name = contractFileName(c);
@@ -159,7 +160,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setError(null);
     try {
       await loadLocale(lang);
-      const c = { ...contract, client_email: email.trim() || contract.client_email };
+      const c = { ...contract, client_email: isValidEmail(email) ? email.trim() : contract.client_email };
       await openFile(await makePdf(c, lang), contractFileName(c));
     } catch (err) {
       console.warn('[contracts] preview:', err);

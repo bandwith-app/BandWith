@@ -3,7 +3,7 @@
  * the pure rules of the document form and of a document's state, kept out of
  * the screen so they are tested on their own.
  */
-import { t, intlLocale } from '@/lib/i18n';
+import { t, intlLocale, LANGUAGES } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
@@ -126,13 +126,20 @@ const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationT
  * the quote's currency, so the contract never says something else than the
  * quote the client accepted.
  */
-export const quoteContractTerms = (q: Partial<Quote>): QuoteTerms => {
+export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number | null): QuoteTerms => {
   const sym = currencySymbol(q.currency || 'USD');
   const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
   const hasMath = (q.subtotal || 0) > 0 || (q.lineItems?.length || 0) > 0;
   const total = hasMath ? totalsForQuote(q).total : q.total || 0;
-  const dp = quoteDepositPercent(q);
-  const depositAmount = calculateDepositAmount(total, dp);
+  // Review L4: the deposit already recorded on the gig (#306), else the
+  // quote's stored one; worked out from its percentage only when neither is there.
+  const asked = quoteDepositPercent(q);
+  const stored = q.depositRequired !== false && asked > 0 && q.depositAmount != null && Number(q.depositAmount) > 0 ? Number(q.depositAmount) : null;
+  const recorded = recordedDeposit != null && recordedDeposit > 0 ? recordedDeposit : null;
+  const depositAmount = recorded ?? stored ?? calculateDepositAmount(total, asked);
+  const dp = recorded != null || stored != null
+    ? (total > 0 ? Math.round((depositAmount / total) * 1000) / 10 : asked)
+    : asked;
   const fee = money(total);
   const deposit = dp > 0 ? `${dp}% · ${money(depositAmount)}` : t('No deposit');
   const venue = q.venueName || q.venueCity || '';
@@ -193,22 +200,65 @@ export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type
  * more; null otherwise. Computed in the app: the document keeps its own
  * date and the gig's is read with the list, no server change needed.
  */
-export const gigMovedTo = (c: Pick<Contract, 'event_id' | 'event_date'>, gigDates: Record<string, string | null | undefined>): string | null => {
+export const gigMovedTo = (
+  c: Pick<Contract, 'event_id' | 'event_date'> & Partial<Pick<Contract, 'gig_date_kept'>>,
+  gigDates: Record<string, string | null | undefined>,
+): string | null => {
   if (!c.event_id || !c.event_date) return null;
   const gig = gigDates[c.event_id];
   if (!gig) return null;
   const a = c.event_date.slice(0, 10);
   const b = gig.slice(0, 10);
+  // Review M3: "Keep this date" for this move; the gig moving again asks again.
+  if (c.gig_date_kept && c.gig_date_kept.slice(0, 10) === b) return null;
   return a === b ? null : b;
 };
 
-/** #170: the old date in the document's text ("Nov 21", "Nov 21, 2026") becomes the new one. */
-export const moveDateInText = (text: string | null | undefined, from: string, to: string): string | null => {
-  if (!text) return text ?? null;
-  const tag = intlLocale();
-  const fmt = (v: string, opts: Intl.DateTimeFormatOptions) => parseLocalDate(v).toLocaleDateString(tag, opts);
-  const long = { day: 'numeric', month: 'short', year: 'numeric' } as const;
-  const short = { month: 'short', day: 'numeric' } as const;
-  // The long form first: it contains the short one.
-  return text.split(fmt(from, long)).join(fmt(to, long)).split(fmt(from, short)).join(fmt(to, short));
+/**
+ * #170: the old date in the document's text becomes the new one, in
+ * whichever of the app's languages it was written (review M2: the text may
+ * be in another language than the app's now): "Nov 21, 2026", "21 nov 2026",
+ * "21. Nov. 2026", long month names, and the day and month alone. Says
+ * whether it found the date, so the screen can ask to check the text.
+ */
+export const moveDateInTextChecked = (
+  text: string | null | undefined,
+  from: string,
+  to: string,
+): { text: string | null; found: boolean } => {
+  if (!text) return { text: text ?? null, found: false };
+  const a = parseLocalDate(from.slice(0, 10));
+  const b = parseLocalDate(to.slice(0, 10));
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return { text, found: false };
+  const forms: Intl.DateTimeFormatOptions[] = [
+    // The long forms first: they contain the short ones.
+    { day: 'numeric', month: 'long', year: 'numeric' },
+    { day: 'numeric', month: 'short', year: 'numeric' },
+    { month: 'long', day: 'numeric' },
+    { month: 'short', day: 'numeric' },
+  ];
+  // A space typed by hand matches Intl's no-break ones; "Nov" matches "nov".
+  const spaces = (k: string) => k.replace(/[\s\u00a0\u202f]+/g, ' ').toLowerCase();
+  const pairs = new Map<string, string>();
+  for (const opts of forms) {
+    for (const { id } of LANGUAGES) {
+      const tag = intlLocale(id);
+      const before = spaces(a.toLocaleDateString(tag, opts));
+      if (!pairs.has(before)) pairs.set(before, b.toLocaleDateString(tag, opts));
+    }
+  }
+  // One pass, longest first, never inside a number: "Nov 2" is not the
+  // start of "Nov 21", and a date just written is not read again.
+  const keys = [...pairs.keys()].sort((x, y) => y.length - x.length);
+  const escape = (k: string) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s\\u00a0\\u202f]+');
+  const re = new RegExp(`(?<!\\d)(?:${keys.map(escape).join('|')})(?!\\d)`, 'gi');
+  let found = false;
+  const out = text.replace(re, (m) => {
+    found = true;
+    return pairs.get(spaces(m)) ?? m;
+  });
+  return { text: out, found };
 };
+
+export const moveDateInText = (text: string | null | undefined, from: string, to: string): string | null =>
+  moveDateInTextChecked(text, from, to).text;

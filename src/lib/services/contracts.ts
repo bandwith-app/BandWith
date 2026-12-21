@@ -42,6 +42,8 @@ export interface Contract {
   version?: number | null;
   /** Riders: the venue's read-only web link token (093). */
   view_token?: string | null;
+  /** 12-20 review M3 (297): the gig's date the admin chose not to follow ("Keep this date"). */
+  gig_date_kept?: string | null;
   created_by?: string | null;
   created_at: string;
   updated_at?: string | null;
@@ -346,11 +348,87 @@ export const markContractSent = (id: string, clientEmail?: string | null, now = 
 export const markContractSigned = (id: string, now = new Date()) =>
   updateContract(id, { status: 'signed', signed_at: now.toISOString() });
 
-export async function deleteContract(id: string): Promise<{ error: Error | null }> {
+/**
+ * Deletes the document. Review B1: its signed copy (`signedCopy`, the row's
+ * file_url) goes with it; a removal that fails leaves a file only the band's
+ * admins can read, listed nowhere.
+ */
+export async function deleteContract(id: string, signedCopy?: { band_id: string; file_url?: string | null } | null): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('contracts').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the document.')) };
   if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(noRowsMessage()) };
+  if (signedCopy) await removeSignedCopy({ id, band_id: signedCopy.band_id }, signedCopy.file_url);
   return { error: null };
+}
+
+// ───────────────────────── 12-20 #166 the signed copy ─────────────────────────
+//
+// Review B1: the copy the client signed is the contract's, not the band's.
+// It goes in the band's private bucket under signed-contracts/ with NO
+// band_files row: Band files never lists it, and storage (264,
+// bw_band_files_member_select) lets a member read an object of the bucket
+// only while its band_files row exists, so only the band's admins can open
+// it, as they alone see contracts (075).
+
+const SIGNED_BUCKET = 'band-files';
+const SIGNED_REF = `sb://${SIGNED_BUCKET}/`;
+const SIGNED_TYPES: Record<string, string> = {
+  pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', heic: 'image/heic', webp: 'image/webp',
+};
+export const SIGNED_COPY_MAX_BYTES = 25 * 1024 * 1024;
+
+/** The type the bucket takes for a signed copy (a PDF or a picture), or null. */
+export const signedCopyType = (file: Pick<File, 'name' | 'type'>): string | null => {
+  const ext = file.name.toLowerCase().split('.').pop() ?? '';
+  return SIGNED_TYPES[ext] ?? (Object.values(SIGNED_TYPES).includes(file.type) ? file.type : null);
+};
+
+const fileSafeName = (name: string) =>
+  name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
+
+/** Where a contract's signed copy is kept: `<band>/signed-contracts/<contract>-…`. */
+export const signedCopyFolder = (c: Pick<Contract, 'id' | 'band_id'>) => `${c.band_id}/signed-contracts/${c.id}-`;
+
+/** The stored path of this contract's signed copy, or null for any other ref (never someone else's file). */
+const signedCopyPath = (c: Pick<Contract, 'id' | 'band_id'>, ref?: string | null): string | null => {
+  if (!ref || !ref.startsWith(SIGNED_REF)) return null;
+  const path = ref.slice(SIGNED_REF.length);
+  return path.startsWith(signedCopyFolder(c)) && !path.includes('..') ? path : null;
+};
+
+/** The stored signed copy removed (true), or nothing to remove. */
+export async function removeSignedCopy(c: Pick<Contract, 'id' | 'band_id'>, ref?: string | null): Promise<boolean> {
+  const path = signedCopyPath(c, ref);
+  if (!path) return true;
+  try {
+    const { error } = await supabase.storage.from(SIGNED_BUCKET).remove([path]);
+    if (error) console.warn('[contracts] signed copy not removed:', error.message);
+    return !error;
+  } catch (err) {
+    console.warn('[contracts] signed copy not removed:', err);
+    return false;
+  }
+}
+
+/**
+ * Keeps `file` as the contract's signed copy (named `name`); the copy it
+ * replaces is removed once the contract points at the new one. Never a
+ * band_files row (review B1).
+ */
+export async function saveSignedCopy(c: Contract, file: File, name: string): Promise<Result<Contract>> {
+  const mime = signedCopyType({ name, type: file.type });
+  if (!mime) return { data: null, error: new Error('type') };
+  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : `${Date.now()}`;
+  const path = `${signedCopyFolder(c)}${id}-${fileSafeName(name)}`;
+  const up = await supabase.storage.from(SIGNED_BUCKET).upload(path, file, { contentType: mime, upsert: false });
+  if (up.error) return { data: null, error: asError(up.error, t('Could not update the document.')) };
+  const saved = await updateContract(c.id, { file_url: `${SIGNED_REF}${path}` });
+  if (saved.error || !saved.data) {
+    await removeSignedCopy(c, `${SIGNED_REF}${path}`);
+    return saved;
+  }
+  if (c.file_url && c.file_url !== saved.data.file_url) await removeSignedCopy(c, c.file_url);
+  return saved;
 }
 
 /** Band name for the PDF header (optional: returns null on any failure). */

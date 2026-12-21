@@ -130,6 +130,8 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 297 (12-20 review M3, block 6 #170: a contract keeps its date when its gig moves; no function:
+-- its column and its column grant),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -456,7 +458,8 @@ source(m, pr) AS (VALUES
   ('270', '#718'),
   ('271', '#718'),
   ('280', '#720'),
-  ('281', '#720')
+  ('281', '#720'),
+  ('297', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -891,7 +894,11 @@ FROM (VALUES
   -- 281 (12-20 #176): a member undoes their own "Received" right after the tap (the proof is its line, markers above).
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
-          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only')
+          'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 297 (12-20 review M3, block 6 #170): "Keep this date" on a contract whose gig moved (no function: its column and grant).
+  ('297', EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept')
+          AND has_column_privilege('authenticated', 'public.contracts', 'gig_date_kept', 'UPDATE'),
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

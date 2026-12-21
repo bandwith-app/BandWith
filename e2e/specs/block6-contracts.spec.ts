@@ -46,3 +46,43 @@ test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
   await expect(app.page.getByRole('button', { name: app.t('Attach the signed copy'), exact: true }).last()).toBeVisible();
   await app.check('signed contract: gig moved, attach the signed copy');
 });
+
+/**
+ * Review H2: on a 320 px phone the longest labels (German "Unterschriebene
+ * Kopie anhängen", "Aktualisieren und erneut senden") wrap inside their
+ * buttons; nothing runs out of the screen.
+ */
+test.describe('Contracts at 320 px in German', () => {
+  test.use({ lang: 'de' });
+
+  test('signed contract whose gig moved: every button fits', async ({ app }) => {
+    await app.page.evaluate((k) => {
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      const wedding = (d.contracts as { title: string; event_date: string }[]).find((c) => c.title === 'Wedding performance agreement')!;
+      const day = new Date(`${wedding.event_date.slice(0, 10)}T12:00:00`);
+      day.setDate(day.getDate() - 7);
+      wedding.event_date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(k, JSON.stringify(d));
+    }, DB_KEY);
+    await app.page.setViewportSize({ width: 320, height: 700 });
+    await app.page.reload();
+    await openHubPage(app, 'Contracts & docs');
+    await doc(app, 'Wedding performance agreement').click();
+    await app.settle();
+    const attach = app.page.getByRole('button', { name: app.t('Attach the signed copy'), exact: true }).last();
+    const update = app.page.getByRole('button', { name: app.t('Update and send again') }).last();
+    await expect(attach).toBeVisible();
+    await expect(update).toBeVisible();
+    await app.page.evaluate(() => document.fonts.ready);
+    for (const button of [attach, update, app.page.getByRole('button', { name: app.t('Keep this date') }).last()]) {
+      const box = await button.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, overflow: el.scrollWidth > el.clientWidth + 1 };
+      });
+      expect(box.overflow).toBe(false);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(320);
+    }
+    await app.check('signed contract at 320 px in German: labels wrap, nothing overflows');
+  });
+});

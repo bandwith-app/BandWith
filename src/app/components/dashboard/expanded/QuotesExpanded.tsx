@@ -53,6 +53,7 @@ import {
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { quoteContractTerms } from '@/lib/contractForm';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -489,8 +490,19 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onOpenEvent?.(data.eventId);
   };
 
-  const handlePrepareContract = (quote: Quote) => {
+  const handlePrepareContract = async (quote: Quote) => {
     setSelectedQuote(null);
+    // 12-20 review L4: a deposit already recorded on the gig (#306) is the one the contract states.
+    let recorded: number | null = null;
+    if (quote.convertedToEventId) {
+      try {
+        const { data } = await getEventPrivate([quote.convertedToEventId]);
+        const row = data[0]?.private;
+        if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = Number(row.deposit_amount);
+      } catch {
+        /* the quote's own deposit then */
+      }
+    }
     onPrepareContract?.({
       eventId: quote.convertedToEventId || null,
       eventName: quote.eventName || quote.eventTitle || '',
@@ -498,7 +510,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       clientEmail: quote.clientEmail || '',
       eventDate: quote.eventDate || '',
       // 12-20 #165: the fee, deposit, place and cancellation the client accepted.
-      fromQuote: quoteContractTerms(quote),
+      fromQuote: quoteContractTerms(quote, recorded),
     });
   };
 

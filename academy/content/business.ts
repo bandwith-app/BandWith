@@ -741,7 +741,7 @@ const business: AreaModule = {
             'Tap **Create contract**. "Contract created": the new contract opens at once, under a tab that shows it.',
           ],
         },
-        { type: 'p', text: 'From an accepted quote, **Prepare contract** opens this form already filled with the gig, client, email and date, titled "Performance agreement · {event}". **From the quote** shows the **Fee**, the **Deposit**, **When and where** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit and cancellation, never the standard ones.' },
+        { type: 'p', text: 'From an accepted quote, **Prepare contract** opens this form already filled with the gig, client, email and date, titled "Performance agreement · {event}". **From the quote** shows the **Fee**, the **Deposit**, **When and where** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.' },
         { type: 'p', text: 'From a gig, the readiness line **No contract yet** opens the same form filled in for that gig ([[show-readiness]]); **Contract signed** or **Contract not signed yet** opens that gig\'s contract. Back, from the form or from **Contracts & docs**, returns to the gig.' },
         { type: 'shot', id: 'contracts-new-for-gig', caption: 'Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.' },
         { type: 'p', text: 'To change a document, tap it and then **Edit**, or **⋯** > **Edit**, and tap **Save changes**. A signed contract can no longer be edited.' },
@@ -772,7 +772,7 @@ const business: AreaModule = {
           items: [
             'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens on the ways to send it: **Email**, **WhatsApp** and, for a rider, **Copy link**. **Preview the PDF** shows what goes out.',
             'Pick the **Client language**. The **Message** shows the text that goes with the PDF. Only **Email** needs the **Client email**.',
-            'On a phone or tablet the share sheet opens with the PDF and the message: pick Mail, WhatsApp or any app and send it. The contract is marked **Sent** once you share it: "Marked as sent".',
+            'On a phone or tablet, **Email** and **WhatsApp** both open the share sheet with the PDF and the message: pick Mail, WhatsApp or any app there and send it. The contract is marked **Sent** once you share it: "Marked as sent".',
           ],
         },
         { type: 'p', text: 'On a computer there is no share sheet: the PDF is saved and your mail app (or WhatsApp) opens with the message. Attach the PDF, send it, then tap **Mark as sent** (or **Not sent yet** to leave it).' },
@@ -786,10 +786,10 @@ const business: AreaModule = {
           title: 'Record the signature',
           items: [
             'When the signed copy comes back, tap the contract, then **Mark as signed**. The status becomes **Signed** with today\'s date, and editing and sending are switched off. "Marked as signed": tap **Undo** on the message to take it back.',
-            'Tap **Attach the signed copy** and pick the PDF or a photo of it. It is kept with the contract (**Signed copy** > **View**) and in the band\'s files.',
+            'Tap **Attach the signed copy** and pick the PDF or a photo of it. It is kept with the contract (**Signed copy** > **View**, or **Replace**), where only the band\'s admins can open it, and it goes when the contract is deleted.',
           ],
         },
-        { type: 'p', text: 'When the gig moves to another day, its contract says "The gig moved to {date}." Tap **Update and send again**: the contract takes the new date and goes back to **Draft**, and the send screen opens. A signed contract needs signing again; a rider becomes its next version.' },
+        { type: 'p', text: 'When the gig moves to another day, its contract says "The gig moved to {date}." Tap **Update and send again**: the contract takes the new date and goes back to **Draft**, and the send screen opens; "Date updated" has **Undo**. A signed contract asks first ("Update the signed contract?"): it needs signing again, and its **Signed copy of the earlier version** stays. A rider becomes its next version. Tap **Keep this date** to leave the document as it is: the warning goes until the gig moves again. If the old date isn\'t in the text, the app says "Check the date in Notes & terms".' },
         {
           type: 'steps',
           title: 'Delete',

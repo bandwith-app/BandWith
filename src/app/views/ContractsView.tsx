@@ -29,15 +29,13 @@ import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
 import { shareLink, openFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
-import { getSafeUser } from '@/lib/supabase';
-import { bandFileProblem, uploadBandFile } from '@/lib/services/bandFiles';
 import { openSongResource } from '@/lib/services/songFiles';
 import {
   changedAfterSending,
   contractOfGig,
   gigFill,
   gigMovedTo,
-  moveDateInText,
+  moveDateInTextChecked,
   relinkGig,
   type GigFill,
   type QuoteTerms,
@@ -69,6 +67,10 @@ import {
   checkContractSend,
   markContractSigned,
   updateContract,
+  removeSignedCopy,
+  saveSignedCopy,
+  signedCopyType,
+  SIGNED_COPY_MAX_BYTES,
   type Contract,
   type ContractStatus,
 } from '@/lib/services/contracts';
@@ -172,6 +174,9 @@ const SheetInfo: React.FC<{ label: string; children: React.ReactNode; className?
 
 /** Outline button readable on the dark sheet. */
 const SHEET_OUTLINE = 'border-sheet-foreground text-sheet-foreground';
+/** Review H2: a pill whose label may wrap to two lines (it grows, never overflows). */
+const WRAP = 'min-w-0 h-auto min-h-14 py-3 whitespace-normal leading-tight text-center';
+const WRAP_MD = 'min-w-0 h-auto min-h-11 py-2 whitespace-normal leading-tight text-center';
 
 const TABS = ['All', 'Contracts', 'Riders'] as const;
 
@@ -239,6 +244,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const [attachingId, setAttachingId] = useState<string | null>(null);
   const attachInput = React.useRef<HTMLInputElement>(null);
   const attachFor = React.useRef<Contract | null>(null);
+  /** Review H1: a signed contract's gig moved; asked before it goes back to Draft. */
+  const [confirmFollow, setConfirmFollow] = useState<{ contract: Contract; date: string } | null>(null);
+  /** The rows as they are now, for an Undo tapped later. */
+  const latest = React.useRef<Contract[]>([]);
+  latest.current = contracts;
 
   const today = todayLocal();
   const viewingContract = contracts.find((c) => c.id === viewingId) ?? null;
@@ -475,7 +485,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (busy) return;
     setBusy({ id: contract.id, kind: 'delete' });
     setActionError(null);
-    const { error } = await deleteContract(contract.id);
+    // Review B1: its signed copy goes with it.
+    const { error } = await deleteContract(contract.id, contract);
     setBusy(null);
     setPendingDelete(null);
     if (error) {
@@ -605,17 +616,20 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     showAppToast(t('Marked as signed'), 'success', {
       label: t('Undo'),
       onClick: async () => {
-        const back = await updateContract(contract.id, { status: contract.status, signed_at: contract.signed_at ?? null });
+        // Review L2: a copy attached since goes too (it was never signed after all).
+        const now = latest.current.find((x) => x.id === contract.id);
+        const back = await updateContract(contract.id, { status: contract.status, signed_at: contract.signed_at ?? null, file_url: contract.file_url ?? null });
         if (back.error || !back.data) {
           showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
           return;
         }
         replaceContract(back.data);
+        if (now?.file_url && now.file_url !== (contract.file_url ?? null)) void removeSignedCopy(contract, now.file_url);
       },
     });
   };
 
-  /** #166: pick the signed copy (PDF or picture); it goes to the band's files and the contract keeps it. */
+  /** #166: pick the signed copy (PDF or picture); the contract keeps it, for the band's admins only (review B1). */
   const pickSignedCopy = (contract: Contract) => {
     setMenuOpenId(null);
     setActionError(null);
@@ -629,20 +643,20 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (attachInput.current) attachInput.current.value = '';
     if (!file || !contract) return;
     const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
-    const named = new File([file], `${t('{title} (signed)', { title: contract.title })}${ext}`, { type: file.type });
-    const problem = bandFileProblem(named, t);
-    if (problem) {
-      setActionError(problem);
+    const name = `${t('{title} (signed)', { title: contract.title })}${ext}`;
+    if (!signedCopyType({ name, type: file.type })) {
+      setActionError(t('Attach a PDF or a picture of the signed contract.'));
+      return;
+    }
+    if (file.size > SIGNED_COPY_MAX_BYTES) {
+      setActionError(t('This file is over {mb} MB.', { mb: 25 }));
       return;
     }
     setAttachingId(contract.id);
     try {
-      const { data: auth } = await getSafeUser();
-      const userId = auth?.user?.id;
-      if (!userId) throw new Error('signed out');
-      const up = await uploadBandFile(bandId, named, userId);
-      if (up.error || !up.file) throw new Error(up.error || 'not saved');
-      const { data, error } = await updateContract(contract.id, { file_url: up.file.ref });
+      // The row as it is now: Replace removes the copy it had.
+      const now = latest.current.find((x) => x.id === contract.id) ?? contract;
+      const { data, error } = await saveSignedCopy(now, file, name);
       if (error || !data) throw error ?? new Error('not saved');
       replaceContract(data);
       showAppToast(t('Signed copy attached'), 'success');
@@ -664,17 +678,30 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   /**
    * #170: the gig moved: the document takes its new date (and in its text),
    * goes back to Draft when the client had it, and the send screen opens.
-   * A rider becomes its next version.
+   * A rider becomes its next version. Review H1: a signed contract asks
+   * first, and every update has Undo (back to how it was, signed copy too).
    */
-  const handleFollowGig = async (contract: Contract, date: string) => {
+  const handleFollowGig = (contract: Contract, date: string) => {
+    if (busy) return;
+    if (!isRider(contract) && contract.status === 'signed') {
+      setConfirmFollow({ contract, date });
+      return;
+    }
+    void followGig(contract, date);
+  };
+
+  const followGig = async (contract: Contract, date: string) => {
+    setConfirmFollow(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'version' });
     setActionError(null);
+    setNotice(null);
     const wentOut = !!contract.sent_at || contract.status === 'signed';
-    const content = moveDateInText(contract.content, contract.event_date!.slice(0, 10), date);
+    const moved = moveDateInTextChecked(contract.content, contract.event_date!.slice(0, 10), date);
     const patch: Partial<Contract> = isRider(contract)
-      ? { event_date: date, content, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
-      : { event_date: date, content, ...(contract.status !== 'draft' ? { status: 'draft' as const, signed_at: null } : {}) };
+      ? { event_date: date, content: moved.text, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
+      : { event_date: date, content: moved.text, ...(contract.status !== 'draft' ? { status: 'draft' as const, signed_at: null } : {}) };
+    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, (contract as unknown as Record<string, unknown>)[k] ?? null])) as Partial<Contract>;
     const { data, error } = await updateContract(contract.id, patch);
     setBusy(null);
     if (error || !data) {
@@ -682,8 +709,43 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       return;
     }
     replaceContract(data);
+    // Review M2: the old date wasn't found in the text: the admin checks it.
+    if (contract.content && !moved.found) setActionError(t('Check the date in Notes & terms'));
+    showAppToast(t('Date updated'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        const back = await updateContract(contract.id, { ...before, file_url: contract.file_url ?? null });
+        if (back.error || !back.data) {
+          showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
+          return;
+        }
+        setSendingId((id) => (id === contract.id ? null : id));
+        replaceContract(back.data);
+      },
+    });
     if (wentOut) openSend(data);
-    else setNotice(t('Date updated'));
+  };
+
+  /** Review M3: the document keeps its date; the warning goes until the gig moves again. */
+  const keepDate = async (contract: Contract, gigDate: string) => {
+    if (busy) return;
+    setBusy({ id: contract.id, kind: 'version' });
+    setActionError(null);
+    const { data, error } = await updateContract(contract.id, { gig_date_kept: gigDate });
+    setBusy(null);
+    if (error || !data) {
+      setActionError(error?.message || t('Could not update the document.'));
+      return;
+    }
+    replaceContract(data);
+    showAppToast(t('The document keeps its date'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        const back = await updateContract(contract.id, { gig_date_kept: contract.gig_date_kept ?? null });
+        if (back.data) replaceContract(back.data);
+        else showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
+      },
+    });
   };
 
   const openSend = (contract: Contract) => {
@@ -758,8 +820,19 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
                     {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
                   </p>
-                  <PillButton size="md" icon={<RefreshCw className="w-4 h-4" />} loading={isBusy(c.id, 'version')} disabled={!!busy} onClick={() => handleFollowGig(c, moved)}>
+                  {/* Review H2: long labels (de, es, fr, it) wrap instead of running out at 320 px. */}
+                  <PillButton size="md" className={WRAP_MD} icon={<RefreshCw className="w-4 h-4 shrink-0" />} loading={isBusy(c.id, 'version')} disabled={!!busy} onClick={() => handleFollowGig(c, moved)}>
                     {resend ? t('Update and send again') : t('Update the date')}
+                  </PillButton>
+                  {/* Review M3: the date the client agreed stays; the warning goes. */}
+                  <PillButton
+                    size="md"
+                    variant="outline"
+                    className={cn(WRAP_MD, light ? undefined : SHEET_OUTLINE)}
+                    disabled={!!busy}
+                    onClick={() => void keepDate(c, moved)}
+                  >
+                    {t('Keep this date')}
                   </PillButton>
                 </div>
               );
@@ -771,26 +844,30 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 {t('Changed after sending: the client still has the version sent before.')}
               </p>
             )}
-            {/* 12-20 #166: the signed copy the client sent back. */}
-            {c.status === 'signed' && !isRider(c) && (
+            {/* 12-20 #166: the signed copy the client sent back. Review H1/L2:
+                shown whenever the contract has one; once the contract went back
+                to Draft it is the copy of the version signed before. */}
+            {!isRider(c) && (
               c.file_url ? (
-                <SheetInfo light={light} label={t('Signed copy')}>
+                <SheetInfo light={light} label={c.status === 'signed' ? t('Signed copy') : t('Signed copy of the earlier version')}>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <PillButton size="sm" fullWidth={false} variant={light ? 'outline' : 'white'} icon={<Eye className="w-4 h-4" />} onClick={() => void openSignedCopy(c)}>
                       {t('View')}
                     </PillButton>
-                    <PillButton
-                      size="sm"
-                      fullWidth={false}
-                      variant="outline"
-                      className={light ? undefined : SHEET_OUTLINE}
-                      icon={<Paperclip className="w-4 h-4" />}
-                      loading={attachingId === c.id}
-                      disabled={!!attachingId}
-                      onClick={() => pickSignedCopy(c)}
-                    >
-                      {t('Replace')}
-                    </PillButton>
+                    {c.status === 'signed' && (
+                      <PillButton
+                        size="sm"
+                        fullWidth={false}
+                        variant="outline"
+                        className={light ? undefined : SHEET_OUTLINE}
+                        icon={<Paperclip className="w-4 h-4" />}
+                        loading={attachingId === c.id}
+                        disabled={!!attachingId}
+                        onClick={() => pickSignedCopy(c)}
+                      >
+                        {t('Replace')}
+                      </PillButton>
+                    )}
                   </div>
                 </SheetInfo>
               ) : null
@@ -813,12 +890,15 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             )}
           </div>
   );
+  // Review H2: two pills share a row on a 320 px phone; their labels wrap
+  // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of it.
   const docActions = (c: Contract, light: boolean) => (
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
+            <div className="flex flex-col gap-2" data-testid="doc-actions">
+              <div className="flex gap-2 min-w-0">
                 <PillButton
                   variant={light ? 'outline' : 'white'}
-                  icon={<Download className="w-[18px] h-[18px]" />}
+                  className={WRAP}
+                  icon={<Download className="w-[18px] h-[18px] shrink-0" />}
                   loading={isBusy(c.id, 'download')}
                   disabled={!!busy}
                   onClick={() => handleDownloadPdf(c)}
@@ -826,22 +906,23 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   PDF
                 </PillButton>
                 {c.status !== 'signed' && (
-                  <PillButton icon={<Send className="w-[18px] h-[18px]" />} disabled={!!busy} onClick={() => openSend(c)}>
+                  <PillButton className={WRAP} icon={<Send className="w-[18px] h-[18px] shrink-0" />} disabled={!!busy} onClick={() => openSend(c)}>
                     {changedAfterSending(c) ? t('Send again') : c.sent_at ? t('Resend') : t('Send')}
                   </PillButton>
                 )}
-                {c.status === 'signed' && !isRider(c) && !c.file_url && (
-                  <PillButton icon={<Paperclip className="w-[18px] h-[18px]" />} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
-                    {t('Attach the signed copy')}
-                  </PillButton>
-                )}
               </div>
+              {/* On a row of its own: the longest label of the screen. */}
+              {c.status === 'signed' && !isRider(c) && !c.file_url && (
+                <PillButton className={WRAP} icon={<Paperclip className="w-[18px] h-[18px] shrink-0" />} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
+                  {t('Attach the signed copy')}
+                </PillButton>
+              )}
               {c.status !== 'signed' && (
-                <div className="flex gap-2">
+                <div className="flex gap-2 min-w-0">
                   <PillButton
                     variant="outline"
-                    className={light ? undefined : SHEET_OUTLINE}
-                    icon={<Pencil className="w-[18px] h-[18px]" />}
+                    className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                    icon={<Pencil className="w-[18px] h-[18px] shrink-0" />}
                     disabled={!!busy}
                     onClick={() => openEdit(c)}
                   >
@@ -850,8 +931,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   {isRider(c) ? (
                     <PillButton
                       variant="outline"
-                      className={light ? undefined : SHEET_OUTLINE}
-                      icon={<Link className="w-[18px] h-[18px]" />}
+                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                      icon={<Link className="w-[18px] h-[18px] shrink-0" />}
                       loading={isBusy(c.id, 'link')}
                       disabled={!!busy}
                       onClick={() => handleShareRiderLink(c)}
@@ -861,8 +942,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   ) : (
                     <PillButton
                       variant="outline"
-                      className={light ? undefined : SHEET_OUTLINE}
-                      icon={<FileSignature className="w-[18px] h-[18px]" />}
+                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                      icon={<FileSignature className="w-[18px] h-[18px] shrink-0" />}
                       loading={isBusy(c.id, 'sign')}
                       disabled={!!busy}
                       onClick={() => handleMarkSigned(c)}
@@ -1262,7 +1343,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         }}
       />
 
-      {/* 12-20 #166: the signed copy, into the band's files. */}
+      {/* 12-20 #166: the signed copy, kept with the contract (admins only). */}
       <input
         ref={attachInput}
         type="file"
@@ -1271,6 +1352,18 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         data-testid="signed-copy-input"
         aria-label={t('Attach the signed copy')}
         onChange={(e) => void attachSignedCopy(e.target.files?.[0])}
+      />
+
+      {/* Review H1: the client signed this version; updating it asks first. */}
+      <DeleteChatSheet
+        open={!!confirmFollow}
+        tone="neutral"
+        title={t('Update the signed contract?')}
+        body={confirmFollow ? t('The client signed the {date} version. It goes back to Draft and needs signing again.', { date: formatContractDate(confirmFollow.contract.event_date, intlLocale()) }) : undefined}
+        confirmLabel={t('Update and send again')}
+        confirmIcon={<RefreshCw className="w-[18px] h-[18px]" />}
+        onCancel={() => setConfirmFollow(null)}
+        onConfirm={() => confirmFollow && void followGig(confirmFollow.contract, confirmFollow.date)}
       />
 
       <DeleteChatSheet

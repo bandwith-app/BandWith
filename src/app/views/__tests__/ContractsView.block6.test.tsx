@@ -13,7 +13,15 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ rows: [] as any[], updates: [] as { id: string; patch: any }[], gigDates: {} as Record<string, string | null> }));
+const h = vi.hoisted(() => ({
+  rows: [] as any[],
+  updates: [] as { id: string; patch: any }[],
+  gigDates: {} as Record<string, string | null>,
+  saved: [] as { id: string; name: string; replaced: string | null }[],
+  removed: [] as string[],
+  deleted: [] as { id: string; copy: string | null }[],
+  bandFiles: 0,
+}));
 
 vi.mock('@/lib/services/contracts', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/contracts')>()),
@@ -33,6 +41,30 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
     h.updates.push({ id, patch });
     return { data: { ...h.rows.find((r) => r.id === id), ...patch }, error: null };
   }),
+  // Review B1: the signed copy is kept by the contracts service (no band_files row).
+  saveSignedCopy: vi.fn(async (c: any, _file: File, name: string) => {
+    h.saved.push({ id: c.id, name, replaced: c.file_url ?? null });
+    return { data: { ...c, file_url: `sb://band-files/${c.band_id}/signed-contracts/${c.id}-x-copy.pdf` }, error: null };
+  }),
+  removeSignedCopy: vi.fn(async (_c: any, ref: string) => {
+    h.removed.push(ref);
+    return true;
+  }),
+  deleteContract: vi.fn(async (id: string, copy?: any) => {
+    h.deleted.push({ id, copy: copy?.file_url ?? null });
+    return { error: null };
+  }),
+}));
+vi.mock('@/lib/services/bandFiles', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/bandFiles')>()),
+  uploadBandFile: vi.fn(async () => {
+    h.bandFiles++;
+    return { file: { id: 'f-1', ref: 'sb://band-files/b-1/f-1-copy.pdf' }, error: null };
+  }),
+}));
+vi.mock('@/lib/supabase', async (orig) => ({
+  ...(await orig<typeof import('@/lib/supabase')>()),
+  getSafeUser: vi.fn(async () => ({ data: { user: { id: 'u-1' } }, error: null })),
 }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -71,6 +103,10 @@ beforeEach(() => {
   h.rows = [wedding, rider];
   h.updates = [];
   h.gigDates = {};
+  h.saved = [];
+  h.removed = [];
+  h.deleted = [];
+  h.bandFiles = 0;
   toasts.length = 0;
   window.addEventListener('bw:toast', onToast);
 });
@@ -125,7 +161,8 @@ describe('Contracts & docs · block 6', () => {
     await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as signed' && x.action?.label === 'Undo')).toBe(true));
     expect(await screen.findByRole('button', { name: 'Attach the signed copy' })).toBeTruthy();
     await toasts.find((x) => x.action)!.action!.onClick();
-    expect(h.updates.at(-1)).toEqual({ id: 'c-1', patch: { status: 'sent', signed_at: null } });
+    // Review L2: Undo puts the signed copy back as it was too (none).
+    expect(h.updates.at(-1)).toEqual({ id: 'c-1', patch: { status: 'sent', signed_at: null, file_url: null } });
   });
 
   it('#167 the send screen opens on Email, WhatsApp and the PDF preview; no email is needed for WhatsApp', async () => {
@@ -183,5 +220,124 @@ describe('Contracts & docs · block 6', () => {
     await waitFor(() => expect(toasts.some((x) => x.message === 'Contract created')).toBe(true));
     expect(await screen.findByText('Document type')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Documents (2)' })).toBeTruthy();
+  });
+});
+
+/** The coordinator's review of 5804f0dbc (B1, H1, H2, M2, M3, L2). */
+describe('Contracts & docs · block 6 review', () => {
+  const signedWedding = {
+    ...wedding,
+    status: 'signed',
+    signed_at: '2026-11-10T10:00:00Z',
+    content: 'When and where: Nov 21 · Glenwood Manor.',
+  };
+  const pick = (input: HTMLElement) =>
+    fireEvent.change(input, { target: { files: [new File(['%PDF-1.4'], 'scan.pdf', { type: 'application/pdf' })] } });
+
+  it('B1 the signed copy is kept with the contract, never added to Band files; deleting takes it along', async () => {
+    h.rows = [signedWedding];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach the signed copy' }));
+    pick(screen.getByTestId('signed-copy-input'));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Signed copy attached')).toBe(true));
+    expect(h.bandFiles).toBe(0);
+    expect(h.saved).toEqual([{ id: 'c-1', name: 'Wedding agreement (signed).pdf', replaced: null }]);
+    // Replace hands the contract with its current copy, so the old one goes.
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+    pick(screen.getByTestId('signed-copy-input'));
+    await waitFor(() => expect(h.saved).toHaveLength(2));
+    expect(h.saved[1].replaced).toBe('sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf');
+  });
+
+  it('B1 deleting a contract passes its signed copy along', async () => {
+    h.rows = [{ ...signedWedding, file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(h.deleted).toEqual([{ id: 'c-1', copy: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }]));
+  });
+
+  it('H1 a signed contract asks before it goes back to Draft, and Undo signs it again with its copy', async () => {
+    h.rows = [{ ...signedWedding, file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }];
+    h.gigDates = { 'e-9': '2026-11-28' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask.textContent).toContain('Update the signed contract?');
+    expect(ask.textContent).toContain('The client signed the Nov 21, 2026 version. It goes back to Draft and needs signing again.');
+    expect(h.updates).toEqual([]);
+    fireEvent.click(within(ask).getByRole('button', { name: 'Update and send again' }));
+    await waitFor(() => expect(h.updates.at(-1)?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft', signed_at: null, content: 'When and where: Nov 28 · Glenwood Manor.' }));
+    expect(await screen.findByTestId('contract-send')).toBeTruthy();
+    // The copy the client signed stays in sight, as the earlier version's.
+    expect(screen.getByText('Signed copy of the earlier version')).toBeTruthy();
+    const undo = toasts.find((x) => x.message === 'Date updated')?.action;
+    expect(undo?.label).toBe('Undo');
+    await undo!.onClick();
+    expect(h.updates.at(-1)?.patch).toEqual({
+      event_date: '2026-11-21',
+      content: 'When and where: Nov 21 · Glenwood Manor.',
+      status: 'signed',
+      signed_at: '2026-11-10T10:00:00Z',
+      file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf',
+    });
+  });
+
+  it('H1 Not now leaves the signed contract as it is', async () => {
+    h.rows = [signedWedding];
+    h.gigDates = { 'e-9': '2026-11-28' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(h.updates).toEqual([]);
+  });
+
+  it('M2 the old date not found in the text: the app asks to check Notes & terms', async () => {
+    h.rows = [{ ...wedding, content: 'Two sets of 45 minutes.' }];
+    h.gigDates = { 'e-9': '2026-11-28' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
+    await waitFor(() => expect(h.updates.at(-1)?.patch).toMatchObject({ event_date: '2026-11-28' }));
+    expect(await screen.findByText('Check the date in Notes & terms')).toBeTruthy();
+  });
+
+  it('M3 Keep this date: the warning goes, the contract keeps its date', async () => {
+    h.gigDates = { 'e-9': '2026-11-28' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Keep this date' }));
+    await waitFor(() => expect(h.updates.at(-1)).toEqual({ id: 'c-1', patch: { gig_date_kept: '2026-11-28' } }));
+    await waitFor(() => expect(screen.queryByTestId('gig-moved')).toBeNull());
+    expect(toasts.some((x) => x.message === 'The document keeps its date' && x.action?.label === 'Undo')).toBe(true);
+  });
+
+  it('H2 at 320 px: Attach the signed copy has a row of its own, and every action label may wrap', async () => {
+    h.rows = [signedWedding];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    const attach = await screen.findByRole('button', { name: 'Attach the signed copy' });
+    const pdf = screen.getByRole('button', { name: 'PDF' });
+    expect(attach.parentElement).not.toBe(pdf.parentElement);
+    for (const b of within(screen.getByTestId('doc-actions')).getAllByRole('button')) {
+      expect(b.className).toContain('whitespace-normal');
+      expect(b.className).not.toContain('whitespace-nowrap');
+      expect(b.className).toContain('h-auto');
+    }
+  });
+
+  it('H2 the gig-moved buttons wrap too', async () => {
+    h.gigDates = { 'e-9': '2026-11-28' };
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByText('Wedding agreement'));
+    for (const b of within(await screen.findByTestId('gig-moved')).getAllByRole('button')) {
+      expect(b.className).toContain('whitespace-normal');
+      expect(b.className).not.toContain('whitespace-nowrap');
+    }
   });
 });
