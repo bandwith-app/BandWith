@@ -9,9 +9,9 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const band = vi.hoisted(() => ({ id: 'band-1' }));
+const band = vi.hoisted(() => ({ id: 'band-1', admin: true }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: true }),
+  useBand: () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.admin }),
   useOptionalBand: () => undefined,
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -21,12 +21,19 @@ vi.mock('@/lib/haptics', () => ({
 }));
 const queue = vi.hoisted(() => ({
   create: vi.fn(async (a: { name: string }) => ({ setlist: { id: 'sl-new', band_id: 'band-1', name: a.name, song_count: 0 } })),
-  save: vi.fn(async (_a: { bandId: string; songs: { song_id: string }[] }) => ({ queued: true })),
+  save: vi.fn(async (_a: { bandId: string; name: string; previousName?: string; songs: { song_id: string; title?: string }[] }): Promise<any> => ({ queued: true })),
 }));
 vi.mock('@/lib/offline/repertoireQueue', async (orig) => ({
   ...(await orig<typeof import('@/lib/offline/repertoireQueue')>()),
   createSetlistOrQueue: queue.create,
   saveSetlistOrQueue: queue.save,
+}));
+
+const waiting = vi.hoisted(() => ({ all: [] as { type: string; payload: { setlistId: string } }[], remove: vi.fn(async () => {}) }));
+vi.mock('@/lib/offline/syncQueue', async (orig) => ({
+  ...(await orig<typeof import('@/lib/offline/syncQueue')>()),
+  getPendingMutations: vi.fn(async () => waiting.all),
+  removeQueuedMutations: waiting.remove,
 }));
 
 const song = (id: string, title: string, band_id = 'band-1') => ({ id, band_id, title, artist: 'Hudson Line', duration_seconds: 192, status: 'ready', genre: null });
@@ -44,6 +51,7 @@ vi.mock('@/lib/services/songs', () => ({
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
   replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
+  getSongUsage: vi.fn(), getUpcomingGigsForSetlists: vi.fn(async () => ({ data: [], error: null })),
 }));
 globalThis.ResizeObserver = class {
   observe() {}
@@ -60,23 +68,25 @@ vi.mock('@/app/components/songs/QuickAddSong', async (orig) => ({
     return null;
   },
 }));
-const picker = vi.hoisted(() => ({ onSelect: null as null | Fn, bandId: '' }));
+const picker = vi.hoisted(() => ({ onSelect: null as null | Fn, bandId: '', bandAdmin: false }));
 vi.mock('@/app/components/ui/SongPicker', () => ({
-  SongPicker: (p: { onSelect: Fn; bandId?: string }) => {
+  SongPicker: (p: { onSelect: Fn; bandId?: string; bandAdmin?: boolean }) => {
     picker.onSelect = p.onSelect;
     picker.bandId = p.bandId ?? '';
+    picker.bandAdmin = !!p.bandAdmin;
     return <div>the picker</div>;
   },
 }));
 
 import { SetlistManagerView } from '../SetlistManagerView';
-import { getSetlist, getSetlists, getSongs } from '@/lib/services/songs';
+import { deleteSetlist, getSetlist, getSetlists, getSongs } from '@/lib/services/songs';
+import { flushDeletes } from '@/lib/deferredDelete';
 
 vi.setConfig({ testTimeout: 20_000 });
 const failed = { data: null, error: new Error('nope') } as never;
 beforeEach(() => {
-  band.id = 'band-1';
-  queue.save.mockClear();
+  Object.assign(band, { id: 'band-1', admin: true });
+  queue.save.mockReset().mockResolvedValue({ queued: true });
   vi.mocked(getSongs).mockReset().mockImplementation((async (id: string) => ({ data: id === 'band-1' ? SONGS : [song('b2', 'Harlem Nights', 'band-2')], error: null })) as never);
   vi.mocked(getSetlists).mockReset().mockImplementation((async (id: string) => ({ data: id === 'band-1' ? LISTS : [], error: null })) as never);
   vi.mocked(getSetlist).mockReset().mockImplementation((async (id: string) => loaded(id)) as never);
@@ -97,8 +107,8 @@ const editRooftop = async () => {
   await screen.findByDisplayValue('Rooftop set');
   return r;
 };
-const toBand2 = async (rerender: (n: React.ReactElement) => void) => {
-  band.id = 'band-2';
+const toBand = async (rerender: (n: React.ReactElement) => void, id: string, admin = true) => {
+  Object.assign(band, { id, admin });
   await act(async () => rerender(view()));
 };
 
@@ -143,7 +153,7 @@ describe('the band changes under the Repertoire', () => {
     const { rerender } = render(view());
     await screen.findByText('Superstition');
     const late = sheet.onSaved!;
-    await toBand2(rerender);
+    await toBand(rerender, 'band-2');
     await screen.findByText('Harlem Nights');
     await act(async () => late(song('x1', 'Hoboken Rain')));
     expect(screen.queryByText('Hoboken Rain')).toBeNull();
@@ -154,13 +164,13 @@ describe('the band changes under the Repertoire', () => {
     await screen.findByText('Superstition');
     vi.mocked(getSongs).mockResolvedValue(failed);
     vi.mocked(getSetlists).mockResolvedValue(failed);
-    await toBand2(rerender);
+    await toBand(rerender, 'band-2');
     await waitFor(() => expect(screen.queryByText('Superstition')).toBeNull());
   });
 
   it('a setlist open with nothing changed closes', async () => {
     const { rerender } = await editRooftop();
-    await toBand2(rerender);
+    await toBand(rerender, 'band-2');
     await waitFor(() => expect(screen.queryByDisplayValue('Rooftop set')).toBeNull());
     expect(screen.queryByText('Save the setlist changes?')).toBeNull();
   });
@@ -168,7 +178,7 @@ describe('the band changes under the Repertoire', () => {
   it('a setlist open with changes asks, and saves to its own band', async () => {
     const { rerender } = await editRooftop();
     fireEvent.change(screen.getByDisplayValue('Rooftop set'), { target: { value: 'Rooftop set, late' } });
-    await toBand2(rerender);
+    await toBand(rerender, 'band-2');
     expect(await screen.findByText('Save the setlist changes?')).toBeTruthy();
     expect(screen.queryByText('Untitled song')).toBeNull();
     const saves = screen.getAllByRole('button', { name: /^save/i });
@@ -190,4 +200,141 @@ it('a song added late from one setlist never lands in the setlist opened since',
   expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
   await act(async () => late({ id: 's9', title: 'Hoboken Rain', artist: '' }));
   expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
+});
+
+/** The leave prompt's Save (the last one drawn). */
+const saveInPrompt = async () => {
+  const saves = screen.getAllByRole('button', { name: /^save/i });
+  await act(async () => void fireEvent.click(saves[saves.length - 1]));
+};
+const changed = async () => {
+  const r = await editRooftop();
+  fireEvent.change(screen.getByDisplayValue('Rooftop set'), { target: { value: 'Rooftop set, late' } });
+  return r;
+};
+
+describe('a draft left open after the band changed keeps its own band', () => {
+  it('a setlist created just before the change doesn’t open in the new band', async () => {
+    let answer = (_: unknown) => {};
+    queue.create.mockImplementationOnce(() => new Promise((r) => (answer = r as never)) as never);
+    const { rerender } = await lists();
+    fireEvent.click(screen.getAllByRole('button', { name: /new setlist/i })[0]);
+    fireEvent.change(await screen.findByLabelText(/setlist name/i), { target: { value: 'Asbury Park Friday' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create setlist/i }));
+    await toBand(rerender, 'band-2');
+    await act(async () => answer({ setlist: { id: 'sl-new', band_id: 'band-1', name: 'Asbury Park Friday', song_count: 0 } }));
+    expect(vi.mocked(getSetlist)).not.toHaveBeenCalled();
+    expect(screen.queryByText('Asbury Park Friday')).toBeNull();
+  });
+
+  it('only a member of the new band: the conflict can still be settled', async () => {
+    const { rerender } = await changed();
+    await toBand(rerender, 'band-2', false);
+    await screen.findByText('Save the setlist changes?');
+    queue.save.mockResolvedValue({ conflict: { name: 'Rooftop set', songs: [] } });
+    await saveInPrompt();
+    expect(await screen.findByRole('button', { name: /save mine/i })).toBeTruthy();
+  });
+
+  it('its picker still knows you are an admin there', async () => {
+    const { rerender } = await changed();
+    await toBand(rerender, 'band-2');
+    fireEvent.click(await screen.findByRole('button', { name: /keep editing/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /add songs/i })[0]);
+    await screen.findByText('the picker');
+    expect(picker).toMatchObject({ bandId: 'band-1', bandAdmin: true });
+  });
+
+  it('Save sends its songs by name, and the name it had', async () => {
+    const { rerender } = await changed();
+    await toBand(rerender, 'band-2');
+    await screen.findByText('Save the setlist changes?');
+    await saveInPrompt();
+    expect(queue.save.mock.calls[0][0]).toMatchObject({ previousName: 'Rooftop set', songs: [{ title: 'Superstition' }, { title: 'Ferry Lights' }] });
+  });
+
+  it('a third band: its songs keep their names; back in its own band, nothing is asked', async () => {
+    const { rerender } = await changed();
+    for (const id of ['band-2', 'band-3']) {
+      await toBand(rerender, id);
+      fireEvent.click(await screen.findByRole('button', { name: /keep editing/i }));
+      await waitFor(() => expect(screen.queryByText('Save the setlist changes?')).toBeNull());
+    }
+    expect(screen.queryByText('Untitled song')).toBeNull();
+    expect(screen.getByText('Superstition')).toBeTruthy();
+    await toBand(rerender, 'band-1');
+    expect(screen.queryByText('Save the setlist changes?')).toBeNull();
+    expect(screen.getByDisplayValue('Rooftop set, late')).toBeTruthy();
+  });
+
+  it('the band changes while it is being saved: no question is left over an empty page', async () => {
+    let answer = (_: unknown) => {};
+    queue.save.mockImplementationOnce(() => new Promise((r) => (answer = r as never)));
+    const { rerender } = await changed();
+    fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
+    await toBand(rerender, 'band-2');
+    await act(async () => answer({ queued: true }));
+    await waitFor(() => expect(screen.queryByText('Save the setlist changes?')).toBeNull());
+  });
+});
+
+describe('a new song from the setlist’s picker', () => {
+  const addNew = async () => {
+    fireEvent.click(screen.getAllByRole('button', { name: /add songs/i })[0]);
+    await screen.findByText('the picker');
+    return picker.onSelect!;
+  };
+  it('shows its title at once', async () => {
+    await editRooftop();
+    const pick = await addNew();
+    await act(async () => pick({ id: 's9', title: 'Hoboken Rain', artist: 'Hudson Line', duration_seconds: 60 }));
+    expect(await screen.findByText('Hoboken Rain')).toBeTruthy();
+    expect(screen.queryByText('Untitled song')).toBeNull();
+  });
+
+  it('saved after “Load the latest version” of the same setlist: still in it', async () => {
+    await changed();
+    const pick = await addNew();
+    queue.save.mockResolvedValue({ conflict: { name: 'Rooftop set', songs: [] } });
+    fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
+    let answer = (_: unknown) => {};
+    vi.mocked(getSetlist).mockImplementationOnce(() => new Promise((r) => (answer = r as never)) as never);
+    fireEvent.click(await screen.findByRole('button', { name: /load the latest/i }));
+    // One while the latest version is on its way, one after it.
+    await act(async () => pick({ id: 's8', title: 'Red Bank Shuffle', artist: '' }));
+    await act(async () => answer(loaded('sl-1')));
+    await act(async () => pick({ id: 's9', title: 'Hoboken Rain', artist: '' }));
+    expect(screen.getByText('Red Bank Shuffle')).toBeTruthy();
+    expect(screen.getByText('Hoboken Rain')).toBeTruthy();
+  });
+});
+
+describe('deleting a setlist as the band changes', () => {
+  const remove = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /options/i }));
+    await act(async () => void fireEvent.click(await screen.findByText('Delete setlist')));
+  };
+  afterEach(() => {
+    waiting.all = [];
+  });
+
+  it('a delete that fails doesn’t put it back in the new band’s list', async () => {
+    vi.mocked(deleteSetlist).mockResolvedValue({ error: new Error('nope') } as never);
+    const { rerender } = await editRooftop();
+    await remove();
+    await waitFor(() => expect(screen.queryByText('Rooftop set')).toBeNull());
+    await toBand(rerender, 'band-2');
+    await act(async () => void (await flushDeletes()));
+    expect(vi.mocked(deleteSetlist)).toHaveBeenCalledWith('sl-1');
+    expect(screen.queryByText('Rooftop set')).toBeNull();
+  });
+
+  it('one still waiting on this phone, of the band left: it leaves the queue', async () => {
+    waiting.all = [{ type: 'create_setlist', payload: { setlistId: 'sl-1' } }];
+    const { rerender } = await changed();
+    await toBand(rerender, 'band-2');
+    fireEvent.click(await screen.findByRole('button', { name: /keep editing/i }));
+    await remove();
+    await waitFor(() => expect(waiting.remove).toHaveBeenCalled());
+  });
 });

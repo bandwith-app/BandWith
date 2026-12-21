@@ -166,6 +166,22 @@ describe('the screen goes away during an import', () => {
     await waitFor(() => expect(onSavedMany).toHaveBeenCalledTimes(1));
     expect(server.songs.map((x) => (x as { band_id?: string }).band_id)).toEqual(['band-1', 'band-1']);
   });
+
+  it('also when the first song was the one refused, and with the role you have there', async () => {
+    server.refuse = ['Harbor Lights'];
+    const onSavedMany = vi.fn();
+    const { rerender } = render(sheet({ onSavedMany }));
+    await importTwo();
+    await screen.findByRole('button', { name: 'Try again' });
+    server.refuse = [];
+    rerender(sheet({ onSavedMany, bandId: 'band-2', isAdmin: false }));
+    await tap('Try again');
+    await waitFor(() => expect(onSavedMany).toHaveBeenCalledTimes(1));
+    expect(server.songs).toMatchObject([
+      { band_id: 'band-1', status: 'learning' },
+      { band_id: 'band-1', status: 'learning' },
+    ]);
+  });
 });
 
 describe('Other ways to start', () => {

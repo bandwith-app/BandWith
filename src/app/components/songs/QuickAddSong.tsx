@@ -124,8 +124,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const lastCharts = React.useRef<SongChart[]>([]);
   /** A stopped import added songs the library couldn't be asked about. */
   const uncheckedRef = React.useRef(false);
-  /** The band an import started in: Try again goes on there, also if the band was changed. */
-  const importBandRef = React.useRef(bandId);
+  /** The band an import started in, with your role there: Try again goes on there, also if the band was changed. */
+  const importBandRef = React.useRef({ bandId, isAdmin });
   const [importFailed, setImportFailed] = React.useState(false);
   const sectionNames = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
@@ -220,7 +220,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   };
 
   /** From iReal Pro: the ticked songs, one after the other; one already in the library is left out. */
-  const importMany = async (charts: SongChart[]) => {
+  const importMany = async (charts: SongChart[], retry = false) => {
     if (savingRef.current || !charts.length) return;
     savingRef.current = true;
     const opening = openingRef.current;
@@ -231,8 +231,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setError(null);
     // What an import that stopped half way already added or kept.
     const before = importedRef.current;
-    if (!before.length) importBandRef.current = bandId;
-    const importBand = importBandRef.current;
+    if (!retry && !before.length) importBandRef.current = { bandId, isAdmin };
+    const into = importBandRef.current;
     const done = [...before];
     // Try again: only what isn't done yet is sent, never a second copy of the rest.
     const identity = (c: SongChart) => songIdentity(c.title, c.composer || '');
@@ -245,8 +245,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     let notAdded = 0;
     for (const [i, c] of left.entries()) {
       const res = await quickAddSong({
-        bandId: importBand,
-        isAdmin,
+        ...into,
         userId: user?.id,
         byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
         title: c.title,
@@ -536,7 +535,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       )}
       {errorLine}
       {importFailed && error && (
-        <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => void importMany(lastCharts.current)} loading={importing}>
+        <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => void importMany(lastCharts.current, true)} loading={importing}>
           {t('Try again')}
         </PillButton>
       )}

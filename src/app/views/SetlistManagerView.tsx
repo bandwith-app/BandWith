@@ -292,10 +292,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [setlistEditorSaving, setSetlistEditorSaving] = useState(false);
 
   const alive = useAlive();
-  /** The band of the setlist in the editor: a band changed meanwhile never takes its draft. */
-  const editorBandRef = useRef<string | undefined>(undefined);
-  /** That band's songs, while its setlist stays open after the change. */
-  const [editorBandSongs, setEditorBandSongs] = useState<Song[]>([]);
+  /**
+   * The band of the setlist in the editor, with your role there: a band changed
+   * meanwhile never takes its draft, nor decides what you can do with it.
+   */
+  const bandNow = { id: selectedBand?.id, name: selectedBand?.name, isAdmin };
+  const bandNowRef = useRef(bandNow);
+  bandNowRef.current = bandNow;
+  const editorBandRef = useRef(bandNow);
+  if (editorBandRef.current.id === bandNow.id) editorBandRef.current = bandNow;
+  /** Songs of the editor that aren't in the list: of its band after a change, or just added from its picker. */
+  const [editorOwnSongs, setEditorOwnSongs] = useState<Song[]>([]);
+  const songsById = useMemo(() => new Map([...editorOwnSongs, ...shownSongs].map((s) => [s.id, s])), [editorOwnSongs, shownSongs]);
   const lastBandRef = useRef(selectedBand?.id);
   useEffect(() => {
     if (lastBandRef.current && lastBandRef.current !== selectedBand?.id) {
@@ -305,9 +313,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setSongsFor(null);
       setWaitingSong(null);
       if (editorDirty) {
-        setEditorBandSongs(shownSongs);
+        // Its own band's songs stay at hand (once: a third band's list isn't them).
+        if (editorBandRef.current.id === lastBandRef.current) setEditorOwnSongs((prev) => [...prev, ...shownSongs]);
         setEditorPickerOpen(false);
-        setEditorLeaveAction(() => closeSetlistEditor);
+        // Back in its own band: nothing to ask.
+        setEditorLeaveAction(editorBandRef.current.id === selectedBand?.id ? null : () => closeSetlistEditor);
       } else if (editingSetlistId) closeSetlistEditor();
     }
     lastBandRef.current = selectedBand?.id;
@@ -356,6 +366,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       window.removeEventListener(SONG_SAVED, onSongSaved);
     };
   }, [selectedBand?.id, isAdmin, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Songs added from the setlist's picker: the list is read once for all of them.
+  const [readAgain, setReadAgain] = useState(0);
+  useEffect(() => {
+    if (readAgain) void fetchData();
+  }, [readAgain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bandIdRef = useRef(selectedBand?.id);
   bandIdRef.current = selectedBand?.id;
@@ -415,12 +431,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setAddSetlistError(null);
 
     // 317: its id is made here; with no signal (or no answer in 4 s) it waits on the phone.
-    const made = await createSetlistOrQueue({ bandId: selectedBand.id, name: newSetlistName.trim(), owner: user?.id });
+    const bandId = selectedBand.id;
+    const made = await createSetlistOrQueue({ bandId, name: newSetlistName.trim(), owner: user?.id });
     setAddingSetlist(false);
     const data = made.setlist ?? made.queued;
 
     if (made.error || !data) {
       setAddSetlistError(errorText(made.error, t('Could not create the setlist')));
+      return;
+    }
+    // The band was changed meanwhile: it's in its own band's list, never opened in this one.
+    if (bandIdRef.current !== bandId) {
+      if (made.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
+      setNewSetlistName('');
+      setShowAddSetlist(false);
       return;
     }
     if (made.setlist) setSetlists(prev => [made.setlist!, ...prev]);
@@ -455,7 +479,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       key: `song:${song.id}`,
       label: song.title,
       run: () => deleteSong(song.id),
-      restore: () => setSongs((prev) => putBack(prev, song, index)),
+      // Not in the list of a band chosen since.
+      restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
     });
   };
 
@@ -759,6 +784,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return kept ? { data: kept, error: null } : answer;
   }, []);
 
+  /** One opening of the editor: reloading the same setlist goes on in it, closing it (or another one) ends it. */
+  const openingRef = useRef(0);
+  /** While the latest version is on its way: songs added meanwhile, put in it when it comes. */
+  const addedMeanwhileRef = useRef<EditorItem[] | null>(null);
   const namesRef = useRef(new Map<string, string>());
   namesRef.current = new Map(shownSetlists.map((x) => [x.id, x.name]));
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
@@ -768,22 +797,29 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // has arrived; if it can't be fetched, nothing the user typed is lost.
     if (opts?.keepDraftUntilLoaded) {
       setEditorError(null);
+      addedMeanwhileRef.current ??= [];
       const { data, error } = await getSetlist(setlistId);
       if (editorRequestRef.current !== request) return false;
+      const meanwhile = addedMeanwhileRef.current ?? [];
+      addedMeanwhileRef.current = null;
       if (!data || (data.id && data.id !== setlistId)) {
         setEditorError(errorText(error, t('Could not load this setlist')));
         return false;
       }
       applyLoadedSetlist(setlistId, data);
+      if (meanwhile.length) setEditorBlocks((prev) => addSongsToSet<EditorItem, EditorBlock>(prev, null, meanwhile, () => ({ uid: newEditorKey(), songs: [] })));
       setEditorConflict(null);
       return true;
     }
+    openingRef.current += 1;
+    addedMeanwhileRef.current = null;
     setEditorLoadedId(null);
     editorLoadedStateRef.current = null;
     setEditorConflict(null);
     setSetlistEditing(!!opts?.edit);
     setEditingSetlistId(setlistId);
-    editorBandRef.current = bandIdRef.current;
+    editorBandRef.current = bandNowRef.current;
+    setEditorOwnSongs([]);
     // Its own name from the start: one that can't be loaded never wears the last one's.
     setEditingSetlistName(opts?.name ?? namesRef.current.get(setlistId) ?? '');
     setSetlistEditorLoading(true);
@@ -840,10 +876,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         import('@/lib/nativeFiles'),
       ]);
       const name = editingSetlistName.trim() || 'Setlist';
-      const plan = selectedBand?.id ? await fetchBandPlan(String(selectedBand.id)).catch(() => null) : null;
+      const { id: bandId, name: bandName } = editorBandRef.current;
+      const plan = bandId ? await fetchBandPlan(String(bandId)).catch(() => null) : null;
       const { blob, fileName } = generateSetlistPdf({
         name,
-        bandName: selectedBand?.name,
+        bandName,
         madeWith: madeWithMark(plan),
         songs: editorRows.map(({ fullIndex, song }) => ({
           title: song.title,
@@ -864,13 +901,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   const closeSetlistEditor = () => {
     editorRequestRef.current += 1;
+    openingRef.current += 1;
+    addedMeanwhileRef.current = null;
+    // Nothing left to ask about.
+    setEditorLeaveAction(null);
     editorLoadedStateRef.current = null;
     setEditorConflict(null);
     setEditorLoadedId(null);
     setEditingSetlistId(null);
     setEditorPickerOpen(false);
     setEditorError(null);
-    setEditorBandSongs([]);
+    setEditorOwnSongs([]);
   };
   // Leaving the editor with changes not saved asks first.
   const editorDirty =
@@ -908,14 +949,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       // Only over the setlist as loaded: another admin's songs are never dropped unseen.
       const expected = over ?? editorLoadedStateRef.current ?? undefined;
       // 317: with no signal (or no answer in 4 s, or a song of it still waiting) it waits on the phone.
-      const titles = new Map(shownSongs.map((x) => [x.id, x.title]));
+      const previousName = setlists.find((sl) => sl.id === editingSetlistId)?.name ?? editorLoadedStateRef.current?.name;
       const res = await saveSetlistOrQueue({
         setlistId: editingSetlistId,
-        bandId: editorBandRef.current ?? selectedBand?.id ?? '',
+        bandId: editorBandRef.current.id ?? '',
         name,
-        songs: rows.map((r) => ({ ...r, ...(titles.get(r.song_id) ? { title: titles.get(r.song_id) } : {}) })),
+        songs: rows.map((r) => ({ ...r, ...(songsById.get(r.song_id)?.title ? { title: songsById.get(r.song_id)!.title } : {}) })),
         ...(expected ? { expected } : {}),
-        previousName: setlists.find((sl) => sl.id === editingSetlistId)?.name,
+        previousName,
         owner: user?.id,
       });
       if (res.queued) {
@@ -942,7 +983,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           ? savedRows.map(({ id, song_id, set_number }) => ({ id, song_id, set_number }))
           : rows.map(({ song_id, set_number }) => ({ song_id, set_number })),
       };
-      const renamed = name !== (setlists.find(sl => sl.id === editingSetlistId)?.name ?? name);
+      const renamed = name !== (previousName ?? name);
       setSetlists(prev => prev.map(sl =>
         sl.id === editingSetlistId
           ? {
@@ -965,7 +1006,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     } finally {
       setSetlistEditorSaving(false);
     }
-  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, shownSongs, selectedBand?.id, user?.id, t]);
+  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, songsById, user?.id, t]);
   const handleSaveSetlist = useCallback(() => saveSetlist(), [saveSetlist]);
 
   /**
@@ -976,10 +1017,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!editingSetlistId) return;
     const id = editingSetlistId;
     // 317: a new setlist still waiting isn't on the server: it leaves the queue (after its Undo).
-    if (pending.setlists.some((s) => s.id === id)) {
+    const mine = (m: OfflineMutation) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id;
+    const readMine = () => getPendingMutations().then((all) => all.filter(mine)).catch(() => null);
+    // Of a band left meanwhile: `pending` is the new band's, the queue itself says.
+    const ofOther = editorBandRef.current.id !== selectedBand?.id && !!(await readMine())?.some((m) => m.type === 'create_setlist');
+    if (ofOther || pending.setlists.some((s) => s.id === id)) {
       // Out of the queue at once (the signal coming back can't send it meanwhile); Undo puts it back.
-      const mine = (m: OfflineMutation) => (m.type === 'create_setlist' || m.type === 'save_setlist') && m.payload?.setlistId === id;
-      const read = await getPendingMutations().then((all) => all.filter(mine)).catch(() => null);
+      const read = await readMine();
       if (!read) {
         setNotice({ text: t('Could not delete the setlist'), error: true });
         return;
@@ -1036,7 +1080,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       label: editingSetlistName.trim() || t('Setlist'),
       run: () => deleteSetlist(id),
       restore: () => {
-        if (removed) setSetlists((prev) => putBack(prev, removed, index));
+        if (removed && bandIdRef.current === removed.band_id) setSetlists((prev) => putBack(prev, removed, index));
       },
     });
   };
@@ -1070,17 +1114,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: b.songs.filter((it) => it.uid !== uid) } : b)));
 
   // Adding to a set: a song in another set moves here (a song is in a setlist once).
-  // `opening`: the setlist it was picked for; one that ends later never lands in another.
-  const handleEditorAddSongs = (picked: PickedSong[], opening: number) =>
-    editorRequestRef.current === opening &&
-    setEditorBlocks((prev) =>
-      addSongsToSet<EditorItem, EditorBlock>(
-        prev,
-        editorPickerSet,
-        picked.filter((p) => p.id).map((p) => ({ uid: newEditorKey(), songId: p.id })),
-        () => ({ uid: newEditorKey(), songs: [] }),
-      ),
-    );
+  // `opening`: the setlist it was picked for; one that ends after that was closed stays in the library only.
+  const handleEditorAddSongs = (picked: PickedSong[], opening: number) => {
+    if (openingRef.current !== opening) return;
+    const items = picked.filter((p) => p.id).map((p) => ({ uid: newEditorKey(), songId: p.id }));
+    addedMeanwhileRef.current?.push(...items);
+    setEditorBlocks((prev) => addSongsToSet<EditorItem, EditorBlock>(prev, editorPickerSet, items, () => ({ uid: newEditorKey(), songs: [] })));
+    // Just added to the library: its title now, the rest of it (lyrics, recording) as the list is read again.
+    const fresh = picked.filter((p) => p.id && !songsById.has(p.id));
+    if (!fresh.length) return;
+    setEditorOwnSongs((prev) => [...prev, ...fresh.map((p) => ({ ...p, band_id: editorBandRef.current.id }) as unknown as Song)]);
+    if (editorBandRef.current.id === selectedBand?.id && navigator.onLine !== false) setReadAgain((n) => n + 1);
+  };
   const openEditorPicker = (setUid: string | null) => {
     setEditorPickerSet(setUid);
     setEditorPickerOpen(true);
@@ -1090,8 +1135,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorBlocks((prev) => [...prev, { uid, songs: [] }]);
     openEditorPicker(uid);
   };
-
-  const songsById = useMemo(() => new Map([...editorBandSongs, ...shownSongs].map((s) => [s.id, s])), [editorBandSongs, shownSongs]);
 
   /** Editor rows whose song is in the library (with their position in `editorItems`). */
   const editorRows = useMemo(
@@ -1123,11 +1166,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const count = items.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: items.length });
     return seconds ? `${count} · ${formatHoursMinutes(seconds)}` : count;
   };
-  const pickingFor = editorRequestRef.current;
+  const pickingFor = openingRef.current;
+  /** Admin of the setlist's own band. */
+  const canEditThis = editorBandRef.current.isAdmin;
   const editorPickerIndex = Math.max(0, editorBlocks.findIndex((b) => b.uid === editorPickerSet));
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
   // One that couldn't be loaded has nothing to change yet: Try again first.
-  const editMode = canEditSetlists && setlistEditing && !editorLoadFailed;
+  const editMode = canEditThis && setlistEditing && !editorLoadFailed;
   /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
@@ -1606,7 +1651,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             multiSelect
             withWaiting
             zIndex={95}
-            bandId={editorBandRef.current ?? selectedBand?.id}
+            bandId={editorBandRef.current.id}
+            bandAdmin={canEditThis}
             overline={editorBlocks.length > 1 ? t('Set {n}', { n: editorPickerIndex + 1 }) : editingSetlistName.trim() || t('Setlist')}
             selectedIds={(editorBlocks[editorPickerIndex]?.songs ?? []).map((it) => it.songId)}
             elsewhere={setNamesBySong(editorBlocks, editorBlocks[editorPickerIndex]?.uid ?? null, (n) => t('Set {n}', { n }))}
@@ -1638,7 +1684,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             disabled: exportingPdf || editorRows.length === 0,
             onSelect: () => void handleExportSetlistPdf(),
           },
-          ...(canEditSetlists
+          ...(canEditThis
             ? [{ key: 'delete', label: t('Delete setlist'), icon: <Trash2 />, danger: true, onSelect: () => void requestDeleteSetlist() }]
             : []),
         ]}
@@ -1890,7 +1936,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </motion.div>
 
                 {/* Reading: Practice setlist for everyone, Edit apart for admins (case 51). */}
-                {!editMode && (editorSongs.length > 0 || canEditSetlists || !!editorError) && (
+                {!editMode && (editorSongs.length > 0 || canEditThis || !!editorError) && (
                   <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
                     {editorError && <div className="max-w-2xl mx-auto w-full pb-3"><FormError>{editorError}</FormError></div>}
@@ -1905,7 +1951,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           {t('Try again')}
                         </PillButton>
                       )}
-                      {canEditSetlists && !editorLoadFailed && (
+                      {canEditThis && !editorLoadFailed && (
                         <PillButton
                           variant="outline"
                           fullWidth={editorSongs.length === 0}
