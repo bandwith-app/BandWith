@@ -16,7 +16,7 @@ import { render, screen, fireEvent, within, waitFor, act } from '@testing-librar
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn(), selection: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 
-import { RiderStageContent } from '../RiderStage';
+import { RiderStageContent, RiderStageScreen } from '../RiderStage';
 import type { EventStageState } from '../useEventStage';
 import type { EventRider } from '@/lib/services/eventStage';
 import type { StageData, StagePlot } from '@/lib/stagePlot';
@@ -202,6 +202,24 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     expect(screen.queryByText('LOOKS GOOD')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send the new version' }));
     await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
+  });
+
+  it('the share icon at the top sends the new version too', async () => {
+    const sendNewVersion = vi.fn(async () => 'shared');
+    const shareRiderLink = vi.fn(async () => 'shared');
+    render(
+      <RiderStageScreen
+        state={stateWith({ ...base, venueAgreed: false }, { rider, changedAfterAgreed: true, sendNewVersion, shareRiderLink } as Partial<EventStageState>)}
+        isAdmin
+        eventTitle="Rooftop Session"
+        people={[]}
+        canEditPlot
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Share rider link' }));
+    await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
+    expect(shareRiderLink).not.toHaveBeenCalled();
   });
 
   it('while changed, the plain share link sends the new version (the old link shows the old answer)', async () => {

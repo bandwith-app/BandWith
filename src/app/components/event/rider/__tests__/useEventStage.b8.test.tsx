@@ -302,6 +302,10 @@ describe('260: two admins on the same stage', () => {
     const hers: StageData = { ...noDetails, inputDetails: { c1: { phantom: true } } as StageData['inputDetails'] };
     const myInputs: StageData = { ...noDetails, inputs: [...noDetails.inputs, { id: 'c2', source: 'Snare', mic: 'SM57', kind: 'mic', who: 'Leo' }] as StageData['inputs'], inputDetails: {} };
     expect(mergeMine(noDetails, myInputs, hers).inputDetails).toEqual({ c1: { phantom: true } });
+    // A first save from a suggestion (new ids): my edited layouts replace, never sit next to, hers.
+    const suggested: StageData = { ...stored, plots: [{ ...PLOT, id: 's1' }] };
+    const first = mergeMine(suggested, { ...suggested, plots: [{ ...PLOT, id: 's1', widthM: 9 }] }, theirs);
+    expect(first.plots.map((p) => p.id)).toEqual(['s1']);
     // Deleting a layout I had removes it, keeps hers.
     const del = mergeMine(from, { ...from, plots: [PLOT] }, theirs);
     expect(del.plots.map((p) => p.id)).toEqual(['p1', 'p3']);

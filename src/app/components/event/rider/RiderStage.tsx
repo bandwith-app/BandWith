@@ -156,6 +156,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [plotSaveError, setPlotSaveError] = useState<string | null>(null);
   // A deleted layout, while it can still be put back (261).
   const [deleted, setDeleted] = useState<DeletedLayout | null>(null);
+  // Discard remounts the editor, so its size boxes show the saved layout again.
+  const [discards, setDiscards] = useState(0);
   useSystemBack(!!editingPlot, () => {
     if (plotDirty) setPlotAsk({ kind: 'leave', go: () => {} });
     else setEditingPlot(null);
@@ -269,9 +271,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   useEffect(() => {
     savedFrom.current = null;
   }, [editorOpen]);
-  const save = async (next: StageData, source: 'plot' | 'other' = 'other') => {
-    saveSource.current = source;
-    if (source === 'other') pendingDelete.current = null;
+  const save = async (next: StageData, source: 'plot' | 'delete' | 'other' = 'other') => {
+    saveSource.current = source === 'other' ? 'other' : 'plot';
+    if (source !== 'delete') pendingDelete.current = null;
     const from = savedFrom.current ?? (editorOpen && editFrom ? editFrom : stage ?? undefined);
     const ok = await state.save(next, from);
     if (ok) {
@@ -496,7 +498,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       )}
       {plotEditing || (editingPlot && !plot) ? (
         <PlotEditor
-          key={editingPlot!.id}
+          key={`${editingPlot!.id}-${discards}`}
           units={state.units}
           // The channels as saving will make them: new instruments show theirs already.
           inputs={syncInputs(plots.find((p) => p.id === editingPlot!.id), editingPlot!, base.inputs, t)}
@@ -514,7 +516,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                     const left = plots.filter((p) => p.id !== savedPlot.id);
                     // Kept for Undo if a conflict comes first and Use mine deletes it.
                     pendingDelete.current = { plot: savedPlot, index, mixes: base.monitorMixes };
-                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) }, 'plot')) {
+                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) }, 'delete')) {
                       setEditingPlot(null);
                       setPlotId(undefined);
                       // Undo puts it back where it was (261).
@@ -739,6 +741,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           setPlotSaveError(null);
           // The layout as saved, without the changes on screen.
           setEditingPlot(savedPlot ?? null);
+          setDiscards((n) => n + 1);
           if (!ask || ask.kind === 'leave') {
             setEditingPlot(null);
             ask?.go();
@@ -767,6 +770,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         onClose={() => {
           state.closeConflict?.();
           if (!editorOpen) savedFrom.current = null;
+          pendingDelete.current = null;
         }}
         onUseMine={() =>
           void (async () => {
@@ -797,7 +801,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           void state.resolveConflict?.('theirs');
           closeEditors();
           setDeleted(null);
-          savedFrom.current = null;
+          // An editor still open (the plot under a sheet's conflict) now starts from theirs.
+          savedFrom.current = editorOpen ? state.stored?.() ?? null : null;
           pendingDelete.current = null;
           // Leaving still leaves; my edit is dropped either way.
           if (ask?.kind === 'leave') ask.go();
@@ -1193,7 +1198,9 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
   const share = async () => {
     setBusy(true);
     try {
-      if (isAdmin && state.rider) await state.shareRiderLink();
+      // 259: changed after the venue agreed, the new version goes out, not the old link.
+      if (isAdmin && state.rider && state.changedAfterAgreed && state.sendNewVersion) await state.sendNewVersion();
+      else if (isAdmin && state.rider) await state.shareRiderLink();
       else await state.shareRiderPdf();
     } finally {
       setBusy(false);

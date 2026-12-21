@@ -77,6 +77,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
  */
 function mergeSection(from: unknown, mine: unknown, theirs: unknown): unknown {
   if (isList(from) && isList(mine) && isList(theirs)) {
+    // A first save from a suggestion: its items are none of theirs (new ids),
+    // so my section goes in whole rather than next to theirs.
+    if (from.length && !from.some((x) => theirs.some((y) => y.id === x.id))) return mine;
     const before = new Map(from.map((x) => [x.id, x]));
     const kept = new Set(mine.map((x) => x.id));
     const out = theirs.filter((x) => !(before.has(x.id) && !kept.has(x.id)));
