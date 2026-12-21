@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { act, render, cleanup, screen, waitFor, fireEvent, configure } from '@testing-library/react';
+import { within, act, render, cleanup, screen, waitFor, fireEvent, configure } from '@testing-library/react';
 
 // Two songs on the gig's setlist; every other query resolves empty.
 const rows = vi.hoisted(() => ({
@@ -135,8 +135,9 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
     expect(await screen.findByText('Save the setlist changes?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Keep editing/i }));
 
+    // The bar's Save (the question sheet may still be leaving).
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+      fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: /^Save$/i }));
     });
     expect(mocks.replaceSetlistSongs).toHaveBeenCalledTimes(1);
     // Only over the rows as loaded (188 checks row ids, Codex r6 B6), and
