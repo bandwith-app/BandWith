@@ -148,7 +148,8 @@ export function showAboveFoot(el: HTMLElement, foot: HTMLElement): void {
   const delta = r.bottom + gap > bottom ? r.bottom + gap - bottom : r.top - gap < clip.top ? r.top - gap - clip.top : 0;
   if (Math.abs(delta) < 1) return;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  scroller.scrollBy?.({ top: delta, behavior: calm ? 'auto' : 'smooth' });
+  // To a place, not by a distance: a second scrollBy during the first one's smooth scroll adds to it and goes too far.
+  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: calm ? 'auto' : 'smooth' });
 }
 
 /**
