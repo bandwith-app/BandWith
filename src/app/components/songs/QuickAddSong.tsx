@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, Upload, X } from '@/app/components/icons';
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
@@ -92,6 +92,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
   // half way): Try again doesn't count them as "already there", and closing
   // the sheet reports them to the list.
   const importedRef = React.useRef<Song[]>([]);
+  const lastCharts = React.useRef<SongChart[]>([]);
+  const [importFailed, setImportFailed] = React.useState(false);
   const sectionNames = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
   // Another title or artist: check for a duplicate again.
@@ -145,6 +147,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
           const song = await readSongFile(new Uint8Array(await f.arrayBuffer()), f.name, sectionNames);
           setError(null);
           handleImport(song);
+          // Chords shown where they landed (the lyrics box shows lyrics either way).
+          if (song.chart) attached = true;
           setTitle((prev) => (prev.trim() ? prev : song.title || titleFromFileName(f.name)));
         } catch {
           setError(t('This file has no chords or lyrics.'));
@@ -186,7 +190,9 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
   const importMany = async (charts: SongChart[]) => {
     if (savingRef.current || !charts.length) return;
     savingRef.current = true;
+    lastCharts.current = charts;
     setImporting(true);
+    setImportFailed(false);
     setError(null);
     let alreadyThere = 0;
     let failed: unknown = null;
@@ -217,6 +223,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
     if (failed) {
       // The songs added so far stay (closing hands them to the list); Try again goes on from there.
       setError(userMessage(failed, t('Could not add the songs.')));
+      setImportFailed(true);
       return;
     }
     if (!importedRef.current.length) {
@@ -275,6 +282,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
   const reset = (from = initialTitle) => {
     startTitle.current = from;
     importedRef.current = [];
+    setImportFailed(false);
     setStep(firstStep(from));
     setMore(false);
     setSearch(from);
@@ -366,6 +374,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
       {backToChoose}
       <IrealForumImport tone="light" query={search} onQuery={setSearch} editableQuery onPickMany={(charts) => void importMany(charts)} busy={importing} />
       {errorLine}
+      {importFailed && error && (
+        <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => void importMany(lastCharts.current)} loading={importing}>
+          {t('Try again')}
+        </PillButton>
+      )}
     </div>
   );
 
