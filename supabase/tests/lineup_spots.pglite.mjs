@@ -59,7 +59,8 @@ CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
 CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE,
   user_id uuid, role text, is_active boolean DEFAULT true, instrument text);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, title text, event_date date, date date,
-  setlist_id uuid, venue_name text, venue text, venue_city text, currency text, status text DEFAULT 'confirmed', event_type text DEFAULT 'gig');
+  setlist_id uuid, venue_name text, venue text, venue_city text, currency text, status text DEFAULT 'confirmed', event_type text DEFAULT 'gig',
+  is_recurring boolean DEFAULT false, recurrence_rule jsonb);
 CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, fee numeric, role text,
   status text DEFAULT 'pending', responded_at timestamptz);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int);
@@ -129,6 +130,8 @@ await db.exec(`CREATE TRIGGER bw_band_deputy_delete_rotate BEFORE DELETE ON publ
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_deputy_delete_rotate();`);
 await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'));
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_deputy_request_open'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_monthly_date'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_next_occurrence'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/270_deleted_sub_frees_spot.sql`, 'utf8'));
 
@@ -788,6 +791,40 @@ await tryOne(`SELECT bw_sub_email_stop($1, false)`, [tok]);
 const other = await reserveGig(later, 'changed', { title: 'Later' });
 ok(other.id && other.joined === false && other.id !== first.id, '10: another transaction is another email');
 
+// A repeating gig whose first date has passed: its next date counts (b8, 12-21).
+{
+  await fresh();
+  const iso = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const weekly = async (from, rule = {}) => {
+    const e = await gig(iso(from));
+    await db.exec(`UPDATE events SET is_recurring = true, recurrence_rule = '${JSON.stringify({ freq: 'weekly', ...rule })}' WHERE id = '${e}'`);
+    return e;
+  };
+  const rep = await dep('weekly@example.com');
+  const on = await weekly(-18); const next = iso(3);
+  const onReq = await mkReq(rep, { event: on });
+  const ch = await reserveGig(onReq, 'changed', { title: 'Weekly', date: next });
+  ok(ch.id && day((await outboxOf(onReq))[0]?.event_day) === next, `10: a repeating gig is not past by its first date (${ch.reason})`);
+  await fresh();
+  const bare = await reserveGig(onReq, 'changed', { title: 'Weekly' });
+  ok(bare.id && day((await outboxOf(onReq))[0]?.event_day) === next, `10: with no date given, its next date counts (${bare.reason})`);
+  await fresh();
+  const plain = await reserve(onReq, 'changed', {});
+  ok(plain.id && day((await outboxOf(onReq))[0]?.event_day) === next, `10: reserve too (${plain.reason})`);
+  await fresh();
+  await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${onReq}'`);
+  let wd = (await outboxOf(onReq))[0];
+  ok(wd && !wd.reason && wd.kind === 'withdrawn' && wd.payload.gigs[0].date === next && day(wd.event_day) === next,
+    `10: withdrawn from a repeating gig: told, with its next date (${wd?.reason}, ${wd?.payload.gigs?.[0]?.date})`);
+  await fresh();
+  const over = await mkReq(rep, { event: await weekly(-30, { until: iso(-5) }) });
+  ok((await reserveGig(over, 'changed', { title: 'Ended' })).reason === 'past', '10: a repeating gig that has ended is past');
+  const stale = await mkReq(rep, { event: await gig(iso(-6)) });
+  ok((await reserveGig(stale, 'changed', { title: 'Once', date: next })).reason === 'past', "10: a date sent for a gig that doesn't repeat never makes a past one good");
+  await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${over}'`);
+  ok(!(await outboxOf(over)).some((q) => !q.reason), '10: withdrawn from one that has ended: nothing sent');
+}
+
 // waiting, update, drop_gig.
 await fresh();
 await db.exec('BEGIN');
@@ -1027,11 +1064,17 @@ ok(!bandErr && !(await emailsTo('rae@example.com')).length, `M2: deleting a whol
 
 // ── 192 / 289: who leaves no longer counts, admins are told ──────────────────
 const lineup = async (uid) => Object.fromEntries((await db.query(`SELECT e.title, em.status FROM event_members em JOIN events e ON e.id = em.event_id WHERE em.user_id = $1`, [uid])).rows.map((r) => [r.title, r.status]));
+// A weekly rehearsal that began last month is still to come; one that ended is not.
+await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, event_type, is_recurring, recurrence_rule) VALUES
+  ('${id(190)}', '${BAND}', 'Weekly, still on', current_date - 30, current_date - 30, 'rehearsal', true, '{"freq":"weekly"}'),
+  ('${id(191)}', '${BAND}', 'Weekly, ended', current_date - 30, current_date - 30, 'rehearsal', true, jsonb_build_object('freq', 'weekly', 'until', (current_date - 5)::text))`);
+await db.exec(`INSERT INTO event_members (event_id, user_id, fee, role, status) VALUES ('${id(190)}', '${JONAH}', 0, 'Bass', 'confirmed'), ('${id(191)}', '${JONAH}', 0, 'Bass', 'confirmed')`);
 await db.exec(`DELETE FROM band_members WHERE user_id = '${JONAH}'`); // Emma (admin) removes Jonah
 const j = await lineup(JONAH);
 ok(j['Club night'] === 'declined' && j['Rooftop Session'] === 'declined' && j['Weekly rehearsal'] === 'declined',
   `192: Jonah removed: his gigs still to come no longer count him (${JSON.stringify(j)})`);
 ok(j['Summer Fest'] === 'confirmed' && j['Block party'] === 'confirmed', `192: a gig played or cancelled keeps its lineup (${JSON.stringify(j)})`);
+ok(j['Weekly, still on'] === 'declined' && j['Weekly, ended'] === 'confirmed', `192: a repeating one counts by its next date (${JSON.stringify(j)})`);
 const m = await lineup(MARTA);
 ok(m['Club night'] === 'confirmed', '192: the others on the gig are untouched');
 const toAdmins = (await db.query(`SELECT user_id, type, title, body, data, reference_id FROM notifications WHERE type = 'member_dropped_out' ORDER BY user_id`)).rows;

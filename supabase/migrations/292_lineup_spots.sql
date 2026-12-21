@@ -58,8 +58,9 @@ DO $g$
 BEGIN
   IF to_regprocedure('public.bw_event_deputy_hidden(uuid)') IS NULL
      OR to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL
-     OR to_regprocedure('public.bw_trg_deputy_deleted_free_spots()') IS NULL THEN
-    RAISE EXCEPTION '292 needs 178 (bw_event_deputy_hidden), 086 (bw_deputy_notify) and 270 (bw_trg_deputy_deleted_free_spots)';
+     OR to_regprocedure('public.bw_trg_deputy_deleted_free_spots()') IS NULL
+     OR to_regprocedure('public.bw_calendar_next_occurrence(jsonb, date, date)') IS NULL THEN
+    RAISE EXCEPTION '292 needs 178 (bw_event_deputy_hidden), 086 (bw_deputy_notify), 270 (bw_trg_deputy_deleted_free_spots) and 182 (bw_calendar_next_occurrence)';
   END IF;
 END
 $g$;
@@ -318,8 +319,9 @@ BEGIN
      WHERE em.event_id = e.id AND em.user_id = r.user_id AND e.band_id = r.band_id
        AND lower(btrim(coalesce(em.status::text, ''))) <> 'declined'
        AND lower(btrim(coalesce(e.status::text, ''))) NOT IN ('cancelled', 'canceled', 'completed')
-       AND (coalesce(e.event_date, e.date) IS NULL OR coalesce(e.event_date, e.date) >= v_today)
-    RETURNING e.id, e.title, coalesce(e.event_date, e.date) AS day, lower(coalesce(e.event_type::text, 'gig')) AS kind
+       AND (coalesce(e.event_date, e.date) IS NULL
+            OR public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) >= v_today)
+    RETURNING e.id, e.title, public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) AS day, lower(coalesce(e.event_type::text, 'gig')) AS kind
   )
   SELECT jsonb_agg(jsonb_build_object('id', f.id, 'title', f.title, 'date', f.day) ORDER BY f.day NULLS LAST, f.title)
     INTO v_gigs
@@ -543,6 +545,21 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_today(uuid) FROM PUBLIC, anon, authenticated;
 
+-- An event's day: a repeating one that is still going has its next date, not
+-- its first (block 8, 12-21: every email about it was refused as past). One
+-- that has ended keeps its first date, so it is past.
+CREATE OR REPLACE FUNCTION public.bw_event_next_day(p_first date, p_repeats boolean, p_rule jsonb, p_today date)
+RETURNS date
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  SELECT CASE WHEN coalesce(p_repeats, false) AND p_first < p_today
+              THEN coalesce(public.bw_calendar_next_occurrence(p_rule, p_first, p_today), p_first)
+              ELSE p_first END
+$$;
+REVOKE ALL ON FUNCTION public.bw_event_next_day(date, boolean, jsonb, date) FROM PUBLIC, anon, authenticated;
+
 -- The day a payload is good until: its latest gig, else payload.day.
 CREATE OR REPLACE FUNCTION public.bw_sub_email_last_day(p_payload jsonb)
 RETURNS date
@@ -633,7 +650,9 @@ BEGIN
     FROM public.band_deputies d WHERE d.id = v_q.deputy_id;
   IF v_dep.user_id IS NOT NULL THEN RETURN jsonb_build_object('id', NULL, 'reason', 'has_account'); END IF;
 
-  SELECT coalesce(p_day, e.event_date, e.date) AS day, e.title,
+  -- The gig's own day decides if it is past, never a date in the payload.
+  SELECT coalesce(p_day, public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
+                                                  public.bw_sub_email_today(v_q.band_id))) AS day, e.title,
          concat_ws(', ', nullif(btrim(coalesce(e.venue_name, '')), ''), nullif(btrim(coalesce(e.venue_city, '')), '')) AS venue
     INTO v_ev FROM public.events e WHERE e.id = v_q.event_id;
   v_day := v_ev.day;
@@ -1177,7 +1196,8 @@ BEGIN
   -- The band itself is being deleted: nobody to write for.
   SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v_req.band_id;
   IF v_band IS NULL THEN RETURN; END IF;
-  SELECT e.title, coalesce(e.event_date, e.date) AS day,
+  SELECT e.title, public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
+                                           public.bw_sub_email_today(v_req.band_id)) AS day,
          concat_ws(', ', nullif(btrim(coalesce(e.venue_name, '')), ''), nullif(btrim(coalesce(e.venue_city, '')), '')) AS venue
     INTO v_ev FROM public.events e WHERE e.id = v_req.event_id;
   -- No dedupe key (L1): the 10-minute rule covers a burst; called off, restored
