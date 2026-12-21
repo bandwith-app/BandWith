@@ -12,7 +12,8 @@ import { isProposalExpired } from '@/lib/proposalExpiry';
 import { newUuid } from '@/lib/uuid';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
-import { syncEventTasks, type EventTaskDraft } from './eventTasks';
+import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
+import { putUnsavedPart } from '@/lib/unsavedEventParts';
 
 export interface RehearsalPollOption {
   id: string;
@@ -421,16 +422,20 @@ export interface PollCarry {
   seriesEnd?: SeriesEnd;
 }
 
-/** The poll's carry; null when it has none (or the database is before 288). */
+/**
+ * The poll's carry; null when it has none (or the database is before 288). A
+ * read that fails throws: never a rehearsal without its to-dos and repeat in
+ * silence.
+ */
 async function readPollCarry(pollId: string): Promise<PollCarry | null> {
-  try {
-    const { data, error } = await supabase.from('rehearsal_polls').select('carry').eq('id', pollId).maybeSingle();
-    if (error) return null;
-    const carry = (data as { carry?: unknown } | null)?.carry;
-    return carry && typeof carry === 'object' && !Array.isArray(carry) ? (carry as PollCarry) : null;
-  } catch {
-    return null;
+  const { data, error } = await supabase.from('rehearsal_polls').select('carry').eq('id', pollId).maybeSingle();
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === '42703' || code === 'PGRST204') return null;
+    throw error;
   }
+  const carry = (data as { carry?: unknown } | null)?.carry;
+  return carry && typeof carry === 'object' && !Array.isArray(carry) ? (carry as PollCarry) : null;
 }
 
 /** Another admin published (or declined) this proposal while the form was open. */
@@ -995,7 +1000,7 @@ export const finalizePollIntoRehearsal = async ({
   location?: string;
   notes?: string;
   adminId: string;
-}): Promise<{ data: any | null; error: Error | null; unsaved?: { songs: number; link: boolean } }> => {
+}): Promise<{ data: any | null; error: Error | null; unsaved?: { songs: number; link: boolean; tasks?: number } }> => {
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1056,6 +1061,10 @@ export const finalizePollIntoRehearsal = async ({
       status: bm.user_id === adminId ? 'confirmed' : 'pending',
     }));
 
+    // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
+    // back now. Read before the claim: unreadable, nothing is made.
+    const carried = await readPollCarry(pollId);
+
     // 4. Claim the poll before creating anything: two admins (or two devices)
     // locking it in at once must not create two rehearsals. Only one update
     // finds it still open.
@@ -1099,8 +1108,6 @@ export const finalizePollIntoRehearsal = async ({
       }
       setlistId = sl?.id || null;
     }
-    // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come back now.
-    const carried = await readPollCarry(pollId);
     const cadence = carried?.recurrence;
     const repeatRule = cadence
       ? (() => {
@@ -1145,9 +1152,17 @@ export const finalizePollIntoRehearsal = async ({
     const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
       .filter((x) => x && typeof x.title === 'string' && x.title.trim())
       .map((x) => ({ title: x.title, dueOffset: x.dueOffset, assignedTo: x.assignedTo ?? null, notes: x.notes ?? null }));
+    let tasksNotSaved = 0;
     if (carriedTasks.length > 0) {
-      const { error: taskErr } = await syncEventTasks(newEvent.id, carriedTasks, option.proposed_date, []);
-      if (taskErr) console.warn('Failed to put the poll\'s tasks on the rehearsal:', taskErr);
+      // Ids chosen now: a try again never adds them twice.
+      const drafts = withTaskClientIds(carriedTasks);
+      const save = () => syncEventTasks(newEvent.id, drafts, option.proposed_date, []);
+      const { error: taskErr } = await save();
+      if (taskErr) {
+        console.warn('Failed to put the poll\'s tasks on the rehearsal:', taskErr);
+        tasksNotSaved = drafts.length;
+        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error });
+      }
     }
 
     // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).
@@ -1188,7 +1203,7 @@ export const finalizePollIntoRehearsal = async ({
       console.warn('Failed to send finalization notifications:', notifErr);
     }
 
-    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed } };
+    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}) } };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
     return { data: null, error };

@@ -208,7 +208,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
       if ((error as { code?: string }).code === POLL_CLOSED) onPollUpdated?.();
     } else {
       // Songs or the poll link refused: said, not a plain "scheduled" (case 119).
-      const said = unsaved && (unsaved.songs > 0 || unsaved.link)
+      const said = unsaved && (unsaved.songs > 0 || unsaved.link || unsaved.tasks)
         ? lockedInMessage(unsaved)
         : { text: t('Rehearsal scheduled and added to the calendar!'), type: 'success' as const };
       onShowToast?.(said.text, said.type);
