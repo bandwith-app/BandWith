@@ -78,25 +78,26 @@ INSERT INTO band_members (band_id, user_id, role, is_active) VALUES
   ('${VELVET}', '${MARTA}', 'member', true), ('${OWLS}', '${MARTA}', 'member', true),
   ('${VELVET}', '${SAM}', 'member', true), ('${OWLS}', '${SAM}', 'member', false);
 INSERT INTO songs (id, band_id, title, artist, key, bpm, duration_seconds, genre, status, lyrics, notes, audio_url, chart_url, youtube_url,
-                   chord_chart, tempo_map, arrangement, vocal_parts, time_signature, count_in_bars, added_by, times_played, last_played_at, source)
+                   chord_chart, tempo_map, arrangement, track_arrangement, start_cue, vocal_parts, time_signature, count_in_bars, added_by, times_played, last_played_at, source)
 VALUES
   ('${SONG}', '${VELVET}', 'Ferry Lights', 'The Hudson Trio', 'D', 96, 214, 'Soul', 'ready', '[D]Every horn a little louder', 'End on the chorus twice',
    'sb://song-files/${VELVET}/audio/${SONG}-ferry-lights.mp3', 'https://example.com/ferry-lights.pdf', 'https://youtu.be/ferry',
-   '{"v":1,"title":"Ferry Lights","sections":[{"label":"A","bars":[{"chords":["D"]}]}]}', '{"bpm":96}', '[{"id":"a","label":"Verse"}]',
+   '{"v":1,"title":"Ferry Lights","sections":[{"label":"A","bars":[{"chords":["D"]}]}]}', '{"v":1,"audio":"oldkey01","source":"click","segments":[{"at":0,"bpm":96}]}', '[{"id":"a","label":"Verse"}]',
+   '{"v":1,"audio":"oldkey01","order":[{"at":0,"label":"Verse"}]}', '{"who":{"userId":"${SAM}","instrument":"Drums"},"first":"D"}',
    '{"lead":["${MARTA}"],"bv":["${SAM}"],"v2":["${STRANGER}"]}', '4/4', 1, '${MARTA}', 12, now(), 'import'),
   ('${SUGGESTED}', '${VELVET}', 'Lantern Street', 'Jonah R.', NULL, NULL, NULL, NULL, 'suggested', NULL, NULL,
-   'sb://song-files/${VELVET}/suggestions/${MARTA}/audio/x-lantern.mp3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '${MARTA}', 0, NULL, 'manual'),
+   'sb://song-files/${VELVET}/suggestions/${MARTA}/audio/x-lantern.mp3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '${MARTA}', 0, NULL, 'manual'),
   ('${LINKED}', '${VELVET}', 'Route 9 Diner', NULL, 'G', 120, NULL, NULL, 'learning', NULL, NULL,
-   'https://example.com/route9.mp3', 'sb://song-files/${VELVET}/chart/${LINKED}-route9.pdf', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 'manual');
+   'https://example.com/route9.mp3', 'sb://song-files/${VELVET}/chart/${LINKED}-route9.pdf', NULL, NULL, '{"v":1,"audio":"linkkey1","source":"tap","segments":[{"at":0,"bpm":120}]}', NULL, NULL, '{"who":{"userId":"${MARTA}"}}', NULL, NULL, NULL, NULL, 0, NULL, 'manual');
 INSERT INTO song_personal_notes VALUES ('${SONG}', '${LEO}', 'My own cue: breathe before the bridge');
 `);
 
 /** Calls the RPC as `who` (null: anon); returns { id } or { code, message }. */
-const copy = async (who, song, band, audio = null, chart = null) => {
+const copy = async (who, song, band, audio = null, chart = null, keyFrom = null, keyTo = null) => {
   await db.exec(who ? 'SET ROLE authenticated' : 'SET ROLE anon');
   await db.query(`SELECT set_config('request.jwt.claims', $1, false)`, [who ? JSON.stringify({ sub: who }) : '']);
   try {
-    const r = await db.query('SELECT public.bw_copy_song_to_band($1, $2, $3, $4) AS id', [song, band, audio, chart]);
+    const r = await db.query('SELECT public.bw_copy_song_to_band($1, $2, $3, $4, $5, $6) AS id', [song, band, audio, chart, keyFrom, keyTo]);
     return { id: r.rows[0].id };
   } catch (e) {
     return { code: e.code, message: e.message };
@@ -109,7 +110,7 @@ const count = async () => Number((await db.query('SELECT count(*) AS n FROM song
 
 // 1 + 2 + 3. Leo, admin of both bands, copies Ferry Lights with its recording copied by the app.
 const AUDIO = `sb://song-files/${OWLS}/audio/fixed-ferry-lights.mp3`;
-const r1 = await copy(LEO, SONG, OWLS, AUDIO, null);
+const r1 = await copy(LEO, SONG, OWLS, AUDIO, null, 'oldkey01', 'newkey02');
 ok(!!r1.id, `admin of both bands copies the song (${r1.message ?? r1.id})`);
 if (r1.id) {
   const src = await row(SONG);
@@ -117,8 +118,14 @@ if (r1.id) {
   ok(c.band_id === OWLS && c.id !== SONG, 'a new row in Night Owls');
   for (const k of ['title', 'artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'notes', 'youtube_url', 'time_signature', 'count_in_bars', 'source', 'status'])
     ok(String(c[k]) === String(src[k]), `${k} copied (${c[k]})`);
-  for (const k of ['chord_chart', 'tempo_map', 'arrangement'])
+  for (const k of ['chord_chart', 'arrangement'])
     ok(JSON.stringify(c[k]) === JSON.stringify(src[k]), `${k} copied`);
+  ok(c.tempo_map?.audio === 'newkey02' && JSON.stringify(c.tempo_map.segments) === JSON.stringify(src.tempo_map.segments),
+    `the tempo map follows the copied recording (${JSON.stringify(c.tempo_map)})`);
+  ok(c.track_arrangement?.audio === 'newkey02' && JSON.stringify(c.track_arrangement.order) === JSON.stringify(src.track_arrangement.order),
+    `the track's sections follow the copied recording (${JSON.stringify(c.track_arrangement)})`);
+  ok(JSON.stringify(c.start_cue) === JSON.stringify({ who: { instrument: 'Drums' }, first: 'D' }),
+    `who starts: a member not active in the target band leaves, the instrument stays (${JSON.stringify(c.start_cue)})`);
   ok(c.added_by === LEO && c.times_played === 0 && c.last_played_at === null, 'added by Leo, never played');
   ok(c.audio_url === AUDIO, 'the recording: the copy the app made in the target folder');
   ok(c.chart_url === 'https://example.com/ferry-lights.pdf', 'a linked chart is kept as a link');
@@ -136,6 +143,8 @@ if (r2.id) {
   ok(c.chart_url === null, 'a stored chart not copied by the app is left out (never a ref to the other band)');
   ok(c.audio_url === 'https://example.com/route9.mp3', 'a linked recording is kept');
   ok(c.vocal_parts === null, 'no voice parts stay none');
+  ok(c.tempo_map?.audio === 'linkkey1', 'a linked recording keeps its tempo map as it is');
+  ok(JSON.stringify(c.start_cue) === JSON.stringify({ who: { userId: MARTA } }), 'who starts: an active member of the target band stays');
 }
 
 // A suggested song arrives as learning.
@@ -160,8 +169,8 @@ ok(!anon.id && (anon.code === '42501'), `anon: refused (${anon.code} ${anon.mess
 ok((await count()) === before, 'a refused call writes nothing');
 
 // 5. Grants.
-const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid,uuid,text,text)', 'EXECUTE') AS auth,
-                                  has_function_privilege('anon', 'public.bw_copy_song_to_band(uuid,uuid,text,text)', 'EXECUTE') AS anon`).catch(() => ({ rows: [{}] }))).rows[0];
+const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text)', 'EXECUTE') AS auth,
+                                  has_function_privilege('anon', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text)', 'EXECUTE') AS anon`).catch(() => ({ rows: [{}] }))).rows[0];
 ok(g.auth === true, 'EXECUTE granted to authenticated');
 ok(g.anon === false, 'no EXECUTE for anon');
 const sd = (await db.query(`SELECT prosecdef, proconfig FROM pg_proc WHERE proname = 'bw_copy_song_to_band'`)).rows[0];

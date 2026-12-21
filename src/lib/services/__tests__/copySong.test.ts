@@ -52,6 +52,7 @@ vi.mock('@/lib/supabase', () => {
 vi.stubGlobal('crypto', { randomUUID: () => 'fixed-id' });
 
 import { bandsWithSong, copySongToBands } from '../copySong';
+import { audioKey, tempoMapFor } from '@/lib/tempoMap';
 
 const song = {
   id: 'song-1', band_id: 'band-a', title: 'Ferry Lights', artist: 'The Hudson Trio',
@@ -77,10 +78,29 @@ describe('copySongToBands', () => {
       { from: 'band-a/audio/123-ferry-lights.mp3', to: 'band-b/audio/fixed-id-ferry-lights.mp3' },
       { from: 'band-a/audio/123-ferry-lights.mp3', to: 'band-c/audio/fixed-id-ferry-lights.mp3' },
     ]);
-    expect(s.rpcs).toEqual([
-      { fn: 'bw_copy_song_to_band', args: { p_song_id: 'song-1', p_band_id: 'band-b', p_audio_url: 'sb://song-files/band-b/audio/fixed-id-ferry-lights.mp3', p_chart_url: null } },
-      { fn: 'bw_copy_song_to_band', args: { p_song_id: 'song-1', p_band_id: 'band-c', p_audio_url: 'sb://song-files/band-c/audio/fixed-id-ferry-lights.mp3', p_chart_url: null } },
-    ]);
+    const call = (band: string) => {
+      const to = `sb://song-files/${band}/audio/fixed-id-ferry-lights.mp3`;
+      return {
+        fn: 'bw_copy_song_to_band',
+        args: { p_song_id: 'song-1', p_band_id: band, p_audio_url: to, p_chart_url: null, p_audio_key_from: audioKey(song.audio_url!), p_audio_key_to: audioKey(to) },
+      };
+    };
+    expect(s.rpcs).toEqual([call('band-b'), call('band-c')]);
+  });
+
+  it('the tempo map and track sections made from the recording follow the copy (the keys sent match tempoMapFor)', async () => {
+    await copySongToBands(song, ['band-b']);
+    const { p_audio_url, p_audio_key_from, p_audio_key_to } = s.rpcs[0].args as Record<string, string>;
+    const map = { v: 1, audio: audioKey(song.audio_url!), source: 'click', segments: [{ at: 0, bpm: 96 }] };
+    // What the server does with the keys: swap them on a map made from the original.
+    const copied = map.audio === p_audio_key_from ? { ...map, audio: p_audio_key_to } : map;
+    expect(tempoMapFor(map, song.audio_url)).not.toBeNull();
+    expect(tempoMapFor(copied, p_audio_url)).not.toBeNull();
+  });
+
+  it('a linked recording sends no keys (its map stays as it is)', async () => {
+    await copySongToBands({ ...song, audio_url: 'https://example.com/ferry.mp3' }, ['band-b']);
+    expect(s.rpcs[0].args).toMatchObject({ p_audio_url: null, p_audio_key_from: null, p_audio_key_to: null });
   });
 
   it('a refused copy removes the file it copied for that band and says which band failed', async () => {

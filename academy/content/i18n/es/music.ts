@@ -94,7 +94,7 @@ const music: AreaText = {
             "Toca **Desde iReal Pro** y escribe el título en **Buscar en el foro**.",
             "Toca **Buscar en el foro de iReal Pro**: el foro se abre en esa búsqueda. Toca una canción o una lista, o pega un enlace irealb:// en **Enlace de iReal Pro** (consulta [[import-from-ireal-pro]]).",
             "Aparece toda su lista, y las canciones con el nombre que buscaste ya vienen marcadas. Marca las demás que quieras y toca **Importar 2 canciones** (el número sigue tus marcas).",
-            "Se añaden todas a la vez, con sus acordes, tono y tempo, y la lista lo dice, por ejemplo «Se añadieron 2 canciones.». Una canción que ya está en tu biblioteca se deja fuera y se cuenta: «1 ya estaba en tu biblioteca.»",
+            "Se añaden todas a la vez, con sus acordes, tono y tempo, y la lista lo dice, por ejemplo «Se añadieron 2 canciones.». Una canción que ya está en tu biblioteca se deja fuera y se cuenta: «1 ya estaba en tu biblioteca.» Entran como **Aprendiendo**, para revisarlas en su página antes de tocarlas.",
           ],
         },
         {

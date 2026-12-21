@@ -17,6 +17,8 @@ const svc = vi.hoisted(() => ({
   has: vi.fn(async () => new Set(['hudson'])),
 }));
 vi.mock('@/lib/services/copySong', () => ({ copySongToBands: svc.copy, bandsWithSong: svc.has }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -38,6 +40,7 @@ afterEach(() => {
   cleanup();
   svc.copy.mockClear();
   svc.has.mockClear();
+  toast.mockClear();
 });
 
 describe('Copy to my bands', () => {
@@ -58,6 +61,21 @@ describe('Copy to my bands', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy to 2 bands' }));
     await waitFor(() => expect(svc.copy).toHaveBeenCalledWith(song, ['owls', 'brass']));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast).toHaveBeenCalledWith('Copied to 2 bands.', 'success');
+  });
+
+  it('until it’s known which bands have the song, none can be picked; a failed check says so, with Try again', async () => {
+    b.bands = FOUR;
+    svc.has.mockRejectedValueOnce(new Error('Failed to fetch'));
+    render(<CopyToBandsSheet open song={song} onClose={vi.fn()} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t check which bands already have this song.');
+    const owls = screen.getByRole('checkbox', { name: /Night Owls/ }) as HTMLButtonElement;
+    expect(owls.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(owls.disabled).toBe(false));
+    expect(svc.has).toHaveBeenCalledTimes(2);
+    expect((screen.getByRole('checkbox', { name: /Hudson Trio/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('a band that failed stays ticked, with the error and Try again', async () => {
@@ -65,7 +83,8 @@ describe('Copy to my bands', () => {
     svc.copy.mockResolvedValueOnce({ copied: ['owls'], failed: ['brass'], error: new Error('Failed to fetch') });
     const onClose = vi.fn();
     render(<CopyToBandsSheet open song={song} onClose={onClose} />);
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Night Owls/ }));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /Hudson Trio/ }).textContent).toContain('Already has this song'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Night Owls/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Brooklyn Brass/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Copy to 2 bands' }));
     const alert = await screen.findByRole('alert');

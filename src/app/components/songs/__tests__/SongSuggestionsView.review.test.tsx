@@ -60,6 +60,13 @@ describe('a suggested new song opens before Accept / Decline (59)', () => {
     expect(m.playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', title: 'Night Bus' }), newSong.audio_url);
     expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
   });
+
+  it('a chart that doesn’t open says so, under the rows', async () => {
+    m.openResource.mockResolvedValueOnce(false);
+    render(<SuggestionDetail s={suggested} song={newSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Chart.*Open/ })));
+    expect(screen.getByText('Chart didn’t open. Check your connection and try again.')).toBeTruthy();
+  });
 });
 
 describe('Accept with changes: Back asks before my edits go (61)', () => {

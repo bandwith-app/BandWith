@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
+import { showAppToast } from '@/lib/appToast';
 import { bandsWithSong, copySongToBands, type CopySource } from '@/lib/services/copySong';
 
 /**
@@ -24,24 +25,31 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
   const [copied, setCopied] = React.useState<Set<string>>(new Set());
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [checkFailed, setCheckFailed] = React.useState(false);
+  const [checkTry, setCheckTry] = React.useState(0);
 
   const ids = targets.map((b) => b.id).join(',');
+  React.useEffect(() => {
+    if (!open) return;
+    setHas(null);
+    setCheckFailed(false);
+    let alive = true;
+    // Which bands already have it. Until that's known (or when the read failed)
+    // no band can be picked: a failed read is never "none has it".
+    bandsWithSong(ids ? ids.split(',') : [], song.title, song.artist).then(
+      (s) => alive && setHas(s),
+      () => alive && setCheckFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [open, ids, song.title, song.artist, checkTry]);
   React.useEffect(() => {
     if (!open) return;
     setChecked(new Set());
     setCopied(new Set());
     setError(null);
-    setHas(null);
-    let alive = true;
-    // Which bands already have it; unknown (a failed read): none is marked, the server copy still works.
-    bandsWithSong(ids ? ids.split(',') : [], song.title, song.artist).then(
-      (s) => alive && setHas(s),
-      () => alive && setHas(new Set()),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [open, ids, song.title, song.artist]);
+  }, [open]);
 
   const toggle = (id: string) =>
     setChecked((prev) => {
@@ -65,6 +73,8 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
       setError(userMessage(res.error, t('Couldn’t copy the song to {bands}.', { bands: names.join(', ') })));
       return;
     }
+    const total = copied.size + res.copied.length;
+    showAppToast(total === 1 ? t('Copied to 1 band.') : t('Copied to {count} bands.', { count: total }), 'success');
     onClose();
   };
 
@@ -78,7 +88,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
       zIndex={160}
       portal
       footer={
-        <PillButton icon={<Copy className="w-4 h-4" />} onClick={() => void run([...checked])} disabled={n === 0} loading={busy}>
+        <PillButton icon={<Copy className="w-4 h-4" />} onClick={() => void run([...checked])} disabled={n === 0 || has == null} loading={busy}>
           {n === 0 ? t('Choose the bands') : n === 1 ? t('Copy to 1 band') : t('Copy to {count} bands', { count: n })}
         </PillButton>
       }
@@ -98,7 +108,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
                   type="button"
                   role="checkbox"
                   aria-checked={on}
-                  disabled={already || done || busy}
+                  disabled={already || done || busy || has == null}
                   onClick={() => toggle(b.id)}
                   className={cn(
                     'w-full min-h-14 px-3 py-2 rounded-2xl text-left flex items-center gap-3 hover:bg-foreground/[0.04] active:bg-foreground/[0.08]',
@@ -125,7 +135,18 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
             );
           })}
         </ul>
-        {has == null && (
+        {checkFailed && (
+          <div role="alert" className="flex flex-col gap-3 p-4 rounded-[20px] border-2 border-destructive">
+            <p className="flex gap-3 items-start text-[14px] leading-[1.4] font-medium text-destructive">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+              <span className="min-w-0">{t('Couldn’t check which bands already have this song.')}</span>
+            </p>
+            <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => setCheckTry((n) => n + 1)}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        )}
+        {has == null && !checkFailed && (
           <p role="status" className="flex items-center gap-2 bw-body-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
             {t('Checking which bands have it…')}

@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { songIdentity } from '@/lib/songPayload';
 import { SONG_FILES_BUCKET } from '@/lib/services/songFiles';
+import { audioKey } from '@/lib/tempoMap';
 
 /**
  * Copy a song to my other bands (Dec 20 feedback, case 55).
@@ -64,6 +65,10 @@ async function copyToBand(song: CopySource, bandId: string): Promise<{ id?: stri
     p_band_id: bandId,
     p_audio_url: refs.audio,
     p_chart_url: refs.chart,
+    // The tempo map and the track's sections are keyed by the recording's
+    // path: they follow the copied recording (the server swaps the key).
+    p_audio_key_from: refs.audio && song.audio_url ? audioKey(song.audio_url) : null,
+    p_audio_key_to: refs.audio ? audioKey(refs.audio) : null,
   });
   if (error) {
     if (made.length) await bucket.remove(made);

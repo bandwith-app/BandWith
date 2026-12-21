@@ -86,4 +86,18 @@ describe('Suggest a change: every tab goes, nothing is lost', () => {
     await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('closed'));
     expect(screen.queryByRole('button', { name: 'Keep as a draft' })).toBeNull();
   });
+
+  it('a draft keeps only what was filled; a tab whose song changed since is dropped, not sent as an undo', async () => {
+    await fillBoth();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep as a draft' }));
+    await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('closed'));
+    // An admin fixed the lyrics and changed the key meanwhile.
+    const changed = { ...song, lyrics: 'Every horn a bit louder\nOn the river', key: 'D' };
+    act(() => openSuggestChange(changed));
+    expect(((await screen.findByRole('textbox', { name: /Lyrics with chords/ })) as HTMLTextAreaElement).value).toBe(changed.lyrics);
+    expect(screen.getByRole('button', { name: /^Lyrics or chords$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Key, tempo or length$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send suggestion' })).toBeTruthy();
+  });
 });

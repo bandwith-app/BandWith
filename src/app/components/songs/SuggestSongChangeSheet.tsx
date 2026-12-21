@@ -3,6 +3,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw';
 import { BookOpen, CheckCircle2, Send, StickyNote } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { userMessage } from '@/lib/userError';
 import { correctionKind, diffLines } from '@/lib/songSuggestions';
 import {
@@ -32,36 +33,46 @@ import { detailsLines } from './SongDetailsChange';
  */
 type Mode = 'text' | 'note' | 'details';
 const MODES: Mode[] = ['text', 'details', 'note'];
+/**
+ * A draft keeps only the tabs that were filled, each with the song's values
+ * it was written against: if the song changed since, that tab is dropped
+ * (sending it would undo someone else's change). Per account and song.
+ */
 interface Draft {
-  mode: Mode;
-  text: string;
-  note: string;
-  key: string;
-  bpm: string;
-  duration?: number;
+  v: 2;
+  /** Lyrics and chords, and the lyrics they were edited from. */
+  text?: { value: string; base: string };
+  /** Key, tempo and length, and the song's values then. */
+  details?: { key: string; bpm: string; duration?: number; base: string; message: string };
+  note?: string;
   message: string;
-  detailsMessage: string;
 }
-const draftKey = (songId: string) => `bw:suggest-draft:${songId}`;
-const readDraft = (songId: string): Draft | null => {
+const draftKey = (userId: string, songId: string) => `bw:suggest-draft:${userId}:${songId}`;
+const readDraft = (k: string): Draft | null => {
   try {
-    const raw = localStorage.getItem(draftKey(songId));
-    return raw ? (JSON.parse(raw) as Draft) : null;
+    const raw = localStorage.getItem(k);
+    const d = raw ? (JSON.parse(raw) as Draft) : null;
+    return d && d.v === 2 ? d : null;
   } catch {
     return null;
   }
 };
-const writeDraft = (songId: string, d: Draft | null) => {
+const writeDraft = (k: string, d: Draft | null) => {
   try {
-    if (d) localStorage.setItem(draftKey(songId), JSON.stringify(d));
-    else localStorage.removeItem(draftKey(songId));
+    if (d) localStorage.setItem(k, JSON.stringify(d));
+    else localStorage.removeItem(k);
   } catch {
     /* private mode: the draft is not kept */
   }
 };
+/** The song's key, tempo and length as a draft compares them. */
+const detailsBase = (s: { key?: string | null; bpm?: number | null; duration_seconds?: number | null }) =>
+  JSON.stringify([s.key || '', s.bpm ?? null, s.duration_seconds ?? null]);
 export const SuggestSongChangeSheet: React.FC = () => {
   const t = useT();
   const song = useSuggestChangeTarget();
+  const userId = useOptionalAuth()?.user?.id ?? 'me';
+  const dKey = song ? draftKey(userId, song.id) : null;
   const [mode, setMode] = React.useState<Mode>('text');
   const [key, setKey] = React.useState('');
   const [bpm, setBpm] = React.useState('');
@@ -82,19 +93,23 @@ export const SuggestSongChangeSheet: React.FC = () => {
 
   React.useEffect(() => {
     if (!song) return;
-    // A draft kept on this device comes back as it was left.
-    const d = readDraft(song.id);
+    // A draft kept on this device comes back as it was left, tab by tab,
+    // when the song is still what it was written against.
+    const d = readDraft(draftKey(userId, song.id));
+    const t1 = d?.text && d.text.base === (song.lyrics || '') ? d.text : null;
+    const d1 = d?.details && d.details.base === detailsBase(song) ? d.details : null;
     setMode(song.start ?? 'text');
-    setText(d ? d.text : song.lyrics || '');
-    setNote(d && !song.note ? d.note : song.note ?? '');
-    setKey(d ? d.key : song.key || '');
-    setBpm(d ? d.bpm : song.bpm ? String(song.bpm) : '');
-    setDuration(d ? d.duration : song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
-    setMessage(d?.message ?? '');
-    setDetailsMessage(d?.detailsMessage ?? '');
+    setText(t1 ? t1.value : song.lyrics || '');
+    setNote(d?.note && !song.note ? d.note : song.note ?? '');
+    setKey(d1 ? d1.key : song.key || '');
+    setBpm(d1 ? d1.bpm : song.bpm ? String(song.bpm) : '');
+    setDuration(d1 ? d1.duration : song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
+    setMessage(t1 ? d?.message ?? '' : '');
+    setDetailsMessage(d1?.message ?? '');
     setAsking(false);
     setError(null);
     setSent(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per song opened
   }, [song]);
   React.useEffect(() => () => clearTimeout(sentTimer.current), []);
 
@@ -116,7 +131,13 @@ export const SuggestSongChangeSheet: React.FC = () => {
   // Something written that closing would lose (a message alone too).
   const dirty = canSend || !!message.trim() || !!detailsMessage.trim();
 
-  const draft = (): Draft => ({ mode, text, note, key, bpm, duration, message, detailsMessage });
+  const draft = (): Draft => ({
+    v: 2,
+    ...(song && filled.text ? { text: { value: text, base: song.lyrics || '' } } : {}),
+    ...(song && filled.details ? { details: { key, bpm, duration, base: detailsBase(song), message: detailsMessage } } : {}),
+    ...(filled.note ? { note } : {}),
+    message: filled.text ? message : '',
+  });
   const finish = () => {
     clearTimeout(sentTimer.current);
     setAsking(false);
@@ -163,7 +184,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     }
     setBusy(false);
     setAsking(false);
-    writeDraft(song.id, null);
+    writeDraft(draftKey(userId, song.id), null);
     setSent(anyQueued ? 'queued' : 'sent');
     sentTimer.current = setTimeout(() => closeSuggestChange(), anyQueued ? 2600 : 1600);
   };
@@ -297,7 +318,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
               variant="outline"
               disabled={busy}
               onClick={() => {
-                if (song) writeDraft(song.id, draft());
+                if (dKey) writeDraft(dKey, draft());
                 finish();
               }}
             >
@@ -307,7 +328,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
               variant="ghost"
               disabled={busy}
               onClick={() => {
-                if (song) writeDraft(song.id, null);
+                if (song) writeDraft(draftKey(userId, song.id), null);
                 finish();
               }}
             >

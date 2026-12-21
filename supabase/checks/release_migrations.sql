@@ -926,8 +926,8 @@ FROM (VALUES
   -- 284 (Dec 20 feedback case 55): Copy to my bands, an admin of both bands (the proof is its line, markers above,
   -- and its grant to authenticated).
   ('284', EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'Copy to my bands (case 55)') > 0)
-          AND CASE WHEN to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text)') IS NULL THEN false
-                   ELSE has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid, uuid, text, text)', 'EXECUTE') END,
+          AND CASE WHEN to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text)') IS NULL THEN false
+                   ELSE has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid, uuid, text, text, text, text)', 'EXECUTE') END,
           'bw_copy_song_to_band: copies a song to another band of an admin of both, granted to authenticated')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
