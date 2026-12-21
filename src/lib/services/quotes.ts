@@ -708,9 +708,10 @@ export const markQuoteOutcome = async (
     const { data, error } = await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null });
     if (error && rpcMissing(error)) {
       // A database before 294: the old writes, the gig's result read, no Undo.
-      const old = outcome === 'accepted' ? await acceptQuote(quoteId) : await declineQuote(quoteId, reason);
+      const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null } =
+        outcome === 'accepted' ? await acceptQuote(quoteId) : await declineQuote(quoteId, reason);
       if (old.error || !old.data) throw old.error || new Error('The answer was not recorded');
-      return { data: { quote: old.data, gig: ('gig' in old && old.gig) || null, undo: null }, error: null };
+      return { data: { quote: old.data, gig: old.gig ?? null, undo: null }, error: null };
     }
     if (error) throw error;
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean } | null; undo?: QuoteOutcomeUndo | null };
