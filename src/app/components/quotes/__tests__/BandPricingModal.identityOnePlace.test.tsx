@@ -26,7 +26,7 @@ vi.mock('@/lib/BandContext', () => ({
     refreshBands: vi.fn(),
   }),
 }));
-vi.mock('@/lib/services/bands', () => ({ updateBand }));
+vi.mock('@/lib/services/bands', () => ({ updateBand, getBandBrandingDetails: vi.fn(async () => ({ data: null, error: null })) }));
 vi.mock('@/lib/services/pricing', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/services/pricing')>();
   return {
@@ -42,6 +42,11 @@ vi.mock('@/lib/services/pricing', async (importOriginal) => {
       band_origin_lng: -73.94,
     })),
     saveBandPricing: vi.fn(async (s: Record<string, unknown>) => s),
+    saveBandPricingChanges: vi.fn(async (bandId: string, changes: Record<string, unknown>) => ({
+      ...real.DEFAULT_BAND_PRICING,
+      band_id: bandId,
+      ...changes,
+    })),
   };
 });
 
@@ -71,11 +76,9 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="branding" />);
     await screen.findByText('The Hudson Line');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(updateBand).toHaveBeenCalled());
-    const update = updateBand.mock.calls[0][1];
-    expect(update).not.toHaveProperty('name');
-    expect(update).not.toHaveProperty('description');
-    expect(update).not.toHaveProperty('logo_url');
+    await screen.findByRole('button', { name: /^saved$/i });
+    // Nothing changed here for the band: its row is not written at all.
+    expect(updateBand).not.toHaveBeenCalled();
   });
 });
 

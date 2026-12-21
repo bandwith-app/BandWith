@@ -311,6 +311,19 @@ export const createBand = async (bandData: {
   }
 };
 
+/** The band's logo and home base as saved now (a light read, for the Pricing sheet's Save). */
+export const getBandBrandingDetails = async (
+  bandId: string,
+): Promise<{ data: { logo_url: string | null; home_base_address: string | null } | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase.from('bands').select('logo_url, home_base_address').eq('id', bandId).single();
+    if (error) throw error;
+    return { data: data as { logo_url: string | null; home_base_address: string | null }, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
 export const updateBand = async (
   bandId: string,
   // logo_url: null takes the logo away (leaving the key out keeps it).

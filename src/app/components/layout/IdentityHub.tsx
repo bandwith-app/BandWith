@@ -31,6 +31,7 @@ import {
   Trash2,
   Folder,
   Bell,
+  RotateCcw,
 } from '@/app/components/icons';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar, DotText } from '@/app/components/bw';
@@ -51,7 +52,14 @@ import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/Member
 import { notificationStatusText } from '@/lib/notificationStatus';
 import { usePlan } from '@/lib/usePlan';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
-import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
+import {
+  uploadBandBrandingAsset,
+  saveBandPricingChanges,
+  clearBandPricingIfUnchanged,
+  isNeverSavedPricing,
+  PricesNotReadError,
+  type BandPricingSettings,
+} from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
@@ -205,6 +213,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     : undefined;
   const [uploadingBandLogo, setUploadingBandLogo] = useState(false);
   const [savingBandDetails, setSavingBandDetails] = useState(false);
+  // A logo or home base change also goes on the band's quotes, which needs the band's
+  // prices read first: never the app's defaults or an old copy written over them (12-20,
+  // case 130). 'prices': they couldn't be read; 'save': a save didn't go through.
+  const [bandSaveProblem, setBandSaveProblem] = useState<'prices' | 'save' | null>(null);
   const bandLogoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -213,7 +225,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandCity(activeBandDetails?.home_base_address || '');
     setEditBandLogoUrl(activeBandDetails?.logo_url || '');
     setEditBandColor(savedBandColor);
+    // A place picked before belongs to that edit only.
+    setEditBandCoords(null);
     setIsEditingBandDetails(false);
+    setBandSaveProblem(null);
   }, [
     savedBandColor,
     activeBandDetails?.id,
@@ -249,37 +264,97 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     const trimmedName = editBandName.trim();
     if (!trimmedName) return;
     setSavingBandDetails(true);
+    setBandSaveProblem(null);
     try {
       if (activeBandDetails?.id) {
-        // "Remove logo": the band had one and the form has none now.
-        const logoRemoved = !!activeBandDetails.logo_url && !editBandLogoUrl;
-        await updateBand(activeBandDetails.id, {
-          name: trimmedName,
-          description: editBandDescription.trim() || undefined,
-          home_base_address: editBandCity.trim() || undefined,
-          // null takes the logo away; leaving the key out kept the old one (12-06).
-          logo_url: editBandLogoUrl || null,
-          // Only when changed: the other settings are not rewritten from a copy that may be old.
-          ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
-        });
-        // Also keep quote PDF branding logo & origin synced
-        const currentPricing = await getBandPricing(activeBandDetails.id);
-        await saveBandPricing({
-          ...currentPricing,
-          band_id: activeBandDetails.id,
-          // Removed here: off the quotes too. A band with no logo of its own keeps the one its quotes have.
-          band_logo_url: logoRemoved ? '' : editBandLogoUrl || currentPricing.band_logo_url || '',
-          band_origin_address: editBandCity.trim() || currentPricing.band_origin_address || '',
-          ...(editBandCoords
-            ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng }
+        // The quotes' copy of the logo and home base changes only with them: a new name
+        // or tagline writes nothing into the price list.
+        const logoChanged = (editBandLogoUrl || '') !== (activeBandDetails.logo_url || '');
+        const cityChanged = editBandCity.trim() !== (activeBandDetails.home_base_address || '').trim() || !!editBandCoords;
+        const pricingChanges: Partial<BandPricingSettings> = {
+          // Removed here: off the quotes too.
+          ...(logoChanged ? { band_logo_url: editBandLogoUrl || '' } : {}),
+          // A home base taken away leaves the quotes' starting point as it is.
+          ...(cityChanged && editBandCity.trim()
+            ? {
+                band_origin_address: editBandCity.trim(),
+                ...(editBandCoords ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng } : {}),
+              }
             : {}),
-        });
+        };
+        // A band with no price list yet (made in onboarding): the one written now also gets the
+        // band's other detail, unchanged here, so its quotes have both the logo and the home base.
+        // The service fills only on that first setup and only where still empty.
+        const fillIfEmpty: Partial<BandPricingSettings> = {
+          ...(!logoChanged && activeBandDetails.logo_url ? { band_logo_url: activeBandDetails.logo_url } : {}),
+          ...(!cityChanged && activeBandDetails.home_base_address
+            ? {
+                band_origin_address: activeBandDetails.home_base_address,
+                ...(typeof activeBandDetails.home_base_latitude === 'number' && typeof activeBandDetails.home_base_longitude === 'number'
+                  ? { band_origin_lat: activeBandDetails.home_base_latitude, band_origin_lng: activeBandDetails.home_base_longitude }
+                  : {}),
+              }
+            : {}),
+        };
+        // The price list first: when its save can't go through, the band is not half-saved.
+        let pricesBefore: BandPricingSettings | null = null;
+        let pricesWritten: BandPricingSettings | null = null;
+        if (Object.keys(pricingChanges).length > 0) {
+          try {
+            pricesWritten = await saveBandPricingChanges(activeBandDetails.id, pricingChanges, {
+              onRead: (read) => {
+                pricesBefore = read;
+              },
+              fillIfEmpty,
+            });
+          } catch (err) {
+            if (err instanceof PricesNotReadError) {
+              // The band's prices couldn't be read: nothing is saved, Try again sends it all again.
+              setBandSaveProblem('prices');
+              return;
+            }
+            throw err;
+          }
+        }
+        try {
+          // updateBand answers a failure instead of throwing it.
+          const { error: bandError } = await updateBand(activeBandDetails.id, {
+            name: trimmedName,
+            description: editBandDescription.trim() || undefined,
+            home_base_address: editBandCity.trim() || undefined,
+            // null takes the logo away; leaving the key out kept the old one (12-06).
+            logo_url: editBandLogoUrl || null,
+            // Only when changed: the other settings are not rewritten from a copy that may be old.
+            ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
+          });
+          if (bandError) throw bandError;
+        } catch (err) {
+          // The band didn't take it: its quotes get back what they had, so both still agree.
+          const before = pricesBefore as BandPricingSettings | null;
+          if (before && pricesWritten && isNeverSavedPricing(before)) {
+            // It had no price list: take the one just written back (only if still unchanged),
+            // never a list of defaults written as the undo.
+            await clearBandPricingIfUnchanged(activeBandDetails.id, pricesWritten).catch((undoErr) =>
+              console.error('Failed to put the quotes back:', undoErr),
+            );
+          } else if (before) {
+            const undo = Object.fromEntries(
+              Object.keys(pricingChanges).map((key) => [key, before[key as keyof BandPricingSettings]]),
+            ) as Partial<BandPricingSettings>;
+            await saveBandPricingChanges(activeBandDetails.id, undo).catch((undoErr) =>
+              console.error('Failed to put the quotes back:', undoErr),
+            );
+          }
+          throw err;
+        }
         await refreshBands();
         onBandUpdated?.();
       }
+      setEditBandCoords(null);
       setIsEditingBandDetails(false);
     } catch (err) {
       console.error('Failed to update band details:', err);
+      setBandSaveProblem('save');
     } finally {
       setSavingBandDetails(false);
     }
@@ -794,12 +869,42 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
                       />
 
+                      {bandSaveProblem && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                          <p role="alert" className="bw-body-sm text-destructive">
+                            {bandSaveProblem === 'prices'
+                              ? t("Couldn't load your prices.")
+                              : t('Not saved. Check your connection and try again.')}
+                          </p>
+                          <PillButton
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            fullWidth={false}
+                            disabled={savingBandDetails || !editBandName.trim()}
+                            icon={<RotateCcw aria-hidden className="w-3.5 h-3.5" />}
+                          >
+                            {t('Try again')}
+                          </PillButton>
+                        </div>
+                      )}
+
                       <div className="flex items-center gap-3">
                         <PillButton
                           size="md"
                           variant="outline"
                           className="flex-1 min-w-0"
-                          onClick={() => setIsEditingBandDetails(false)}
+                          onClick={() => {
+                            // Cancel forgets the edit, a picked place included.
+                            setEditBandName(activeBandDetails?.name || selectedBand.name || '');
+                            setEditBandDescription(activeBandDetails?.description || '');
+                            setEditBandCity(activeBandDetails?.home_base_address || '');
+                            setEditBandLogoUrl(activeBandDetails?.logo_url || '');
+                            setEditBandColor(savedBandColor);
+                            setEditBandCoords(null);
+                            setBandSaveProblem(null);
+                            setIsEditingBandDetails(false);
+                          }}
                         >
                           {t('Cancel')}
                         </PillButton>

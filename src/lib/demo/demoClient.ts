@@ -3254,12 +3254,32 @@ const chainable = (p: any) => {
   return p;
 };
 
+/**
+ * e2e only (dev builds; the public demo never reads it): localStorage
+ * bw-e2e-rpc-faults = {"<rpc name>": "fail" | <ms>} makes that one RPC fail
+ * like a dropped connection, or answer that many ms late, while the rest of
+ * the backend answers (a read that fails before a save that works).
+ */
+const e2eRpcFault = (fn: string): 'fail' | number | null => {
+  if (!import.meta.env.DEV) return null;
+  try {
+    const v = (JSON.parse(localStorage.getItem('bw-e2e-rpc-faults') || '{}') as Record<string, unknown>)[fn];
+    return v === 'fail' || typeof v === 'number' ? v : null;
+  } catch {
+    return null;
+  }
+};
+const failedFetch = () => ({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' });
+
 // Offline (dev builds, the e2e suite): an RPC fails like a real one with no
 // network and writes nothing, as table requests do (DemoQuery.then).
-const rpc = (fn: string, args: Row = {}) =>
-  demoNetworkDown()
-    ? chainable(new Promise((r) => setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' }), 40)))
-    : rpcOnline(fn, args);
+const rpc = (fn: string, args: Row = {}) => {
+  if (demoNetworkDown()) return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
+  const fault = e2eRpcFault(fn);
+  if (fault === 'fail') return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
+  if (typeof fault === 'number') return chainable(new Promise((r) => setTimeout(() => r(rpcOnline(fn, args)), fault)));
+  return rpcOnline(fn, args);
+};
 
 // ------------------------------------------------------------------ client --
 
