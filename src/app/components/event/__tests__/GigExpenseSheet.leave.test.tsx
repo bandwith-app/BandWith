@@ -165,12 +165,35 @@ describe('gig expense: leaving and saving', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
     const nav = vi.fn();
-    act(() => runGuarded(nav));
+    const cancel = vi.fn();
+    act(() => runGuarded(nav, cancel));
+    // It waits for the save, without a question that would hold the whole app (review 4).
     expect(nav).not.toHaveBeenCalled();
-    expect(await screen.findByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
     await act(async () => answer({ error: null }));
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
+    // Saved and clean: the move goes on.
+    await waitFor(() => expect(nav).toHaveBeenCalledTimes(1));
+    expect(cancel).not.toHaveBeenCalled();
     expect(addGigExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('a move while the Add save runs, and the save fails: the question opens with the reason (review 4)', async () => {
+    addGigExpense.mockClear();
+    let answer: (v: { error: unknown }) => void = () => {};
+    addGigExpense.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
+    const nav = vi.fn();
+    act(() => runGuarded(nav));
+    await act(async () => answer({ error: { message: 'new row violates row-level security policy', code: '42501' } }));
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    expect(q.textContent).toContain('Only band admins can do this.');
+    expect(nav).not.toHaveBeenCalled();
+    fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(nav).toHaveBeenCalledTimes(1));
   });
 });
 

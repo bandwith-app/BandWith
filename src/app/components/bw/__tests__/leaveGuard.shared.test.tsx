@@ -188,7 +188,16 @@ describe('review fixes', () => {
   it('Save that resolves false (useSaveAction.run) keeps the question open with the error', async () => {
     const onLeave = vi.fn();
     const Failing: React.FC = () => {
-      const guard = useLeaveGuard({ dirty: true, onSave: async () => false, saveError: 'Not saved. Only band admins can do this.' });
+      // As useSaveAction: its error is set by the failed run.
+      const [saveError, setSaveError] = useState<string | null>(null);
+      const guard = useLeaveGuard({
+        dirty: true,
+        onSave: async () => {
+          setSaveError('Not saved. Only band admins can do this.');
+          return false;
+        },
+        saveError,
+      });
       return (
         <>
           <button type="button" onClick={() => guard.leave(onLeave)}>
