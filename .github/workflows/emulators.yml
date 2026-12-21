@@ -209,14 +209,15 @@ jobs:
         id: avd-cache
         with:
           path: |
-            ${{ env.ANDROID_HOME }}/emulator
-            ${{ env.ANDROID_HOME }}/system-images/android-36/default/x86_64
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-36/default/x86_64
           key: android-emulator-36-default-x86_64-v1
       - name: Emulator and system image
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator "$AVD_IMAGE" >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator "$AVD_IMAGE" >"$RUNNER_TEMP/sdk.log" 2>&1 || { tail -30 "$RUNNER_TEMP/sdk.log"; exit 1; }
+          ls "$ANDROID_HOME/system-images/android-36/default/x86_64" "$ANDROID_HOME/emulator" | head
       - name: Boot BW_Check_API36 (while the APK builds)
         run: |
           $CI_SCRIPT avd-create

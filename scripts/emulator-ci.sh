@@ -30,6 +30,8 @@ AVD_NAME="BW_Check_API36"
 AVD_IMAGE="system-images;android-36;default;x86_64"
 AVD_PORT=5584
 ANDROID_SERIAL_ID="emulator-$AVD_PORT"
+# One AVD folder for avdmanager and the emulator (newer cmdline-tools default to XDG paths).
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 DERIVED="${BW_EMULATOR_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/bw-emulator-check}"
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
@@ -95,9 +97,11 @@ case "$cmd" in
     ;;
 
   avd-create)
-    avdmanager="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | head -1)"
-    echo no | "$avdmanager" create avd --force -n "$AVD_NAME" -k "$AVD_IMAGE" -d pixel_7 >/dev/null
-    cfg="$HOME/.android/avd/$AVD_NAME.avd/config.ini"
+    avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+    [ -x "$avdmanager" ] || avdmanager="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager | head -1)"
+    mkdir -p "$ANDROID_AVD_HOME"
+    echo no | "$avdmanager" create avd --force -n "$AVD_NAME" -k "$AVD_IMAGE" -d pixel_7 -p "$ANDROID_AVD_HOME/$AVD_NAME.avd"
+    cfg="$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
     # Typing needs a hardware keyboard; the on-screen one still shows.
     sed -i -e 's/^hw\.keyboard *=.*/hw.keyboard=yes/' -e 's/^hw\.ramSize *=.*/hw.ramSize=3072/' "$cfg"
     grep -q '^hw.keyboard=yes' "$cfg" || echo 'hw.keyboard=yes' >>"$cfg"
