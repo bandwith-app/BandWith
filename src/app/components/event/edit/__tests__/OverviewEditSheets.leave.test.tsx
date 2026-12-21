@@ -94,6 +94,24 @@ describe('edit sheets and navigation (94)', () => {
   });
 });
 
+describe('a move during the sheet\'s own Save (shared pieces: busy)', () => {
+  it('waits with no question, and goes on once saved', async () => {
+    let finish: (v: string | null) => void = () => {};
+    const api = { ...mkApi(), saveLineup: vi.fn(() => new Promise<string | null>((r) => { finish = r; })) };
+    render(<Host card="lineup" api={api} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!); });
+    expect(api.saveLineup).toHaveBeenCalledTimes(1);
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.queryByRole('dialog', { name: 'Save the lineup?' })).toBeNull();
+    expect(go).not.toHaveBeenCalled();
+    await act(async () => { finish(null); });
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('sheet closed')).toBeTruthy();
+  });
+});
+
 describe('Save off says why (93)', () => {
   it('roster with nobody: "Pick at least one person to save."', () => {
     render(<Host card="lineup" api={mkApi()} />);

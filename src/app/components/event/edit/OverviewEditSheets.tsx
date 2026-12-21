@@ -114,7 +114,14 @@ const EditSheet: React.FC<{
   // on after Discard, or once Save has saved (the sheet closes).
   const navRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const savingForNav = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
-  useUnsavedGuard(open && dirty && !saving, (proceed, cancel) => {
+  useUnsavedGuard(open && dirty, (proceed, cancel) => {
+    // While Save runs (shared pieces: busy), the move waits for it: it goes
+    // on once saved (the sheet closes), and is dropped if the save fails.
+    if (saving) {
+      savingForNav.current?.cancel();
+      savingForNav.current = { proceed, cancel };
+      return;
+    }
     navRef.current?.cancel();
     navRef.current = { proceed, cancel };
     setLeaveFor('nav');
