@@ -474,6 +474,8 @@ export interface DeputyGig {
   covered?: boolean;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: DeputySetlistSong[];
+  /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */
+  for_title?: string | null;
 }
 
 export interface DeputySetlistSong {

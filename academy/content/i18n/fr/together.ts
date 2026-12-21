@@ -74,7 +74,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crée, modifie et supprime les répétitions." },
             { role: "member", text: "Ne peut pas créer de répétition. Le même menu **Créer** propose **Proposer une répétition** à la place : voir [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe et ne voient jamais l’assistant de répétition." },
+            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe et ne voient jamais l’assistant de répétition. Ceux réservés pour un concert sont invités depuis celui-ci : **Pour un concert (facultatif)** et **Remplaçants**." },
           ],
         },
       ],
@@ -284,7 +284,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
             { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
-            { role: "deputy", text: "Les remplaçants sont sollicités pour des concerts, pas pour des répétitions, et ne voient pas les répétitions du groupe." },
+            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, chaque changement et l’annulation, dans l’appli ou par e-mail, avec les morceaux. Il répond **Je serai là** ou **Je ne peux pas**. Les autres répétitions du groupe restent cachées." },
           ],
         },
         {

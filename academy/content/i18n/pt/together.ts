@@ -74,7 +74,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Cria, edita e exclui ensaios." },
             { role: "member", text: "Não pode criar ensaios. O mesmo menu **Criar** mostra **Propor ensaio** no lugar: veja [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Os substitutos não são membros da banda e nunca veem o assistente de ensaio." },
+            { role: "deputy", text: "Os substitutos não são membros da banda e nunca veem o assistente de ensaio. Os reservados para um show são convidados de lá: **Para um show (opcional)** e **Substitutos**." },
           ],
         },
       ],
@@ -284,7 +284,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
             { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
-            { role: "deputy", text: "Os substitutos são chamados para shows, não para ensaios, e não veem os ensaios da banda." },
+            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, cada mudança e o cancelamento, no app ou por e-mail, com as músicas. Responde **Eu vou** ou **Não posso**. Os outros ensaios da banda continuam ocultos." },
           ],
         },
         {

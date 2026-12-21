@@ -124,6 +124,7 @@ import {
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { EventTaskList } from '@/app/components/event/EventTaskList';
+import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { isGigOver, isLiveDay } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
@@ -181,6 +182,8 @@ interface EventDetailProps {
   /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
   rsvpWaiting?: 'confirmed' | 'declined' | null;
   onEdit?: () => void;
+  /** Start a rehearsal for this gig, filled in with its band, subs and songs (190). */
+  onAddRehearsal?: () => void;
   /**
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
@@ -250,6 +253,8 @@ const formatEventDateFull = (dateStr: string): string => {
   return `${weekday}, ${month} ${day}, ${year}`;
 };
 
+const formatRehearsalDay = (day: string): string =>
+  day ? parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const formatEventTime = (timeStr?: string): string => formatTime12(timeStr);
 
 const formatCurrencyExactIn = (symbol: string, price?: string | number): string => {
@@ -405,6 +410,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRespond,
   canRespond,
   onEdit: onEditProp,
+  onAddRehearsal,
   onDelete,
   onRestoreDate,
   onOpenSeriesDate,
@@ -595,7 +601,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
   useUnsavedGuard(setlistDraft.dirty, (proceed) => setLeaveAction(() => proceed));
   const onClose = () => guardUnsaved(onCloseProp);
-  const onEdit = onEditProp ? () => guardUnsaved(onEditProp) : undefined;
+  // A rehearsal is edited from its own page (its cards); the old Edit page is gone (234).
+  const onEdit = onEditProp && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
   // Android Back with changes waiting: a sheet open over them closes first, then ask.
   useSystemBack(setlistDraft.dirty, () => {
     if (activeSheet) setActiveSheet(null);
@@ -983,6 +990,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const canFindDeputy = isAdmin && !isPast && !isRehearsal && !isPersonalGig && !!event.band_id;
   // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
   const canSeeSubs = isAdmin && !isRehearsal && !isPersonalGig && !!event.band_id;
+  // 190: the rehearsals made for this gig, on the gig's page (admins, until it is over).
+  const showGigRehearsals = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId && !isPast;
+  const {
+    rehearsals: gigRehearsals,
+    loading: gigRehearsalsLoading,
+    error: gigRehearsalsError,
+    reload: reloadGigRehearsals,
+  } = useGigRehearsals(event.eventId, showGigRehearsals);
   const loadDeputyRequests = React.useCallback(async () => {
     if (!canSeeSubs || !event.eventId) return;
     const { data, error } = await listDeputyRequests(event.eventId);
@@ -3043,6 +3058,45 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   >
                     {event.notes?.trim() || t('No notes added yet.')}
                   </p>
+                </section>
+              )}
+
+              {/* ─── REHEARSALS FOR THIS GIG (190) ─── */}
+              {inOverview && showGigRehearsals && (
+                <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
+                  <SectionTitle title={t('Rehearsals for this gig')} />
+                  {gigRehearsalsError ? (
+                    <div role="alert" className="flex items-center justify-between gap-3">
+                      <p className="bw-body-sm text-destructive">{t("Couldn't load the rehearsals.")}</p>
+                      <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => reloadGigRehearsals()}>
+                        {t('Try again')}
+                      </PillButton>
+                    </div>
+                  ) : gigRehearsals.length === 0 ? (
+                    gigRehearsalsLoading ? null : (
+                      <p className="bg-card rounded-[16px] p-4 bw-body-sm text-muted-foreground">{t('No rehearsal for this gig yet.')}</p>
+                    )
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {gigRehearsals.map((r) => (
+                        <li key={r.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-1">
+                          <span className="bw-body-md">
+                            {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
+                          </span>
+                          {r.subs.length > 0 && (
+                            <span className="bw-label-sm text-muted-foreground">
+                              {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {onAddRehearsal && (
+                    <PillButton variant="outline" size="md" type="button" onClick={onAddRehearsal}>
+                      {t('Add a rehearsal')}
+                    </PillButton>
+                  )}
                 </section>
               )}
 

@@ -146,6 +146,8 @@ interface CreateEventModalProps {
   onCreate: (eventData: any) => Promise<boolean | void> | boolean | void;
   initialType?: EventType | null;
   initialDate?: string;
+  /** A rehearsal started from a gig's page (190). */
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
   layoutId?: string;
   bandMembers?: BandMember[];
   currentUserId?: string;
@@ -425,6 +427,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onResidencyCreated,
   initialType,
   initialDate,
+  forGig,
   bandMembers = [],
   currentUserId,
   editingEvent,
@@ -1409,6 +1412,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         draft={draft}
         initialTasks={initialTasks}
         initialDate={initialDate}
+        forGig={forGig}
       />
     );
   }

@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["trouver un remplaçant", "demander à un remplaçant", "remplacer un membre", "assurer un concert", "remplacement", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Tu peux demander un remplaçant quand un membre a refusé un concert du groupe à venir. Les répétitions, les concerts perso et les concerts passés ne le proposent pas." },
+        { type: "p", text: "Tu peux demander un remplaçant quand un membre a refusé un concert du groupe à venir. Les répétitions, les concerts perso et les concerts passés ne le proposent pas. Les remplaçants réservés pour un concert sont invités à ses répétitions depuis le formulaire de répétition (**Remplaçants**)." },
         {
           type: "steps",
           items: [

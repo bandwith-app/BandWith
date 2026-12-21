@@ -52,7 +52,22 @@ interface View {
   covered?: boolean;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: SetlistSong[];
+  event_type?: string | null;
+  /** 191 (bw_deputy_request_rehearsal): a rehearsal's gig. */
+  for_title?: string | null;
 }
+
+/** 285 (bw_deputy_polls): a poll for the gig's rehearsal, answered by a booked sub. */
+interface Poll {
+  poll_id: string;
+  title: string;
+  options: { id: string; date: string; start: string | null; end: string | null }[];
+  my_option_ids: string[];
+  answered: boolean;
+}
+let polls: Poll[] = [];
+const picked = new Map<string, Set<string>>();
+const sentPolls = new Set<string>();
 
 interface SetlistSong {
   title: string;
@@ -172,7 +187,7 @@ function detailRows(v: View) {
   if (v.venue_address) rows.push([S.address, v.venue_address, 'address']);
   const role = roleLabel(v.role, lang, instrumentKeys);
   if (role) rows.push([S.role, role, null]);
-  if (v.fee != null) rows.push([S.fee, money(v.fee, v.currency), null]);
+  if (v.fee != null && v.event_type !== 'rehearsal') rows.push([S.fee, money(v.fee, v.currency), null]);
   return rows;
 }
 
@@ -183,12 +198,14 @@ function gigCard(v: View) {
     dl.append(h('dt', {}, label), h('dd', {}, changed ? h('strong', {}, value) : value));
   }
   const place = [v.venue_name, v.venue_address, v.venue_city].filter(Boolean).join(', ');
+  const rehearsal = v.event_type === 'rehearsal';
   return h(
     'section',
     { class: 'card lime' },
-    h('div', { class: 'kicker' }, `BandWith · ${S.kicker}`),
-    h('h1', {}, v.event_title || v.band_name),
-    h('p', {}, `${fill(S.hello, vars(v))} ${fill(S.asks, vars(v))}`),
+    h('div', { class: 'kicker' }, `BandWith · ${rehearsal ? S.rhKicker : S.kicker}`),
+    h('h1', {}, rehearsal ? (v.status === 'pending' ? S.rhTitle : v.event_title || S.rhKicker) : v.event_title || v.band_name),
+    rehearsal && v.for_title ? h('p', { class: 'mute' }, fill(S.rhFor, { gig: v.for_title })) : null,
+    h('p', {}, `${fill(S.hello, vars(v))} ${fill(rehearsal ? S.rhAsks : S.asks, vars(v))}`),
     h('div', { style: 'margin-top:22px' }, dl),
     v.status === 'available' && place
       ? h(
@@ -254,7 +271,81 @@ function answerButtons(options: Answer[], primary: Answer | null) {
   );
 }
 
+function rehearsalAnswerCard(v: View) {
+  const card = h('section', { class: 'card' });
+  const buttons = (options: Answer[], primary: Answer | null) =>
+    h(
+      'div',
+      { class: 'stack' },
+      ...options.map((a) =>
+        h('button', { class: `btn ${a === primary ? '' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, a === 'available' ? S.rhYes : S.rhNo, arrow()),
+      ),
+    );
+  if (v.status === 'pending') {
+    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion), noteField(v), buttons(['available', 'unavailable'], 'available'));
+    return card;
+  }
+  const yes = v.status === 'available';
+  card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, yes ? S.rhYesTitle : S.rhNoTitle), h('p', {}, fill(yes ? S.rhYesBody : S.rhNoBody, vars(v))));
+  if (v.reply_note) card.append(h('p', { class: 'mute' }, `“${v.reply_note}”`));
+  card.append(h('details', {}, h('summary', {}, S.change), noteField(v), buttons([yes ? 'unavailable' : 'available'], null)));
+  return card;
+}
+
+/** 285: tap the dates you can make, send. */
+function pollCard(p: Poll) {
+  const set = picked.get(p.poll_id) ?? new Set(p.my_option_ids);
+  picked.set(p.poll_id, set);
+  const list = h('div', { class: 'stack', role: 'group', 'aria-label': S.pollTitle });
+  for (const o of p.options) {
+    list.append(
+      h(
+        'button',
+        {
+          class: `btn ${set.has(o.id) ? '' : 'light'}`,
+          type: 'button',
+          'aria-pressed': String(set.has(o.id)),
+          disabled: busy,
+          onclick: () => {
+            if (set.has(o.id)) set.delete(o.id);
+            else set.add(o.id);
+            sentPolls.delete(p.poll_id);
+            render();
+          },
+        },
+        [longDate(o.date), o.start ? `${hhmm(o.start)}${o.end ? `–${hhmm(o.end)}` : ''}` : ''].filter(Boolean).join(' · '),
+      ),
+    );
+  }
+  const sent = sentPolls.has(p.poll_id) || (p.answered && set.size === p.my_option_ids.length && p.my_option_ids.every((x) => set.has(x)));
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', {}, S.pollTitle),
+    list,
+    sent
+      ? h('p', { class: 'mute', role: 'status' }, S.pollSent)
+      : h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => void sendPoll(p) }, S.pollSend, arrow()),
+  );
+}
+
+async function sendPoll(p: Poll) {
+  if (busy) return;
+  busy = true;
+  failed = false;
+  render();
+  try {
+    await rpc('bw_deputy_poll_answer', { p_token: token, p_poll_id: p.poll_id, p_option_ids: [...(picked.get(p.poll_id) ?? [])] });
+    sentPolls.add(p.poll_id);
+  } catch {
+    failed = true;
+  }
+  busy = false;
+  render();
+}
+
 function answerCard(v: View) {
+  if (v.event_type === 'rehearsal') return rehearsalAnswerCard(v);
   const card = h('section', { class: 'card' });
   if (v.status === 'pending') {
     card.append(
@@ -280,7 +371,7 @@ function answerCard(v: View) {
 }
 
 /** The booked sub's setlist (253, audit 12-15 D-16): titles, artist, key, BPM. */
-function setlistCard(songs: SetlistSong[]) {
+function setlistCard(songs: SetlistSong[], title: string) {
   const sets = new Set(songs.map((x) => x.set ?? 1));
   const list = h('ol', { class: 'setlist' });
   let current: number | null = null;
@@ -293,7 +384,7 @@ function setlistCard(songs: SetlistSong[]) {
     const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
     list.append(h('li', {}, h('strong', {}, song.title), meta ? h('span', { class: 'mute' }, meta) : null));
   }
-  return h('section', { class: 'card' }, h('h2', {}, S.setlistTitle), list);
+  return h('section', { class: 'card' }, h('h2', {}, title), list);
 }
 
 function calendarCard(v: View) {
@@ -355,14 +446,18 @@ function render() {
   // Older saves repeated the city in the address: show the street once.
   const street = addressWithoutCity(view.venue_address, view.venue_city);
   const v: View = { ...view, venue_address: street && street.toLocaleLowerCase() !== (view.venue_city ?? '').toLocaleLowerCase() ? street : null };
+  const rehearsal = v.event_type === 'rehearsal';
   if (v.closed) {
-    const [t, b] = closedCopy(v, S);
+    const [t, b] = rehearsal && (v.event_cancelled || v.status !== 'cancelled') && v.covered !== true && v.removed !== true
+      ? v.event_cancelled ? [S.rhCancelledTitle, S.rhCancelledBody] : [S.rhPastTitle, '']
+      : closedCopy(v, S);
     app.append(simpleCard(`BandWith · ${v.band_name}`, t, fill(b, vars(v))));
     return;
   }
   if (v.changes.length && (v.status === 'available' || v.status === 'maybe')) app.append(changesCard(v));
   app.append(gigCard(v), answerCard(v));
-  if (v.status === 'available' && v.setlist?.length) app.append(setlistCard(v.setlist));
+  if (rehearsal ? !!v.setlist?.length : v.status === 'available' && !!v.setlist?.length) app.append(setlistCard(v.setlist!, rehearsal ? S.songsTitle : S.setlistTitle));
+  if (!rehearsal && v.status === 'available') for (const p of polls) app.append(pollCard(p));
   if (v.status === 'available' && v.event_date) app.append(calendarCard(v));
   if (failed) app.append(h('p', { class: 'note', role: 'alert' }, S.error));
   app.append(appCard(v));
@@ -454,6 +549,16 @@ async function load() {
       rpc<Partial<View> | null>('bw_deputy_request_extras', { p_token: token }).catch(() => null),
     ]);
     view = v ? { ...v, ...(extras ?? {}) } : null;
+    polls = [];
+    if (view?.event_type === 'rehearsal') {
+      // 191: the gig it is for and its songs. A database without them still shows the page.
+      const r = await rpc<{ for_title?: string | null; songs?: SetlistSong[] } | null>('bw_deputy_request_rehearsal', { p_token: token }).catch(() => null);
+      if (r) view = { ...view, for_title: r.for_title ?? null, setlist: Array.isArray(r.songs) ? r.songs : [] };
+    } else if (view?.status === 'available' && !view.closed) {
+      // 285: the open polls for this gig's rehearsal.
+      polls = await rpc<Poll[]>('bw_deputy_polls', { p_token: token }).catch(() => []);
+      if (!Array.isArray(polls)) polls = [];
+    }
   } catch {
     view = null;
     offline = true;

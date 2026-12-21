@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { todayLocal } from '../dates';
+import { fetchSetlistRows } from '../livePackStore';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Rehearsals with subs (migration 291, block 4-5 H1):
@@ -203,4 +204,31 @@ export async function listPollSubAnswers(pollId: string): Promise<{ data: PollSu
   const { data, error } = await supabase.rpc('bw_poll_sub_answers', { p_poll_id: pollId });
   if (error) return { data: [], error };
   return { data: Array.isArray(data) ? (data as PollSubAnswer[]) : [], error: null };
+}
+
+export interface RehearsalGigSeed {
+  id: string;
+  title: string;
+  date: string;
+  memberIds: string[];
+  songIds?: string[];
+}
+
+/** What "Add a rehearsal" on a gig starts from: its lineup and its songs (190). */
+export async function loadRehearsalGigSeed(gigId: string, title: string, date: string): Promise<RehearsalGigSeed> {
+  const seed: RehearsalGigSeed = { id: gigId, title, date, memberIds: [] };
+  try {
+    const { data: members } = await supabase.from('event_members').select('user_id').eq('event_id', gigId);
+    seed.memberIds = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id).filter(Boolean);
+    const { data: ev } = await supabase.from('events').select('setlist_id').eq('id', gigId).maybeSingle();
+    const slId = (ev as { setlist_id?: string | null } | null)?.setlist_id;
+    if (slId) {
+      const { rows } = await fetchSetlistRows(slId);
+      const ids = (rows ?? []).map((r: { song_id: string | null }) => r.song_id).filter((x: string | null): x is string => !!x);
+      if (ids.length > 0) seed.songIds = ids;
+    }
+  } catch {
+    // A rehearsal can still be started by hand: the form opens without the extras.
+  }
+  return seed;
 }

@@ -53,7 +53,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crea, edita y elimina ensayos." },
             { role: "member", text: "No puede crear un ensayo. El mismo menú **Crear** muestra en su lugar **Proponer ensayo**: consulta [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Los sustitutos no son miembros de la banda y nunca ven el asistente de ensayo." },
+            { role: "deputy", text: "Los sustitutos no son miembros de la banda y nunca ven el asistente de ensayo. A los reservados para un bolo se les invita desde ahí: **Para un bolo (opcional)** y **Sustitutos**." },
           ],
         },
       ],
@@ -232,7 +232,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Ve todo lo anterior, también el **COSTE DE SALA**, y puede editar o eliminar el ensayo." },
             { role: "member", text: "Solo ve el ensayo si el admin lo ha puesto en la plantilla. Ve los horarios, la sala, la asistencia, las canciones a ensayar, las notas y las tareas. La sección del coste de sala no se muestra a los miembros. Para salir del ensayo, está **Opciones**." },
-            { role: "deputy", text: "A los sustitutos se les pide tocar en conciertos, no en ensayos, y no ven los ensayos de la banda." },
+            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, cada cambio y la cancelación, en la app o por correo, con las canciones. Responde **Allí estaré** o **No puedo**. Los demás ensayos de la banda siguen ocultos." },
           ],
         },
         { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («$12 cada uno»)." },

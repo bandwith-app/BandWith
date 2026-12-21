@@ -1,3 +1,4 @@
+import { inviteRehearsalSubs, loadRehearsalGigSeed, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
@@ -2900,9 +2901,20 @@ export default function AuthenticatedApp() {
   closeCreateEventRef.current = () => {
     // Cancelling an edit returns to the event it was opened from (saving has its own path).
     const back = editingEventData?.eventId;
-    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null);
+    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); setCreateRehearsalForGig(null);
     if (back) void navigateToEvent(back);
   };
+  // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
+  const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
+  const handleAddRehearsalForGig = async (gigEventId: string) => {
+    const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
+    const seed = await loadRehearsalGigSeed(gigEventId, gig?.title || '', gig?.date || '');
+    setCreateRehearsalForGig(seed);
+    setEditingEventData(null);
+    setCreateEventType('rehearsal');
+    setIsCreateEventOpen(true);
+  };
+
   const handleCreateEvent = (type: CreateEventType) => {
     if (type === 'personal') {
       setEditingPersonalGig(null);
@@ -4425,6 +4437,8 @@ export default function AuthenticatedApp() {
           : !isRehearsalWizard && data._wasFeeTbd
             ? { payment_status: 'pending' }
             : {}),
+        // 190/189: a rehearsal made for a gig is linked to it (migration 291).
+        ...(isRehearsalWizard && data.forEventId && !data._editing ? { for_event_id: data.forEventId } : {}),
         ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
         ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
         // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
@@ -4896,6 +4910,12 @@ export default function AuthenticatedApp() {
           closeWizard();
           const memberResult = await persistMembers(saved.id, false);
           const tasksSaved = await persistTasks(saved.id);
+          // 189: the gig's subs asked to this rehearsal (they hear it, with or without an account).
+          let subsInviteFailed = false;
+          if (isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) && data.subIds.length > 0) {
+            const { error: subErr } = await inviteRehearsalSubs(saved.id, data.subIds);
+            if (subErr) { console.error('Invite subs error:', subErr); subsInviteFailed = true; }
+          }
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
           const stageError = composerStage
@@ -4927,6 +4947,8 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event created, but the setlist was not saved.'), type: 'error' });
           } else if (!tasksSaved) {
             setSaveToast({ message: t('Event created, but the tasks were not saved.'), type: 'error' });
+          } else if (subsInviteFailed) {
+            setSaveToast({ message: t('Rehearsal created, but the subs were not invited.'), type: 'error' });
           } else if (stageError) {
             setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
           } else {
@@ -5673,6 +5695,7 @@ export default function AuthenticatedApp() {
                 draft={editingEventData ? null : activeEventDraft}
                 existingEvents={events}
                 initialTasks={createEventInitialTasks}
+                forGig={createRehearsalForGig}
                 currentUserId={user?.id}
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
@@ -6053,6 +6076,7 @@ export default function AuthenticatedApp() {
             onEventUpdated={() => { refetchEvents(); if (refetchDashboard) refetchDashboard().catch(() => {}); }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
+            onAddRehearsal={selectedEvent.eventId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(selectedEvent.eventId)) : undefined}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
             onOpenSeriesDate={handleOpenSeriesDate}

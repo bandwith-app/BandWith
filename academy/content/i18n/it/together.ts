@@ -74,7 +74,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crea, modifica ed elimina le prove." },
             { role: "member", text: "Non può creare una prova. Lo stesso menu **Crea** mostra invece **Proponi prova**: vedi [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "I sostituti non sono membri della band e non vedono mai la procedura delle prove." },
+            { role: "deputy", text: "I sostituti non sono membri della band e non vedono mai la procedura delle prove. Quelli prenotati per un gig vengono invitati da lì: **Per un gig (facoltativo)** e **Sostituti**." },
           ],
         },
       ],
@@ -284,7 +284,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
             { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
-            { role: "deputy", text: "Ai sostituti si chiedono gig, non prove, e non vedono le prove della band." },
+            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, ogni cambio e annullamento, nell’app o per email, con i brani. Risponde **Ci sono** o **Non posso**. Le altre prove della band restano nascoste." },
           ],
         },
         {

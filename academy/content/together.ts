@@ -81,7 +81,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Creates, edits and deletes rehearsals.' },
             { role: 'member', text: 'Cannot create a rehearsal. The same **Create** menu shows **Propose rehearsal** instead: see [[propose-a-rehearsal]].' },
-            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard.' },
+            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard. Subs booked for a gig are asked from it: **For a gig (optional)** and **Subs**.' },
           ],
         },
       ],
@@ -291,7 +291,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
             { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
-            { role: 'deputy', text: 'Subs are asked for gigs, not rehearsals, and do not see band rehearsals.' },
+            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, every change and a cancellation, in the app or by email, with the songs. They answer **I’ll be there** or **Can’t make it**. Other band rehearsals stay hidden.' },
           ],
         },
         {

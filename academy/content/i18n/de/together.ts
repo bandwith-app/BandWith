@@ -74,7 +74,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet und löscht Proben." },
             { role: "member", text: "Kann keine Probe erstellen. Dasselbe Menü **Erstellen** zeigt stattdessen **Probe vorschlagen**: siehe [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Vertretungen sind keine Bandmitglieder und sehen den Proben-Assistenten nie." },
+            { role: "deputy", text: "Vertretungen sind keine Bandmitglieder und sehen den Proben-Assistenten nie. Für einen Gig gebuchte Vertretungen werden von dort eingeladen: **Für einen Gig (optional)** und **Vertretungen**." },
           ],
         },
       ],
@@ -284,7 +284,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
             { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
-            { role: "deputy", text: "Vertretungen werden für Gigs angefragt, nicht für Proben, und sehen die Proben der Band nicht." },
+            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, jede Änderung und Absage, in der App oder per E-Mail, mit den Songs. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
           ],
         },
         {
