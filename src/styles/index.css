@@ -262,9 +262,10 @@
 }
 
 /* An error stays until it is closed (Dec 20 feedback 271): over a gig's
-   "Are you in?" bar it sits above Accept / Decline, never on them. */
+   "Are you in?" bar it sits above Accept / Decline, never on them. The bar's
+   height is measured (useAnswerBarHeight): a residency's or a rehearsal's is taller. */
 :root:not([data-bw-posture="tabletop"]):has([data-testid="ed-answer-bar"]) .bw-toast {
-  bottom: max(calc(var(--content-bottom-clearance) + 8px), calc(var(--safe-bottom) + 120px)) !important;
+  bottom: max(calc(var(--content-bottom-clearance) + 8px), calc(var(--bw-answer-bar-h, 120px) + 8px)) !important;
 }
 
 /* Duo in Laptop pose: the rail lies along the Deck's bottom edge (DuoRail),

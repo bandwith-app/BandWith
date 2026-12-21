@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { installStaleBuildReload, isReloadingForNewBuild, STALE_RELOAD_KEY } from '../staleBuildReload';
+import { installStaleBuildReload, isReloadingForNewBuild, RELOAD_REFUSED_AFTER_MS, STALE_RELOAD_KEY } from '../staleBuildReload';
 
 /**
  * client_errors id 2 (2026-12-05, web, build 202611262018): a tab opened
@@ -59,6 +59,25 @@ describe('a tab left open across a web release', () => {
     expect(reject()).toBe(true);
     stop();
     expect(reject()).toBe(false);
+  });
+
+  it('the reload refused ("Leave site?" → Cancel, a form with changes): the app stays, its errors count again', () => {
+    vi.useFakeTimers();
+    try {
+      install();
+      preloadError();
+      const reject = () => {
+        const e = new Event('unhandledrejection', { cancelable: true });
+        window.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      expect(reject()).toBe(true);
+      vi.advanceTimersByTime(RELOAD_REFUSED_AFTER_MS);
+      expect(isReloadingForNewBuild()).toBe(false);
+      expect(reject()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fails again right after the reload: a real fault, shown and reported, no loop', () => {

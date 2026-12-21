@@ -87,6 +87,7 @@ import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { audioAutoFor, inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { RehearsalSessionCard } from './RehearsalSession';
+import { useAnswerBarHeight } from './useAnswerBarHeight';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
@@ -1391,6 +1392,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
+  const answerBarRef = useAnswerBarHeight();
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
   }
@@ -3169,6 +3171,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section
+                ref={answerBarRef}
                 data-testid="ed-answer-bar"
                 aria-label={t('Your RSVP')}
                 className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"

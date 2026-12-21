@@ -83,6 +83,19 @@ describe('EventDetail answer bar', () => {
     expect(screen.getAllByRole('button', { name: 'ACCEPT' })).toHaveLength(1);
   });
 
+  it('its measured height is there for the toast to sit above it, and gone with the bar (271)', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { height: this.dataset.testid === 'ed-answer-bar' ? 212.4 : 0, width: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    const { rerender } = render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(h()).toBe('213px');
+    rerender(<EventDetail {...base} event={ev()} userResponse="accepted" />);
+    expect(bar()).toBeNull();
+    expect(h()).toBe('');
+    rect.mockRestore();
+  });
+
   it('ACCEPT in the bar answers the invite', async () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     fireEvent.click(within(bar()!).getByRole('button', { name: 'ACCEPT' }));

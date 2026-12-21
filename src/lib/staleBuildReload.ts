@@ -14,6 +14,11 @@ import { Capacitor } from '@capacitor/core';
  */
 export const STALE_RELOAD_KEY = 'bw_stale_build_reload_at';
 const RETRY_AFTER_MS = 60_000;
+/**
+ * Still here this long after asking to reload: it was refused ("Leave site?" →
+ * Cancel, a form with changes). The app goes on, so its errors count again.
+ */
+export const RELOAD_REFUSED_AFTER_MS = 10_000;
 
 let reloading = false;
 
@@ -54,6 +59,7 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   if (opts.native ?? Capacitor.isNativePlatform()) return () => {};
   const reload = opts.reload ?? (() => window.location.reload());
   const now = opts.now ?? Date.now;
+  let refused: ReturnType<typeof setTimeout> | undefined;
 
   const onPreloadError = (event: Event) => {
     // The CSS and then the JS of the same part: one reload is enough.
@@ -79,6 +85,9 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     reloading = true;
     event.preventDefault();
     reload();
+    refused = setTimeout(() => {
+      reloading = false;
+    }, RELOAD_REFUSED_AFTER_MS);
   };
 
   // Told not to throw, the loader gives `undefined` instead of the file. Ours
@@ -96,6 +105,7 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   return () => {
     window.removeEventListener('vite:preloadError', onPreloadError);
     window.removeEventListener('unhandledrejection', onRejection);
+    clearTimeout(refused);
     reloading = false;
   };
 }

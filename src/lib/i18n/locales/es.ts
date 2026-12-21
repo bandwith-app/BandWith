@@ -6772,7 +6772,6 @@ const dict: Dictionary = {
   "Not saved: you’re not an admin anymore.": "No guardado: ya no eres admin.",
   "Search didn’t work": "La búsqueda no funcionó",
   "See {name}": "Ver a {name}",
-  "The invite was not sent": "La invitación no se envió",
   "This invite expired": "Esta invitación caducó",
   "You already answered this invite": "Ya respondiste a esta invitación",
   "{name} is already in this band": "{name} ya está en esta banda",
