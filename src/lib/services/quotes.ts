@@ -1131,6 +1131,8 @@ const PRESENTATION_KEYS = [
   'mealsMode', 'showBankDetailsOnPdf', 'paymentTermsText', 'selectedMoments', 'includeProposalSummary',
   // 245: set by the server when the client chose an option; a later save keeps it.
   'acceptedOptionId',
+  // Block 7: a musician fee typed in the quote (reopened as it was, not guessed).
+  'musicianFeesTyped',
 ] as const;
 
 const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null => {

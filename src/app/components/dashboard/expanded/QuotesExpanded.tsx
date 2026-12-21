@@ -99,7 +99,8 @@ interface QuotesExpandedProps {
     opts: { share?: boolean; askAvailability?: boolean; send?: boolean } | undefined,
     close: () => void,
     openShare: (quote: Partial<Quote>, autoSend: boolean) => void,
-  ) => Promise<void>;
+    // False: nothing was saved.
+  ) => Promise<boolean>;
 }
 
 export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
@@ -225,17 +226,18 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
   const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
-    if (isSaving) return;
+    // False: nothing was saved (the wizard stays open as typed, its leave question with Try again).
+    if (isSaving) return false;
     if (!currentBandId) {
       notify(t('No band selected — cannot save the quote'), 'error');
-      return;
+      return false;
     }
 
     const existing = quoteData.id ? quotes.find(q => q.id === quoteData.id) : undefined;
     if (!existing && onCreateNew) {
       setIsSaving(true);
       try {
-        await onCreateNew(
+        return await onCreateNew(
           quoteData,
           opts,
           () => {
@@ -250,7 +252,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       } finally {
         setIsSaving(false);
       }
-      return;
     }
     const record = appQuoteToDbRecord(quoteData, currentBandId);
     setIsSaving(true);
@@ -287,17 +288,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               setIsCreating(false);
               setEditingQuote(null);
               notify(t('Someone else changed this quote’s lineup meanwhile, so nothing was saved, and the quote could not be reloaded. Close it and open it again.'), 'error');
-              return;
+              return false;
             }
             const reloaded = dbQuoteToAppQuote(fresh.data) as MockQuote;
             setQuotes(prev => prev.map(q => (q.id === existing.id ? reloaded : q)));
             setEditingQuote(reloaded);
             setWizardKey(k => k + 1);
             notify(t('Someone else changed this quote’s lineup meanwhile, so nothing was saved. The quote now shows the lineup as it is: make your change again.'), 'error');
-            return;
+            return false;
           }
           notify(errorText(error, t('Failed to update quote')), 'error');
-          return; // keep the wizard open so nothing is lost
+          return false; // keep the wizard open so nothing is lost
         }
 
         // The lineup is saved with the quote (185): the screens show what is stored.
@@ -311,7 +312,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // A database before round 6's 185: the quote was saved alone.
             setQuotes(prev => prev.map(q => (q.id === existing.id ? ({ ...existing, ...dbQuoteToAppQuote(data), musicians: existing.musicians } as MockQuote) : q)));
             notify(errorText(lineupError, t('Quote saved, but the lineup was not')), 'error');
-            return; // keep the wizard open: saving again saves the lineup
+            return false; // keep the wizard open: saving again saves the lineup
           }
           savedLineup = lineup.musicians;
           lineupOnHold = lineup.synced;
@@ -350,14 +351,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           setSharingAutoSend(step.autoSend);
           setSharingQuote(saved);
         });
-        return;
+        return true;
       }
 
       // ── Create: the DB assigns the quote number; share/PDF only after the insert returns ──
       const { data, error } = await createQuoteDB(record, appMusiciansToDb(quoteData.musicians));
       if (error || !data) {
         notify(errorText(error, t('Failed to create quote')), 'error');
-        return; // keep the wizard open so nothing is lost
+        return false; // keep the wizard open so nothing is lost
       }
 
       const { id: _localId, ...rest } = quoteData;
@@ -377,6 +378,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       notify(t('Quote {number} saved', { number: String(saved.quoteNumber) }), 'success');
       onQuotesChanged?.();
       if (opts?.share) setSharingQuote(saved);
+      return true;
     } finally {
       setIsSaving(false);
     }

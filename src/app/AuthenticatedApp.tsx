@@ -3335,15 +3335,17 @@ export default function AuthenticatedApp() {
     q: NewQuoteInput,
     opts: NewQuoteOptions,
     ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
-  ) => {
-    if (quoteSaveRunningRef.current) return;
+  ): Promise<boolean> => {
+    // False: nothing was saved (the wizard stays open with the quote as typed).
+    if (quoteSaveRunningRef.current) return false;
+    let saved = false;
     const templateTasks = ctx.templateTasks;
     // The share sheet / PDF opens only after the quote is saved, so it
     // carries the number assigned by the database.
     const wantsShare = !!opts?.share;
     if (!realBand?.id) {
       setSaveToast({ message: t('Select a band before creating a quote.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
@@ -3351,7 +3353,8 @@ export default function AuthenticatedApp() {
       // One id for this save: a create that only timed out on the
       // client and its queued retry are the same row, never two.
       const clientEventId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined;
-      const createdEventId = q.eventId || (await (async () => {
+      // 121: a quote with no day picked holds no date (no tentative event, no hold card).
+      const createdEventId = q.eventId || (!q.eventDate ? null : await (async () => {
         const evD: Record<string, any> = {
           ...(clientEventId ? { id: clientEventId } : {}),
           band_id: realBand.id,
@@ -3446,6 +3449,7 @@ export default function AuthenticatedApp() {
           console.warn('[quotes] quote not saved:', quoteErr);
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
+          saved = true;
           ctx.close();
           setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
           // Started from a to-do list: the quote's event gets its tasks.
@@ -3478,18 +3482,20 @@ export default function AuthenticatedApp() {
     } finally {
       quoteSaveRunningRef.current = false;
     }
+    return saved;
   };
 
   /** Saves the quote edited from its event, and keeps the event in step. */
   const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
-    if (!editing || quoteSaveRunningRef.current) return;
+    // False: nothing was saved (the editor's leave question stays, with Try again).
+    if (!editing || quoteSaveRunningRef.current) return false;
     // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
     // Review #7: said, and the editor closes (as when the quote could not be reloaded).
     if (q.id && q.id !== editing.quote.id) {
       setEditingLinkedQuote(null);
       setSaveToast({ message: t('This editor was showing another quote, so nothing was saved. Open the quote and make your change again.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
@@ -3509,16 +3515,16 @@ export default function AuthenticatedApp() {
             // Not reloaded (r9): the wizard would keep the old lineup, so it closes.
             setEditingLinkedQuote(null);
             setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved, and the quote could not be reloaded. Close it and open it again.'), type: 'error' });
-            return;
+            return false;
           }
           setEditingLinkedQuote({ ...editing, quote: dbQuoteToAppQuote(fresh.data as any) });
           setLinkedQuoteWizardKey((k) => k + 1);
           setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved. The quote now shows the lineup as it is: make your change again.'), type: 'error' });
-          return;
+          return false;
         }
         // The wizard stays open with what was typed.
         setSaveToast({ message: t('Quote not saved: {error}', { error: error?.message || t('unknown error') }), type: 'error' });
-        return;
+        return false;
       }
       // The lineup is saved with the quote and the gig on hold, in one go (185).
       let roster = editing.quote.musicians;
@@ -3527,7 +3533,7 @@ export default function AuthenticatedApp() {
         if (lineupError || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
-          return;
+          return false;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
         gigConfirmed = lineup.confirmed;

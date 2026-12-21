@@ -2,6 +2,30 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // Quote wizard (block 7: 121, 128, 149, 151, 152, 153)
+  "The band is told only when you pick a date.": "Le groupe n’est prévenu que quand tu choisis une date.",
+  "Pick a country": "Choisis un pays",
+  "{count} days · yours": "{count} jours · le tien",
+  "Per room, per night": "Par chambre et par nuit",
+  "{rooms} rooms × {nights} nights × {rate} = {amount}": "{rooms} chambres × {nights} nuits × {rate} = {amount}",
+  "Hotel included in the fee": "Hôtel inclus dans le cachet",
+  "Hotel paid by the client": "Hôtel à la charge du client",
+  "hotel {amount}": "hôtel {amount}",
+  "hotel included": "hôtel inclus",
+  "hotel paid by the client": "hôtel à la charge du client",
+  "Typed by you": "Saisi par toi",
+  "More details": "Plus de détails",
+  "Company name (optional)": "Nom de l’entreprise (facultatif)",
+  "Indoor or outdoor": "Intérieur ou extérieur",
+  "Both": "Les deux",
+  "Special requests": "Demandes particulières",
+  "First dance song, a surprise, the dress code…": "Chanson de la première danse, une surprise, le dress code…",
+  "Meals for the band": "Repas du groupe",
+  "Client provides": "Fournis par le client",
+  "Meals fee": "Coût des repas",
+  "Internal notes": "Notes internes",
+  "Only admins see this": "Seuls les admins le voient",
+  "Only admins see this. Never on the quote or the client page.": "Seuls les admins le voient. Jamais sur le devis ni sur la page du client.",
   // Gig residencies (250)
   "How often": "À quelle fréquence",
   "One night": "Une soirée",

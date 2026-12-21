@@ -153,6 +153,13 @@ export interface QuotePackageOption {
   totalWithVat: number;
   depositPercentage: number;
   depositAmount: number;
+  /**
+   * 128: made by the app (true): its fee and lineup follow the quote; changed
+   * by hand (false): kept as typed. Undefined (older quotes): kept.
+   */
+  auto?: boolean;
+  /** 128: the band's package an automatic option was made from (flat packages). */
+  packageId?: string;
 }
 
 export interface QuoteSelectedMoment {
@@ -296,6 +303,12 @@ export interface Quote {
   selectedMoments?: QuoteSelectedMoment[];
   includeProposalSummary?: boolean;
   quoteOptions?: QuotePackageOption[];
+  /**
+   * Whether a musician fee was typed in this quote (their fees then price the
+   * lineup, not the band's list). Saved so a reopened quote knows it; older
+   * quotes don't have it and are guessed from their fees.
+   */
+  musicianFeesTyped?: boolean;
   /** 245 (point 8): the option the client chose on the quote page (its id in quoteOptions); the quote is that option now. */
   acceptedOptionId?: string;
 }
