@@ -89,7 +89,7 @@ function Harness({ initial, save }: { initial: StageData; save: (next: StageData
 
 describe('257: a sheet that could not save keeps my text', () => {
   it('"Who brings what": the typed lines stay, with the error and Try again above Save in the sheet', async () => {
-    const save = vi.fn(async () => false);
+    const save = vi.fn(async (_n: StageData) => false);
     render(<FailingHarness initial={base} save={save} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
     const sheet = screen.getByRole('dialog', { name: 'Who brings what' });
@@ -112,7 +112,7 @@ describe('257: a sheet that could not save keeps my text', () => {
   });
 
   it('"Day of show": the new contact stays after a failed save', async () => {
-    const save = vi.fn(async () => false);
+    const save = vi.fn(async (_n: StageData) => false);
     render(<FailingHarness initial={base} save={save} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit day of show' }));
     const sheet = screen.getByRole('dialog', { name: 'Day of show' });
@@ -127,7 +127,7 @@ describe('257: a sheet that could not save keeps my text', () => {
 
   it('the error goes when I change the text, and a saved sheet closes', async () => {
     let ok = false;
-    const save = vi.fn(async () => ok);
+    const save = vi.fn(async (_n: StageData) => ok);
     render(<FailingHarness initial={base} save={save} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
     let sheet = screen.getByRole('dialog', { name: 'Who brings what' });

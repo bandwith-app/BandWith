@@ -30,12 +30,22 @@ export interface EventStage {
   /** A row exists (false: nothing saved yet). */
   saved: boolean;
   updatedAt: string | null;
+  /**
+   * The row's revision (migration 300): a save goes through only over the
+   * revision the screen loaded. Null with no row, or before 300.
+   */
+  revision: number | null;
+  /** Set by the server when the stage changed after the venue agreed (300). */
+  agreedResetAt: string | null;
 }
 
 const STAGE_COLS = 'plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at';
 
-/** Columns added after 092, oldest first (205, 206, 209). */
-const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info'], ['monitor_mixes']];
+/** Columns added after 092, oldest first (205, 206, 209, 300). */
+const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info'], ['monitor_mixes'], ['revision', 'agreed_reset_at']];
+
+const revisionOf = (row: Record<string, unknown> | null | undefined): number | null =>
+  row && row.revision !== undefined && row.revision !== null && Number.isFinite(Number(row.revision)) ? Number(row.revision) : null;
 
 /**
  * The later columns to leave out after `err`: none when it isn't about a
@@ -60,8 +70,29 @@ export async function getEventStage(eventId: string): Promise<Result<EventStage 
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
   }
-  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? ({ plot_extras: {}, ...(extra.includes('monitor_mixes') ? { monitor_mixes: [] } : {}) } as any) : null), saved: false, updatedAt: null }, error: null };
-  return { data: { data: asStageData(data as any), saved: true, updatedAt: (data as any).updated_at ?? null }, error: null };
+  if (!data) {
+    return {
+      data: {
+        data: asStageData(extra.includes('plot_extras') ? ({ plot_extras: {}, ...(extra.includes('monitor_mixes') ? { monitor_mixes: [] } : {}) } as any) : null),
+        saved: false,
+        updatedAt: null,
+        revision: null,
+        agreedResetAt: null,
+      },
+      error: null,
+    };
+  }
+  const row = data as unknown as Record<string, unknown>;
+  return {
+    data: {
+      data: asStageData(row as any),
+      saved: true,
+      updatedAt: (row.updated_at as string) ?? null,
+      revision: revisionOf(row),
+      agreedResetAt: typeof row.agreed_reset_at === 'string' ? row.agreed_reset_at : null,
+    },
+    error: null,
+  };
 }
 
 /**
@@ -107,6 +138,76 @@ export async function saveEventStage(eventId: string, bandId: string, stage: Sta
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
   }
   return { error: null };
+}
+
+/** How a checked save went (migration 300, case 260). */
+export type StageSaveResult =
+  | { status: 'saved'; revision: number | null; agreedResetAt?: string | null; venueAgreed?: boolean }
+  /** Someone changed the stage since it was loaded: nothing was written. `by` null: the venue's answer. */
+  | { status: 'conflict'; theirs: StageData; revision: number | null; by: string | null; byName: string | null; agreedResetAt: string | null }
+  | { status: 'failed'; error: Error };
+
+/**
+ * Saves the gig's stage only over the revision the screen loaded (`expected`,
+ * null when it found no row): bw_save_event_stage (300) compares and writes
+ * under a row lock, and answers with the stored stage when another admin (or
+ * the venue's answer) changed it meanwhile. On a database without 300 it is
+ * the plain save of before.
+ */
+export async function saveEventStageChecked(eventId: string, bandId: string, stage: StageData, expected: number | null): Promise<StageSaveResult> {
+  const { input_details: details, plot_extras, show_info, ...stageRow } = toStageRow(stage);
+  const row: Record<string, unknown> = { ...stageRow };
+  if (stage.inputDetails !== undefined) row.input_details = details ?? {};
+  if (plot_extras !== undefined) row.plot_extras = plot_extras;
+  if (show_info !== undefined) row.show_info = show_info;
+  const { data, error } = await supabase.rpc('bw_save_event_stage', { p_event_id: eventId, p_stage: row, p_expected: expected });
+  if (error) {
+    // Only a database without 300 falls back to the plain save; any other error is a failed save.
+    if (error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message || '')) {
+      const old = await saveEventStage(eventId, bandId, stage);
+      return old.error ? { status: 'failed', error: old.error } : { status: 'saved', revision: null };
+    }
+    return { status: 'failed', error: new Error(error.message) };
+  }
+  const res = (data ?? null) as { saved?: boolean; revision?: unknown; stage?: Record<string, unknown>; by?: string | null; by_name?: string | null } | null;
+  if (!res || typeof res !== 'object') return { status: 'failed', error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
+  const at = (r?: Record<string, unknown>) => (typeof r?.agreed_reset_at === 'string' ? r.agreed_reset_at : null);
+  if (res.saved) {
+    const agreed = res.stage?.venue_agreed;
+    return {
+      status: 'saved',
+      revision: revisionOf(res.stage ?? { revision: res.revision }),
+      agreedResetAt: at(res.stage),
+      ...(typeof agreed === 'boolean' ? { venueAgreed: agreed } : {}),
+    };
+  }
+  return {
+    status: 'conflict',
+    theirs: asStageData((res.stage ?? null) as any),
+    revision: revisionOf(res.stage),
+    by: res.by ?? null,
+    byName: res.by_name ?? null,
+    agreedResetAt: at(res.stage),
+  };
+}
+
+/**
+ * Admins: the rider's next version (Send the new version, case 259): back to
+ * draft, not sent, so the venue reads and answers the stage as it is now.
+ * The server then clears "changed after the venue agreed" (300).
+ */
+export async function newRiderVersion(rider: EventRider): Promise<Result<EventRider | null>> {
+  const version = Math.min(999, (rider.version ?? 1) + 1);
+  const { data, error } = await supabase
+    .from('contracts')
+    .update({ version, status: 'draft', sent_at: null, viewed_at: null })
+    .eq('id', rider.id)
+    .select('id');
+  if (error) return { data: null, error: new Error(error.message) };
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    return { data: null, error: new Error(t("This change wasn't saved: only band admins can manage contracts and riders.")) };
+  }
+  return { data: { ...rider, version, status: 'draft', sentAt: null, viewedAt: null, answer: null }, error: null };
 }
 
 /**

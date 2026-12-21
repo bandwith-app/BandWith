@@ -728,6 +728,24 @@ const rank = (key: string | undefined) =>
   key === 'vocals' ? 0 : key === 'drums' ? 1 : key === 'bass' || key === 'double-bass' ? 2 : key === 'guitar' ? 3 : key === 'keys' ? 4 : 5;
 
 /** A copy of a plot under a new name ("Trio"). */
+/**
+ * A name for a new layout no other layout has (case 314): `base` when free,
+ * else "Trio 2", "Trio 3"… Names are compared trimmed and case-blind; a
+ * base that already ends in a number counts on from it ("Trio 2" → "Trio 3").
+ */
+export function nextLayoutName(taken: string[], base: string): string {
+  const used = new Set(taken.map((n) => n.trim().toLowerCase()));
+  const clean = base.trim() || base;
+  if (!used.has(clean.toLowerCase())) return clean;
+  const m = clean.match(/^(.*?)\s+(\d+)$/);
+  const stem = m ? m[1] : clean;
+  for (let n = m ? Number(m[2]) + 1 : 2; n < 1000; n++) {
+    const name = `${stem} ${n}`.slice(0, 30);
+    if (!used.has(name.toLowerCase())) return name;
+  }
+  return clean;
+}
+
 export function duplicatePlot(plot: StagePlot, name: string): StagePlot {
   return { ...plot, id: newId(), name, items: plot.items.map((i) => ({ ...i, id: newId() })) };
 }

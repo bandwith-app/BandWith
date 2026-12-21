@@ -1,0 +1,252 @@
+-- ============================================================================
+-- 300 · Stage and rider: "Venue agreed" holds for the version the venue agreed
+--       to, and two admins on the same stage never overwrite each other
+--       (Dec 20 feedback, block 8, cases 259 and 260).
+--
+-- 259. The venue answered "Looks good" (210), then an admin changed the plot:
+--      "Venue agreed" stayed on, for a stage the venue never saw. Now any
+--      change to what the venue agrees to (plots, plot extras, inputs and
+--      their details, monitor mixes, mixer, band brings, venue provides)
+--      while it is agreed turns it off, in a trigger, so every path is
+--      covered (the app, older app builds, "Update gigs coming up", any
+--      client). The trigger stamps event_stage.agreed_reset_at: the app says
+--      "Changed after the venue agreed" and offers to send the new version.
+--      The stamp goes away when anyone says something about the agreement
+--      again (a tick or untick, the venue's next answer) or the rider gets a
+--      new version (a trigger on contracts). Ticking "The venue agreed" in
+--      the same save as a change keeps the tick: that is the admin's word.
+--      Day of show (show_info: contact, doors, curfew) is the band's own
+--      logistics: changing it does not undo the agreement.
+--
+-- 260. Two admins on the same stage: the second save wrote its whole stale
+--      row over the first one's changes and over the venue's answer. Now
+--      every row has a revision, raised by the trigger on each change the
+--      band can see. bw_save_event_stage(event, stage, expected revision)
+--      writes only while the row is still at the revision the screen loaded
+--      (row locked while compared); else it writes nothing and returns the
+--      stored stage and who changed it, and the app asks "Marta changed the
+--      stage" [See both] [Use mine]. An update that sets `revision` to
+--      anything but the stored one is refused (40001), so a stale revision
+--      never goes through another door either.
+--
+-- Columns: event_stage.revision bigint (0 for every row), agreed_reset_at
+-- timestamptz (null). Clients can clear agreed_reset_at, never set it; the
+-- revision only moves through the trigger. A save that changes nothing the
+-- band sees keeps the revision, updated_at and updated_by.
+--
+-- SECURITY INVOKER for the save: event_stage's policies (092, 178) decide who
+-- writes, as for the direct upsert the app did before (admins of the gig's
+-- band). Older app builds keep upserting directly: the agreement rule holds
+-- for them too; only the revision check needs this function.
+--
+-- Additive: two columns, two trigger functions, one RPC, one trigger on
+-- contracts. No existing function, policy or row is changed. Safe to run
+-- more than once.
+-- ============================================================================
+BEGIN;
+
+DO $guard$
+BEGIN
+  IF to_regclass('public.event_stage') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'public' AND table_name = 'event_stage' AND column_name = 'monitor_mixes')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'public' AND table_name = 'event_stage' AND column_name = 'plot_extras')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = 'public' AND table_name = 'event_stage' AND column_name = 'input_details') THEN
+    RAISE EXCEPTION '300 needs 092, 205, 206 and 209 (event_stage with input_details, plot_extras, monitor_mixes)';
+  END IF;
+END;
+$guard$;
+
+-- --------------------------------------------------------------------
+-- 1. The columns
+-- --------------------------------------------------------------------
+
+ALTER TABLE public.event_stage ADD COLUMN IF NOT EXISTS revision bigint NOT NULL DEFAULT 0;
+ALTER TABLE public.event_stage ADD COLUMN IF NOT EXISTS agreed_reset_at timestamptz;
+
+-- As 205/206/209 do: column grants next to 092's table grant, in case
+-- event_stage moves to column grants.
+GRANT SELECT (revision, agreed_reset_at), INSERT (revision, agreed_reset_at), UPDATE (revision, agreed_reset_at)
+  ON public.event_stage TO authenticated;
+
+-- --------------------------------------------------------------------
+-- 2. The trigger: revision, and "venue agreed" for that version only
+-- --------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.bw_trg_event_stage_revision()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_content boolean;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- A new row starts unmarked. Its revision is left as given: an upsert's
+    -- conflict branch reads it (EXCLUDED) and must see what the client sent.
+    NEW.agreed_reset_at := NULL;
+    IF NEW.revision IS NULL OR NEW.revision < 0 THEN NEW.revision := 0; END IF;
+    RETURN NEW;
+  END IF;
+
+  -- 260: an update written from an older read never goes through.
+  IF NEW.revision IS DISTINCT FROM OLD.revision THEN
+    RAISE EXCEPTION 'stage_changed: someone changed this stage since it was loaded'
+      USING ERRCODE = '40001', HINT = 'Load the stage again and compare.';
+  END IF;
+
+  -- The mark is the server's: a client can clear it, never set it.
+  IF NEW.agreed_reset_at IS NOT NULL AND NEW.agreed_reset_at IS DISTINCT FROM OLD.agreed_reset_at THEN
+    NEW.agreed_reset_at := OLD.agreed_reset_at;
+  END IF;
+
+  -- 259: what the venue agrees to.
+  v_content := (NEW.plots, NEW.plot_extras, NEW.inputs, NEW.input_details, NEW.monitor_mixes,
+                NEW.mixer, NEW.band_brings, NEW.venue_provides)
+               IS DISTINCT FROM
+               (OLD.plots, OLD.plot_extras, OLD.inputs, OLD.input_details, OLD.monitor_mixes,
+                OLD.mixer, OLD.band_brings, OLD.venue_provides);
+  IF v_content AND OLD.venue_agreed AND NEW.venue_agreed THEN
+    -- Changed after the venue agreed: not agreed any more, and marked so.
+    NEW.venue_agreed := false;
+    NEW.agreed_reset_at := now();
+  ELSIF NEW.venue_agreed IS DISTINCT FROM OLD.venue_agreed THEN
+    -- Someone said something about the agreement since (a tick, an untick,
+    -- the venue's answer): the old mark no longer applies.
+    NEW.agreed_reset_at := NULL;
+  END IF;
+
+  IF v_content OR NEW.venue_agreed IS DISTINCT FROM OLD.venue_agreed OR NEW.show_info IS DISTINCT FROM OLD.show_info THEN
+    NEW.revision := OLD.revision + 1;
+  ELSE
+    -- Nothing the band sees changed: the stage keeps who changed it last, and when.
+    NEW.updated_at := OLD.updated_at;
+    NEW.updated_by := OLD.updated_by;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_stage_revision() FROM PUBLIC, anon, authenticated;
+
+-- Named to fire after 092's event_stage_touch (BEFORE triggers run in name
+-- order), so a save that changes nothing can put its updated_by back.
+DROP TRIGGER IF EXISTS event_stage_version ON public.event_stage;
+CREATE TRIGGER event_stage_version
+  BEFORE INSERT OR UPDATE ON public.event_stage
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_stage_revision();
+
+-- --------------------------------------------------------------------
+-- 3. A new rider version: the mark goes, the venue reads the new one
+-- --------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.bw_trg_rider_version_unmark()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.event_id IS NOT NULL THEN
+    UPDATE public.event_stage s SET agreed_reset_at = NULL
+     WHERE s.event_id = NEW.event_id AND s.agreed_reset_at IS NOT NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_rider_version_unmark() FROM PUBLIC, anon, authenticated;
+
+-- After 210's bw_contracts_rider_version_reset (AFTER triggers run in name order).
+DROP TRIGGER IF EXISTS bw_contracts_rider_version_unmark ON public.contracts;
+CREATE TRIGGER bw_contracts_rider_version_unmark
+  AFTER UPDATE OF version ON public.contracts
+  FOR EACH ROW
+  WHEN (NEW.type = 'rider' AND NEW.version IS DISTINCT FROM OLD.version)
+  EXECUTE FUNCTION public.bw_trg_rider_version_unmark();
+
+-- --------------------------------------------------------------------
+-- 4. The save: only over the revision the screen loaded
+-- --------------------------------------------------------------------
+
+-- p_stage: the columns to write (plots, inputs, input_details, plot_extras,
+-- show_info, monitor_mixes, mixer, band_brings, venue_provides,
+-- venue_agreed); a column left out is kept. p_expected: the revision the
+-- screen loaded, null when it found no row.
+--   { "saved": true,  "revision": n, "stage": <row> }
+--   { "saved": false, "stage": <stored row>, "by": <uuid or null>, "by_name": <name or null> }
+-- by null: the venue's answer (no account) or the server.
+CREATE OR REPLACE FUNCTION public.bw_save_event_stage(p_event_id uuid, p_stage jsonb, p_expected bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_allowed text[] := ARRAY['plots', 'inputs', 'input_details', 'plot_extras', 'show_info', 'monitor_mixes',
+                            'mixer', 'band_brings', 'venue_provides', 'venue_agreed'];
+  v_stage jsonb := CASE WHEN p_stage IS NULL OR jsonb_typeof(p_stage) = 'null' THEN '{}'::jsonb ELSE p_stage END;
+  v_bad text[];
+  v_row public.event_stage;
+  v_set text;
+  v_cols text;
+  v_vals text;
+  v_n int;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Not signed in' USING ERRCODE = '42501';
+  END IF;
+  IF p_event_id IS NULL OR jsonb_typeof(v_stage) <> 'object' THEN
+    RAISE EXCEPTION 'A gig and its stage are needed' USING ERRCODE = '22023';
+  END IF;
+  SELECT array_agg(k) INTO v_bad FROM jsonb_object_keys(v_stage) AS k WHERE k <> ALL (v_allowed);
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'These stage fields can''t be saved here: %', array_to_string(v_bad, ', ') USING ERRCODE = '22023';
+  END IF;
+
+  -- Locks the row; the update policy applies, so only those who may change it find it.
+  SELECT * INTO v_row FROM public.event_stage s WHERE s.event_id = p_event_id FOR UPDATE;
+  IF FOUND THEN
+    IF v_row.revision IS DISTINCT FROM p_expected THEN
+      RETURN jsonb_build_object('saved', false, 'stage', to_jsonb(v_row), 'by', v_row.updated_by,
+        'by_name', (SELECT nullif(btrim(p.full_name), '') FROM public.profiles p WHERE p.id = v_row.updated_by));
+    END IF;
+    SELECT string_agg(format('%I = r.%I', k, k), ', ') INTO v_set FROM jsonb_object_keys(v_stage) AS k;
+    IF v_set IS NOT NULL THEN
+      EXECUTE format('UPDATE public.event_stage s SET %s FROM jsonb_populate_record(NULL::public.event_stage, $1) r WHERE s.event_id = $2', v_set)
+        USING v_stage, p_event_id;
+      GET DIAGNOSTICS v_n = ROW_COUNT;
+      IF v_n = 0 THEN
+        RAISE EXCEPTION 'Only band admins can change the stage' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+  ELSE
+    -- No row the user may change: a new one (the insert policy decides; a
+    -- member or someone outside the band is refused here).
+    SELECT coalesce(string_agg(format(', %I', k), ''), ''), coalesce(string_agg(format(', r.%I', k), ''), '')
+      INTO v_cols, v_vals FROM jsonb_object_keys(v_stage) AS k;
+    EXECUTE format('INSERT INTO public.event_stage (event_id, band_id%s) SELECT $2, public.bw_event_band_id($2)%s
+                      FROM jsonb_populate_record(NULL::public.event_stage, $1) r ON CONFLICT (event_id) DO NOTHING', v_cols, v_vals)
+      USING v_stage, p_event_id;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    IF v_n = 0 THEN
+      -- Someone else made it meanwhile: compare first.
+      SELECT * INTO v_row FROM public.event_stage s WHERE s.event_id = p_event_id;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Only band admins can change the stage' USING ERRCODE = '42501';
+      END IF;
+      RETURN jsonb_build_object('saved', false, 'stage', to_jsonb(v_row), 'by', v_row.updated_by,
+        'by_name', (SELECT nullif(btrim(p.full_name), '') FROM public.profiles p WHERE p.id = v_row.updated_by));
+    END IF;
+  END IF;
+
+  SELECT * INTO v_row FROM public.event_stage s WHERE s.event_id = p_event_id;
+  RETURN jsonb_build_object('saved', true, 'revision', v_row.revision, 'stage', to_jsonb(v_row));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_save_event_stage(uuid, jsonb, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_save_event_stage(uuid, jsonb, bigint) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+
+COMMIT;

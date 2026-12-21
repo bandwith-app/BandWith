@@ -4,10 +4,10 @@
  * keep (doors, curfew). Admins fill them in; the whole band sees them; the
  * tech pack PDF and the venue's page print them.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Phone } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
 import { useT } from '@/lib/i18n';
 import { asShowInfo, type ShowInfo } from '@/lib/stagePlot';
 import { formatTime12 } from '../format';
@@ -76,9 +76,10 @@ export const DayOfShowSheet: React.FC<{
 }> = ({ open, info, onClose, onSave }) => {
   const t = useT();
   const [form, setForm] = useState<Required<Record<keyof ShowInfo, string>>>({ contactName: '', contactRole: '', contactPhone: '', doors: '', curfew: '' });
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!open) return;
+  const sheet = useSheetSave(onSave);
+  // Filled when the sheet opens; a failed save keeps what was typed (257).
+  useOnOpen(open, () => {
+    sheet.reset();
     setForm({
       contactName: info?.contactName ?? '',
       contactRole: info?.contactRole ?? '',
@@ -86,7 +87,7 @@ export const DayOfShowSheet: React.FC<{
       doors: info?.doors ?? '',
       curfew: info?.curfew ?? '',
     });
-  }, [open, info]);
+  });
   const field = 'h-12 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground [color-scheme:dark] px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60 min-w-0';
   const input = (key: keyof ShowInfo, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="flex flex-col gap-2 min-w-0">
@@ -95,7 +96,10 @@ export const DayOfShowSheet: React.FC<{
         aria-label={label}
         className={field}
         value={form[key]}
-        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        onChange={(e) => {
+          sheet.edited();
+          setForm((f) => ({ ...f, [key]: e.target.value }));
+        }}
         {...extra}
       />
     </label>
@@ -109,17 +113,8 @@ export const DayOfShowSheet: React.FC<{
       overline={t('Rider & stage')}
       title={t('Day of show')}
       footer={
-        <PillButton
-          loading={saving}
-          onClick={async () => {
-            setSaving(true);
-            // Same cleaning as what is read back (trimmed, times as HH:MM).
-            await onSave(asShowInfo(form));
-            setSaving(false);
-          }}
-        >
-          {t('SAVE')}
-        </PillButton>
+        // Same cleaning as what is read back (trimmed, times as HH:MM).
+        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} onSave={() => void sheet.save(asShowInfo(form))} />
       }
     >
       <div className="flex flex-col gap-4">

@@ -228,7 +228,9 @@ export const RiderStatusCard: React.FC<{
   rider: EventRider | null;
   eventTitle: string;
   action?: React.ReactNode;
-}> = ({ rider, eventTitle, action }) => {
+  /** 259: the stage changed after the venue agreed: their answer no longer holds. */
+  changed?: boolean;
+}> = ({ rider, eventTitle, action, changed }) => {
   const t = useT();
   const tile = (label: string, value: string) => (
     <div className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
@@ -244,7 +246,9 @@ export const RiderStatusCard: React.FC<{
         <span className="bw-label-sm min-w-0 truncate">
           {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
         </span>
-        {rider?.answer ? (
+        {changed ? (
+          <Tag className="h-5 px-2 bg-warning text-warning-foreground">{t('NOT CONFIRMED')}</Tag>
+        ) : rider?.answer ? (
           <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-warning text-warning-foreground')}>
             {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
           </Tag>
