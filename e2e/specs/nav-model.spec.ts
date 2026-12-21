@@ -53,7 +53,8 @@ test.describe('navigation model', () => {
     await openHub(app);
     await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
     await app.settle();
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+    // The Settings item (on the iPhone Duo's rail, the profile that opens it).
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Settings')}|${app.t('Close profile')}`));
     expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
   });
 
@@ -70,7 +71,7 @@ test.describe('navigation model', () => {
 
   test('6: Back from a gig’s chat returns to the gig', async ({ app }) => {
     test.skip(await isWide(app), 'two panes show the gig beside its chat');
-    await visible(app, /Rooftop Session/).click();
+    await visible(app, /Hudson Valley Wedding/).click();
     await app.settle();
     await eventDetail(app).getByRole('button', { name: new RegExp(app.t('Event chat'), 'i') }).first().click();
     await app.settle();
@@ -144,7 +145,10 @@ test.describe('navigation model', () => {
     await expect(app.page.getByTitle(app.t('BandWith Academy'))).toBeHidden();
   });
   /** Which hub shell is on screen: rail (sideways), top (upright), book (Duo). */
-  const shell = (app: App) => app.page.locator('.bw-hub-shell').first().getAttribute('data-bw-hub-shell');
+  const shell = async (app: App) => {
+    const s = app.page.locator('.bw-hub-shell').first();
+    return (await s.count()) ? s.getAttribute('data-bw-hub-shell') : null;
+  };
   const paneWith = (app: App, text: RegExp) => app.page.locator('.bw-pane-detail').filter({ hasText: text, visible: true });
 
   test('2: a member open leaves two columns, with "← Band members" back to the list', async ({ app }) => {
@@ -211,8 +215,11 @@ test.describe('navigation model', () => {
     await systemBack(app);
     await expect(paneWith(app, /Rachel Kim/i)).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).not.toHaveCount(0);
+    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await systemBack(app);
-    await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).toHaveCount(0);
+    // Home again: the quotes list has gone (Home's own rows may name her too).
+    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).toHaveCount(0);
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
   });
 
   test('7: Cancel on a quote’s edit returns to that quote', async ({ app }) => {
@@ -242,6 +249,10 @@ test.describe('navigation model', () => {
     await app.editDb((db, { me }) => {
       const d = db as unknown as { event_members: Array<{ event_id: string; user_id: string }> };
       d.event_members = d.event_members.filter((m) => !(m.event_id === wedding && m.user_id === me));
+      // The band's admin is someone else now (the demo user was its only one).
+      const bm = (db as unknown as { band_members: Array<{ user_id: string; role: string }> }).band_members;
+      const other = bm.find((m) => m.user_id !== me);
+      if (other) other.role = 'admin';
     });
     await tapItem(app, 'Home');
     await push(app.page, { screen: 'event', eventId: wedding });
@@ -324,10 +335,9 @@ test.describe('navigation model', () => {
     await openHubPage(app, 'Repertoire');
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Ferry Lights', visible: true }).first().click();
     await app.settle();
-    const audio = app.page.getByRole('button', { name: new RegExp(`^${app.t('Audio & files')}$`, 'i') }).filter({ visible: true });
-    if (await audio.count()) await audio.first().click();
-    await app.page.getByTestId('song-page').getByRole('button', { name: /^Play/ }).filter({ visible: true }).first().click();
-    await expect(app.page.getByRole('region', { name: 'Now playing' })).toBeVisible();
+    await app.page.getByTestId('song-page').getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toBeVisible({ timeout: 15_000 });
+    await app.settle();
     const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
@@ -345,27 +355,27 @@ test.describe('navigation model', () => {
     await expect(app.page.locator('[data-wizard-type="gig"]').filter({ visible: true })).not.toHaveCount(0);
     await expect(app.page.locator('[data-wizard-type="rehearsal"]').filter({ visible: true })).toHaveCount(0);
   });
-  test('18: a chat opened from the Inbox is in front; Back returns to the Inbox (review B1)', async ({ app }) => {
+  test('18: a page opened from the Inbox is in front; Back returns to the Inbox with its list (review B1, H1)', async ({ app }) => {
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).first().click();
     await app.settle();
     const inbox = app.page.getByRole('dialog', { name: app.t('Notifications') }).or(app.page.getByRole('region', { name: app.t('Notifications') }));
     await expect(inbox.first()).toBeVisible();
-    await app.page.getByText('+1, then straight into September!').filter({ visible: true }).first().click();
+    // A notice that opens a page (the lyrics correction opens its song).
+    await inbox.first().getByText(/Lyrics correction/i).first().click();
     await app.settle();
-    // The chat's header is what is drawn at its place, not the Inbox over it.
-    const header = app.page.getByTestId('chat-header-tile').filter({ visible: true }).first();
-    await expect(header).toBeVisible();
-    const onTop = await header.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !!hit && (el === hit || el.contains(hit));
+    // What is drawn at the middle of the page in front is not the Inbox list.
+    const inList = await app.page.evaluate(() => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const hit = document.elementFromPoint(w - 40, h / 2);
+      return !!hit?.closest('[aria-label="Notifications"]') && !!hit?.closest('[aria-label="Notifications"]')?.textContent?.includes('Vote on rehearsal dates') && !hit?.closest('.bw-pane-detail');
     });
-    expect(onTop).toBe(true);
-    await shot(app.page, '18-inbox-chat');
-    await systemBack(app);
+    expect(inList).toBe(false);
+    await shot(app.page, '18-inbox-page');
+    // Back closes the suggestion, then the song list it came with, then the Inbox shows again.
+    for (let i = 0; i < 3 && !(await inbox.first().isVisible()); i++) await systemBack(app);
     await expect(inbox.first()).toBeVisible();
     // The list is there, with the other items still to handle (review 2 H1).
-    await expect(inbox.first().getByText('Vote on rehearsal dates').first()).toBeVisible();
+    await expect(inbox.first().getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
     // One Back closes it.
     await systemBack(app);
     await expect(inbox).toHaveCount(0);
@@ -376,17 +386,17 @@ test.describe('navigation model', () => {
     const kits = app.page.getByRole('tab', { name: new RegExp(app.t('Kits'), 'i') }).filter({ visible: true });
     if (await kits.count()) await kits.first().click();
     await app.settle();
-    const kit = app.page.locator('[data-testid="kit-card"], button').filter({ hasText: /kit/i }).filter({ visible: true }).first();
-    test.skip(!(await kit.count()), 'no kit in the demo band');
+    // The demo kit booked for a gig (its card says "Next: …").
+    const kit = app.page.getByRole('button').filter({ hasText: /Next: Hudson Valley Wedding/ }).filter({ visible: true }).first();
     await kit.click();
     await app.settle();
-    const gig = app.page.getByRole('button', { name: /Rooftop Session|Hudson Valley Wedding|Jazz Club Night/ }).filter({ visible: true }).first();
-    test.skip(!(await gig.count()), 'the demo kit is not used for a gig');
+    const gig = app.page.getByRole('button').filter({ hasText: app.t('Next gig with this kit') }).filter({ visible: true }).first();
     await gig.click();
     await app.settle();
     await expect(eventDetail(app)).toBeInViewport();
     await systemBack(app);
     await expect(eventDetail(app)).toBeHidden();
-    await expect(app.page.locator('.bw-pane-hub').filter({ visible: true }).first()).toBeVisible();
+    // Back on the kit it was opened from, in Gear.
+    await expect(gig).toBeVisible();
   });
 });

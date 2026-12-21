@@ -5877,7 +5877,10 @@ export default function AuthenticatedApp() {
           </AnimatePresence>
 
           <NotificationDetailModal key="notification-detail"
-            isOpen={isNotificationsOpen}
+            // A page opened from it (Repertoire for a lyrics correction) is a
+            // place of its own in front: the Inbox waits beneath, undrawn, and
+            // Back returns to it with its list (18).
+            isOpen={isNotificationsOpen && !(inboxInStack && !inboxOpen)}
             // A gig or chat opened from it is in front (12-20 case 18, review B1).
             behind={inboxOpen && !!nav.top.detail}
             onClose={closeInbox}

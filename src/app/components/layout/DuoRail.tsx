@@ -465,6 +465,8 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               // Initials on its face (no photo) are part of its name.
               aria-label={withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile'))}
               aria-expanded={isProfileOpen}
+              // The profile is the Duo's Settings item: lit while Settings is open (3).
+              aria-current={isProfileOpen ? 'page' : undefined}
               className={cn(
                 'w-10 h-10 shrink-0 rounded-full overflow-hidden bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
                 'disabled:opacity-40 disabled:cursor-default transition-opacity',

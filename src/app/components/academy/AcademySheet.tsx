@@ -40,7 +40,7 @@ export const AcademySheet: React.FC<{ target: AcademyTarget | undefined; onClose
 /** The device the guide's screenshots should show (phone, iPad, web, a Duo posture). */
 function useAcademyDevice(laptop: boolean): AcademyDevice {
   const { railEdge } = usePosture();
-  const { twoPane, wide } = useRailLayout();
+  const { twoPane, wide, rail } = useRailLayout();
   return academyDevice({
     duo: laptop || railEdge !== null,
     laptop,
@@ -119,7 +119,9 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="bw-pane-detail fixed inset-0 z-[200] flex flex-col bg-background text-foreground"
+      // iPhone Duo: under the rail (z-190), so a menu item stays a tap away
+      // and picking one closes the guide (12-20 case 12).
+      className={`bw-pane-detail fixed inset-0 ${rail ? 'z-[185]' : 'z-[200]'} flex flex-col bg-background text-foreground`}
       style={{ paddingTop: 'var(--safe-top, env(safe-area-inset-top))' }}
     >
       {bar}

@@ -145,3 +145,13 @@ describe('CI 50864731202', () => {
     expect(ev).toMatch(/useCloseOnNavigate\(searchOpen, closeSearch\)/);
   });
 });
+
+describe('local e2e 12-21', () => {
+  it('18: a page opened from the Inbox is in front: the Inbox waits beneath, undrawn', () => {
+    expect(app).toMatch(/isOpen=\{isNotificationsOpen && !\(inboxInStack && !inboxOpen\)\}/);
+  });
+  it('12: on the iPhone Duo the guide sits under the rail, so a menu item stays a tap away', async () => {
+    const academy = (await import('../../components/academy/AcademySheet.tsx?raw')).default as string;
+    expect(academy).toMatch(/rail \? 'z-\[185\]' : 'z-\[200\]'/);
+  });
+});
