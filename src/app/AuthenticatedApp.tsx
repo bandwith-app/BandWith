@@ -192,6 +192,7 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
+import { markQuoteHoldFailed } from "@/lib/quoteHoldFailed";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
@@ -3439,6 +3440,9 @@ export default function AuthenticatedApp() {
           console.warn('[quotes] quote not saved:', quoteErr);
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
+          // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
+          // its next save holds the date, even after Quotes was closed and opened.
+          if (!createdEventId && !q.eventId && q.eventDate) markQuoteHoldFailed(savedQuote.id);
           ctx.close();
           setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
           // Started from a to-do list: the quote's event gets its tasks.

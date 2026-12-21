@@ -14,6 +14,8 @@ import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
+import { onBandPricingSaved } from './pricingEvents';
+import { clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -169,12 +171,20 @@ type ServiceNames = readonly Pick<CustomService, 'id' | 'name' | 'description'>[
  */
 const bandServicesCache = new Map<string, Promise<ServiceNames | null>>();
 export const clearQuoteLineNamesCache = (): void => bandServicesCache.clear();
+// Review 12-20 (3) L4: a saved price list is read again (a service renamed meanwhile).
+onBandPricingSaved((bandId) => { bandServicesCache.delete(bandId); });
 const bandServiceNames = (bandId: string): Promise<ServiceNames | null> => {
   let asked = bandServicesCache.get(bandId);
   if (!asked) {
+    // Review (3) M1: only an answer read from the database is kept and used. getBandPricing never
+    // rejects: offline it answers this device's copy or the defaults, which must neither name
+    // lines nor stay in the cache.
     asked = import('./pricing')
-      .then((m) => m.getBandPricing(bandId))
-      .then((p) => (Array.isArray(p?.custom_services) ? p.custom_services : null))
+      .then(async (m) => {
+        const p = await m.getBandPricing(bandId);
+        if (!p || m.isFallbackPricing(p) || m.isCachedPricing(p) || m.isNeverSavedPricing(p)) return null;
+        return Array.isArray(p.custom_services) ? p.custom_services : null;
+      })
       .catch(() => null);
     bandServicesCache.set(bandId, asked);
     void asked.then((list) => {
@@ -626,6 +636,9 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
 // QUOTE ACTIONS
 // ============================================
 
+/** Review (3) M2: a row a status action returns is named like every other quote row read. */
+const namedRow = async (row: Quote | null): Promise<Quote | null> => (row ? (await nameOldCustomLines([row]))[0] : row);
+
 export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
   try {
     const { data, error } = await supabase
@@ -643,7 +656,7 @@ export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; 
     // Only the status: the email to the client goes from the share sheet
     // (QuoteShareModal → send-email edge function).
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -715,7 +728,7 @@ export const acceptQuote = async (quoteId: string): Promise<{ data: Quote | null
     }
     await recordOutcomeOnClientLink(quoteId, 'accepted');
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -741,7 +754,7 @@ export const declineQuote = async (
     if (error) throw error;
     await recordOutcomeOnClientLink(quoteId, 'declined', reason);
 
-    return { data, error: null };
+    return { data: await namedRow(data), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -898,8 +911,11 @@ export const syncQuoteHoldEvent = async (
       const { error: lineupErr } = await saveEventLineup(eventId, rows);
       if (lineupErr) throw lineupErr;
     }
+    clearQuoteHoldFailed(quoteId);
     return { data: eventId, error: null };
   } catch (error: any) {
+    // Review (3) M3: remembered for the session, so the next save of this quote tries again.
+    markQuoteHoldFailed(quoteId);
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
   }
 };
@@ -980,11 +996,14 @@ export const holdQuoteDate = async (
         }
       } catch (lineupFailure: any) {
         const lineupError = lineupFailure instanceof Error ? lineupFailure : new Error(lineupFailure?.message || String(lineupFailure));
+        clearQuoteHoldFailed(quoteId);
         return { data: ev.id, error: null, lineupError };
       }
     }
+    clearQuoteHoldFailed(quoteId);
     return { data: ev.id, error: null };
   } catch (error: any) {
+    markQuoteHoldFailed(quoteId);
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
   }
 };

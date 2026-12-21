@@ -55,6 +55,7 @@ import {
 } from '@/lib/services/quotes';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
+import { clearQuoteHoldFailed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
@@ -259,8 +260,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
   // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
   const lineupPendingRef = useRef<Set<string>>(new Set());
-  // Review 12-20 (2) M2: quotes whose date hold failed earlier: the next save tries it again.
-  const holdFailedRef = useRef<Set<string>>(new Set());
+  // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the sync
+  // or in the hold) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
+  // save tries again even after Quotes was closed and opened.
+  // Review (3) L5: the editor closed (or Quotes left) while a copy's save ran: if that save fails,
+  // the copy is discarded when it ends.
+  const discardAfterSaveRef = useRef(false);
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
@@ -341,9 +346,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (!id) return;
     // Review L4: the editor closed while the copy's save is running: the row stays, and is a
     // quote once the save lands.
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      discardAfterSaveRef.current = true;
+      return;
+    }
+    discardAfterSaveRef.current = false;
     unsavedCopyRef.current = null;
     setQuotes((prev) => prev.filter((q) => q.id !== id));
+    // (Review (3) L6: a delete that failed is lost if Quotes is left before it is back online; the
+    // copy is then a draft the user can delete from the list.)
     failedCopyDeletesRef.current.add(id);
     retryCopyDeletes();
   }, [retryCopyDeletes]);
@@ -466,11 +477,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // Review (2) M2: only when it is due: a copy's first save, a hold that failed earlier, or a
         // date this save set or changed. A draft whose date is as it was, with the event the user
         // removed, is not held again.
-        const holdDue = copyFirstSave || holdFailedRef.current.has(existing.id) || (baseline.eventDate || '') !== (saved.eventDate || '');
+        if (hold.error) markQuoteHoldFailed(existing.id);
+        else if (saved.convertedToEventId || hold.data) clearQuoteHoldFailed(existing.id);
+        const holdDue = copyFirstSave || (quoteHoldFailed(existing.id) && !saved.convertedToEventId) || (baseline.eventDate || '') !== (saved.eventDate || '');
         if (holdDue && onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
-          if (hold.error) holdFailedRef.current.add(existing.id);
-          else holdFailedRef.current.delete(existing.id);
+          if (hold.error) markQuoteHoldFailed(existing.id);
+          else clearQuoteHoldFailed(existing.id);
           if (hold.data) saved.convertedToEventId = hold.data;
           if (hold.lineupError) lineupPendingRef.current.add(existing.id);
         }
@@ -533,6 +546,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     } finally {
       setIsSaving(false);
       savingRef.current = false;
+      // Review (3) L5: closed during the save and the copy was not saved: discard it now.
+      if (discardAfterSaveRef.current) discardUnsavedCopy();
     }
   };
 

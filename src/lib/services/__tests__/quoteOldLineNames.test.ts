@@ -27,11 +27,16 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
   getBandPricing: h.getBandPricing,
+  // Markers as getBandPricing sets them on its answers (a test answer carries them as fields).
+  isFallbackPricing: (p: any) => !!p?.__fallback,
+  isCachedPricing: (p: any) => !!p?.__cached,
+  isNeverSavedPricing: (p: any) => !!p?.__neverSaved,
 }));
 
 import {
-  appQuoteToDbRecord, clearQuoteLineNamesCache, dbQuoteToAppQuote, getQuote, getQuotes, nameOldCustomLines, updateQuote,
+  acceptQuote, appQuoteToDbRecord, clearQuoteLineNamesCache, dbQuoteToAppQuote, declineQuote, getQuote, getQuotes, nameOldCustomLines, sendQuote, updateQuote,
 } from '../quotes';
+import { saveBandPricing } from '../pricing';
 
 const BAND = '11111111-1111-4111-8111-111111111111';
 const DESC = 'Entrance, ceremony highlights & exit (30-45 mins)';
@@ -94,5 +99,41 @@ describe('M1: old lines are named where quotes are read', () => {
 
   it('the optional services argument still works', () => {
     expect(dbQuoteToAppQuote(old() as any, SERVICES).customItems[0].name).toBe('Ceremony Live Music');
+  });
+});
+
+describe('review 3 M1: only an answer read from the database names lines and is kept', () => {
+  it.each(['__fallback', '__cached', '__neverSaved'])('an answer marked %s leaves lines as they are and is not cached', async (marker) => {
+    h.getBandPricing.mockResolvedValue({ custom_services: SERVICES, [marker]: true });
+    const r = await getQuotes(BAND);
+    expect(dbQuoteToAppQuote(r.data![0]).customItems[0].name).toBe(DESC);
+    // Not kept: the next read asks again, and a real answer names the lines.
+    h.getBandPricing.mockResolvedValue({ custom_services: SERVICES });
+    expect((await getQuotes(BAND)).data![0].custom_items![0]).toMatchObject({ name: 'Ceremony Live Music' });
+    expect(h.getBandPricing).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('review 3 M2: the status actions return named rows', () => {
+  it('Send, Accept and Decline keep the names', async () => {
+    for (const act of [() => sendQuote(h.rows[0].id), () => acceptQuote(h.rows[0].id), () => declineQuote(h.rows[0].id, 'no')]) {
+      const r = await act();
+      expect(r.error).toBeNull();
+      expect(r.data!.custom_items![0]).toMatchObject({ name: 'Ceremony Live Music', description: DESC });
+    }
+  });
+});
+
+describe('review 3 L4: a saved price list is read again', () => {
+  const RENAMED = [{ id: 'srv-ceremony', name: 'Ceremony Set', description: DESC }];
+  // (saveBandPricingChanges ends in saveBandPricing, so it clears the same way.)
+  it('saveBandPricing clears the band’s cached names', async () => {
+    const save = () => saveBandPricing({ band_id: BAND } as any);
+    expect((await getQuotes(BAND)).data![0].custom_items![0]).toMatchObject({ name: 'Ceremony Live Music' });
+    h.getBandPricing.mockResolvedValue({ custom_services: RENAMED });
+    // Still the cached answer until the price list is saved.
+    expect((await getQuotes(BAND)).data![0].custom_items![0]).toMatchObject({ name: 'Ceremony Live Music' });
+    await save();
+    expect((await getQuotes(BAND)).data![0].custom_items![0]).toMatchObject({ name: 'Ceremony Set' });
   });
 });
