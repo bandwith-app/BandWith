@@ -19,6 +19,7 @@ import { venueFields } from '@/lib/services/location';
 import {
   createOrPublishAdminPoll,
   newPublishRequestId,
+  POLL_ALREADY_PUBLISHED,
   cleanNotesWithoutDays,
   type RehearsalPoll,
 } from '@/lib/services/rehearsalPolls';
@@ -26,7 +27,8 @@ import { toLocalDateString } from '../../../lib/dates';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { personName, personInitials } from '@/lib/personName';
 import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { userMessage } from '@/lib/userError';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useBandFreeDays, useCandidateFreeCounts, slotKey } from '@/lib/bandAvailability';
 import { FreeDots, FreeHeatLegend, FreeLabel, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
 import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
@@ -174,6 +176,10 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const [timeSlots, setTimeSlots] = useState<TimeSlotDraft[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Dec 20 feedback 271/272: Publish's own error, shown by the Publish
+  // button (not at the top of the form, out of sight); `unsent`: the poll is
+  // saved but the band wasn't told, and the button sends the notices again.
+  const [publishError, setPublishError] = useState<{ message: string; unsent: boolean; retry: boolean } | null>(null);
 
   // Leaving with something typed asks first (polls have no drafts).
   const snapshotOf = (v: {
@@ -461,16 +467,17 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     if (rosterLoading) return;
     const slotsToSend = effectiveSlots;
     if (slotsToSend.length === 0) {
-      setError(t('Add at least one candidate time slot for members to vote on.'));
+      setPublishError({ message: t('Add at least one candidate time slot for members to vote on.'), unsent: false, retry: false });
       return;
     }
     if (voteBy && !voteByCheck().ok) {
-      setError(t('Pick a day before the first slot'));
+      setPublishError({ message: t('Pick a day before the first slot'), unsent: false, retry: false });
       return;
     }
 
     setSubmitting(true);
     setError(null);
+    setPublishError(null);
 
     const { data: published, error: publishErr } = await createOrPublishAdminPoll({
       pollId: initialProposal?.id,
@@ -500,7 +507,17 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     // (its id is the request id), never a second one (Codex #297 r7 B4).
     if (publishErr && !initialProposal?.id && published?.id) publishRequestId.current = published.id;
     if (publishErr) {
-      setError(serverErrorText(publishErr, t('Failed to publish poll.')));
+      const code = (publishErr as { code?: string }).code;
+      setPublishError(
+        code === 'poll_notify_failed'
+          ? { message: t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
+          : {
+              // Another admin got there first: that message is written for people.
+              message: code === POLL_ALREADY_PUBLISHED ? publishErr.message : userMessage(publishErr, t('Failed to publish poll.')),
+              unsent: false,
+              retry: true,
+            }
+      );
       return;
     }
 
@@ -508,6 +525,16 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     onSuccess?.();
     onClose();
   };
+
+  // Next to the Publish button, with Try again (or Send it again).
+  const publishErrorLine = publishError ? (
+    <ActionError
+      message={publishError.message}
+      onRetry={publishError.retry ? () => void handlePublish() : undefined}
+      action={publishError.unsent ? { label: t('Send it again'), onClick: () => void handlePublish() } : undefined}
+      retrying={submitting}
+    />
+  ) : null;
 
   // Place, cost & songs (097): the same fields in the iPad composer card and
   // in the phone / Duo builder. Members get only their share of the room.
@@ -969,6 +996,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           <>
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
             {toldCount > 0 && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
+            {publishErrorLine}
             {publishButton}
           </>
         }
@@ -1406,6 +1434,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           className="bw-poll-cta shrink-0 px-4 pt-3 bg-background"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
         >
+          {publishErrorLine && <div className="max-w-xl mx-auto pb-3">{publishErrorLine}</div>}
           {toldCount > 0 && <p className="max-w-xl mx-auto bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
           <div className="max-w-xl mx-auto grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" onClick={toWizard ? goBack : requestClose} disabled={submitting}>

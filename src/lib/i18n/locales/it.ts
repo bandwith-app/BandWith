@@ -6698,6 +6698,19 @@ const dict: Dictionary = {
   "{name} is still a member. Not saved": "{name} è ancora membro. Non salvato",
   "{name} is still an admin. Not saved": "{name} è ancora admin. Non salvato",
   "{name} is still in the band. Not removed": "{name} è ancora nella band. Non rimosso",
+  "Poll saved. The band wasn’t told.": "Sondaggio salvato. La band non è stata avvisata.",
+  "Proposal saved. The admin wasn’t told.": "Proposta salvata. L’admin non è stato avvisato.",
+  "Rehearsal scheduled. The band wasn’t told.": "Prova fissata. La band non è stata avvisata.",
+  "Send it again": "Invia di nuovo",
+  "The band is told.": "La band è stata avvisata.",
+  "Couldn’t load the poll": "Impossibile caricare il sondaggio",
+  "Couldn’t clear your votes": "Impossibile cancellare i tuoi voti",
+  "Save the lineup?": "Salvare la formazione?",
+  "Add a title to save.": "Aggiungi un titolo per salvare.",
+  "Pick a date to save.": "Scegli una data per salvare.",
+  "Pick at least one person to save.": "Scegli almeno una persona per salvare.",
+  "Couldn’t load the notes": "Impossibile caricare le note",
+  "Couldn’t load who’s free": "Impossibile caricare chi è libero",
 };
 
 export default dict;

@@ -1,0 +1,123 @@
+/**
+ * Dec 20 feedback 23: what is typed in a rider sheet (day of show, monitor
+ * mixes, who brings what) or a payout note asks before a tap outside loses
+ * it, and a background refresh of the rider no longer resets it.
+ * Dec 20 feedback 262: the top share icon confirms the link like the card's button.
+ */
+import React, { useState } from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, within, waitFor, cleanup, act } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn(), selection: vi.fn() } }));
+
+import { RiderStageContent, RiderStageScreen } from '../RiderStage';
+import { DayOfShowSheet } from '../DayOfShow';
+import { MonitorMixesSheet } from '../MonitorMixes';
+import { PayoutSheet } from '../../PayoutSheet';
+import type { EventStageState } from '../useEventStage';
+import type { StageData } from '@/lib/stagePlot';
+import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+
+const scrim = () => {
+  const all = document.querySelectorAll('.bw-rail-sheet.bg-black\\/60');
+  return all[all.length - 1] as HTMLElement;
+};
+const asked = (name = 'Save your changes?') => screen.findByRole('dialog', { name });
+
+describe('Day of show sheet', () => {
+  const Host: React.FC<{ info?: { contactName?: string } }> = ({ info }) => {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <span>{open ? 'sheet open' : 'sheet closed'}</span>
+        <DayOfShowSheet open={open} info={info} onClose={() => setOpen(false)} onSave={vi.fn(async () => true)} />
+      </>
+    );
+  };
+
+  it('typed: a tap outside asks first', async () => {
+    render(<Host info={{ contactName: '' }} />);
+    fireEvent.change(screen.getByLabelText('Contact name'), { target: { value: 'Dana' } });
+    fireEvent.click(scrim());
+    await asked();
+    expect(screen.getByText('sheet open')).toBeTruthy();
+  });
+
+  it('a background refresh of the rider does not reset what is typed', () => {
+    const { rerender } = render(<Host info={{ contactName: '' }} />);
+    fireEvent.change(screen.getByLabelText('Contact name'), { target: { value: 'Dana' } });
+    rerender(<Host info={{ contactName: '' }} />);
+    expect((screen.getByLabelText('Contact name') as HTMLInputElement).value).toBe('Dana');
+  });
+});
+
+describe('Monitor mixes sheet', () => {
+  it('a mix written: a tap outside asks first', async () => {
+    const onClose = vi.fn();
+    render(<MonitorMixesSheet open mixes={[]} plots={[]} inputs={[]} people={[]} onClose={onClose} onSave={vi.fn(async () => true)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'ADD MIX' }));
+    fireEvent.change(screen.getByLabelText('Mix 1: who'), { target: { value: 'Leo' } });
+    fireEvent.click(scrim());
+    await asked();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('Who brings what sheet', () => {
+  const base: StageData = { plots: [], inputs: [], mixer: '', bandBrings: ['Drum kit'], venueProvides: [], venueAgreed: false };
+  const stateWith = (stage: StageData) =>
+    ({
+      stage, rider: null, isSuggestion: false, lineup: [], loading: false, error: null,
+      save: vi.fn(async () => true), createRider: vi.fn(), shareRiderPdf: vi.fn(), shareRiderLink: vi.fn(),
+    }) as unknown as EventStageState;
+
+  it('typed, then the stage refreshes: the text stays, and a tap outside asks', async () => {
+    const props = { isAdmin: true, eventTitle: 'Harbor Lights', people: [], canEditPlot: true };
+    const { rerender } = render(<RiderStageContent {...props} layout="stack" state={stateWith(base)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
+    const area = () => screen.getAllByRole('textbox')[0] as HTMLTextAreaElement;
+    fireEvent.change(area(), { target: { value: 'Drum kit\nBass amp' } });
+    rerender(<RiderStageContent {...props} layout="stack" state={stateWith({ ...base })} />);
+    expect(area().value).toBe('Drum kit\nBass amp');
+    fireEvent.click(scrim());
+    await asked();
+  });
+});
+
+describe('Payout sheet', () => {
+  it('a note typed: a tap outside asks (no Save: saving marks it paid)', async () => {
+    const onClose = vi.fn();
+    render(<PayoutSheet open onClose={onClose} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Note (optional)'), { target: { value: 'Sent after the gig' } });
+    fireEvent.click(scrim());
+    const q = await asked('Leave without saving?');
+    expect(within(q).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('top share icon (262)', () => {
+  it('the link copied: the same confirmation as the card button', async () => {
+    const seen: string[] = [];
+    const on = (e: Event) => seen.push((e as CustomEvent<AppToast>).detail.message);
+    window.addEventListener(APP_TOAST_EVENT, on);
+    const state = {
+      stage: null, rider: { id: 'r1' }, isSuggestion: false, lineup: [], loading: false, error: null,
+      save: vi.fn(), createRider: vi.fn(), shareRiderPdf: vi.fn(), shareRiderLink: vi.fn(async () => 'copied'),
+    } as unknown as EventStageState;
+    render(<RiderStageScreen state={state} isAdmin eventTitle="Harbor Lights" people={[]} canEditPlot onClose={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share rider link' }));
+    });
+    await waitFor(() => expect(seen).toContain('Link copied. The venue sees the rider without an account.'));
+    window.removeEventListener(APP_TOAST_EVENT, on);
+  });
+});

@@ -4,7 +4,7 @@
  * keep (doors, curfew). Admins fill them in; the whole band sees them; the
  * tech pack PDF and the venue's page print them.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Phone } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -76,17 +76,27 @@ export const DayOfShowSheet: React.FC<{
 }> = ({ open, info, onClose, onSave }) => {
   const t = useT();
   const [form, setForm] = useState<Required<Record<keyof ShowInfo, string>>>({ contactName: '', contactRole: '', contactPhone: '', doors: '', curfew: '' });
+  // What the sheet opened with: a change from it asks before it is lost.
+  const [opened, setOpened] = useState(form);
   const [saving, setSaving] = useState(false);
+  // Filled when the sheet opens, not when the rider refreshes in the
+  // background: that reset what was being typed (Dec 20 feedback 23).
+  const infoRef = useRef(info);
+  infoRef.current = info;
   useEffect(() => {
     if (!open) return;
-    setForm({
-      contactName: info?.contactName ?? '',
-      contactRole: info?.contactRole ?? '',
-      contactPhone: info?.contactPhone ?? '',
-      doors: info?.doors ?? '',
-      curfew: info?.curfew ?? '',
-    });
-  }, [open, info]);
+    const i = infoRef.current;
+    const start = {
+      contactName: i?.contactName ?? '',
+      contactRole: i?.contactRole ?? '',
+      contactPhone: i?.contactPhone ?? '',
+      doors: i?.doors ?? '',
+      curfew: i?.curfew ?? '',
+    };
+    setForm(start);
+    setOpened(start);
+  }, [open]);
+  const dirty = open && JSON.stringify(form) !== JSON.stringify(opened);
   const field = 'h-12 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground [color-scheme:dark] px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60 min-w-0';
   const input = (key: keyof ShowInfo, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="flex flex-col gap-2 min-w-0">
@@ -106,6 +116,8 @@ export const DayOfShowSheet: React.FC<{
       onClose={onClose}
       closeLabel={t('Close')}
       zIndex={130}
+      // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
+      leaveGuard={{ dirty: dirty && !saving, onSave: () => onSave(asShowInfo(form)) }}
       overline={t('Rider & stage')}
       title={t('Day of show')}
       footer={

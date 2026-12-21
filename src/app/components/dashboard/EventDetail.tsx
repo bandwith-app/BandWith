@@ -2010,11 +2010,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Time tiles (none on quotes). Laptop pose shows them on the Display with
   // the title (index.css: .bw-ed-times-hero), the rest of the time on the sheet.
+  // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
+  // for it, only a call time it really has.
+  const personalCall = isPersonalGig && !!event.loadInTime;
   const timeTiles = !isQuote ? (
-    <div className="grid grid-cols-3 gap-2">
+    <div className={cn('grid gap-2', isPersonalGig && !personalCall ? 'grid-cols-2' : 'grid-cols-3')}>
       {isPersonalGig ? (
         <>
-          <TimeTile label={t('CALL')} value={loadInTime} />
+          {personalCall && <TimeTile label={t('CALL')} value={loadInTime} />}
           <TimeTile label={t('START')} value={showTimeShown} />
           <TimeTile label={t('END')} value={endTimeFormatted || t('TBD')} />
         </>

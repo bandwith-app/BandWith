@@ -13,6 +13,7 @@ import { cn } from '@/app/components/ui/utils';
 import {
   pollAnsweredCount,
   finalizePollIntoRehearsal,
+  offerToTellAgain,
   POLL_CLOSED,
   declineProposal,
   deletePoll,
@@ -30,7 +31,7 @@ import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 import { StepPad, Card, Tag, PillButton, PillField } from '@/app/components/bw';
 import { personName } from '@/lib/personName';
 import { useT, dateName, intlLocale, shortWeekday } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { userMessage } from '@/lib/userError';
 import { clockRange } from '@/lib/clock';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -64,7 +65,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
       onShowToast?.(
         step.kind === 'vote'
           ? t('Failed to register vote. Please try again.')
-          : t("Couldn't clear your votes: {reason}", { reason: (error as Error)?.message || t('please try again.') }),
+          : userMessage(error, t('Couldn’t clear your votes')),
         'error'
       );
       onPollUpdated?.();
@@ -190,7 +191,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   // Finalize into official rehearsal
   const handleConfirmFinalize = async (optionId: string) => {
     setFinalizingOptionId(optionId);
-    const { error } = await finalizePollIntoRehearsal({
+    const { error, unsent } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -202,11 +203,17 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     setShowLocationInput(null);
 
     if (error) {
-      onShowToast?.(serverErrorText(error, t('Failed to create rehearsal.')), 'error');
-      // Locked in meanwhile (another admin or device): show the poll as it is now.
-      if ((error as { code?: string }).code === POLL_CLOSED) onPollUpdated?.();
+      // Locked in meanwhile (another admin or device): that message is
+      // written for people; anything else in words, never the server's
+      // own text (Dec 20 feedback 316).
+      const closed = (error as { code?: string }).code === POLL_CLOSED;
+      onShowToast?.(closed ? error.message : userMessage(error, t('Failed to create rehearsal.')), 'error');
+      // Show the poll as it is now.
+      if (closed) onPollUpdated?.();
     } else {
-      onShowToast?.(t('Rehearsal scheduled and added to the calendar!'), 'success');
+      // Saved, nobody told: never "added" alone (Dec 20 feedback 272).
+      if (unsent) offerToTellAgain(unsent, t('Rehearsal scheduled. The band wasn’t told.'));
+      else onShowToast?.(t('Rehearsal scheduled and added to the calendar!'), 'success');
       onPollUpdated?.();
     }
   };

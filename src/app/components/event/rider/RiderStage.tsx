@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check, Download, Link, Pencil, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -882,14 +883,31 @@ const BringsEditorSheet: React.FC<{
   const [mixer, setMixer] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
+  // What the sheet opened with: a change from it asks before it is lost.
+  const [opened, setOpened] = useState<StageData | null>(null);
+  // Filled when the sheet opens, not when the stage refreshes in the
+  // background: that reset what was being typed (Dec 20 feedback 23).
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
   useEffect(() => {
     if (!open) return;
-    setBrings(stage.bandBrings.join('\n'));
-    setProvides(stage.venueProvides.join('\n'));
-    setMixer(stage.mixer);
-    setAgreed(stage.venueAgreed);
-  }, [open, stage]);
+    const s = stageRef.current;
+    setBrings(s.bandBrings.join('\n'));
+    setProvides(s.venueProvides.join('\n'));
+    setMixer(s.mixer);
+    setAgreed(s.venueAgreed);
+    setOpened(s);
+  }, [open]);
   const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+  const dirty =
+    open &&
+    !!opened &&
+    (lines(brings).join('\n') !== opened.bandBrings.join('\n') ||
+      lines(provides).join('\n') !== opened.venueProvides.join('\n') ||
+      mixer.trim() !== opened.mixer ||
+      agreed !== opened.venueAgreed);
+  // Saved over the stage as it is now (another admin's change meanwhile stays).
+  const next = (): StageData => ({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
   const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y';
   return (
     <BwSheet
@@ -897,6 +915,8 @@ const BringsEditorSheet: React.FC<{
       onClose={onClose}
       closeLabel={t('Close')}
       zIndex={130}
+      // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
+      leaveGuard={{ dirty: dirty && !saving, onSave: () => onSave(next()) }}
       overline={t('Rider & stage')}
       title={t('Who brings what')}
       footer={
@@ -904,7 +924,7 @@ const BringsEditorSheet: React.FC<{
           loading={saving}
           onClick={async () => {
             setSaving(true);
-            await onSave({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
+            await onSave(next());
             setSaving(false);
           }}
         >
@@ -978,8 +998,12 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
   const share = async () => {
     setBusy(true);
     try {
-      if (isAdmin && state.rider) await state.shareRiderLink();
-      else await state.shareRiderPdf();
+      if (isAdmin && state.rider) {
+        // Dec 20 feedback 262: the same confirmation as the card's button.
+        const res = await state.shareRiderLink();
+        if (res === 'copied') showAppToast(t('Link copied. The venue sees the rider without an account.'), 'success');
+        else if (res === 'shared') showAppToast(t('Link shared with the venue.'), 'success');
+      } else await state.shareRiderPdf();
     } finally {
       setBusy(false);
     }

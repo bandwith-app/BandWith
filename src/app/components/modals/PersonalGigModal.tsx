@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, MapPin, CurrencyIcon, Users, Check } from '@/app/components/icons';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
@@ -14,7 +14,37 @@ import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/o
 import { todayLocal } from '../../../lib/dates';
 import { newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { userMessage } from '@/lib/userError';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { useSystemBack } from '@/lib/backStack';
+import { showAppToast } from '@/lib/appToast';
+
+interface GigForm {
+  title: string;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  venueName: string;
+  fee: string;
+  notes: string;
+}
+
+/** The form as it opens: the gig being edited, or a new one today. */
+const formFrom = (initialData: PersonalGigModalProps['initialData']): GigForm =>
+  initialData
+    ? {
+        title: initialData.title || '',
+        eventDate: initialData.eventDate || '',
+        startTime: initialData.startTime || '20:00',
+        endTime: initialData.endTime || '23:00',
+        // Dec 20 feedback 111: a venue never filled reaches the form as the
+        // gig page's "TBD" placeholder; it opens empty.
+        venueName: initialData.venueName && initialData.venueName !== 'TBD' ? initialData.venueName : '',
+        fee: initialData.fee != null ? String(initialData.fee) : '',
+        notes: initialData.notes || '',
+      }
+    : { title: '', eventDate: todayLocal(), startTime: '20:00', endTime: '23:00', venueName: '', fee: '', notes: '' };
 
 interface PersonalGigModalProps {
   isOpen: boolean;
@@ -56,28 +86,45 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Dec 20 feedback 22: like band gigs, a half-filled personal gig keeps a
+  // draft (on this device): leaving asks "Save as a draft?", and the form
+  // reopens with what was typed.
+  const draftKey = formDraftKey('personal-gig', userId, initialData?.id || 'new');
+  const baseline = useMemo(() => formFrom(initialData), [initialData, isOpen]);
+  const apply = (f: GigForm) => {
+    setTitle(f.title);
+    setEventDate(f.eventDate);
+    setStartTime(f.startTime);
+    setEndTime(f.endTime);
+    setVenueName(f.venueName);
+    setFee(f.fee);
+    setNotes(f.notes);
+  };
+
   // Sync initialData when modal opens or initialData changes
   useEffect(() => {
-    if (initialData) {
-      setTitle(initialData.title || '');
-      setEventDate(initialData.eventDate || '');
-      setStartTime(initialData.startTime || '20:00');
-      setEndTime(initialData.endTime || '23:00');
-      setVenueName(initialData.venueName || '');
-      setFee(initialData.fee != null ? String(initialData.fee) : '');
-      setNotes(initialData.notes || '');
-    } else {
-      const today = todayLocal();
-      setTitle('');
-      setEventDate(today);
-      setStartTime('20:00');
-      setEndTime('23:00');
-      setVenueName('');
-      setFee('');
-      setNotes('');
-    }
+    apply(readFormDraft<GigForm>(draftKey)?.value ?? baseline);
     setError(null);
-  }, [initialData, isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseline]);
+
+  const form: GigForm = { title, eventDate, startTime, endTime, venueName, fee, notes };
+  const dirty = isOpen && (Object.keys(form) as Array<keyof GigForm>).some((k) => form[k] !== baseline[k]);
+  const draft = useFormDraft(draftKey, form, dirty);
+  const guard = useLeaveGuard({
+    dirty,
+    kind: 'draft',
+    // Save draft: the draft stays on this device; the form closes.
+    onSave: () => writeFormDraft(draftKey, form),
+    onDiscard: () => draft.clear(),
+    onLeave: onClose,
+  });
+  const close = () => guard.leave(onClose);
+  // System Back asks too (the app's back chain asks this stack first).
+  useSystemBack(isOpen, () => {
+    close();
+    return true;
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +241,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         );
         if (onSaved) onSaved(offlineEv);
       }
+      draft.clear();
+      showAppToast(t('Saved offline · Will sync when connected'), 'success');
       onClose();
     };
 
@@ -255,6 +304,9 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         if (data && onSaved) onSaved(data);
       }
 
+      // Dec 20 feedback 111: the save says so.
+      draft.clear();
+      showAppToast(t('Saved'), 'success');
       onClose();
     } catch (caught: any) {
       let err = caught;
@@ -271,7 +323,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
       // form stays open with the gig in it, never "saved".
       setError(err?.message === OFFLINE_SAVE_FAILED
         ? t('Failed to save personal gig. Please try again.')
-        : serverErrorText(err, t('Failed to save personal gig. Please try again.')));
+        // Dec 20 feedback 316: in words, never the server's own text.
+        : userMessage(err, t('Failed to save personal gig. Please try again.')));
     } finally {
       setIsSubmitting(false);
     }
@@ -282,6 +335,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   const canSubmit = !!title.trim() && !!eventDate && !!startTime && !!endTime;
 
   return (
+    <>
     <AnimatePresence>
       {/* Figma: Modal / Log personal gig — full screen, pink header block */}
       <motion.div
@@ -311,7 +365,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                     </h2>
                   </div>
                   <RailCover pane />
-                  <HeaderAction pane label={t('Close')} variant="event" icon={<X />} onClick={onClose} className="self-start" />
+                  <HeaderAction pane label={t('Close')} variant="event" icon={<X />} onClick={close} className="self-start" />
                 </div>
                 <p className="bw-body-md">
                   {t('Only you can see it. It blocks the date for your bands and syncs to your earnings.')}
@@ -416,7 +470,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           {/* Actions */}
           <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <div className="max-w-xl mx-auto w-full flex items-center gap-3">
-              <PillButton variant="outline" className="flex-[0_0_36%]" onClick={onClose}>
+              <PillButton variant="outline" className="flex-[0_0_36%]" onClick={close}>
                 {t('Cancel')}
               </PillButton>
               <PillButton
@@ -433,6 +487,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         </form>
       </motion.div>
     </AnimatePresence>
+    {guard.sheet}
+    </>
   );
 };
 
