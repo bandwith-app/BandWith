@@ -157,6 +157,18 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toContain('Score');
   });
 
+  it('Files: a picture score shows its preview (case 45)', async () => {
+    const files = await import('@/lib/services/songFiles');
+    const spy = vi.spyOn(files, 'resolveSongFileUrl').mockResolvedValue('https://files.example/harbor-lights.png');
+    try {
+      render(<SongPage {...props({ song: { ...song, chart_url: 'https://files.example/harbor-lights.png' } as unknown as Song })} />);
+      const list = screen.getByRole('list', { name: 'Files' });
+      await waitFor(() => expect(list.querySelector('img[data-file-preview]')?.getAttribute('src')).toBe('https://files.example/harbor-lights.png'));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('members see the files but cannot add one', () => {
     render(<SongPage {...props({ isAdmin: false })} />);
     expect(screen.getByRole('list', { name: 'Files' }).textContent).toContain('Recording · Practice, Live, rehearsals');

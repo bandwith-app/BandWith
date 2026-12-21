@@ -407,7 +407,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       ? [
           {
             key: 'score',
-            icon: <FileMusic className="w-5 h-5" />,
+            icon: isImage(score) ? <ScoreThumb refUrl={score} /> : <FileMusic className="w-5 h-5" />,
             name: nameOfRef(score),
             use: `${t('Score')} · ${t('Practice, Live, rehearsals')}`,
             action: {
@@ -663,6 +663,25 @@ const nameOfRef = (ref: string): string => {
   } catch {
     return ref;
   }
+};
+
+/** A picture score's preview in the Files list (its icon until it loads, or if it can't). */
+const ScoreThumb: React.FC<{ refUrl: string }> = ({ refUrl }) => {
+  const [src, setSrc] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    setSrc(null);
+    setFailed(false);
+    void resolveSongFileUrl(refUrl)
+      .then((u) => live && setSrc(u))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [refUrl]);
+  if (!src || failed) return <FileMusic className="w-5 h-5" />;
+  return <img src={src} alt="" data-file-preview className="w-10 h-10 rounded-[8px] object-cover bg-white" onError={() => setFailed(true)} />;
 };
 
 /** The Score view: a picture inline, a PDF (or a link) opened full screen. */

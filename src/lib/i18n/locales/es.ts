@@ -6803,6 +6803,9 @@ const dict: Dictionary = {
   "“{title}” wasn’t added: it’s already in your library.": "“{title}” no se añadió: ya está en tu biblioteca.",
   "Could not restore the setlist": "No se pudo restaurar la setlist",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band’s genres.": "No se pudieron cargar los géneros de la banda.",
+  "{field}: the link must start with https://": "{field}: el enlace debe empezar por https://",
+  "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Los cambios de tempo, las partes de la canción y los tiempos de la letra se guardan al momento, en su propia ventana.",
   "Needs an uploaded recording: add it in Words, under Files.": "Necesita una grabación subida: añádela en Palabras, en Archivos.",
   "Needs the lyrics: add them in Words.": "Necesita la letra: añádela en Palabras.",
   "Title": "Título",

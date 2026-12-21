@@ -96,7 +96,7 @@ const openEditor = async (mode: 'Easy' | 'Expert' = 'Easy') => {
 };
 const tab = (name: string) => fireEvent.click(within(screen.getByRole('tablist', { name: 'Editor sections' })).getByRole('tab', { name }));
 const saveButton = () => screen.getByRole('button', { name: 'Save' });
-const lastDraft = (): SongDraft => edit.save.mock.calls.at(-1)![1];
+const lastDraft = (): SongDraft => edit.save.mock.calls[edit.save.mock.calls.length - 1][1];
 
 afterEach(() => {
   cleanup();
@@ -212,6 +212,22 @@ describe('a failed save (case 42)', () => {
 });
 
 describe('two admins (case 251)', () => {
+  it('Save from "Save your changes?" meets a conflict: the editor stays, with the choice and my words (review r2 H1)', async () => {
+    const theirs = { ...song, notes: 'Start on the bass', updated_at: 't2' } as Song;
+    edit.save.mockImplementationOnce(async (_l: Song, d: SongDraft) => ({
+      conflict: { theirs, draft: d, by: 'marta', conflicts: [{ field: 'bandNotes', mine: d.bandNotes, theirs: 'Start on the bass' }] },
+    }));
+    render(<SongPage {...props()} />);
+    await openEditor('Expert');
+    fireEvent.change(screen.getByLabelText('Band notes'), { target: { value: 'Slow intro' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the song' }));
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('dialog', { name: 'Marta C. changed these notes' })).toBeTruthy();
+    expect(screen.getByTestId('song-editor')).toBeTruthy();
+    expect((screen.getByLabelText('Band notes') as HTMLTextAreaElement).value).toBe('Slow intro');
+  });
+
   it('both changed the notes: names who, shows both, Keep both saves theirs then mine', async () => {
     const theirs = { ...song, notes: 'Start on the bass\nChords: https://tabs.example.com/brooklyn', updated_at: 't2' } as Song;
     edit.save

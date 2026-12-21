@@ -17,7 +17,7 @@ import {
 } from '@/app/components/icons';
 import { BwSheet, IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw';
-import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -31,6 +31,7 @@ import { linkFields } from '@/lib/services/quickAddSong';
 import { genresOf, parseGenres } from '@/lib/songGenres';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { keyLabel, type SongChart } from '@/lib/ireal';
+import { chartSummary } from '@/app/components/ui/ChordChart';
 import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -180,7 +181,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
   const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
   const [saveAgain, setSaveAgain] = React.useState(0);
+  const conflictRef = React.useRef<DraftSaveConflict | null>(null);
+  conflictRef.current = conflict;
   const [bandGenres, setBandGenres] = React.useState<string[]>([]);
+  const [genresFailed, setGenresFailed] = React.useState(false);
+  const [genresTry, setGenresTry] = React.useState(0);
   const [newGenre, setNewGenre] = React.useState('');
   const [moved, setMoved] = React.useState(0);
   const [wordsText, setWordsText] = React.useState(false);
@@ -203,13 +208,14 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   }, [song.id]);
   React.useEffect(() => {
     let live = true;
+    setGenresFailed(false);
     void getBandGenres(song.band_id)
       .then((rows) => live && setBandGenres(genresOf(rows)))
-      .catch(() => live && setBandGenres([]));
+      .catch(() => live && setGenresFailed(true));
     return () => {
       live = false;
     };
-  }, [song.band_id]);
+  }, [song.band_id, genresTry]);
 
   const setMode = (m: EditorMode) => {
     placer.unpick();
@@ -271,9 +277,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     async (): Promise<{ saved: Song; chordsOnly: boolean } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
       if (tooLong) throw new UserError(tooLongText);
-      const bad = (v: string) => !!v.trim() && !safeHttpsUrl(v);
-      if (bad(draft.audio.link) || bad(draft.score.link) || bad(draft.youtubeUrl) || bad(draft.chordsUrl)) throw new UserError(t('Links must start with https://'));
-      if (draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
+      // Only links changed here are checked: an old link stored on the song never blocks another change.
+      const bad = (k: DraftField, v: string) => changed.includes(k) && !!v.trim() && !safeHttpsUrl(v);
+      const badLink = (['audio', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'score' ? draft[k].link : draft[k]));
+      if (badLink) throw new UserError(t('{field}: the link must start with https://', { field: labelOf(badLink, t) }));
+      if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
       const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
 
       // Picked files go up first; the song then points at them (removed again if the save fails).
@@ -288,13 +296,15 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
         const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(draft.lyrics) : draft.lyrics };
-        result = await saveSongDraft(loaded, toWrite, t('Chords'));
+        result = await saveSongDraft(loaded, toWrite, t('Chords'), asEdited);
         if (result.conflict) {
           if (uploaded.length) await removeSongFiles(uploaded);
           // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
           const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
           const kept = result.conflict.draft;
-          setConflict({ ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), score: back(kept.score, draft.score) } });
+          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), score: back(kept.score, draft.score) } };
+          conflictRef.current = open;
+          setConflict(open);
           return null;
         }
       } catch (e) {
@@ -302,7 +312,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         throw e;
       }
       let saved = result.saved!;
-      if (draft.status !== saved.status) {
+      // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
+      if (draft.status !== loaded.status && draft.status !== saved.status) {
         const ok = await onSetStatus(saved, draft.status);
         if (ok === false) {
           // The rest is saved; the status stays in the draft, for Try again.
@@ -329,10 +340,22 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     },
   );
 
+  // The error stays until the user tries again or changes something.
+  const errorDraft = React.useRef<SongDraft | null>(null);
+  React.useEffect(() => {
+    errorDraft.current = persist.state.status === 'error' ? (errorDraft.current ?? draft) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the state changes
+  }, [persist.state.status]);
+  React.useEffect(() => {
+    if (persist.state.status === 'error' && errorDraft.current && errorDraft.current !== draft) persist.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a change of the draft
+  }, [draft]);
+
   const guard = useLeaveGuard({
     dirty,
     busy: persist.saving,
-    onSave: () => persist.run(),
+    // A bandmate's save to choose about is not "saved": the question waits under the choice.
+    onSave: async () => (await persist.run()) && !conflictRef.current,
     saveError: persist.error,
     onDiscard: () => {
       setDraft(draftOf(loaded));
@@ -378,7 +401,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       const s = v as FileSlot;
       return s.file?.name ?? (s.link.trim() || (s.ref ? fileNameOf(s.ref) : '')) ?? '';
     }
-    if (k === 'chart') return v ? t('Chord chart') : t('None');
+    if (k === 'chart') {
+      const c = v as SongChart | null;
+      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None');
+    }
+    if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
     return String(v ?? '');
@@ -544,6 +571,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="bw-label-sm text-muted-foreground mb-2">{t('Genre')}</legend>
+        {genresFailed && <ActionError message={t('Couldn’t load the band’s genres.')} onRetry={() => setGenresTry((n) => n + 1)} className="mb-2" />}
         <div className="flex flex-wrap items-center gap-2">
           {genresOf([{ genre: [...bandGenres, ...draft.genres].join(',') }]).map((g) => (
             <Selector key={g} size="md" selected={draft.genres.some((x) => x.toLowerCase() === g.toLowerCase())} onClick={() => toggleGenre(g)}>
@@ -714,6 +742,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       <div className="max-w-[220px]">
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(s) => set('durationSeconds', s ?? 0)} />
       </div>
+      {liveV2 && <p className="bw-body-sm text-muted-foreground">{t('Tempo changes, song parts and lyrics timing are saved in their own window, right away.')}</p>}
       {liveV2 && (
         <SongLiveSection
           song={liveSong}
@@ -724,7 +753,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           }}
           onSaved={(s) => {
             // A step on the recording (tempo map, parts, lines) saves itself: the base follows it.
-            setLoaded((l) => ({ ...l, ...s, bpm: l.bpm, time_signature: l.time_signature }));
+            setLoaded((l) => asEdited({ ...l, ...s, bpm: l.bpm, time_signature: l.time_signature } as Song));
             onSaved({ ...s, bpm: loaded.bpm, time_signature: loaded.time_signature } as Song);
           }}
           focus={liveFocus}

@@ -50,7 +50,13 @@ async function readSongNow(id: string): Promise<(Song & { updated_by?: string | 
  * The status is not written here: the repertoire writes it (its storage
  * check and the files it adopts), after this save.
  */
-export async function saveSongDraft(loaded: Song, draft: SongDraft, chordsLabel = t('Chords')): Promise<DraftSaveResult> {
+export async function saveSongDraft(
+  loaded: Song,
+  draft: SongDraft,
+  chordsLabel = t('Chords'),
+  /** The song as the editor holds it (its lyrics as edited text): a bandmate's copy is compared the same way. */
+  edited: (s: Song) => Song = (s) => s,
+): Promise<DraftSaveResult> {
   let base = loaded;
   let mine = draft;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -67,14 +73,14 @@ export async function saveSongDraft(loaded: Song, draft: SongDraft, chordsLabel 
       return { saved };
     }
     // Nothing written: someone saved meanwhile, or this user may not change it.
-    const theirs = await readSongNow(base.id);
-    if (!theirs || (theirs.updated_at || null) === at) requireWritten({ data: [], error: null });
-    const merged = mergeWithTheirs(base, mine, theirs!, chordsLabel);
-    // A status both changed is not asked: mine is written after, as chosen here.
-    const conflicts = merged.conflicts.filter((c) => c.field !== 'status');
-    if (conflicts.length) return { conflict: { theirs: theirs!, draft: { ...merged.draft, status: mine.status }, conflicts, by: theirs!.updated_by ?? null } };
-    base = theirs!;
-    mine = { ...merged.draft, status: mine.status };
+    const now = await readSongNow(base.id);
+    if (!now || (now.updated_at || null) === at) requireWritten({ data: [], error: null });
+    const theirs = edited(now!);
+    // Field by field: what I didn't change takes theirs (the status too); the same field changed by both is asked.
+    const merged = mergeWithTheirs(base, mine, theirs, chordsLabel);
+    if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now!.updated_by ?? null } };
+    base = theirs;
+    mine = merged.draft;
   }
   throw new NotSavedError(t('Not saved: the song keeps changing. Try again in a moment.'));
 }

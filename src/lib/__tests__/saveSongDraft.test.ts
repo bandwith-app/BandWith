@@ -124,6 +124,29 @@ describe('saveSongDraft', () => {
     expect(db.updates).toHaveLength(1);
   });
 
+  it('a bandmate changed the status meanwhile: mine (untouched) takes theirs, never puts the old one back (review r2 H2)', async () => {
+    const loaded = song();
+    db.row = { ...loaded, status: 'learning', updated_at: 't2', updated_by: 'marta' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), title: 'Ferry Lights (live)' });
+    expect(res.saved?.status).toBe('learning');
+  });
+
+  it('both changed the status (with another field): asked like any other field', async () => {
+    const loaded = song();
+    db.row = { ...loaded, status: 'learning', updated_at: 't2', updated_by: 'marta' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), status: 'suggested', bpm: '133' });
+    expect(res.conflict?.conflicts).toEqual([{ field: 'status', mine: 'suggested', theirs: 'learning' }]);
+  });
+
+  it('their copy is compared in the editor\'s format: untouched JSON lyrics are not a conflict (review r2 M1)', async () => {
+    const asText = (s: Song) => ({ ...s, lyrics: s.lyrics === '{"lines":["Hello again"]}' ? 'Hello again' : s.lyrics }) as Song;
+    const loaded = asText(song({ lyrics: '{"lines":["Hello again"]}' }));
+    db.row = { ...song({ lyrics: '{"lines":["Hello again"]}' }), notes: 'Start on the bass', updated_at: 't2' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), bpm: '133' }, 'Chords', asText);
+    expect(res.conflict).toBeUndefined();
+    expect(db.updates[1].changes).toEqual({ bpm: 133 });
+  });
+
   it('without 285 (no updated_by column) the conflict still comes, with nobody named', async () => {
     db.failSelectWithUpdatedBy = true;
     const loaded = song();
