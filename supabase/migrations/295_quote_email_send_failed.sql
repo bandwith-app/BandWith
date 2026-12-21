@@ -74,6 +74,8 @@ BEGIN
   -- Review 3, L1: the stamp is the edge function's clock, created_at the
   -- database's: a 5-second margin, so a slightly slow clock there doesn't
   -- read a delivered email as not sent.
+  -- Review 4, L3 (accepted): the margin can also keep a send that never went
+  -- out (a new version sent within 5 s of an earlier email, then refused by Resend).
   IF v_link.last_emailed_at IS NOT NULL AND v_link.last_emailed_at >= v_act.created_at - interval '5 seconds' THEN
     RETURN false;
   END IF;

@@ -368,7 +368,7 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_bandleader_offer', 'public.bw_founding_sole_admin(b.id, v_uid)'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
-  ('295', 'bw_quote_link_send_failed', 'AND b.id <> v_act.id AND b.created_at >= v_act.created_at'),
+  ('295', 'bw_quote_link_send_failed', 'v_link.last_emailed_at >= v_act.created_at - interval ''5 seconds'' THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration

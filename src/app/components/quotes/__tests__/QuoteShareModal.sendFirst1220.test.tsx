@@ -326,6 +326,39 @@ describe('review of #138/#139', () => {
     await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
   });
 
+  it.each([
+    ['review 4 L1: closed while in flight, the server answers too_soon: the send is taken back, not announced', true, 0],
+    ['review 4 L1: closed while in flight, too_soon, and the take-back fails: announced once', false, 1],
+  ])('%s', async (_name, undone, announced) => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    mocks.undo.mockResolvedValue({ data: undone, error: null });
+    const onSent = vi.fn();
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    await act(async () => { finish({ ok: false, code: 'too_soon', retryAfter: 60 }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+    expect(mocks.undo).toHaveBeenCalledTimes(1);
+    expect(onSent).toHaveBeenCalledTimes(announced);
+  });
+
+  it('review 4 L1: closed while the retry after the countdown publishes, and that fails: the send is taken back', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 0.5 });
+    const view = open();
+    await ready();
+    let finish: (v: unknown) => void = () => {};
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    mocks.publish.mockReturnValue(new Promise((r) => { finish = r; }));
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />);
+    await act(async () => { finish({ data: null, error: new Error('network') }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+  });
+
   it('review 3 L3: the sheet closes while the email request is in flight and it goes out: the screen beneath hears it once', async () => {
     let finish: (v: unknown) => void = () => {};
     mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
