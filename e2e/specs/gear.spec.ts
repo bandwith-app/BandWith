@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures';
 import { chip, openHubPage } from '../support/hub';
+import { escapeRe } from '../support/flows';
 
 /**
  * Gear & inventory (#173): add-item sheet, Speakers category, custom
@@ -23,7 +24,8 @@ test.describe('gear as admin', () => {
   test('a custom category is capped at 40 characters and becomes a filter and a sheet chip', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
     await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).first().click();
-    const sheet = app.page.getByRole('dialog');
+    // On a tablet the saved item then opens in the pane, selected (case 265): the add form is what closes.
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Add equipment'))) });
     await sheet.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).fill('Spare IEM pack');
     await sheet.getByRole('button', { name: new RegExp(`^${app.t('Custom', { context: 'category' })}$`, 'i') }).click();
 
@@ -47,7 +49,7 @@ test.describe('gear as admin', () => {
 
     // …and a chip in the add-item sheet.
     await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).first().click();
-    await expect(app.page.getByRole('dialog').getByRole('button', { name: /^In-ear monitors$/i })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^In-ear monitors$/i })).toBeVisible();
   });
 });
 

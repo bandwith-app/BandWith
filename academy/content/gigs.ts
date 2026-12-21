@@ -1621,7 +1621,7 @@ const gigs: AreaModule = {
           items: [
             'Pink header with **PERSONAL** and **ONLY YOU**, and tiles **CALL**, **START** and **END**.',
             'If a band gig or rehearsal falls on the same date, **SCHEDULE CONFLICT** appears. Tap **NOTIFY {band} ADMIN** to warn that band’s admins; it then reads **ADMIN NOTIFIED**.',
-            '**EARNINGS**: **My fee** and a **Paid** switch. The fee stays on the gig: for a member, **Earned** in the past events archive adds up band gig fees only.',
+            '**EARNINGS**: **My fee** and a **Paid** switch. The fee stays on the gig: in the past events archive it counts in **Received in {year}** once **Paid** is on, else in **Still to collect**.',
             '**Options** (…): **Edit**, **Add to calendar** and **Delete this gig** (then **Confirm delete**).',
           ],
         },
@@ -1631,17 +1631,17 @@ const gigs: AreaModule = {
     {
       id: 'past-events',
       title: 'Past events archive',
-      summary: 'Look back at past gigs and rehearsals, what you played this year and what you earned.',
+      summary: 'Look back at past gigs and rehearsals, what you played this year, what came in and what is still to collect.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['past gigs', 'archive', 'history', 'earned', 'played', 'unpaid'],
+      keywords: ['past gigs', 'archive', 'history', 'earned', 'received', 'still to collect', 'played', 'unpaid'],
       related: ['calendar-overview', 'fee-and-payouts-on-a-gig', 'payouts-due'],
       body: [
         {
           type: 'steps',
           items: [
             'On **Calendar**, tap **Past events archive** at the bottom.',
-            'Read the two metrics at the top: **Played in {year}** and **Earned**.',
+            'Read the metrics at the top: **Received in {year}**, **Still to collect** and **Played in {year}**.',
             'Filter with **All**, **Paid** or **Unpaid**.',
             'Tap an event to open it.',
           ],
@@ -1650,10 +1650,11 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Earned** adds up the band fees of the year’s gigs. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
-            { role: 'member', text: '**Earned** adds up your own fees on band gigs. **Paid to you** and **Not paid yet** follow whether your own fee was paid. Quotes never appear.' },
+            { role: 'admin', text: '**Received in {year}** is what clients paid for the year’s gigs: the whole fee once a gig is paid, else the deposit recorded as received. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
+            { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },
+        { type: 'p', text: 'A gig saved in another currency than the band’s is never added into these figures: a line under them lists what came in and what is still to collect in each other currency.' },
         { type: 'p', text: 'In the Calendar and in this archive, a gig becomes past when its day is over. A show that ends after midnight stays open as upcoming on its own page until it really ends.' },
       ],
     },

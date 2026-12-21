@@ -264,7 +264,10 @@ test('@smoke 110 Who is free with every band shown: tap a day, pick the band, cr
     db.band_members.push({ id: 'e2e00000-0000-4000-8000-00000000bb02', band_id: BAND2, user_id: marta, role: 'admin', instrument: 'Drums', default_fee: 200, is_active: true, joined_at: now, created_at: now });
   });
   await app.tab('Calendar');
-  const open = app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
+  // Laptop pose: the Planner's own button (the phone's calendar stays under it).
+  const open = laptop()
+    ? app.page.getByTestId('planner-actions').getByRole('button', { name: app.t("Who's free"), exact: true })
+    : app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
   await open.scrollIntoViewIfNeeded();
   await open.click();
   const sheet = app.page.getByTestId('who-is-free').filter({ visible: true }).first();

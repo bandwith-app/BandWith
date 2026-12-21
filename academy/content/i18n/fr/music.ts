@@ -1498,7 +1498,7 @@ const music: AreaText = {
             "**Pause** arrête le temps (une pause ne compte pas) et **Reprendre** repart. **Terminer** demande d’abord : **Continuer** ou **Terminer maintenant**.",
             "À la fin, tout le monde voit le **Résumé de la répétition** : le temps répété sans les pauses et les morceaux joués (chaque morceau à l’écran pendant que le temps défilait compte une fois). L’admin peut encore **Reprendre la répétition**.",
             "La séance est enregistrée : fermer le Live ou relancer l’app la conserve, et la page de la répétition l’affiche sous **SÉANCE DE RÉPÉTITION**. Une répétition récurrente a une séance par date.",
-            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Pause** / **Reprendre**.",
+            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Pause** / **Reprendre** et **Terminer la répétition** (avec une question : **Terminer la répétition ?**, **Continuer** ou **Terminer maintenant**). Avec les paroles à l’écran, il indique le morceau suivant. Une fois la répétition finie, **Résumé** rouvre le résumé, qui s’affiche toujours au-dessus de Live.",
           ],
         },
         {
@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le grand bouton devient **Arrêter** et arrête le morceau pour tout le groupe. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul.",
             "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
             "Pour un morceau qui n’est pas dans la setlist, touchez + (**Lire un morceau hors setlist**) et choisissez-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
-            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil.",
+            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintenez pour désactiver**), comme **Arrêter**. Quitter Live pendant que l’audio joue (**Quitter Live**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester dans Live** le laisse jouer, **Arrêter et quitter** l’arrête.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Le plein écran de la régie : la setlist à gauche, Paper Boats en attente à droite, et Lire en synchro." },
@@ -2166,6 +2166,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard.",
           ],
         },
         {
@@ -2179,6 +2180,7 @@ const music: AreaText = {
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
             "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** (il indique **Copié**), **Réessayer** et **Retirer** (il indique **Retirée** avec **Annuler**).",
             "Un nouvel ordre des morceaux fait pendant que quelqu’un d’autre modifiait la setlist (aussi quand tu touches Quitter juste après un déplacement) indique « Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist. » : **Utiliser mon ordre** enregistre le tien, en gardant après les tiens les morceaux ajoutés ; **Garder le leur** abandonne le tien.",
+            "Un nouveau morceau ou une nouvelle setlist que le serveur refuse affiche **Non enregistré** dans Répertoire : touche-le pour voir ce que c’était, avec **Copier**, **Réessayer** et **Retirer**. Avec peu de réseau, un morceau ou une setlist sans réponse en 4 secondes reste sur le téléphone, et la fiche d’ajout de morceau peut toujours être fermée.",
           ],
         },
         {

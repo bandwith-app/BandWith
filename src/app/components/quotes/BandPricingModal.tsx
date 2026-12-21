@@ -401,6 +401,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   // The band whose prices this sheet has read since it opened: a later read (after a save,
   // or the band's details changing) keeps the form on screen instead of "Loading".
   const pricesReadForRef = useRef<string | null>(null);
+  // What is on screen now, for a later read to tell whether the admin is typing.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   useEffect(() => {
     if (!isOpen || !effectiveBandId) {
       pricesReadForRef.current = null;
@@ -427,6 +430,10 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         }
         // A later read that only found this device's copy keeps what is on screen.
         if (reread && isCachedPricing(res)) return;
+        // A later read in the background (the band's details changed) never replaces what
+        // the admin is typing: unsaved edits stay, and Save still writes only those.
+        const base = loadedPricesRef.current;
+        if (reread && base && Object.keys(changedPricingKeys(base, settingsRef.current)).length > 0) return;
         pricesReadForRef.current = effectiveBandId;
         showPrices(res);
         setIsSubRateOpen(Boolean(res.enable_external_sub_rate));

@@ -1612,7 +1612,7 @@ const gigs: AreaText = {
           items: [
             "Cabeçalho rosa com **PESSOAL** e **SÓ VOCÊ**, e blocos **CHEGADA**, **INÍCIO** e **FIM**.",
             "Se um show ou ensaio da banda cair na mesma data, aparece **CONFLITO DE AGENDA**. Toque em **AVISE O ADMIN DE {band}** para alertar os admins dessa banda; o botão passa a dizer **ADMIN AVISADO**.",
-            "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: para um membro, **Ganho** no arquivo de eventos passados soma só os cachês dos shows da banda.",
+            "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: no arquivo de eventos passados, ele conta em **Recebido em {year}** quando **Pago** está ligado; senão, em **Ainda a receber**.",
             "**Opções** (…): **Editar**, **Adicionar ao calendário** e **Excluir este show** (depois **Sim, excluir**).",
           ],
         },
@@ -1622,17 +1622,17 @@ const gigs: AreaText = {
     {
       id: "past-events",
       title: "Arquivo de eventos passados",
-      summary: "Relembre shows e ensaios passados, o que você tocou neste ano e quanto ganhou.",
+      summary: "Relembre shows e ensaios passados, o que você tocou neste ano, o que entrou e o que ainda falta receber.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["shows passados", "arquivo", "histórico", "ganho", "tocados", "não pago"],
+      keywords: ["shows passados", "arquivo", "histórico", "ganho", "recebido", "a receber", "tocados", "não pago"],
       related: ["calendar-overview", "fee-and-payouts-on-a-gig", "payouts-due"],
       body: [
         {
           type: "steps",
           items: [
             "Em **Calendário**, toque em **Arquivo de eventos passados** no final.",
-            "Veja os dois números no alto: **Tocados em {year}** e **Ganho**.",
+            "Veja os números no alto: **Recebido em {year}**, **Ainda a receber** e **Tocados em {year}**.",
             "Filtre com **Tudo**, **Pago** ou **Não pago**.",
             "Toque num evento para abri-lo.",
           ],
@@ -1641,10 +1641,11 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Ganho** soma os cachês da banda nos shows do ano. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
-            { role: "member", text: "**Ganho** soma os seus próprios cachês nos shows da banda. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi pago. Orçamentos nunca aparecem." },
+            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram pelos shows do ano: o cachê inteiro quando o show está pago; senão, o sinal registrado como recebido. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
+            { role: "member", text: "**Recebido em {year}** soma os seus próprios cachês nos shows da banda quando o pagamento chegou e você confirmou com **Recebido** em Meu dinheiro; um pagamento enviado e ainda não confirmado continua a receber. **Ainda a receber** é o resto, anos anteriores incluídos. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi enviado. Orçamentos nunca aparecem." },
           ],
         },
+        { type: "p", text: "Um show salvo em outra moeda que não a da banda nunca entra nesses números: uma linha abaixo mostra o que entrou e o que ainda falta receber em cada outra moeda." },
         { type: "p", text: "No Calendário e neste arquivo, um show vira passado quando o dia acaba. Um show que termina depois da meia-noite continua aberto entre os próximos, na página dele, até terminar de fato." },
       ],
     },

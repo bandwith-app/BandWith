@@ -725,7 +725,7 @@
   <ul>
     <li>A pink header with <b class="ui">PERSONAL</b> and <b class="ui">ONLY YOU</b>; the <b class="ui">CALL</b>, <b class="ui">START</b> and <b class="ui">END</b> tiles.</li>
     <li>If a band gig or rehearsal falls on the same date: <b class="ui">SCHEDULE CONFLICT</b>; <b class="ui">NOTIFY {band} ADMIN</b> warns that band’s admins and then reads <b class="ui">ADMIN NOTIFIED</b>.</li>
-    <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> and a <b class="ui">Paid</b> switch; these fees count in <b class="ui">Earned</b> in the archive.</li>
+    <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> and a <b class="ui">Paid</b> switch; in the archive these fees count in <b class="ui">Received in {year}</b> once <b class="ui">Paid</b> is on, else in <b class="ui">Still to collect</b>.</li>
     <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to calendar</b> and <b class="ui">Delete this gig</b> (then <b class="ui">Confirm delete</b>).</li>
   </ul>
   <p>No lineup, setlist, rider or chat. To play it with others, the form offers <b class="ui">Create a free band</b>.</p>
@@ -733,13 +733,14 @@
   <h3 id="art-past-events" data-roles="admin,member">Past events archive</h3>
   <ol class="steps">
     <li>On <b class="ui">Calendar</b>, <b class="ui">Past events archive</b> at the bottom (or <b class="ui">See all</b> next to <b class="ui">Upcoming</b>).</li>
-    <li>At the top, <b class="ui">Played in {year}</b> and <b class="ui">Earned</b>; the <b class="ui">All</b>, <b class="ui">Paid</b> and <b class="ui">Unpaid</b> filters; a tap opens the event.</li>
+    <li>At the top, <b class="ui">Received in {year}</b>, <b class="ui">Still to collect</b> and <b class="ui">Played in {year}</b>; the <b class="ui">All</b>, <b class="ui">Paid</b> and <b class="ui">Unpaid</b> filters; a tap opens the event.</li>
   </ol>
   <p>Events by month, most recent first; each row has the date, title, place and a status: for gigs <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admins) or <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (members); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> or <b class="ui">Draft</b> for the rest. The filters use the same words.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Earned</b> adds up the band fees of the year’s gigs; <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> say whether the client has paid the band.</div>
-    <div data-role="member"><b class="ui">Earned</b> adds up their own fees; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> say whether their own fee was marked paid. Quotes never appear.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> is what clients paid for the year’s gigs (the whole fee once paid, else the deposit recorded as received); <b class="ui">Still to collect</b> is the rest, earlier years’ unpaid gigs included; <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> say whether the client has paid the band.</div>
+    <div data-role="member"><b class="ui">Received in {year}</b> adds up their own fees once the payout is in and confirmed with <b class="ui">Received</b>; a payout sent and not confirmed is still to collect, as are earlier years’ unpaid fees; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> say whether their own fee was sent. Quotes never appear.</div>
   </div>
+  <p>A gig saved in another currency than the band’s is never added in: a line under the figures lists each other currency apart.</p>
   <p>A gig becomes past at the end of its day or, if it runs past midnight, when the show ends.</p>
 
   <h3 id="art-gig-on-home" data-roles="admin,member">Gigs on Home</h3>
