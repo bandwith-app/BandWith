@@ -30,7 +30,7 @@ const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } el
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [VELVET, OWLS, JAM] = [1, 2, 3].map(id);
 const [LEO, MARTA, SAM, STRANGER] = [11, 12, 13, 14].map(id);
-const [SONG, SUGGESTED, LINKED] = [21, 22, 23].map(id);
+const [SONG, SUGGESTED, LINKED, NOREC] = [21, 22, 23, 24].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -94,6 +94,7 @@ VALUES
 UPDATE songs SET updated_by = '${MARTA}', category = 'cover', backing_track = true WHERE id = '${SONG}';
 UPDATE songs SET backing_track = true,
   chart_url = 'https://xyz.supabase.co/storage/v1/object/sign/song-files/${VELVET}/chart/route9.pdf?token=t' WHERE id = '${LINKED}';
+INSERT INTO songs (id, band_id, title, backing_track, status) VALUES ('${NOREC}', '${VELVET}', 'Bay Ridge Shuffle', true, 'ready');
 INSERT INTO song_personal_notes VALUES ('${SONG}', '${LEO}', 'My own cue: breathe before the bridge');
 `);
 
@@ -158,7 +159,11 @@ if (r2.id) {
 const r3 = await copy(LEO, SUGGESTED, OWLS);
 ok(!!r3.id && (await row(r3.id)).status === 'learning', 'a suggested song arrives as learning');
 ok(!!r3.id && (await row(r3.id)).audio_url === null, 'its suggestion file is left out');
-ok(!!r3.id && (await row(r3.id)).backing_track === false, 'no recording on the copy: not a backing track');
+ok(!!r3.id && (await row(r3.id)).backing_track === false, 'the source recording didn\u2019t travel: not a backing track');
+
+// A backing track with no recording (played from another device on stage) stays one.
+const r4 = await copy(LEO, NOREC, OWLS);
+ok(!!r4.id && (await row(r4.id)).backing_track === true, 'a backing track with no recording stays');
 
 // 4. Refusals, nothing written.
 const before = await count();
