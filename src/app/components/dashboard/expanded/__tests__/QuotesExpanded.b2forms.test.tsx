@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   sendQuote: vi.fn(),
   updateQuote: vi.fn(),
   getQuote: vi.fn(),
+  undo: vi.fn(),
+  gigFromQuote: vi.fn(),
   toast: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => {
@@ -33,6 +35,8 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   sendQuote: mocks.sendQuote,
   updateQuote: mocks.updateQuote,
   getQuote: mocks.getQuote,
+  undoQuoteSent: mocks.undo,
+  gigFromAcceptedQuote: mocks.gigFromQuote,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn() }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: mocks.toast, APP_TOAST_EVENT: 'bw:toast' }));
@@ -42,10 +46,13 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => null }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
-  QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void }) => (
+  QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void }) => (
     <div data-testid="detail" data-status={p.quote.status}>
       <button type="button" onClick={() => p.onSend(p.quote)}>
         Mark as sent
+      </button>
+      <button type="button" onClick={() => p.onCreateGig?.(p.quote)}>
+        Confirm gig
       </button>
     </div>
   ),
@@ -59,6 +66,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { QuotesExpanded } from '../QuotesExpanded';
+import { clearQuoteConfirmFailed, isQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
 
 const row = {
@@ -71,14 +79,17 @@ beforeEach(() => {
   mocks.sendQuote.mockReset();
   mocks.updateQuote.mockReset();
   mocks.getQuote.mockReset();
+  mocks.undo.mockReset();
+  mocks.gigFromQuote.mockReset();
   mocks.toast.mockReset();
+  clearQuoteConfirmFailed(QUOTE);
 });
 afterEach(cleanup);
 
 describe('158 · "Mark as sent" says so, with Undo', () => {
   it('stays open as Sent, "Marked as sent · Undo", and Undo puts it back to Draft', async () => {
     mocks.sendQuote.mockResolvedValue({ data: { ...row, status: 'sent', sent_at: '2026-12-21T17:00:00Z' }, error: null });
-    mocks.updateQuote.mockResolvedValue({ data: { ...row, status: 'draft', sent_at: null }, error: null });
+    mocks.undo.mockResolvedValue({ data: { ...row, status: 'draft', sent_at: null }, changed: false, error: null });
     render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
@@ -89,7 +100,7 @@ describe('158 · "Mark as sent" says so, with Undo', () => {
     await act(async () => {
       await undo.onClick();
     });
-    expect(mocks.updateQuote).toHaveBeenCalledWith(QUOTE, expect.objectContaining({ status: 'draft', sent_at: null }));
+    expect(mocks.undo).toHaveBeenCalledWith(QUOTE);
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('DRAFT'));
   });
 });
@@ -110,5 +121,57 @@ describe('159 · a quote that is gone says so', () => {
     render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} focusQuoteId={GONE} onFocusConsumed={vi.fn()} />);
     expect(await screen.findByText('Couldn’t open this quote')).toBeTruthy();
     expect(screen.queryByText('This quote was deleted.')).toBeNull();
+  });
+});
+
+describe('Review M3 · Undo only while the quote is still sent', () => {
+  it('changed since (viewed, answered): "Couldn’t undo: the quote changed since.", and it stays Sent', async () => {
+    mocks.sendQuote.mockResolvedValue({ data: { ...row, status: 'sent', sent_at: '2026-12-21T17:00:00Z' }, error: null });
+    mocks.undo.mockResolvedValue({ data: null, changed: true, error: null });
+    const onShowToast = vi.fn();
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={onShowToast} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+    });
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalled());
+    const undo = mocks.toast.mock.calls[0][2] as { onClick: () => Promise<void> };
+    await act(async () => {
+      await undo.onClick();
+    });
+    expect(mocks.undo).toHaveBeenCalledWith(QUOTE);
+    expect(mocks.updateQuote).not.toHaveBeenCalled();
+    await waitFor(() => expect(onShowToast).toHaveBeenCalledWith('Couldn’t undo: the quote changed since.', 'error'));
+    expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('SENT');
+  });
+});
+
+describe('Review L2 · a second tap on the same notification still says so', () => {
+  it('dismissed, then the same quote again: "This quote was deleted." again', async () => {
+    mocks.getQuote.mockResolvedValue({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
+    const props = { bandId: BAND, onClose: vi.fn(), realQuotes: [row], onShowToast: vi.fn(), onFocusConsumed: vi.fn() };
+    const view = render(<QuotesExpanded {...props} focusQuoteId={GONE} />);
+    expect(await screen.findByText('This quote was deleted.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'See all quotes' }));
+    view.rerender(<QuotesExpanded {...props} focusQuoteId={null} />);
+    view.rerender(<QuotesExpanded {...props} focusQuoteId={GONE} />);
+    expect(await screen.findByText('This quote was deleted.')).toBeTruthy();
+    expect(mocks.getQuote).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Review H1 · a confirm that failed is remembered for the quote', () => {
+  it('Confirm & open gig fails: the quote is marked; it works later: cleared', async () => {
+    const accepted = { ...row, status: 'accepted' } as unknown as DbQuote;
+    mocks.gigFromQuote.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[accepted]} onShowToast={vi.fn()} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirm gig' }));
+    });
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE)).toBe(true));
+    mocks.gigFromQuote.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm gig' }));
+    });
+    await waitFor(() => expect(isQuoteConfirmFailed(QUOTE)).toBe(false));
   });
 });

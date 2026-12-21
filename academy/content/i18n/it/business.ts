@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Impostazioni band”." },
-        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche. Se chiudi con modifiche non salvate, prima chiede **Salvare le modifiche?**. Se qualcun altro salva i prezzi mentre modifichi, **I prezzi sono cambiati altrove.** te lo dice e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
+        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche. Se chiudi con modifiche non salvate, prima chiede **Salvare le modifiche?**. Se qualcun altro salva i prezzi mentre modifichi, **I prezzi sono cambiati altrove.** te lo dice quando torni nell’app e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
         {
           type: "table",
           head: ["Scheda", "Cosa imposti"],
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Dal preventivo",
           items: [
             "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
-            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig creato ma non ancora confermato mostra **Non ancora confermato**: **Riprova** lo conferma e lo apre.",
+            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**.",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Invia il saldo", items: [
-          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure **Chiedi il saldo** sul preventivo accettato).",
+          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure, sul preventivo accettato, **Chiedi il saldo** o **Apri** sulla riga del saldo).",
           "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del concerto** o **Usa il totale del preventivo**.",
           "Scegli la scadenza: **Il giorno del concerto**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
           "Scegli i modi di pagamento: **Bonifico**, **Carta · link Stripe** e **Contanti**, con una nota facoltativa.",

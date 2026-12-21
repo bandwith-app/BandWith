@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
-        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements. Fermer avec des changements non enregistrés demande d’abord **Enregistrer les modifications ?**. Si quelqu’un d’autre enregistre les prix pendant que tu modifies, **Les prix ont changé ailleurs.** te le dit et garde tes changements ; **Comparer** montre ce qui a changé." },
+        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements. Fermer avec des changements non enregistrés demande d’abord **Enregistrer les modifications ?**. Si quelqu’un d’autre enregistre les prix pendant que tu modifies, **Les prix ont changé ailleurs.** te le dit quand tu reviens dans l’app, et garde tes changements ; **Comparer** montre ce qui a changé." },
         {
           type: "table",
           head: ["Onglet", "Ce que tu règles"],
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Depuis le devis",
           items: [
             "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À vous** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
-            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert créé mais pas encore confirmé affiche **Pas encore confirmé** : **Réessayer** le confirme et l’ouvre.",
+            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert pas encore confirmé affiche **Pas encore confirmé**, et **Confirmer et ouvrir le concert** le confirme et l’ouvre ; si la confirmation échoue, il passe en rouge avec **Réessayer**.",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envoyer le solde", items: [
-          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou **Demander le solde** sur le devis accepté).",
+          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou, sur le devis accepté, **Demander le solde** ou **Ouvrir** sur la ligne du solde).",
           "Vérifiez le montant : le total accepté, moins l’acompte reçu, moins **Autres paiements reçus**. Si le cachet du concert diffère du devis, touchez **Utiliser le cachet du concert** ou **Utiliser le total du devis**.",
           "Choisissez l’échéance : **Le jour du concert**, **7 jours après**, **14 jours après** ou **Choisir une date**.",
           "Choisissez les moyens de paiement : **Virement**, **Carte · lien Stripe** et **Espèces**, avec une note facultative.",

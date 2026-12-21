@@ -204,7 +204,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Ajustes de la banda»." },
-        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios. Si cierras con cambios sin guardar, antes pregunta **¿Guardar los cambios?**. Si otra persona guarda los precios mientras editas, **Los precios cambiaron en otro lugar.** te lo indica y conserva tus cambios; **Comparar** muestra qué cambió." },
+        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios. Si cierras con cambios sin guardar, antes pregunta **¿Guardar los cambios?**. Si otra persona guarda los precios mientras editas, **Los precios cambiaron en otro lugar.** te lo indica cuando vuelves a la app y conserva tus cambios; **Comparar** muestra qué cambió." },
         {
           type: "table",
           head: ["Pestaña", "Qué se fija"],
@@ -452,7 +452,7 @@ const business: AreaText = {
           title: "Desde el presupuesto",
           items: [
             "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
-            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto creado pero aún sin confirmar muestra **Aún sin confirmar**: **Reintentar** lo confirma y lo abre.",
+            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**.",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
         },
@@ -486,7 +486,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envía el saldo", items: [
-          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o **Pedir el saldo** en el presupuesto aceptado).",
+          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o, en el presupuesto aceptado, **Pedir el saldo** o **Abrir** en la fila del saldo).",
           "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del gig no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",

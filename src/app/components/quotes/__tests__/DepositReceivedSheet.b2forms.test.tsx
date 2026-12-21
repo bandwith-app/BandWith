@@ -17,6 +17,7 @@ vi.mock('@/lib/services/quotes', () => ({ recordQuoteDeposit: mocks.record, gigF
 vi.setConfig({ testTimeout: 60_000 });
 
 import { DepositReceivedSheet } from '../DepositReceivedSheet';
+import { clearQuoteConfirmFailed, isQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 
 const quote = {
   id: '00000000-0000-4000-8000-000000000306', quoteNumber: 'Q-2026-0031', status: 'ACCEPTED', clientName: 'Emma Parker',
@@ -36,6 +37,7 @@ beforeEach(() => {
   mocks.state.mockReset();
   mocks.record.mockReset();
   mocks.confirm.mockReset();
+  clearQuoteConfirmFailed(quote.id);
   mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
 });
 afterEach(cleanup);
@@ -116,5 +118,39 @@ describe('142 · "confirmed" only when it is', () => {
     render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
     await screen.findByRole('button', { name: 'Mark deposit received' });
     expect(screen.queryByText(/confirmed/i)).toBeNull();
+  });
+});
+
+describe('Review H1 · a deposit that didn’t confirm the gig is remembered', () => {
+  it('not confirmed: the quote is marked (red on the quote); Try again that works clears it', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    await screen.findByRole('alert');
+    expect(isQuoteConfirmFailed(quote.id)).toBe(true);
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-1', created: false }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Deposit recorded. The gig is confirmed.');
+    expect(isQuoteConfirmFailed(quote.id)).toBe(false);
+  });
+});
+
+describe('Review L4 · Change keeps the way it arrived', () => {
+  it('no method picker under Change, and the recorded method is sent as it was', async () => {
+    mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 960, status: 'confirmed', payment_status: 'partial' }));
+    mocks.state.mockResolvedValue({
+      data: { link: null, activity: [{ id: 'a1', kind: 'deposit_received', body: 'cash', channel: null, version: 1, created_at: '2026-12-12T15:00:00.000Z' }] },
+      error: null,
+    });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByText('Received · Dec 12');
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    await screen.findByRole('textbox');
+    expect(screen.queryByText('How it arrived')).toBeNull();
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: true, created: false }, error: null });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '1000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.record).toHaveBeenCalledWith(quote.id, expect.objectContaining({ amount: 1000, method: 'cash' })));
   });
 });

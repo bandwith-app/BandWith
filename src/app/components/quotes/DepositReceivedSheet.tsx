@@ -12,6 +12,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { amountKeys, parseAmount } from '@/lib/amount';
 import { gigFromAcceptedQuote, recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
 import { ActionError } from '@/app/components/bw/SaveStatus';
+import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 
 /**
  * "Deposit received" of an accepted quote (migration 168, deposit tweaks).
@@ -32,14 +33,21 @@ export interface DepositReceivedSheetProps {
 }
 
 
-/** 306: when the deposit was last marked received (the quote's history), if it still is. */
-function depositReceivedAt(activity: QuoteActivity[] | undefined): string | null {
+/** 306: when the deposit was last marked received (the quote's history), if it still is, and how it came. */
+function depositReceived(activity: QuoteActivity[] | undefined): { at: string | null; method: DepositMethod | null } {
   let at: string | null = null;
+  let method: DepositMethod | null = null;
   for (const a of activity ?? []) {
-    if (a.kind === 'deposit_received') at = a.created_at;
-    if (a.kind === 'deposit_reopened') at = null;
+    if (a.kind === 'deposit_received') {
+      at = a.created_at;
+      method = a.body === 'transfer' || a.body === 'cash' || a.body === 'other' ? a.body : null;
+    }
+    if (a.kind === 'deposit_reopened') {
+      at = null;
+      method = null;
+    }
   }
-  return at;
+  return { at, method };
 }
 
 export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open, onClose, quote, onChanged, zIndex = 140 }) => {
@@ -89,7 +97,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
         })(),
       ]);
       if (g.error) throw g.error;
-      return { gig: g.data ?? null, receivedAt: depositReceivedAt(history?.data?.activity) };
+      const rec = depositReceived(history?.data?.activity);
+      return { gig: g.data ?? null, receivedAt: rec.at, method: rec.method };
     },
     [open, quote.id],
     { enabled: open },
@@ -107,6 +116,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     const g = load.data.gig;
     setGig(g);
     setReceivedAt(load.data.receivedAt);
+    // Review L4: Change keeps the way it arrived (the sheet doesn't offer to change it).
+    if (load.data.method) setMethod(load.data.method);
     const start = g?.deposit_amount && g.deposit_amount > 0 ? g.deposit_amount : quoteDeposit;
     setAmount(start > 0 ? localDecimal(String(roundCents(start))) : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -154,8 +165,10 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     // 142: "confirmed" only when the server says the gig is.
     if (data.confirmed !== true) {
       setUnconfirmed(true);
+      markQuoteConfirmFailed(quote.id);
       return;
     }
+    clearQuoteConfirmFailed(quote.id);
     setFlash({
       text: data.created ? t('Deposit recorded. The gig was created from the quote and is confirmed.') : t('Deposit recorded. The gig is confirmed.'),
       tone: 'ok',
@@ -170,6 +183,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setConfirming(false);
     const confirmed = !res.error && !!res.data && (res.data as { confirmed?: boolean }).confirmed !== false;
     if (!confirmed || !res.data) return; // still not confirmed: the error stays, with Try again
+    clearQuoteConfirmFailed(quote.id);
     setUnconfirmed(false);
     setGig((g) => (g ? { ...g, id: res.data!.eventId || g.id, status: 'confirmed' } : g));
     onChanged?.({ eventId: res.data.eventId, received: true, confirmed: true, created: res.data.created, lineupError: res.data.lineupError, amount: gig?.deposit_amount ?? value });
@@ -246,14 +260,16 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                   error={amount.trim() && value == null ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : undefined}
                   trailing={<span className="bw-label-sm text-muted-foreground">{currency}</span>}
                 />
-                <section className="flex flex-col gap-2">
-                  <span className="bw-label-sm text-muted-foreground">{t('How it arrived')}</span>
-                  <div className="flex flex-wrap gap-2">
-                    <Selector size="md" selected={method === 'transfer'} onClick={() => setMethod('transfer')}>{t('Bank transfer')}</Selector>
-                    <Selector size="md" selected={method === 'cash'} onClick={() => setMethod('cash')}>{t('Cash')}</Selector>
-                    <Selector size="md" selected={method === 'other'} onClick={() => setMethod('other')}>{t('Other')}</Selector>
-                  </div>
-                </section>
+                {!changing && (
+                  <section className="flex flex-col gap-2">
+                    <span className="bw-label-sm text-muted-foreground">{t('How it arrived')}</span>
+                    <div className="flex flex-wrap gap-2">
+                      <Selector size="md" selected={method === 'transfer'} onClick={() => setMethod('transfer')}>{t('Bank transfer')}</Selector>
+                      <Selector size="md" selected={method === 'cash'} onClick={() => setMethod('cash')}>{t('Cash')}</Selector>
+                      <Selector size="md" selected={method === 'other'} onClick={() => setMethod('other')}>{t('Other')}</Selector>
+                    </div>
+                  </section>
+                )}
                 <p className="flex gap-2 bw-body-sm text-muted-foreground">
                   <Info className="w-4 h-4 shrink-0 mt-0.5" />
                   {gig

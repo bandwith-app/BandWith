@@ -49,7 +49,9 @@ import {
   syncQuoteHoldEvent,
   isUuid,
   gigFromAcceptedQuote,
+  undoQuoteSent,
 } from '@/lib/services/quotes';
+import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import type { ContractPrefill } from '@/app/views/ContractsView';
@@ -224,7 +226,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     []
   );
   useEffect(() => {
-    if (!focusQuoteId) return;
+    if (!focusQuoteId) {
+      // Review L2: consumed: the same notification tapped again is checked again.
+      checkedFocus.current = null;
+      return;
+    }
     const q = quotes.find((x) => x.id === focusQuoteId);
     if (!q) {
       // Only once the list is read: before that the quote may still come.
@@ -436,10 +442,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       label: t('Undo'),
       onClick: async () => {
         setQuoteStatus(quote.id, { status: 'DRAFT' as QuoteStatus, sentAt: undefined });
-        const back = await updateQuoteDB(quote.id, { status: 'draft', sent_at: null } as unknown as Parameters<typeof updateQuoteDB>[1]);
+        // Review M3: only while it is still sent (not viewed or answered since).
+        const back = await undoQuoteSent(quote.id);
         if (back.error || !back.data) {
           setQuoteStatus(quote.id, { status: saved.status, sentAt: saved.sentAt });
-          notify(errorText(back.error, t('Couldn’t undo. Try again.')), 'error');
+          notify(back.changed ? t('Couldn’t undo: the quote changed since.') : errorText(back.error, t('Couldn’t undo. Try again.')), 'error');
           return;
         }
         onQuotesChanged?.();
@@ -516,10 +523,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const { data, error } = await gigFromAcceptedQuote(quote.id);
     setCreatingGig(false);
     if (error || !data) {
+      // Review H1: the quote's "Not confirmed yet" turns red, with Try again.
+      markQuoteConfirmFailed(quote.id);
       // An account deletion in the way (180) says so, in the app's words.
       notify(deletionRefusalMessage(error) ?? errorText(error, t('Could not create the gig')), 'error');
       return;
     }
+    clearQuoteConfirmFailed(quote.id);
     setQuotes(prev => prev.map(q => (q.id === quote.id ? { ...q, convertedToEventId: data.eventId, eventId: data.eventId } : q)));
     notify(
       data.lineupError
@@ -702,7 +712,16 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             <Card role="status" className="gap-3">
               <span className="bw-label-sm text-muted-foreground">{t('Quote')}</span>
               <p className="bw-body-md">{t('This quote was deleted.')}</p>
-              <PillButton variant="outline" size="md" fullWidth={false} className="self-start" onClick={() => setMissingFocus(null)}>
+              <PillButton
+                variant="outline"
+                size="md"
+                fullWidth={false}
+                className="self-start"
+                onClick={() => {
+                  checkedFocus.current = null;
+                  setMissingFocus(null);
+                }}
+              >
                 {t('See all quotes')}
               </PillButton>
             </Card>

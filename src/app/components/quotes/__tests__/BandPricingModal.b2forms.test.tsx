@@ -210,3 +210,33 @@ describe('136 · a broken card link is never saved', () => {
     expect(saveBandPricingChanges).not.toHaveBeenCalled();
   });
 });
+
+describe('Review of 6c08dd81f', () => {
+  it('M1: a price-only save by another admin shows the note when this window comes back', async () => {
+    await open();
+    fireEvent.change(fee()!, { target: { value: '300' } });
+    // Another admin saves the prices only (no band details change): the sheet reads again on focus.
+    h.answers.push({ ...BAND, base_musician_rate: 350 });
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(await screen.findByText('Prices changed elsewhere.')).toBeTruthy();
+    expect(fee()?.value).toBe('300');
+  });
+
+  it('L5: "Fix the link to save." is a 44pt target', async () => {
+    await open({ initialTab: 'branding' });
+    fireEvent.change(screen.getByLabelText('Stripe payment link'), { target: { value: 'buystripe' } });
+    expect(screen.getByRole('button', { name: 'Fix the link to save.' }).className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it('L7: the address failure is announced once', async () => {
+    h.bandFails = 1;
+    await open({ initialTab: 'production' });
+    fireEvent.change(screen.getByLabelText('Home base (test)'), { target: { value: '1 Main St, Hoboken, NJ' } });
+    fireEvent.click(saveButton());
+    await screen.findByText(/^Address not saved\./);
+    const alerts = screen.getAllByRole('alert').filter((a) => /Address not saved/.test(a.textContent || ''));
+    expect(alerts).toHaveLength(1);
+  });
+});

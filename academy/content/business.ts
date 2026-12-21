@@ -213,7 +213,7 @@ const business: AreaModule = {
       related: ['create-a-quote', 'quote-price-lines', 'branding-and-payment', 'currency-and-tax'],
       body: [
         { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Band settings".' },
-        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes. Closing with changes not saved asks **Save your changes?** first. If someone else saves the prices while you edit, **Prices changed elsewhere.** says so and keeps your changes; **Compare** shows what changed.' },
+        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes. Closing with changes not saved asks **Save your changes?** first. If someone else saves the prices while you edit, **Prices changed elsewhere.** says so when you come back to the app, and keeps your changes; **Compare** shows what changed.' },
         {
           type: 'table',
           head: ['Tab', 'What you set'],
@@ -461,7 +461,7 @@ const business: AreaModule = {
           title: 'From the quote',
           items: [
             'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
-            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig made but not confirmed yet shows **Not confirmed yet**: **Try again** confirms it and opens it.',
+            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig not confirmed yet shows **Not confirmed yet**, and **Confirm & open gig** confirms it and opens it; if confirming fails, it turns red with **Try again**.',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
         },
@@ -495,7 +495,7 @@ const business: AreaModule = {
       related: ['invoice-and-receipt', 'quote-to-gig', 'client-quote-page', 'branding-and-payment', 'money-overview', 'what-members-see-of-money'],
       body: [
         { type: 'steps', title: 'Send the balance', items: [
-          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or **Ask for the balance** on the accepted quote).',
+          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or, on the accepted quote, **Ask for the balance** or **Open** on the balance row).',
           'Check the amount: the accepted total, minus the deposit received, minus **Other payments received**. If the gig fee differs from the quote, tap **Use the gig fee** or **Use the quote total**.',
           'Pick the due date: **On the gig day**, **7 days after**, **14 days after** or **Pick a date**.',
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',

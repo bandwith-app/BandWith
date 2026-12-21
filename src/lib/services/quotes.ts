@@ -333,6 +333,27 @@ export const updateQuote = async (
   }
 };
 
+/**
+ * Undo of "Mark as sent" (Dec 20 feedback 158, review M3): back to draft only while the
+ * quote is still sent. Changed since (viewed, answered, edited by someone): `changed`,
+ * and nothing is written.
+ */
+export const undoQuoteSent = async (quoteId: string): Promise<{ data: Quote | null; changed: boolean; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase
+      .from('quotes')
+      .update({ status: 'draft', sent_at: null })
+      .eq('id', quoteId)
+      .eq('status', 'sent')
+      .select();
+    if (error) throw error;
+    const row = (Array.isArray(data) ? data[0] : data) as Quote | undefined;
+    return row ? { data: row, changed: false, error: null } : { data: null, changed: true, error: null };
+  } catch (error: any) {
+    return { data: null, changed: false, error };
+  }
+};
+
 const isMissingRpc = (err: { code?: string; message?: string } | null): boolean =>
   !!err && (err.code === 'PGRST202' || err.code === '42883' || /could not find the function/i.test(err.message || ''));
 

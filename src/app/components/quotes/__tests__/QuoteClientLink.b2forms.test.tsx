@@ -25,6 +25,8 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
 vi.setConfig({ testTimeout: 60_000 });
 
 import { QuoteClientLink } from '../QuoteClientLink';
+import { markQuoteConfirmFailed, clearQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
+import { formDraftKey, readFormDraft } from '@/lib/formDraft';
 
 const QUOTE_ID = '00000000-0000-4000-8000-000000000146';
 const sent = { id: QUOTE_ID, quoteNumber: 'Q-2026-0012', clientName: 'Emma Parker', clientEmail: 'emma@example.com', status: 'SENT', validUntil: '2027-01-15' } as any;
@@ -38,6 +40,7 @@ const gigRow = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   localStorage.clear();
+  clearQuoteConfirmFailed(QUOTE_ID);
   mocks.state.mockReset();
   mocks.gig.mockReset();
   mocks.reply.mockReset();
@@ -117,14 +120,86 @@ describe('148 · after the yes, one step at a time', () => {
 });
 
 describe('142 · a gig not confirmed says so', () => {
-  it('"Not confirmed yet" with Try again', async () => {
+  it('a confirm that failed in this session: red "Not confirmed yet" with Try again', async () => {
+    markQuoteConfirmFailed(QUOTE_ID);
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
     const onCreateGig = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
-    expect(await screen.findByText('Not confirmed yet')).toBeTruthy();
+    const state = await screen.findByText('Not confirmed yet');
+    expect(state.className).toMatch(/text-destructive/);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Review H1 · an accepted quote is not a failure', () => {
+  it('tentative gig, nothing failed: neutral "Not confirmed yet", and "Confirm & open gig" comes before the balance', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'tentative' }));
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    const state = await screen.findByText('Not confirmed yet');
+    expect(state.className).not.toMatch(/text-destructive/);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm & open gig' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+  });
+
+  it('a played gig (completed) reads Confirmed', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'completed' }));
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Confirmed')).toBeTruthy();
+    expect(screen.queryByText('Not confirmed yet')).toBeNull();
+  });
+});
+
+describe('Review M2 · the link couldn’t be read: nothing about the balance', () => {
+  it('no "Not asked yet", no "Ask for the balance"', async () => {
+    mocks.state.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    expect(await screen.findByText('Couldn’t load the link')).toBeTruthy();
+    await screen.findByText('Confirmed');
+    expect(screen.queryByText('Not asked yet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+  });
+});
+
+describe('Review L3 · the balance and a recorded deposit always have their row', () => {
+  it('balance row has Open even before asking; a deposit recorded on a quote without one still shows', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    const onBalance = vi.fn();
+    render(<QuoteClientLink quote={{ ...accepted, depositRequired: false }} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={onBalance} />);
+    expect(await screen.findByText('Not asked yet')).toBeTruthy();
+    expect(screen.getByText('Received')).toBeTruthy();
+    const row = screen.getByText('Not asked yet').closest('li')!;
+    fireEvent.click(row.querySelector('button')!);
+    expect(onBalance).toHaveBeenCalledTimes(1);
+    expect(row.querySelector('button')!.textContent).toBe('Open');
+  });
+});
+
+describe('Review L6 · one "Next steps" heading', () => {
+  it('no client link: the heading appears once', async () => {
+    mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Received');
+    expect(screen.getAllByText('Next steps')).toHaveLength(1);
+  });
+});
+
+describe('Review L1 · an emptied reply leaves no draft', () => {
+  it('typed then erased: the stored draft is gone', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
+    render(<QuoteClientLink quote={sent} onSend={() => {}} />);
+    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'See you at 7.' } });
+    const key = formDraftKey('quote-reply', 'user-1', QUOTE_ID)!;
+    await waitFor(() => expect(readFormDraft(key)).not.toBeNull(), { timeout: 3000 });
+    fireEvent.change(box, { target: { value: '' } });
+    await waitFor(() => expect(readFormDraft(key)).toBeNull(), { timeout: 3000 });
   });
 });
 

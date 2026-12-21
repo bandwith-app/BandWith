@@ -438,6 +438,22 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   // What is on screen now, for a later read to tell whether the admin is typing.
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  // 133 (review M1): another admin may save the prices alone (no band detail changes):
+  // the sheet reads them again when this window comes back.
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (!isOpen) return;
+    const back = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (pricesReadForRef.current) setFocusTick((n) => n + 1);
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [isOpen]);
   useEffect(() => {
     if (!isOpen || !effectiveBandId) {
       pricesReadForRef.current = null;
@@ -492,7 +508,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     return () => {
       current = false;
     };
-  }, [isOpen, effectiveBandId, pricesAttempt, selectedBand?.name, selectedBand?.description, selectedBand?.logo_url, selectedBand?.home_base_address]);
+  }, [isOpen, effectiveBandId, pricesAttempt, focusTick, selectedBand?.name, selectedBand?.description, selectedBand?.logo_url, selectedBand?.home_base_address]);
 
   const currencySymbol = symbolFor(settings.currency);
   const distanceUnit = useDistanceUnit();
@@ -1639,8 +1655,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       />
                     </div>
                   </div>
+                  {/* Said once, by the footer's error (review L7): here only where. */}
                   {bandSyncFailed?.home && (
-                    <p role="alert" className="bw-body-sm text-destructive">
+                    <p className="bw-body-sm text-destructive">
                       {t('Address not saved')}
                     </p>
                   )}
@@ -2416,7 +2433,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           {pricesReady && linkInvalid && (
             <button
               type="button"
-              className="bw-body-sm text-muted-foreground text-center underline-offset-2 hover:underline"
+              className="min-h-11 bw-body-sm text-muted-foreground text-center underline-offset-2 hover:underline"
               onClick={() => setActiveTab('branding')}
             >
               {t('Fix the link to save.')}

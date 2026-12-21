@@ -6707,6 +6707,7 @@ const dict: Dictionary = {
   "This quote was deleted.": "Ce devis a été supprimé.",
   "Use the saved prices": "Utiliser les prix enregistrés",
   "Confirmed|gig": "Confirmé",
+  "Couldn’t undo: the quote changed since.": "Impossible d’annuler : le devis a changé depuis.",
 };
 
 export default dict;

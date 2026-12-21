@@ -111,7 +111,7 @@
 
   <h3 id="art-pricing-sheet" data-roles="admin">Il listino prezzi (Pricing &amp; services)</h3>
   <p>Contiene tariffe, pacchetti, aggiunte, viaggio, audio, imposte e immagine della band: i valori di partenza di ogni nuovo preventivo. Si apre dal pannello account: toccare l'avatar in cima a Home, poi <b class="ui">Band settings</b> (si apre su <b class="ui">Branding &amp; payment</b>; le tariffe sono in <b class="ui">Lineup &amp; rates</b>). Lo apre anche <b class="ui">Branding &amp; payment</b> nella schermata di condivisione di un preventivo. Il foglio si chiama <b class="ui">Pricing &amp; services</b>, sotto <b class="ui">Universal quote engine</b>.</p>
-  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo. Chiudendo con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>. Se qualcun altro salva i prezzi mentre si modifica, <b class="ui">Prices changed elsewhere.</b> lo segnala e tiene le modifiche in corso; <b class="ui">Compare</b> mostra cosa è cambiato.</p>
+  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo. Chiudendo con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>. Se qualcun altro salva i prezzi mentre si modifica, <b class="ui">Prices changed elsewhere.</b> lo segnala quando si torna nell'app e tiene le modifiche in corso; <b class="ui">Compare</b> mostra cosa è cambiato.</p>
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa si imposta</th></tr></thead>
     <tbody>
@@ -252,7 +252,7 @@
   <p class="steps-title">Dal preventivo</p>
   <ol class="steps">
     <li>Quando il cliente accetta sulla pagina, aprire il preventivo.</li>
-    <li>Nella scheda di accettazione, <b class="ui">Next steps</b> mostra a che punto sono acconto, gig e saldo. Toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">Create gig</b> sulla riga del gig quando prima viene l'acconto. Un gig creato ma non ancora confermato mostra <b class="ui">Not confirmed yet</b>: <b class="ui">Try again</b> lo conferma e lo apre.</li>
+    <li>Nella scheda di accettazione, <b class="ui">Next steps</b> mostra a che punto sono acconto, gig e saldo. Toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">Create gig</b> sulla riga del gig quando prima viene l'acconto. Un gig non ancora confermato mostra <b class="ui">Not confirmed yet</b>, e <b class="ui">Confirm &amp; open gig</b> lo conferma e lo apre; se la conferma non riesce, diventa rosso con <b class="ui">Try again</b>.</li>
     <li>Si apre il gig. Per un contratto, toccare <b class="ui">Prepare contract</b> sul preventivo (vedi <a data-ref="create-a-contract">Creare un contratto</a>).</li>
   </ol>
   <p class="steps-title">Dal calendario</p>
@@ -272,7 +272,7 @@
   <p>Dopo il sì, la stessa pagina del preventivo torna al cliente con quanto resta da pagare e come pagarlo: bonifico, il link di pagamento Stripe della band o contanti. BandWith non riceve mai i soldi.</p>
   <p class="steps-title">Inviare il saldo</p>
   <ol class="steps">
-    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o <b class="ui">Ask for the balance</b> sul preventivo accettato).</li>
+    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o, sul preventivo accettato, <b class="ui">Ask for the balance</b> oppure <b class="ui">Open</b> sulla riga del saldo).</li>
     <li>Controllare l'importo: il totale accettato, meno l'acconto ricevuto, meno <b class="ui">Other payments received</b>. Se il compenso del gig è diverso dal preventivo, <b class="ui">Use the gig fee</b> o <b class="ui">Use the quote total</b> sceglie la base.</li>
     <li>Scegliere la scadenza: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> o <b class="ui">Pick a date</b>.</li>
     <li>Scegliere i modi di pagamento: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> e <b class="ui">Cash</b>, con una nota facoltativa.</li>

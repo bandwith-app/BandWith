@@ -41,6 +41,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
+import { useQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -115,6 +116,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // name or email): a banner, and no send until the admin confirms.
   const [draftTo, setDraftTo] = useState<string | null>(restored?.to ?? null);
   const draft = useFormDraft<ReplyDraft>(draftKey, { reply, link: draftLink, to: draftTo }, !!reply.trim());
+  // Review L1: the reply erased by hand leaves no draft behind.
+  const lastReply = useRef({ key: draftKey, reply });
+  useEffect(() => {
+    const before = lastReply.current;
+    lastReply.current = { key: draftKey, reply };
+    if (before.key === draftKey && before.reply.trim() && !reply.trim()) draft.clear();
+  }, [draftKey, reply, draft]);
   // Another quote in the same panel: its own draft (and nothing of this one's link).
   const keyRef = useRef(draftKey);
   useEffect(() => {
@@ -165,6 +173,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   // 148, 142: after the yes, the gig as it is (confirmed or not, the deposit recorded on it).
   const wantsSteps = quote.status === 'ACCEPTED' && !!(onCreateGig || onDeposit || onBalance);
+  // Review H1: a tentative gig is normal after the yes; red only once a confirm failed here.
+  const confirmFailed = useQuoteConfirmFailed(quote.id);
   const gigLoad = useLoad(
     async () => {
       const res = await getBalanceGig(String(quote.id), quote.convertedToEventId || null);
@@ -241,7 +251,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const validDay = quote.validUntil ? parseLocalDate(String(quote.validUntil).slice(0, 10)) : null;
 
   // 148: after the yes, one step at a time, each with its state; the next one is the button.
-  const nextSteps = (onDark: boolean) => {
+  // linkKnown (review M2): the link was read, so what the balance is is known.
+  // heading (review L6): off where the section's own title already says "Next steps".
+  const nextSteps = (onDark: boolean, { linkKnown = true, heading = true }: { linkKnown?: boolean; heading?: boolean } = {}) => {
     const line = onDark ? 'border-sheet-foreground/15' : 'border-border';
     const muted = onDark ? 'text-sheet-foreground/70' : 'text-muted-foreground';
     const outline = onDark ? 'border-sheet-foreground text-sheet-foreground' : undefined;
@@ -269,14 +281,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     }
     const gig = gigLoad.data;
     const gigStatus = String(gig?.status || '').toLowerCase();
-    const gigState = !gig ? 'none' : gigStatus === 'cancelled' ? 'cancelled' : gigStatus === 'confirmed' ? 'confirmed' : 'pending';
+    const gigState =
+      !gig ? 'none' : gigStatus === 'cancelled' ? 'cancelled' : gigStatus === 'confirmed' || gigStatus === 'completed' ? 'confirmed' : 'pending';
+    const gigFailed = gigState === 'pending' && confirmFailed;
     const depositAsked = quote.depositRequired !== false && quoteDepositPercent(quote) > 0;
     const depositDone = !!gig?.deposit_paid;
     const balancePaid = !!link?.balance_paid_at || gig?.payment_status === 'paid';
     const balanceAsked = !!link?.balance_sent_at;
     const depositFirst = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
     const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
-    if (onDeposit && depositAsked) {
+    // A deposit recorded on the gig always has its row, asked for or not (review L3).
+    if (onDeposit && (depositAsked || depositDone)) {
       rows.push({
         key: 'deposit',
         label: t('Deposit'),
@@ -298,11 +313,14 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 ? t('Cancelled')
                 : t('Not created yet'),
         done: gigState === 'confirmed',
-        warn: gigState === 'pending',
-        // 142: confirming it failed (or never ran): Try again confirms it and opens it.
+        warn: gigFailed,
+        // 142: confirming it failed here: Try again confirms it and opens it. Not failed and
+        // the deposit button comes first: the gig can still be confirmed from its row.
         action:
-          onCreateGig && gigState === 'pending'
+          onCreateGig && gigFailed
             ? { label: t('Try again'), onClick: onCreateGig, loading: creatingGig }
+            : onCreateGig && gigState === 'pending' && depositFirst
+              ? { label: t('Confirm & open gig'), onClick: onCreateGig, loading: creatingGig }
             : onCreateGig && gigState === 'confirmed'
               ? { label: t('Open', { context: 'verb' }), onClick: onCreateGig, loading: creatingGig }
               : // The deposit button comes first: the gig can still be made from its row.
@@ -311,13 +329,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 : undefined,
       });
     }
-    if (onBalance) {
+    if (onBalance && linkKnown) {
       rows.push({
         key: 'balance',
         label: t('Balance'),
         value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
         done: balancePaid,
-        action: balancePaid || balanceAsked ? { label: t('Open', { context: 'verb' }), onClick: onBalance } : undefined,
+        action: { label: t('Open', { context: 'verb' }), onClick: onBalance },
       });
     }
     const primary =
@@ -325,12 +343,14 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
         : onCreateGig && gigState === 'none'
           ? { label: t('Create gig from quote'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
-          : onBalance && !balancePaid && !balanceAsked && gigState !== 'cancelled'
-            ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-            : null;
+          : onCreateGig && gigState === 'pending' && !gigFailed
+            ? { label: t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
+            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled'
+              ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+              : null;
     return (
       <div className="flex flex-col gap-3" data-testid="quote-next-steps">
-        <h3 className={cn('bw-label-sm', muted)}>{t('Next steps')}</h3>
+        {heading && <h3 className={cn('bw-label-sm', muted)}>{t('Next steps')}</h3>}
         <ul className="flex flex-col">
           {rows.map((r, i) => (
             <li key={r.key} className={cn('flex items-center gap-3 py-2 min-h-11 flex-wrap', i > 0 && `border-t ${line}`)}>
@@ -547,7 +567,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       <section className="@container flex flex-col gap-4">
         <h2 className="bw-h1">{t('Client confirmation')}</h2>
         <LoadFailed message={t('Couldn’t load the link')} onRetry={() => void retryRead()} retrying={retrying} />
-        {quote.status === 'ACCEPTED' && (wantsSteps || onPrepareContract) && <Card className="gap-2">{nextSteps(false)}</Card>}
+        {quote.status === 'ACCEPTED' && (wantsSteps || onPrepareContract) && <Card className="gap-2">{nextSteps(false, { linkKnown: false })}</Card>}
       </section>
     );
   }
@@ -560,7 +580,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <section className="@container flex flex-col gap-4">
           <h2 className="bw-h1">{t('Next steps')}</h2>
-          <Card className="gap-2">{nextSteps(false)}</Card>
+          <Card className="gap-2">{nextSteps(false, { heading: false })}</Card>
         </section>
       );
     }

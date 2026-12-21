@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
-        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten. Schließt du mit ungesicherten Änderungen, fragt es zuerst **Änderungen speichern?**. Speichert jemand anderes die Preise, während du bearbeitest, sagt **Die Preise wurden anderswo geändert.** das und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
+        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten. Schließt du mit ungesicherten Änderungen, fragt es zuerst **Änderungen speichern?**. Speichert jemand anderes die Preise, während du bearbeitest, sagt **Die Preise wurden anderswo geändert.** das, wenn du zur App zurückkommst, und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
         {
           type: "table",
           head: ["Tab", "Was du festlegst"],
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Aus dem Angebot",
           items: [
             "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
-            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein erstellter, aber noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**: **Erneut versuchen** bestätigt und öffnet ihn.",
+            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**.",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Restbetrag senden", items: [
-          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag anfordern**).",
+          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag anfordern** oder in der Restbetrag-Zeile auf **Öffnen**).",
           "Prüfe den Betrag: die angenommene Summe, minus die erhaltene Anzahlung, minus **Weitere erhaltene Zahlungen**. Weicht die Gage vom Angebot ab, tippe auf **Gage verwenden** oder **Angebotssumme verwenden**.",
           "Wähle die Fälligkeit: **Am Tag des Gigs**, **7 Tage danach**, **14 Tage danach** oder **Datum wählen**.",
           "Wähle die Zahlungswege: **Überweisung**, **Karte · Stripe-Link** und **Bar**, mit einem optionalen Hinweis.",

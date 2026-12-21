@@ -205,7 +205,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
-        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças. Fechar com alterações não salvas pergunta antes **Salvar as alterações?**. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa e mantém as suas alterações; **Comparar** mostra o que mudou." },
+        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças. Fechar com alterações não salvas pergunta antes **Salvar as alterações?**. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa quando você volta ao app e mantém as suas alterações; **Comparar** mostra o que mudou." },
         {
           type: "table",
           head: ["Aba", "O que você define"],
@@ -453,7 +453,7 @@ const business: AreaText = {
           title: "Pelo orçamento",
           items: [
             "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
-            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show criado mas ainda não confirmado mostra **Ainda não confirmado**: **Tentar de novo** confirma e abre o show.",
+            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show ainda não confirmado mostra **Ainda não confirmado**, e **Confirmar e abrir o show** confirma e abre o show; se a confirmação falhar, ele fica vermelho com **Tentar de novo**.",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
         },
@@ -487,7 +487,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envie o saldo", items: [
-          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou em **Pedir o saldo** no orçamento aceito).",
+          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou, no orçamento aceito, em **Pedir o saldo** ou em **Abrir** na linha do saldo).",
           "Confira o valor: o total aceito, menos o sinal recebido, menos **Outros pagamentos recebidos**. Se o cachê do show for diferente do orçamento, toque em **Usar o cachê do show** ou **Usar o total do orçamento**.",
           "Escolha a data limite: **No dia do show**, **7 dias depois**, **14 dias depois** ou **Escolher uma data**.",
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
