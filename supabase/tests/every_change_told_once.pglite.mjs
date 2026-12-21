@@ -516,5 +516,30 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(sam.length === 1 && sam[0]?.content?.day === next, `Sam's email: ${sam[0]?.content?.day}, not 2020-01-06 (next ${next})`);
 }
 
+// Review 12-21 r5 (M1): a gig already played, deleted or cancelled later: Sam
+// (no account, said yes) gets no "cancelled" email; Emma (admin) nothing.
+{
+  for (const how of ['delete', 'cancel']) {
+    const ev = await gig();
+    await db.query(`UPDATE events SET event_date = '2020-01-10' WHERE id = $1`, [ev]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+    await db.query(`DELETE FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
+    const r = how === 'delete' ? await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev])
+                               : await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
+    ok(!r.error, `a played gig, ${how} (${r.error ?? 'ok'})`);
+    const mail = await q(`SELECT * FROM bw_sub_email_queue WHERE event_id = $1`, [ev]);
+    ok(mail.length === 0, `${how}: no email to Sam (${JSON.stringify(mail.map((m) => m.kind ?? m.error))})`);
+    ok((await notices(EMMA, ev)).length === 0, `${how}: nothing to Emma`);
+  }
+}
+
+// Review 12-21 r5 (L3): a sub email sent a month ago is not kept.
+{
+  await q(`INSERT INTO bw_sub_email_queue (band_id, kind, to_email, lang, sent_at, send_after)
+           VALUES ('${BAND}', 'changed', 'old@example.com', 'en', now() - interval '31 days', now() - interval '31 days')`);
+  await q('SELECT public.bw_sub_email_flush()');
+  ok((await q(`SELECT 1 FROM bw_sub_email_queue WHERE to_email = 'old@example.com'`)).length === 0, 'an email sent 31 days ago is gone');
+}
+
 console.log(fails ? `\n${fails} FAIL` : '\nall ok');
 process.exit(fails ? 1 : 0);
