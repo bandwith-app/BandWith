@@ -213,7 +213,17 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
                     </div>
                   }
                 >
-                  <ChatPdfPages data={pdfData} name={file.name} onError={cantShow} />
+                  <ChatPdfPages
+                    data={pdfData}
+                    name={file.name}
+                    onError={cantShow}
+                    // Links in a PDF, or its own reader's tools: the app that reads it.
+                    action={native ? (
+                      <PillButton variant="outline" size="md" fullWidth={false} loading={busy} onClick={() => void openElsewhere('open')}>
+                        {t('Open in another app')}
+                      </PillButton>
+                    ) : undefined}
+                  />
                 </React.Suspense>
               </PdfBoundary>
             ) : kind === 'pdf' ? (

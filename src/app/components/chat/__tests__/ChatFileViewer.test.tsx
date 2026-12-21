@@ -30,11 +30,12 @@ vi.mock('@capacitor/core', async (orig) => ({
 // pdf.js (the pages of a PDF on Android and in phone browsers): a fake
 // document, and a count of how often its code was loaded at all.
 const pdfjs = vi.hoisted(() => {
-  const state = { imports: 0, fail: false, destroy: vi.fn(async () => {}) };
+  const state = { imports: 0, fail: false, destroy: vi.fn(async () => {}), cleaned: vi.fn(() => true) };
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 300 * scale, height: 200 * scale }),
     render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
-    cleanup: () => {},
+    getTextContent: async () => ({ items: [{ str: 'Stage plan', hasEOL: true }, { type: 'beginMarkedContent' }, { str: 'Drums at the back', hasEOL: false }] }),
+    cleanup: state.cleaned,
   };
   const getDocument = vi.fn((_params: Record<string, unknown>) => ({
     promise: state.fail ? Promise.reject(new Error('InvalidPDFException')) : Promise.resolve({ numPages: 2, getPage: async () => page }),
@@ -58,6 +59,9 @@ Blob.prototype.arrayBuffer ??= function (this: Blob) {
     reader.readAsArrayBuffer(this);
   });
 };
+
+/** What each page's observer was told, to scroll it away. */
+const near: ((yes: boolean) => void)[] = [];
 
 const pdf: ChatFileRef = { path: 'c1/me/a.pdf', name: 'Rider.pdf', size: 1200, mime: 'application/pdf' };
 const pptx: ChatFileRef = { path: 'c1/me/b.pptx', name: 'Stage plan.pptx', size: 2 * 1024 * 1024, mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
@@ -84,10 +88,13 @@ describe('ChatFileViewer', () => {
     files.download.mockClear();
     files.open.mockClear();
     // The shared setup's IntersectionObserver can't be constructed; this one can, and sees every page.
+    near.length = 0;
     vi.stubGlobal(
       'IntersectionObserver',
       class {
-        constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
+        constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {
+          near.push((yes) => seen([{ isIntersecting: yes }]));
+        }
         observe() {
           this.seen([{ isIntersecting: true }]);
         }
@@ -96,6 +103,7 @@ describe('ChatFileViewer', () => {
     );
     pdfjs.state.fail = false;
     pdfjs.state.destroy.mockClear();
+    pdfjs.state.cleaned.mockClear();
     pdfjs.getDocument.mockClear();
   });
   afterEach(() => {
@@ -171,6 +179,52 @@ describe('ChatFileViewer', () => {
     expect(parseFloat(sheet())).toBeGreaterThan(fit);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     expect(parseFloat(sheet())).toBe(fit);
+  });
+
+  it('a page scrolled away gives its memory back, and so does a closed file', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    const { unmount } = render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    await screen.findByText('Page 1 of 2');
+    await waitFor(() => expect(document.querySelectorAll('canvas')).toHaveLength(2));
+    const [first, second] = [...document.querySelectorAll('canvas')];
+    act(() => near[0](false));
+    // The canvas and the page's decoded pictures (pdf.js keeps those until cleanup()).
+    expect(pdfjs.state.cleaned).toHaveBeenCalledTimes(1);
+    expect([first.width, first.isConnected]).toEqual([0, false]);
+    expect(second.width).toBeGreaterThan(0);
+    unmount();
+    expect(second.width).toBe(0);
+  });
+
+  it('a PDF that shows can still open in another app, and a screen reader reads its text', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    await screen.findByText('Page 1 of 2');
+    await waitFor(() => expect(document.querySelector('[data-pdf-text="1"]')?.textContent).toBe('Stage plan\nDrums at the back'));
+    fireEvent.click(screen.getByRole('button', { name: 'Open in another app' }));
+    await waitFor(() => expect(files.open).toHaveBeenCalledTimes(1));
+    // Chinese, Japanese and Korean text without embedded fonts: its character maps, from the app.
+    expect(pdfjs.getDocument).toHaveBeenCalledWith(expect.objectContaining({ cMapUrl: expect.stringMatching(/\/pdfjs\/cmaps\/$/) }));
+  });
+
+  it('zoom keeps the same page on screen, whatever its labels and gaps take', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    await screen.findByText('Page 1 of 2');
+    const box = screen.getByRole('document', { name: 'Rider.pdf' });
+    // 34 px of label and gap above each page, which zoom doesn't change.
+    const page = (n: number) => document.querySelector(`[data-pdf-page="${n}"]`) as HTMLElement;
+    const height = (n: number) => parseFloat(page(n).style.height);
+    const topOf = (n: number) => 34 * n + (n === 2 ? height(1) : 0) - box.scrollTop;
+    for (const n of [1, 2]) page(n).getBoundingClientRect = () => ({ top: topOf(n), bottom: topOf(n) + height(n), height: height(n) }) as DOMRect;
+    box.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    box.scrollTop = 34 * 2 + height(1) + height(2) / 2; // half of page 2 is above the top edge
+    fireEvent.scroll(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(Math.abs(topOf(2) + height(2) / 2)).toBeLessThan(2);
   });
 
   it('a broken or locked PDF on Android: the file panel with Open in another app', async () => {

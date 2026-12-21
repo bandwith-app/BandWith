@@ -40,14 +40,14 @@ function shellWorkerPlugin(): Plugin {
   }
 }
 
-// pdf.js's data files (the standard fonts, the image decoders, the colour
-// profile), served by the app itself at /pdfjs/… for ChatPdfPages: no CDN, and
-// inside the native apps they work offline. Not copied: the CJK character maps
-// (1.6 MB) and quickjs (PDF scripting, which the viewer never runs).
+// pdf.js's data files (the standard fonts, the character maps, the image
+// decoders, the colour profile), served by the app itself at /pdfjs/… for ChatPdfPages: no CDN, and
+// inside the native apps they work offline. Not copied: quickjs (PDF scripting,
+// which the viewer never runs).
 function pdfjsAssetsPlugin(): Plugin {
   const root = path.resolve(__dirname, 'node_modules/pdfjs-dist')
   const files = () =>
-    ['standard_fonts', 'wasm', 'iccs'].flatMap((dir) =>
+    ['standard_fonts', 'cmaps', 'wasm', 'iccs'].flatMap((dir) =>
       readdirSync(path.join(root, dir))
         .filter((f) => !/quickjs/i.test(f))
         .map((f) => `${dir}/${f}`),

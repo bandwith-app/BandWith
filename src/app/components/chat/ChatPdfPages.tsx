@@ -7,13 +7,11 @@
  * Loaded only when a PDF opens (ChatFileViewer), so pdf.js stays out of the
  * app's first load. It is Mozilla's pdfjs-dist, Apache-2.0 (ATTRIBUTIONS.md);
  * the `legacy` build, because Android WebViews can be old. Worker, standard
- * fonts and decoders are files of the app (vite.config.ts), never a CDN. The
- * CJK character maps are left out on purpose (1.6 MB): a Chinese, Japanese or
- * Korean PDF that doesn't embed its fonts shows without that text, and still
- * opens in another app.
+ * fonts, character maps and decoders are files of the app (vite.config.ts),
+ * never a CDN.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type PDFPageProxy, type RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { Loader2, Minus, Plus } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw';
@@ -30,7 +28,15 @@ const DEFAULT_WIDTH = 360;
 
 const dataUrl = (dir: string) => new URL(`${import.meta.env.BASE_URL}pdfjs/${dir}/`, window.location.href).href;
 
-/** One page. Drawn when near the screen, its canvas let go when far from it. */
+/** Gives a canvas's memory back now (Safari keeps it for long otherwise). */
+const letGo = (box: HTMLElement) =>
+  box.querySelectorAll('canvas').forEach((c) => {
+    c.width = 0;
+    c.height = 0;
+    c.remove();
+  });
+
+/** One page. Drawn when near the screen; its canvas and pictures let go when far from it. */
 const PdfPage: React.FC<{
   doc: PDFDocumentProxy;
   n: number;
@@ -44,6 +50,8 @@ const PdfPage: React.FC<{
   const sheet = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined' && n <= 2);
   const [ratio, setRatio] = useState(firstRatio);
+  const [text, setText] = useState('');
+  const drawnPage = useRef<PDFPageProxy | null>(null);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || !sheet.current) return;
@@ -60,11 +68,11 @@ const PdfPage: React.FC<{
     const box = sheet.current;
     if (!box) return;
     if (!near) {
-      box.querySelectorAll('canvas').forEach((c) => {
-        c.width = 0;
-        c.height = 0;
-        c.remove();
-      });
+      letGo(box);
+      // pdf.js keeps every picture of a page it drew until this: a long
+      // scanned PDF would fill the phone's memory.
+      drawnPage.current?.cleanup();
+      drawnPage.current = null;
       return;
     }
     let cancelled = false;
@@ -73,6 +81,7 @@ const PdfPage: React.FC<{
       try {
         const page = await doc.getPage(n);
         if (cancelled) return;
+        drawnPage.current = page;
         const base = page.getViewport({ scale: 1 });
         setRatio(base.height / base.width);
         const fit = width / base.width;
@@ -89,7 +98,12 @@ const PdfPage: React.FC<{
         task = page.render({ canvas, viewport });
         await task.promise;
         // Swapped in when done: a zoom or a fold never blanks the page.
-        if (!cancelled) box.replaceChildren(canvas);
+        if (cancelled) return;
+        letGo(box);
+        box.appendChild(canvas);
+        // What a screen reader reads: the page is only a picture.
+        const { items } = await page.getTextContent().catch(() => ({ items: [] }));
+        if (!cancelled) setText(items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join(''));
       } catch {
         if (!cancelled) onError();
       }
@@ -100,6 +114,13 @@ const PdfPage: React.FC<{
     };
   }, [doc, n, width, near, onError]);
 
+  useEffect(() => {
+    const box = sheet.current;
+    return () => {
+      if (box) letGo(box);
+    };
+  }, []);
+
   return (
     <div className="flex flex-col items-center gap-1.5">
       <p className="bw-label-sm text-muted-foreground">{t('Page {n} of {total}', { n, total: doc.numPages })}</p>
@@ -109,11 +130,12 @@ const PdfPage: React.FC<{
         className="rounded-[8px] overflow-hidden border border-border bg-white"
         style={{ width: `${width}px`, height: `${Math.round(width * ratio)}px`, boxSizing: 'content-box' }}
       />
+      {text && <p data-pdf-text={n} className="sr-only">{text}</p>}
     </div>
   );
 };
 
-export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => void }> = ({ data, name, onError }) => {
+export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => void; action?: React.ReactNode }> = ({ data, name, onError, action }) => {
   const t = useT();
   const [loaded, setLoaded] = useState<{ doc: PDFDocumentProxy; ratio: number } | null>(null);
   const [fit, setFit] = useState(DEFAULT_WIDTH);
@@ -134,6 +156,7 @@ export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => v
         const options = {
           data: bytes,
           isEvalSupported: false,
+          cMapUrl: dataUrl('cmaps'),
           standardFontDataUrl: dataUrl('standard_fonts'),
           wasmUrl: dataUrl('wasm'),
           iccUrl: dataUrl('iccs'),
@@ -168,12 +191,27 @@ export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => v
 
   const width = Math.floor(fit * ZOOMS[zoom]);
 
-  // The same place in the document stays on screen at the new size.
-  const drawn = useRef(width);
+  // The same place stays on screen at the new size: the page at the top edge
+  // and how far into it (the labels and gaps between pages don't grow).
+  const place = useRef<{ n: number; into: number } | null>(null);
+  const keepPlace = () => {
+    const box = scroller.current;
+    if (!box) return;
+    const top = box.getBoundingClientRect().top;
+    for (const el of box.querySelectorAll<HTMLElement>('[data-pdf-page]')) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= top) continue;
+      place.current = { n: Number(el.dataset.pdfPage), into: r.height ? Math.max(0, (top - r.top) / r.height) : 0 };
+      return;
+    }
+  };
   useLayoutEffect(() => {
     const box = scroller.current;
-    if (box && drawn.current !== width) box.scrollTop *= width / drawn.current;
-    drawn.current = width;
+    const at = place.current;
+    const el = at && box?.querySelector<HTMLElement>(`[data-pdf-page="${at.n}"]`);
+    if (!box || !at || !el || (at.n === 1 && at.into === 0)) return;
+    const r = el.getBoundingClientRect();
+    box.scrollTop += r.top + r.height * at.into - box.getBoundingClientRect().top;
   }, [width]);
 
   if (!loaded) {
@@ -186,16 +224,17 @@ export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => v
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2">
-      <div ref={scroller} role="document" aria-label={name} tabIndex={0} className="flex-1 min-h-0 overflow-auto overscroll-contain">
+      <div ref={scroller} onScroll={keepPlace} role="document" aria-label={name} tabIndex={0} className="flex-1 min-h-0 overflow-auto overscroll-contain">
         <div className="w-max min-w-full flex flex-col items-center gap-3">
           {Array.from({ length: loaded.doc.numPages }, (_, i) => (
             <PdfPage key={i + 1} doc={loaded.doc} n={i + 1} width={width} ratio={loaded.ratio} scroller={scroller} onError={fail} />
           ))}
         </div>
       </div>
-      <div className="flex justify-center gap-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
         <IconButton label={t('Zoom out')} variant="outline" icon={<Minus />} disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))} />
         <IconButton label={t('Zoom in')} variant="outline" icon={<Plus />} disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))} />
+        {action}
       </div>
     </div>
   );
