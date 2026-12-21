@@ -123,3 +123,22 @@ describe('someone who left the band (review #8)', () => {
     expect(screen.getByText('1 of 2 selected')).toBeTruthy();
   });
 });
+
+// Second review LOW 5: a musician fee typed in an earlier session (saved, not the
+// automatic one) still counts in Recalculate when the quote is reopened.
+describe('a quote reopened with a musician fee typed before (second review #5)', () => {
+  it('Recalculate prices the lineup with the saved typed fee', async () => {
+    const customize = await openLineup(
+      saved([{ id: U.leo, userId: U.leo, name: 'Leo M.', fee: 250 }, { id: U.marta, userId: U.marta, name: 'Marta C.', fee: 400 }], 3800),
+    );
+    fireEvent.click(customize);
+    fireEvent.click(within(screen.getByRole('list')).getByRole('checkbox', { name: /Leo M\./ }));
+    const row = await vi.waitFor(() => {
+      const r = recalcRow();
+      if (!r) throw new Error('no Recalculate row');
+      return r;
+    });
+    // Marta alone, at the $400 typed in the earlier session (not the list's $250).
+    expect(row.textContent).toContain('$400');
+  });
+});

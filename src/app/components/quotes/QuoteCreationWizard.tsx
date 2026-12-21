@@ -1462,6 +1462,22 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   // Review #4: one price for a lineup, for the fee that follows it and for Recalculate:
   // a musician fee typed in the quote counts (the band's roster fees as the band set).
   const [musicianFeesTyped, setMusicianFeesTyped] = useState(false);
+  // Second review #5: a saved musician fee that is not its automatic one was typed in an
+  // earlier session, and still counts (checked once, when the band's list has loaded).
+  const savedFeesCheckedRef = useRef(false);
+  useEffect(() => {
+    if (savedFeesCheckedRef.current || !pricingLoaded || !isEditing) return;
+    savedFeesCheckedRef.current = true;
+    const savedList = uniqueQuoteMusicians(initialData?.musicians || []);
+    const ids: string[] = [];
+    const typed = savedList.some(m => {
+      const key = m.userId || m.id;
+      const auto = calcMusicianAutoFee(key, ids, pricingSettings, availableMusicians);
+      ids.push(key);
+      return Number(m.fee || 0) !== auto;
+    });
+    if (typed) setMusicianFeesTyped(true);
+  }, [pricingLoaded, isEditing, initialData?.musicians, pricingSettings, availableMusicians]);
   const lineupBaseFor = useCallback(
     (list: QuoteMusician[], perf: PerformanceType, feesTyped: boolean) =>
       computeLineupBase(
