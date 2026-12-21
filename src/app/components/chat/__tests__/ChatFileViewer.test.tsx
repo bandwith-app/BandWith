@@ -27,6 +27,27 @@ vi.mock('@capacitor/core', async (orig) => ({
   Capacitor: { isNativePlatform: () => platform.native, getPlatform: () => platform.name },
 }));
 
+// pdf.js (the pages of a PDF on Android and in phone browsers): a fake
+// document, and a count of how often its code was loaded at all.
+const pdfjs = vi.hoisted(() => {
+  const state = { imports: 0, fail: false, destroy: vi.fn(async () => {}) };
+  const page = {
+    getViewport: ({ scale }: { scale: number }) => ({ width: 300 * scale, height: 200 * scale }),
+    render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
+    cleanup: () => {},
+  };
+  const getDocument = vi.fn((_params: Record<string, unknown>) => ({
+    promise: state.fail ? Promise.reject(new Error('InvalidPDFException')) : Promise.resolve({ numPages: 2, getPage: async () => page }),
+    destroy: state.destroy,
+  }));
+  return { state, getDocument };
+});
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => {
+  pdfjs.state.imports += 1;
+  return { getDocument: pdfjs.getDocument, GlobalWorkerOptions: {} };
+});
+vi.mock('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url', () => ({ default: '/assets/pdf.worker.test.mjs' }));
+
 import { ChatFileViewer, type ChatFileRef } from '../ChatFileViewer';
 
 const pdf: ChatFileRef = { path: 'c1/me/a.pdf', name: 'Rider.pdf', size: 1200, mime: 'application/pdf' };
@@ -53,10 +74,24 @@ describe('ChatFileViewer', () => {
     store.blob.mockClear().mockResolvedValue(new Blob(['hello'], { type: 'text/plain' }));
     files.download.mockClear();
     files.open.mockClear();
+    pdfjs.state.fail = false;
+    pdfjs.state.destroy.mockClear();
+    pdfjs.getDocument.mockClear();
   });
   afterEach(() => {
     cleanup();
     Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true });
+  });
+
+  // Stays first: once a PDF has opened, the module is cached.
+  it('a picture never loads pdf.js', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    render(<ChatFileViewer file={{ path: 'c1/me/p.jpg', name: 'Stage.jpg', size: 900, mime: 'image/jpeg' }} chatName="Velvet Static" onClose={() => {}} />);
+    await settle();
+    expect(screen.getByRole('img', { name: 'Stage.jpg' })).toBeTruthy();
+    expect(pdfjs.state.imports).toBe(0);
+    expect(pdfjs.getDocument).not.toHaveBeenCalled();
   });
 
   it('Back or Escape closes the file, never the chat beneath; a second Back is the chat’s', async () => {
@@ -82,15 +117,47 @@ describe('ChatFileViewer', () => {
     await settle();
     const frame = document.querySelector('iframe');
     expect(frame?.getAttribute('src')).toBe('https://files.test/signed');
+    expect(pdfjs.getDocument).not.toHaveBeenCalled();
   });
 
-  it('a PDF on Android (no PDF in a frame there) opens in the phone’s viewer', async () => {
+  it('a PDF in the Android app shows its pages inside the viewer, no Open button', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    const { unmount } = render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    expect(await screen.findByText('Page 1 of 2')).toBeTruthy();
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeTruthy();
+    // Sharing stays one tap away.
+    expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+    expect(pdfjs.getDocument).toHaveBeenCalledWith(expect.objectContaining({ isEvalSupported: false, data: expect.any(Uint8Array) }));
+    unmount();
+    expect(pdfjs.state.destroy).toHaveBeenCalled();
+  });
+
+  it('zoom in makes the pages wider, zoom out brings them back', async () => {
     platform.native = true;
     platform.name = 'android';
     render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
-    await settle();
-    expect(document.querySelector('iframe')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await screen.findByText('Page 1 of 2');
+    const sheet = () => (document.querySelector('[data-pdf-page="1"]') as HTMLElement).style.width;
+    const fit = parseFloat(sheet());
+    expect(fit).toBeGreaterThan(0);
+    expect((screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(parseFloat(sheet())).toBeGreaterThan(fit);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(parseFloat(sheet())).toBe(fit);
+  });
+
+  it('a broken or locked PDF on Android: the file panel with Open in another app', async () => {
+    platform.native = true;
+    platform.name = 'android';
+    pdfjs.state.fail = true;
+    render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open in another app' }));
     await waitFor(() => expect(files.open).toHaveBeenCalledTimes(1));
   });
 
@@ -102,14 +169,25 @@ describe('ChatFileViewer', () => {
     expect(document.querySelector('iframe')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     await waitFor(() => expect(files.open).toHaveBeenCalledTimes(1));
+    expect(pdfjs.getDocument).not.toHaveBeenCalled();
   });
 
-  it('a PDF in a browser on an Android phone: Download, not a blank frame', async () => {
+  it('a PDF in a browser on an Android phone: its pages, not a blank frame', async () => {
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131', configurable: true });
     render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
-    await settle();
+    expect(await screen.findByText('Page 1 of 2')).toBeTruthy();
     expect(document.querySelector('iframe')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Download' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Download' })).toBeTruthy();
+  });
+
+  it('a PDF a phone browser can’t read: the file panel with Download', async () => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
+    pdfjs.state.fail = true;
+    render(<ChatFileViewer file={pdf} chatName="Velvet Static" onClose={() => {}} />);
+    expect(await screen.findByText('Download it to open it.')).toBeTruthy();
+    const buttons = screen.getAllByRole('button', { name: 'Download' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(files.download).toHaveBeenCalledTimes(1));
   });
 
   it('a PowerPoint file on a computer: a clear Download', async () => {

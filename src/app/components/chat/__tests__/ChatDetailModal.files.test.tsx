@@ -268,10 +268,11 @@ describe('ChatDetailModal: files and links', () => {
     await settle();
     pick(sized('Rider.pdf', 1200, 'application/pdf'));
     await settle();
-    expect((screen.getByRole('button', { name: 'Add a file' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Attach a file' }) as HTMLButtonElement).disabled).toBe(true);
     rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
     await settle();
-    expect((screen.getByRole('button', { name: 'Add a file' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Attach a file' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Attach a file' }).getAttribute('title')).toBe('Attach a file');
     await act(async () => { finish({ error: new Error('Internal Server Error') }); });
     await settle();
     window.removeEventListener('bw:toast', onToast);

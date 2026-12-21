@@ -38,13 +38,38 @@ async function openVelvetStatic(app: App) {
   await app.settle();
 }
 
-/** A real one-page PDF (the viewer shows it). */
-const PDF = Buffer.from(
-  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj ' +
-    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj ' +
-    '4 0 obj<</Length 44>>stream\nBT /F1 18 Tf 40 100 Td (Rider - Velvet Static) Tj ET\nendstream endobj ' +
-    '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
-);
+/**
+ * A real two-page PDF (the viewer shows it): Letter pages, text in Helvetica,
+ * not embedded, so pdf.js draws it with the standard fonts the app carries.
+ */
+function twoPagePdf(): Buffer {
+  const content = (title: string) => {
+    const lines = [title, 'Velvet Static - stage and sound', 'Vocals x2, guitar, bass, drums, keys', 'Load-in 5 PM, soundcheck 6 PM'];
+    const ops = lines.map((line, i) => `BT /F1 ${i ? 22 : 34} Tf 56 ${700 - i * 56} Td (${line}) Tj ET`).join('\n') + '\n56 420 500 6 re f';
+    return `<</Length ${ops.length}>>stream\n${ops}\nendstream`;
+  };
+  const sheet = (n: number) => `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents ${n} 0 R/Resources<</Font<</F1 7 0 R>>>>>>`;
+  const objects = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>',
+    sheet(5),
+    sheet(6),
+    content('Rider - page one'),
+    content('Stage plot - page two'),
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => {
+    const at = out.length;
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  out += `trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+const PDF = twoPagePdf();
 
 test.describe('files and links in the chat', () => {
   test.use({ role: 'admin' });
@@ -54,8 +79,11 @@ test.describe('files and links in the chat', () => {
     await openVelvetStatic(app);
 
     // 223: the attach button, next to the message field.
-    const attach = page.getByRole('button', { name: app.t('Add a file'), exact: true });
+    const attach = page.getByRole('button', { name: app.t('Attach a file'), exact: true });
     await expect(attach).toBeVisible();
+    await expect(attach).toHaveAttribute('title', app.t('Attach a file'));
+    const paperclip = (await attach.boundingBox())!;
+    expect(Math.min(paperclip.width, paperclip.height), 'a full tap').toBeGreaterThanOrEqual(44);
     await fileInput(app).setInputFiles({ name: 'Rider.pdf', mimeType: 'application/pdf', buffer: PDF });
 
     // The message: a file row with its name, size and Open.
@@ -79,15 +107,41 @@ test.describe('files and links in the chat', () => {
     const viewer = page.getByRole('dialog', { name: 'Rider.pdf' });
     await expect(viewer).toBeVisible();
     await expect(viewer).toContainText(app.t('From {chat}', { chat: 'Velvet Static' }));
-    // The PDF itself, inline on a computer; on a phone or tablet (no paged
-    // PDF in a frame there) a clear Download. The way to open it elsewhere is
-    // in the header too.
+    // The PDF itself: in a frame on a computer, page by page (pdf.js) in a
+    // phone or tablet browser. The way to open it elsewhere is in the header.
     const touchDevice = await page.evaluate(
       () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
     );
     if (touchDevice) {
-      await expect(viewer.getByText(app.t('Download it to open it.'))).toBeVisible({ timeout: 15_000 });
+      await expect(viewer.getByText(app.t('Page {n} of {total}', { n: 1, total: 2 }))).toBeVisible({ timeout: 20_000 });
+      await expect(viewer.getByText(app.t('Page {n} of {total}', { n: 2, total: 2 }))).toHaveCount(1);
       await expect(viewer.locator('iframe')).toHaveCount(0);
+      // Page one is really drawn: dark ink on the white sheet, not a blank canvas.
+      const first = viewer.locator('[data-pdf-page="1"] canvas');
+      await expect
+        .poll(
+          () =>
+            first.evaluate((c: HTMLCanvasElement) => {
+              const data = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
+              let ink = 0;
+              for (let i = 0; data && i < data.length; i += 4) if (data[i + 3] > 200 && data[i] + data[i + 1] + data[i + 2] < 200) ink++;
+              return ink;
+            }),
+          { timeout: 20_000 },
+        )
+        .toBeGreaterThan(200);
+      // Fit to width: nothing cut off at the side, and both zoom buttons are a full tap.
+      const sheetBox = (await viewer.locator('[data-pdf-page="1"]').boundingBox())!;
+      const viewerBox = (await viewer.boundingBox())!;
+      expect(sheetBox.x).toBeGreaterThanOrEqual(viewerBox.x);
+      expect(sheetBox.x + sheetBox.width).toBeLessThanOrEqual(viewerBox.x + viewerBox.width + 1);
+      for (const name of ['Zoom in', 'Zoom out']) {
+        const box = (await viewer.getByRole('button', { name: app.t(name), exact: true }).boundingBox())!;
+        expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
+      }
+      mkdirSync('e2e/.results/shots', { recursive: true });
+      await app.settle();
+      await page.screenshot({ path: `e2e/.results/shots/224-pdf-${test.info().project.name}.png` });
     } else {
       await expect(viewer.locator('iframe')).toHaveCount(1, { timeout: 15_000 });
     }
