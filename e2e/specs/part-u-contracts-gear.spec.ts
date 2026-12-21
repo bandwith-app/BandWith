@@ -40,7 +40,11 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
   const d = (await detail(app).boundingBox())!;
   expect(Math.round(d.x + d.width)).toBe(W);
   if (landscape) {
-    expect(d.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+    // Two columns (12-20 case 2): the rail folds, the detail follows the list.
+    await expect(shell(app).locator('.bw-hub-rail')).toHaveCount(0);
+    const folded = (await shell(app).locator('.bw-hub-list').boundingBox())!;
+    expect(folded.x).toBeLessThanOrEqual(list.x);
+    expect(d.x).toBeGreaterThanOrEqual(folded.x + folded.width - 1);
   } else {
     expect(d.width).toBeLessThanOrEqual(561);
     expect(Math.round(d.y + d.height)).toBe(H);
