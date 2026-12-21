@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**, oppure **Annulla** per restare.",
           ],
         },
-        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto." },
+        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
         { type: "note", tone: "warning", text: "Non puoi annullare da solo un ritiro. Se alla fine puoi suonare, chiedi a un admin di rimetterti in formazione." },
         { type: "p", text: "**Ritirati da questo gig** compare in **Opzioni** quando la tua risposta è stata caricata. Con una connessione debole vedi **Impossibile caricare la tua risposta. Controlla la connessione.**" },
       ],

@@ -1402,7 +1402,7 @@ const gigs: AreaText = {
             "En **¿Te retiras?**, toca **Confirmar**, o **Cancelar** para quedarte.",
           ],
         },
-        { type: "p", text: "Ves **Te diste de baja de este evento.** El concierto desaparece de tu calendario. Todos los admins activos de la banda, y quien creó el concierto, reciben un aviso de que te has retirado y hace falta un sustituto." },
+        { type: "p", text: "Ves **Te diste de baja de este evento.** El concierto desaparece de tu calendario. Todos los admins activos de la banda, y quien creó el concierto, reciben un aviso de que te has retirado y hace falta un sustituto. Si no se les puede avisar en ese momento (por ejemplo, sin cobertura), ves **Tu respuesta está guardada. Emma aún no recibió el aviso.** con **Reintentar**; la app también lo vuelve a enviar cuando recuperas la conexión." },
         { type: "note", tone: "warning", text: "No puedes deshacer tú mismo la retirada. Si al final puedes tocar, pide a un admin que te vuelva a añadir a la formación." },
         { type: "p", text: "**Retirarme de este concierto** aparece en **Opciones** cuando se ha cargado tu propia respuesta. Con poca cobertura ves **No se pudo cargar tu respuesta. Revisa la conexión.**" },
       ],

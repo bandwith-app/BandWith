@@ -195,7 +195,9 @@ describe('Account hub: the band’s plan on the first level (owner 12-13)', () =
     const props = inBand('MEMBER');
     expect(screen.queryByRole('switch', { name: 'Notifications' })).toBeNull();
     const row = screen.getByRole('button', { name: /Notifications/ });
-    expect(row).toHaveTextContent('Push and email on');
+    // 12-20 #230: on the web (this test) push never arrives: the row says only what works here.
+    expect(row).toHaveTextContent('Email on');
+    expect(row).not.toHaveTextContent('Push');
     fireEvent.click(row);
     expect(props.onOpenSettings).toHaveBeenCalledWith('notifications');
     // The theme is in Settings only.
