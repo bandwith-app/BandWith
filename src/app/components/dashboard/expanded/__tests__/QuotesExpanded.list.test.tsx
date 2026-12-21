@@ -594,4 +594,52 @@ describe('review 3 M3 + L5', () => {
     await waitFor(() => expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id));
     expect(screen.queryByText('Year-End Gala (copy)')).toBeNull();
   });
+
+  it('review 5 H: a hold that was due is tried on the next save when the sync itself failed first', async () => {
+    const DATELESS = { ...REMOVED, event_date: null } as unknown as DbQuote;
+    const dated = { ...REMOVED, event_date: `${Y}-12-02` } as DbQuote;
+    mocks.updateQuote.mockResolvedValue({ data: dated, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValueOnce({ data: null, error: new Error('offline') }).mockResolvedValue({ data: null, error: null });
+    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null });
+    mocks.wizardPayload = { eventDate: `${Y}-12-02` };
+    renderList([DATELESS], { onCreateNew: vi.fn() });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(mocks.holdQuoteDate).not.toHaveBeenCalled();
+    // The date is as saved now; it was never held.
+    await openEdit();
+    await save();
+    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
+  });
+
+  it('review 5 H: a new date whose sync failed on a quote with its gig is not a hold to make later', async () => {
+    const linked = { ...REMOVED, converted_to_event_id: HELD } as unknown as DbQuote;
+    mocks.updateQuote.mockResolvedValue({ data: { ...linked, event_date: `${Y}-12-02` }, error: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: new Error('offline') });
+    mocks.wizardPayload = { eventDate: `${Y}-12-02` };
+    renderList([linked], { onCreateNew: vi.fn() });
+    await openEdit();
+    await save();
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(sessionStorage.getItem(`bw:quote-hold-failed:${REMOVED.id}`)).toBeNull();
+  });
+
+  it('review 5 M: a copy whose first save fails after Quotes was left is discarded', async () => {
+    const COPY = quote(9, { status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: null, valid_until: `${Y + 1}-01-20`, total: 4700 });
+    mocks.duplicateQuote.mockResolvedValue({ data: COPY, error: null });
+    mocks.deleteQuote.mockResolvedValue({ error: null, eventError: null });
+    let land: (v: unknown) => void = () => {};
+    mocks.updateQuote.mockReturnValue(new Promise((res) => (land = res)));
+    const view = renderList([GALA], { focusQuoteId: GALA.id, onFocusConsumed: vi.fn() });
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+    await screen.findByText('wizard save', undefined, { timeout: 10_000 });
+    await act(async () => {
+      fireEvent.click(screen.getByText('wizard save'));
+    });
+    view.unmount();
+    expect(mocks.deleteQuote).not.toHaveBeenCalled();
+    await act(async () => land({ data: null, error: new Error('offline') }));
+    await waitFor(() => expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id));
+  });
 });

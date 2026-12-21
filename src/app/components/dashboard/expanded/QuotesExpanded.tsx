@@ -260,8 +260,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // (Lost when Quotes unmounts: the gig then shows the date without the lineup, and the quote's
   // own next save, from any screen, puts it on through syncQuoteHoldEvent.)
   const lineupPendingRef = useRef<Set<string>>(new Set());
-  // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the sync
-  // or in the hold) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
+  // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the hold,
+  // or before it, when the sync that comes first failed) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
   // save tries again even after Quotes was closed and opened (session-only, not durable).
   // Review (3) L5 + (4) H1: the editor closed (or Quotes left) while a copy's save ran: the id of
   // that copy is recorded, and if the save fails the copy is discarded when it ends, only if
@@ -362,7 +362,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     retryCopyDeletes();
   }, [retryCopyDeletes]);
   // Leaving Quotes with the copy still in the editor.
-  useEffect(() => () => discardUnsavedCopy(), [discardUnsavedCopy]);
+  // Review (5) M: its editor is gone with it: a save still running that then fails discards the copy.
+  useEffect(() => () => {
+    editorOpenRef.current = false;
+    discardUnsavedCopy();
+  }, [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
   const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean }) => {
@@ -485,7 +489,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // creation does); nothing to sync and nothing to hold clears it.
         if (!hold.error && (saved.convertedToEventId || hold.data)) clearQuoteHoldFailed(existing.id);
         const holdDue = copyFirstSave || (quoteHoldFailed(existing.id) && !saved.convertedToEventId) || (baseline.eventDate || '') !== (saved.eventDate || '');
-        if (holdDue && onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
+        const canHold = holdDue && !!onCreateNew && !!saved.eventDate && saved.status === 'DRAFT';
+        // Review (5) H: the sync failed before the hold could be tried, on a quote with no gig: the
+        // hold is still owed (the next save's date is no longer a change). With a gig linked it is not.
+        if (canHold && hold.error && !saved.convertedToEventId) markQuoteHoldFailed(existing.id);
+        if (canHold && !hold.data && !hold.error && !hold.confirmed) {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
           if (hold.error) markQuoteHoldFailed(existing.id);
           else clearQuoteHoldFailed(existing.id);
