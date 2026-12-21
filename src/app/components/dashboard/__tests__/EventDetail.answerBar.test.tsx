@@ -44,6 +44,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { useAnswerBarHeight } from '../useAnswerBarHeight';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
@@ -92,6 +93,29 @@ describe('EventDetail answer bar', () => {
     expect(h()).toBe('213px');
     rerender(<EventDetail {...base} event={ev()} userResponse="accepted" />);
     expect(bar()).toBeNull();
+    expect(h()).toBe('');
+    rect.mockRestore();
+  });
+
+  it('from one gig to another: the old bar leaving keeps the new one’s height (271)', () => {
+    const heights: Record<string, number> = { a: 90, b: 180 };
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const host = this.closest('[data-gig]') as HTMLElement | null;
+      return { height: host ? heights[host.dataset.gig!] : 0, width: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const Bar = ({ gig }: { gig: string }) => (
+      <div data-gig={gig}>
+        <section ref={useAnswerBarHeight()} />
+      </div>
+    );
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    const { rerender } = render(<Bar key="a" gig="a" />);
+    expect(h()).toBe('90px');
+    rerender(<>{[<Bar key="a" gig="a" />, <Bar key="b" gig="b" />]}</>);
+    expect(h()).toBe('180px');
+    rerender(<>{[<Bar key="b" gig="b" />]}</>);
+    expect(h()).toBe('180px');
+    rerender(<></>);
     expect(h()).toBe('');
     rect.mockRestore();
   });

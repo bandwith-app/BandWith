@@ -2,6 +2,16 @@ import { useCallback, useRef } from 'react';
 
 const VAR = '--bw-answer-bar-h';
 
+/** The bars on screen, oldest first: from one gig to another, the old one leaves after the new one is there. */
+const bars: HTMLElement[] = [];
+
+const measure = () => {
+  const root = document.documentElement.style;
+  const top = bars[bars.length - 1];
+  if (top) root.setProperty(VAR, `${Math.ceil(top.getBoundingClientRect().height)}px`);
+  else root.removeProperty(VAR);
+};
+
 /**
  * The height of a gig's fixed answer bar as `--bw-answer-bar-h` while it is
  * on screen, so the app toast (an error stays until it is closed) sits above
@@ -9,19 +19,19 @@ const VAR = '--bw-answer-bar-h';
  * rehearsal has a caption, texts wrap. Returns the bar's ref.
  */
 export function useAnswerBarHeight(): (el: HTMLElement | null) => void {
-  const observer = useRef<ResizeObserver | null>(null);
+  const shown = useRef<{ el: HTMLElement; observer: ResizeObserver | null } | null>(null);
   return useCallback((el: HTMLElement | null) => {
-    observer.current?.disconnect();
-    observer.current = null;
-    const root = document.documentElement.style;
-    if (!el) {
-      root.removeProperty(VAR);
-      return;
+    if (shown.current) {
+      shown.current.observer?.disconnect();
+      bars.splice(bars.indexOf(shown.current.el), 1);
+      shown.current = null;
     }
-    const measure = () => root.setProperty(VAR, `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    if (el) {
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+      observer?.observe(el);
+      shown.current = { el, observer };
+      bars.push(el);
+    }
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    observer.current = new ResizeObserver(measure);
-    observer.current.observe(el);
   }, []);
 }
