@@ -711,7 +711,7 @@ const s24 = await sub('s24@example.com', { event: GE24 });
 await db.exec(`DELETE FROM events WHERE id IN ('${GE23}', '${GE24}')`);
 ok((await emailsTo('s23@example.com')).length === 1 && (await emailsTo('s24@example.com')).length === 1, 'L2: both gigs’ subs are queued');
 const trig = (await one(`SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_event_off_sub_email'`)).prosrc;
-ok(/band_id = OLD\.band_id[\s\S]*ORDER BY id\s+FOR UPDATE/.test(trig), 'L2: the band’s open requests are locked before the queue (by reading)');
+ok(/event_id = OLD\.id\s+OR \(band_id = OLD\.band_id[\s\S]*ORDER BY id\s+FOR UPDATE/.test(trig), 'L2: the gig’s requests and the band’s open ones are locked before the queue (by reading)');
 
 // L4: one refusal per 10 minutes; results bounded.
 await fresh();
@@ -724,9 +724,148 @@ await age('31 days');
 ok((await results([rf.req], '2000-01-01')).length === 0, 'L4: results looks back 30 days at most');
 }
 
+// ── GATE section 10: several gigs in one email, and room for a cancel ──
+{
+const fresh = () => trySql(`DELETE FROM sub_email_outbox; DELETE FROM sub_email_stops; DELETE FROM test_dispatch; DELETE FROM notifications`);
+let evSeq = 200;
+const gig = async (day, status = 'confirmed') => {
+  const e = id(evSeq++);
+  await db.exec(`INSERT INTO events (id, band_id, title, event_date, date, venue_name, status) VALUES ('${e}', '${GB}', 'Night ${day}', '${day}', '${day}', 'Hall', '${status}')`);
+  return e;
+};
+const reserveGig = async (rid, kind, g = {}, payload = {}) => {
+  const r = await tryOne(`SELECT bw_sub_email_reserve_gig($1, $2, $3::jsonb, $4::jsonb) AS r`, [rid, kind, JSON.stringify(g), JSON.stringify(payload)]);
+  return r.err ? { id: null, reason: `ERROR ${r.err}` } : r.row.r;
+};
+const waiting = async (rid, kind) => (await rows(`SELECT * FROM bw_sub_email_waiting($1, $2)`, [rid, kind]))[0];
+const dropGig = async (rid, kind) => (await tryOne(`SELECT bw_sub_email_drop_gig($1, $2) AS v`, [rid, kind])).row?.v;
+const day = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+const all = () => rows(`SELECT * FROM sub_email_outbox ORDER BY created_at, id`);
+const live = async () => (await all()).filter((r) => !r.reason && !r.replaced_at);
+
+// 8 nights cancelled in one transaction.
+await fresh();
+const eight = await dep('eight@example.com');
+const nights = [];
+for (let i = 1; i <= 8; i++) { const e = await gig(`2027-07-0${i}`); nights.push({ e, req: await mkReq(eight, { event: e }) }); }
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id IN (${nights.map((n) => `'${n.e}'`).join(',')})`);
+let g = await live();
+ok(g.length === 1 && g[0].payload.gigs?.length === 8 && new Set(g[0].payload.gigs.map((x) => x.request_id)).size === 8 && day(g[0].event_day) === '2027-07-08',
+  `10: 8 nights in one transaction are one row with 8 gigs, one email counted (${g.length}, ${g[0]?.payload.gigs?.length})`);
+ok((await results(nights.map((n) => n.req))).filter((r) => r.emailed).length === 8, '10: each of the 8 reads as emailed');
+
+// Joining: the same transaction, and every check but the caps.
+await fresh();
+const jn = await dep('join@example.com');
+const e1 = await gig('2027-07-10'); const e2 = await gig('2027-07-11'); const ePast = await gig('2025-07-11'); const eHid = await gig('2027-07-12', 'quote');
+const a = await mkReq(jn, { event: e1 }); const b = await mkReq(jn, { event: e2 }); const past = await mkReq(jn, { event: ePast }); const hid = await mkReq(jn, { event: eHid });
+await db.exec('BEGIN');
+const first = await reserveGig(a, 'changed', { title: 'One', date: '2027-07-10', changes: ['time'] }, { deputy_name: 'Sam' });
+const second = await reserveGig(b, 'changed', { title: 'Two', date: '2027-07-11' }, { deputy_name: 'ignored' });
+const pastR = await reserveGig(past, 'changed', { title: 'Past', date: '2025-07-11' });
+const hidR = await reserveGig(hid, 'changed', { title: 'Hidden' });
+const tok = (await outboxOf(a))[0]?.stop_token;
+await db.exec('COMMIT');
+g = await live();
+ok(first.id && first.joined === false && second.id === first.id && second.joined === true && g.length === 1
+  && g[0].payload.deputy_name === 'Sam' && g[0].payload.gigs.length === 2 && g[0].payload.gigs[0].changes?.[0] === 'time' && g[0].payload.gigs[1].request_id === b,
+  `10: the next gig of the transaction joins; the first payload and extra keys stay (${JSON.stringify([first, second, g[0]?.payload])})`);
+ok(pastR.reason === 'past' && hidR.reason === 'hidden' && !pastR.joined, `10: a past gig and a hidden gig don't join (${pastR.reason}, ${hidR.reason})`);
+await tryOne(`SELECT bw_sub_email_stop($1)`, [tok]);
+const later = await mkReq(jn, { event: e1 });
+ok((await reserveGig(later, 'changed', { title: 'Stopped' })).reason === 'stopped', "10: a stopped address doesn't join");
+await tryOne(`SELECT bw_sub_email_stop($1, false)`, [tok]);
+const other = await reserveGig(later, 'changed', { title: 'Later' });
+ok(other.id && other.joined === false && other.id !== first.id, '10: another transaction is another email');
+
+// waiting, update, drop_gig.
+await fresh();
+await db.exec('BEGIN');
+const r = await reserveGig(a, 'changed', { title: 'One', date: '2027-07-10' }, { deputy_name: 'Sam' });
+await reserveGig(b, 'changed', { title: 'Two', date: '2027-07-11' });
+await db.exec('COMMIT');
+const w = await waiting(b, 'changed');
+ok(w?.id === r.id && w.payload.gigs.length === 2, '10: waiting finds the row by a grouped request');
+ok((await reserve(b, 'changed', { dedupe: 'x' })).id !== null && (await waiting(a, 'reminder')) === undefined, '10: waiting is per kind');
+await tryOne(`SELECT bw_sub_email_update($1, $2::jsonb)`, [r.id, JSON.stringify({ ...w.payload, gigs: [w.payload.gigs[0], { ...w.payload.gigs[1], date: '2027-08-20' }] })]);
+ok(day((await one(`SELECT event_day FROM sub_email_outbox WHERE id = $1`, [r.id])).event_day) === '2027-08-20', '10: update moves event_day to the latest gig');
+await trySql(`DELETE FROM sub_email_outbox WHERE id <> '${r.id}'`);
+ok((await dropGig(a, 'changed')) === true, "10: drop_gig on the row's own request");
+let row = await one(`SELECT * FROM sub_email_outbox WHERE id = $1`, [r.id]);
+ok(row.request_id === b && row.event_id === e2 && row.event_title === 'Night 2027-07-11' && !row.replaced_at && row.payload.gigs.length === 1,
+  `10: the row passes to the next gig (${JSON.stringify([row.request_id, row.event_title, row.payload.gigs.length])})`);
+ok((await dropGig(a, 'changed')) === false && (await dropGig(b, 'changed')) === true, '10: nothing left to drop for a gig taken out');
+row = await one(`SELECT * FROM sub_email_outbox WHERE id = $1`, [r.id]);
+ok(!!row.replaced_at, '10: the last gig drops the row');
+
+// claim: a grouped 'changed' lives while one of its gigs does.
+for (const [label, cancelled, want] of [['one withdrawn', 1, 1], ['none live', 2, 0]]) {
+  await fresh();
+  const c = await mkReq(jn, { event: e1 }); const d = await mkReq(jn, { event: e2 });
+  await db.exec('BEGIN');
+  const rc = await reserveGig(c, 'changed', { title: 'C' }); await reserveGig(d, 'changed', { title: 'D' });
+  await db.exec('COMMIT');
+  await db.exec(`UPDATE deputy_requests SET status = 'unavailable' WHERE id IN (${[c, d].slice(0, cancelled).map((x) => `'${x}'`).join(',')})`);
+  const n = (await claim(rc.id)).length;
+  const reason = (await one(`SELECT reason FROM sub_email_outbox WHERE id = $1`, [rc.id])).reason;
+  ok(n === want && reason === (want ? null : 'obsolete'), `10: a grouped 'changed', ${label}: ${want ? 'claimed' : 'obsolete'} (${n}, ${reason})`);
+}
+
+// The notice of a group.
+await fresh();
+await db.exec('BEGIN');
+const n1 = await reserveGig(a, 'cancelled', { title: 'One' }); await reserveGig(b, 'cancelled', { title: 'Two' });
+await db.exec('COMMIT');
+await trySql(`UPDATE sub_email_outbox SET send_after = now() - interval '25 hours'`);
+await flush();
+const told = await rows(`SELECT body, data FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' LIMIT 1`);
+ok(n1.id && told[0]?.data.gigs?.length === 2 && told[0].body.includes('and 1 more'), `10: a group's notice lists the gigs (${told[0]?.body})`);
+
+// One more place for 'cancelled' and 'withdrawn'.
+for (const answered of [true, false]) {
+  await fresh();
+  const d = await dep(`room${answered ? 'y' : 'n'}@example.com`);
+  const reqs = [];
+  for (let i = 0; i < 8; i++) reqs.push(await mkReq(d, { event: await gig('2027-09-01'), answered }));
+  const base = answered ? 3 : 2;
+  const filled = [];
+  for (let i = 0; i < base; i++) filled.push(await why(reqs[i], answered ? 'reminder' : 'changed'));
+  const out = [await why(reqs[5], 'changed'), await why(reqs[6], 'cancelled'), await why(reqs[7], 'cancelled')];
+  ok(filled.every((x) => x === 'ok') && out.join() === 'cap,ok,cap',
+    `10: ${answered ? 'answered, 3 in the hour' : 'unanswered, 2 in the day'}: 'cancelled' goes, a second one and 'changed' don't (${filled} / ${out})`);
+}
+await fresh();
+const ten = await dep('tenfull@example.com');
+const tenReqs = [];
+for (let i = 0; i < 11; i++) tenReqs.push(await mkReq(ten, { event: await gig('2027-09-02') }));
+for (let i = 0; i < 10; i++) { await why(tenReqs[i], 'reminder'); await age('26 hours'); if (i % 4 === 3) await trySql(`UPDATE sub_email_outbox SET created_at = now() - interval '3 days'`); }
+ok((await why(tenReqs[10], 'cancelled')) === 'cap', "10: 10 in 7 days: 'cancelled' is refused too");
+
+// Told once: called off, then withdrawn.
+for (const refused of [false, true]) {
+  await fresh();
+  const s1 = await sub(`once${refused ? 2 : 1}@example.com`, { event: await gig('2027-09-03') });
+  const ev = (await one(`SELECT event_id FROM deputy_requests WHERE id = $1`, [s1.req])).event_id;
+  await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${ev}'`);
+  if (refused) await trySql(`UPDATE sub_email_outbox SET reason = 'cap'`);
+  await age('11 minutes');
+  await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${s1.req}'`);
+  const n = (await outboxOf(s1.req)).length;
+  ok(n === (refused ? 2 : 1), `10: the call-off ${refused ? 'refused: the withdrawal goes' : 'told them: the withdrawal says nothing'} (${n})`);
+}
+await fresh();
+const twice = await sub('twice@example.com', { event: await gig('2027-09-04') });
+const tev = (await one(`SELECT event_id FROM deputy_requests WHERE id = $1`, [twice.req])).event_id;
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${tev}'`);
+await age('11 minutes');
+await db.exec(`UPDATE events SET status = 'confirmed' WHERE id = '${tev}'`);
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${tev}'`);
+ok((await sentFor(twice.req)).length === 2, `10: restored and called off again 11 minutes later: a second email (${(await sentFor(twice.req)).length})`);
+}
+
 // ── no client role reaches the internals or the tables ──
 const INTERNAL = ['bw_sub_email_reserve(uuid, text, text, date, timestamptz, jsonb)', 'bw_sub_email_update(uuid, jsonb)', 'bw_sub_email_drop(uuid)',
-  'bw_sub_email_flush()', 'bw_sub_email_unsent(uuid)', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
+  'bw_sub_email_flush()', 'bw_sub_email_unsent(uuid)', 'bw_sub_email_last_day(jsonb)', 'bw_sub_email_reserve_gig(uuid, text, jsonb, jsonb, timestamptz, text)', 'bw_sub_email_waiting(uuid, text)', 'bw_sub_email_drop_gig(uuid, text)', 'bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)', 'bw_sub_email_text(text, integer)', 'bw_sub_email_claim(uuid)', 'bw_sub_email_sent(uuid)', 'bw_sub_email_release(uuid)'];
 const priv = async (role, fn) => (await tryOne(`SELECT has_function_privilege($1, $2, 'EXECUTE') AS v`, [role, `public.${fn}`])).row?.v;
 const open2 = [];
 for (const fn of INTERNAL) for (const role of ['anon', 'authenticated']) if ((await priv(role, fn)) !== false) open2.push(`${role}:${fn}`);
