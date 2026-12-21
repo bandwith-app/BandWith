@@ -511,3 +511,16 @@ describe('Band details: leaving the hub with changes (review)', () => {
     expect((screen.getByLabelText('Band name') as HTMLInputElement).value).toBe('Not this one');
   });
 });
+
+describe('Band details: a retyped home base (re-review)', () => {
+  it('a new place with no picked point drops the old point on the band too', async () => {
+    state.home = 'Brooklyn, NY';
+    renderHub();
+    openEdit();
+    fireEvent.change(document.getElementById('hub-band-city') as HTMLInputElement, { target: { value: 'Hoboken, NJ' } });
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ home_base_address: 'Hoboken, NJ', home_base_latitude: null, home_base_longitude: null });
+  });
+});
+

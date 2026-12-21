@@ -386,8 +386,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             // null empties it; undefined left the old text in place (275).
             description: editBandDescription.trim() || null,
             home_base_address: editBandCity.trim() || null,
-            // Emptied: its point goes too (hub review), so no travel from the old place.
-            ...(editBandCity.trim() ? {} : { home_base_latitude: null, home_base_longitude: null }),
+            // Its point follows the place (hub review): a picked one is written, an
+            // emptied or retyped place drops the old one, so no travel from the old place.
+            ...(editBandCoords
+              ? { home_base_latitude: editBandCoords.lat, home_base_longitude: editBandCoords.lng }
+              : editBandCity.trim() !== (activeBandDetails.home_base_address || '').trim()
+                ? { home_base_latitude: null, home_base_longitude: null }
+                : {}),
             // null takes the logo away; leaving the key out kept the old one (12-06).
             logo_url: editBandLogoUrl || null,
             // Only when changed: the other settings are not rewritten from a copy that may be old.
