@@ -1,0 +1,182 @@
+/**
+ * Block 8 "Stage and rider" in the gig's stage hook (Dec 20 feedback 258,
+ * 259, 260): what is saved, in which order, and what the screen is told.
+ * - 258: Share link first saves the suggested stage, then shares; a stage
+ *   that could not be saved is never shared.
+ * - 259: a stage changed after the venue agreed (the server's mark, 300) is
+ *   "changed after the venue agreed"; Send the new version makes the next
+ *   rider version and shares it.
+ * - 260: a save over another admin's change writes nothing and offers both;
+ *   "Use mine" writes my changes over theirs, keeping theirs elsewhere.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import type { StageData } from '@/lib/stagePlot';
+
+const calls: string[] = [];
+const svc = vi.hoisted(() => ({
+  getEventStage: vi.fn(),
+  getEventRider: vi.fn(),
+  riderShareLink: vi.fn(),
+  saveEventStage: vi.fn(),
+  saveEventStageChecked: vi.fn(),
+  newRiderVersion: vi.fn(),
+}));
+vi.mock('@/lib/services/eventStage', async (orig) => ({ ...(await orig<object>()), ...svc }));
+vi.mock('@/lib/services/bandStage', () => ({
+  getBandStage: vi.fn(async () => ({ data: null, error: null, available: true, mixes: true })),
+  getBandTerms: vi.fn(async () => ({ data: '', error: null })),
+  saveBandStage: vi.fn(async () => ({ error: null })),
+}));
+const share = vi.hoisted(() => ({ shareLink: vi.fn(), shareFile: vi.fn() }));
+vi.mock('@/lib/nativeFiles', () => share);
+vi.mock('@/lib/services/contracts', async (orig) => ({
+  ...(await orig<object>()),
+  updateContract: vi.fn(async (_id: string, patch: object) => ({ data: patch, error: null })),
+}));
+
+import { useEventStage } from '../useEventStage';
+
+const PLOT = { id: 'p1', name: 'Full band', widthM: 7.3, depthM: 4.9, items: [] };
+const stored: StageData = { plots: [PLOT], inputs: [], mixer: 'XR18', bandBrings: ['PA'], venueProvides: ['Power'], venueAgreed: false, showInfo: {}, monitorMixes: [] };
+const EMPTY: StageData = { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false, showInfo: {}, monitorMixes: [] };
+const rider = { id: 'r1', title: 'Technical rider', version: 3, status: 'sent', sentAt: '2026-12-01T15:00:00Z', viewedAt: null, answer: null };
+const lineup = [
+  { name: 'Leo M.', instrument: 'vocals' },
+  { name: 'Marta C.', instrument: 'drums' },
+];
+const opts = { eventId: 'gig-1', bandId: 'band-1', eventTitle: 'Rooftop Session', lineup, isAdmin: true, units: 'imperial' as const };
+
+beforeEach(() => {
+  calls.length = 0;
+  vi.clearAllMocks();
+  svc.getEventRider.mockResolvedValue({ data: rider, error: null });
+  svc.riderShareLink.mockImplementation(async () => {
+    calls.push('link');
+    return { data: 'https://app.bandwith.fun/rider.html?t=x', error: null };
+  });
+  share.shareLink.mockImplementation(async () => {
+    calls.push('share');
+    return 'shared';
+  });
+  svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, stage: StageData) => {
+    calls.push('save');
+    return { status: 'saved', revision: 1, stage };
+  });
+});
+
+describe('258: share the link of a suggested stage', () => {
+  it('saves the stage the admin sees, then shares the link', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: EMPTY, saved: false, updatedAt: null, revision: null, agreedResetAt: null }, error: null });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(svc.getEventStage).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isSuggestion).toBe(true);
+    const shown = result.current.stage!;
+    expect(shown.plots.length).toBeGreaterThan(0);
+    let res: string | undefined;
+    await act(async () => {
+      res = await result.current.shareRiderLink();
+    });
+    expect(res).toBe('shared');
+    expect(calls).toEqual(['save', 'link', 'share']);
+    expect(svc.saveEventStageChecked.mock.calls[0][2]).toMatchObject({ plots: shown.plots, inputs: shown.inputs });
+    expect(result.current.isSuggestion).toBe(false);
+  });
+
+  it('a stage that could not be saved is not shared', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: EMPTY, saved: false, updatedAt: null, revision: null, agreedResetAt: null }, error: null });
+    svc.saveEventStageChecked.mockImplementation(async () => {
+      calls.push('save');
+      return { status: 'failed', error: new Error('offline') };
+    });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(svc.getEventStage).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isSuggestion).toBe(true);
+    let res: string | undefined;
+    await act(async () => {
+      res = await result.current.shareRiderLink();
+    });
+    expect(res).toBe('failed');
+    expect(calls).toEqual(['save']);
+  });
+});
+
+describe('259: changed after the venue agreed', () => {
+  it('the server mark after the answer says so; Send the new version makes v4 and shares it', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 7, agreedResetAt: '2026-12-12T10:00:00Z' }, error: null });
+    svc.getEventRider.mockResolvedValue({ data: { ...rider, answer: { answer: 'ok', version: 3, at: '2026-12-10T15:00:00Z' } }, error: null });
+    svc.newRiderVersion.mockImplementation(async () => {
+      calls.push('version');
+      return { data: { ...rider, version: 4, status: 'draft', sentAt: null, answer: null }, error: null };
+    });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.changedAfterAgreed).toBe(true));
+    let res: string | undefined;
+    await act(async () => {
+      res = await result.current.sendNewVersion!();
+    });
+    expect(res).toBe('shared');
+    expect(calls).toEqual(['version', 'link', 'share']);
+    expect(result.current.rider?.version).toBe(4);
+  });
+
+  it('an answer given after the change counts instead', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 7, agreedResetAt: '2026-12-12T10:00:00Z' }, error: null });
+    svc.getEventRider.mockResolvedValue({ data: { ...rider, answer: { answer: 'changes', version: 3, at: '2026-12-13T15:00:00Z' } }, error: null });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.rider?.answer?.answer).toBe('changes'));
+    expect(result.current.changedAfterAgreed).toBe(false);
+  });
+});
+
+describe('260: two admins on the same stage', () => {
+  it('a save over the other change writes nothing, keeps mine, and "Use mine" writes my change over theirs', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    const theirs: StageData = { ...stored, mixer: 'X32', bandBrings: ['PA', 'Lights'], venueAgreed: true };
+    svc.saveEventStageChecked.mockImplementationOnce(async () => {
+      calls.push('save');
+      return { status: 'conflict', theirs, revision: 6, by: 'u-marta', byName: 'Marta Reyes' };
+    });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.mixer).toBe('XR18'));
+    const mine = { ...stored, venueProvides: ['Power', 'Two wedges'] };
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.save(mine);
+    });
+    expect(ok).toBe(false);
+    expect(svc.saveEventStageChecked.mock.calls[0][3]).toBe(4);
+    expect(result.current.conflict).toMatchObject({ byName: 'Marta Reyes', mine, theirs });
+    // Nothing of theirs was overwritten by the screen.
+    expect(result.current.stage?.mixer).toBe('X32');
+
+    await act(async () => {
+      ok = await result.current.resolveConflict!('mine');
+    });
+    expect(ok).toBe(true);
+    const [, , merged, expected] = svc.saveEventStageChecked.mock.calls[1];
+    expect(expected).toBe(6);
+    // My line over their stage: their mixer, list and the venue's answer stay.
+    expect(merged).toMatchObject({ mixer: 'X32', bandBrings: ['PA', 'Lights'], venueAgreed: true, venueProvides: ['Power', 'Two wedges'] });
+    expect(result.current.conflict).toBeNull();
+  });
+
+  it('"Use theirs" keeps their stage and drops my edit', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    const theirs: StageData = { ...stored, mixer: 'X32' };
+    svc.saveEventStageChecked.mockImplementationOnce(async () => ({ status: 'conflict', theirs, revision: 5, by: null, byName: null }));
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.mixer).toBe('XR18'));
+    await act(async () => {
+      await result.current.save({ ...stored, mixer: 'SQ5' });
+    });
+    await act(async () => {
+      await result.current.resolveConflict!('theirs');
+    });
+    expect(svc.saveEventStageChecked).toHaveBeenCalledTimes(1);
+    expect(result.current.stage?.mixer).toBe('X32');
+    expect(result.current.conflict).toBeNull();
+  });
+});
