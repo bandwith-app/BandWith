@@ -24,9 +24,9 @@ import { __resetPracticeSession, practiceStep, startPractice } from '../practice
 import { closeLyrics, currentLyricsDoc } from '../lyrics';
 
 const SONGS = [
-  { id: 's1', title: 'Superstition', lyrics: 'Very superstitious', bpm: 100, audio_url: null },
+  { id: 's1', title: 'Superstition', lyrics: 'Rooftop lights tonight', bpm: 100, audio_url: null },
   { id: 's2', title: 'Ferry Lights', lyrics: 'Ferry lights across the water', bpm: 120, audio_url: 'sb://song-files/b/ferry.m4a' },
-  { id: 's3', title: 'Valerie', lyrics: 'Well sometimes I go out', bpm: 112, audio_url: 'sb://song-files/b/valerie.m4a' },
+  { id: 's3', title: 'Valerie', lyrics: 'Harbor wind keeps calling', bpm: 112, audio_url: 'sb://song-files/b/valerie.m4a' },
 ];
 
 afterEach(() => {
