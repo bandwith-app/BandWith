@@ -165,10 +165,10 @@ describe('saveSongDraft', () => {
 });
 
 describe('case 67: bar 1 belongs to its file', () => {
-  const OLD = 'song-files/b1/old-take.mp3';
-  const NEW = 'song-files/b1/new-take.mp3';
+  const OLD = 'https://example.com/old-take.mp3';
+  const NEW = 'https://example.com/new-take.mp3';
   const withBar1 = (over: Record<string, unknown> = {}) => song({ audio_url: OLD, first_downbeat_ms: 1200, ...over } as Partial<Song>);
-  const swap = async (loaded: Song) => saveSongDraft(loaded, { ...draftOf(loaded), audio: { ref: NEW, file: null, link: '' } });
+  const swap = async (loaded: Song) => saveSongDraft(loaded, { ...draftOf(loaded), audio: { ref: '', file: null, link: NEW } });
 
   it('a new recording keeps bar 1 marked with the OLD file, in the same update', async () => {
     const loaded = withBar1();
