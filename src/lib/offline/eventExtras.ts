@@ -15,7 +15,8 @@ import { saveExistingGigSetlist, SetlistConflictError, type LoadedGigSetlist } f
 import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
-import { saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
+import { getEventMemberMoney, saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { persistComposerStage, type ComposerStagePayload } from '@/lib/services/composerStage';
 
 export interface QueuedSetlist {
@@ -98,6 +99,60 @@ export const takeOutRemoved = async (
     if (delErr) throw delErr;
   }
   return { before, removed };
+};
+
+/**
+ * The gig's total after a change made on a copy of its lineup: queued with the
+ * edit as a difference, worked out from the server's rows when it is sent.
+ */
+export interface QueuedFeeChange {
+  /** The change to the extra band fee. */
+  extra: number;
+  /** Set once worked out: a second try never moves the total twice. */
+  from?: number;
+  to?: number;
+}
+
+/**
+ * What the gig's total becomes (undefined: nothing to write). To be called
+ * before anyone is taken off: their fee on the server is what comes off.
+ * `lineup` and `base` are the queued ones (LineupChanges): a row in `base` was
+ * already on the lineup, the others are new; who is only in `base` leaves.
+ * Records `from` and `to` on `change`. Throws when it can't be read.
+ */
+export const feeAfterChange = async (
+  eventId: string,
+  { lineup, base }: { lineup: readonly LineupRow[]; base: readonly string[] },
+  change: QueuedFeeChange,
+): Promise<number | undefined> => {
+  const price = await getEventPrivate([eventId]);
+  if (price.error) throw price.error;
+  const row = price.data.find((r) => r.event_id === eventId);
+  if (!row) return undefined;
+  const current = Number(row.private.fee) || 0;
+  let delta: number;
+  if (change.to !== undefined) {
+    if (current === change.to) return undefined;
+    delta = change.to - (change.from ?? 0);
+  } else {
+    const money = await getEventMemberMoney([eventId]);
+    if (money.error) throw money.error;
+    const feeOf = new Map(money.data.map((m) => [m.user_id, Number(m.fee) || 0]));
+    const loaded = new Set(base);
+    const staying = new Set(lineup.map((r) => r.user_id));
+    delta = change.extra;
+    for (const r of lineup) {
+      // Changed here, removed meanwhile: not put back, so not counted.
+      if (loaded.has(r.user_id) && !feeOf.has(r.user_id)) continue;
+      delta += (Number(r.fee) || 0) - (feeOf.get(r.user_id) ?? 0);
+    }
+    for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
+  }
+  const next = Math.max(0, Math.round((current + delta) * 100) / 100);
+  if (next === current) return undefined;
+  change.from = current;
+  change.to = next;
+  return next;
 };
 
 /**

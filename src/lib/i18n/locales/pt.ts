@@ -6842,6 +6842,7 @@ const dict: Dictionary = {
   "Could not restore the setlist": "Não foi possível restaurar a setlist",
   "Couldn’t load the lineup. Saving leaves it as it is.": "Não foi possível carregar a formação. Ao salvar, ela fica como está.",
   "This gig changed meanwhile. Open it again.": "Este show mudou nesse meio-tempo. Abra-o de novo.",
+  'Not loaded': 'Não carregada',
 };
 
 export default dict;

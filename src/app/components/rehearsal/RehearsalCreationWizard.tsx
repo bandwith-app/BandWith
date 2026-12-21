@@ -53,8 +53,9 @@ import { sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
-import { readEditLineup, type EditLineup } from '@/lib/services/editLineup';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { defaultSeriesEnd, readSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
@@ -140,6 +141,7 @@ interface EditingEvent {
   memberFeeMap?: Record<string, string>;
   /** false: the lineup could not be read as the form opened (#118). */
   lineupKnown?: boolean;
+  lineupFromCopy?: boolean;
 }
 
 interface Props {
@@ -540,13 +542,32 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   const [reread, setReread] = useState<EditLineup | null>(null);
   const [rereading, setRereading] = useState(false);
   const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
+  // The read failed and this phone had a copy (see the gig form).
+  const opened = reread ?? editingEvent;
+  const fromCopy = isEditing && !!opened?.lineupFromCopy;
+  const changesOnCopy = () => {
+    const ids = data.audienceIds.length ? data.audienceIds : data.members.map(m => m.id);
+    return lineupChanges(
+      opened!,
+      ids.map(id => {
+        const m = data.members.find(x => x.id === id);
+        // No fee field here: who was on it keeps theirs.
+        return { id, role: m?.role, fee: opened?.memberUserIds?.includes(id) ? opened.memberFeeMap?.[id] : m?.fee };
+      }),
+      0,
+      currentUserId ?? undefined,
+    );
+  };
   const retryLineup = async () => {
     if (!editingEvent?.eventId) return;
     setRereading(true);
     const next = await readEditLineup(editingEvent.eventId);
     setRereading(false);
     if (!next.lineupKnown) return;
-    setData(prev => ({ ...prev, audienceIds: next.memberUserIds }));
+    const mine = fromCopy ? changesOnCopy() : null;
+    const off = new Set(mine?.base);
+    const added = mine?.rows.map(r => r.user_id).filter(id => !next.memberUserIds.includes(id)) ?? [];
+    setData(prev => ({ ...prev, audienceIds: [...next.memberUserIds.filter(id => !off.has(id)), ...added] }));
     setReread(next);
   };
   const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
@@ -623,6 +644,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
       // Unread: nothing about the lineup is sent (an empty pick would mean everyone).
       ...(lineupUnread ? { members: [], audienceIds: [], _lineupKnown: false } : {}),
+      ...(fromCopy ? { _lineupChanges: changesOnCopy() } : {}),
     };
     let saved: boolean | void;
     try {
@@ -1727,13 +1749,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           onToggle={() => toggleEditSection('roster')}
           stepNumber="03"
           title={t('Band roster')}
-          summary={lineupUnread ? couldNotLoadLineup : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          summary={lineupUnread ? t('Not loaded') : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
           hasWarning={lineupUnread}
         >
           {lineupUnread ? (
             <LoadFailed compact message={couldNotLoadLineup} onRetry={retryLineup} retrying={rereading} />
           ) : (
           <>
+          {fromCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={retryLineup} />}
           <div className="flex gap-2">
             <Selector size="md" selected={isAllSelected} onClick={() => setData(prev => ({ ...prev, audienceIds: [] }))}>
               {t('Select all')} · {totalAvailable}

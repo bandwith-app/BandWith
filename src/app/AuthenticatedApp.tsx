@@ -143,7 +143,7 @@ import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newUuid } from "@/lib/uuid";
-import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
+import { feeAfterChange, replayEventExtras, takeOutRemoved, type QueuedEventExtras, type QueuedFeeChange } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
@@ -240,7 +240,7 @@ import { directChatName } from "@/lib/formerMember";
 import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
-import { onlineLineup, readEditLineup } from "@/lib/services/editLineup";
+import { onlineLineup, readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
 import { changeGigStatus } from "@/lib/services/gigStatus";
 import { newEventInvites } from "@/lib/eventLineup";
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from "@/lib/services/eventPrivate";
@@ -3310,7 +3310,7 @@ export default function AuthenticatedApp() {
     }
 
     const lineup = selectedEvent.eventId
-      ? await readEditLineup(selectedEvent.eventId)
+      ? await readEditLineup(selectedEvent.eventId, eventMembersMap[selectedEvent.eventId])
       : { memberUserIds: [], memberFeeMap: {}, lineupKnown: true };
 
     setEditingEventData({ ...selectedEvent, ...lineup } as typeof selectedEvent);
@@ -4509,6 +4509,17 @@ export default function AuthenticatedApp() {
         eventData.recurrence_rule = null;
       }
 
+      // An edit made on this phone's copy of the lineup (#118): only the changes
+      // against it are written, and the total moves by their difference.
+      const copyEdit: LineupChanges | null = data._editing && data._lineupChanges ? data._lineupChanges : null;
+      const copyLineup = copyEdit && (copyEdit.rows.length || copyEdit.base.length) ? { lineup: copyEdit.rows, lineupBase: copyEdit.base } : null;
+      let money: QueuedFeeChange | undefined;
+      // "Fee TBD" switched on here: the total is 0, not a difference.
+      if (copyEdit && !isRehearsalWizard && !(data.feeTbd && !data._wasFeeTbd)) {
+        delete eventData.fee;
+        if (copyLineup || copyEdit.extra) money = { extra: copyEdit.extra };
+      }
+
       // Event to-dos (create modal, template or rehearsal wizard). Ids count
       // as saved only when the form loaded them from this event.
       const originalTaskIds: string[] = Array.isArray(data._originalTaskIds) ? data._originalTaskIds : [];
@@ -4548,6 +4559,9 @@ export default function AuthenticatedApp() {
       let removedOnEdit: string[] = [];
       /** The lineup this save writes, or why none is written. */
       const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
+        if (isEdit && copyEdit) {
+          return copyLineup ? { members: copyEdit.rows.map((r) => ({ id: r.user_id })) } : { skip: 'no lineup change' };
+        }
         // Editing a gig down to nobody (the admin took themselves off too).
         const clearing = !!(isEdit && data._lineupCleared && !data.members?.length);
         if (!data.members?.length && !clearing) return { skip: 'no members in payload' };
@@ -4565,7 +4579,7 @@ export default function AuthenticatedApp() {
       let lineupReadFirst: Map<string, string> | null = null;
       // Dec 20 feedback #118: the lineup this form was opened with. Only who
       // was taken off it leaves; who another admin added meanwhile stays.
-      const lineupBase: string[] | null = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
+      const lineupBase: string[] | null = copyEdit ? copyEdit.base : Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
       let keptMeanwhile = 0;
       let keptIds: string[] = [];
       let goneMeanwhile: string[] = [];
@@ -4575,7 +4589,7 @@ export default function AuthenticatedApp() {
         try {
           const wantedIds: string[] = plan.members.map((m: any) => m.id);
           const { before, removed } = await takeOutRemoved(eventId, wantedIds, lineupBase);
-          if (lineupBase) {
+          if (lineupBase && !copyEdit) {
             keptIds = before.filter((r) => !wantedIds.includes(r.user_id) && !lineupBase.includes(r.user_id)).map((r) => r.user_id);
             keptMeanwhile = keptIds.length;
           }
@@ -4590,6 +4604,11 @@ export default function AuthenticatedApp() {
         const plan = lineupToSave(isEdit);
         if ('skip' in plan) return plan.skip;
         const membersToInvite = plan.members;
+        if (isEdit && copyLineup) {
+          const failed = await replayEventExtras(eventId, copyLineup);
+          addedOnEdit = copyLineup.lineup.map((r) => r.user_id).filter((id) => !copyLineup.lineupBase.includes(id) && id !== user?.id);
+          return failed.length ? 'insert errors: lineup' : 'OK';
+        }
         const readFirst: Map<string, string> | null = isEdit ? lineupReadFirst : null;
 
         // Edit = diff: keep everyone's RSVP (status, responded_at, reason),
@@ -4749,7 +4768,9 @@ export default function AuthenticatedApp() {
         if (drafts.length > 0 || originalTaskIds.length > 0) {
           extras.tasks = { drafts, originalIds: originalTaskIds, eventDate: date || null };
         }
-        if (isEdit && queuedMembers.length > 0) {
+        if (isEdit && copyEdit) {
+          Object.assign(extras, copyLineup);
+        } else if (isEdit && queuedMembers.length > 0) {
           extras.lineup = queuedMembers.map((m: any) => ({ user_id: m.id, role: m.role, fee: m.fee, status: m.status }));
           // Only the change from the lineup the wizard opened with (A3).
           if (Array.isArray(data._loadedMemberIds)) extras.lineupBase = data._loadedMemberIds;
@@ -4768,6 +4789,7 @@ export default function AuthenticatedApp() {
             eventId: editingId,
             updates: { ...eventData, _isPendingSync: true },
             extras: offlineExtras(true),
+            ...(money ? { money } : {}),
           });
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
@@ -4835,6 +4857,13 @@ export default function AuthenticatedApp() {
       if (data._editing && data._editingEventId) {
         // A date just moved on its own has its edits saved: only a setlist
         // made now is linked (no date/time/venue change, so no second notice).
+        if (money) {
+          const fee = await withFastTimeout(
+            feeAfterChange(data._editingEventId, { lineup: copyLineup?.lineup ?? [], base: copyLineup?.lineupBase ?? [] }, money),
+            4500,
+          );
+          if (fee !== undefined) eventData.fee = fee;
+        }
         if (!movedHere) await withFastTimeout(takeOutFirst(data._editingEventId), 4500).catch(() => undefined);
         // Taken off before an update that then failed: off they stay, so they hear it now.
         const tellTakenOff = () => {

@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras, feeAfterChange } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -708,6 +708,16 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
   return real ? { id: real, orphaned: false } : { id: eventId, orphaned: true };
 };
 
+/** Stores what was worked out for a queued edit, so a later try (or start) knows it. */
+const keepMoney = (mutation: OfflineMutation, owner: string | null) =>
+  withQueueLock(async () => {
+    const key = getOfflineQueueKey(owner);
+    const stored = await readQueue(key);
+    if (!stored) return;
+    const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, money: mutation.payload.money } } : m));
+    if (!(await setOfflineItem(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
+  });
+
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
@@ -884,6 +894,19 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
+      // An edit made on a copy of the lineup (#118): the total moves by what was
+      // changed, from the server's rows, read before anyone is taken off.
+      const money = mutation.payload?.money;
+      if (money) {
+        try {
+          delete cleanUpdates.fee;
+          const fee = await feeAfterChange(target.id, { lineup: extras?.lineup ?? [], base: extras?.lineupBase ?? [] }, money);
+          if (fee !== undefined) cleanUpdates.fee = fee;
+          await keepMoney(mutation, owner);
+        } catch (error) {
+          return { ok: false, error };
+        }
+      }
       // Who was taken off leaves first: a new date asks the lineup again (258), not them (final
       // audit #14). Not done now: the lineup step below does it, as before.
       if (extras?.lineup) {

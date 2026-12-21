@@ -74,8 +74,9 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
-import { readEditLineup, type EditLineup } from '@/lib/services/editLineup';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
@@ -186,6 +187,7 @@ interface CreateEventModalProps {
     memberUserIds?: string[];
     /** false: every read of the lineup failed, so it may be missing people (#118). */
     lineupKnown?: boolean;
+    lineupFromCopy?: boolean;
     memberFeeMap?: Record<string, string>;
   } | null;
   /** Reopen an unfinished "New gig" saved as a draft (lib/wizardDrafts). */
@@ -982,7 +984,20 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [reread, setReread] = useState<EditLineup | null>(null);
   const [rereading, setRereading] = useState(false);
   const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
-  const openedMemberIds = reread?.memberUserIds ?? editingEvent?.memberUserIds;
+  const opened = reread ?? editingEvent;
+  const openedMemberIds = opened?.memberUserIds;
+  // The read failed and this phone had a copy: the part works on it, and only
+  // the admin's changes against it are sent.
+  const fromCopy = isEditing && !!opened?.lineupFromCopy;
+  const uidOf = (id: string) => MEMBERS.find(m => m.id === id || m.user_id === id)?.user_id || id;
+  // The fees as the form holds them ("Fee TBD" switched on here means 0 for everyone).
+  const lineupNow = () =>
+    selectedMembers.map(id => ({
+      id: uidOf(id),
+      role: MEMBERS.find(m => m.id === id || m.user_id === id)?.role || 'Member',
+      fee: feeTbd ? (wasFeeTbd ? opened?.memberFeeMap?.[uidOf(id)] || '0' : '0') : memberFees[id] || '0',
+    }));
+  const extraChange = () => (parseFloat(extraBandFee) || 0) - (parseFloat(extraBeyond(opened?.memberFeeMap)) || 0);
   const retryLineup = async () => {
     if (!editingEvent?.eventId) return;
     setRereading(true);
@@ -990,11 +1005,21 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setRereading(false);
     if (!next.lineupKnown) return;
     const idOf = (uid: string) => MEMBERS.find(m => m.user_id === uid)?.id || uid;
-    setSelectedMembers(next.memberUserIds.map(idOf));
-    setMemberFees(Object.fromEntries(next.memberUserIds.map(uid => [idOf(uid), next.memberFeeMap[uid] || '0'])));
-    setExtraBandFee(extraBeyond(next.memberFeeMap));
+    // What the admin had changed on the copy stays, on top of what was just read.
+    const mine = fromCopy ? lineupChanges(opened!, lineupNow(), extraChange()) : null;
+    const fees: Record<string, string> = { ...next.memberFeeMap };
+    let ids = next.memberUserIds;
+    mine?.rows.forEach(r => {
+      if (!mine.base.includes(r.user_id) && !ids.includes(r.user_id)) ids = [...ids, r.user_id];
+      fees[r.user_id] = String(r.fee);
+    });
+    const off = new Set(mine?.base.filter(id => !mine.rows.some(r => r.user_id === id)));
+    ids = ids.filter(id => !off.has(id));
+    setSelectedMembers(ids.map(idOf));
+    setMemberFees(Object.fromEntries(ids.map(uid => [idOf(uid), fees[uid] || '0'])));
+    if (!mine?.extra) setExtraBandFee(extraBeyond(next.memberFeeMap));
     // What was just read is not a change of the user's.
-    rebaseEdit();
+    if (!mine || (mine.base.length === 0 && mine.rows.length === 0 && !mine.extra)) rebaseEdit();
     setReread(next);
   };
   const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
@@ -1203,6 +1228,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       ...(isEditing && openedMemberIds ? { _loadedMemberIds: [...openedMemberIds] } : {}),
       // Unread: no lineup is sent at all, and nobody is "kept meanwhile" (L5).
       ...(lineupUnread ? { _lineupKnown: false } : {}),
+      // On a copy: only what was changed against it is written.
+      ...(fromCopy ? { _lineupChanges: lineupChanges(opened!, lineupNow(), feeTbd ? 0 : extraChange(), currentUserId) } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,
@@ -2471,7 +2498,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onToggle={() => toggleEditSection('team_pay')}
         stepNumber="03"
         title={t('Band & compensation')}
-        summary={lineupUnread ? couldNotLoadLineup : t('{count} of {musicians} · Total {amount}', {
+        summary={lineupUnread ? t('Not loaded') : t('{count} of {musicians} · Total {amount}', {
           count: selectedMembers.length,
           musicians: musiciansText(MEMBERS.length),
           amount: `${currencySymbol}${grandTotalFee}`,
@@ -2485,6 +2512,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </>
         ) : (
         <>
+        {fromCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={retryLineup} />}
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
