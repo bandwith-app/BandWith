@@ -19,7 +19,9 @@
  *   another stay together, and a title the format cannot carry (a "›", or
  *   spaces at either end) makes its whole file one unit, listed by file.
  * - Before running, the shard lists itself through --test-list and fails
- *   unless Playwright selects exactly the tests it was given.
+ *   unless Playwright selects exactly the tests it was given. An empty shard
+ *   (Playwright exits 0 for an empty list) fails too, unless the suite has
+ *   fewer units than shards.
  *
  * Usage (CI):
  *   node scripts/e2e-split.mjs --config e2e/playwright.config.ts \
@@ -104,9 +106,20 @@ fallbacks.cache = new WeakMap();
  */
 export const SKIPPED_COST = 3.7;
 
+/**
+ * The key of a test in e2e/timings: its title path without trailing " @tag"
+ * tokens. The list reporter appends the tags a test gets from its options
+ * (`test(title, { tag }, ...)`) after the title, and --list has the title
+ * alone; a tag written in the title itself is never repeated. Dropping trailing
+ * tags on both sides makes the two meet whichever way the tag was given.
+ */
+export function timingKey(titles) {
+  return titles.join(SEP).replace(/(?: @\S+)+$/, '');
+}
+
 /** Expected seconds for one test. */
 export function estimateCost(test, timings) {
-  const measured = timings?.tests?.[test.file]?.[test.project]?.[test.titles.join(SEP)];
+  const measured = timings?.tests?.[test.file]?.[test.project]?.[timingKey(test.titles)];
   if (typeof measured === 'number') return measured > 0 ? measured : (timings.skippedCost ?? SKIPPED_COST);
   const fb = fallbacks(timings ?? {});
   return fb.fileMean.get(`${test.project}|${test.file}`) ?? fb.projectMedian.get(test.project) ?? fb.overall;
@@ -169,22 +182,40 @@ function units(tests, timings, serialFiles) {
  * Split the tests into `count` shards of about the same expected time
  * (longest units first, each to the least loaded shard). Deterministic.
  * @param {{ serialFiles?: Set<string> }} [options] files whose tests must stay together
- * @returns {{ index: number, load: number, tests: object[], lines: string[] }[]}
+ * @returns {{ index: number, load: number, units: number, tests: object[], lines: string[] }[]}
  */
 export function splitTests(tests, timings, count, options = {}) {
   if (!Number.isInteger(count) || count < 1) throw new Error(`e2e-split: bad shard count ${count}`);
   const list = units(tests, timings, options.serialFiles ?? new Set());
   list.sort((a, b) => b.cost - a.cost || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const shards = Array.from({ length: count }, (_, index) => ({ index, load: 0, tests: [], lines: [] }));
+  const shards = Array.from({ length: count }, (_, index) => ({ index, load: 0, units: 0, tests: [], lines: [] }));
   for (const u of list) {
     let best = shards[0];
     for (const s of shards) if (s.load < best.load - 1e-9) best = s;
     best.load += u.cost;
+    best.units += 1;
     best.tests.push(...u.tests);
     best.lines.push(...u.lines);
   }
   for (const s of shards) s.lines.sort();
   return shards;
+}
+
+/**
+ * Whether a shard may run with no tests. Playwright exits 0 for an empty
+ * --test-list, so an empty shard would pass green without running anything:
+ * that is only right when the suite has fewer units than shards.
+ * @returns {{ level: 'ok' | 'notice' | 'error', message?: string }}
+ */
+export function emptyShardCheck(shards, index) {
+  const mine = shards[index];
+  if (mine.tests.length > 0) return { level: 'ok' };
+  const units = shards.reduce((a, s) => a + s.units, 0);
+  const where = `shard ${index + 1}/${shards.length}`;
+  if (units >= shards.length) {
+    return { level: 'error', message: `e2e-split: ${where} got no tests, but the suite has ${units} units for ${shards.length} shards` };
+  }
+  return { level: 'notice', message: `e2e-split: ${where} has no tests (the suite has only ${units} units for ${shards.length} shards)` };
 }
 
 /** The --test-list file for one shard. */
@@ -217,7 +248,8 @@ export function parseLogLine(raw, prefix) {
   const line = raw.replace(/\x1b\[[0-9;]*m/g, '').trimEnd();
   const m = LOG_LINE.exec(line);
   if (!m || !m[3].startsWith(prefix)) return null;
-  const title = m[4].replace(/ \(retry #\d+\)$/, '');
+  // "… (retry #1)" after the title and its tags; then the tags (timingKey).
+  const title = timingKey([m[4].replace(/ \(retry #\d+\)$/, '')]);
   const unit = m[6] === 'ms' ? 0.001 : m[6] === 'm' ? 60 : 1;
   return {
     status: STATUS[m[1]],
@@ -293,6 +325,17 @@ function main(all) {
   const loads = shards.map((s) => Math.round(s.load / 60));
   console.log(`e2e-split: ${tests.length} tests over ${total} shards; expected test minutes per shard: ${loads.join(' ')}`);
   console.log(`e2e-split: shard ${current}/${total} takes ${mine.tests.length} tests (~${Math.round(mine.load / 60)} test minutes)`);
+
+  // An empty --test-list runs nothing and exits 0: never let that pass by mistake.
+  const empty = emptyShardCheck(shards, current - 1);
+  if (empty.level === 'error') {
+    console.error(`::error::${empty.message}`);
+    process.exit(1);
+  }
+  if (empty.level === 'notice') {
+    console.log(`::notice::${empty.message}`);
+    return;
+  }
 
   // Proof before running: Playwright selects exactly this shard's tests.
   const picked = collectTests(listTests(config, [...filters, '--test-list', out]));

@@ -8,7 +8,17 @@
  * durations in e2e/timings, and every test must still run exactly once.
  */
 import { describe, expect, it } from 'vitest';
-import { SKIPPED_COST, collectTests, estimateCost, parseLogLine, parseTestList, splitTests, testListText } from './e2e-split.mjs';
+import {
+  SKIPPED_COST,
+  collectTests,
+  emptyShardCheck,
+  estimateCost,
+  parseLogLine,
+  parseTestList,
+  splitTests,
+  testListText,
+  timingKey,
+} from './e2e-split.mjs';
 
 type T = { project: string; file: string; titles: string[]; id: string };
 
@@ -163,6 +173,28 @@ describe('splitTests', () => {
   });
 });
 
+// Playwright 1.65 exits 0 for an empty --test-list: a shard that got no tests
+// would pass green without running anything.
+describe('emptyShardCheck', () => {
+  const four = Array.from({ length: 4 }, (_, i) => t('phone', `e${i}.spec.ts`, `test ${i}`));
+  it('passes a shard that has tests', () => {
+    const shards = splitTests(four, timings([]), 4);
+    expect(shards.every((s: { tests: T[] }) => s.tests.length === 1)).toBe(true);
+    expect(emptyShardCheck(shards, 0)).toEqual({ level: 'ok' });
+  });
+  it('fails an empty shard when the suite has at least as many units as shards', () => {
+    // Zero-cost units all land on the first shard: the others are empty.
+    const shards = splitTests(four, { ...timings(four.map((x): [T, number] => [x, 0])), skippedCost: 0 }, 4);
+    const empty = shards.findIndex((s: { tests: T[] }) => s.tests.length === 0);
+    expect(empty).toBeGreaterThanOrEqual(0);
+    expect(emptyShardCheck(shards, empty)).toMatchObject({ level: 'error', message: expect.stringMatching(/got no tests.*4 units for 4 shards/) });
+  });
+  it('only notes an empty shard when there are fewer units than shards', () => {
+    const shards = splitTests(four.slice(0, 2), timings([]), 4);
+    expect(emptyShardCheck(shards, 3)).toMatchObject({ level: 'notice', message: expect.stringMatching(/only 2 units for 4 shards/) });
+  });
+});
+
 describe('estimateCost', () => {
   const known = t('phone', 'k.spec.ts', 'known');
   const sib = t('phone', 'k.spec.ts', 'sibling');
@@ -218,5 +250,25 @@ describe('parseLogLine', () => {
     expect(parseLogLine('2026-12-19T15:31:11Z   ✓    1 [p] › e2e/site/a.spec.ts:1:1 › t (850ms)', 'e2e/site/')?.seconds).toBeCloseTo(0.85);
     expect(parseLogLine('2026-12-19T15:31:11Z   -    3 [p] › e2e/site/a.spec.ts:1:1 › skipped one', 'e2e/site/')?.status).toBe('skipped');
     expect(parseLogLine('2026-12-19T15:31:11Z Running 181 tests using 3 workers', 'e2e/specs/')).toBeNull();
+  });
+  // 12-20: the reporter appends a test's option tags ({ tag }) after its title,
+  // and --list has the title alone: 73/91 lifecycle and ~180/1416 site tests
+  // never met their timing.
+  it('drops the tags the reporter appends, so the key meets the listed title', () => {
+    const line = '2026-12-20T10:00:00Z   ✓   4 [phone-portrait] › e2e/specs/xstate-lifecycles.spec.ts:79:11 › Model › Poll: OPEN → KEEP @phone-portrait-only (retry #1) (9.5s)';
+    const row = parseLogLine(line, 'e2e/specs/');
+    expect(row).toMatchObject({ titles: ['Model', 'Poll: OPEN → KEEP'], seconds: 9.5 });
+    const listed = t('phone-portrait', 'xstate-lifecycles.spec.ts', 'Model', 'Poll: OPEN → KEEP');
+    expect(estimateCost(listed, timings([[{ ...listed, titles: row!.titles }, 9.5]]))).toBe(9.5);
+  });
+  it('matches a tag written in the title itself the same way', () => {
+    // Never repeated by the reporter, still in the listed title.
+    const listed = t('phone-portrait', 'r.spec.ts', 'residency: one card @smoke');
+    const row = parseLogLine('2026-12-20T10:00:00Z   ✓   4 [phone-portrait] › e2e/specs/r.spec.ts:63:1 › residency: one card @smoke (12s)', 'e2e/specs/');
+    expect(row?.titles).toEqual(['residency: one card']);
+    expect(timingKey(listed.titles)).toBe(timingKey(row!.titles));
+    expect(estimateCost(listed, timings([[{ ...listed, titles: row!.titles }, 12]]))).toBe(12);
+    // A tag inside the title is kept.
+    expect(timingKey(['A', '@smoke from Calendar search'])).toBe('A › @smoke from Calendar search');
   });
 });

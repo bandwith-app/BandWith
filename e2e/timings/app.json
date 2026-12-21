@@ -233,36 +233,36 @@
   },
   "chat-not-sent.spec.ts": {
    "android": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 7.3
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 7.3
    },
    "duo-book": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 12.8
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 12.8
    },
    "duo-closed": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 10.5
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 10.5
    },
    "duo-closed-landscape": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 12.7
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 12.7
    },
    "duo-laptop": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 12.9
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 12.9
    },
    "duo-open": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 12.2
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 12.2
    },
    "ipad-landscape": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 11.7,
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 11.7,
     "a message that was not sent › closed offline, the waiting message is sent with the chat closed, once": 12.5,
     "a message that was not sent › opened offline, the chat still takes a message and sends it once back online": 10.9
    },
    "ipad-portrait": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 12.9
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 12.9
    },
    "phone-landscape": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 10.7
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 10.7
    },
    "phone-portrait": {
-    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online @smoke": 11.4,
+    "a message that was not sent › a waiting message: Try again and Delete are 44 px targets, and it is sent once back online": 11.4,
     "a message that was not sent › closed offline, the waiting message is sent with the chat closed, once": 11.9,
     "a message that was not sent › opened offline, the chat still takes a message and sends it once back online": 10.6
    }
@@ -1099,8 +1099,8 @@
   },
   "gig-date-reask.spec.ts": {
    "duo-book": {
-    "a new date asks the lineup again on the Duo @duo-book": 22.8,
-    "a one-off rehearsal on the Duo @duo-book": 23.5
+    "a new date asks the lineup again on the Duo": 22.8,
+    "a one-off rehearsal on the Duo": 23.5
    },
    "ipad-landscape": {
     "a new date: the sheet says the lineup is asked again, and their yes goes back to not answered": 20.1,
@@ -1869,34 +1869,34 @@
   },
   "invite-answered-cta.spec.ts": {
    "android": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 9.4
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 9.4
    },
    "duo-book": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 18.9
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 18.9
    },
    "duo-closed": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 16.2
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 16.2
    },
    "duo-closed-landscape": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 14.1
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 14.1
    },
    "duo-laptop": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 17.9
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 17.9
    },
    "duo-open": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 20.2
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 20.2
    },
    "ipad-landscape": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 17.1
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 17.1
    },
    "ipad-portrait": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 16.8
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 16.8
    },
    "phone-landscape": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 15.1
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 15.1
    },
    "phone-portrait": {
-    "member › an answered invitation: \"Change your answer\" is whole on screen @smoke": 12
+    "member › an answered invitation: \"Change your answer\" is whole on screen": 12
    }
   },
   "ipad-player-switch.spec.ts": {
@@ -3582,46 +3582,46 @@
   },
   "quote-balance.spec.ts": {
    "android": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 9.9,
-    "Final balance as member › a member never sees the balance @smoke": 10.1,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 1.1,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 0.9,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 1.2
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 9.9,
+    "Final balance as member › a member never sees the balance": 10.1,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 1.1,
+    "The client page with a balance › once paid, it says thank you and stops asking": 0.9,
+    "The client page with a balance › shows what is due, how to pay and the same document": 1.2
    },
    "duo-book": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 15.6,
-    "Final balance as member › a member never sees the balance @smoke": 14.4,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 2.1,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 1.8,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.2
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 15.6,
+    "Final balance as member › a member never sees the balance": 14.4,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 2.1,
+    "The client page with a balance › once paid, it says thank you and stops asking": 1.8,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.2
    },
    "duo-closed": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 15.5,
-    "Final balance as member › a member never sees the balance @smoke": 12.2,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 1.9,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 1.8,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.2
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 15.5,
+    "Final balance as member › a member never sees the balance": 12.2,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 1.9,
+    "The client page with a balance › once paid, it says thank you and stops asking": 1.8,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.2
    },
    "duo-closed-landscape": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 13.7,
-    "Final balance as member › a member never sees the balance @smoke": 11.7,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 1.8,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 1.5,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.2
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 13.7,
+    "Final balance as member › a member never sees the balance": 11.7,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 1.8,
+    "The client page with a balance › once paid, it says thank you and stops asking": 1.5,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.2
    },
    "duo-laptop": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 19.5,
-    "Final balance as member › a member never sees the balance @smoke": 17.4,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 2.4,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 2.2,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.7
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 19.5,
+    "Final balance as member › a member never sees the balance": 17.4,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 2.4,
+    "The client page with a balance › once paid, it says thank you and stops asking": 2.2,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.7
    },
    "duo-open": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 18.2,
-    "Final balance as member › a member never sees the balance @smoke": 15,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 2.2,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 2.3,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 3.1
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 18.2,
+    "Final balance as member › a member never sees the balance": 15,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 2.2,
+    "The client page with a balance › once paid, it says thank you and stops asking": 2.3,
+    "The client page with a balance › shows what is due, how to pay and the same document": 3.1
    },
    "ipad-landscape": {
     "Final balance as admin › \"Mark as paid\" marks the gig paid, and Undo brings it back": 14,
@@ -3629,29 +3629,29 @@
     "Final balance as admin › a deposit not recorded yet: asked for the whole total, until it is marked received": 20.8,
     "Final balance as admin › no bank details or Stripe link: only cash, with a way to set them up": 16.6,
     "Final balance as admin › sending by email publishes the balance on the client page and records it": 15.2,
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 14.9,
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 14.9,
     "Final balance as admin › the gig fee instead of the quote total, and other payments, change the amount": 13.8,
-    "Final balance as member › a member never sees the balance @smoke": 14.9,
+    "Final balance as member › a member never sees the balance": 14.9,
     "The client page and the deposit (168) › before accepting: the deposit is named, how to pay it is not shown yet": 1.9,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 2.2,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 2.2,
     "The client page and the deposit (168) › the band recorded the deposit: thank you, nothing more to pay": 1.8,
     "The client page with a balance › in the client's language": 1.9,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 2.1,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.5
+    "The client page with a balance › once paid, it says thank you and stops asking": 2.1,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.5
    },
    "ipad-portrait": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 15.7,
-    "Final balance as member › a member never sees the balance @smoke": 14.5,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 2,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 1.9,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.3
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 15.7,
+    "Final balance as member › a member never sees the balance": 14.5,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 2,
+    "The client page with a balance › once paid, it says thank you and stops asking": 1.9,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.3
    },
    "phone-landscape": {
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 17.4,
-    "Final balance as member › a member never sees the balance @smoke": 12.9,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 1.9,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 2.1,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.1
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 17.4,
+    "Final balance as member › a member never sees the balance": 12.9,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 1.9,
+    "The client page with a balance › once paid, it says thank you and stops asking": 2.1,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.1
    },
    "phone-portrait": {
     "Final balance as admin › \"Mark as paid\" marks the gig paid, and Undo brings it back": 15.2,
@@ -3659,15 +3659,15 @@
     "Final balance as admin › a deposit not recorded yet: asked for the whole total, until it is marked received": 22,
     "Final balance as admin › no bank details or Stripe link: only cash, with a way to set them up": 16,
     "Final balance as admin › sending by email publishes the balance on the client page and records it": 15.1,
-    "Final balance as admin › the balance sheet fits every screen and says what is still due @smoke": 15.7,
+    "Final balance as admin › the balance sheet fits every screen and says what is still due": 15.7,
     "Final balance as admin › the gig fee instead of the quote total, and other payments, change the amount": 13.5,
-    "Final balance as member › a member never sees the balance @smoke": 12.9,
+    "Final balance as member › a member never sees the balance": 12.9,
     "The client page and the deposit (168) › before accepting: the deposit is named, how to pay it is not shown yet": 1.7,
-    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link @smoke": 1.9,
+    "The client page and the deposit (168) › once accepted: how to pay the deposit, with Copy and the band's card link": 1.9,
     "The client page and the deposit (168) › the band recorded the deposit: thank you, nothing more to pay": 1.7,
     "The client page with a balance › in the client's language": 2,
-    "The client page with a balance › once paid, it says thank you and stops asking @smoke": 2.1,
-    "The client page with a balance › shows what is due, how to pay and the same document @smoke": 2.3
+    "The client page with a balance › once paid, it says thank you and stops asking": 2.1,
+    "The client page with a balance › shows what is due, how to pay and the same document": 2.3
    }
   },
   "quote-number-picker.spec.ts": {
@@ -4120,44 +4120,44 @@
   },
   "residency.spec.ts": {
    "android": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 9.5,
-    "residency: one card in the calendar, its page with every night @smoke": 9.5
+    "residency: created from the gig wizard, every night in one tap": 9.5,
+    "residency: one card in the calendar, its page with every night": 9.5
    },
    "duo-book": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 17.9,
-    "residency: one card in the calendar, its page with every night @smoke": 17.7
+    "residency: created from the gig wizard, every night in one tap": 17.9,
+    "residency: one card in the calendar, its page with every night": 17.7
    },
    "duo-closed": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 13.7,
-    "residency: one card in the calendar, its page with every night @smoke": 15.3
+    "residency: created from the gig wizard, every night in one tap": 13.7,
+    "residency: one card in the calendar, its page with every night": 15.3
    },
    "duo-closed-landscape": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 13.2,
-    "residency: one card in the calendar, its page with every night @smoke": 13.8
+    "residency: created from the gig wizard, every night in one tap": 13.2,
+    "residency: one card in the calendar, its page with every night": 13.8
    },
    "duo-laptop": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 16.2,
-    "residency: one card in the calendar, its page with every night @smoke": 23.1
+    "residency: created from the gig wizard, every night in one tap": 16.2,
+    "residency: one card in the calendar, its page with every night": 23.1
    },
    "duo-open": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 16.4,
-    "residency: one card in the calendar, its page with every night @smoke": 16.9
+    "residency: created from the gig wizard, every night in one tap": 16.4,
+    "residency: one card in the calendar, its page with every night": 16.9
    },
    "ipad-landscape": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 16.7,
-    "residency: one card in the calendar, its page with every night @smoke": 17.2
+    "residency: created from the gig wizard, every night in one tap": 16.7,
+    "residency: one card in the calendar, its page with every night": 17.2
    },
    "ipad-portrait": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 16.1,
-    "residency: one card in the calendar, its page with every night @smoke": 16.5
+    "residency: created from the gig wizard, every night in one tap": 16.1,
+    "residency: one card in the calendar, its page with every night": 16.5
    },
    "phone-landscape": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 13.9,
-    "residency: one card in the calendar, its page with every night @smoke": 14.5
+    "residency: created from the gig wizard, every night in one tap": 13.9,
+    "residency: one card in the calendar, its page with every night": 14.5
    },
    "phone-portrait": {
-    "residency: created from the gig wizard, every night in one tap @smoke": 15.5,
-    "residency: one card in the calendar, its page with every night @smoke": 15.1
+    "residency: created from the gig wizard, every night in one tap": 15.5,
+    "residency: one card in the calendar, its page with every night": 15.1
    }
   },
   "rider-stage.spec.ts": {
@@ -5937,16 +5937,16 @@
   },
   "xstate-lifecycles.spec.ts": {
    "duo-book": {
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → DISCARD @duo-book": 19.8,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → KEEP_EDITING @duo-book": 18.6,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → SAVE_CHANGES @duo-book": 21.3
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → DISCARD": 19.8,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → KEEP_EDITING": 18.6,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SWITCH_CARD → SAVE_CHANGES": 21.3
    },
    "duo-laptop": {
-    "Availability poll › Availability poll: RESTRICT_INVITEES → LOCK_IN @laptop": 19,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → BROWSER_BACK @laptop": 23,
-    "Quote to gig › Quote to gig: OPEN_TENTATIVE → CONFIRM_AS_GIG → UNDO @laptop": 20.1,
-    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → CANT @laptop": 30,
-    "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → NO @laptop": 7.2
+    "Availability poll › Availability poll: RESTRICT_INVITEES → LOCK_IN": 19,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → BROWSER_BACK": 23,
+    "Quote to gig › Quote to gig: OPEN_TENTATIVE → CONFIRM_AS_GIG → UNDO": 20.1,
+    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → CANT": 30,
+    "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → NO": 7.2
    },
    "ipad-landscape": {
     "Availability poll › Availability poll: RESTRICT_INVITEES → LOCK_IN": 19.4,
@@ -5956,84 +5956,84 @@
     "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → NO": 8.5
    },
    "phone-portrait": {
-    "Auth callback & reset › Auth callback & reset: EXPIRED_IN_FRAGMENT @phone-portrait-only": 3.1,
-    "Auth callback & reset › Auth callback & reset: EXPIRED_LINK → BACK_TO_SIGN_IN → BROWSER_BACK @phone-portrait-only": 5.8,
-    "Auth callback & reset › Auth callback & reset: EXPIRED_LINK → SEND_NEW_LINK → SEND_RESET_LINK → BACK_TO_SIGN_IN @phone-portrait-only": 7.5,
-    "Auth callback & reset › Auth callback & reset: SERVER_ERROR_LINK → BACK_TO_SIGN_IN @phone-portrait-only": 4.7,
-    "Auth callback & reset › Auth callback & reset: SERVER_ERROR_SIGNED_IN → BACK_TO_APP @phone-portrait-only": 5.4,
-    "Availability poll › Availability poll: OPEN_BUILDER → BACK @phone-portrait-only": 10.5,
-    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → BACK → DISCARD @phone-portrait-only": 13.1,
-    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → BACK → KEEP_EDITING @phone-portrait-only": 13.1,
-    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → PUBLISH → DELETE_POLL @phone-portrait-only": 19,
-    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → PUBLISH → MEMBER_VOTES_FAST → LOCK_IN → CANCEL_REHEARSAL @phone-portrait-only": 43.3,
-    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → BACK @phone-portrait-only": 11.4,
+    "Auth callback & reset › Auth callback & reset: EXPIRED_IN_FRAGMENT": 3.1,
+    "Auth callback & reset › Auth callback & reset: EXPIRED_LINK → BACK_TO_SIGN_IN → BROWSER_BACK": 5.8,
+    "Auth callback & reset › Auth callback & reset: EXPIRED_LINK → SEND_NEW_LINK → SEND_RESET_LINK → BACK_TO_SIGN_IN": 7.5,
+    "Auth callback & reset › Auth callback & reset: SERVER_ERROR_LINK → BACK_TO_SIGN_IN": 4.7,
+    "Auth callback & reset › Auth callback & reset: SERVER_ERROR_SIGNED_IN → BACK_TO_APP": 5.4,
+    "Availability poll › Availability poll: OPEN_BUILDER → BACK": 10.5,
+    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → BACK → DISCARD": 13.1,
+    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → BACK → KEEP_EDITING": 13.1,
+    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → PUBLISH → DELETE_POLL": 19,
+    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → ADD_SLOTS → PUBLISH → MEMBER_VOTES_FAST → LOCK_IN → CANCEL_REHEARSAL": 43.3,
+    "Availability poll › Availability poll: OPEN_BUILDER → TYPE_TITLE → BACK": 11.4,
     "Availability poll › Availability poll: RESTRICT_INVITEES → LOCK_IN": 17.7,
-    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → GRANT → GRANT_ENDS @phone-portrait-only": 29.3,
-    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → START_TRIAL → TRIAL_ENDS @phone-portrait-only": 28.5,
-    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → SUBSCRIBE → PAYMENT_FAILS → CANCELLED @phone-portrait-only": 35.2,
-    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → SUBSCRIBE → PAYMENT_FAILS → PAYMENT_RECOVERS @phone-portrait-only": 34.8,
-    "Overview card edit › Overview card edit: AS_MEMBER @phone-portrait-only": 19.8,
+    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → GRANT → GRANT_ENDS": 29.3,
+    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → START_TRIAL → TRIAL_ENDS": 28.5,
+    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → SUBSCRIBE → PAYMENT_FAILS → CANCELLED": 35.2,
+    "Band plan (trial, paid, past due, grant) › Band plan (trial, paid, past due, grant): SWITCH_ON → SUBSCRIBE → PAYMENT_FAILS → PAYMENT_RECOVERS": 34.8,
+    "Overview card edit › Overview card edit: AS_MEMBER": 19.8,
     "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → BROWSER_BACK": 14.9,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → DISCARD @phone-portrait-only": 16.8,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → KEEP_EDITING @phone-portrait-only": 17.5,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → SAVE_CHANGES @phone-portrait-only": 18.9,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X @phone-portrait-only": 15.5,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → ESCAPE @phone-portrait-only": 15.2,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SAVE @phone-portrait-only": 16.8,
-    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → ESCAPE @phone-portrait-only": 14.6,
-    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → OPEN_RIDER @phone-portrait-only": 23.7,
-    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → REVERT → CONFIRM_REVERT → CONFIRM_AS_GIG @phone-portrait-only": 29.9,
-    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → REVERT → KEEP_GIG @phone-portrait-only": 27.3,
-    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → PREPARE_CONTRACT → CREATE_CONTRACT @phone-portrait-only": 17,
-    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_DECLINES @phone-portrait-only": 13.7,
-    "Quote to gig › Quote to gig: OPEN_PAST_GIG @phone-portrait-only": 12.6,
-    "Quote to gig › Quote to gig: OPEN_REHEARSAL @phone-portrait-only": 12.4,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → DISCARD": 16.8,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → KEEP_EDITING": 17.5,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CANCEL → SAVE_CHANGES": 18.9,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → CLOSE_X": 15.5,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → ESCAPE": 15.2,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → CHANGE → SAVE": 16.8,
+    "Overview card edit › Overview card edit: OPEN_EVENT → OPEN → ESCAPE": 14.6,
+    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → OPEN_RIDER": 23.7,
+    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → REVERT → CONFIRM_REVERT → CONFIRM_AS_GIG": 29.9,
+    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → CREATE_GIG → REVERT → KEEP_GIG": 27.3,
+    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_ACCEPTS → PREPARE_CONTRACT → CREATE_CONTRACT": 17,
+    "Quote to gig › Quote to gig: OPEN_DRAFT_QUOTE → MARK_SENT → CLIENT_DECLINES": 13.7,
+    "Quote to gig › Quote to gig: OPEN_PAST_GIG": 12.6,
+    "Quote to gig › Quote to gig: OPEN_REHEARSAL": 12.4,
     "Quote to gig › Quote to gig: OPEN_TENTATIVE → CONFIRM_AS_GIG → UNDO": 17.3,
-    "RSVP (gig) › RSVP (gig): ALREADY_GOING → DROP_OUT → CONFIRM_DROP @phone-portrait-only": 27.6,
-    "RSVP (gig) › RSVP (gig): ALREADY_GOING → DROP_OUT → KEEP @phone-portrait-only": 29.3,
-    "RSVP (gig) › RSVP (gig): INVITED → ACCEPT → REOPEN @phone-portrait-only": 33.9,
-    "RSVP (gig) › RSVP (gig): INVITED → DECLINE @phone-portrait-only": 17.8,
-    "RSVP (gig) › RSVP (gig): OLD_MAYBE → CANT @phone-portrait-only": 18.6,
-    "RSVP (gig) › RSVP (gig): OLD_MAYBE → GOING @phone-portrait-only": 18.6,
-    "RSVP (gig) › RSVP (gig): PAST_GIG @phone-portrait-only": 17.9,
-    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → CANT @phone-portrait-only": 17.9,
+    "RSVP (gig) › RSVP (gig): ALREADY_GOING → DROP_OUT → CONFIRM_DROP": 27.6,
+    "RSVP (gig) › RSVP (gig): ALREADY_GOING → DROP_OUT → KEEP": 29.3,
+    "RSVP (gig) › RSVP (gig): INVITED → ACCEPT → REOPEN": 33.9,
+    "RSVP (gig) › RSVP (gig): INVITED → DECLINE": 17.8,
+    "RSVP (gig) › RSVP (gig): OLD_MAYBE → CANT": 18.6,
+    "RSVP (gig) › RSVP (gig): OLD_MAYBE → GOING": 18.6,
+    "RSVP (gig) › RSVP (gig): PAST_GIG": 17.9,
+    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → CANT": 17.9,
     "RSVP (rehearsal) › RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → CANT": 21.7,
-    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → SAME_ANSWER @phone-portrait-only": 22.9,
-    "RSVP (rehearsal) › RSVP (rehearsal): OLD_MAYBE → CANT @phone-portrait-only": 16.9,
-    "RSVP (rehearsal) › RSVP (rehearsal): OLD_MAYBE → GOING @phone-portrait-only": 17.6,
-    "RSVP (rehearsal) › RSVP (rehearsal): PAST_REHEARSAL @phone-portrait-only": 13.6,
-    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → CLOSE @phone-portrait-only": 16.8,
-    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → WRITE → CANCEL @phone-portrait-only": 19.9,
-    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → WRITE → SAVE → CLOSE → EXIT → OK → REOPEN @phone-portrait-only": 24.3,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSE → AS_ADMIN @phone-portrait-only": 20.5,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSE → PROPOSE_AGAIN → CLOSE @phone-portrait-only": 19.4,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSE → WITHDRAW → CONFIRM_WITHDRAW → PROPOSE_AGAIN @phone-portrait-only": 20.2,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSE → WITHDRAW → KEEP @phone-portrait-only": 15.4,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → BUILD_POLL → PUBLISH → LOCK_IN @phone-portrait-only": 24.2,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → CONFIRM_DECLINE @phone-portrait-only": 16,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → CONFIRM_DECLINE_WITH_REASON @phone-portrait-only": 17.5,
-    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → KEEP @phone-portrait-only": 16.5,
-    "Rehearsal proposal › Rehearsal proposal: STALE_PROPOSAL @phone-portrait-only": 14.5,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → DONE → EXIT @phone-portrait-only": 20.2,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → DONE → SHOW_SUMMARY @phone-portrait-only": 19.5,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → RESUME_REHEARSAL @phone-portrait-only": 19.5,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → KEEP_GOING @phone-portrait-only": 16.6,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → PAUSE → RESUME @phone-portrait-only": 17.9,
-    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → RELOAD @phone-portrait-only": 25.5,
-    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CANCEL_DRAFT @phone-portrait-only": 18.5,
-    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → DISCARD @phone-portrait-only": 20.2,
-    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → KEEP_EDITING @phone-portrait-only": 21.6,
-    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → SAVE_CHANGES @phone-portrait-only": 19.8,
-    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → SAVE_DRAFT @phone-portrait-only": 18.4,
-    "Subs › Subs: MEMBER_DECLINED → FIND_DEPUTY → ASK_IN_APP @phone-portrait-only": 23.3,
-    "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → CANCEL_CHANGE @phone-portrait-only": 7.9,
+    "RSVP (rehearsal) › RSVP (rehearsal): INVITED → GOING → REOPEN → CHANGE → SAME_ANSWER": 22.9,
+    "RSVP (rehearsal) › RSVP (rehearsal): OLD_MAYBE → CANT": 16.9,
+    "RSVP (rehearsal) › RSVP (rehearsal): OLD_MAYBE → GOING": 17.6,
+    "RSVP (rehearsal) › RSVP (rehearsal): PAST_REHEARSAL": 13.6,
+    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → CLOSE": 16.8,
+    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → WRITE → CANCEL": 19.9,
+    "Rehearsal note (mark, write, OK) › Rehearsal note (mark, write, OK): OPEN_LIVE → MARK → OPEN_NOTES → WRITE → SAVE → CLOSE → EXIT → OK → REOPEN": 24.3,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSE → AS_ADMIN": 20.5,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSE → PROPOSE_AGAIN → CLOSE": 19.4,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSE → WITHDRAW → CONFIRM_WITHDRAW → PROPOSE_AGAIN": 20.2,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSE → WITHDRAW → KEEP": 15.4,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → BUILD_POLL → PUBLISH → LOCK_IN": 24.2,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → CONFIRM_DECLINE": 16,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → CONFIRM_DECLINE_WITH_REASON": 17.5,
+    "Rehearsal proposal › Rehearsal proposal: PROPOSED_BY_JONAH → DECLINE → KEEP": 16.5,
+    "Rehearsal proposal › Rehearsal proposal: STALE_PROPOSAL": 14.5,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → DONE → EXIT": 20.2,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → DONE → SHOW_SUMMARY": 19.5,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → END_NOW → RESUME_REHEARSAL": 19.5,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → END → KEEP_GOING": 16.6,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → PAUSE → RESUME": 17.9,
+    "Rehearsal session (Live) › Rehearsal session (Live): OPEN_LIVE → START → RELOAD": 25.5,
+    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CANCEL_DRAFT": 18.5,
+    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → DISCARD": 20.2,
+    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → KEEP_EDITING": 21.6,
+    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → CLOSE_SONGS → LEAVE_EVENT → SAVE_CHANGES": 19.8,
+    "Setlist draft › Setlist draft: OPEN_EVENT → OPEN_SONGS → CHANGE → SAVE_DRAFT": 18.4,
+    "Subs › Subs: MEMBER_DECLINED → FIND_DEPUTY → ASK_IN_APP": 23.3,
+    "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → CANCEL_CHANGE": 7.9,
     "Subs › Subs: NO_BAND → YES → CHANGE_ANSWER → NO": 7.4,
-    "Subs › Subs: OPEN_CLAIM_LINK → OK → NO @phone-portrait-only": 10.3,
-    "Subs › Subs: OPEN_CLAIM_LINK → OK → NOT_SURE @phone-portrait-only": 10.3,
-    "Subs › Subs: OPEN_CLAIM_LINK → OK → STILL_OK @phone-portrait-only": 9.7,
-    "Subs › Subs: OPEN_CLAIM_LINK → OK → YES @phone-portrait-only": 10.2,
-    "Subs › Subs: OPEN_ROSTER → EDIT_LUCA → UNLINK → CANCEL @phone-portrait-only": 10.9,
-    "Subs › Subs: OPEN_ROSTER → EDIT_LUCA → UNLINK → CONFIRM_UNLINK → ASK_AFTER_UNLINK @phone-portrait-only": 25.5
+    "Subs › Subs: OPEN_CLAIM_LINK → OK → NO": 10.3,
+    "Subs › Subs: OPEN_CLAIM_LINK → OK → NOT_SURE": 10.3,
+    "Subs › Subs: OPEN_CLAIM_LINK → OK → STILL_OK": 9.7,
+    "Subs › Subs: OPEN_CLAIM_LINK → OK → YES": 10.2,
+    "Subs › Subs: OPEN_ROSTER → EDIT_LUCA → UNLINK → CANCEL": 10.9,
+    "Subs › Subs: OPEN_ROSTER → EDIT_LUCA → UNLINK → CONFIRM_UNLINK → ASK_AFTER_UNLINK": 25.5
    }
   }
  }
