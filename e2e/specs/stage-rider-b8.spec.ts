@@ -117,7 +117,8 @@ test.describe('Stage and rider (block 8)', () => {
     await sheet.getByRole('button', { name: app.t('SAVE'), exact: true }).click();
     await expect(sheet).toHaveCount(0);
     await expect(app.page.getByText(app.t('Changed after the venue agreed')).first()).toBeVisible();
-    await expect(app.page.getByText(app.t('VENUE AGREED'))).toHaveCount(0);
+    // Exact: getByText would also match "Changed after the venue agreed".
+    await expect(app.page.getByText(app.t('VENUE AGREED'), { exact: true })).toHaveCount(0);
     expect((await weddingStage(app)).venue_agreed).toBe(false);
     await shot(app, '259-changed-after-agreed');
     await stubShare(app);
@@ -206,8 +207,9 @@ test.describe('Stage and rider screens (block 8)', () => {
         Object.assign(s, { venue_agreed: false, agreed_reset_at: new Date().toISOString(), revision: Number(s.revision ?? 0) + 1 });
         localStorage.setItem('bw-demo-db-v7', JSON.stringify(db));
       });
-      // Reopen so the screen reads it.
-      await app.page.reload();
+      // Reopen so the screen reads it. open() loads the page anew; a reload()
+      // first would be cut short, and the app's stale-build reload would then
+      // interrupt the goto.
       await app.open();
       if (size) await app.page.setViewportSize(size);
       await openEvent(app, SEED.wedding);
