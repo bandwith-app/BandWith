@@ -628,6 +628,9 @@ BEGIN
            AND coalesce(x.data ->> 'kind', '') = coalesce(d ->> 'kind', ''))
           OR (NEW.type = 'event_update' AND x.type = 'event_invite' AND x.data ->> 'reask' = 'true'
               AND NOT coalesce(x.read, false)
+              -- Not the question this same save asked (195's "only this
+              -- date" move): 258's quiet trigger drops that update, as before.
+              AND x.created_at < now()
               AND EXISTS (SELECT 1 FROM public.event_members m
                            WHERE m.event_id = NEW.reference_id AND m.user_id = NEW.user_id
                              AND lower(coalesce(m.status::text, '')) = 'pending')))
@@ -951,6 +954,8 @@ BEGIN
   IF public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id)
      OR (coalesce(NEW.status, '') = 'cancelled'
          AND public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id)) THEN
+    -- An email still waiting (a change a moment ago) is not sent either.
+    DELETE FROM public.bw_sub_email_queue WHERE event_id = NEW.id AND sent_at IS NULL;
     RETURN NEW;
   END IF;
 
@@ -1037,8 +1042,11 @@ BEGIN
     IF r.user_id IS NULL THEN
       -- 278, 279: by email, every change of the next two minutes in one.
       IF cardinality(v_changes) > 0 OR r.status = 'available' THEN
+        -- The address counts for a booked sub, as with an account.
         PERFORM public.bw_sub_email_enqueue(r.id, 'changed',
-          CASE WHEN cardinality(v_changes) = 0 THEN ARRAY['address']::text[] ELSE v_changes END);
+          CASE WHEN cardinality(v_changes) = 0 THEN ARRAY['address']::text[]
+               WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes)) THEN array_append(v_changes, 'address'::text)
+               ELSE v_changes END);
       END IF;
     ELSIF cardinality(v_changes) > 0 THEN
       PERFORM public.bw_deputy_notify(r.id, 'changed',
