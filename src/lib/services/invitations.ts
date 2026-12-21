@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
+import { UserError } from '@/lib/userError';
 import { sendOnboardingInviteEmail } from './email';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
 import { t } from '@/lib/i18n';
@@ -232,13 +233,14 @@ export interface PendingInvitation {
   expiresAt: string | null;
 }
 
-/** Invitations waiting for the signed-in user. Never throws. */
+/**
+ * Invitations waiting for the signed-in user. Throws when the read fails
+ * (Dec 20 feedback 203): a failed read is not "no invites".
+ */
 export async function getMyPendingInvitations(): Promise<PendingInvitation[]> {
   const { data, error } = await supabase.rpc('bw_my_pending_invitations');
-  if (error || !Array.isArray(data)) {
-    if (error) console.warn('Could not load pending invitations:', error.message);
-    return [];
-  }
+  if (error) throw error;
+  if (!Array.isArray(data)) return [];
   return data.map((row: any) => ({
     id: row.id,
     bandId: row.band_id,
@@ -322,9 +324,40 @@ export type InviteToBandResult =
   /** New person: share `inviteUrl` (also emailed when `emailSent`). */
   | { kind: 'invited'; token: string; inviteUrl: string | null; emailSent: boolean };
 
+/** The person invited is already in the band (invite-member answers 409, 207). */
+export class AlreadyInBandError extends UserError {
+  constructor() {
+    super(t('Already in this band'));
+    this.name = 'AlreadyInBandError';
+  }
+}
+
+/**
+ * Dec 20 feedback 207: supabase-js turns every refusal of the function into
+ * "Edge Function returned a non-2xx status code"; its JSON body (on
+ * `error.context`, a Response) says why. Known answers become their own
+ * error; the rest keep the HTTP status (and the hint of 180), so
+ * `userMessage` words them, never the server's text.
+ */
+async function inviteFunctionError(error: unknown): Promise<unknown> {
+  const e = error as { name?: string; context?: unknown } | null;
+  // No answer at all: a connection problem, said as one.
+  if (e?.name === 'FunctionsFetchError') return new Error('Failed to fetch');
+  const ctx = e?.context as { status?: number; json?: () => Promise<unknown> } | undefined;
+  if (!ctx || typeof ctx.json !== 'function') return error;
+  const body = ((await ctx.json().catch(() => null)) ?? {}) as { error?: unknown; code?: unknown; hint?: unknown };
+  const status = Number(ctx.status ?? 0);
+  const text = typeof body.error === 'string' ? body.error : '';
+  if (status === 409 && /already a member/i.test(text)) return new AlreadyInBandError();
+  if (status === 400 && /invalid email/i.test(text)) return new UserError(t('Enter a valid email address.'));
+  return { message: text, status, code: typeof body.code === 'string' ? body.code : undefined, hint: body.hint };
+}
+
 /**
  * Invites someone to a band (admins only, enforced by the `invite-member`
  * edge function). New users also get an email with the invite link.
+ * A refusal throws an error to word with `userMessage` (AlreadyInBandError
+ * when they are in the band already).
  */
 export async function inviteToBand(input: {
   bandId: string;
@@ -339,7 +372,7 @@ export async function inviteToBand(input: {
   const { data, error } = await supabase.functions.invoke('invite-member', {
     body: { bandId: input.bandId, email: input.email, userId: input.userId, invitationId: input.invitationId, role: input.role ?? 'member' },
   });
-  if (error) throw error;
+  if (error) throw await inviteFunctionError(error);
   if (!data?.success) throw new Error(data?.error || 'Could not send the invite');
 
   if (data.userExists) return { kind: 'existing_user' };

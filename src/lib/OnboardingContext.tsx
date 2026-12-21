@@ -62,6 +62,9 @@ export const JOINER_STEPS = [
  * Joiner: the moment to accept the invite = the account exists (signed in,
  * past the invite screen) and there is an invite to accept (OnboardingFlow).
  */
+/** What opening an invite link found (Dec 20 feedback 204). */
+export type InviteLoadResult = 'ok' | 'invalid' | 'network' | 'server';
+
 export function shouldJoinEarly(s: {
   path: OnboardingPath | null;
   isAuthenticated: boolean;
@@ -224,7 +227,8 @@ interface OnboardingContextType extends OnboardingState {
 
   // Invite flow
   setInviteToken: (token: string) => void;
-  loadInviteData: (token: string) => Promise<boolean>;
+  /** The invite behind a link: 'ok', 'invalid' (gone or expired), or 'network' / 'server' (it may still be good, 204). */
+  loadInviteData: (token: string) => Promise<InviteLoadResult>;
 
   // Checklist
   dismissChecklist: () => void;
@@ -984,9 +988,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     setState((prev) => ({ ...prev, inviteToken: token }));
   }, []);
 
-  const loadInviteData = useCallback(async (token: string): Promise<boolean> => {
+  const loadInviteData = useCallback(async (token: string): Promise<InviteLoadResult> => {
     const parsed = parseInviteCode(token);
-    if (!parsed) return false;
+    if (!parsed) return 'invalid';
     try {
       const data = await previewInvitation(parsed);
       setState((prev) => ({
@@ -996,9 +1000,11 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         pendingInvitationId: null,
         path: 'joiner',
       }));
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (e) {
+      // Dec 20 feedback 204: no answer is not "this invite isn't valid".
+      if (e instanceof InviteError && (e.code === 'network' || e.code === 'server')) return e.code;
+      return 'invalid';
     }
   }, []);
 

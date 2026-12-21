@@ -6645,6 +6645,22 @@ const dict: Dictionary = {
   "Couldn’t update. This is a saved copy.": "Impossibile aggiornare. Questa è una copia salvata.",
   "The expense was not saved": "La spesa non è stata salvata",
   "Not saved. Try again.": "Non salvato. Riprova.",
+  "Already in this band": "Già in questa band",
+  "Ask the band for a new one.": "Chiedi alla band di mandartene uno nuovo.",
+  "Couldn’t load the invite": "Impossibile caricare l’invito",
+  "Couldn’t load your band": "Impossibile caricare la tua band",
+  "No connection. Your invite is still good.": "Nessuna connessione. Il tuo invito è ancora valido.",
+  "Not deleted": "Non eliminato",
+  "Not saved: you’re not an admin any more.": "Non salvato: non sei più admin.",
+  "Search didn’t work": "La ricerca non ha funzionato",
+  "See {name}": "Vedi {name}",
+  "The invite was not sent": "L’invito non è stato inviato",
+  "This invite expired": "Questo invito è scaduto",
+  "You already answered this invite": "Hai già risposto a questo invito",
+  "{name} is already in this band": "{name} è già in questa band",
+  "{name} is still a member. Not saved": "{name} è ancora membro. Non salvato",
+  "{name} is still an admin. Not saved": "{name} è ancora admin. Non salvato",
+  "{name} is still in the band. Not removed": "{name} è ancora nella band. Non rimosso",
 };
 
 export default dict;

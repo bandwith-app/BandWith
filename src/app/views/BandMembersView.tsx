@@ -36,7 +36,7 @@ import {
   updateMemberBandDetails,
   searchUsers,
 } from '@/lib/services/bands';
-import { inviteToBand } from '@/lib/services/invitations';
+import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
@@ -45,7 +45,11 @@ import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handO
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
 import { ScreenHeader, IconButton, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { personName } from '@/lib/personName';
+import { personFirstName, personName } from '@/lib/personName';
+import { userMessage } from '@/lib/userError';
+import { runGuarded } from '@/lib/unsavedGuard';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
@@ -158,8 +162,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const bandsNotLoaded = bandFeatures && !selectedBand?.id && !bandsLoading && !bands?.length;
   const { profile: currentProfile, user: authUser } = useAuth();
   const [detailId, setDetailId] = useState<string | null>(null);
-  // Android Back and Escape close the member detail first, then Members.
-  useSystemBack(!!detailId, () => setDetailId(null));
+  // Android Back and Escape close the member detail first, then Members;
+  // a changed instrument or fee there asks first (Dec 20 feedback 213).
+  useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
   const [members, setMembers] = useState<BandMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
@@ -175,6 +180,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [inviteShare, setInviteShare] = useState<{ code: string; url: string | null; name: string } | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 207: "See Marta" when the person invited is already in the band.
+  const [errorAction, setErrorAction] = useState<{ label: string; onClick: () => void } | null>(null);
   const [inviteMode, setInviteMode] = useState<'search' | 'email'>('search');
   const [invitesReload, setInvitesReload] = useState(0);
   // Part U · U1.5 tablet shell: tab, search and the deputies' count for the tabs.
@@ -183,6 +190,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [deputyCount, setDeputyCount] = useState<number | undefined>(undefined);
 
   const alive = useAlive();
+  // Dec 20 feedback 212: a read that failed is not an empty band.
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
     if (selectedBand?.id) {
       fetchMembers();
@@ -195,7 +204,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     const { data, error } = await getBandMembers(selectedBand.id);
     if (!alive.current) return;
     if (data) setMembers(data);
-    if (error) setError(error.message);
+    setLoadFailed(!!error || !data);
     setLoading(false);
     // Event pickers read the roster from the band context: same people there.
     if (data) void refreshMembers?.();
@@ -208,29 +217,41 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setMemberNotice(text);
     setTimeout(() => setMemberNotice(null), 5000);
   };
+  // Dec 20 feedback 211: what did not work on a member (Make admin, Message,
+  // a rule that said no) shows in their open page, or in the list when no
+  // page is open, and stays until the user acts; never a 5-second line
+  // behind the page.
+  const [memberAlert, setMemberAlert] = useState<{ memberId: string; message: string; retry?: () => void } | null>(null);
+  useEffect(() => setMemberAlert(null), [detailId]);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const adminCount = members.filter((m) => m.role === 'admin').length;
   const isLastAdmin = (member: BandMember) => member.role === 'admin' && adminCount <= 1;
 
   const handleRemoveMember = (member: BandMember) => {
     setActionMenuId(null);
+    setMemberAlert(null);
     if (isLastAdmin(member)) {
-      flashNotice(t('A band needs at least one admin. Make someone else admin first.'));
+      setMemberAlert({ memberId: member.id, message: t('A band needs at least one admin. Make someone else admin first.') });
       return;
     }
+    setRemoveError(null);
     setPendingRemoval(member);
   };
 
   const confirmRemoveMember = async () => {
     if (!pendingRemoval || removing) return;
     setRemoving(true);
+    setRemoveError(null);
     const { error } = await removeMember(pendingRemoval.id);
     setRemoving(false);
     if (error) {
-      flashNotice(deletionRefusalMessage(error) ?? (error.message || t('Could not remove the member. Try again.')));
+      // In the confirm, by its button (211); 0 rows (219) says why.
+      setRemoveError(userMessage(error, t('{name} is still in the band. Not removed', { name: memberLabel(pendingRemoval) })));
       return;
     }
     // The database notifies the removed member and the band (migration 046).
     setMembers((prev) => prev.filter((m) => m.id !== pendingRemoval.id));
+    if (detailId === pendingRemoval.id) setDetailId(null);
     setPendingRemoval(null);
     // Off the lineup pickers too, without waiting for the band's notice.
     void refreshMembers?.();
@@ -291,9 +312,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const handleSaveBandDetails = async (
     member: BandMember,
     details: { instrument: string | null; default_fee: number | null },
-  ): Promise<string | null> => {
+  ): Promise<void> => {
+    // Thrown: the page says it in words, next to Save (0 rows = not an admin any more, 219).
     const { error } = await updateMemberBandDetails(member.id, details);
-    if (error) return t('Could not save. Try again.');
+    if (error) throw error;
     setMembers((prev) =>
       prev.map((m) => {
         if (m.id !== member.id) return m;
@@ -307,19 +329,28 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     );
     // Wizards and quotes read the band's members from the band context.
     void refreshBands();
-    return null;
   };
 
   const handleToggleRole = async (member: BandMember) => {
     setActionMenuId(null);
+    setMemberAlert(null);
     const newRole = member.role === 'admin' ? 'member' : 'admin';
     if (newRole === 'member' && isLastAdmin(member)) {
-      flashNotice(t('A band needs at least one admin. Make someone else admin first.'));
+      setMemberAlert({ memberId: member.id, message: t('A band needs at least one admin. Make someone else admin first.') });
       return;
     }
     const { error } = await updateMemberRole(member.id, newRole);
     if (error) {
-      flashNotice(deletionRefusalMessage(error) ?? (error.message || t('Could not change the role. Try again.')));
+      // The role did not change: the button stays as it was (219), the reason stays by it (211).
+      const name = memberLabel(member);
+      setMemberAlert({
+        memberId: member.id,
+        message: userMessage(
+          error,
+          newRole === 'admin' ? t('{name} is still a member. Not saved', { name }) : t('{name} is still an admin. Not saved', { name }),
+        ),
+        retry: () => void handleToggleRole(member),
+      });
       return;
     }
     setMembers((prev) =>
@@ -345,7 +376,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       const { data, error: searchError } = await searchUsers(query, selectedBand.id);
       if (ticket !== searchTicket.current) return;
       if (data) setSearchResults(data);
-      if (searchError) setError(searchError.message);
+      if (searchError) setError(userMessage(searchError, t('Search didn’t work')));
       setIsSearching(false);
     },
     [selectedBand?.id],
@@ -366,6 +397,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!selectedBand?.id) return false;
     setInviting(true);
     setError(null);
+    setErrorAction(null);
     try {
       const result = await inviteToBand({
         bandId: selectedBand.id,
@@ -395,8 +427,26 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         setInviteSuccess(null);
       }, 2500);
       return true;
-    } catch (e: any) {
-      setError(e?.message || t('We couldn’t send the invite. Try again.'));
+    } catch (e) {
+      if (e instanceof AlreadyInBandError) {
+        // 207: who, in words, and their page (never the library's "non-2xx").
+        const email = target.email?.toLowerCase();
+        const m = members.find(
+          (x) => (!!target.userId && x.user_id === target.userId) || (!!email && x.profile?.email?.toLowerCase() === email),
+        );
+        setError(t('{name} is already in this band', { name: m ? memberLabel(m) : displayName }));
+        if (m) {
+          setErrorAction({
+            label: t('See {name}', { name: m.stage_name || personFirstName(m.profile, memberLabel(m)) }),
+            onClick: () => {
+              closeInvite();
+              setDetailId(m.id);
+            },
+          });
+        }
+      } else {
+        setError(userMessage(e, t('The invite was not sent')));
+      }
       return false;
     } finally {
       setInviting(false);
@@ -453,6 +503,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setSearchQuery('');
     setSearchResults([]);
     setError(null);
+    setErrorAction(null);
   };
 
   const userInitials = (user: SearchUser) =>
@@ -528,10 +579,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {memberNotice && (
           <p role="alert" className="bw-body-sm text-destructive">{memberNotice}</p>
         )}
+        {/* 211: a failure on a member whose page isn't open stays here, with Try again. */}
+        {memberAlert && memberAlert.memberId !== detailId && (
+          <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
+        )}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
+        ) : loadFailed && members.length === 0 ? (
+          <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void fetchMembers()} />
         ) : members.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <UserPlus className="w-10 h-10 text-muted-foreground" />
@@ -576,10 +633,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     >
                       <button
                         type="button"
-                        onClick={() => {
-                          setActionMenuId(null);
-                          setDetailId(member.id);
-                        }}
+                        // Another member's row replaces the open page: a changed fee there asks first (213).
+                        onClick={() =>
+                          runGuarded(() => {
+                            setActionMenuId(null);
+                            setDetailId(member.id);
+                          })
+                        }
                         aria-label={t('Open {name}', { name })}
                         className="flex-1 min-w-0 flex items-center gap-3 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
                       >
@@ -683,6 +743,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           const self = !!authUser?.id && m.user_id === authUser.id;
           // createChat lets a member write only to admins.
           const canMessage = !self && (isAdmin || m.role === 'admin');
+          const message = async () => {
+            setMemberAlert(null);
+            const { data, error } = await createChat({ type: 'direct', participant_ids: [m.user_id] });
+            if (error || !data) {
+              // In her page, by the button, with Try again (211).
+              setMemberAlert({ memberId: m.id, message: chatErrorMessage(error, t('Could not open the chat. Try again.')), retry: () => void message() });
+              return;
+            }
+            setDetailId(null);
+            onClose();
+            window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
+          };
           return (
             <MemberDetail
               key={m.id}
@@ -694,29 +766,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               initials={getInitials(m)}
               canBeAdmin={canBeAdmin(m)}
               onClose={() => setDetailId(null)}
-              onMessage={
-                canMessage
-                  ? async () => {
-                      const { data, error } = await createChat({ type: 'direct', participant_ids: [m.user_id] });
-                      if (error || !data) {
-                        flashNotice(chatErrorMessage(error, t('Could not open the chat. Try again.')));
-                        return;
-                      }
-                      setDetailId(null);
-                      onClose();
-                      window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
-                    }
-                  : undefined
-              }
+              actionError={memberAlert?.memberId === m.id ? { message: memberAlert.message, onRetry: memberAlert.retry } : null}
+              onMessage={canMessage ? () => void message() : undefined}
               onToggleRole={isAdmin && !self ? () => void handleToggleRole(m) : undefined}
-              onRemove={
-                isAdmin && !self
-                  ? () => {
-                      setDetailId(null);
-                      handleRemoveMember(m);
-                    }
-                  : undefined
-              }
+              // The confirm opens over her page; a failure stays in the confirm (211).
+              onRemove={isAdmin && !self ? () => handleRemoveMember(m) : undefined}
               onLeave={self ? handleLeave : undefined}
               onHandOver={
                 isAdmin && !self && m.role !== 'admin' && m.is_active !== false
@@ -786,9 +840,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           </div>
         }
       >
-        <p className="bw-body-md text-sheet-foreground/80">
-          {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: personName(pendingRemoval?.profile, t('This member')) })}
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="bw-body-md text-sheet-foreground/80">
+            {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: personName(pendingRemoval?.profile, t('This member')) })}
+          </p>
+          {removeError && <ActionError message={removeError} onRetry={() => void confirmRemoveMember()} retrying={removing} />}
+        </div>
       </BwSheet>
 
       <BwSheet open={showInvite} onClose={closeInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}>
@@ -852,12 +909,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             </div>
           </section>
 
-          {error && (
-            <div role="alert" className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08] text-destructive">
-              <X className="w-[18px] h-[18px] shrink-0" />
-              <span className="bw-body-sm">{error}</span>
-            </div>
-          )}
+          {error && <ActionError message={error} action={errorAction ?? undefined} />}
 
           {/* Results */}
           {searchResults.length > 0 && (
@@ -986,13 +1038,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           tabs={memberTabs}
           tab={memberTab}
           onTab={(k) => setMemberTab(k as MemberTab)}
-          primary={isAdmin && !loading ? (
+          primary={isAdmin && !loading && !(loadFailed && members.length === 0) ? (
         <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
           {members.length === 0 ? t('Invite first member') : t('Invite member')}
         </PillButton>
           ) : undefined}
           detailOpen={!!detailId}
-          onCloseDetail={() => setDetailId(null)}
+          onCloseDetail={() => runGuarded(() => setDetailId(null))}
           emptyDetail={t('Pick someone to see their gigs and pay.')}
         >
           {memberContent}
@@ -1037,7 +1089,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       {memberDetail}
 
       {/* Primary CTA (Figma Button, lime) */}
-      {isAdmin && !loading && (
+      {isAdmin && !loading && !(loadFailed && members.length === 0) && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
