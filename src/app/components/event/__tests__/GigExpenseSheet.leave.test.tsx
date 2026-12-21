@@ -146,6 +146,8 @@ describe('gig expense: leaving and saving', () => {
     const cancelA = vi.fn();
     act(() => runGuarded(navA, cancelA));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Save' }));
+    // The question stays while its own Save runs (no flicker; review 5).
+    expect(screen.getByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
     const navB = vi.fn();
     act(() => runGuarded(navB));
     expect(navB).not.toHaveBeenCalled();
