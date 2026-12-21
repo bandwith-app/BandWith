@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { flushDeletes } from './deferredDelete';
-import { deviceAccount, isDeviceAccount, setDeviceAccount } from './deviceAccount';
+import { accountEpoch, deviceAccount, isDeviceAccount, setDeviceAccount } from './deviceAccount';
 import { hasNativeAppleSignIn, signInWithAppleSheet } from './appleSignIn';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
 import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
@@ -507,10 +507,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // After the sign-out, read caches go; each account's unsent changes stay
     // for its next sign-in (audit 04 #9). A deleted account drops only its
     // own: other people's notes on a shared tablet stay (Codex review #287).
+    let leftAt = -1;
+    /** Signed in again (anybody) while this sign-out was finishing: nothing of theirs is touched. */
+    const someoneElse = () => leftAt !== accountEpoch();
     const clearOfflineCache = () =>
       clearOfflineCacheOf('bw:', {
         keepPendingWrites: true,
         discardPendingWritesOf: opts?.discardPendingWrites ? user?.id ?? null : null,
+        onlyOf: someoneElse() ? user?.id : null,
       });
     // Before the session ends: this device must stop receiving this account's
     // pushes (offline: on the device now, on the server once online). A
@@ -532,19 +536,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
     const { error } = await signOut({ keepDeviceSession });
     if (!error) {
+      setDeviceAccount(null);
+      leftAt = accountEpoch();
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([
         import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {}),
         new Promise((r) => setTimeout(r, 3000)),
       ]);
-      setDeviceAccount(null);
-      setUser(null);
-      setProfile(null);
-      clearRecoveryProof();
-      setSession(null);
-      clearStageCache();
-      forgetPlans();
+      if (!someoneElse()) {
+        setUser(null);
+        setProfile(null);
+        clearRecoveryProof();
+        setSession(null);
+        clearStageCache();
+        forgetPlans();
+        // A count asked for before the sign-out may have come back after the 0 above.
+        syncAppBadge(0);
+      }
       // Refused notes stay for this account (#296 round 8): read before the clear, put back after.
       // Awaited, every step (main, three-way sign-out with #287/#292): nothing of it runs after this
       // returns, so what follows (a deleted account's discardAccountWrites) always comes last.

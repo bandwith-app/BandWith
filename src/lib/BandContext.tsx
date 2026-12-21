@@ -145,6 +145,8 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
 
     // Asked again later (a lost connection) for an account that has left meanwhile.
     const here = () => userIdRef.current === user.id;
+    // Right after a switch the state still holds the previous account's open band.
+    const openBand = resolvedFor === user.id ? selectedBand : null;
     if (!here()) return;
 
     // Only set loading true on first attempt if we have no data in state or cache
@@ -212,7 +214,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       ).catch(() => false);
       // Same bands and rosters as on screen: keep the objects, so a refresh
       // (picker opened, app back in front) doesn't redraw or refetch anything.
-      if (selectedBand && bandsUnchanged(bandsRef.current, fetchedBands)) {
+      if (openBand && bandsUnchanged(bandsRef.current, fetchedBands)) {
         // Written again in case a role change just dropped the cache.
         void rolesSynced.then((dropped) => { if (dropped) setOfflineItem(bandsCacheKey, fetchedBands).catch(() => {}); });
         setError(null);
@@ -229,7 +231,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         const cachedSelectedId = await getOfflineItem<string>(selectedBandCacheKey);
         if (!here()) return;
         // After a sign-out the cache is gone: fall back to the band last open on this device.
-        const candidates = [selectedBand?.id, cachedSelectedId, readLastBand(user.id)];
+        const candidates = [openBand?.id, cachedSelectedId, readLastBand(user.id)];
         const updatedSelected = candidates
           .map((id) => (id ? fetchedBands.find(b => b.id === id) : undefined))
           .find(Boolean);
@@ -253,7 +255,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       setResolvedFor(user.id);
       setLoading(false);
     }
-  }, [isAuthenticated, user, selectedBand, bands.length, bandsCacheKey, selectedBandCacheKey]);
+  }, [isAuthenticated, user, selectedBand, resolvedFor, bands.length, bandsCacheKey, selectedBandCacheKey]);
 
   // The latest fetchBands, for listeners set up once.
   const fetchBandsRef = useRef(fetchBands);

@@ -2,8 +2,8 @@
  * Whose session is on this device right now, for code outside React: a
  * request asked for one account can be answered after they signed out, or
  * after somebody else signed in. That answer must reach neither the screen
- * nor the copy saved on the device. AuthContext sets it, before anything
- * else hears about the new account.
+ * nor the copy saved on the device. AuthContext sets it, before the
+ * screens hear about the new account.
  */
 let account: string | null | undefined;
 let epoch = 0;

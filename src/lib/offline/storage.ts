@@ -196,17 +196,8 @@ function dropFallback(key: string): void {
 }
 
 /**
- * Save an item to IndexedDB with fallback to localStorage.
- *
- * Resolves true only once the value is stored: for IndexedDB when its
- * transaction commits (a quota error can abort it after the put itself
- * succeeded), else when localStorage took it. False: nothing was stored
- * (Codex review 12-13 A2: both failures were reported as saved, so an edit
- * made offline showed "Saved offline" and was gone).
- */
-/**
- * May this key be written now? What the app keeps of the server's answers is
- * `bw:<account>:…` (getCacheKey): only the account signed in on the device
+ * May this key be written now? `bw:<account>:…` (getCacheKey) holds what the server
+ * answered that account: only the account signed in on the device
  * may add to it. An answer asked for before a sign-out would put that
  * account's data back after the clean-up, and rows kept for "anonymous"
  * would be read by the next person. The changes waiting to be sent have
@@ -218,6 +209,15 @@ const ownerIsHere = (key: string): boolean => {
   return !owner || isDeviceAccount(owner === 'anonymous' ? null : owner);
 };
 
+/**
+ * Save an item to IndexedDB with fallback to localStorage.
+ *
+ * Resolves true only once the value is stored: for IndexedDB when its
+ * transaction commits (a quota error can abort it after the put itself
+ * succeeded), else when localStorage took it. False: nothing was stored
+ * (Codex review 12-13 A2: both failures were reported as saved, so an edit
+ * made offline showed "Saved offline" and was gone).
+ */
 /** A write that has not committed by then counts as refused (a hung IndexedDB, e.g. iOS backgrounding). */
 const WRITE_DEADLINE_MS = 8000;
 
@@ -547,6 +547,8 @@ export const clearOfflineCache = async (
     keepPendingWrites?: boolean;
     /** A deleted account: its own unsent changes go, never anyone else's. */
     discardPendingWritesOf?: string | null;
+    /** Only this account's keys: somebody else is signed in already. */
+    onlyOf?: string | null;
   },
 ): Promise<void> => {
   if (prefix === 'bw:') {
@@ -554,8 +556,9 @@ export const clearOfflineCache = async (
   }
   const keep = opts?.keepPendingWrites === true;
   const gone = opts?.discardPendingWritesOf?.toLowerCase() ?? null;
+  const only = opts?.onlyOf?.toLowerCase() ?? null;
   await removeOfflineItemsWhere(
-    (k) => k.startsWith(prefix) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
+    (k) => k.startsWith(prefix) && (!only || k.toLowerCase().split(':').includes(only)) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
   );
 };
 

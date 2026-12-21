@@ -123,6 +123,16 @@ describe('a band list asked for another account', () => {
     expect(h.seen.filter((s) => s.startsWith('B:') && s.includes('Velvet'))).toEqual([]);
   });
 
+  it('A and B share a band: B opens on the one B had open, not on A’s', async () => {
+    const view = render(tree());
+    await settle();
+    await answer(0, ok(ofA));
+    h.saved['B:global:selected_band_id'] = 'bB';
+    await be(view, 'B');
+    await answer(1, ok(ofA, ofB));
+    expect(shown()).toBe('Harbor Lights of 2 admin');
+  });
+
   it('one band opened by A and answered after B signed in: not opened for B', async () => {
     const view = render(tree());
     await settle();
