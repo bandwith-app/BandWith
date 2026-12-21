@@ -52,18 +52,38 @@ export interface StageConflict {
 export const STAGE_FIELDS = ['plots', 'inputs', 'inputDetails', 'monitorMixes', 'mixer', 'bandBrings', 'venueProvides', 'venueAgreed', 'showInfo'] as const;
 export type StageField = (typeof STAGE_FIELDS)[number];
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Key order does not matter (as in jsonb). */
+const stable = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(stable)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, stable((v as Record<string, unknown>)[k])]))
+      : v;
+const same = (a: unknown, b: unknown) => JSON.stringify(stable(a ?? null)) === JSON.stringify(stable(b ?? null));
 
-/** Their stage with what I changed since my screen loaded (`base`) on top. */
-export function mergeMine(base: StageData | null, mine: StageData, theirs: StageData): StageData {
+/**
+ * The sections I changed: those whose value is none of the stages my screen
+ * could have started from (`seen`: the one it loaded, and each stage another
+ * admin saved meanwhile). An editor filled before their change, or after it,
+ * then sends their value back unchanged without it counting as mine.
+ */
+export function mineFields(seen: StageData | StageData[] | null, mine: StageData): StageField[] | undefined {
+  const list = (Array.isArray(seen) ? seen : seen ? [seen] : []).filter(Boolean);
+  if (!list.length) return undefined;
+  return STAGE_FIELDS.filter((f) => !list.some((s) => same(s[f], mine[f])));
+}
+
+/** Their stage with what I changed (see `mineFields`) on top. */
+export function mergeMine(seen: StageData | StageData[] | null, mine: StageData, theirs: StageData): StageData {
   const out: StageData = { ...theirs };
+  const changed = mineFields(seen, mine);
   for (const f of STAGE_FIELDS) {
-    // With no base, the venue's answer is never mine to undo.
-    if (f === 'venueAgreed' && !base) continue;
-    if (!base || !same(base[f], mine[f])) (out as unknown as Record<string, unknown>)[f] = mine[f];
+    // With nothing to compare with, the venue's answer is never mine to undo.
+    if (f === 'venueAgreed' && !changed) continue;
+    if (!changed || changed.includes(f)) (out as unknown as Record<string, unknown>)[f] = mine[f];
   }
   // The plot extras ride with the plots (toStageRow writes them from the items).
-  if (!base || !same(base.plots, mine.plots)) out.extrasLoaded = mine.extrasLoaded ?? theirs.extrasLoaded;
+  if (!changed || changed.includes('plots')) out.extrasLoaded = mine.extrasLoaded ?? theirs.extrasLoaded;
   return out;
 }
 
@@ -135,16 +155,16 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const [saved, setSaved] = useState(false);
   // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; base: StageData | null; agreedResetAt: string | null }) | null>(null);
+  const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; seen: StageData[]; agreedResetAt: string | null }) | null>(null);
   // What the next save goes over, current even between two saves of one tap
   // (Save, then + New layout): the stored revision, and the stage my edits
   // started from. While a conflict waits, that stays the stage from before
   // it, so a second try still knows which sections are mine (260).
-  const known = useRef<{ saved: boolean; revision: number | null; base: StageData | null; pendingBase: StageData | null | undefined }>({
+  const known = useRef<{ saved: boolean; revision: number | null; base: StageData | null; seen: StageData[] | undefined }>({
     saved: false,
     revision: null,
     base: null,
-    pendingBase: undefined,
+    seen: undefined,
   });
   const [available, setAvailable] = useState(true);
   const [rider, setRider] = useState<EventRider | null>(null);
@@ -172,7 +192,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setAvailable(s.data !== null || !!s.error);
       setStage(s.data?.data ?? null);
       setSaved(!!s.data?.saved);
-      known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null, pendingBase: undefined };
+      known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null, seen: undefined };
       setAgreedResetAt(s.data?.agreedResetAt ?? null);
       setRider(r.data);
       setLoading(false);
@@ -239,16 +259,17 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
    * change meanwhile writes nothing and opens `conflict`.
    */
   const write = useCallback(
-    async (next: StageData, expected: number | null, base: StageData | null): Promise<boolean> => {
+    async (next: StageData, expected: number | null, seen: StageData[]): Promise<boolean> => {
       if (!eventId || !bandId) return false;
       setError(null);
       // "The venue agreed" goes with the save only when this screen changed it: a
       // stale tick never turns the agreement back on (259).
-      const res = await saveEventStageChecked(eventId, bandId, next, expected, !base || next.venueAgreed !== base.venueAgreed);
+      const agreedTouched = !seen.length || !seen.some((s) => s.venueAgreed === next.venueAgreed);
+      const res = await saveEventStageChecked(eventId, bandId, next, expected, agreedTouched);
       if (res.status === 'saved') {
         // The server decides "venue agreed": a change after the agreement turns it off (300).
         const stored = res.venueAgreed !== undefined ? { ...next, venueAgreed: res.venueAgreed } : next;
-        known.current = { saved: true, revision: res.revision, base: stored, pendingBase: undefined };
+        known.current = { saved: true, revision: res.revision, base: stored, seen: undefined };
         setStage(stored);
         setSaved(true);
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
@@ -257,8 +278,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       }
       if (res.status === 'conflict') {
         // The screen shows what is stored now; mine waits in the question.
-        // The next try still compares with the stage my edits started from.
-        if (known.current.pendingBase === undefined) known.current.pendingBase = base;
+        // The next try still compares with every stage my edits could have started from.
+        const nowSeen = [...seen, res.theirs];
+        known.current.seen = nowSeen;
         // Who I am, only when it matters: my own change on another screen.
         let me: string | null = null;
         try {
@@ -275,9 +297,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           byMe: !!res.by && res.by === me,
           mine: next,
           theirs: res.theirs,
-          mineChanged: base ? STAGE_FIELDS.filter((f) => !same(base[f], next[f])) : undefined,
+          mineChanged: mineFields(seen, next),
           revision: res.revision,
-          base,
+          seen: nowSeen,
           agreedResetAt: res.agreedResetAt,
         });
         return false;
@@ -291,8 +313,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
 
   const save = useCallback((next: StageData) => {
     const k = known.current;
-    const base = k.pendingBase !== undefined ? k.pendingBase : k.saved ? k.base : shownRef.current;
-    return write(next, k.saved ? k.revision : null, base);
+    const start = k.saved ? k.base : shownRef.current;
+    return write(next, k.saved ? k.revision : null, k.seen ?? (start ? [start] : []));
   }, [write]);
 
   /** Case 260: "Use mine" writes what I changed over their stage; "Use theirs" drops my edit. */
@@ -302,29 +324,21 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       if (!c) return false;
       if (choice === 'theirs') {
         // Their stage is the one on screen now: the next save goes over it.
-        known.current = { saved: true, revision: c.revision, base: c.theirs, pendingBase: undefined };
+        known.current = { saved: true, revision: c.revision, base: c.theirs, seen: undefined };
         setConflict(null);
         return true;
       }
-      known.current.pendingBase = undefined;
-      return write(mergeMine(c.base, c.mine, c.theirs), c.revision, c.theirs);
+      known.current.seen = undefined;
+      return write(mergeMine(c.seen, c.mine, c.theirs), c.revision, [c.theirs]);
     },
     [conflict, write],
   );
   /**
    * The X of the question: decide later. The editor stays open with my text;
-   * the next try still asks, and counts as mine only the sections I had
-   * changed before it (their other changes stay theirs).
+   * the next try still asks, and counts as mine only what is none of the
+   * stages seen (`mineFields`): their changes stay theirs.
    */
-  const closeConflict = useCallback(() => {
-    const c = conflict;
-    if (c) {
-      const pending: StageData = { ...c.theirs };
-      if (c.base && c.mineChanged) for (const f of c.mineChanged) (pending as unknown as Record<string, unknown>)[f] = c.base[f];
-      known.current.pendingBase = c.base && c.mineChanged ? pending : c.theirs;
-    }
-    setConflict(null);
-  }, [conflict]);
+  const closeConflict = useCallback(() => setConflict(null), []);
   /** The stage as the server stored it last (a save may have changed "venue agreed"). */
   const stored = useCallback(() => known.current.base, []);
 
@@ -405,13 +419,18 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     if (err || !next) {
       console.warn('[rider] new version:', err);
       setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
+      // The rider may have moved on elsewhere: read it again for the next try.
+      if (eventId) {
+        const again = await getEventRider(eventId);
+        if (again.data) setRider(again.data);
+      }
       return 'failed';
     }
     setRider(next);
     // The server took its mark away with the new version (300).
     setAgreedResetAt(null);
     return shareRiderLink(next);
-  }, [rider, shareRiderLink, t]);
+  }, [rider, eventId, shareRiderLink, t]);
 
   /**
    * Rider PDF with the stage, for the share sheet, in the venue's language

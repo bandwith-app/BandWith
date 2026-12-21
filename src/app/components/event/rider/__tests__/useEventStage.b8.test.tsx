@@ -216,11 +216,19 @@ describe('260: two admins on the same stage', () => {
       await result.current.save(mine);
     });
     act(() => result.current.closeConflict!());
-    // Who brings what saves what I touched over the stage now on screen (theirs).
+    // Try again from the same open sheet: still the old mixer and no tick.
+    await act(async () => {
+      await result.current.save(mine);
+    });
+    expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
+    act(() => result.current.closeConflict!());
+    // Or an editor opened after their change: their mixer and tick, my list.
     await act(async () => {
       await result.current.save({ ...theirs, venueProvides: mine.venueProvides });
     });
     expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
+    // The stale "not agreed" of the sheet is never sent as a change.
+    expect(svc.saveEventStageChecked.mock.calls.map((c) => c[4])).toEqual([false, false, false]);
     svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, s: StageData) => ({ status: 'saved', revision: 6, stage: s }));
     await act(async () => {
       await result.current.resolveConflict!('mine');

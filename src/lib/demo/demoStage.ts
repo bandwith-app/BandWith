@@ -21,7 +21,14 @@ type Out = { handled: boolean; data?: unknown; error?: { message: string; code: 
 
 const KEYS = ['plots', 'inputs', 'input_details', 'plot_extras', 'show_info', 'monitor_mixes', 'mixer', 'band_brings', 'venue_provides', 'venue_agreed'];
 const CONTENT = ['plots', 'plot_extras', 'inputs', 'input_details', 'monitor_mixes', 'mixer', 'band_brings', 'venue_provides'];
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Key order does not matter, as in jsonb. */
+const stable = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(stable)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, stable((v as Record<string, unknown>)[k])]))
+      : v;
+const same = (a: unknown, b: unknown) => JSON.stringify(stable(a ?? null)) === JSON.stringify(stable(b ?? null));
 
 const fault = (): string | undefined => {
   if (!import.meta.env.DEV) return undefined;
