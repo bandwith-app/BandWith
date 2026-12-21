@@ -108,7 +108,11 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card).toContainText('Lineup not saved. Nobody was invited.');
   await expect(card).toContainText(/ready to invite/);
-  if (typedTask) await expect(card.locator('[data-part="tasks"]')).toContainText('1 not saved yet');
+  if (typedTask) {
+    const diag = await app.page.evaluate(() => JSON.stringify({ writes: (window as unknown as { __bwDemoWrites?: unknown }).__bwDemoWrites ?? null }));
+    const seen = (((await app.readDb()) as unknown as { rehearsal_tasks?: { title?: string }[] }).rehearsal_tasks ?? []).map((x) => String(x.title));
+    await expect(card.locator('[data-part="tasks"]'), `faults ${diag}, tasks in the db ${JSON.stringify(seen)}`).toContainText('1 not saved yet');
+  }
   await app.settle();
   await shot(app, '79-unsaved');
   // Nobody was told about a lineup that is not saved.

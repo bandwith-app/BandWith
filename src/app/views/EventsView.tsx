@@ -274,6 +274,15 @@ const getEventSuggestions = (event: EventData): EventIssue[] => {
   return suggestions;
 };
 
+/**
+ * A popover that opens under a card the page scrolled to the edge: brought in
+ * view, clear of the sticky header and the tab bar (its scroll margins), so
+ * what is in it can be tapped (Dec 20 feedback 91).
+ */
+const keepPopoverInView = (el: HTMLElement | null) => {
+  el?.scrollIntoView({ block: 'nearest' });
+};
+
 export const EventsView: React.FC<EventsViewProps> = ({
   loading = false,
   eventFilter,
@@ -1141,6 +1150,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         exit={{ opacity: 0, scale: 0.95, y: -4 }}
                         className="absolute top-full left-0 mt-2 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 min-w-[210px] shadow-lg cursor-pointer"
                         data-testid="missing-info"
+                        ref={keepPopoverInView}
+                        style={{ scrollMarginTop: 128, scrollMarginBottom: 128 }}
                         onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
                       >
                         <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
