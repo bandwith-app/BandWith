@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -123,7 +123,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       setChanging(false);
     }
   }, [open, quote.id]);
-  useEffect(() => {
+  // Before the paint: the amount field shows up with its value in it, so what is typed at once stays.
+  useLayoutEffect(() => {
     if (load.status !== 'ready') return;
     const g = load.data.gig;
     setGig(g);
