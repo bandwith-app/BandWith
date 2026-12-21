@@ -6652,6 +6652,10 @@ const dict: Dictionary = {
   "The band is told.": "La banda ha sido avisada.",
   "Couldn’t load the poll": "No se pudo cargar la encuesta",
   "Couldn’t clear your votes": "No se pudieron borrar tus votos",
+  "Save the lineup?": "¿Guardar la formación?",
+  "Add a title to save.": "Añade un título para guardar.",
+  "Pick a date to save.": "Elige una fecha para guardar.",
+  "Pick at least one person to save.": "Elige al menos una persona para guardar.",
 };
 
 export default dict;

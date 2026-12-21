@@ -3,6 +3,7 @@ import { Folder, MapPin, Plus, X } from '@/app/components/icons';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { Segmented } from '@/app/components/composer/Composer';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -97,17 +98,42 @@ const EditSheet: React.FC<{
   saving: boolean;
   error: string | null;
   onSave: () => void;
+  /** The question on leaving, e.g. "Save the lineup?" (default "Save your changes?"). */
+  leaveTitle?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, saving, error, onSave, children }) => {
+}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, saving, error, onSave, leaveTitle, children }) => {
   const hintId = React.useId();
   const t = useT();
-  // Leaving with edits (closing, or opening another card's editor) asks
-  // first: Save changes / Discard / Keep editing.
-  const [leaveFor, setLeaveFor] = useState<'close' | 'switch' | null>(null);
+  // Leaving with edits (closing, opening another card's editor, or the tab
+  // bar / another screen through runGuarded) asks first: Save / Discard /
+  // Keep editing.
+  const [leaveFor, setLeaveFor] = useState<'close' | 'switch' | 'nav' | null>(null);
   const switchRequest = useContext(SwitchRequest);
+  // Dec 20 feedback 94: Home, Calendar or Chat (open Duo, upright tablet)
+  // closed the sheet with no question. Navigation asks here first and goes
+  // on after Discard, or once Save has saved (the sheet closes).
+  const navRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const savingForNav = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  useUnsavedGuard(open && dirty && !saving, (proceed, cancel) => {
+    navRef.current?.cancel();
+    navRef.current = { proceed, cancel };
+    setLeaveFor('nav');
+  });
   useEffect(() => {
     if (!open) setLeaveFor(null);
+    // Saved and closed: the navigation that asked goes on.
+    if (!open && savingForNav.current) {
+      const nav = savingForNav.current;
+      savingForNav.current = null;
+      nav.proceed();
+    }
   }, [open]);
+  // Not saved: the sheet stays with the error; the navigation that asked does not happen.
+  useEffect(() => {
+    if (!error || !savingForNav.current) return;
+    savingForNav.current.cancel();
+    savingForNav.current = null;
+  }, [error]);
   useEffect(() => {
     if (!open || !switchRequest?.pending) return;
     if (dirty && !saving) setLeaveFor('switch');
@@ -120,6 +146,8 @@ const EditSheet: React.FC<{
   };
   const stay = () => {
     if (leaveFor === 'switch') switchRequest?.resolve(false);
+    if (leaveFor === 'nav') navRef.current?.cancel();
+    navRef.current = null;
     setLeaveFor(null);
   };
   return (
@@ -163,22 +191,31 @@ const EditSheet: React.FC<{
     </BwSheet>
     <UnsavedChangesSheet
       open={open && !!leaveFor}
-      title={t('Save your changes?')}
+      title={leaveTitle ?? t('Save your changes?')}
       saving={saving}
       error={error}
       onSave={
         canSave
           ? () => {
-              stay();
+              if (leaveFor === 'nav') {
+                savingForNav.current = navRef.current;
+                navRef.current = null;
+                setLeaveFor(null);
+              } else stay();
               onSave();
             }
           : undefined
       }
       onDiscard={() => {
         const target = leaveFor;
+        const nav = navRef.current;
+        navRef.current = null;
         setLeaveFor(null);
         if (target === 'switch') switchRequest?.resolve(true);
-        else onClose();
+        else {
+          onClose();
+          if (target === 'nav') nav?.proceed();
+        }
       }}
       onKeepEditing={stay}
     />
@@ -270,7 +307,16 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       title={t('Title, date & times')}
       dirty={!!patch || askMove}
       canSave={!!v.title.trim() && !!v.date && (!askMove || !!moveScope)}
-      saveHint={askMove && !moveScope ? t('Choose which dates to move to save.') : null}
+      // Dec 20 feedback 93: Save off says why.
+      saveHint={
+        !v.title.trim()
+          ? t('Add a title to save.')
+          : !v.date
+            ? t('Pick a date to save.')
+            : askMove && !moveScope
+              ? t('Choose which dates to move to save.')
+              : null
+      }
       saving={saving}
       error={error}
       onSave={() =>
@@ -687,6 +733,9 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       // A rehearsal for nobody isn't one (the Edit page read an empty list as the whole band).
       // 05 #5: a gig's lineup saves fees: not while the real fees are unknown.
       canSave={kind === 'gig' ? !feesUnknown : selected.length > 0}
+      // Dec 20 feedback 93: Save off says why.
+      saveHint={kind !== 'gig' && selected.length === 0 ? t('Pick at least one person to save.') : null}
+      leaveTitle={t('Save the lineup?')}
       saving={saving}
       error={kind === 'gig' && feesUnknown ? t('The fees could not be loaded, so the lineup cannot be saved yet. Try again when you are back online.') : error}
       onSave={() => {
