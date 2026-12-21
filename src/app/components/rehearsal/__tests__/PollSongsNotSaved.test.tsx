@@ -81,14 +81,14 @@ describe('119: where they are used', () => {
     const sheet = (await import('../RehearsalPollVoteSheet.tsx?raw')).default;
     const detail = (await import('@/app/components/dashboard/EventDetail.tsx?raw')).default;
     expect(sheet).toMatch(/lockedInMessage\(/);
-    expect(sheet).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and confirmed!'\), 'success'\)/);
+    expect(sheet).toMatch(/if \(unsaved && \(unsaved\.songs > 0 \|\| unsaved\.link\)\)[\s\S]*?else if \(unsent\)[\s\S]*?else onShowToast\?\.\(t\('Rehearsal scheduled and confirmed!'\), 'success'\)/);
     expect(detail).toMatch(/<PollSongsNotSaved/);
   });
 
   it('review H2: the Calendar poll card says it too, not a plain "scheduled"', async () => {
     const card = (await import('../RehearsalPollCard.tsx?raw')).default;
     expect(card).toMatch(/lockedInMessage\(/);
-    expect(card).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and added to the calendar!'\), 'success'\)/);
+    expect(card).toMatch(/if \(unsaved && \(unsaved\.songs > 0 \|\| unsaved\.link\)\)[\s\S]*?else if \(unsent\)[\s\S]*?else onShowToast\?\.\(t\('Rehearsal scheduled and added to the calendar!'\), 'success'\)/);
   });
 });
 
