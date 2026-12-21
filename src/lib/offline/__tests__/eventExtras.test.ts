@@ -158,6 +158,18 @@ describe('offline event extras', () => {
     expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
+  // Review of urgent 233 (item 7): a queued create whose setlist was made and
+  // linked by an earlier try (answer lost): the gig links its own setlist, so
+  // the retry is done, quietly, not a refused change.
+  it('233: an offline create retried after its setlist was linked is done, nothing refused', async () => {
+    mocks.eventSetlistId = 'sl-fixed';
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } }, 'u-1');
+    expect(failed).toEqual([]);
+    expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
+    expect(mocks.createSetlist).not.toHaveBeenCalled();
+    expect(readRefusedLiveOps('u-1')).toHaveLength(0);
+  });
+
   // Audit review (Claude MINOR 9): the wizard's save carries the setlist as it
   // loaded, so it never overwrites someone else's newer setlist.
   it('an edit carries the setlist as the wizard loaded it, and never renames it', async () => {
