@@ -1,7 +1,7 @@
 /**
  * Dec 20 feedback, block 5 H3: the invite notices.
  * 202 Decline on the invite card asks first (the admin is told);
- * 205 an invite for another email: ask to join with this account;
+ * 205 an invite for another email: ask to join with this email;
  * 206 "Sam wants to join" in the inbox: Approve / Decline / Decide later;
  * 291 "Ana declined": Invite someone else, Send again.
  */
@@ -62,11 +62,11 @@ describe('202: Decline asks first', () => {
 });
 
 describe('205: an invite for another email', () => {
-  it('offers to ask to join with this account, and says the request went', async () => {
+  it('offers to ask to join with this email, and says the request went', async () => {
     svc.preview.mockResolvedValue({ email: 'leo@example.com', band: { name: 'Velvet Static' } });
     svc.askToJoin.mockResolvedValue({ status: 'pending', requestId: 'r1', bandId: 'b1' });
     render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask to join with this account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask to join with this email' }));
     await waitFor(() => expect(svc.askToJoin).toHaveBeenCalledWith('tok-1'));
     expect(await screen.findByText('Request sent to Velvet Static')).toBeTruthy();
     expect(screen.getByText('An admin of Velvet Static approves it. You’ll get a notification.')).toBeTruthy();
@@ -116,6 +116,14 @@ describe('291: a declined invite offers the next step', () => {
     // Review L3: no role (the server keeps the invite's own), and the admin's name for the email.
     await waitFor(() => expect(svc.invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'inv-9', inviterName: 'Leo M.' }));
     expect(await screen.findByText('Invite sent again to Ana Ruiz.')).toBeTruthy();
+  });
+
+  it('an email sent minutes ago says so (re-review N4)', async () => {
+    svc.invite.mockResolvedValue({ kind: 'invited', token: 't', inviteUrl: null, emailSent: false, emailRecent: true });
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByText('Email already sent to Ana Ruiz a few minutes ago.')).toBeTruthy();
+    expect(screen.queryByText(/Email not sent/)).toBeNull();
   });
 
   it('an invite cancelled meanwhile says so (review L3)', async () => {

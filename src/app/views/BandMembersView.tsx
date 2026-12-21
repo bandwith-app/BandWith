@@ -225,6 +225,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (selectedBand?.id) void fetchMembers(true);
   }, [rosterKey]);
 
+  // The band whose roster is on screen.
+  const [loadedBand, setLoadedBand] = useState<string | null>(null);
   const fetchMembers = async (quiet = false) => {
     if (!selectedBand?.id) return;
     if (!quiet) setLoading(true);
@@ -232,6 +234,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!alive.current) return;
     if (data) {
       setMembers(data);
+      setLoadedBand(selectedBand.id);
       const ids = new Set(data.map((m) => m.user_id));
       if (knownIds.current) {
         const known = knownIds.current;
@@ -293,15 +296,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const aloneInBand = !!myRow && myRow.role === 'admin' && members.length === 1;
   const [deleteOpen, setDeleteOpen] = useState(false);
   // 216 as drawn: Settings' band card asks for the Delete sheet (alone in the band).
+  // Re-review N2: the request is for one band, and is used up (or dropped) as
+  // soon as that band's roster is here.
   useEffect(() => {
-    if (!aloneInBand) return;
+    const bandId = selectedBand?.id;
+    if (!bandId || loadedBand !== bandId) return;
     const take = () => {
-      if (takeDeleteBandSheetRequest()) setDeleteOpen(true);
+      if (takeDeleteBandSheetRequest(bandId) && aloneInBand) setDeleteOpen(true);
     };
     take();
     window.addEventListener(DELETE_BAND_SHEET_EVENT, take);
     return () => window.removeEventListener(DELETE_BAND_SHEET_EVENT, take);
-  }, [aloneInBand]);
+  }, [aloneInBand, loadedBand, selectedBand?.id]);
   const handleLeave = () => {
     setActionMenuId(null);
     if (aloneInBand) {
@@ -474,8 +480,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       const share = result.token ? { code: result.token, url: result.inviteUrl, name: displayName } : null;
       // 199/201: "sent" only when the email went. Without it an account still
       // sees the invite in the app; a new person needs the link shared.
-      setInviteWarn(!result.emailSent);
-      if (result.kind === 'existing_user') {
+      // Re-review N4: refused as sent minutes ago is not "Email not sent".
+      setInviteWarn(!result.emailSent && !result.emailRecent);
+      if (result.emailRecent) {
+        setInviteShare(result.kind === 'existing_user' ? null : share);
+        setInviteSuccess(t('Email already sent to {name} a few minutes ago.', { name: displayName }));
+      } else if (result.kind === 'existing_user') {
         setInviteShare(result.emailSent ? null : share);
         setInviteSuccess(
           result.emailSent
@@ -495,7 +505,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       return true;
     } catch (e) {
       // Rule 6: never the server's text (review L1).
-      setError(userMessage(e, t('We couldn’t send the invite. Try again.')));
+      // Re-review N1: already in the band and admins only, in our words.
+      const status = (e as { context?: { status?: number } } | null)?.context?.status;
+      setError(
+        status === 409
+          ? t('{name} is already in the band.', { name: displayName })
+          : status === 403
+            ? `${t('We couldn’t send the invite.')} ${t('Only band admins can do this.')}`
+            : userMessage(e, t('We couldn’t send the invite.')),
+      );
       return false;
     } finally {
       setInviting(false);

@@ -4,8 +4,8 @@
  * invites already sent) in silence: it says what goes and asks.
  */
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const ob = vi.hoisted(() => ({
   discard: vi.fn(async () => true),
@@ -55,6 +55,7 @@ beforeEach(() => {
   ob.start.mockClear();
   ob.goTo.mockClear();
 });
+afterEach(cleanup);
 
 describe('221: switching to solo asks before the band goes', () => {
   it('says what goes; Keep the band keeps it', () => {
@@ -75,6 +76,20 @@ describe('221: switching to solo asks before the band goes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
     await waitFor(() => expect(ob.start).toHaveBeenCalledWith('solo'));
+  });
+
+  // Re-review N3: closed while the removal runs, a refusal would be silent.
+  it('cannot be closed while the band is being removed', async () => {
+    let answer!: (ok: boolean) => void;
+    ob.discard.mockImplementationOnce(() => new Promise<boolean>((resolve) => { answer = resolve; }));
+    render(<OnboardingFlow onComplete={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
+    // The sheet's own close (same label as the button), and Escape.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Keep the band' })[0]);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await act(async () => answer(false));
+    expect(screen.getByText('We couldn’t remove Velvet Static. Check your connection and try again.')).toBeTruthy();
   });
 
   // Review L6: a refused delete is told, and nothing moves on.

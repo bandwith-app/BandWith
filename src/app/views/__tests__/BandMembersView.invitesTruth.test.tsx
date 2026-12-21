@@ -124,15 +124,70 @@ describe('Band members: invites say what happened (H3)', () => {
     await openSheet();
     await type('ana@example.com');
     fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
-    expect(await screen.findByText(/We couldn’t send the invite/)).toBeTruthy();
+    expect(await screen.findByText('We couldn’t send the invite. Try again.')).toBeTruthy();
     expect(screen.queryByText(/non-2xx/)).toBeNull();
+  });
+
+  // Re-review N1: invite-member's refusals are worded (the status is on error.context).
+  it.each([
+    [409, 'ana@example.com is already in the band.'],
+    [403, 'We couldn’t send the invite. Only band admins can do this.'],
+  ])('an invite refused with %i says why', async (status, message) => {
+    svc.inviteToBand.mockRejectedValue(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: { status } }));
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    await type('ana@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    expect(await screen.findByText(message)).toBeTruthy();
+  });
+
+  // Re-review N4: a second invite within 10 minutes: the first email went.
+  it('an email sent minutes ago says so, not "Email not sent"', async () => {
+    svc.inviteToBand.mockResolvedValue({ kind: 'invited', token: 'tok-ana', inviteUrl: 'https://app.bandwith.fun/?invite=tok-ana', emailSent: false, emailRecent: true });
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    await type('ana@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    expect(await screen.findByText('Email already sent to ana@example.com a few minutes ago.')).toBeTruthy();
+    expect(screen.queryByText(/Email not sent/)).toBeNull();
   });
 
   it('216 from Settings: asked to delete the band, Band members opens the Delete sheet', async () => {
     setRoster([me]);
-    requestDeleteBandSheet();
+    requestDeleteBandSheet('b1');
     render(<BandMembersView onClose={() => {}} />);
     expect(await screen.findByText('Delete Velvet Static?')).toBeTruthy();
+  });
+
+  // Re-review N2: the request is for one band and for the next Band members only.
+  it('a Delete request for another band opens nothing', async () => {
+    setRoster([me]);
+    requestDeleteBandSheet('b2');
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+  });
+
+  it('a Delete request that found two members is gone the next time', async () => {
+    requestDeleteBandSheet('b1');
+    const first = render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('Sam Lee');
+    first.unmount();
+    setRoster([me]);
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+  });
+
+  it('a Delete request left waiting (the leave was cancelled) lapses', async () => {
+    setRoster([me]);
+    requestDeleteBandSheet('b1');
+    const later = Date.now() + 60_000;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+    now.mockRestore();
   });
 
   it('199: the email did not go, so the sheet says so and keeps the code to share', async () => {
