@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { keepRefused } from '@/lib/liveOutbox';
+import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -310,6 +310,9 @@ const notifySubscribers = async () => {
   }
 };
 
+/** Another tab may have changed the queue: whoever shows it reads it again. */
+export const rereadSyncQueue = (): void => void notifySubscribers();
+
 export const subscribeToSyncQueue = (cb: SyncCallback): (() => void) => {
   subscribers.add(cb);
   getPendingMutations().then((all) => { const m = waitingNow(all); cb(m.length, retryTimes(m)); }).catch(() => cb(0, []));
@@ -343,7 +346,9 @@ export const waitingFees = async (eventId: string): Promise<WaitingFees | null> 
   for (const { payload } of queued) {
     if (payload.updates && 'fee' in payload.updates) out.gig = payload.updates.fee ?? null;
     if (typeof payload.updates?.payment_status === 'string') out.paymentStatus = payload.updates.payment_status;
-    if (!payload.extras?.lineupOnlyNew) for (const r of extrasOf(payload)?.lineup ?? []) out.members.set(r.user_id, Number(r.fee) || 0);
+    const lineup = extrasOf(payload);
+    // With lineupOnlyNew, only who it adds gets the fee written on it.
+    for (const r of lineup?.lineup ?? []) if (!lineup?.lineupOnlyNew || !(lineup.lineupBase ?? []).includes(r.user_id)) out.members.set(r.user_id, Number(r.fee) || 0);
     for (const m of (payload.feeSave as FeeSave | undefined)?.members ?? []) out.members.set(m.user_id, m.fee);
   }
   return out;
@@ -1125,6 +1130,13 @@ export const processSyncQueue = async (
     const feeQueued = (m: OfflineMutation): boolean => m.type === 'update_event' && !!m.payload?.feeSave;
     /** Events whose fees or lineup still wait: the only ones a later fee save waits behind. */
     const feesPending = new Set<string>();
+    /** Fees, or a lineup with the fees typed for who is new: never dropped without being in "Not saved". */
+    const typedFees = (m: OfflineMutation): boolean => feeQueued(m) || (m.type === 'update_event' && !!m.payload?.extras?.lineup && !!m.payload.extras.lineupOnlyNew);
+    /** No room there: it waits on this device. Said once, not at every try. */
+    const sayFull = (m: OfflineMutation) => {
+      if (m.lastError === 'BW_REFUSED_FULL' || typeof window === 'undefined') return;
+      window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId, kind: 'eventChange', full: true } }));
+    };
     /** Refused or given up with its fees: kept in "Not saved" here, whoever runs the pass (sign-out, Try again). */
     const fileFees = (d: DroppedMutation): boolean =>
       keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', d.changed ? 'changed' : undefined);
@@ -1236,8 +1248,9 @@ export const processSyncQueue = async (
         }
         const changed = errorCode(outcome.error) === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp;
         const dropped: DroppedMutation = { mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed: 'fee' as const } : {}), ...(repertoire ? { kept: true } : {}) };
-        if (feeQueued(mutation)) {
+        if (typedFees(mutation)) {
           if (!fileFees(dropped)) {
+            sayFull(mutation);
             // No room in "Not saved": it waits, with what was typed (as a song or a setlist does).
             updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
             if (target) { extrasPending.add(target); feesPending.add(target); }
@@ -1278,8 +1291,9 @@ export const processSyncQueue = async (
           continue;
         }
         const dropped: DroppedMutation = { mutation: retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
-        if (feeQueued(retried)) {
+        if (typedFees(retried)) {
           if (!fileFees(dropped)) {
+            sayFull(mutation);
             updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
             if (target) { extrasPending.add(target); feesPending.add(target); }
             continue;

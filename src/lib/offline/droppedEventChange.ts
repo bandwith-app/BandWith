@@ -1,6 +1,7 @@
 import type { DroppedMutation } from './syncQueue';
 import type { RefusedEventChange } from '@/lib/liveOutbox';
 import type { FeeSave } from '@/lib/services/eventFees';
+import type { QueuedEventExtras } from './eventExtras';
 import { clockLabel } from '@/lib/clock';
 import { feeNoteOf } from '@/lib/gigAmount';
 
@@ -43,12 +44,14 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   };
   const data = (m.type === 'create_event' ? p.eventData : p.updates) ?? {};
   const eventId = p.eventId ?? p.clientId;
+  // A lineup with the names and symbol of its sheet: whoever was added is named, with the fee typed for them.
+  const sheet = p.extras?.lineupSheet as QueuedEventExtras['lineupSheet'];
   const own = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : undefined;
-  const title = own ?? (eventId ? titleOf(eventId) : undefined) ?? (p.feeSave?.title?.trim() || undefined) ?? t('A gig or rehearsal');
+  const title = own ?? (eventId ? titleOf(eventId) : undefined) ?? (p.feeSave?.title?.trim() || sheet?.title?.trim() || undefined) ?? t('A gig or rehearsal');
   const seen = new Set<string>();
   const fields: string[] = [];
   const say = (field: string, value: string) => fields.push(t('{field}: {value}', { field, value }));
-  const money = (n: unknown) => `${p.feeSave?.symbol ?? ''}${Number(n) || 0}`;
+  const money = (n: unknown) => `${p.feeSave?.symbol ?? sheet?.symbol ?? ''}${Number(n) || 0}`;
   for (const [key, label, kind] of FIELDS) {
     // A new gig's title is its name, already at the start of the line.
     if (!(key in data) || seen.has(label) || (m.type === 'create_event' && key === 'title')) continue;
@@ -67,18 +70,20 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     for (const m of p.feeSave.members) if (m.fee !== m.expected) say(m.name || t('Unknown musician'), money(m.fee));
     const reason = feeNoteOf(data.internal_notes as string | undefined);
     if (reason) say(t('why it differs from the quote'), reason);
-    const lineup = p.feeSave.lineup ?? [];
+  }
+  const names = p.feeSave?.lineup ?? sheet?.names ?? [];
+  if (p.feeSave || sheet) {
     const base = (p.extras?.lineupBase as string[] | undefined) ?? [];
     for (const r of (p.extras?.lineup as { user_id: string; fee?: number }[] | undefined) ?? []) {
       // Someone added in the same sheet, with the fee typed for them.
-      if (!base.includes(r.user_id)) say(lineup.find((x) => x.user_id === r.user_id)?.name || t('Unknown musician'), money(r.fee));
+      if (!base.includes(r.user_id) && !p.feeSave?.members.some((x) => x.user_id === r.user_id)) say(names.find((x) => x.user_id === r.user_id)?.name || t('Unknown musician'), money(r.fee));
     }
-    if (lineup.length) say(t('lineup'), lineup.map((x) => x.name).join(', '));
+    if (names.length) say(t('lineup'), names.map((x) => x.name).join(', '));
   }
-  const others = Object.keys(p.extras ?? {}).filter((k) => !(p.feeSave?.lineup?.length && k.startsWith('lineup')));
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && k !== 'lineupSheet');
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
-  return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave ? { feeRequest: p.feeSave.requestId } : {}) };
+  return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };
 }
 
 /** The gig these changes are of, when all of them were refused because someone else changed its fees (282): the toast says so. */

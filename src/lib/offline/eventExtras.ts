@@ -48,6 +48,8 @@ export interface QueuedEventExtras {
    * was added or taken off is written here, so a fee someone else changed since is not put back.
    */
   lineupOnlyNew?: boolean;
+  /** With lineupOnlyNew, for "Not saved" if it is refused: the gig, the currency's symbol and who was on the lineup as it was set. */
+  lineupSheet?: { title?: string; symbol?: string; names?: { user_id: string; name: string }[] };
   /** iPad composer: stage and rider document. */
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
 }
@@ -279,6 +281,7 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
     left.lineup = extras.lineup;
     if (extras.lineupBase) left.lineupBase = extras.lineupBase;
     if (extras.lineupOnlyNew) left.lineupOnlyNew = true;
+    if (extras.lineupSheet) left.lineupSheet = extras.lineupSheet;
   }
   // SETLIST_WAITING (#292): no room in the refused list, the setlist stays queued too.
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
@@ -301,6 +304,6 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, ...rest } = update || {};
+  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, ...rest } = update || {};
   return { ...(create || {}), ...rest };
 };

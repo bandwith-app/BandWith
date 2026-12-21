@@ -16,7 +16,7 @@ import { bandCurrencyIfActive } from '@/lib/currency';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { clearQuoteHoldFailed, markQuoteHoldFailed } from '@/lib/quoteHoldFailed';
-import { linkHoldEvent, makeHoldEvent } from '@/lib/quoteSaveSteps';
+import { dropHoldEvent, linkHoldEvent, makeHoldEvent } from '@/lib/quoteSaveSteps';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -648,10 +648,13 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
     clearQuoteHoldFailed(quoteId);
 
     let eventError: Error | null = null;
+    // A gig on hold made for it whose reply was lost: nothing points at it, only its id kept here.
+    const lost = await dropHoldEvent(quoteId, heldId);
+    if (lost) eventError = new Error((lost as { message?: string }).message || String(lost));
     const byId = heldId
       ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative')
       : { error: null };
-    if (byId.error) eventError = new Error(byId.error.message);
+    if (byId.error && !eventError) eventError = new Error(byId.error.message);
     const byQuote = await supabase.from('events').delete().eq('quote_id', quoteId).eq('status', 'tentative');
     if (byQuote.error && !eventError) eventError = new Error(byQuote.error.message);
     if (eventError) console.warn('[quotes] quote deleted, but its tentative event was not:', eventError);
@@ -877,6 +880,8 @@ export const markQuoteOutcome = async (
     if (error) throw error;
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
+    // The quote has its gig: one that an earlier try left on hold with no reply goes.
+    if (r.gig?.event_id) await dropHoldEvent(quoteId, r.gig.event_id);
     return {
       data: {
         quote: (await namedRow(r.quote)) as Quote,
@@ -1090,6 +1095,7 @@ export const syncQuoteHoldEvent = async (
       if (lineupErr) throw lineupErr;
     }
     clearQuoteHoldFailed(quoteId);
+    await dropHoldEvent(quoteId, eventId);
     return { data: eventId, error: null };
   } catch (error: any) {
     // Review (4) M2: a failed sync of an event that exists does NOT set the hold flag: the date is
@@ -1126,6 +1132,7 @@ export const holdQuoteDate = async (
   try {
     if (!q.eventDate || !isUuid(quoteId)) {
       clearQuoteHoldFailed(quoteId);
+      await dropHoldEvent(quoteId);
       return { data: null, error: null };
     }
     // The stored quote decides: a draft (or one still open, dated only now), no event linked yet.
@@ -1140,6 +1147,7 @@ export const holdQuoteDate = async (
     if (!row || row.converted_to_event_id || !holdable.includes(String(row.status || '').toLowerCase())) {
       // Nothing to hold (held, sent, or gone): nothing is owed.
       clearQuoteHoldFailed(quoteId);
+      await dropHoldEvent(quoteId, row?.converted_to_event_id);
       return { data: null, error: null };
     }
     // Review 6 M1: an old gig linked only by events.quote_id (confirmed too) already has the date.
@@ -1147,6 +1155,7 @@ export const holdQuoteDate = async (
     if (byQuoteErr) throw byQuoteErr;
     if (Array.isArray(byQuote) && byQuote.length > 0) {
       clearQuoteHoldFailed(quoteId);
+      await dropHoldEvent(quoteId, (byQuote[0] as { id: string }).id);
       return { data: null, error: null };
     }
     const currency = String(q.currency || '');
@@ -1166,9 +1175,10 @@ export const holdQuoteDate = async (
       fee: q.total || 0,
       ...(/^[A-Za-z]{3}$/.test(currency) ? { currency: currency.toUpperCase() } : {}),
       client_name: q.clientName || null,
-    } as Partial<Event>);
+    } as Partial<Event>, Array.isArray(musicians) ? lineupFromQuoteMusicians(musicians) : undefined);
     if (!heldBy) throw evErr;
     const { eventId, error: linkErr } = await linkHoldEvent(quoteId, heldBy);
+    if (eventId) await dropHoldEvent(quoteId, eventId);
     if (eventId !== heldBy) {
       // Not linked (someone held it meanwhile, or refused): no date held without its quote.
       if (linkErr) throw linkErr;
@@ -1196,6 +1206,21 @@ export const holdQuoteDate = async (
   } catch (error: any) {
     markQuoteHoldFailed(quoteId);
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
+  }
+};
+
+/** The quote's musicians on its gig, when the step that puts them there failed. Who is on it already keeps their answer. */
+export const putQuoteLineupOnGig = async (
+  eventId: string,
+  musicians: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null | undefined,
+): Promise<Error | null> => {
+  try {
+    const { data: { user } } = await getSafeUser();
+    const rows = lineupFromQuoteMusicians(musicians, user?.id);
+    if (rows.length === 0) return null;
+    return (await saveEventLineup(eventId, rows)).error ?? null;
+  } catch (error: any) {
+    return error instanceof Error ? error : new Error(error?.message || String(error));
   }
 };
 
@@ -1359,6 +1384,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
       const eventId = res.event_id;
       if (eventId) {
+        await dropHoldEvent(quoteId, eventId);
         if (res.confirmed === true) return { data: { eventId, created: false, confirmed: true }, error: null };
         // 12-20 #142: a gig that stays on hold is no "Gig confirmed", and one that never can be
         // (cancelled, no longer a hold) comes with its reason. 261 answers confirmed = (status =
@@ -1368,6 +1394,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       }
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
+      await dropHoldEvent(quoteId, made.data.eventId);
       return { data: made.data, error: null };
     } catch (error: any) {
       return { data: null, error };

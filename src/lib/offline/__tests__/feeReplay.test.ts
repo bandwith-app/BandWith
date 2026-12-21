@@ -251,6 +251,62 @@ describe('offline fee edit replay (bw_save_event_fees)', () => {
     expect((await q.getPendingMutations()).map((m) => [m.lastError, m.retryCount])).toEqual([['BW_REFUSED_FULL', 0]]);
   });
 
+  const added = { eventId: 'e1', updates: {}, extrasOnly: true, extras: { lineup: [{ user_id: 'leo', fee: 200 }, { user_id: 'sam', role: 'Drums', fee: 180 }], lineupBase: ['leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: '$', names: [{ user_id: 'leo', name: 'Leo Park' }, { user_id: 'sam', name: 'Sam Ortiz' }] } } };
+  const lineupRefused = () => Object.assign(['lineup'], { error: { message: 'boom', code: 'P0001' } });
+
+  it('second review (2): only someone added, given up: "Not saved" has who and the fee typed for them, once', async () => {
+    const { readRefusedLiveOps } = await import('@/lib/liveOutbox');
+    mocks.replayExtras.mockImplementation(async () => lineupRefused());
+    await q.enqueueMutation('update_event', added);
+    let last: Awaited<ReturnType<typeof q.processSyncQueue>> | undefined;
+    for (let i = 0; i < q.MAX_RETRIES + 1; i++) {
+      const res = await q.processSyncQueue(undefined, { force: true });
+      if (res.dropped) last = res;
+    }
+    expect(last?.droppedMutations.map((d) => d.kept)).toEqual([true]);
+    expect(readRefusedLiveOps('u1')).toMatchObject([{ kind: 'eventChange', title: 'Wedding', fields: ['Sam Ortiz: $180', 'lineup: Leo Park, Sam Ortiz'] }]);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
+  it('second review (3): someone added twice before it is sent: the last fee typed is the one saved, even if the first is given up', async () => {
+    const { saveLineupEdit } = await import('@/lib/services/eventEdits');
+    const sheet = (fee: number) => saveLineupEdit(
+      { eventId: 'e1', bandId: 'b1', eventType: 'wedding', title: 'Wedding', date: '2027-06-12', time: '', actorId: 'u1', actorName: 'Ada', loadedIds: ['leo'], fees: { members: [], symbol: '$' } },
+      [{ user_id: 'leo', fee: 200 }, { user_id: 'sam', role: 'Drums', fee }], null,
+    );
+    const addNew = async (_id: string, extras: any) => {
+      for (const r of extras.lineup) if (!(r.user_id in mocks.db.members)) mocks.db.members[r.user_id] = r.fee;
+      return [];
+    };
+    for (const firstGivenUp of [false, true]) {
+      delete mocks.db.members.sam;
+      mocks.replayExtras.mockReset();
+      mocks.replayExtras.mockImplementation(addNew);
+      if (firstGivenUp) for (let i = 0; i < q.MAX_RETRIES; i++) mocks.replayExtras.mockImplementationOnce(async () => lineupRefused());
+      Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
+      await sheet(200);
+      await sheet(250);
+      Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
+      for (let i = 0; i < q.MAX_RETRIES + 1; i++) await q.processSyncQueue(undefined, { force: true });
+      expect(mocks.db.members.sam).toBe(250);
+      expect(await q.getPendingMutations()).toEqual([]);
+    }
+  });
+
+  it('second review (8): no room in "Not saved": said once, not at every try', async () => {
+    const { keepRefused, LIVE_REFUSED_EVENT } = await import('@/lib/liveOutbox');
+    while (keepRefused('u1', { kind: 'eventChange', action: 'update', title: 'x', fields: [] }, 'refused'));
+    const said: unknown[] = [];
+    const hear = (e: Event) => { if ((e as CustomEvent).detail?.full) said.push((e as CustomEvent).detail); };
+    window.addEventListener(LIVE_REFUSED_EVENT, hear);
+    mocks.db.fee = 1200;
+    await q.enqueueMutation('update_event', edit());
+    await q.processSyncQueue(undefined, { force: true });
+    await q.processSyncQueue(undefined, { force: true });
+    window.removeEventListener(LIVE_REFUSED_EVENT, hear);
+    expect(said).toEqual([{ userId: 'u1', kind: 'eventChange', full: true }]);
+  });
+
   it('review M4: a to-do of the gig that keeps failing does not hold its fees', async () => {
     mocks.replayExtras.mockResolvedValueOnce(Object.assign(['tasks'], { error: { message: 'boom', code: 'P0001' } }));
     await q.enqueueMutation('update_event', { eventId: 'e1', updates: {}, extrasOnly: true, extras: { tasks: { drafts: [], eventDate: '2027-06-12', initialIds: [] } } });

@@ -54,19 +54,17 @@ export interface WaitingFees {
   members: Map<string, number>;
 }
 
+/** The same amount in cents; no fee and 0 are the same, as in the database. */
+export const sameFee = (a: number | null | undefined, b: number | null | undefined): boolean => cents(Number(a) || 0) === cents(Number(b) || 0);
+
 /**
- * A save that goes behind changes of the same gig still in the queue: it replaces the fees those
- * will leave, not the ones the server has now (the person's own earlier edit is not "changed
- * elsewhere"). What the sheet showed is what is saved: it starts from those fees (withWaitingFees).
+ * Whether a save that goes behind changes of the same gig still in the queue was made on the fees
+ * those will leave (withWaitingFees shows them). If not, the sheet had not read them yet (another
+ * tab made them): saved as it is, it would undo the person's own waiting edit.
  */
-export const behindWaiting = (save: FeeSheetSave, waiting: WaitingFees): FeeSheetSave => ({
-  ...save,
-  ...(save.expectedFee !== undefined && waiting.gig !== undefined ? { expectedFee: waiting.gig } : {}),
-  members: save.members.map((m) => {
-    const w = waiting.members.get(m.user_id);
-    return w === undefined ? m : { ...m, expected: w };
-  }),
-});
+export const madeOnWaiting = (save: FeeSheetSave, waiting: WaitingFees): boolean =>
+  (save.expectedFee === undefined || waiting.gig === undefined || sameFee(save.expectedFee, waiting.gig)) &&
+  save.members.every((m) => !waiting.members.has(m.user_id) || sameFee(m.expected, waiting.members.get(m.user_id)));
 
 /** The lineup with the fees the person's own waiting changes set, so a sheet opened again starts from them. */
 export const withWaitingFees = <M extends { userId?: string | null; fee: number }>(lineup: M[], waiting: WaitingFees | null): M[] =>

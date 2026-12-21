@@ -15,9 +15,9 @@ import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated, notifyEventMembersRemoved } from './notifications';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
-import { enqueueMutation, waitingFees } from '@/lib/offline/syncQueue';
+import { enqueueMutation, rereadSyncQueue, waitingFees } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
-import { behindWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
+import { madeOnWaiting, newFeeSave, sameFee, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
@@ -34,6 +34,12 @@ export type EditSaveResult = { error: Error | null; offline?: boolean; online?: 
 export type StaleFeeError = UserError & { stale: true };
 export const isStaleFeeError = (e: unknown): e is StaleFeeError => !!e && typeof e === 'object' && (e as { stale?: unknown }).stale === true;
 const staleFeeError = (): StaleFeeError => Object.assign(new UserError(t('Changed elsewhere. Reload to see the latest.')), { stale: true as const });
+
+/** The sheet had not read the person's own waiting change: nothing is saved, and it reads it now. */
+const notOnWaiting = (): { error: StaleFeeError } => {
+  rereadSyncQueue();
+  return { error: staleFeeError() };
+};
 
 const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -90,7 +96,8 @@ export async function saveEventFees(
 ): Promise<EditSaveResult> {
   const updates = patch || {};
   const waiting = await waitingFees(eventId);
-  const save = newFeeSave({ ...(waiting ? behindWaiting(sheet, waiting) : sheet), title });
+  if (waiting && !madeOnWaiting(sheet, waiting)) return notOnWaiting();
+  const save = newFeeSave({ ...sheet, title });
   if (offlineNow() || waiting) return queueEdit(eventId, updates, title, undefined, save);
   const out = await sendFeeSave(eventId, save, splitFeePatch(updates).fees);
   if (out.kind === 'noAnswer') return queueEdit(eventId, updates, title, undefined, save);
@@ -141,9 +148,18 @@ export async function saveLineupEdit(
   const queued = (): QueuedEventExtras => ({
     lineup: wanted,
     ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
-    ...(onlyNew ? { lineupOnlyNew: true } : {}),
+    ...(onlyNew ? { lineupOnlyNew: true, lineupSheet: { title: ctx.title, symbol: ctx.fees?.symbol, names: ctx.fees?.lineup } } : {}),
   });
-  const feeSave = ctx.fees?.members.length ? newFeeSave({ ...(waiting ? behindWaiting(ctx.fees, waiting) : ctx.fees), title: ctx.title }) : undefined;
+  if (ctx.fees && waiting && !madeOnWaiting(ctx.fees, waiting)) return { ...notOnWaiting(), ...none };
+  // Added in a change that still waits, and added again here with another fee: that one's fee is
+  // changed once it is in (the lineup step leaves alone whoever is on the gig by then).
+  const again = !waiting || !ctx.loadedIds
+    ? []
+    : wanted
+        .filter((r) => !ctx.loadedIds!.includes(r.user_id) && waiting.members.has(r.user_id) && !sameFee(r.fee as number, waiting.members.get(r.user_id)))
+        .map((r) => ({ user_id: r.user_id, expected: waiting.members.get(r.user_id)!, fee: Number(r.fee) || 0, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name }));
+  const members = [...(ctx.fees?.members ?? []), ...again];
+  const feeSave = ctx.fees && members.length > 0 ? newFeeSave({ ...ctx.fees, members, title: ctx.title }) : undefined;
   const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave);
   if (offlineNow() || waiting) return { ...(await queueAll()), ...none };
 

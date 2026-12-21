@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   deleteQuote: vi.fn().mockResolvedValue({ error: null, eventError: null }),
   markQuoteOutcome: vi.fn(),
   undoQuoteOutcome: vi.fn(),
+  putQuoteLineupOnGig: vi.fn(),
+  gigFromAcceptedQuote: vi.fn(),
   wizardPayload: null as any,
 }));
 vi.mock('@/lib/supabase', () => {
@@ -41,6 +43,8 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   deleteQuote: mocks.deleteQuote,
   markQuoteOutcome: mocks.markQuoteOutcome,
   undoQuoteOutcome: mocks.undoQuoteOutcome,
+  putQuoteLineupOnGig: mocks.putQuoteLineupOnGig,
+  gigFromAcceptedQuote: mocks.gigFromAcceptedQuote,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn().mockResolvedValue({ error: null }) }));
 vi.mock('@/lib/BandContext', () => ({
@@ -63,7 +67,7 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
-  QuoteDetailModal: (p: { quote: any; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void; onUndoOutcome?: () => void }) => (
+  QuoteDetailModal: (p: { quote: any; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void; onUndoOutcome?: () => void; onRetryGig?: (q: any) => void }) => (
     <>
       <button type="button" onClick={() => p.onDuplicate(p.quote)}>
         detail duplicate
@@ -73,6 +77,9 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
       </button>
       <button type="button" onClick={() => p.onSetOutcome(p.quote, 'ACCEPTED')}>
         detail accept
+      </button>
+      <button type="button" onClick={() => p.onRetryGig?.(p.quote)}>
+        detail retry gig
       </button>
       {p.onUndoOutcome && (
         <button type="button" onClick={p.onUndoOutcome}>
@@ -534,6 +541,8 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
       });
       await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
     };
+    // As stored now: the quote points at its gig.
+    mocks.updateQuote.mockResolvedValue({ data: { ...COPY, event_date: `${Y + 1}-02-14`, converted_to_event_id: HELD }, error: null });
     await edit();
     expect(Array.isArray(lineupArg())).toBe(true);
     // Confirmed since (accepted): nothing left to put on it.
@@ -545,39 +554,51 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     expect(lineupArg()).toBeNull();
   });
 
-  it.each([
-    ['the gig was not confirmed', false, false],
-    ['the gig was confirmed, then the answer undone', true, true],
-  ])('review F4: a lineup still owed to the gig stays owed: %s', async (_when, confirmed, undone) => {
-    const dated = { ...COPY, event_date: `${Y + 1}-02-14` };
-    mocks.updateQuote.mockResolvedValue({ data: dated, error: null });
-    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
-    mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
-    mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...dated, status: 'accepted' }, gig: { eventId: HELD, confirmed }, undo: { outcome: 'accepted', at: new Date().toISOString(), quote: { status: 'draft' } } }, error: null });
-    mocks.undoQuoteOutcome.mockResolvedValue({ data: { undone: true, quote: dated }, error: null });
-    mocks.wizardPayload = { eventDate: `${Y + 1}-02-14` };
-    await duplicate({ onCreateNew: vi.fn() });
-    const saveIt = async () => {
-      await act(async () => { fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 })); });
-      await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
-    };
-    await saveIt();
-    expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1);
+  // Confirming the gig adds nobody (261), and an accepted quote can't be saved again: the lineup
+  // still owed goes on before each step that confirms it.
+  describe('second review (9): a lineup still owed to the gig', () => {
+    const dated = { ...COPY, event_date: `${Y + 1}-02-14`, musicians: [{ user_id: '44444444-4444-4444-8444-444444444444', name: 'Leo Park', instrument: 'Bass', fee: 200 }] };
     const show = async (button: string) => {
       await clickAndSettle(card('Year-End Gala (copy)'));
       await clickAndSettle(await screen.findByText(button));
     };
-    await show('detail accept');
-    expect(mocks.markQuoteOutcome).toHaveBeenCalledWith(COPY.id, 'accepted');
-    if (undone) {
-      await show('detail undo');
-      expect(mocks.undoQuoteOutcome).toHaveBeenCalled();
-    }
-    mocks.syncQuoteHoldEvent.mockClear();
-    await show('detail edit');
-    await saveIt();
-    const { calls } = mocks.syncQuoteHoldEvent.mock;
-    expect(Array.isArray(calls[calls.length - 1][2])).toBe(true);
+    const answer = async (confirmed: boolean) => {
+      const onShowToast = vi.fn();
+      mocks.updateQuote.mockResolvedValue({ data: dated, error: null });
+      mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+      mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null, lineupError: new Error('lineup refused') });
+      mocks.markQuoteOutcome.mockResolvedValue({ data: { quote: { ...dated, status: 'accepted', converted_to_event_id: HELD }, gig: { eventId: HELD, confirmed }, undo: null }, error: null });
+      mocks.wizardPayload = { eventDate: `${Y + 1}-02-14` };
+      await duplicate({ onCreateNew: vi.fn(), onShowToast });
+      await act(async () => { fireEvent.click(await screen.findByText('wizard save', undefined, { timeout: 10_000 })); });
+      await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+      await show('detail accept');
+      return onShowToast;
+    };
+    const said = (toast: ReturnType<typeof vi.fn>) => toast.mock.calls.map(([m]) => m);
+
+    it('goes on before the answer confirms the gig', async () => {
+      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(null);
+      const toast = await answer(true);
+      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledWith(HELD, expect.any(Array));
+      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[0]).toBeLessThan(mocks.markQuoteOutcome.mock.invocationCallOrder[0]);
+      expect(said(toast)).toContain('Quote accepted. The gig is confirmed.');
+    });
+
+    it('refused again, the gig confirmed: it says the musicians are missing', async () => {
+      mocks.putQuoteLineupOnGig.mockResolvedValue(new Error('refused'));
+      expect(said(await answer(true))).toContain('The gig is confirmed, but its lineup was not added. Add the musicians in the gig.');
+    });
+
+    it('the gig not confirmed: Try again puts it on, then confirms', async () => {
+      mocks.putQuoteLineupOnGig.mockResolvedValueOnce(new Error('refused')).mockResolvedValueOnce(null);
+      mocks.gigFromAcceptedQuote.mockResolvedValue({ data: { eventId: HELD, created: false, confirmed: true }, error: null });
+      const toast = await answer(false);
+      await show('detail retry gig');
+      expect(mocks.putQuoteLineupOnGig).toHaveBeenCalledTimes(2);
+      expect(mocks.putQuoteLineupOnGig.mock.invocationCallOrder[1]).toBeLessThan(mocks.gigFromAcceptedQuote.mock.invocationCallOrder[0]);
+      expect(said(toast)).toContain('Gig confirmed');
+    });
   });
 });
 

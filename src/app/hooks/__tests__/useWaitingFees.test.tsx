@@ -37,6 +37,14 @@ describe('useWaitingFees', () => {
     expect(mocks.stop).toHaveBeenCalled();
   });
 
+  it('second review (4): another tab changed the queue: read again when this one is back in front', async () => {
+    const { result } = renderHook(() => useWaitingFees('e1'));
+    await act(async () => {});
+    mocks.waiting = { members: new Map([['leo', 250]]) };
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(result.current).toBe(mocks.waiting);
+  });
+
   it('the lineup shows the waiting fee, and only that one moves', () => {
     const lineup = [{ userId: 'marta', fee: 300 }, { userId: 'leo', fee: 200 }, { userId: null, fee: 90 }];
     expect(withWaitingFees(lineup, { members: new Map([['leo', 250]]) })).toEqual([{ userId: 'marta', fee: 300 }, { userId: 'leo', fee: 250 }, { userId: null, fee: 90 }]);

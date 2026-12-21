@@ -45,9 +45,11 @@ vi.mock('../eventTasks', async (orig) => ({
 const enqueueMutation = vi.fn(async (..._a: unknown[]) => undefined);
 const waiting: { fees: { gig?: number | null; members: Map<string, number> } | null } = { fees: null };
 const requestSync = vi.fn();
+const rereadSyncQueue = vi.fn();
 vi.mock('@/lib/offline/syncQueue', () => ({
   enqueueMutation: (...a: unknown[]) => enqueueMutation(...a),
   waitingFees: async () => waiting.fees,
+  rereadSyncQueue: () => rereadSyncQueue(),
 }));
 vi.mock('@/lib/offline/syncNow', () => ({ requestSync: () => requestSync() }));
 
@@ -74,6 +76,7 @@ beforeEach(() => {
   [updateEvent, saveEventLineup, notifyEventMembersCreated, notifyEventMembersRemoved, syncEventTasks, enqueueMutation].forEach((m) => m.mockClear());
   rpc.mockReset();
   requestSync.mockClear();
+  rereadSyncQueue.mockClear();
   waiting.fees = null;
   rpc.mockResolvedValue({ data: 1, error: null });
   setOnline(true);
@@ -318,9 +321,9 @@ describe('the fee sheet', () => {
   });
 
   it('an earlier change of this gig still waits: it goes behind it, over the fees that one leaves', async () => {
-    // Leo went to $220 and Marta to $310 in the edit that waits. What this sheet showed is what is saved.
+    // Leo went to $220 and Marta to $310 in the edit that waits: the sheet starts from those.
     waiting.fees = { gig: 1020, members: new Map([['leo', 220], ['marta', 310]]) };
-    const res = await saveEventFees('e1', patch, 'Wedding', sheet);
+    const res = await saveEventFees('e1', patch, 'Wedding', { ...sheet, expectedFee: 1020, members: [{ ...MARTA, expected: 310, fee: 300 }, { ...LEO, expected: 220 }] });
     expect(res).toEqual({ error: null, offline: true, online: true });
     expect(rpc).not.toHaveBeenCalled();
     expect(queued().feeSave.expectedFee).toBe(1020);
@@ -329,6 +332,15 @@ describe('the fee sheet', () => {
       { ...LEO, expected: 220, fee: 250 },
     ]);
     expect(requestSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('second review (4): made on fees older than the waiting change (another tab): it never undoes it, and the sheet reads it again', async () => {
+    // The other tab took Leo from $200 to $250; this one still shows $200 and changes Marta only.
+    waiting.fees = { gig: 1050, members: new Map([['leo', 250]]) };
+    const res = await saveEventFees('e1', { ...patch, fee: 1020 }, 'Wedding', { ...sheet, expectedFee: 1000, members: [{ ...MARTA, fee: 320 }, { ...LEO, expected: 200, fee: 200 }] });
+    expect((res.error as any)?.stale).toBe(true);
+    expect(enqueueMutation).not.toHaveBeenCalled();
+    expect(rereadSyncQueue).toHaveBeenCalledTimes(1);
   });
 
   it('a database before 282: written as it always was, roles kept', async () => {
@@ -391,7 +403,7 @@ describe('the lineup sheet of a gig', () => {
     await saveLineupEdit(gig, wanted, null);
     expect(queued()).toEqual({
       eventId: 'e1', updates: {}, extrasOnly: true,
-      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true },
+      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: undefined, names: undefined } },
       feeSave: { requestId: expect.any(String), title: queued().feeSave.title, members: [LEO] },
     });
     expect(queued().feeSave.title).toBeTruthy();
@@ -403,5 +415,30 @@ describe('the lineup sheet of a gig', () => {
     expect(res.offline).toBe(true);
     expect(queued().feeSave).toBeUndefined();
     expect(queued().extras.lineupOnlyNew).toBe(true);
+  });
+
+  it('second review (2): only someone added: the entry says who, for "Not saved"', async () => {
+    setOnline(false);
+    const names = [{ user_id: 'marta', name: 'Marta Ruiz' }, { user_id: 'leo', name: 'Leo Park' }, { user_id: 'sam', name: 'Sam Ortiz' }];
+    await saveLineupEdit({ ...gig, fees: { members: [], symbol: '$', lineup: names } }, wanted, null);
+    expect(queued().feeSave).toBeUndefined();
+    expect(queued().extras.lineupSheet).toEqual({ title: 'Wedding', symbol: '$', names });
+  });
+
+  it('second review (3): someone added in a waiting change, added again with another fee: that fee is changed', async () => {
+    waiting.fees = { members: new Map([['sam', 200]]) };
+    await saveLineupEdit({ ...gig, fees: { members: [] } }, [wanted[0], { ...wanted[1], fee: 200 }, { ...wanted[2], fee: 250 }], null);
+    expect(queued().feeSave.members).toEqual([expect.objectContaining({ user_id: 'sam', expected: 200, fee: 250 })]);
+    // The same fee again: nothing to change.
+    enqueueMutation.mockClear();
+    await saveLineupEdit({ ...gig, fees: { members: [] } }, [{ ...wanted[2], fee: 200 }], null);
+    expect(queued().feeSave).toBeUndefined();
+  });
+
+  it('second review (4): a lineup made on fees older than the waiting change: nothing queued', async () => {
+    waiting.fees = { members: new Map([['leo', 250]]) };
+    const res = await saveLineupEdit({ ...gig, fees: { members: [{ ...LEO, expected: 200, fee: 220 }] } }, wanted, null);
+    expect((res.error as any)?.stale).toBe(true);
+    expect(enqueueMutation).not.toHaveBeenCalled();
   });
 });

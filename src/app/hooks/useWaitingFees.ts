@@ -30,8 +30,11 @@ export function useWaitingFees(eventId: string | null | undefined, onSent?: () =
         .catch(() => {});
     };
     const stop = subscribeToSyncQueue(read);
+    // The queue tells only the tab that changed it.
+    window.addEventListener('focus', read);
     return () => {
       gone = true;
+      window.removeEventListener('focus', read);
       stop();
     };
   }, [eventId]);
