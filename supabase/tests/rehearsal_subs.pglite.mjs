@@ -8,8 +8,13 @@
 // account heard nothing at all: no email), a rehearsal poll never reached
 // them and a sub's vote was refused (42501). A task had no list of people.
 //
-// PGlite with the real 086/088 deputy functions and triggers, then the
-// migration under test (the 291 file, or /dev/null to see the cases fail).
+// A sub with no account is emailed only the invitation, through 292's one gate
+// (b45-H2-GATE.md): 291 keeps no queue, caps or dispatch of its own, so it
+// is not a way to send mail to someone who never answered.
+//
+// PGlite with the real 086/088 deputy functions, 233's reply, 178's open, 253,
+// 270 and 292, then the migration under test (the 291 file, or /dev/null to
+// see the cases fail).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node rehearsal_subs.pglite.mjs <repo>
 //   (reads supabase/migrations/291_*.sql of <repo>; a checkout without it fails)
@@ -39,7 +44,7 @@ const as = (uid) => db.exec(`SET request.jwt.claims = '${JSON.stringify({ sub: u
 const q = async (sql, args = []) => (await db.query(sql, args)).rows;
 
 await db.exec(`
-CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
@@ -48,7 +53,10 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text);
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
-CREATE TABLE public.band_members (band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, user_id uuid, role text, is_active boolean DEFAULT true);
+CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE,
+  user_id uuid, role text, is_active boolean DEFAULT true, instrument text);
+CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, fee numeric, role text,
+  status text DEFAULT 'pending', responded_at timestamptz);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, title text, event_type text,
   status text DEFAULT 'confirmed', event_date date, date date, start_time time, time time, end_time time, load_in_time time, soundcheck_time time,
   venue_name text, venue text, venue_city text, venue_address text, setlist_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb,
@@ -61,12 +69,13 @@ CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   body text, data jsonb, read boolean DEFAULT false, reference_id uuid, reference_type text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   token text NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  calendar_token text, gig_calendar_token text,
   band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
   event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
   deputy_id uuid REFERENCES public.band_deputies(id) ON DELETE SET NULL,
   deputy_name text NOT NULL, replaces_user_id uuid, role text, fee_offered numeric, currency text, status text NOT NULL DEFAULT 'pending',
   reply_note text, answer_snapshot jsonb, responded_at timestamptz, closed_reason text, created_by uuid,
-  created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+  created_at timestamptz DEFAULT clock_timestamp(), updated_at timestamptz DEFAULT now());
 CREATE TABLE public.rehearsal_tasks (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid REFERENCES public.events(id) ON DELETE CASCADE,
   title text NOT NULL, assigned_to uuid, is_completed boolean DEFAULT false, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.rehearsal_tasks TO authenticated;
@@ -90,6 +99,14 @@ CREATE FUNCTION public.bw_can_manage_event(p_event_id uuid) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM events e WHERE e.id = p_event_id AND public.bw_is_band_admin(e.band_id)); $f$;
 CREATE FUNCTION public.bw_event_deputy_hidden(p_event_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT false; $f$;
+CREATE FUNCTION public.bw_deputy_event_snapshot(p_event_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $f$ SELECT '{}'::jsonb; $f$;
+CREATE FUNCTION public.bw_display_name(p_user_id uuid) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT full_name FROM public.profiles WHERE id = p_user_id; $f$;
+CREATE TABLE public.account_deletions_pending (user_id uuid, committed_at timestamptz);
+CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT jsonb_build_object('closed', r.status = 'cancelled', 'status', r.status, 'changes', '[]'::jsonb, 'fee', r.fee_offered)
+    FROM public.deputy_requests r WHERE r.token = p_token; $f$;
 CREATE FUNCTION public.bw_notify(p_user_ids uuid[], p_band_id uuid, p_type text, p_title text, p_body text, p_data jsonb DEFAULT '{}'::jsonb,
   p_reference_id uuid DEFAULT NULL, p_reference_type text DEFAULT NULL, p_throttle interval DEFAULT NULL) RETURNS integer
  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
@@ -114,6 +131,20 @@ await db.exec(`CREATE TRIGGER bw_notifications_deputy_text BEFORE INSERT ON publ
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_deputy_notify'));
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_gig_changed'));
 await db.exec(`CREATE TRIGGER bw_event_deputy_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_gig_changed();`);
+await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_request_cancelled'));
+await db.exec(`CREATE TRIGGER bw_deputy_request_cancelled_notify AFTER UPDATE OF status ON public.deputy_requests
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_request_cancelled();`);
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_trg_band_deputy_delete_rotate'));
+await db.exec(`CREATE TRIGGER bw_band_deputy_delete_rotate BEFORE DELETE ON public.band_deputies
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_deputy_delete_rotate();`);
+await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'));
+await db.exec(fnFrom('178_date_on_hold.sql', 'bw_deputy_request_open'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/270_deleted_sub_frees_spot.sql`, 'utf8'));
+await db.exec(`CREATE SCHEMA cron;
+CREATE TABLE cron.job (jobid serial, jobname text, schedule text, command text);
+CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS bigint LANGUAGE sql AS $f$ INSERT INTO cron.job (jobname, schedule, command) VALUES (n, s, c) RETURNING jobid::bigint $f$;
+CREATE FUNCTION cron.unschedule(n text) RETURNS boolean LANGUAGE sql AS $f$ DELETE FROM cron.job WHERE jobname = n; SELECT true $f$;`);
 
 await db.exec(`
 INSERT INTO bands VALUES ('${BAND}', 'The Hudson Line'), ('${OTHER_BAND}', 'Jersey Shore Brass');
@@ -129,13 +160,23 @@ INSERT INTO band_deputies (id, band_id, name, instrument, email, user_id) VALUES
   ('${SAM}', '${BAND}', 'Sam Okafor', 'Bass', 'sam@example.com', null),
   ('${KIM}', '${BAND}', 'Kim Park', 'Drums', null, null),
   ('${OTHER_SUB}', '${OTHER_BAND}', 'Omar Diaz', 'Bass', 'omar@example.com', null);
-INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, status) VALUES
-  ('${BAND}', '${GIG}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Keys', 300, 'available'),
-  ('${BAND}', '${GIG}', '${SAM}', 'Sam Okafor', '${LEO}', 'Bass', 250, 'available'),
-  ('${BAND}', '${GIG}', '${KIM}', 'Kim Park', null, 'Drums', 200, 'pending');
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered) VALUES
+  ('${BAND}', '${GIG}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Keys', 300),
+  ('${BAND}', '${GIG}', '${SAM}', 'Sam Okafor', '${LEO}', 'Bass', 250),
+  ('${BAND}', '${GIG}', '${KIM}', 'Kim Park', null, 'Drums', 200);
 INSERT INTO songs VALUES ('${id(30)}', '${BAND}', 'Superstition', 'Stevie Wonder', 'Eb', 100), ('${id(31)}', '${BAND}', 'Valerie', 'Amy Winehouse', 'Eb', 120);
 INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${SETLIST}', '${id(30)}', 0, 1), ('${SETLIST}', '${id(31)}', 1, 1);
 `);
+
+const MIG_292 = readdirSync(`${REPO}/supabase/migrations`).find((f) => f.startsWith('292_'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/${MIG_292}`, 'utf8'));
+// The subs' own yes, the way they give it (the only writer of responded_at).
+const yes = async (event, deputy) => {
+  const [r] = (await db.query(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [event, deputy])).rows;
+  await db.query(`SELECT bw_deputy_request_reply($1, 'available', null)`, [r.token]);
+};
+await yes(GIG, NINA);
+await yes(GIG, SAM);
 
 const migSql = readFileSync(MIG, 'utf8');
 try {
@@ -145,10 +186,13 @@ try {
   console.log('ERROR applying migration:', e.message);
   process.exit(2);
 }
+await db.exec(`DELETE FROM test_emails; DELETE FROM notifications; DELETE FROM sub_email_outbox;`);
 const col = async (table, column) => (await q(`SELECT 1 FROM information_schema.columns WHERE table_name = $1 AND column_name = $2`, [table, column])).length === 1;
 const fn = async (name) => (await q(`SELECT 1 FROM pg_proc WHERE proname = $1`, [name])).length > 0;
 const tryRpc = async (sql, args = []) => { try { return { rows: await q(sql, args) }; } catch (e) { return { error: e }; } };
-const emails = async () => q(`SELECT type, data FROM test_emails ORDER BY at`);
+// What 291 sends: the outbox rows it reserved (and each one's dispatch).
+const emails = async () => q(`SELECT o.kind, o.request_id, o.email, o.payload AS data FROM test_emails t
+  JOIN sub_email_outbox o ON o.id = (t.data ->> 'outboxId')::uuid WHERE t.type = 'sub_rehearsal' ORDER BY t.at`);
 const toNina = async () => q(`SELECT type, title, body, data FROM notifications WHERE user_id = $1 ORDER BY created_at, title`, [USER_NINA]);
 
 // 190 · a rehearsal knows its gig.
@@ -187,9 +231,11 @@ let nina = await toNina();
 ok(nina.length === 1 && nina[0].type === 'deputy_request' && nina[0].data?.kind === 'rehearsal' && /prova/i.test(nina[0].title) && /Rooftop Session/.test(nina[0].body),
   `191: Nina's push says "new rehearsal" for Rooftop Session, in Italian (${JSON.stringify(nina.map((n) => [n.title, n.body]))})`);
 let mail = await emails();
-ok(mail.length === 1 && mail[0].type === 'sub_rehearsal' && mail[0].data?.to === 'sam@example.com' && mail[0].data?.kind === 'rehearsal'
+const samGigReq = (await q(`SELECT id FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [GIG, SAM]))[0].id;
+ok(mail.length === 1 && mail[0].email === 'sam@example.com' && mail[0].kind === 'rehearsal' && mail[0].request_id === samGigReq
   && mail[0].data?.for_title === 'Rooftop Session' && /^[0-9a-f]{64}$/.test(mail[0].data?.token ?? ''),
-  `191: Sam (no account) gets the invite by email, with his reply link (${JSON.stringify(mail.map((m) => m.data))})`);
+  `191: Sam (no account) gets the invite from 292's outbox, asked for the gig's request, with his reply link (${JSON.stringify(mail)})`);
+ok((await q(`SELECT to_regclass('public.deputy_request_emails') AS t`))[0].t === null, '291 keeps no email table of its own');
 await tryRpc(`SELECT public.bw_rehearsal_invite_subs($1, $2::uuid[]) AS v`, [REH, `{${NINA},${SAM}}`]);
 ok((await q(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1`, [REH]))[0].n === 2 && (await emails()).length === 1,
   'asking again reuses the requests and sends nothing twice');
@@ -209,43 +255,27 @@ ok(extra?.for_title === 'Rooftop Session' && extra?.songs?.length === 2 && extra
 const bad = (await tryRpc(`SELECT public.bw_deputy_request_rehearsal($1) AS v`, ['f'.repeat(64)])).rows?.[0]?.v;
 ok(bad == null, 'an unknown link shows nothing');
 
-// 284 · every change reaches the subs: moved, place, setlist, skipped, cancelled.
+// 284 · changes reach the subs on BandWith; change emails are 298's, not 291's.
 await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET start_time = '20:00' WHERE id = '${REH}'`);
 nina = await toNina();
 ok(nina.length === 1 && nina[0].type === 'deputy_gig_changed' && nina[0].data?.kind === 'changed',
   `284: moved → Nina (asked, not answered yet) gets a push (${JSON.stringify(nina.map((n) => n.data?.kind))})`);
-mail = await emails();
-ok(mail.length === 1 && mail[0].data?.to === 'sam@example.com' && mail[0].data?.kind === 'changed' && (mail[0].data?.changes ?? []).includes('time'),
-  `284: moved → Sam gets an email saying the time changed (${JSON.stringify(mail.map((m) => m.data?.changes))})`);
-await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
+ok((await emails()).length === 0, '284: 291 sends no change email of its own');
+await db.exec(`DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET venue_name = 'Spin Studios', venue_city = 'Brooklyn' WHERE id = '${REH}'`);
-ok((await toNina()).length === 1 && (await emails()).some((m) => (m.data?.changes ?? []).includes('venue')), '284: place changed → push and email');
-await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
+ok((await toNina()).length === 1, '284: place changed → push');
+await db.exec(`DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET setlist_id = '${SETLIST2}' WHERE id = '${REH}'`);
 nina = await toNina();
-ok(nina.some((n) => n.data?.kind === 'setlist') && (await emails()).some((m) => m.data?.kind === 'setlist'),
-  `284: new setlist → push and email (${JSON.stringify(nina.map((n) => n.data?.kind))})`);
+ok(nina.some((n) => n.data?.kind === 'setlist'), `284: new setlist → push (${JSON.stringify(nina.map((n) => n.data?.kind))})`);
 // A repeating rehearsal: one date skipped.
-await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET is_recurring = true, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = '${REH}'`);
-await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
+await db.exec(`DELETE FROM notifications;`);
 await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1,"skip_dates":["2027-01-19"]}' WHERE id = '${REH}'`);
 nina = await toNina();
-mail = await emails();
-ok(nina.some((n) => n.data?.kind === 'skipped') && mail.some((m) => m.data?.kind === 'skipped' && m.data?.skipped_date === '2027-01-19'),
-  `284: one date skipped → "no rehearsal on Tue, Jan 19" by push and email (${JSON.stringify(mail.map((m) => m.data))})`);
-await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
-await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${REH}'`);
-nina = await toNina();
-mail = await emails();
-ok(nina.some((n) => n.data?.kind === 'cancelled') && mail.some((m) => m.data?.kind === 'cancelled' && m.data?.to === 'sam@example.com'),
-  `284: cancelled → push and email (${JSON.stringify([nina.map((n) => n.data?.kind), mail.map((m) => m.data?.kind)])})`);
-ok(!mail.some((m) => m.data?.to === 'omar@example.com'), "284: never another band's sub");
-// A gig change keeps its own path (086): no email to a gig sub from this piece.
-await db.exec(`DELETE FROM test_emails;`);
-await db.exec(`UPDATE events SET venue_name = 'Elsewhere' WHERE id = '${GIG}'`);
-ok((await emails()).length === 0, 'a change to the gig itself sends no rehearsal email');
+ok(nina.some((n) => n.data?.kind === 'skipped'), '284: one date skipped → push');
+ok((await emails()).length === 0, '284: and still no email from 291');
 
 // 285 · a poll for the gig's rehearsal asks its subs too.
 await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
@@ -255,9 +285,8 @@ INSERT INTO rehearsal_poll_options (id, poll_id, proposed_date, start_time) VALU
 await db.exec(`UPDATE rehearsal_polls SET for_event_id = '${GIG}', status = 'polling' WHERE id = '${POLL}'`).catch((e) => console.log('  (', e.message, ')'));
 nina = await toNina();
 mail = await emails();
-ok(nina.some((n) => n.data?.kind === 'poll') && mail.some((m) => m.data?.kind === 'poll' && m.data?.to === 'sam@example.com'),
-  `285: poll opened → Nina push, Sam email (${JSON.stringify([nina.map((n) => n.data?.kind), mail.map((m) => m.data?.kind)])})`);
-ok(!mail.some((m) => m.data?.to == null) && !nina.some((n) => n.data?.kind === 'poll' && n.user_id === null), '285: Kim (not booked) is not asked');
+ok(nina.some((n) => n.data?.kind === 'poll') && mail.length === 0,
+  `285: poll opened → Nina push, no email from 291 (${JSON.stringify([nina.map((n) => n.data?.kind), mail.length])})`);
 const samGigTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [GIG, SAM]))[0].token;
 await as(null);
 const polls = (await tryRpc(`SELECT public.bw_deputy_polls($1) AS v`, [samGigTok])).rows?.[0]?.v ?? [];
@@ -295,6 +324,45 @@ const leoAssign = await tryRpc(`UPDATE rehearsal_tasks SET assignee_ids = '{${LE
 ok(!!leoAssign.error, '235: a member cannot change who does a task');
 const leoDone = await tryRpc(`UPDATE rehearsal_tasks SET is_completed = true WHERE id = '${TASK}' RETURNING id`);
 ok(!leoDone.error, '235: a member can still mark it done');
+
+// The relay is closed (release blocker): a sub who never answered gets nothing,
+// whatever the admin does, and the caps outlive the band.
+await as(ADMIN);
+const invite = async (event, deputy) => (await q(`SELECT public.bw_rehearsal_invite_subs($1, $2::uuid[]) AS v`, [event, `{${deputy}}`]))[0].v[0]?.channel;
+const newRehearsal = async (rid, gig, band = BAND) => {
+  await db.exec(`INSERT INTO events (id, band_id, title, event_type, event_date, date) VALUES ('${rid}', '${band}', 'Extra', 'rehearsal', '2027-01-20', '2027-01-20')`);
+  await db.exec(`UPDATE events SET for_event_id = '${gig}' WHERE id = '${rid}'`);
+  return rid;
+};
+const [VIC, DEP_V] = [id(60), id(61)];
+await db.exec(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ('${VIC}', '${BAND}', 'Vic Stranger', 'vic@example.com');
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status) VALUES ('${BAND}', '${GIG}', '${VIC}', 'Vic Stranger', 'available');
+DELETE FROM test_emails; DELETE FROM sub_email_outbox;`);
+const never = await invite(await newRehearsal(id(70), GIG), VIC);
+ok(never === 'link' && (await emails()).length === 0, `relay: "available" set by an admin is not an answer: nothing sent (${never})`);
+const forged = await tryRpc(`UPDATE deputy_requests SET responded_at = now() WHERE deputy_id = $1 RETURNING id`, [VIC]);
+ok(!!forged.error, 'relay: and the admin cannot write the answer');
+await db.exec(`UPDATE band_deputies SET email = 'someone.else@example.com' WHERE id = '${SAM}'`);
+const moved = await invite(await newRehearsal(id(71), GIG), SAM);
+ok(moved === 'link' && (await emails()).length === 0, `relay: an address changed after the answer gets nothing (${moved})`);
+await db.exec(`UPDATE band_deputies SET email = 'sam@example.com' WHERE id = '${SAM}'`);
+const channels = [];
+for (const n of [72, 73, 74, 75, 76]) channels.push(await invite(await newRehearsal(id(n), GIG), SAM));
+ok(channels.filter((c) => c === 'email').length === 3 && (await emails()).length === 3,
+  `relay: 3 an hour to one address, then "send them the link" (${channels.join()})`);
+await db.exec(`DELETE FROM bands WHERE id = '${BAND}'`);
+const kept = (await q(`SELECT count(*)::int AS n FROM sub_email_outbox WHERE lower(email) = 'sam@example.com'`))[0].n;
+ok(kept >= 3, `relay: the count stays when the band is deleted (${kept})`);
+// The same admin, a new band, the same address: still capped.
+const [B3, G3, D3] = [id(80), id(81), id(82)];
+await db.exec(`INSERT INTO bands VALUES ('${B3}', 'Second Try'); INSERT INTO band_members (band_id, user_id, role) VALUES ('${B3}', '${ADMIN}', 'admin');
+INSERT INTO events (id, band_id, title, event_type, event_date, date) VALUES ('${G3}', '${B3}', 'New gig', 'gig', '2027-03-01', '2027-03-01');
+INSERT INTO band_deputies (id, band_id, name, email) VALUES ('${D3}', '${B3}', 'Sam', 'Sam+again@Example.com');
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name) VALUES ('${B3}', '${G3}', '${D3}', 'Sam');`);
+await yes(G3, D3);
+await db.exec(`DELETE FROM test_emails;`);
+const again = await invite(await newRehearsal(id(83), G3, B3), D3);
+ok(again === 'link' && (await emails()).length === 0, `relay: a new band does not reset the caps (${again})`);
 
 if (fails) { console.log(`\n${fails} FAIL`); process.exit(1); }
 console.log('\nall ok');
