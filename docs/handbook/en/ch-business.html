@@ -71,7 +71,8 @@
     <li>Write anything the client should read under <b class="ui">Client message / notes</b>.</li>
   </ol>
   <p>The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.</p>
-  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. When the money arrives, tap <b class="ui">Deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is confirmed (or created from the quote, with its lineup) and the client page says the deposit was received. <b class="ui">PayPal</b> stays switched off.</aside>
+  <p>The client page and the PDF list the <b class="ui">Booking conditions</b> you chose: the cancellation policy and what it means for a refund, how the client can pay, and the hotel (included, paid by the client, or booked by the client).</p>
+  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. Without bank details or a payment link, it says the band will send the payment details instead. When the money arrives, tap <b class="ui">Deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is confirmed (or created from the quote, with its lineup) and the client page says the deposit was received. <b class="ui">PayPal</b> stays switched off.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Date on hold: who is free before the client says yes</h3>
   <p>There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under <b class="ui">Lineup availability</b>.</p>
@@ -147,7 +148,7 @@
   <p>Quotes, contracts and riders can go out in English, Italian, Spanish, French, German or Portuguese, whatever language your app uses. Every screen that sends something to a client has a <b class="ui">Client language</b> picker with six chips: EN, IT, ES, FR, DE, PT. It changes the PDF, the message that goes with it and the client's web page; your app stays in your language.</p>
   <p class="steps-title">Where you find it</p>
   <ul>
-    <li>On the quote share screen (<b class="ui">PDF ready</b>), under the PDF preview. Changing it rebuilds the PDF in the new language.</li>
+    <li>On the quote send screen (<b class="ui">Send to {name}</b>), above the ways to send. Changing it rebuilds the PDF in the new language.</li>
     <li>In the iPad quote composer, under the <b class="ui">Live PDF</b>.</li>
     <li>In the <b class="ui">Send to client</b> sheet of contracts and riders.</li>
   </ul>
@@ -160,16 +161,18 @@
   <h3 id="art-share-a-quote" data-roles="admin">Share a quote with the client</h3>
   <p>Send the client a personal link to accept or decline, or just the PDF, by WhatsApp, text, email or any app.</p>
   <ol class="steps">
-    <li>Open the share screen: <b class="ui">Save &amp; share</b> in the wizard, <b class="ui">Share quote</b> on the quote, or <b class="ui">SHARE QUOTE</b> on its calendar event.</li>
-    <li>Wait for the A4 preview. Move through the pages with the page chips or arrows; tap ↻ (<b class="ui">Regenerate PDF preview</b>) after a change.</li>
+    <li>Open the send screen (<b class="ui">Send to {name}</b>): <b class="ui">Save &amp; share</b> in the wizard, <b class="ui">Share quote</b> on the quote, or <b class="ui">SHARE QUOTE</b> on its calendar event. <b class="ui">Remind client</b> opens the same screen as <b class="ui">Remind {name}</b>.</li>
     <li>Pick the <b class="ui">Client language</b>.</li>
-    <li>Under <b class="ui">Send to client</b>, pick how the personal link goes out: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
+    <li>Pick how the personal link goes out: <b class="ui">Email</b> (the main button, with the PDF), <b class="ui">WhatsApp</b>, <b class="ui">Text message</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
     <li>Or, under <b class="ui">PDF only</b>, tap <b class="ui">Share PDF document</b> (the system share sheet) to send the file yourself, or <b class="ui">Open PDF</b> to look at it, save it or print it.</li>
+    <li>To check the PDF, scroll to <b class="ui">Preview the PDF</b>, under the ways to send. Move through the pages with the page chips or arrows; tap ↻ (<b class="ui">Regenerate PDF preview</b>) after a change.</li>
     <li>Tap <b class="ui">Done</b>.</li>
   </ol>
-  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>The share screen: PDF preview, client language, link channels and PDF only.</figcaption></figure>
+  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>The send screen: client language, the ways to send, PDF only, then the PDF preview.</figcaption></figure>
   <p>The screen explains: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp and text messages use the client phone on the quote.</p>
-  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> alone does not change the status.</p>
+  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> alone does not change the status. If the PDF went out but the quote could not be marked, the screen says <b class="ui">Shared, but not marked as sent.</b> with <b class="ui">Mark as sent</b>.</p>
+  <aside class="note warning">A quote with a deposit and no way to pay it (no bank details, no payment link) says <b class="ui">No payment details on this quote</b> before you send it: the client page then tells the client you will send the payment details. Tap <b class="ui">Add payment details</b> to add them first.</aside>
+  <aside class="note tip">When the plan has no room for another client this month, nothing is sent and the plan sheet opens. After <b class="ui">Try Pro free</b>, the send screen says <b class="ui">Pro is on</b> with <b class="ui">Send now</b>, which sends it the way you had picked.</aside>
   <aside class="note tip">Opening the share screen does not send anything. If the client link can't be prepared, it says <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> and the PDF channels still work.</aside>
   <div class="devnote" data-devices="phone,tablet">In the phone and tablet apps, <b class="ui">Open PDF</b> opens the file in the device's own viewer: a PDF app on Android, Quick Look on iPhone and iPad. Save, share or print it from there.</div>
   <div class="devnote" data-devices="web">On a computer the button is <b class="ui">Download PDF</b> and saves the file to your computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads it too.</div>
@@ -187,8 +190,8 @@
     <li>Fill in the composer, including the client email.</li>
     <li>Tap <b class="ui">Send quote</b> under the live PDF. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.</li>
   </ol>
-  <p>The confirmation is <b class="ui">Email sent to {email}</b>. If BandWith can't send it, your mail app opens with the same message and link: <b class="ui">Your mail app opened with the message and the link.</b> Either way the quote is marked <b class="ui">Sent</b>.</p>
-  <aside class="note warning">You can send one email per minute per quote: <b class="ui">An email was just sent. Wait a minute and try again.</b> Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
+  <p>The confirmation is <b class="ui">Email sent to {email}</b>. If BandWith can't send it, the screen says <b class="ui">We couldn’t send the email</b> and a draft stays a draft: tap <b class="ui">Try again</b>, or <b class="ui">Send it from my mail app</b> to open your mail app with the same message and link (the quote is then marked <b class="ui">Sent</b>). If the answer never comes back (the connection dropped), it says <b class="ui">We couldn’t confirm the email</b> instead: the email may have gone, so the quote stays <b class="ui">Sent</b>. Check with the client, or tap <b class="ui">Send it again</b>.</p>
+  <aside class="note warning">You can send one email per minute per quote. When one just went out, the send sheet counts down (<b class="ui">This one goes out in 40 s. Keep this screen open.</b>) and sends the email itself when the countdown ends. If you close the sheet before then, the send is taken back: nothing is emailed and the quote keeps its status. Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
 
   <h3 id="art-client-quote-page" data-roles="admin">What the client sees: the quote page</h3>
   <p>The link opens a page on the BandWith website, where the client accepts, declines or writes to the band, with no account and no app.</p>

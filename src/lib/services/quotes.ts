@@ -685,21 +685,53 @@ export const markQuoteViewed = async (quoteId: string): Promise<{ error: Error |
 /**
  * The client answered by phone or in person: their quote page (migration
  * 099) shows the answer too and stops offering Accept / Decline (migration
- * 105). Best effort: the quote itself is already updated, and a quote
- * without a client link, or a database before 105, has nothing to do.
+ * 105). The quote itself is already updated; a quote without a client link
+ * has nothing to do. 12-20 #143: a page that could not be updated is
+ * returned as an error, so the admin is told (and can try again).
  */
-const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined', reason?: string): Promise<void> => {
+export const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined', reason?: string): Promise<Error | null> => {
   try {
     const { error } = await supabase.rpc('bw_quote_link_set_outcome', {
       p_quote_id: quoteId,
       p_outcome: outcome,
       p_reason: reason ?? null,
     });
-    if (error) console.warn('[quotes] the client page was not updated:', error);
+    if (!error) return null;
+    console.warn('[quotes] the client page was not updated:', error);
+    return asError(error);
   } catch (err) {
     console.warn('[quotes] the client page was not updated:', err);
+    return asError(err);
   }
 };
+/**
+ * 12-20 #143 (review L14): "Try again" on a client page that was not updated:
+ * the quote's answer is read again first. When it changed meanwhile (another
+ * admin, or the client), nothing is written: 'changed'. Otherwise as
+ * recordOutcomeOnClientLink, with the decline's reason: null when the page
+ * shows it, or the error.
+ */
+export const retryOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined'): Promise<Error | null | 'changed'> => {
+  // Review 2, L-e: bw_quote_link_set_outcome is from merged migrations (105,
+  // 187), so the answer is checked here, not in the function. The decline's
+  // reason is read with it, so the retry keeps it on the client's page.
+  let reason: string | undefined;
+  try {
+    const { data, error } = await supabase.from('quotes').select('status, rejection_reason').eq('id', quoteId).maybeSingle();
+    if (error) return asError(error);
+    const row = data as { status?: string; rejection_reason?: string | null } | null;
+    if (String(row?.status || '').toLowerCase() !== outcome) return 'changed';
+    if (outcome === 'declined' && row?.rejection_reason) reason = row.rejection_reason;
+  } catch (err) {
+    return asError(err);
+  }
+  return recordOutcomeOnClientLink(quoteId, outcome, reason);
+};
+/** An Error (from any realm) as it is, anything else wrapped with its message. */
+const asError = (e: unknown): Error =>
+  e && typeof (e as Error).message === 'string' && typeof (e as Error).name === 'string'
+    ? (e as Error)
+    : new Error(String((e as { message?: string } | null)?.message || e || 'not updated'));
 
 /**
  * The quote marked accepted, as before 294 (a database without bw_quote_mark_outcome).
@@ -708,7 +740,7 @@ const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 
  */
 export const acceptQuote = async (
   quoteId: string,
-): Promise<{ data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null }> => {
+): Promise<{ data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null; pageError?: Error | null }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -724,7 +756,7 @@ export const acceptQuote = async (
 
     if (error) throw error;
 
-    await recordOutcomeOnClientLink(quoteId, 'accepted');
+    const pageError = await recordOutcomeOnClientLink(quoteId, 'accepted');
     // The tentative event created with the quote becomes a confirmed gig
     // (the database trigger notifies the lineup). 12-20 #142: its own step,
     // with its own result, never taken for granted.
@@ -736,7 +768,7 @@ export const acceptQuote = async (
       gig = { eventId: r.event_id || data.converted_to_event_id, confirmed: !evErr && r.confirmed === true };
     }
 
-    return { data: await namedRow(data), error: null, gig };
+    return { data: await namedRow(data), error: null, gig, pageError };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -745,7 +777,7 @@ export const acceptQuote = async (
 export const declineQuote = async (
   quoteId: string,
   reason?: string
-): Promise<{ data: Quote | null; error: Error | null }> => {
+): Promise<{ data: Quote | null; error: Error | null; pageError?: Error | null }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -760,9 +792,9 @@ export const declineQuote = async (
       .single();
 
     if (error) throw error;
-    await recordOutcomeOnClientLink(quoteId, 'declined', reason);
+    const pageError = await recordOutcomeOnClientLink(quoteId, 'declined', reason);
 
-    return { data: await namedRow(data), error: null };
+    return { data: await namedRow(data), error: null, pageError };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -784,6 +816,8 @@ export interface QuoteOutcomeResult {
   gig: { eventId: string; confirmed: boolean; reason?: GigNotConfirmedReason } | null;
   /** For its Undo (null: a database before 294, no Undo). */
   undo: QuoteOutcomeUndo | null;
+  /** The client's page did not take the answer (#143; only a database before 294: there it is one step). */
+  pageError?: Error | null;
 }
 
 const rpcMissing = (e: unknown): boolean => {
@@ -808,17 +842,17 @@ export const markQuoteOutcome = async (
     const { data, error } = await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null });
     if (error && rpcMissing(error)) {
       // A database before 294: the old writes, the gig's result read, no Undo.
-      const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null } =
+      const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null; pageError?: Error | null } =
         outcome === 'accepted' ? await acceptQuote(quoteId) : await declineQuote(quoteId, reason);
       if (old.error || !old.data) throw old.error || new Error('The answer was not recorded');
-      return { data: { quote: old.data, gig: old.gig ?? null, undo: null }, error: null };
+      return { data: { quote: old.data, gig: old.gig ?? null, undo: null, ...(old.pageError ? { pageError: old.pageError } : {}) }, error: null };
     }
     if (error) throw error;
     const r = (data || {}) as { quote?: Quote; gig?: { event_id?: string | null; confirmed?: boolean; reason?: string | null } | null; undo?: QuoteOutcomeUndo | null };
     if (!r.quote) throw new Error('The answer was not recorded');
     return {
       data: {
-        quote: r.quote,
+        quote: (await namedRow(r.quote)) as Quote,
         gig: r.gig?.event_id
           ? { eventId: r.gig.event_id, confirmed: r.gig.confirmed === true, ...(knownGigReason(r.gig.reason) ? { reason: knownGigReason(r.gig.reason) } : {}) }
           : null,
@@ -844,7 +878,7 @@ export const undoQuoteOutcome = async (
     const { data, error } = await supabase.rpc('bw_quote_outcome_undo', { p_quote_id: quoteId, p_undo: undo });
     if (error) throw error;
     const r = (data || {}) as { undone?: boolean; quote?: Quote | null; reason?: string };
-    return { data: { undone: r.undone === true, quote: r.quote ?? null, ...(r.undone !== true && r.reason === 'too_late' ? { reason: 'too_late' as const } : {}) }, error: null };
+    return { data: { undone: r.undone === true, quote: await namedRow(r.quote ?? null), ...(r.undone !== true && r.reason === 'too_late' ? { reason: 'too_late' as const } : {}) }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

@@ -219,13 +219,23 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     return true;
   }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
 
-  /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. */
-  const markSent = useCallback(async () => {
-    if (!rider || rider.sentAt) return;
+  // 12-20 #140: the link or the PDF went out but the rider is still a draft
+  // (marking it failed): said on the page, with "Mark as sent".
+  const [riderNotMarked, setRiderNotMarked] = useState(false);
+  /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. True when it is marked. */
+  const markSent = useCallback(async (): Promise<boolean> => {
+    if (!rider || rider.sentAt) return true;
     const now = new Date().toISOString();
     const status = rider.viewedAt ? 'viewed' : 'sent';
-    const { error: upErr } = await updateContract(rider.id, { status, sent_at: now });
-    if (!upErr) setRider({ ...rider, sentAt: now, status });
+    const { data, error: upErr } = await updateContract(rider.id, { status, sent_at: now });
+    if (upErr || !data) {
+      console.warn('[rider] not marked as sent:', upErr);
+      setRiderNotMarked(true);
+      return false;
+    }
+    setRiderNotMarked(false);
+    setRider({ ...rider, sentAt: now, status });
+    return true;
   }, [rider]);
 
   /** Admins: share the venue's web link. */
@@ -305,6 +315,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     createRider,
     shareRiderLink,
     shareRiderPdf,
+    riderNotMarked,
+    markRiderSent: markSent,
   };
 }
 
@@ -357,6 +369,8 @@ export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { l
     },
     shareRiderLink: async () => 'failed' as const,
     shareRiderPdf: async () => {},
+    riderNotMarked: false,
+    markRiderSent: async () => true,
   };
   /** What to save with the gig: the edited stage, the suggestion when a rider is wanted, or a solo gig's own setup. */
   const pending: StageData | null = stage ?? (riderWanted ? suggestion : soloOverride);

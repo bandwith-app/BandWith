@@ -41,6 +41,7 @@ import {
   undoQuoteOutcome,
   isAnsweredMeanwhileError,
   type QuoteOutcomeUndo,
+  retryOutcomeOnClientLink,
   appQuoteToDbRecord,
   quoteUpdateRecord,
   appMusiciansToDb,
@@ -726,8 +727,28 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: data.gig, undo: data.undo, undoUntil: Date.now() + 10 * 60 * 1000, ...(toast ? { toast } : {}) } }));
     if (!undo) notify(msg.message, msg.type);
     if (data.gig?.confirmed) onGigChanged?.(data.gig.eventId);
+    // 12-20 #143: the client's page still offers Accept and Decline: the admin is told, with Try again.
+    if (data.pageError) warnClientPageNotUpdated(quote.id, outcome === 'ACCEPTED' ? 'accepted' : 'declined');
     onQuotesChanged?.();
   };
+
+  const warnClientPageNotUpdated = (quoteId: string, outcome: 'accepted' | 'declined') =>
+    showAppToast(
+      outcome === 'accepted'
+        ? t('The client’s page was not updated: it still asks them to accept. Try again.')
+        : t('The client’s page was not updated: it still asks them to answer. Try again.'),
+      'error',
+      {
+        label: t('Try again'),
+        onClick: async () => {
+          // Review L14: the answer read again first; changed meanwhile: not written.
+          const again = await retryOutcomeOnClientLink(quoteId, outcome);
+          if (again === 'changed') showAppToast(t('This quote’s answer changed meanwhile, so the client’s page was left as it is.'), 'info');
+          else if (again) warnClientPageNotUpdated(quoteId, outcome);
+          else showAppToast(t('The client’s page now shows the answer.'), 'success');
+        },
+      },
+    );
 
   // "Try again" on the gig's step (12-20 #142): the shared confirm step again.
   const handleRetryGig = async (quote: Quote) => {

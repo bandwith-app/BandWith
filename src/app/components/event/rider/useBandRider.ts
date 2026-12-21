@@ -90,6 +90,8 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     createRider: async () => false,
     shareRiderLink: async () => 'failed' as const,
     shareRiderPdf: async () => {},
+    riderNotMarked: false,
+    markRiderSent: async () => true,
   };
 
   /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). */

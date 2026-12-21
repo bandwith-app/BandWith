@@ -88,6 +88,28 @@ export function onOpenPlanScreen(cb: () => void): () => void {
   return () => window.removeEventListener(OPEN_PLAN_EVENT, cb);
 }
 
+/**
+ * 12-20 #141: the Pro trial started from the limit prompt. A screen that was
+ * refused (the quote's send sheet) hears it and offers to go on ("Send now");
+ * it calls `preventDefault()` when it says "Pro is on" itself, otherwise the
+ * prompt says it with a toast.
+ */
+export const PLAN_TRIAL_STARTED_EVENT = 'bw:plan-trial-started';
+export interface PlanTrialStarted {
+  bandId: string;
+  key: LimitKey;
+}
+/** True when a screen took it (and says "Pro is on" itself). */
+export function announceTrialStarted(detail: PlanTrialStarted): boolean {
+  if (typeof window === 'undefined') return false;
+  return !window.dispatchEvent(new CustomEvent<PlanTrialStarted>(PLAN_TRIAL_STARTED_EVENT, { detail, cancelable: true }));
+}
+export function onTrialStarted(cb: (detail: PlanTrialStarted, event: Event) => void): () => void {
+  const h = (e: Event) => cb((e as CustomEvent<PlanTrialStarted>).detail, e);
+  window.addEventListener(PLAN_TRIAL_STARTED_EVENT, h);
+  return () => window.removeEventListener(PLAN_TRIAL_STARTED_EVENT, h);
+}
+
 export function onPlanLimit(cb: (hit: PlanLimitHit) => void): () => void {
   const h = (e: Event) => cb((e as CustomEvent<PlanLimitHit>).detail);
   window.addEventListener(PLAN_LIMIT_EVENT, h);

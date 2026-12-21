@@ -312,6 +312,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   async function shareLinkNow() {
     const res = await state.shareRiderLink();
+    // 12-20 #140: gone out but not marked as sent: the alert in the feedback says so (with "Mark as sent") instead.
     if (res === 'copied') setNotice(t('Link copied. The venue sees the rider without an account.'));
     else if (res === 'shared') setNotice(t('Link shared with the venue.'));
   }
@@ -554,7 +555,15 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {state.error}
         </p>
       )}
-      {notice && (
+      {state.riderNotMarked && (
+        <div role="alert" data-testid="rider-not-marked" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
+          <p className="bw-body-sm [overflow-wrap:anywhere]">{t('Shared, but not marked as sent.')}</p>
+          <PillButton size="sm" fullWidth={false} loading={busy === 'mark'} onClick={() => void run('mark', state.markRiderSent)}>
+            {t('Mark as sent')}
+          </PillButton>
+        </div>
+      )}
+      {notice && !state.riderNotMarked && (
         <p role="status" className="bw-body-sm text-success">
           {notice}
         </p>

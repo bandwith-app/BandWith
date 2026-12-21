@@ -133,6 +133,8 @@
 -- 294 (12-20 #142 #144 #161: Accepted / Declined as one server step with each result and an Undo,
 -- "Date confirmed" only for a confirmed gig, "Revert to quote" that says why not; a line of 246's
 -- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs, and its Undo's server-side table),
+-- 295 (12-20 #139: an email that did not go out takes back its send; a line of its new
+-- bw_quote_link_send_failed),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -398,6 +400,7 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_quote_outcome_undo', 'private_periods = nullif(ho ->> ''private_periods'', '''')::tstzmultirange'),
   ('294', 'bw_quote_mark_outcome', 'DELETE FROM public.quote_outcome_undo u WHERE u.band_id = v_band AND u.created_at < v_now - interval ''1 hour'';'),
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
+  ('295', 'bw_quote_link_send_failed', 'v_link.last_emailed_at >= v_act.created_at - interval ''5 seconds'' THEN'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -490,7 +493,8 @@ source(m, pr) AS (VALUES
   ('271', '#718'),
   ('280', '#720'),
   ('281', '#720'),
-  ('294', '#748')
+  ('294', '#748'),
+  ('295', '#749')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -952,7 +956,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.quote_outcome_undo') AND c.relrowsecurity)
           AND NOT has_table_privilege('anon', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE')
           AND NOT has_table_privilege('authenticated', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE'),
-          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events; table quote_outcome_undo (RLS on, closed to anon and signed-in users)')
+          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events; table quote_outcome_undo (RLS on, closed to anon and signed-in users)'),
+  -- 295 (12-20 #139): an email that did not go out takes back its send (the proof is its line, markers above).
+  ('295', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_send_failed' AND strpos(src, '12-20 #139') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_link_send_failed(uuid,integer)'), 'EXECUTE'),
+          'bw_quote_link_send_failed: the caller''s own email send, its newest event, within 10 minutes; signed-in users only')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
