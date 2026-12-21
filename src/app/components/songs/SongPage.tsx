@@ -468,7 +468,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   {playing ? t('Pause') : current.audio_url ? t('Play the recording') : current.spotify_id ? t('Open in Spotify') : t('Open in YouTube')}
                 </PillButton>
                 <p className="bw-body-sm text-muted-foreground">
-                  {current.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : Capacitor.isNativePlatform() ? t('It opens inside the app. Close brings you back here.') : t('It opens in a new tab.')}
+                  {current.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : Capacitor.isNativePlatform() ? t('It opens inside the app; closing it brings you back here.') : t('It opens in a new tab.')}
                 </p>
                 {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
               </>

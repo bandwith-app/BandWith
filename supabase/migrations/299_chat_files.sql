@@ -71,6 +71,7 @@ DECLARE
   v_mime text;
   v_found boolean;
   v_limit bigint;
+  v_live text := '';
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     NEW.file_path := OLD.file_path;
@@ -96,16 +97,28 @@ BEGIN
     RAISE EXCEPTION 'chat_file_path' USING ERRCODE = '23514';
   END IF;
 
-  SELECT true, (o.metadata ->> 'size')::bigint, nullif(o.metadata ->> 'mimetype', '')
-    INTO v_found, v_size, v_mime
-    FROM storage.objects o
-   WHERE o.bucket_id = 'chat-files' AND o.name = NEW.file_path;
-  IF NOT coalesce(v_found, false) THEN
+  -- The live object only (prod storage keeps archived versions and delete
+  -- markers, as 197 found), and its size and type as stored: never what the
+  -- app says. No size or type stored: refused, never trusted.
+  IF EXISTS (SELECT 1 FROM pg_attribute
+              WHERE attrelid = 'storage.objects'::regclass AND attname = 'archived_at' AND attnum > 0 AND NOT attisdropped) THEN
+    v_live := v_live || ' AND o.archived_at IS NULL';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_attribute
+              WHERE attrelid = 'storage.objects'::regclass AND attname = 'is_delete_marker' AND attnum > 0 AND NOT attisdropped) THEN
+    v_live := v_live || ' AND NOT coalesce(o.is_delete_marker, false)';
+  END IF;
+  EXECUTE 'SELECT true, (o.metadata ->> ''size'')::bigint, nullif(o.metadata ->> ''mimetype'', '''')
+             FROM storage.objects o
+            WHERE o.bucket_id = ''chat-files'' AND o.name = $1' || v_live || ' LIMIT 1'
+     INTO v_found, v_size, v_mime
+    USING NEW.file_path;
+  IF NOT coalesce(v_found, false) OR v_size IS NULL OR v_mime IS NULL THEN
     RAISE EXCEPTION 'chat_file_missing' USING ERRCODE = '23514';
   END IF;
 
-  NEW.file_size := coalesce(v_size, NEW.file_size);
-  NEW.file_mime := coalesce(v_mime, NEW.file_mime);
+  NEW.file_size := v_size;
+  NEW.file_mime := v_mime;
   NEW.message_type := 'file';
   IF NEW.file_name IS NULL OR btrim(NEW.file_name) = '' THEN
     NEW.file_name := split_part(NEW.file_path, '/', 3);
@@ -151,6 +164,25 @@ ON CONFLICT (id) DO UPDATE
       file_size_limit = EXCLUDED.file_size_limit,
       allowed_mime_types = EXCLUDED.allowed_mime_types;
 
+-- Has a message ever carried this file (p_live_only: one not deleted for
+-- everyone)? Definer: the uploader may not read every such message (hidden
+-- for them), and the answer must not depend on it.
+CREATE OR REPLACE FUNCTION public.bw_chat_file_used(p_name text, p_live_only boolean)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.messages m
+     WHERE m.file_path = p_name
+       AND (NOT p_live_only OR NOT coalesce(m.deleted, false))
+  )
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_file_used(text, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_chat_file_used(text, boolean) TO authenticated;
+
 -- Read: a message the caller can read carries it (the messages read rules
 -- apply inside this check), and it was not deleted for everyone. Its
 -- uploader sees their own upload too (Storage reads the row back after an
@@ -170,7 +202,8 @@ CREATE POLICY bw_chat_files_select ON storage.objects
     )
   );
 -- Upload: into my own folder of a chat I can still use (not a quote's
--- private chat I am kept out of).
+-- private chat I am kept out of), under a name no message ever carried (a
+-- sent file can't be swapped for another under the same name).
 DROP POLICY IF EXISTS bw_chat_files_insert ON storage.objects;
 CREATE POLICY bw_chat_files_insert ON storage.objects
   FOR INSERT TO authenticated
@@ -179,12 +212,19 @@ CREATE POLICY bw_chat_files_insert ON storage.objects
     AND (storage.foldername(name))[2] = auth.uid()::text
     AND (storage.foldername(name))[1] IN (SELECT unnest((SELECT public.bw_my_chat_ids()))::text)
     AND (storage.foldername(name))[1] NOT IN (SELECT unnest((SELECT public.bw_hidden_quote_chat_ids()))::text)
+    AND NOT public.bw_chat_file_used(name, false)
   );
--- Remove: its uploader only (a message deleted for everyone, a send that failed).
+-- Remove: its uploader only, and only once no live message carries it (a
+-- message deleted for everyone, a send that failed): what the chat was
+-- sent stays what it reads.
 DROP POLICY IF EXISTS bw_chat_files_delete ON storage.objects;
 CREATE POLICY bw_chat_files_delete ON storage.objects
   FOR DELETE TO authenticated
-  USING (bucket_id = 'chat-files' AND (storage.foldername(name))[2] = auth.uid()::text);
+  USING (
+    bucket_id = 'chat-files'
+    AND (storage.foldername(name))[2] = auth.uid()::text
+    AND NOT public.bw_chat_file_used(name, true)
+  );
 -- No UPDATE policy: a stored file is never renamed, moved or overwritten.
 
 COMMIT;

@@ -762,9 +762,9 @@ const together: AreaModule = {
           title: 'Send a file or a link',
           items: [
             'Tap **Add a file** (the paper clip next to the message box) and pick a PDF, Word, Excel, PowerPoint or text file, a picture, a recording or a video. Documents can be up to 5 MB, audio and video up to 25 MB.',
-            'The message shows the file with its name, its size and **Open** (**Play** for audio and video). Tap it: the file opens inside the app, over the chat, and **Close** brings you back to the same message. Word, Excel and PowerPoint files open in your phone\'s preview or in the app that reads them; on a computer, **Download** them.',
+            'The message shows the file with its name, its size and **Open** (**Play** for audio and video). Tap it: the file opens inside the app, over the chat, and **Close** brings you back to the same message. Word, Excel and PowerPoint files (and PDFs on Android) open in a preview or in the app that reads them; in a browser, **Download** them.',
             'A file too large says so before anything is sent, for example "Stage plan.pptx is 8 MB. The limit is 5 MB." Tap **Send a link instead** and paste a link to it (Dropbox, Google Drive…).',
-            'A link that starts with https:// in a message can be tapped: it opens inside the app, with **Close**. Maps, WhatsApp, phone numbers and payment links open in their own app.',
+            'A link that starts with https:// in a message can be tapped: on a phone or tablet it opens inside the app, and closing it brings you back; on a computer, in a new tab. Maps, WhatsApp, phone numbers and payment links open in their own app.',
           ],
         },
         {

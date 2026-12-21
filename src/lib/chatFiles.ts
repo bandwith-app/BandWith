@@ -68,19 +68,33 @@ export const fileExtension = (name: string): string => {
   return m ? m[1].toLowerCase() : '';
 };
 
-/** The kind of a file, by its type, or by its name when the phone gives no type. Null: the chat doesn't take it. */
+/**
+ * The kind of a file, by its type, or by its name when the device gives no
+ * type or another name for it (audio/wave, image/heif…). Null: the chat
+ * doesn't take it.
+ */
 export function chatFileKind(mime: string | null | undefined, name: string): ChatFileKind | null {
   const type = (mime || '').toLowerCase().split(';')[0].trim();
   if (type && ALLOWED_MIME.has(type)) return kindOfMime(type);
-  if (type && type !== 'application/octet-stream') return null;
   return BY_EXT[fileExtension(name)]?.kind ?? null;
 }
 
-/** The type to store it with: the phone's, or the one its name says. */
+/** The type to store it with: the device's, or the one its name says. */
 export function chatFileMime(mime: string | null | undefined, name: string): string | null {
   const type = (mime || '').toLowerCase().split(';')[0].trim();
   if (type && ALLOWED_MIME.has(type)) return type;
   return BY_EXT[fileExtension(name)]?.mime ?? null;
+}
+
+/** The server keeps a file name to 200 characters: a longer one is cut, its extension kept. */
+export const CHAT_FILE_NAME_MAX = 200;
+export function chatFileName(name: string): string {
+  const trimmed = name.trim() || 'file';
+  const chars = Array.from(trimmed);
+  if (chars.length <= CHAT_FILE_NAME_MAX) return trimmed;
+  const ext = fileExtension(trimmed);
+  const tail = ext ? `.${ext}` : '';
+  return chars.slice(0, CHAT_FILE_NAME_MAX - tail.length - 1).join('') + '…' + tail;
 }
 
 export const isMediaKind = (kind: ChatFileKind | null | undefined) => kind === 'audio' || kind === 'video';

@@ -895,8 +895,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_message_file' AND strpos(src, 'Feedback 12-20 #225') > 0)
           AND EXISTS (SELECT 1 FROM storage.buckets b WHERE b.id = 'chat-files' AND NOT b.public AND b.file_size_limit = 26214400)
           AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
-                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3,
-          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies')
+                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3
+          AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL,
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

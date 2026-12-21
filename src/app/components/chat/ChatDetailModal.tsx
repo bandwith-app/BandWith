@@ -56,7 +56,7 @@ import { offlinePermission, readChatPermission, saveChatPermission, type ChatPer
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
-import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFilePath, checkChatFile, formatFileSize, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, isMediaKind, linkParts } from '@/lib/chatFiles';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
 import { openLinkInApp } from '@/lib/openLink';
@@ -78,6 +78,14 @@ import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
+
+/** A file send to try again: the same message (client id) under the same name, its upload done or not. */
+interface FileRetry {
+  file: File;
+  clientId: string;
+  path: string;
+  uploaded: boolean;
+}
 
 interface ChatDetailModalProps {
   chat: {
@@ -224,8 +232,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // sent); an upload that failed (with Try again).
   const [viewerFile, setViewerFile] = useState<ChatFileRef | null>(null);
   const [fileNotice, setFileNotice] = useState<{ reason: 'too-big' | 'type' | 'empty'; name: string; size?: number; limit?: number } | null>(null);
-  const [fileError, setFileError] = useState<{ text: string; retry?: File } | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [fileError, setFileError] = useState<{ text: string; retry?: FileRetry } | null>(null);
+  // Chats with a file going up (an upload keeps going if another chat is opened meanwhile).
+  const [uploadingChats, setUploadingChats] = useState<ReadonlySet<string>>(() => new Set());
+  const uploading = uploadingChats.has(chat.id);
   const [linkMode, setLinkMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // A search result (#227): the message to open the chat at, until found;
@@ -1284,19 +1294,24 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     void sendFile(file);
   };
 
-  const sendFile = async (file: File) => {
+  const sendFile = async (file: File, again?: FileRetry) => {
     const check = checkChatFile(file);
     const uid = user?.id;
     const chatId = chat.id;
-    if (!check.ok || !uid || !canText || uploading) return;
+    if (!check.ok || !uid || !canText || uploadingChats.has(chatId)) return;
     setFileError(null);
+    // Try again sends the same message (its client id: the server keeps one
+    // copy) under the same name, and skips an upload that already landed.
+    const clientId = again?.clientId ?? newClientId();
+    const path = again?.path ?? chatFilePath(chatId, uid, file.name);
+    let uploaded = again?.uploaded ?? false;
+    const retry = (): FileRetry => ({ file, clientId, path, uploaded });
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setFileError({ text: t('No connection. Try again when you’re back online.'), retry: file });
+      setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
       return;
     }
-    const clientId = newClientId();
-    const path = chatFilePath(chatId, uid, file.name);
-    const content = t('Sent a file: {name}', { name: file.name });
+    const name = chatFileName(file.name);
+    const content = t('Sent a file: {name}', { name });
     const pending: Message = {
       id: `temp-${clientId}`,
       client_id: clientId,
@@ -1308,39 +1323,56 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       deleted: false,
       created_at: new Date().toISOString(),
       file_path: null,
-      file_name: file.name,
+      file_name: name,
       file_size: file.size,
       file_mime: check.mime,
       uploading: true,
       sender: { id: uid, full_name: t('You') },
     };
     setMessages(prev => [...prev, pending]);
-    setUploading(true);
+    setUploadingChats(prev => new Set(prev).add(chatId));
     const drop = () => setMessages(prev => prev.filter(m => m.id !== pending.id));
-    try {
-      const up = await uploadChatFile(path, file, check.mime);
-      if (up.error) {
-        if (chatIdRef.current !== chatId) return;
-        drop();
-        setFileError({ text: isOfflineError(up.error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name: file.name }), retry: file });
+    // A failure in a chat no longer on screen is said as a toast, never lost.
+    const fail = (text: string, withRetry: boolean) => {
+      if (chatIdRef.current !== chatId) {
+        showAppToast(text, 'error');
         return;
       }
+      drop();
+      setFileError({ text, retry: withRetry ? retry() : undefined });
+    };
+    const tryAgainText = (error: unknown) =>
+      isOfflineError(error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name });
+    try {
+      if (!uploaded) {
+        const up = await uploadChatFile(path, file, check.mime);
+        // On Try again, a refused upload may be the earlier one that landed
+        // (its answer lost; the name is taken): the message goes on, and the
+        // server says if its file isn't there.
+        if (up.error && (!again || isOfflineError(up.error))) {
+          fail(tryAgainText(up.error), true);
+          return;
+        }
+        uploaded = true;
+      }
       const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
-        file: { path, name: file.name, size: file.size, mime: check.mime },
+        file: { path, name, size: file.size, mime: check.mime },
       });
       if (error || !data) {
-        void removeChatFile(path);
-        if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
-        if (chatIdRef.current !== chatId) return;
-        drop();
         const raw = String((error as { message?: string } | null)?.message ?? '');
-        if (/chat_file_too_large/.test(raw)) {
+        const refused = /chat_file_/.test(raw) || isRefusal(error);
+        // Taken back only when the server said no: a lost answer may have
+        // saved the message, and its file must stay.
+        if (refused) void removeChatFile(path);
+        if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
+        if (/chat_file_too_large/.test(raw) && chatIdRef.current === chatId) {
           // The server measured it over its limit: said as the composer says it.
-          setFileNotice({ reason: 'too-big', name: file.name, size: file.size, limit: chatFileLimit(check.kind) });
-        } else if (isRefusal(error)) {
-          setFileError({ text: chatErrorMessage(error, '') || t('Couldn’t send {name}. Try again.', { name: file.name }) });
+          drop();
+          setFileNotice({ reason: 'too-big', name, size: file.size, limit: chatFileLimit(check.kind) });
+        } else if (refused) {
+          fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
         } else {
-          setFileError({ text: isOfflineError(error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name: file.name }), retry: file });
+          fail(tryAgainText(error), true);
         }
         return;
       }
@@ -1348,13 +1380,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       setMessages(prev => (prev.some(m => m.id === data.id) ? prev.filter(m => m.id !== pending.id) : prev.map(m => (m.id === pending.id ? data : m))));
       haptic.tap();
     } finally {
-      setUploading(false);
+      setUploadingChats(prev => {
+        const next = new Set(prev);
+        next.delete(chatId);
+        return next;
+      });
     }
   };
 
   const openFileOf = (message: Message) => {
     if (!message.file_path || !message.file_name) return;
     hideChatKeyboard();
+    setShowMentionSuggestions(false);
     setViewerFile({ path: message.file_path, name: message.file_name, size: message.file_size, mime: message.file_mime });
   };
 
@@ -1735,7 +1772,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       className={cn(
                         "flex group gap-1.5 rounded-[24px] transition-colors duration-500",
                         isMe ? "justify-end" : "justify-start",
-                        highlightId === message.id && "bg-accent/20 -mx-2 px-2 py-1.5"
+                        highlightId === message.id && "bg-accent/20 outline outline-8 outline-accent/20"
                       )}
                     >
                       {/* Mouse and keyboard: your own message's More (Reply / Delete for everyone, B-2). */}
@@ -1930,7 +1967,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 {fileError.retry && (
                   <button
                     type="button"
-                    onClick={() => fileError.retry && void sendFile(fileError.retry)}
+                    onClick={() => fileError.retry && void sendFile(fileError.retry.file, fileError.retry)}
                     disabled={uploading}
                     className="inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-foreground underline underline-offset-2 disabled:opacity-50 cursor-pointer"
                   >

@@ -211,6 +211,7 @@ describe('ChatDetailModal: files and links', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await settle();
     expect(store.upload).toHaveBeenCalledTimes(2);
+    expect(store.upload.mock.calls[1][0]).toBe(store.upload.mock.calls[0][0]); // the same name
     expect(svc.sendMessage).toHaveBeenCalledTimes(1);
   });
 
@@ -222,6 +223,59 @@ describe('ChatDetailModal: files and links', () => {
     await settle();
     expect(store.remove).toHaveBeenCalledWith(store.upload.mock.calls[0][0]);
     expect(screen.getByRole('alert').textContent).toContain('Rider.pdf is 1 KB. The limit is 5 MB.');
+  });
+
+  it('223: a lost answer keeps the upload; Try again sends the same message, not a second one', async () => {
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('Request timed out') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    // The message may have been saved: its file stays.
+    expect(store.remove).not.toHaveBeenCalled();
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t send Rider.pdf. Try again.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await settle();
+    expect(store.upload).toHaveBeenCalledTimes(1);
+    expect(svc.sendMessage).toHaveBeenCalledTimes(2);
+    const [first, second] = svc.sendMessage.mock.calls;
+    expect(second[4]).toBe(first[4]); // the same client id: the server keeps one copy
+    expect(second[6]).toEqual(first[6]);
+  });
+
+  it('223: a refused file says so without a Try again that would fail the same way', async () => {
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: Object.assign(new Error('chat_file_missing'), { code: '23514' }) });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t send Rider.pdf.');
+    expect(alert.textContent).not.toContain('Try again');
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(store.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('223: another chat opened during an upload: its composer is free, and a failure is still said', async () => {
+    let finish: (v: { error: Error | null }) => void = () => {};
+    store.upload.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
+    const toasts: string[] = [];
+    const onToast = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', onToast);
+    const { rerender } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Rider.pdf', 1200, 'application/pdf'));
+    await settle();
+    expect((screen.getByRole('button', { name: 'Add a file' }) as HTMLButtonElement).disabled).toBe(true);
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    expect((screen.getByRole('button', { name: 'Add a file' }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { finish({ error: new Error('Internal Server Error') }); });
+    await settle();
+    window.removeEventListener('bw:toast', onToast);
+    expect(toasts).toContain('Couldn’t send Rider.pdf. Try again.');
+    expect(svc.sendMessage).not.toHaveBeenCalled();
   });
 
   it('223: an https link in a message is a link that opens inside the app', async () => {

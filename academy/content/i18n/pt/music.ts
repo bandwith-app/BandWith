@@ -202,7 +202,7 @@ const music: AreaText = {
           head: ["Aba", "O que mostra", "Quando"],
           rows: [
             ["**Letra e acordes**", "A letra da música. A primeira linha das notas para a banda fica no alto como um cartão: toque nele para ir a **Notas para a banda**. Alterne a vista entre **Letra**, **Letra e acordes** e **Partitura** (a grade de acordes, quando a música tem uma); − e + ao lado do tom transpõem o que você vê, só na sua tela. Os admins têm **Posicionar acordes**, que abre o editor de acordes (veja [[chord-editor]]), e o lápis **Editar letra e acordes**. Sem letra ainda, os admins veem **Adicionar letra e acordes** e os membros **Sugerir a letra**.", "Sempre. Chama-se **Letra** quando a música não tem acordes"],
-            ["**Áudio e arquivos**", "**Ouvir a gravação** toca no mini player, e continua tocando enquanto você lê a letra; **Pausar** interrompe. Só com um link, o botão é **Abrir no Spotify** ou **Abrir no YouTube**: no celular ou tablet abre dentro do app, com **Fechar**; no computador, em uma nova aba. Embaixo, uma linha para cada: **Gravação**, **Cifra / partitura** (com **Abrir cifra**), **Vídeo do YouTube**, **Spotify** e **Link das cifras**; os links deles abrem do mesmo jeito. Os admins tocam numa linha vazia, como **Adicionar uma partitura**, ou no lápis **Editar áudio e arquivos** para preenchê-las.", "Sempre. Os membros veem só o que a música tem"],
+            ["**Áudio e arquivos**", "**Ouvir a gravação** toca no mini player, e continua tocando enquanto você lê a letra; **Pausar** interrompe. Só com um link, o botão é **Abrir no Spotify** ou **Abrir no YouTube**: no celular ou tablet abre dentro do app, e ao fechar você volta aqui; no computador, em uma nova aba. Embaixo, uma linha para cada: **Gravação**, **Cifra / partitura** (com **Abrir cifra**), **Vídeo do YouTube**, **Spotify** e **Link das cifras**; os links deles abrem do mesmo jeito. Os admins tocam numa linha vazia, como **Adicionar uma partitura**, ou no lápis **Editar áudio e arquivos** para preenchê-las.", "Sempre. Os membros veem só o que a música tem"],
             ["**Prepare para o Live**", "O que o Live precisa para acompanhar a música, em passos numerados: **Gravação**, **Andamento** e **Compasso e contagem**, e com o novo Live também **Mudanças de andamento**, **Partes da música na gravação** e **Tempo da letra**. Os membros veem o estado de cada passo e **Avisar o admin**. Veja [[song-live-settings]].", "Sempre"],
             ["**Notas para a banda**", "O que foi anotado nos ensaios e as notas da banda sobre a música, ou “Ainda não há notas da banda nesta música.” Os admins as mudam com o lápis **Editar as notas da banda**.", "Sempre"],
             ["**Só para você**", "Marcada como **Só você vê isto**. **Meu tom** muda os acordes só na sua tela. Embaixo, suas notas e seus arquivos sobre a música (veja [[my-notes-and-files]]).", "Sempre"],
@@ -224,7 +224,7 @@ const music: AreaText = {
             ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
-            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet (com **Fechar**), em uma nova aba no computador.", "Todos"],
+            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet, em uma nova aba no computador.", "Todos"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
@@ -925,7 +925,7 @@ const music: AreaText = {
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e em **Ouvir a gravação** na aba **Áudio e arquivos**.",
             "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** na aba **Áudio e arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele.",
-            "Um link do Spotify ou do YouTube abre dentro do app no celular ou tablet, com **Fechar** para voltar à música; no computador, em uma nova aba.",
+            "Um link do Spotify ou do YouTube abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
             "Para ver a cifra, toque na música, abra **Áudio e arquivos** e toque em **Abrir cifra** na linha **Cifra / partitura**. Abre uma cifra enviada ou um link de partitura.",
           ],
         },

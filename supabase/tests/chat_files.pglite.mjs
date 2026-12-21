@@ -36,7 +36,9 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text,
-  owner uuid DEFAULT auth.uid(), owner_id text DEFAULT auth.uid()::text, metadata jsonb);
+  owner uuid DEFAULT auth.uid(), owner_id text DEFAULT auth.uid()::text, metadata jsonb,
+  -- prod storage keeps archived versions and delete markers (197)
+  archived_at timestamptz, is_delete_marker boolean DEFAULT false);
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
 CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
@@ -65,8 +67,10 @@ CREATE TABLE public.gone (user_id uuid);
 CREATE FUNCTION public.bw_my_chat_ids() RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT coalesce(array_agg(cp.chat_id), '{}') FROM chat_participants cp
    WHERE cp.user_id = auth.uid() AND NOT EXISTS (SELECT 1 FROM gone g WHERE g.user_id = cp.user_id) $f$;
+-- 178's rule, reduced: a quote's private chat someone is kept out of.
+CREATE TABLE public.hidden (user_id uuid, chat_id uuid);
 CREATE FUNCTION public.bw_hidden_quote_chat_ids() RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  SELECT '{}'::uuid[] $f$;
+  SELECT coalesce(array_agg(h.chat_id), '{}') FROM hidden h WHERE h.user_id = auth.uid() $f$;
 GRANT EXECUTE ON FUNCTION public.bw_my_chat_ids(), public.bw_hidden_quote_chat_ids() TO authenticated;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON public.messages TO authenticated;
@@ -204,10 +208,40 @@ ok(!(await canRead(BEN, RIDER)), 'once deleted for everyone, nobody reads the fi
 // Removing a stored file: only its uploader.
 r = await as(BEN, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);
 ok(!r.error && r.rows.length === 0, "a member cannot remove someone else's file");
+// A sent file can't be swapped: not removed while its message stands, and its
+// name never takes another upload.
+r = await as(ANNA, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);
+ok(!r.error && r.rows.length === 0, 'the uploader cannot remove a file a message still carries');
 r = await as(ANNA, `DELETE FROM storage.objects WHERE bucket_id = 'chat-files' AND name = '${RIDER}' RETURNING name`);
 ok(!r.error && r.rows.length === 1, 'the uploader removes their own file');
 r = await as(ANNA, `UPDATE storage.objects SET name = '${CHAT}/${ANNA}/renamed.mp3' WHERE bucket_id = 'chat-files' AND name = '${DEMO}' RETURNING name`);
 ok(!r.error && r.rows.length === 0, 'a stored file cannot be renamed or moved');
+r = await put(ANNA, RIDER, 20 * MB, 'application/pdf');
+ok(!!r.error, 'a removed file of a sent message takes no new upload under its name');
+
+// Measured from the live object only, never from the app.
+const MARKED = `${CHAT}/${ANNA}/marked.pdf`;
+await put(ANNA, MARKED, 1000, 'application/pdf');
+await db.exec(`UPDATE storage.objects SET is_delete_marker = true WHERE name = '${MARKED}'`);
+r = await send(ANNA, CHAT, MARKED, 'Marked.pdf', 1000, 'application/pdf');
+ok(!!r.error && /chat_file_missing/.test(r.error), `a deleted object (delete marker) can't be sent (${r.error ?? 'saved'})`);
+const VERSIONED = `${CHAT}/${ANNA}/versioned.pdf`;
+await db.exec(`INSERT INTO storage.objects (bucket_id, name, metadata, archived_at) VALUES ('chat-files', '${VERSIONED}', '{"size": 1000, "mimetype": "application/pdf"}', now())`);
+await put(ANNA, VERSIONED, 9 * MB, 'application/pdf');
+r = await send(ANNA, CHAT, VERSIONED, 'Versioned.pdf', 1000, 'application/pdf');
+ok(!!r.error && /chat_file_too_large/.test(r.error), `the size is the live version's, not an archived one (${r.error ?? 'saved'})`);
+const NOSIZE = `${CHAT}/${ANNA}/nosize.pdf`;
+await as(ANNA, `INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('chat-files', '${NOSIZE}', '{"mimetype": "application/pdf"}')`);
+r = await send(ANNA, CHAT, NOSIZE, 'Nosize.pdf', 10, 'application/pdf');
+ok(!!r.error && /chat_file_missing/.test(r.error), `no stored size: refused, the app's size never trusted (${r.error ?? 'saved'})`);
+
+// A quote's private chat someone is kept out of (178): no upload there.
+await db.exec(`INSERT INTO public.hidden (user_id, chat_id) VALUES ('${BEN}', '${CHAT}')`);
+r = await put(BEN, `${CHAT}/${BEN}/quote.pdf`, 10, 'application/pdf');
+ok(!!r.error, "nobody uploads into a quote's chat they are kept out of");
+await db.exec(`DELETE FROM public.hidden`);
+r = await put(BEN, `${CHAT}/${BEN}/quote.pdf`, 10, 'application/pdf');
+ok(!r.error, `once back in, they upload again (${r.error ?? ''})`);
 
 // Safe to run twice.
 try {

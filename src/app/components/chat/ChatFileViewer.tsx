@@ -9,6 +9,10 @@ import { chatFileKind, formatFileSize } from '@/lib/chatFiles';
 import { chatFileBlob, chatFileUrl } from '@/lib/services/chatFileStorage';
 import { downloadBlobOnWeb, openFile, shareFile } from '@/lib/nativeFiles';
 
+/** Android (the app or a browser): no PDF in a frame there. */
+const isAndroid = () =>
+  Capacitor.getPlatform() === 'android' || (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent));
+
 export interface ChatFileRef {
   path: string;
   name: string;
@@ -22,9 +26,10 @@ export interface ChatFileRef {
  * It covers the chat it came from, nothing else: the detail column on a
  * tablet, a computer and the open Duo, the whole screen on a phone. The chat
  * stays where it was underneath, so Close (or Back) comes back to the same
- * message. PDFs (on a computer), pictures, audio, video and text show here;
- * Word, Excel and PowerPoint (and a PDF on a phone) open with one tap in the
- * phone's own preview or the app that reads them, or download on a computer.
+ * message. PDFs, pictures, audio, video and text show here; Word, Excel and
+ * PowerPoint (and a PDF on Android, whose web view can't show one) open with
+ * one tap in the device's own preview or the app that reads them, or
+ * download in a browser.
  */
 export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onClose: () => void }> = ({ file, chatName, onClose }) => {
   const t = useT();
@@ -36,10 +41,17 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  // Android Back and Escape close the file, never the chat beneath it.
-  useSystemBack(true, () => {
+  const closedRef = useRef(false);
+  const close = useCallback(() => {
+    closedRef.current = true;
     onClose();
+  }, [onClose]);
+
+  // Android Back and Escape close the file, never the chat beneath it. Once
+  // closed (fading out), a second Back belongs to the chat.
+  useSystemBack(true, () => {
+    if (closedRef.current) return false;
+    close();
     return true;
   });
 
@@ -71,8 +83,11 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
     closeRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // Shown here: PDF on a computer (a phone's web view can't page one), pictures, audio, video, text.
-  const inline = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'text' || (kind === 'pdf' && !native);
+  // Shown here: pictures, audio, video, text, and PDFs wherever the web view
+  // pages them (iPhone, iPad, computer). Android's web view and Chrome can't
+  // show a PDF in a frame, so there a PDF opens in the phone's own viewer.
+  const pdfInline = !isAndroid();
+  const inline = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'text' || (kind === 'pdf' && pdfInline);
 
   /** Phone: the phone's own preview (Quick Look on iPhone) or the app that opens it. Computer: a download. */
   const openElsewhere = async (how: 'open' | 'share' | 'download') => {
@@ -108,7 +123,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
       {/* Laptop pose: all of it on the Display (index.css, .bw-chat-detail .bw-chat-top). */}
       <div className="bw-chat-top flex-1 min-h-0 flex flex-col">
         <div className="flex items-center gap-3 px-4 pb-3 shrink-0 bw-status-clear" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-          <IconButton ref={closeRef} label={t('Close')} variant="outline" icon={<X />} onClick={onClose} />
+          <IconButton ref={closeRef} label={t('Close')} variant="outline" icon={<X />} onClick={close} />
           <div className="flex-1 min-w-0 flex flex-col">
             <h3 className="bw-h3 text-foreground truncate">{file.name}</h3>
             <p className="bw-body-sm text-muted-foreground truncate">
@@ -158,7 +173,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
               <pre className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-words rounded-[20px] bg-card p-4 bw-body-md font-[inherit]">{text}</pre>
             )
           ) : (
-            // Word, Excel, PowerPoint (and a PDF on a phone): one tap opens it.
+            // Word, Excel, PowerPoint (and a PDF on Android): one tap opens it.
             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center">
               <div className="w-16 h-16 rounded-full border-[1.5px] border-foreground flex items-center justify-center">
                 <FileText className="w-7 h-7" />
@@ -166,7 +181,7 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
               <div className="flex flex-col gap-1.5 max-w-sm">
                 <p className="bw-h3 break-words">{file.name}</p>
                 <p className="bw-label-sm text-muted-foreground">
-                  {native ? t('It opens in your phone’s preview, or in the app that reads it.') : t('Download it to open it on this computer.')}
+                  {native ? t('It opens in a preview, or in the app that reads it.') : t('Download it to open it.')}
                 </p>
               </div>
               <PillButton

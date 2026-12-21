@@ -144,6 +144,9 @@ test.describe('files and links in the chat', () => {
     });
     await openChatTab(app);
 
+    // On the Duo the search field sits in the rail, behind its Search button.
+    const railSearch = page.getByRole('button', { name: app.t('Search chats') }).filter({ visible: true });
+    if (await railSearch.count()) await railSearch.first().click();
     const search = page
       .getByRole('textbox', { name: app.t('Search chats') })
       .or(page.getByRole('searchbox', { name: app.t('Search chats') }))
@@ -159,8 +162,8 @@ test.describe('files and links in the chat', () => {
     await expect(found).toBeVisible({ timeout: 15_000 });
     await expect(found).toHaveAttribute('data-highlighted', 'true');
     await expect(found).toBeInViewport();
-    // Not the end of the chat.
-    await expect(page.getByText('+1, then straight into September')).not.toBeInViewport();
+    // Not the end of the chat: its newest message is far below.
+    await expect(page.locator('.bw-chat-detail').getByText('Rehearsal note 70: tighten the bridge')).not.toBeInViewport();
     await shot(app, '227-at-message');
   });
 });

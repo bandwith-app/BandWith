@@ -617,9 +617,9 @@ const together: AreaText = {
           title: "Enviar un archivo o un enlace",
           items: [
             "Toca **Añadir un archivo** (el clip junto al cuadro del mensaje) y elige un PDF, Word, Excel, PowerPoint o archivo de texto, una imagen, una grabación o un video. Los documentos pueden llegar a 5 MB, el audio y el video a 25 MB.",
-            "El mensaje muestra el archivo con su nombre, su tamaño y **Abrir** (**Reproducir** para audio y video). Tócalo: el archivo se abre dentro de la app, sobre el chat, y **Cerrar** te devuelve al mismo mensaje. Los archivos de Word, Excel y PowerPoint se abren en la vista previa del teléfono o en la app que los lee; en un ordenador, **Descárgalos**.",
+            "El mensaje muestra el archivo con su nombre, su tamaño y **Abrir** (**Reproducir** para audio y video). Tócalo: el archivo se abre dentro de la app, sobre el chat, y **Cerrar** te devuelve al mismo mensaje. Los archivos de Word, Excel y PowerPoint (y los PDF en Android) se abren en una vista previa o en la app que los lee; en un navegador, **Descárgalos**.",
             "Un archivo demasiado grande lo dice antes de que se envíe nada, por ejemplo “Stage plan.pptx pesa 8 MB. El límite es 5 MB.” Toca **Envía un enlace** y pega un enlace al archivo (Dropbox, Google Drive…).",
-            "Un enlace que empieza por https:// en un mensaje se puede tocar: se abre dentro de la app, con **Cerrar**. Los mapas, WhatsApp, los números de teléfono y los enlaces de pago se abren en su propia app.",
+            "Un enlace que empieza por https:// en un mensaje se puede tocar: en un teléfono o tableta se abre dentro de la app, y al cerrarlo vuelves aquí; en un ordenador, en una pestaña nueva. Los mapas, WhatsApp, los números de teléfono y los enlaces de pago se abren en su propia app.",
           ],
         },
         {

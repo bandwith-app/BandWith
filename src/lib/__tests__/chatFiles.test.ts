@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chatFileName,
   CHAT_FILE_ACCEPT,
   DOCUMENT_LIMIT,
   MEDIA_LIMIT,
@@ -39,6 +40,10 @@ describe('what the chat takes (223)', () => {
     expect(chatFileKind('text/html', 'page.html')).toBeNull();
     expect(chatFileKind('image/svg+xml', 'logo.svg')).toBeNull();
     expect(chatFileKind('', 'setup.exe')).toBeNull();
+    // Another name for a type the chat takes: its extension decides (review of #726).
+    expect(chatFileKind('audio/wave', 'Take 2.wav')).toBe('audio');
+    expect(chatFileKind('image/heif', 'Stage.heic')).toBe('image');
+    expect(checkChatFile(file('Take 2.wav', 10, 'audio/vnd.wave'))).toEqual({ ok: true, kind: 'audio', mime: 'audio/wav' });
     expect(checkChatFile(file('Stems.zip', 10, 'application/zip'))).toEqual({ ok: false, reason: 'type' });
   });
 
@@ -119,5 +124,15 @@ describe('links in a message (223)', () => {
 
   it('plain text is one part', () => {
     expect(linkParts('Load-in at 5 PM')).toEqual([{ text: 'Load-in at 5 PM' }]);
+  });
+});
+
+describe('chatFileName', () => {
+  it('keeps a name up to 200 characters, cuts a longer one and keeps its extension', () => {
+    expect(chatFileName('Rider.pdf')).toBe('Rider.pdf');
+    const long = `${'a'.repeat(300)}.pptx`;
+    const cut = chatFileName(long);
+    expect(Array.from(cut)).toHaveLength(200);
+    expect(cut.endsWith('….pptx')).toBe(true);
   });
 });
