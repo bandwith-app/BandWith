@@ -620,6 +620,16 @@ const dots = [];
 for (const e of ['dot.cap@gmail.com', 'dotcap@gmail.com', 'd.otcap@googlemail.com']) dots.push(await why((await sub(e, { event: GE20, answered: false })).req, 'changed'));
 ok(dots.join() === 'ok,ok,cap', `H1: the caps count respellings as one inbox (${dots})`);
 
+// Editing the address into another spelling of the same inbox lifts no stop and resets no cap.
+await fresh();
+const ed = await sub('dot.ed@gmail.com', { event: GE20, answered: false });
+await reserve(ed.req, 'changed'); await reserve(ed.req, 'changed');
+await db.exec(`UPDATE band_deputies SET email = 'DotEd@googlemail.com' WHERE id = '${ed.dep}'`);
+ok((await why(ed.req, 'changed')) === 'cap', 'H1: a respelled address keeps the count');
+await tryOne(`SELECT bw_sub_email_stop($1)`, [(await outboxOf(ed.req))[0].stop_token]);
+await db.exec(`UPDATE band_deputies SET email = 'd.o.t.e.d+new@gmail.com' WHERE id = '${ed.dep}'`);
+ok((await why(ed.req, 'changed')) === 'stopped', 'H1: and the stop');
+
 // M1: 10 a week to one address, answered or not.
 await fresh();
 const tenth = [];
