@@ -413,7 +413,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             name: nameOfRef(score),
             use: `${t('Score')} · ${t('Practice, Live, rehearsals')}`,
             action: {
-              label: t('Open|verb'),
+              label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => onOpenChart(current),
             },
@@ -428,7 +428,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             name: t('YouTube video'),
             use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t('Open|verb'),
+              label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => void openExternal(current.youtube_url!),
             },
@@ -443,7 +443,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             name: t('Spotify'),
             use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t('Open|verb'),
+              label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => void openExternal(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`),
             },
@@ -458,7 +458,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             name: t('Chords link'),
             use: `${t('Link')} · ${t('Opens outside the app')}`,
             action: {
-              label: t('Open|verb'),
+              label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
               onClick: () => void openExternal(bandNotes.chordsUrl),
             },

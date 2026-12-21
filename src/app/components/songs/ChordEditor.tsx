@@ -128,6 +128,8 @@ export interface ChordPlacer {
   canUndo: boolean;
   /** A word or a line end is picked. */
   picking: boolean;
+  /** Where: its data-line and data-word (null when none, or while copying chords). */
+  picked: { line: number; word: number } | null;
   /** Unpick (Back closes the picker first). */
   unpick: () => void;
   /** Forget the undo steps and the pick (the text was replaced from outside). */
@@ -691,6 +693,7 @@ export function useChordPlacer({
     undo,
     canUndo: history.length > 0,
     picking: !!selected || copyTo !== null,
+    picked: selected,
     unpick: () => {
       if (copyTo !== null) setCopyTo(null);
       else setSelected(null);

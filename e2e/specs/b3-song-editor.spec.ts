@@ -153,6 +153,15 @@ test.describe('Block 3 · song page and editor', () => {
     // A word is still selected: Save is there.
     await expect(saveButton(ed, app)).toBeVisible();
     await expect(saveButton(ed, app)).toBeEnabled();
+    // The word tapped shows above the picker, on every screen.
+    await expect
+      .poll(() =>
+        words.locator('[data-word][aria-pressed="true"]').evaluate((w) => {
+          const r = w.getBoundingClientRect();
+          return [r.top + 4, r.bottom - 4].every((y) => w.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+        }),
+      )
+      .toBe(true);
     await shot(app, info, '37');
     await saveButton(ed, app).click();
     await expect(app.page.getByText(app.t('Chords saved')).first()).toBeVisible();
@@ -214,6 +223,8 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(files).toContainText(`${app.t('Score')} · ${app.t('Practice, Live, rehearsals')}`);
     await expect(files).not.toContainText(app.t('Uploaded'));
     await expect(songPage(app).getByRole('button', { name: app.t('Add a file'), exact: true })).toBeVisible();
+    await expect(files.getByRole('button', { name: /\|/ })).toHaveCount(0);
+    await expect(files).not.toContainText('|');
     await shot(app, info, '45');
   });
 

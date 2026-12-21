@@ -24,6 +24,7 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { showAppToast } from '@/lib/appToast';
 import { useSaveAction, NotSavedError } from '@/lib/saveAction';
+import { showAboveFoot } from '@/lib/keyboardInsets';
 import { UserError } from '@/lib/userError';
 import { getBandGenres, type Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
@@ -773,6 +774,20 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   const tabLabel: Record<EditorTab, string> = { words: t('Words'), chords: t('Chords'), structure: t('Structure'), voices: t('Voices'), timing: t('Timing') };
   const picking = placer.picking && (mode === 'easy' ? !wordsText : tab === 'chords' || tab === 'voices');
+  // The picker opens at the foot, over what was just tapped on a short screen: bring that word above it.
+  const footRef = React.useRef<HTMLDivElement>(null);
+  const at = picking ? placer.picked : null;
+  const atLine = at?.line;
+  const atWord = at?.word;
+  React.useEffect(() => {
+    if (atLine === undefined || atWord === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const foot = footRef.current;
+      const word = foot?.closest('[data-testid="song-editor"]')?.querySelector<HTMLElement>(`[data-line="${atLine}"][data-word="${atWord}"]`);
+      if (foot && word) showAboveFoot(word, foot);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [atLine, atWord]);
 
   return (
     <div className="bw-song-editor contents" data-testid="song-editor">
@@ -828,7 +843,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </div>
 
       {/* One Save, always here (also while a word is picked: case 37); its error right above it (case 42). */}
-      <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex flex-col gap-3 border-t border-border" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <div ref={footRef} className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex flex-col gap-3 border-t border-border" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         {picking && placer.picker}
         <SaveStatus save={persist} />
         <div className="flex items-center gap-3">

@@ -135,6 +135,23 @@ function clipOf(scroller: HTMLElement, field: HTMLElement): Span & { heads: HTML
 }
 
 /**
+ * Scrolls `el` clear of a bar pinned at the foot (`foot`: the chord picker over
+ * Save) and of the pinned headers, by as little as it takes; nothing when it
+ * already shows whole. For a tap that opens the bar over what was tapped.
+ */
+export function showAboveFoot(el: HTMLElement, foot: HTMLElement): void {
+  const scroller = scrollerOf(el);
+  const clip = clipOf(scroller, el);
+  const bottom = Math.min(clip.bottom, foot.getBoundingClientRect().top);
+  const r = el.getBoundingClientRect();
+  const gap = Math.max(0, Math.min(12, (bottom - clip.top - (r.bottom - r.top)) / 2));
+  const delta = r.bottom + gap > bottom ? r.bottom + gap - bottom : r.top - gap < clip.top ? r.top - gap - clip.top : 0;
+  if (Math.abs(delta) < 1) return;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  scroller.scrollBy?.({ top: delta, behavior: calm ? 'auto' : 'smooth' });
+}
+
+/**
  * Android: how long the WebView gets to start scrolling a hidden field into
  * view itself after keyboardDidShow (it starts 20-100 ms after it on a Pixel
  * 7), how long a scroll of it may pause between frames on a busy device, and
