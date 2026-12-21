@@ -6711,6 +6711,9 @@ const dict: Dictionary = {
   "Pick at least one person to save.": "Wähle mindestens eine Person, um zu speichern.",
   "Couldn’t load the notes": "Notizen konnten nicht geladen werden",
   "Couldn’t load who’s free": "Konnte nicht laden, wer frei ist",
+  "Couldn’t load your files": "Deine Dateien konnten nicht geladen werden",
+  "Not renamed": "Nicht umbenannt",
+  "Couldn’t load the song": "Der Song konnte nicht geladen werden",
 };
 
 export default dict;
