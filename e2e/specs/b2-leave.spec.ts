@@ -2,6 +2,7 @@ import { test, expect } from '../fixtures';
 import { discardChanges, expectQuestion, keepEditing, shot } from '../support/b2';
 import { openCreate, escapeRe, isWide, pickGigDate, systemBack } from '../support/flows';
 import { openChatTab, openHub, openHubPage } from '../support/hub';
+import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
 
 /**
@@ -10,6 +11,27 @@ import { pressItself } from '../support/tabs';
  */
 
 const visible = (loc: ReturnType<import('../fixtures').App['page']['locator']>) => loc.filter({ visible: true });
+
+/** New gig, open on the client's field (phones: on the review step, folded under "Name, client & type"). */
+async function newGigClient(app: import('../fixtures').App) {
+  await openCreate(app, 'New gig');
+  const client = app.page.getByPlaceholder(app.t('e.g. Sarah Miller or Brooklyn Bowl')).filter({ visible: true }).first();
+  // Phone: the client sits on the review step, folded under "Name, client & type".
+  if (!(await client.count())) {
+    await pickGigDate(app);
+    if (!(await isWide(app))) {
+      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
+      await app.settle();
+    }
+  }
+  if (!(await client.count())) {
+    const fold = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Name, client & type'))) }).filter({ visible: true }).first();
+    await fold.click();
+    await app.settle();
+  }
+  await expect(client).toBeVisible();
+  return client;
+}
 
 test.describe('leaving a form asks', () => {
   test('@smoke 21: Edit profile, Back asks "Save your changes?"', async ({ app }) => {
@@ -44,22 +66,7 @@ test.describe('leaving a form asks', () => {
   });
 
   test('@smoke 24/97: a typed new gig, the tab bar asks "Save this gig as a draft?"', async ({ app }) => {
-    await openCreate(app, 'New gig');
-    const client = app.page.getByPlaceholder(app.t('e.g. Sarah Miller or Brooklyn Bowl')).filter({ visible: true }).first();
-    // Phone: the client sits on the review step, folded under "Name, client & type".
-    if (!(await client.count())) {
-      await pickGigDate(app);
-      if (!(await isWide(app))) {
-        await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-        await app.settle();
-      }
-    }
-    if (!(await client.count())) {
-      const fold = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Name, client & type'))) }).filter({ visible: true }).first();
-      await fold.click();
-      await app.settle();
-    }
-    await expect(client).toBeVisible();
+    const client = await newGigClient(app);
     await client.fill('Dana Whitfield');
     const leave = async () => {
       const tab = app.page.getByRole('button', { name: app.t('Calendar'), exact: true }).filter({ visible: true }).first();
@@ -76,6 +83,21 @@ test.describe('leaving a form asks', () => {
     await leave();
     await discardChanges(app, await expectQuestion(app, 'Save this gig as a draft?', 'Save draft'));
     await expect(client).toHaveCount(0);
+  });
+
+  test('@smoke 24: a reload while typing a new gig loses nothing, the draft is on Home', async ({ app }) => {
+    test.skip(isLaptop(), 'Laptop pose: Home is the next gig on the stand, without the drafts');
+    const client = await newGigClient(app);
+    await client.fill('Dana Whitfield');
+    // Kept by itself a moment after typing (800 ms), with no question.
+    await app.page.waitForTimeout(1500);
+    await app.page.reload();
+    await app.settle();
+    await app.tab('Home');
+    const draft = visible(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Gig · Draft'))}`, 'i') })).first();
+    await draft.scrollIntoViewIfNeeded();
+    await expect(draft).toBeVisible();
+    await shot(app, '24-draft-on-home');
   });
 
   test.describe('as a member', () => {

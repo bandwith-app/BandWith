@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { loadFailed, readFaultsFromStart, setReadFaults, shot } from '../support/b2';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openEvent, SEED } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { WEEKLY, openWithFocusSongs } from '../support/live';
 
@@ -56,7 +56,8 @@ test.describe('a read fails from the first load', () => {
     await readFaultsFromStart(app, { gear_kits: 'fail' });
     await app.open();
     await openEvent(app, SEED.wedding);
-    // Tablets show the gig in their own pane: look for it on the whole page.
+    // Tablets: the gear is in the Rider & stage tab, in the gig's own pane.
+    if (await isWide(app)) await app.page.getByRole('tab', { name: app.t('RIDER & STAGE') }).click();
     const box = loadFailed(app, 'Couldn’t load the gear');
     await box.scrollIntoViewIfNeeded();
     await expect(box).toBeVisible();

@@ -1612,6 +1612,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       break;
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
+      // The answer is a write to event_members: its simulated faults hold here too (271).
+      const fault = demoWriteFault('event_members');
+      if (fault) {
+        if (fault === 'zero') data = { result: 'not_on_event' };
+        else error = fault === 'refuse'
+          ? { code: '42501', message: 'new row violates row-level security policy for table "event_members"' }
+          : { code: '500', message: 'Simulated server error' };
+        break;
+      }
       const r = demoAnswerOwnInvite(args, { table, persist, uid: demoUid() });
       data = r.data;
       error = r.error;
@@ -1916,7 +1925,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = v ? { min_version: v.min_version ?? null, latest_version: v.latest_version ?? null, store_url: v.store_url ?? null } : null;
       break;
     }
+    // No invite links in the demo: no row, as the server answers a link that isn't valid any more (053).
     case 'bw_preview_invitation':
+      data = [];
+      break;
     case 'bw_accept_invitation':
     case 'bw_decline_invitation':
       error = { message: 'Invitations are not available in demo mode', code: 'DEMO' };

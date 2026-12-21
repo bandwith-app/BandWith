@@ -1237,7 +1237,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       {visibleFilters.map((f) => {
         const isActive = eventFilter === f || (f === 'ALL' && eventFilter === 'All') || (f === 'REHEARSALS' && eventFilter === 'REHEARSAL') || (f === 'QUOTES' && eventFilter === 'QUOTE') || (f === 'DRAFTS' && eventFilter === 'DRAFT');
         return (
-          <Selector key={f} size={size} selected={isActive} onClick={() => setEventFilter(f)} count={isActive ? allEvents.length : undefined}>
+          <Selector key={f} size={size} selected={isActive} onClick={() => setEventFilter(f)} count={isActive && !(loadFailed && allEvents.length === 0) ? allEvents.length : undefined}>
             {filterLabel(f)}
           </Selector>
         );

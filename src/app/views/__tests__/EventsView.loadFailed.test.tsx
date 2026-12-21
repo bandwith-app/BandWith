@@ -68,6 +68,16 @@ describe('Calendar when the events did not load', () => {
     expect(alerts[0].compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('87: the type filter counts nothing while the calendar isn’t loaded (no "0")', () => {
+    render(view({ events: [], loadFailed: true, onRetryLoad: vi.fn() }));
+    const row = screen.getAllByRole('group', { name: 'Filter by type' })[0];
+    expect(row.textContent).toMatch(/All/i);
+    expect(row.textContent).not.toMatch(/0/);
+    cleanup();
+    render(view({ events: [gig], loadFailed: false }));
+    expect(screen.getAllByRole('group', { name: 'Filter by type' })[0].textContent).toMatch(/1/);
+  });
+
   it('303: a saved copy says how old it is, with Try again', () => {
     const retry = vi.fn();
     render(view({ events: [gig], loadFailed: true, staleSince: Date.now() - 26 * 3600 * 1000, onRetryLoad: retry }));
