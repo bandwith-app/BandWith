@@ -129,13 +129,6 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData/bw-emulator-check
           key: derived-xcode27.3-${{ matrix.device }}-${{ hashFiles('ios/App/Podfile.lock', 'pnpm-lock.yaml') }}
           restore-keys: derived-xcode27.3-${{ matrix.device }}-
-      - name: Build the simulator App.app
-        run: $CI_SCRIPT ios-build web-demo build
-      # After the build: booting alongside pnpm/xcodebuild starved the
-      # 3-core runner (minutes per step).
-      - name: Boot the simulator
-        id: sim
-        run: echo "udid=$($CI_SCRIPT ios-sim ${{ matrix.device }})" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: ~/.maestro
@@ -148,6 +141,16 @@ jobs:
           fi
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Build the simulator App.app
+        run: $CI_SCRIPT ios-build web-demo build
+      # After the build, and waiting for it: a first boot alongside other
+      # work starved the 3-core runner (minutes per step).
+      - name: Boot the simulator
+        id: sim
+        run: |
+          udid="$($CI_SCRIPT ios-sim ${{ matrix.device }})"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          top -l 2 -o cpu -n 8 -stats pid,command,cpu,mem | tail -9
       - name: Install the app
         run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
       - name: Maestro flows

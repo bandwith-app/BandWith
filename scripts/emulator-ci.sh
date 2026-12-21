@@ -81,13 +81,27 @@ case "$cmd" in
       ipad) name="BW Check iPad"; type="com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB" ;;
       *) echo "unknown device $1" >&2; exit 1 ;;
     esac
-    if ! udid="$(xcrun simctl create "$name" "$type" "$IOS_RUNTIME" 2>/tmp/simctl-create.err)"; then
+    # A simulator the runner image already has for this model and runtime
+    # (set up when the image was made: its first boot is done), else a new one.
+    udid="$(xcrun simctl list devices -j | node -e '
+      const [type, rt] = process.argv.slice(1);
+      const d = JSON.parse(require("fs").readFileSync(0, "utf8")).devices[rt] || [];
+      const x = d.find((x) => x.deviceTypeIdentifier === type && x.isAvailable);
+      if (x) console.log(x.udid);' "$type" "$IOS_RUNTIME")"
+    if [ -n "$udid" ]; then
+      log "Using the image's $type simulator $udid"
+    elif ! udid="$(xcrun simctl create "$name" "$type" "$IOS_RUNTIME" 2>/tmp/simctl-create.err)"; then
       cat /tmp/simctl-create.err >&2
       xcrun simctl list runtimes >&2
       xcrun simctl list devicetypes | grep -E 'iPhone 1[78]|iPad Pro 11' >&2
       exit 1
+    else
+      log "Created $name ($type) $udid"
     fi
+    start=$(date +%s)
     xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    log "Booted in $(($(date +%s) - start)) s"
     echo "$udid"
     ;;
 
