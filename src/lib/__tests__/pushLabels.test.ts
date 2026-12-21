@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { localizePushLabel, pushLanguage, pushCollapseId, pushThreadId, withBandName } from '../pushLabels';
+import { apnsExpiration, localizePushLabel, pushLanguage, pushCollapseId, pushKeepSeconds, pushThreadId, withBandName } from '../pushLabels';
 import sendPush from '../../../supabase/functions/send-push/index.ts?raw';
 
 describe('push labels', () => {
@@ -22,10 +22,31 @@ describe('push labels', () => {
     expect(localizePushLabel(undefined, 'it')).toBeUndefined();
   });
 
-  it('collapses only duplicate invites to the same event', () => {
+  it("collapses duplicate invites, a gig's change notices and a poll's notices (b8 12-20 #279 #287)", () => {
     expect(pushCollapseId('event_invite', { event_id: 'e1' })).toBe('invite:e1');
+    // The second change within two minutes is sent again with both: it replaces the first on the phone.
+    expect(pushCollapseId('event_update', { event_id: 'e1' })).toBe('update:e1');
+    expect(pushCollapseId('deputy_gig_changed', { deputy_request_id: 'r1', kind: 'changed' })).toBe('sub:r1');
+    // "Poll cancelled" or "Rehearsal confirmed" replaces "Vote".
+    expect(pushCollapseId('rehearsal_poll', { poll_id: 'p1' })).toBe('poll:p1');
+    expect(pushCollapseId('rehearsal_poll_cancelled', { poll_id: 'p1' })).toBe('poll:p1');
+    expect(pushCollapseId('rehearsal_poll_finalized', { poll_id: 'p1' })).toBe('poll:p1');
+    expect(pushCollapseId('event_update', {})).toBeUndefined();
     expect(pushCollapseId('chat_message', { chat_id: 'c1', tag: 'Direct Message' })).toBeUndefined();
     expect(pushCollapseId('member_dropped_out', { event_id: 'e1', tag: 'Gig Alert' })).toBeUndefined();
+  });
+
+  it('an iPhone that is off gets the push later: Apple keeps it (b8 12-20 #281)', () => {
+    const now = Date.UTC(2026, 11, 21, 15, 0, 0);
+    expect(apnsExpiration('event_update', now)).toBe(String(now / 1000 + 72 * 3600));
+    expect(apnsExpiration('event_cancelled', now)).toBe(String(now / 1000 + 72 * 3600));
+    expect(apnsExpiration('chat_message', now)).toBe(String(now / 1000 + 24 * 3600));
+    expect(apnsExpiration('event_reminder', now)).toBe(String(now / 1000 + 12 * 3600));
+    expect(pushKeepSeconds(undefined)).toBe(72 * 3600);
+    // send-push sends it, never 0 (tried once, dropped when the phone is off).
+    expect(sendPush).not.toMatch(/'apns-expiration': '0'/);
+    expect(sendPush).toMatch(/'apns-expiration': expiration/);
+    expect(sendPush).toMatch(/apnsExpiration\(notificationType\)/);
   });
 
   it('groups by chat, then by event', () => {
