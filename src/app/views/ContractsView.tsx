@@ -440,6 +440,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     onSave: draftKey ? () => writeFormDraft(draftKey, formValue) : undefined,
     onDiscard: () => formDraft.clear(),
     saveError: persist.error,
+    // A navigation that was confirmed (Save draft / Discard) closes the form too.
+    onLeave: closeForm,
   });
   // The new / edit document form is a layer too: the system Back (Android,
   // Escape, the Duo rail) leaves the form like its own Back, not the screen,
