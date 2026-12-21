@@ -54,6 +54,9 @@ FROM (VALUES
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,
   -- so the marker is 270's own.
   ('bw_deputy_request_reply', '270', '084, 233, 253', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
+  -- 270 re-creates 086's cancel push trigger: quiet while a sub is being deleted (one notice
+  -- instead). 086 is on main: applied again after 270 it would send one push per request.
+  ('bw_trg_deputy_request_cancelled', '270', '086', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   -- 233 re-creates 178's and 182's calendar readers (dropped out and removed are off the gig, like
   -- declined: privacy Q3) and 210's rider answer reader (hidden while the quote is private: Q4).
   -- 178 → 233 hard (its policy calls 178's bw_event_quote_hidden); 182 → 233 and 210 → 233 soft.

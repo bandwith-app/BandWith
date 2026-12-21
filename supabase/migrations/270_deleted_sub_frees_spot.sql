@@ -10,21 +10,28 @@
 --
 -- After:
 --  1. Deleting a sub (band_deputies) first cancels that sub's open and
---     accepted requests (pending, will confirm later, yes): every spot they
---     held is open again. A BEFORE DELETE trigger, so it runs while the sub's
---     row is still there: 086's cancel trigger tells a sub on BandWith that
---     the request was withdrawn, as when an admin cancels it.
---  2. bw_deputy_request_reply (253's body, two changes): a spot is held only
---     by a request whose sub still exists (deputy_id not null), so a request
---     left 'available' by a sub deleted before 270 no longer blocks a yes; and
---     when a yes takes the spot, such a leftover of that spot closes
---     (cancelled, nobody to tell), so the gig lists one sub for it.
+--     accepted requests (pending, will confirm later, yes) for gigs still to
+--     come (the band's today, 216's zone): every spot they held is open
+--     again, each spot taken with 253's lock first. A gig already played
+--     keeps its booking (fees, history). A BEFORE DELETE trigger, so it runs
+--     while the sub's row is still there. A sub on BandWith hears it once:
+--     086's cancel trigger is re-created to stay quiet while a sub is being
+--     deleted (transaction-local flag bw.deputy_deleting), and the delete
+--     sends one notice (one request: 086's "withdrawn"; several: one line,
+--     in their language).
+--  2. bw_deputy_request_reply (253's body, three changes): a spot is held
+--     only by a request whose sub still exists (deputy_id not null), so a
+--     request left 'available' by a sub deleted before 270 no longer blocks a
+--     yes; when a yes takes the spot, such a leftover of that spot closes
+--     (cancelled, nobody to tell), so the gig lists one sub for it; and a
+--     leftover's own link answers withdrawn, never "You're in".
 --
 -- No row is changed by the migration itself (leftovers close when the next
--- sub takes their spot). Same signature and grants as 253. No table, column,
--- policy or grant change. Safe to run more than once.
+-- sub takes their spot). Same signatures and grants as 253 and 086. No
+-- table, column, policy or grant change. Safe to run more than once.
 -- Needs 253 (bw_deputy_same_spot, bw_deputy_covered_notify,
--- bw_deputy_booked_notify, bw_deputy_request_extras, closed_reason).
+-- bw_deputy_booked_notify, bw_deputy_request_extras, closed_reason) and
+-- 086 (bw_deputy_notify). Uses 216's bw_band_time_zone when it is there.
 -- ============================================================================
 BEGIN;
 
@@ -34,6 +41,7 @@ BEGIN
      OR to_regprocedure('public.bw_deputy_covered_notify(uuid)') IS NULL
      OR to_regprocedure('public.bw_deputy_booked_notify(uuid)') IS NULL
      OR to_regprocedure('public.bw_deputy_request_extras(text)') IS NULL
+     OR to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL
      OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public'
                       AND table_name = 'deputy_requests' AND column_name = 'closed_reason') THEN
     RAISE EXCEPTION '270 needs 253 (bw_deputy_same_spot, bw_deputy_covered_notify, bw_deputy_booked_notify, bw_deputy_request_extras, deputy_requests.closed_reason)';
@@ -42,18 +50,85 @@ END
 $g$;
 
 -- 1 ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.bw_trg_deputy_deleted_free_spots()
+-- 086's cancel trigger, unchanged but for one line: while a sub is being
+-- deleted (270's flag, transaction-local) it sends nothing; the delete sends
+-- one notice for all of that sub's withdrawn requests.
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_request_cancelled()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  -- urgent 12-20 #296: the sub's open and accepted requests are withdrawn,
-  -- so each spot they held is open again for the next yes.
+  -- 270: a sub deleted from Subs hears it once (bw_trg_deputy_deleted_free_spots).
+  IF coalesce(current_setting('bw.deputy_deleting', true), '') = '1' THEN RETURN NEW; END IF;
+  IF NEW.status = 'cancelled' AND OLD.status IN ('pending', 'available', 'maybe') THEN
+    PERFORM public.bw_deputy_notify(NEW.id, 'withdrawn');
+  END IF;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_deputy_request_cancelled: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_request_cancelled() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_deleted_free_spots()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_today date;
+  v_ids uuid[];
+  v_spot text;
+  v_uid uuid;
+  v_band text;
+  v_flag text := current_setting('bw.deputy_deleting', true);
+BEGIN
+  -- urgent 12-20 #296: the sub's open and accepted requests for gigs still
+  -- to come are withdrawn, so each spot they held is open again for the next
+  -- yes. A gig already played keeps its booking (fees, history, profit).
+  -- The band's today where 216's zone is there, else the server's.
+  IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NOT NULL THEN
+    v_today := (now() AT TIME ZONE public.bw_band_time_zone(OLD.band_id))::date;
+  ELSE
+    v_today := current_date;
+  END IF;
+  SELECT array_agg(r.id ORDER BY r.id) INTO v_ids
+    FROM public.deputy_requests r
+    JOIN public.events e ON e.id = r.event_id
+   WHERE r.deputy_id = OLD.id AND r.status IN ('pending', 'maybe', 'available')
+     AND (coalesce(e.event_date, e.date) IS NULL OR coalesce(e.event_date, e.date) >= v_today);
+  IF v_ids IS NULL THEN RETURN OLD; END IF;
+  -- 253's lock of each spot, in one order, before the rows (as the reply).
+  FOR v_spot IN
+    SELECT DISTINCT 'bw_deputy_spot:' || r.event_id::text || ':' || coalesce(r.replaces_user_id::text, lower(btrim(coalesce(r.role, ''))))
+      FROM public.deputy_requests r WHERE r.id = ANY (v_ids)
+     ORDER BY 1
+  LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_spot, 0));
+  END LOOP;
+  -- 086's cancel trigger stays quiet for these: one notice below.
+  PERFORM set_config('bw.deputy_deleting', '1', true);
   UPDATE public.deputy_requests
      SET status = 'cancelled', updated_at = now()
-   WHERE deputy_id = OLD.id AND status IN ('pending', 'maybe', 'available');
+   WHERE id = ANY (v_ids) AND status IN ('pending', 'maybe', 'available');
+  PERFORM set_config('bw.deputy_deleting', coalesce(v_flag, ''), true);
+  -- A sub on BandWith hears it once: one request as 086 says it, several in one line.
+  IF cardinality(v_ids) = 1 THEN
+    PERFORM public.bw_deputy_notify(v_ids[1], 'withdrawn');
+  ELSIF OLD.user_id IS NOT NULL THEN
+    v_uid := OLD.user_id;
+    SELECT b.name INTO v_band FROM public.bands b WHERE b.id = OLD.band_id;
+    PERFORM public.bw_notify(
+      ARRAY[v_uid], NULL, 'deputy_gig_changed',
+      coalesce(v_band, 'The band') || ' no longer needs you',
+      'Your requests for ' || cardinality(v_ids) || ' gigs were withdrawn.',
+      jsonb_build_object('kind', 'sub_removed', 'band_name', v_band, 'count', cardinality(v_ids)),
+      NULL, NULL, NULL);
+  END IF;
   RETURN OLD;
 END;
 $$;
@@ -63,6 +138,48 @@ DROP TRIGGER IF EXISTS bw_deputy_deleted_free_spots ON public.band_deputies;
 CREATE TRIGGER bw_deputy_deleted_free_spots
   BEFORE DELETE ON public.band_deputies
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_deleted_free_spots();
+
+-- The one notice in the reader's language (088 rewrites deputy pushes by
+-- kind and knows no 'sub_removed'; this runs after it, by name, as 253's).
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_removed_text()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  d jsonb := coalesce(NEW.data, '{}'::jsonb);
+  v_lang text;
+  v_band text := coalesce(nullif(d ->> 'band_name', ''), 'The band');
+  v_n text := coalesce(nullif(d ->> 'count', ''), '?');
+BEGIN
+  IF coalesce(d ->> 'kind', '') <> 'sub_removed' THEN RETURN NEW; END IF;
+  SELECT lower(left(btrim(coalesce(p.preferred_language, '')), 2)) INTO v_lang FROM public.profiles p WHERE p.id = NEW.user_id;
+  NEW.title := left(CASE v_lang
+    WHEN 'it' THEN v_band || ' non ha più bisogno di te'
+    WHEN 'es' THEN v_band || ' ya no te necesita'
+    WHEN 'fr' THEN v_band || ' n''a plus besoin de toi'
+    WHEN 'de' THEN v_band || ' braucht dich nicht mehr'
+    WHEN 'pt' THEN v_band || ' já não precisa de ti'
+    ELSE v_band || ' no longer needs you' END, 255);
+  NEW.body := CASE v_lang
+    WHEN 'it' THEN 'Le tue richieste per ' || v_n || ' date sono state ritirate.'
+    WHEN 'es' THEN 'Tus solicitudes para ' || v_n || ' fechas se han retirado.'
+    WHEN 'fr' THEN 'Tes demandes pour ' || v_n || ' dates ont été retirées.'
+    WHEN 'de' THEN 'Deine Anfragen für ' || v_n || ' Termine wurden zurückgezogen.'
+    WHEN 'pt' THEN 'Os teus pedidos para ' || v_n || ' datas foram retirados.'
+    ELSE 'Your requests for ' || v_n || ' gigs were withdrawn.' END;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_removed_text() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_notifications_deputy_text_removed ON public.notifications;
+CREATE TRIGGER bw_notifications_deputy_text_removed
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN (NEW.type = 'deputy_gig_changed')
+  EXECUTE FUNCTION public.bw_trg_deputy_removed_text();
 
 -- 2 ---------------------------------------------------------------------------
 -- 253's reply: a spot is held only by a sub who still exists.
@@ -103,6 +220,12 @@ BEGIN
   IF v_view IS NULL OR v_row.id IS NULL THEN RETURN NULL; END IF;
   IF (v_view->>'closed')::boolean OR v_row.status = 'cancelled' THEN
     RETURN v_view || coalesce(public.bw_deputy_request_extras(p_token), '{}'::jsonb);
+  END IF;
+  -- 270: the sub was deleted from Subs (before 270, so the row is still
+  -- open): withdrawn, nothing written, never "You're in".
+  IF v_row.deputy_id IS NULL THEN
+    RETURN v_view || jsonb_build_object('closed', true, 'removed', true)
+           || coalesce(public.bw_deputy_request_extras(p_token), '{}'::jsonb);
   END IF;
 
   -- 253: a yes when another sub already holds the spot: "Already covered".

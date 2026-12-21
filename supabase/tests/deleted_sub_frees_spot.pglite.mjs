@@ -21,8 +21,8 @@ process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); proce
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
-const [BAND, ADMIN, MARTA, GIG, NINA, SAM, USER_NINA, USER_SAM, GIG2, KEYS, LEFT_SUB, OTHER_BAND, OTHER_SUB, OTHER_GIG, GIG3] =
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(id);
+const [BAND, ADMIN, MARTA, GIG, NINA, SAM, USER_NINA, USER_SAM, GIG2, KEYS, LEFT_SUB, OTHER_BAND, OTHER_SUB, OTHER_GIG, GIG3, PAST_GIG, GIG5, GIG4, OLD_SUB, PIA, USER_PIA] =
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22].map(id);
 const fnFrom = (file, name) => {
   const sql = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
   const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
@@ -77,14 +77,22 @@ BEGIN
     FROM unnest(p_user_ids) u WHERE u IS NOT NULL;
   GET DIAGNOSTICS v = ROW_COUNT; RETURN v;
 END; $f$;
--- 182's view, small: closed when withdrawn or orphaned (no sub), else the status.
+-- 182's view, small: closed when withdrawn, else the status. (182 also
+-- closes a request with no sub; left out here so the reply's own check is
+-- what the leftover case proves.)
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
-  SELECT jsonb_build_object('closed', r.status = 'cancelled' OR r.deputy_id IS NULL, 'status', r.status, 'changes', '[]'::jsonb, 'fee', r.fee_offered)
+  SELECT jsonb_build_object('closed', r.status = 'cancelled', 'status', r.status, 'changes', '[]'::jsonb, 'fee', r.fee_offered)
     FROM public.deputy_requests r WHERE r.token = p_token; $f$;
 GRANT EXECUTE ON FUNCTION public.bw_deputy_request_view(text) TO anon, authenticated;
 `);
 await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_i18n_short_date'));
+// 088: deputy pushes rewritten in the reader's language (270's notice runs after it).
+await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_deputy_text'));
+await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_trg_deputy_notification_text'));
+await db.exec(`CREATE TRIGGER bw_notifications_deputy_text BEFORE INSERT ON public.notifications FOR EACH ROW
+  WHEN (NEW.type IN ('deputy_request', 'deputy_gig_changed', 'deputy_joined', 'deputy_reply'))
+  EXECUTE FUNCTION public.bw_trg_deputy_notification_text();`);
 // 086: the push to a sub on BandWith, and the trigger that sends "withdrawn" on a cancel.
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_deputy_notify'));
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_request_cancelled'));
@@ -96,20 +104,32 @@ await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booke
 
 await db.exec(`
 INSERT INTO bands VALUES ('${BAND}', 'The Hudson Line'), ('${OTHER_BAND}', 'Jersey Shore Brass');
-INSERT INTO profiles VALUES ('${ADMIN}', 'en'), ('${MARTA}', 'en'), ('${USER_NINA}', 'en'), ('${USER_SAM}', 'en');
+INSERT INTO profiles VALUES ('${ADMIN}', 'en'), ('${MARTA}', 'en'), ('${USER_NINA}', 'en'), ('${USER_SAM}', 'en'), ('${USER_PIA}', 'it');
 INSERT INTO band_members VALUES ('${BAND}', '${ADMIN}', 'admin'), ('${BAND}', '${MARTA}', 'member');
 INSERT INTO events (id, band_id, title, event_date, date, venue_name, venue_city) VALUES
   ('${GIG}', '${BAND}', 'Brooklyn Bowl', '2027-01-15', '2027-01-15', 'Brooklyn Bowl', 'Brooklyn'),
   ('${GIG2}', '${BAND}', 'Asbury Lanes', '2027-02-05', '2027-02-05', 'Asbury Lanes', 'Asbury Park'),
   ('${GIG3}', '${BAND}', 'Mercury Lounge', '2027-02-20', '2027-02-20', 'Mercury Lounge', 'New York'),
+  ('${GIG4}', '${BAND}', 'Rockwood Music Hall', '2027-03-12', '2027-03-12', 'Rockwood Music Hall', 'New York'),
+  ('${GIG5}', '${BAND}', 'Union Pool', '2027-04-02', '2027-04-02', 'Union Pool', 'Brooklyn'),
+  -- Played already: its booking is history (fees, profit).
+  ('${PAST_GIG}', '${BAND}', 'Pianos', '2025-06-07', '2025-06-07', 'Pianos', 'New York'),
   ('${OTHER_GIG}', '${OTHER_BAND}', 'Hoboken Pier', '2027-03-01', '2027-03-01', 'Pier A', 'Hoboken');
 INSERT INTO band_deputies VALUES ('${NINA}', '${BAND}', 'Nina Alvarez', 'Bass', '${USER_NINA}'), ('${SAM}', '${BAND}', 'Sam Okafor', 'Bass', '${USER_SAM}'),
   ('${KEYS}', '${BAND}', 'Kim Park', 'Keys', null), ('${LEFT_SUB}', '${BAND}', 'Lou Bennett', 'Bass', null),
-  ('${OTHER_SUB}', '${OTHER_BAND}', 'Omar Diaz', 'Bass', null);
+  ('${OTHER_SUB}', '${OTHER_BAND}', 'Omar Diaz', 'Bass', null), ('${OLD_SUB}', '${BAND}', 'Ola Grant', 'Bass', null),
+  ('${PIA}', '${BAND}', 'Pia Russo', 'Bass', '${USER_PIA}');
 INSERT INTO deputy_requests (token, band_id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered) VALUES
   ('tok-nina', '${BAND}', '${GIG}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Bass', 150),
   -- Nina, also asked (no answer yet) for Marta's spot on another night.
   ('tok-nina-2', '${BAND}', '${GIG3}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Bass', 150),
+  ('tok-nina-3', '${BAND}', '${GIG5}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Bass', 150),
+  -- Nina played the past gig as a sub: booked, kept when she is deleted.
+  ('tok-nina-past', '${BAND}', '${PAST_GIG}', '${NINA}', 'Nina Alvarez', '${MARTA}', 'Bass', 150),
+  -- Ola, asked for GIG4 and deleted before 270 with no answer: a leftover still pending.
+  ('tok-ola', '${BAND}', '${GIG4}', '${OLD_SUB}', 'Ola Grant', '${MARTA}', 'Bass', 150),
+  ('tok-pia', '${BAND}', '${GIG4}', '${PIA}', 'Pia Russo', null, 'Keys', 100),
+  ('tok-pia-2', '${BAND}', '${GIG5}', '${PIA}', 'Pia Russo', null, 'Keys', 100),
   ('tok-keys', '${BAND}', '${GIG}', '${KEYS}', 'Kim Park', null, 'Keys', 120),
   ('tok-lou', '${BAND}', '${GIG2}', '${LEFT_SUB}', 'Lou Bennett', '${MARTA}', 'Bass', 140),
   ('tok-omar', '${OTHER_BAND}', '${OTHER_GIG}', '${OTHER_SUB}', 'Omar Diaz', null, 'Bass', 100);
@@ -124,6 +144,8 @@ const ask = (tok, deputy, name, gig) => db.exec(`INSERT INTO deputy_requests (to
 // deleted with 253 only (the stuck row the case found in production).
 await reply('tok-lou', 'available');
 await db.exec(`DELETE FROM band_deputies WHERE id = '${LEFT_SUB}'`);
+await db.exec(`UPDATE deputy_requests SET status = 'available' WHERE token = 'tok-nina-past'`);
+await db.exec(`DELETE FROM band_deputies WHERE id = '${OLD_SUB}'`);
 const stuck = await row('tok-lou');
 ok(stuck.status === 'available' && stuck.deputy_id === null, `setup: a stuck row, available with no sub (${JSON.stringify(stuck)})`);
 
@@ -148,7 +170,12 @@ ok(nina.status === 'cancelled' && nina.closed_reason === null, `deleting Nina fr
 const nina2 = await row('tok-nina-2');
 ok(nina2.status === 'cancelled' && nina2.closed_reason === null, `and every other spot she was asked for (${JSON.stringify(nina2)})`);
 const toNina = (await db.query(`SELECT type, data FROM notifications WHERE user_id = $1 ORDER BY created_at`, [USER_NINA])).rows.slice(before);
-ok(toNina.length === 2 && toNina.every((n) => n.type === 'deputy_gig_changed'), `Nina on BandWith hears each withdrawal, as when an admin cancels (${toNina.length})`);
+ok(toNina.length === 1 && toNina[0].type === 'deputy_gig_changed' && toNina[0].data?.kind === 'sub_removed' && toNina[0].data?.count === 3,
+  `Nina on BandWith (3 upcoming requests) gets one notice, not one per request (${JSON.stringify(toNina.map((n) => n.data?.kind))})`);
+const nina3 = await row('tok-nina-3');
+ok(nina3.status === 'cancelled', `her third upcoming request is withdrawn too (${JSON.stringify(nina3)})`);
+const past = await row('tok-nina-past');
+ok(past.status === 'available', `a gig already played keeps her booking (${JSON.stringify(past)})`);
 ok((await row('tok-keys')).status === 'pending', 'another sub of the same gig is untouched');
 ok((await row('tok-omar')).status === 'pending', "another band's sub is untouched");
 
@@ -168,6 +195,20 @@ const lou = await row('tok-lou');
 ok(lou.status === 'cancelled' && lou.closed_reason === null, `and the leftover closes, so the gig lists one sub (${JSON.stringify(lou)})`);
 const booked2 = (await db.query(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1 AND replaces_user_id = $2 AND status = 'available'`, [GIG2, MARTA])).rows[0].n;
 ok(booked2 === 1, `one sub booked for that spot too (${booked2})`);
+
+// A leftover from before 270 (Ola, deleted with no answer): its link says withdrawn, never "You're in".
+const vo = await reply('tok-ola', 'available');
+const ola = await row('tok-ola');
+ok(ola.status === 'pending' && vo?.closed === true && vo?.status !== 'available', `a leftover's yes is withdrawn, nothing written (${JSON.stringify({ row: ola.status, v: vo?.status, closed: vo?.closed })})`);
+
+// Pia (Italian, 2 upcoming requests): one notice, in her language.
+await db.exec(`DELETE FROM band_deputies WHERE id = '${PIA}'`);
+const toPia = (await db.query(`SELECT title, body, data FROM notifications WHERE user_id = $1`, [USER_PIA])).rows;
+ok(toPia.length === 1 && /non ha più bisogno di te/.test(toPia[0].title) && /2 date/.test(toPia[0].body), `in the sub's language (${JSON.stringify(toPia.map((n) => [n.title, n.body]))})`);
+
+// The delete takes 253's lock of each spot before writing (the reply takes it first too).
+const trgSrc = (await db.query(`SELECT coalesce((SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_deputy_deleted_free_spots'), '') AS s`)).rows[0].s;
+ok(/pg_advisory_xact_lock\(hashtextextended\(v_spot, 0\)\)/.test(trgSrc) && trgSrc.includes("'bw_deputy_spot:'"), 'the delete locks each spot it frees, with 253\'s key');
 
 // 253 unchanged: a live holder still covers the next yes.
 await db.exec(`INSERT INTO band_deputies VALUES ('${id(20)}', '${BAND}', 'Rae Chen', 'Bass', null)`);
