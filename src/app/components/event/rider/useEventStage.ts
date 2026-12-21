@@ -236,7 +236,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     async (next: StageData, expected: number | null, base: StageData | null): Promise<boolean> => {
       if (!eventId || !bandId) return false;
       setError(null);
-      const res = await saveEventStageChecked(eventId, bandId, next, expected);
+      // "The venue agreed" goes with the save only when this screen changed it: a
+      // stale tick never turns the agreement back on (259).
+      const res = await saveEventStageChecked(eventId, bandId, next, expected, !base || next.venueAgreed !== base.venueAgreed);
       if (res.status === 'saved') {
         // The server decides "venue agreed": a change after the agreement turns it off (300).
         const stored = res.venueAgreed !== undefined ? { ...next, venueAgreed: res.venueAgreed } : next;
@@ -303,7 +305,22 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     },
     [conflict, write],
   );
-  const closeConflict = useCallback(() => setConflict(null), []);
+  /**
+   * The X of the question: decide later. The editor stays open with my text;
+   * the next try still asks, and counts as mine only the sections I had
+   * changed before it (their other changes stay theirs).
+   */
+  const closeConflict = useCallback(() => {
+    const c = conflict;
+    if (c) {
+      const pending: StageData = { ...c.theirs };
+      if (c.base && c.mineChanged) for (const f of c.mineChanged) (pending as unknown as Record<string, unknown>)[f] = c.base[f];
+      known.current.pendingBase = c.base && c.mineChanged ? pending : c.theirs;
+    }
+    setConflict(null);
+  }, [conflict]);
+  /** The stage as the server stored it last (a save may have changed "venue agreed"). */
+  const stored = useCallback(() => known.current.base, []);
 
   /** Admins: a rider document linked to this gig (Contracts & docs). */
   const createRider = useCallback(async (): Promise<boolean> => {
@@ -451,6 +468,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     conflict,
     resolveConflict,
     closeConflict,
+    stored,
   };
 }
 
@@ -480,6 +498,8 @@ export interface EventStageShape {
   conflict?: StageConflict | null;
   resolveConflict?: (choice: 'mine' | 'theirs') => Promise<boolean>;
   closeConflict?: () => void;
+  /** The stage as last stored by the server, current between two saves of one tap. */
+  stored?: () => StageData | null;
 }
 
 export type EventStageState = EventStageShape;

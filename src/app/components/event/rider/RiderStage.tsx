@@ -175,7 +175,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       // A wedge or IEM pack taken off the plot no longer carries its mix.
       const stageNext: StageData = { ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) };
       if (await save(stageNext)) {
-        saved = stageNext;
+        // As the server stored it: a change after the agreement turned it off (259).
+        saved = state.stored?.() ?? stageNext;
         setEditingPlot(null);
       }
     });
@@ -286,9 +287,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
       <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
       <span className="bw-body-sm text-muted-foreground">
-        {rider?.answer
-          ? t('The venue agreed to v{version}. Send the new version so they see the stage as it is now.', { version: rider.answer.version ?? rider.version })
-          : t('Send the new version so the venue sees the stage as it is now.')}
+        {!isAdmin
+          ? t("The venue hasn't seen these changes yet.")
+          : !state.sendNewVersion
+            ? t('Share the link again so the venue sees the stage as it is now.')
+            : rider?.answer
+              ? t('The venue agreed to v{version}. Send the new version so they see the stage as it is now.', { version: rider.answer.version ?? rider.version })
+              : t('Send the new version so the venue sees the stage as it is now.')}
       </span>
       {isAdmin && state.sendNewVersion && (
         <PillButton size="md" loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
@@ -720,12 +725,23 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         busy={busy === 'conflict'}
         onClose={() => state.closeConflict?.()}
         onUseMine={() =>
-          void run('conflict', async () => {
-            if (await state.resolveConflict?.('mine')) {
-              closeEditors();
-              setNotice(t('Your changes are saved.'));
-            }
-          })
+          void (async () => {
+            // A conflict met while leaving, switching layout or making a new one:
+            // once mine is saved, that step still happens.
+            const ask = plotAsk;
+            const editingId = editingPlot?.id;
+            let ok = false;
+            await run('conflict', async () => {
+              ok = !!(await state.resolveConflict?.('mine'));
+            });
+            if (!ok) return;
+            closeEditors();
+            setNotice(t('Your changes are saved.'));
+            const now = state.stored?.();
+            if (ask?.kind === 'leave') ask.go();
+            else if (ask?.kind === 'new' && now) void newLayout(now, now.plots.find((p) => p.id === editingId));
+            else if (ask?.kind === 'tab' && now) openPlot(ask.id, now.plots);
+          })()
         }
         onUseTheirs={() => {
           void state.resolveConflict?.('theirs');

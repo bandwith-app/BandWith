@@ -68,8 +68,9 @@ ALTER TABLE public.event_stage ADD COLUMN IF NOT EXISTS agreed_reset_at timestam
 
 -- As 205/206/209 do: column grants next to 092's table grant, in case
 -- event_stage moves to column grants.
-GRANT SELECT (revision, agreed_reset_at), INSERT (revision, agreed_reset_at), UPDATE (revision, agreed_reset_at)
-  ON public.event_stage TO authenticated;
+-- Only reading them: the trigger keeps the revision, and a client may only
+-- clear the mark (the trigger refuses setting it).
+GRANT SELECT (revision, agreed_reset_at), UPDATE (agreed_reset_at) ON public.event_stage TO authenticated;
 
 -- --------------------------------------------------------------------
 -- 2. The trigger: revision, and "venue agreed" for that version only

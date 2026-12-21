@@ -154,9 +154,17 @@ export type StageSaveResult =
  * the venue's answer) changed it meanwhile. On a database without 300 it is
  * the plain save of before.
  */
-export async function saveEventStageChecked(eventId: string, bandId: string, stage: StageData, expected: number | null): Promise<StageSaveResult> {
+export async function saveEventStageChecked(
+  eventId: string,
+  bandId: string,
+  stage: StageData,
+  expected: number | null,
+  /** False when this save leaves "The venue agreed" as it was: the server keeps its own (259). */
+  agreedTouched = true,
+): Promise<StageSaveResult> {
   const { input_details: details, plot_extras, show_info, ...stageRow } = toStageRow(stage);
   const row: Record<string, unknown> = { ...stageRow };
+  if (!agreedTouched && expected !== null) delete row.venue_agreed;
   if (stage.inputDetails !== undefined) row.input_details = details ?? {};
   if (plot_extras !== undefined) row.plot_extras = plot_extras;
   if (show_info !== undefined) row.show_info = show_info;
@@ -197,7 +205,9 @@ export async function saveEventStageChecked(eventId: string, bandId: string, sta
  * The server then clears "changed after the venue agreed" (300).
  */
 export async function newRiderVersion(rider: EventRider): Promise<Result<EventRider | null>> {
-  const version = Math.min(999, (rider.version ?? 1) + 1);
+  // A rider stops at v999 (the database's check): no new version past it.
+  if ((rider.version ?? 1) >= 999) return { data: null, error: new Error('rider version 999 is the last') };
+  const version = (rider.version ?? 1) + 1;
   // Only over the version this screen read: one already moved on elsewhere
   // writes nothing (and the screen reloads), never the same number again.
   const { data, error } = await supabase

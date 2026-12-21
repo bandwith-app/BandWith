@@ -183,6 +183,27 @@ describe('260: two admins on the same stage', () => {
     expect(result.current.conflict ?? null).toBeNull();
   });
 
+  it('Save then + New layout on an agreed stage keeps it not confirmed (the stale tick is not sent)', async () => {
+    const agreed: StageData = { ...stored, venueAgreed: true };
+    svc.getEventStage.mockResolvedValue({ data: { data: agreed, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    // The server turns the agreement off: the plot changed after it.
+    svc.saveEventStageChecked.mockResolvedValueOnce({ status: 'saved', revision: 5, venueAgreed: false, agreedResetAt: '2026-12-21T18:00:00Z' });
+    svc.saveEventStageChecked.mockResolvedValueOnce({ status: 'saved', revision: 6, venueAgreed: false, agreedResetAt: '2026-12-21T18:00:00Z' });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.stage?.venueAgreed).toBe(true));
+    const wider = { ...agreed, plots: [{ ...PLOT, width_m: 12.2 }] };
+    await act(async () => {
+      await result.current.save(wider);
+      // + New layout starts from the stage as the server stored it.
+      const now = result.current.stored!()!;
+      expect(now.venueAgreed).toBe(false);
+      await result.current.save({ ...now, plots: [...now.plots, { ...PLOT, id: 'p2', name: 'Trio 2' }] });
+    });
+    // The first save left the tick alone, so neither sends it.
+    expect(svc.saveEventStageChecked.mock.calls.map((c) => c[4])).toEqual([false, false]);
+    expect(result.current.stage?.venueAgreed).toBe(false);
+  });
+
   it('a second try after closing the question still knows which sections are mine', async () => {
     svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
     const theirs: StageData = { ...stored, mixer: 'X32', venueAgreed: true };
@@ -195,8 +216,9 @@ describe('260: two admins on the same stage', () => {
       await result.current.save(mine);
     });
     act(() => result.current.closeConflict!());
+    // Who brings what saves what I touched over the stage now on screen (theirs).
     await act(async () => {
-      await result.current.save(mine);
+      await result.current.save({ ...theirs, venueProvides: mine.venueProvides });
     });
     expect(result.current.conflict?.mineChanged).toEqual(['venueProvides']);
     svc.saveEventStageChecked.mockImplementation(async (_e: string, _b: string, s: StageData) => ({ status: 'saved', revision: 6, stage: s }));

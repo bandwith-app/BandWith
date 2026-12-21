@@ -727,7 +727,6 @@ export const keepInputs = (inputs: InputChannel[], lineup: LineupPlayer[]): Inpu
 const rank = (key: string | undefined) =>
   key === 'vocals' ? 0 : key === 'drums' ? 1 : key === 'bass' || key === 'double-bass' ? 2 : key === 'guitar' ? 3 : key === 'keys' ? 4 : 5;
 
-/** A copy of a plot under a new name ("Trio"). */
 /**
  * A name for a new layout no other layout has (case 314): `base` when free,
  * else "Trio 2", "Trio 3"… Names are compared trimmed and case-blind; a
@@ -746,6 +745,7 @@ export function nextLayoutName(taken: string[], base: string): string {
   return clean;
 }
 
+/** A copy of a plot under a new name ("Trio"). */
 export function duplicatePlot(plot: StagePlot, name: string): StagePlot {
   return { ...plot, id: newId(), name, items: plot.items.map((i) => ({ ...i, id: newId() })) };
 }

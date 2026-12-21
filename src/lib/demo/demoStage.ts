@@ -29,11 +29,17 @@ const fault = (): string | undefined => {
   return w?.event_stage || undefined;
 };
 
-/** event_stage_version (300) on a row about to be written over `old`. */
-export function demoStageVersion(old: Row, next: Row): Row {
+/**
+ * event_stage_version (300) on a row about to be written over `old`. `viaSave`:
+ * the save of 300 (bw_save_event_stage), the only app write that may turn the
+ * agreement back on while the stage is marked.
+ */
+export function demoStageVersion(old: Row, next: Row, viaSave = false): Row {
   const content = CONTENT.some((k) => k in next && !same(next[k], old[k]));
   const out: Row = { ...old, ...next };
-  const agreedChanged = 'venue_agreed' in next && !!next.venue_agreed !== !!old.venue_agreed;
+  // An app from before 300 re-sending its stale "agreed" after the reset.
+  if (!viaSave && old.agreed_reset_at && !old.venue_agreed && out.venue_agreed) out.venue_agreed = false;
+  const agreedChanged = !!out.venue_agreed !== !!old.venue_agreed;
   if (content && old.venue_agreed && out.venue_agreed) {
     out.venue_agreed = false;
     out.agreed_reset_at = new Date().toISOString();
@@ -72,7 +78,7 @@ export function demoStageRpc(fn: string, args: Row, ctx: DemoStageCtx): Out {
     // screen that read it read none (null).
     const seen = row.revision === undefined || row.revision === null ? [null, 0] : [Number(row.revision)];
     if (!seen.includes(expected)) return { handled: true, data: { saved: false, stage: { ...row, revision: Number(row.revision ?? 0) }, ...by(row) } };
-    const next = demoStageVersion({ revision: 0, ...row }, { ...stage, updated_by: ctx.uid });
+    const next = demoStageVersion({ revision: 0, ...row }, { ...stage, updated_by: ctx.uid }, true);
     Object.assign(row, next);
     ctx.persist();
     return { handled: true, data: { saved: true, revision: row.revision, stage: { ...row } } };

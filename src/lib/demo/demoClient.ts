@@ -660,6 +660,8 @@ class DemoQuery implements PromiseLike<Result> {
               const before = { ...existing };
               Object.assign(existing, r, { updated_at: new Date().toISOString() });
               if (this.name === 'rehearsal_notes') guardNote(existing, before);
+              // 300: the stage's trigger (revision, venue agreed reset) on an old-style whole-row save.
+              if (this.name === 'event_stage') Object.assign(existing, demoStageVersion(before, { ...r, updated_by: demoUid() }));
               emitChange({ table: this.name, eventType: 'UPDATE', new: clone(existing), old: before });
             }
             out.push(existing);
