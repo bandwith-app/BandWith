@@ -6728,6 +6728,25 @@ const dict: Dictionary = {
   "Keep the band": "Garder le groupe",
   "Your name · from your invite": "Ton nom · de ton invitation",
   "Your instrument * · from your invite": "Ton instrument * · de ton invitation",
+  // Files and links in the chat, song links in the app (feedback 12-20 #56, #223-#225)
+  "Play {name}": "Lire {name}",
+  "Download": "Télécharger",
+  "From {chat}": "De {chat}",
+  "It opens inside the app. Close brings you back here.": "Il s’ouvre dans l’app. Fermer te ramène ici.",
+  "It opens in a new tab.": "Il s’ouvre dans un nouvel onglet.",
+  "Couldn’t open the file. Try again.": "Impossible d’ouvrir le fichier. Réessaie.",
+  "Couldn’t open the file": "Impossible d’ouvrir le fichier",
+  "It opens in your phone’s preview, or in the app that reads it.": "Il s’ouvre dans l’aperçu du téléphone ou dans l’app qui le lit.",
+  "Download it to open it on this computer.": "Télécharge-le pour l’ouvrir sur cet ordinateur.",
+  "Sent a file: {name}": "A envoyé un fichier : {name}",
+  "No connection. Try again when you’re back online.": "Pas de connexion. Réessaie quand tu es de nouveau en ligne.",
+  "Couldn’t send {name}. Try again.": "Impossible d’envoyer {name}. Réessaie.",
+  "{name} is {size}. The limit is {limit}.": "{name} fait {size}. La limite est de {limit}.",
+  "{name} is empty.": "{name} est vide.",
+  "{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.": "{name} ne peut pas être envoyé ici. Envoie un PDF, un Word, un Excel, un PowerPoint, un texte, une image, un audio ou une vidéo.",
+  "Send a link instead": "Envoyer un lien",
+  "Add a file": "Ajouter un fichier",
+  "Paste a link to the file…": "Colle un lien vers le fichier…",
 };
 
 export default dict;

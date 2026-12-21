@@ -1,0 +1,188 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
+import { Download, FileText, Loader2, Share2, X } from '@/app/components/icons';
+import { IconButton, PillButton } from '@/app/components/bw';
+import { useT } from '@/lib/i18n';
+import { useSystemBack } from '@/lib/backStack';
+import { chatFileKind, formatFileSize } from '@/lib/chatFiles';
+import { chatFileBlob, chatFileUrl } from '@/lib/services/chatFileStorage';
+import { downloadBlobOnWeb, openFile, shareFile } from '@/lib/nativeFiles';
+
+export interface ChatFileRef {
+  path: string;
+  name: string;
+  size?: number | null;
+  mime?: string | null;
+}
+
+/**
+ * A file from the chat, opened inside the app (feedback 12-20, case 224).
+ *
+ * It covers the chat it came from, nothing else: the detail column on a
+ * tablet, a computer and the open Duo, the whole screen on a phone. The chat
+ * stays where it was underneath, so Close (or Back) comes back to the same
+ * message. PDFs (on a computer), pictures, audio, video and text show here;
+ * Word, Excel and PowerPoint (and a PDF on a phone) open with one tap in the
+ * phone's own preview or the app that reads them, or download on a computer.
+ */
+export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onClose: () => void }> = ({ file, chatName, onClose }) => {
+  const t = useT();
+  const native = Capacitor.isNativePlatform();
+  const kind = chatFileKind(file.mime, file.name);
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Android Back and Escape close the file, never the chat beneath it.
+  useSystemBack(true, () => {
+    onClose();
+    return true;
+  });
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    setUrl(null);
+    setText(null);
+    const signed = await chatFileUrl(file.path);
+    if (!signed) {
+      setFailed(true);
+      return;
+    }
+    if (kind === 'text') {
+      const blob = await chatFileBlob(signed, 'text/plain');
+      if (!blob) {
+        setFailed(true);
+        return;
+      }
+      setText(await blob.text());
+    }
+    setUrl(signed);
+  }, [file.path, kind]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Shown here: PDF on a computer (a phone's web view can't page one), pictures, audio, video, text.
+  const inline = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'text' || (kind === 'pdf' && !native);
+
+  /** Phone: the phone's own preview (Quick Look on iPhone) or the app that opens it. Computer: a download. */
+  const openElsewhere = async (how: 'open' | 'share' | 'download') => {
+    if (!url || busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const blob = await chatFileBlob(url, file.mime);
+      if (!blob) throw new Error('not loaded');
+      if (how === 'download' || !native) downloadBlobOnWeb(blob, file.name);
+      else if (how === 'share') await shareFile(blob, file.name, { dialogTitle: file.name });
+      else await openFile(blob, file.name, { dialogTitle: file.name });
+    } catch {
+      setActionError(t('Couldn’t open the file. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const size = file.size ? formatFileSize(file.size) : '';
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label={file.name}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      className="bw-chat-file-viewer absolute inset-0 z-[5] bg-background text-foreground flex flex-col"
+    >
+      {/* Laptop pose: all of it on the Display (index.css, .bw-chat-detail .bw-chat-top). */}
+      <div className="bw-chat-top flex-1 min-h-0 flex flex-col">
+        <div className="flex items-center gap-3 px-4 pb-3 shrink-0 bw-status-clear" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+          <IconButton ref={closeRef} label={t('Close')} variant="outline" icon={<X />} onClick={onClose} />
+          <div className="flex-1 min-w-0 flex flex-col">
+            <h3 className="bw-h3 text-foreground truncate">{file.name}</h3>
+            <p className="bw-body-sm text-muted-foreground truncate">
+              {t('From {chat}', { chat: chatName })}
+              {size ? ` · ${size}` : ''}
+            </p>
+          </div>
+          {native ? (
+            <IconButton label={t('Share')} variant="ghost" icon={busy ? <Loader2 className="animate-spin" /> : <Share2 />} disabled={!url || busy} onClick={() => void openElsewhere('share')} />
+          ) : (
+            <IconButton label={t('Download')} variant="ghost" icon={busy ? <Loader2 className="animate-spin" /> : <Download />} disabled={!url || busy} onClick={() => void openElsewhere('download')} />
+          )}
+        </div>
+        {actionError && (
+          <p role="alert" className="px-5 pb-2 bw-label-xs text-destructive">{actionError}</p>
+        )}
+
+        <div className="flex-1 min-h-0 flex flex-col px-4 pb-4" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          {failed ? (
+            <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
+              <h4 className="bw-h3">{t('Couldn’t open the file')}</h4>
+              <p className="bw-label-sm text-muted-foreground">{t('Check your connection and try again.')}</p>
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => void load()}>
+                {t('Try again')}
+              </PillButton>
+            </div>
+          ) : !url ? (
+            <div className="flex-1 flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-label={t('Loading')} />
+            </div>
+          ) : inline ? (
+            kind === 'pdf' ? (
+              <iframe src={url} title={file.name} className="flex-1 w-full min-h-0 rounded-[20px] border border-border bg-white" />
+            ) : kind === 'image' ? (
+              <div className="flex-1 min-h-0 flex items-center justify-center">
+                <img src={url} alt={file.name} className="max-w-full max-h-full object-contain rounded-[20px]" />
+              </div>
+            ) : kind === 'video' ? (
+              <div className="flex-1 min-h-0 flex items-center justify-center">
+                <video src={url} controls playsInline className="max-w-full max-h-full rounded-[20px] bg-black" aria-label={file.name} />
+              </div>
+            ) : kind === 'audio' ? (
+              <div className="flex-1 flex items-center justify-center">
+                <audio src={url} controls className="w-full max-w-md" aria-label={file.name} />
+              </div>
+            ) : (
+              <pre className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-words rounded-[20px] bg-card p-4 bw-body-md font-[inherit]">{text}</pre>
+            )
+          ) : (
+            // Word, Excel, PowerPoint (and a PDF on a phone): one tap opens it.
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center">
+              <div className="w-16 h-16 rounded-full border-[1.5px] border-foreground flex items-center justify-center">
+                <FileText className="w-7 h-7" />
+              </div>
+              <div className="flex flex-col gap-1.5 max-w-sm">
+                <p className="bw-h3 break-words">{file.name}</p>
+                <p className="bw-label-sm text-muted-foreground">
+                  {native ? t('It opens in your phone’s preview, or in the app that reads it.') : t('Download it to open it on this computer.')}
+                </p>
+              </div>
+              <PillButton
+                variant="primary"
+                size="md"
+                fullWidth={false}
+                loading={busy}
+                icon={native ? undefined : <Download className="w-[18px] h-[18px]" />}
+                onClick={() => void openElsewhere(native ? 'open' : 'download')}
+              >
+                {native ? t('Open') : t('Download')}
+              </PillButton>
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+};

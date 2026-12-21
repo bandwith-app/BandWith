@@ -126,6 +126,8 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 299 (feedback 12-20 #223, #225: files in the chat; a line of its new message trigger, with its
+-- columns, its bucket and the bucket's policies),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -346,6 +348,7 @@ marker(m, f, txt) AS (VALUES
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
+  ('299', 'bw_trg_message_file', 'RAISE EXCEPTION ''chat_file_too_large'' USING ERRCODE = ''23514'';'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
@@ -448,7 +451,8 @@ source(m, pr) AS (VALUES
   ('268', '#709'),
   ('269', '#710'),
   ('270', '#718'),
-  ('271', '#718')
+  ('271', '#718'),
+  ('299', '#726')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -883,7 +887,16 @@ FROM (VALUES
           'triggers bw_band_deputy_delete_free_spots on band_deputies and bw_notifications_deputy_text_removed on notifications; bw_deputy_request_reply: only a sub who exists holds a spot'),
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
-          'bw_quote_save_musicians: a band member sent twice is stored once')
+          'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 299 (feedback 12-20 #223, #225): files in the chat. The message columns, the trigger that checks a
+  -- file against its stored object (the proof is its line, markers above), the private bucket and its policies.
+  ('299', (SELECT count(*) FROM col WHERE t = 'messages' AND c IN ('file_path', 'file_name', 'file_size', 'file_mime')) = 4
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_message_file' AND tg.tgrelid = to_regclass('public.messages'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_message_file' AND strpos(src, 'Feedback 12-20 #225') > 0)
+          AND EXISTS (SELECT 1 FROM storage.buckets b WHERE b.id = 'chat-files' AND NOT b.public AND b.file_size_limit = 26214400)
+          AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3,
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

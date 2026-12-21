@@ -48,7 +48,8 @@ import { LIVE_STEP_OF_CHECK, SongLiveSection, type LiveStep } from '@/app/compon
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile } from '@/lib/services/songFiles';
 import { OPEN_SONG_SECTION, splitChordsLink } from '@/lib/songEdit';
-import { openExternal } from '@/lib/nativeFiles';
+import { openLinkInApp } from '@/lib/openLink';
+import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
 import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -467,7 +468,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   {playing ? t('Pause') : current.audio_url ? t('Play the recording') : current.spotify_id ? t('Open in Spotify') : t('Open in YouTube')}
                 </PillButton>
                 <p className="bw-body-sm text-muted-foreground">
-                  {current.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : t('It opens outside the app.')}
+                  {current.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : Capacitor.isNativePlatform() ? t('It opens inside the app. Close brings you back here.') : t('It opens in a new tab.')}
                 </p>
                 {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
               </>
@@ -483,9 +484,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 onAdd={edit('files')}
                 addLabel={t('Add a chart')}
               />
-              <FileRow icon={<Youtube className="w-5 h-5" />} label={t('YouTube video')} value={current.youtube_url ? t('Link') : null} onOpen={current.youtube_url ? () => void openExternal(current.youtube_url!) : undefined} openLabel={t('Open in YouTube')} onAdd={edit('files')} addLabel={t('Add a YouTube link')} />
-              <FileRow icon={<Music2 className="w-5 h-5" />} label={t('Spotify')} value={current.spotify_id ? t('Link') : null} onOpen={current.spotify_id ? () => void openExternal(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`) : undefined} openLabel={t('Open in Spotify')} onAdd={edit('files')} addLabel={t('Add a Spotify link')} />
-              <FileRow icon={<LinkIcon className="w-5 h-5" />} label={t('Chords link')} value={bandNotes.chordsUrl ? t('Link') : null} onOpen={bandNotes.chordsUrl ? () => void openExternal(bandNotes.chordsUrl) : undefined} openLabel={t('Open the chords link')} onAdd={edit('files')} addLabel={t('Add a chords link')} />
+              <FileRow icon={<Youtube className="w-5 h-5" />} label={t('YouTube video')} value={current.youtube_url ? t('Link') : null} onOpen={current.youtube_url ? () => void openLinkInApp(current.youtube_url!) : undefined} openLabel={t('Open in YouTube')} onAdd={edit('files')} addLabel={t('Add a YouTube link')} />
+              <FileRow icon={<Music2 className="w-5 h-5" />} label={t('Spotify')} value={current.spotify_id ? t('Link') : null} onOpen={current.spotify_id ? () => void openLinkInApp(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`) : undefined} openLabel={t('Open in Spotify')} onAdd={edit('files')} addLabel={t('Add a Spotify link')} />
+              <FileRow icon={<LinkIcon className="w-5 h-5" />} label={t('Chords link')} value={bandNotes.chordsUrl ? t('Link') : null} onOpen={bandNotes.chordsUrl ? () => void openLinkInApp(bandNotes.chordsUrl) : undefined} openLabel={t('Open the chords link')} onAdd={edit('files')} addLabel={t('Add a chords link')} />
             </ul>
           </div>
         )}

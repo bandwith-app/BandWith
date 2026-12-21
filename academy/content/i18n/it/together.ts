@@ -678,7 +678,7 @@ const together: AreaText = {
             "Ogni band di cui fai parte ha la sua chat della band nell’elenco fin dall’inizio, anche prima che qualcuno scriva (“Saluta la band”): toccala per aprirla.",
             "Se fai parte di due o più band, una riga mostra anche a quale band appartiene.",
             "Un pallino verde su una chat diretta significa che quella persona è online.",
-            "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca **Cancella ricerca** per tornare indietro.",
+            "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca un messaggio per aprire la sua chat a quel messaggio, evidenziato, anche se è molto indietro. Tocca **Cancella ricerca** per tornare indietro.",
             "Scorri una chat verso sinistra e tocca **Rimuovi** per toglierla dal tuo elenco. Gli altri tengono la conversazione ([[delete-a-chat]]).",
             "Inizia una nuova chat con il + (**Nuova chat**) in alto ([[start-a-chat]]).",
           ],
@@ -739,7 +739,7 @@ const together: AreaText = {
       summary: "Scrivi messaggi, rispondi a un messaggio preciso, menziona qualcuno e leggi i messaggi più vecchi.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["inviare messaggio", "rispondere", "citare", "menzione", "@", "messaggi precedenti", "offline"],
+      keywords: ["inviare messaggio", "rispondere", "citare", "menzione", "@", "messaggi precedenti", "offline", "file", "allegato", "pdf", "link"],
       related: ["message-receipts-and-online-status", "the-chat-inbox"],
       body: [
         {
@@ -748,6 +748,16 @@ const together: AreaText = {
           items: [
             "Apri una chat e tocca **Scrivi un messaggio…** in basso.",
             "Scrivi il messaggio e tocca **Invia messaggio**. Il campo cresce mentre scrivi e mantiene gli a capo, così un indirizzo o una scaletta incollati restano come sono. Su una tastiera Invio invia e Maiusc+Invio va a capo; su un touch screen Invio va a capo.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Inviare un file o un link",
+          items: [
+            "Tocca **Aggiungi un file** (la graffetta accanto al campo del messaggio) e scegli un file PDF, Word, Excel, PowerPoint o di testo, un’immagine, una registrazione o un video. I documenti possono arrivare a 5 MB, audio e video a 25 MB.",
+            "Il messaggio mostra il file con nome, dimensione e **Apri** (**Riproduci** per audio e video). Toccalo: il file si apre nell’app, sopra la chat, e **Chiudi** ti riporta allo stesso messaggio. I file Word, Excel e PowerPoint si aprono nell’anteprima del telefono o nell’app che li legge; su un computer, **Scaricali**.",
+            "Un file troppo grande lo dice prima che parta qualcosa, per esempio “Stage plan.pptx pesa 8 MB. Il limite è 5 MB.” Tocca **Invia un link** e incolla un link al file (Dropbox, Google Drive…).",
+            "Un link che inizia con https:// in un messaggio si può toccare: si apre nell’app, con **Chiudi**. Mappe, WhatsApp, numeri di telefono e link di pagamento si aprono nella loro app.",
           ],
         },
         {
@@ -772,7 +782,7 @@ const together: AreaText = {
           items: [
             "Nelle chat della band e degli eventi ogni messaggio mostra il nome di chi scrive, con “ · Admin” per gli admin.",
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
-            "I messaggi sono testo: per ora niente allegati, reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
+            "Per ora niente reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
             "Senza connessione, il messaggio resta nella chat con la scritta **In attesa di connessione** e viene inviato da solo quando torni online, anche se chiudi la chat. Un messaggio che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**.",
             "La persona che menzioni riceve una notifica “{name} ti ha menzionato”.",
           ],

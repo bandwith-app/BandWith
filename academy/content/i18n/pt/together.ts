@@ -678,7 +678,7 @@ const together: AreaText = {
             "Cada banda em que você está tem a conversa da banda na lista desde o início, mesmo antes de alguém escrever (“Diga olá à banda”): toque nela para abrir.",
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
-            "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em **Limpar busca** para voltar.",
+            "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em uma mensagem para abrir a conversa nessa mensagem, destacada, mesmo que esteja bem para trás. Toque em **Limpar busca** para voltar.",
             "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
             "Comece uma nova conversa com o + (**Nova conversa**) no alto ([[start-a-chat]]).",
           ],
@@ -739,7 +739,7 @@ const together: AreaText = {
       summary: "Escreva mensagens, responda a uma mensagem específica, mencione alguém e leia mensagens antigas.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["enviar mensagem", "responder", "citar", "mencionar", "@", "mensagens antigas", "offline"],
+      keywords: ["enviar mensagem", "responder", "citar", "mencionar", "@", "mensagens antigas", "offline", "arquivo", "anexo", "pdf", "link"],
       related: ["message-receipts-and-online-status", "the-chat-inbox"],
       body: [
         {
@@ -748,6 +748,16 @@ const together: AreaText = {
           items: [
             "Abra uma conversa e toque em **Escreva uma mensagem…** embaixo.",
             "Digite a mensagem e toque em **Enviar mensagem**. O campo cresce enquanto você escreve e mantém as quebras de linha, então um endereço ou um repertório colado fica como está. Num teclado, Enter envia e Shift+Enter começa uma nova linha; numa tela de toque, Enter começa uma nova linha.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Enviar um arquivo ou um link",
+          items: [
+            "Toque em **Adicionar um arquivo** (o clipe ao lado da caixa da mensagem) e escolha um PDF, Word, Excel, PowerPoint ou arquivo de texto, uma imagem, uma gravação ou um vídeo. Documentos podem ter até 5 MB, áudio e vídeo até 25 MB.",
+            "A mensagem mostra o arquivo com nome, tamanho e **Abrir** (**Reproduzir** para áudio e vídeo). Toque nele: o arquivo abre dentro do app, sobre a conversa, e **Fechar** traz você de volta à mesma mensagem. Arquivos de Word, Excel e PowerPoint abrem na pré-visualização do celular ou no app que os lê; no computador, **Baixe-os**.",
+            "Um arquivo grande demais avisa antes de qualquer envio, por exemplo “Stage plan.pptx tem 8 MB. O limite é 5 MB.” Toque em **Enviar um link** e cole um link para o arquivo (Dropbox, Google Drive…).",
+            "Um link que começa com https:// em uma mensagem pode ser tocado: abre dentro do app, com **Fechar**. Mapas, WhatsApp, números de telefone e links de pagamento abrem no próprio app.",
           ],
         },
         {
@@ -772,7 +782,7 @@ const together: AreaText = {
           items: [
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
-            "As mensagens são texto: ainda não há anexos, reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
+            "Ainda não há reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
             "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],

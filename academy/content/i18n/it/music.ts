@@ -202,7 +202,7 @@ const music: AreaText = {
           head: ["Scheda", "Cosa mostra", "Quando"],
           rows: [
             ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Cambia la vista tra **Testo**, **Testo e accordi** e **Spartito** (la griglia accordi, se il brano ce l’ha); − e + accanto alla tonalità traspongono quello che vedi, solo sul tuo schermo. Gli admin hanno **Posiziona gli accordi**, che apre l’editor degli accordi (vedi [[chord-editor]]), e la matita **Modifica testo e accordi**. Se mancano ancora le parole, gli admin trovano **Aggiungi testo e accordi** e i membri **Suggerisci il testo**.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
-            ["**Audio e file**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app. Sotto, una riga ciascuno per **Registrazione**, **Spartito / partitura** (con **Apri spartito**), **Video YouTube**, **Spotify** e **Link agli accordi**. Gli admin toccano una riga vuota, come **Aggiungi uno spartito**, o la matita **Modifica audio e file** per compilarle.", "Sempre. I membri vedono solo quello che il brano ha"],
+            ["**Audio e file**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube**: su telefono o tablet si apre nell’app, con **Chiudi**; su un computer, in una nuova scheda. Sotto, una riga ciascuno per **Registrazione**, **Spartito / partitura** (con **Apri spartito**), **Video YouTube**, **Spotify** e **Link agli accordi**; i loro link si aprono allo stesso modo. Gli admin toccano una riga vuota, come **Aggiungi uno spartito**, o la matita **Modifica audio e file** per compilarle.", "Sempre. I membri vedono solo quello che il brano ha"],
             ["**Prepara per il Live**", "Ciò che serve a Live per seguire il brano, in passi numerati: **Registrazione**, **Tempo** e **Metro e conteggio**, e con il nuovo Live anche **Cambi di tempo**, **Parti del brano nella registrazione** e **Tempi del testo**. I membri vedono lo stato di ogni passo e **Avvisa l’admin**. Vedi [[song-live-settings]].", "Sempre"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.” Gli admin le cambiano con la matita **Modifica le note della band**.", "Sempre"],
             ["**Solo per te**", "Segnata **Lo vedi solo tu**. **La mia tonalità** sposta gli accordi solo sul tuo schermo. Sotto, le tue note e i tuoi file sul brano (vedi [[my-notes-and-files]]).", "Sempre"],
@@ -224,7 +224,7 @@ const music: AreaText = {
             ["**Segna come pronto**", "Imposta lo stato su Pronto.", "Admin, se il brano non è Pronto"],
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
-            ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar, fuori dall’app.", "Tutti"],
+            ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar: nell’app su telefono o tablet (con **Chiudi**), in una nuova scheda su un computer.", "Tutti"],
             ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
@@ -925,7 +925,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio e file**.",
             "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** nella scheda **Audio e file**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani.",
-            "Un link Spotify o YouTube si apre fuori dall’app.",
+            "Un link Spotify o YouTube si apre nell’app su telefono o tablet, con **Chiudi** per tornare al brano; su un computer, in una nuova scheda.",
             "Per vedere lo spartito, tocca il brano, apri **Audio e file** e tocca **Apri spartito** sulla riga **Spartito / partitura**. Apre uno spartito caricato o un link allo spartito.",
           ],
         },

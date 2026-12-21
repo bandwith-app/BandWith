@@ -949,9 +949,19 @@ const makeChannel = (name: string) => {
   return ch;
 };
 
+// Files sent in a demo chat (feedback 12-20 #223): kept for this page only, so they open.
+const demoChatFiles = new Map<string, string>();
+const keepDemoFile = (bucket: string, path: string, body: unknown) => {
+  if (bucket !== 'chat-files' || typeof Blob === 'undefined' || !(body instanceof Blob) || typeof URL.createObjectURL !== 'function') return;
+  demoChatFiles.set(path, URL.createObjectURL(body));
+};
+
 const storage = {
   from: (bucket: string) => ({
-    upload: async (path: string) => ({ data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null }),
+    upload: async (path: string, body?: unknown) => {
+      keepDemoFile(bucket, path, body);
+      return { data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null };
+    },
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
     copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
     update: async (path: string) => ({ data: { path }, error: null }),
@@ -961,7 +971,7 @@ const storage = {
     download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
-    createSignedUrl: async (path: string) => ({ data: { signedUrl: demoFileUrl(bucket, path) }, error: null }),
+    createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
   }),
 };
 
