@@ -1380,8 +1380,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
-  // The app's messages show above the answer bar (Dec 20 feedback 115).
+  // The app's messages show above the bar at the bottom: the answers, or the main action (115).
   const answerBarRef = useToastClear();
+  const primaryBarRef = useToastClear();
 
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
@@ -3202,6 +3203,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
             {primary && primaryText && (
               <section
+                ref={primaryBarRef}
                 data-testid="ed-primary-bar"
                 data-primary={primary.kind}
                 aria-label={t('Next step')}
