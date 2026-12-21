@@ -283,9 +283,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           await Promise.race([reading, new Promise((r) => setTimeout(r, PROFILE_WAIT_MS))]);
         } else {
           // No session at start: no Bluetooth key stays (#288), no pushes show (#287).
-          if (deviceAccount() === undefined) setDeviceAccount(null); // (not over a sign-in that just came)
           clearStageCache();
           void forgetPushAccount().catch(() => {});
+          if (deviceAccount() === undefined) setDeviceAccount(null); // (not over a sign-in that just came)
           // Signed out since the last run (no stored session, even offline): the sign-out
           // clean-up, an admin's private key included (Codex + Claude on #288), and the device
           // shows no account's pushes (Codex review #287 round 6). Both source checks
@@ -514,7 +514,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       clearOfflineCacheOf('bw:', {
         keepPendingWrites: true,
         discardPendingWritesOf: opts?.discardPendingWrites ? user?.id ?? null : null,
-        onlyOf: someoneElse() ? user?.id : null,
+        exceptOf: someoneElse() ? deviceAccount() : null,
       });
     // Before the session ends: this device must stop receiving this account's
     // pushes (offline: on the device now, on the server once online). A
@@ -536,8 +536,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
     const { error } = await signOut({ keepDeviceSession });
     if (!error) {
-      setDeviceAccount(null);
-      leftAt = accountEpoch();
+      if (isDeviceAccount(user?.id)) setDeviceAccount(null);
+      leftAt = deviceAccount() ? -1 : accountEpoch();
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([

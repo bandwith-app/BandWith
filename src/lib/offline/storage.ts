@@ -547,8 +547,8 @@ export const clearOfflineCache = async (
     keepPendingWrites?: boolean;
     /** A deleted account: its own unsent changes go, never anyone else's. */
     discardPendingWritesOf?: string | null;
-    /** Only this account's keys: somebody else is signed in already. */
-    onlyOf?: string | null;
+    /** The account signed in again already: what is its own stays, everything else goes. */
+    exceptOf?: string | null;
   },
 ): Promise<void> => {
   if (prefix === 'bw:') {
@@ -556,9 +556,9 @@ export const clearOfflineCache = async (
   }
   const keep = opts?.keepPendingWrites === true;
   const gone = opts?.discardPendingWritesOf?.toLowerCase() ?? null;
-  const only = opts?.onlyOf?.toLowerCase() ?? null;
+  const except = opts?.exceptOf?.toLowerCase() ?? null;
   await removeOfflineItemsWhere(
-    (k) => k.startsWith(prefix) && (!only || k.toLowerCase().split(':').includes(only)) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
+    (k) => k.startsWith(prefix) && !(except && k.toLowerCase().split(':').includes(except)) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
   );
 };
 

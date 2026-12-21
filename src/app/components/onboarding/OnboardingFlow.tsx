@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { useOnboarding, OnboardingPath, shouldJoinEarly } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
+import { isDeviceAccount } from '@/lib/deviceAccount';
 
 import WelcomeScreen from './WelcomeScreen';
 import SignInScreen from './SignInScreen';
@@ -266,6 +267,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     handleBackToWelcome();
   }, [declining, isAuthenticated, linkToken, handleBackToWelcome]);
 
+  /** Signed out, or somebody else is in, while this account's last step was being saved: the app isn't opened for it. */
+  const myId = user?.id;
+  const gone = useCallback(() => !!myId && !isDeviceAccount(myId), [myId]);
+
   const askToJoin = useCallback(async () => {
     if (!linkToken || askingJoin) return;
     setAskingJoin(true);
@@ -274,7 +279,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       const r = await requestJoinWithInvite(linkToken);
       if (r.status === 'member') {
         await finishApprovedJoin();
-        onComplete();
+        if (!gone()) onComplete();
         return;
       }
       if (r.requestId) setJoinRequest({ id: r.requestId, status: 'pending' });
@@ -283,7 +288,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     } finally {
       setAskingJoin(false);
     }
-  }, [linkToken, askingJoin, finishApprovedJoin, onComplete]);
+  }, [linkToken, askingJoin, finishApprovedJoin, onComplete, gone]);
 
   const checkJoinRequest = useCallback(async (quiet = false) => {
     if (!joinRequest || joinRequest.status !== 'pending') return;
@@ -292,7 +297,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       const status = await joinRequestStatus(joinRequest.id);
       if (status === 'approved') {
         await finishApprovedJoin();
-        onComplete();
+        if (!gone()) onComplete();
         return;
       }
       if (status === 'declined' || status === 'expired' || status === 'cancelled') {
@@ -304,7 +309,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     } finally {
       if (!quiet) setCheckingJoin(false);
     }
-  }, [joinRequest, finishApprovedJoin, onComplete]);
+  }, [joinRequest, finishApprovedJoin, onComplete, gone]);
 
   // While waiting on this screen with the app in front: look again every
   // 20 s, every 60 s after 5 minutes; coming back to the app looks at once.
@@ -357,7 +362,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         return;
       }
       setJoining(false);
-      onComplete();
+      if (gone()) completingRef.current = false;
+      else onComplete();
       return;
     }
     setCompleting(true);
@@ -372,8 +378,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       setCompleteError(t('We couldn’t finish setting up your account. Check your connection and try again.'));
       return;
     }
+    if (gone()) {
+      completingRef.current = false;
+      setCompleting(false);
+      return;
+    }
     onComplete();
-  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email]);
+  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email, gone]);
 
   // Welcome screen: validate a pasted invite code or link, then show the invite.
   const handleInviteCodeSubmit = useCallback(
