@@ -916,7 +916,7 @@ const BringsEditorSheet: React.FC<{
       closeLabel={t('Close')}
       zIndex={130}
       // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
-      leaveGuard={{ dirty: dirty && !saving, onSave: () => onSave(next()) }}
+      leaveGuard={{ dirty, busy: saving, onSave: () => onSave(next()) }}
       overline={t('Rider & stage')}
       title={t('Who brings what')}
       footer={

@@ -117,7 +117,7 @@ export const DayOfShowSheet: React.FC<{
       closeLabel={t('Close')}
       zIndex={130}
       // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
-      leaveGuard={{ dirty: dirty && !saving, onSave: () => onSave(asShowInfo(form)) }}
+      leaveGuard={{ dirty, busy: saving, onSave: () => onSave(asShowInfo(form)) }}
       overline={t('Rider & stage')}
       title={t('Day of show')}
       footer={

@@ -115,7 +115,7 @@ export const MonitorMixesSheet: React.FC<{
       onClose={onClose}
       closeLabel={t('Close')}
       zIndex={130}
-      leaveGuard={{ dirty: dirty && !saving, onSave: () => onSave(cleaned()) }}
+      leaveGuard={{ dirty, busy: saving, onSave: () => onSave(cleaned()) }}
       overline={t('Rider & stage')}
       title={t('Monitor mixes')}
       footer={

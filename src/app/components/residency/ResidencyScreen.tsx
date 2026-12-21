@@ -460,7 +460,7 @@ const EditUpcomingSheet: React.FC<{
 
   return (
     // Dec 20 feedback 107: a new value typed asks before it is lost (tap outside, X, Back).
-    <BwSheet open onClose={onClose} title={t('Edit all upcoming nights')} tone="light" leaveGuard={{ dirty: !busy && Object.keys(changes()).length > 0 }}>
+    <BwSheet open onClose={onClose} title={t('Edit all upcoming nights')} tone="light" leaveGuard={{ dirty: Object.keys(changes()).length > 0, busy }}>
       {count ? (
         <div className="flex flex-col gap-4" data-testid="residency-edit-confirm">
           <p className="bw-label-md">
@@ -641,7 +641,7 @@ const ExtendSheet: React.FC<{
   const ext = residencyExtensionDates(weekdays, lastNight, today, target);
   return (
     // Dec 20 feedback 107: a new end asks before it is lost (tap outside, X, Back).
-    <BwSheet open onClose={onClose} title={t('Extend the residency')} tone="light" leaveGuard={{ dirty: !busy && (mode !== 'count' || until !== '' || count !== '8') }}>
+    <BwSheet open onClose={onClose} title={t('Extend the residency')} tone="light" leaveGuard={{ dirty: mode !== 'count' || until !== '' || count !== '8', busy }}>
       <div className="flex flex-col gap-4">
         <p className="bw-body-md text-muted-foreground">{t('Same days, time and lineup, after the last night.')}</p>
         <Segmented label={t('Until')} value={mode} onChange={setMode} options={[{ value: 'count', label: t('A number of nights') }, { value: 'date', label: t('A last date') }]} />
