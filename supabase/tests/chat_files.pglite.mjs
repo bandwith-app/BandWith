@@ -28,7 +28,17 @@ const [CHAT, OTHER_CHAT, ANNA, BEN, OUTSIDER, LEFT] = [1, 2, 3, 4, 5, 6].map(id)
 const MB = 1024 * 1024;
 
 await db.exec(`
-CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+-- pg_cron, pg_net and Vault as stand-ins (the clean-up job, as in 180's test).
+CREATE SCHEMA cron; CREATE TABLE cron.job (jobid serial, jobname text, schedule text, command text);
+CREATE FUNCTION cron.schedule(p_name text, p_sched text, p_cmd text) RETURNS bigint LANGUAGE sql AS
+  $f$ INSERT INTO cron.job (jobname, schedule, command) VALUES (p_name, p_sched, p_cmd) RETURNING jobid::bigint $f$;
+CREATE FUNCTION cron.unschedule(p_name text) RETURNS boolean LANGUAGE sql AS $f$ DELETE FROM cron.job WHERE jobname = p_name RETURNING true $f$;
+CREATE SCHEMA net; CREATE TABLE net.calls (url text, headers jsonb, body jsonb);
+CREATE FUNCTION net.http_post(url text, body jsonb DEFAULT '{}', params jsonb DEFAULT '{}', headers jsonb DEFAULT '{}', timeout_milliseconds int DEFAULT 5000)
+  RETURNS bigint LANGUAGE sql AS $f$ INSERT INTO net.calls VALUES (url, headers, body) RETURNING 1::bigint $f$;
+CREATE SCHEMA vault; CREATE TABLE vault.decrypted_secrets (name text, decrypted_secret text);
+INSERT INTO vault.decrypted_secrets VALUES ('bw_project_url', 'https://example.supabase.co'), ('bw_push_dispatch_secret', repeat('a', 64));
 CREATE SCHEMA auth; CREATE SCHEMA storage;
 GRANT USAGE ON SCHEMA public, auth, storage TO authenticated, anon;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
@@ -38,7 +48,7 @@ CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, fi
 CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text,
   owner uuid DEFAULT auth.uid(), owner_id text DEFAULT auth.uid()::text, metadata jsonb,
   -- prod storage keeps archived versions and delete markers (197)
-  archived_at timestamptz, is_delete_marker boolean DEFAULT false);
+  archived_at timestamptz, is_delete_marker boolean DEFAULT false, created_at timestamptz DEFAULT now());
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
 CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
@@ -87,6 +97,9 @@ INSERT INTO public.chat_participants (chat_id, user_id) VALUES
   ('${CHAT}', '${ANNA}'), ('${CHAT}', '${BEN}'), ('${CHAT}', '${LEFT}'), ('${OTHER_CHAT}', '${OUTSIDER}');
 `);
 
+// 180's own live-version filter, which the clean-up reads.
+const m180 = readFileSync(`${REPO}/supabase/migrations/180_account_deletion_safety.sql`, 'utf8');
+await db.exec(m180.match(/CREATE OR REPLACE FUNCTION public\.bw_storage_live_filter\(\)[\s\S]*?\n\$\$;/)[0]);
 try {
   await db.exec(readFileSync(MIG, 'utf8'));
 } catch (e) {
@@ -259,10 +272,95 @@ await db.exec(`DELETE FROM public.hidden`);
 r = await put(BEN, `${CHAT}/${BEN}/quote.pdf`, 10, 'application/pdf');
 ok(!r.error, `once back in, they upload again (${r.error ?? ''})`);
 
+// Deleting means deleted (hub decision 12-21): a file no live message
+// carries any more is listed for delete-account, which removes it through
+// the Storage API. What a chat others still read stays.
+await db.exec(`DELETE FROM public.messages; DELETE FROM storage.objects; DELETE FROM net.calls`);
+const [BAND_CHAT, GONE_CHAT, DM] = [21, 22, 23].map(id);
+await db.exec(`INSERT INTO public.chats (id, type) VALUES ('${BAND_CHAT}', 'band'), ('${GONE_CHAT}', 'band'), ('${DM}', 'direct');
+  INSERT INTO public.chat_participants (chat_id, user_id) SELECT c.id::uuid, u.id::uuid
+    FROM (VALUES ('${BAND_CHAT}'), ('${GONE_CHAT}'), ('${DM}')) c(id), (VALUES ('${ANNA}'), ('${BEN}')) u(id);`);
+const sent = async (user, chat, file) => {
+  const path = `${chat}/${user}/${file}`;
+  const a = await put(user, path, 100, 'application/pdf');
+  const b = await send(user, chat, path, file, 100, 'application/pdf');
+  if (a.error || b.error) throw new Error(a.error ?? b.error);
+  return path;
+};
+const orphans = async (limit = 1000) => {
+  try {
+    return (await db.query(`SELECT * FROM public.bw_chat_files_orphans(${limit}) AS n`)).rows.map((x) => x.n);
+  } catch (e) {
+    return [`ERROR ${e.message}`];
+  }
+};
+const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+const dispatch = async () => {
+  try {
+    return (await db.query(`SELECT public.bw_chat_files_cleanup_dispatch() AS r`)).rows[0].r;
+  } catch (e) {
+    return `ERROR ${e.message}`;
+  }
+};
+const bandFile = await sent(ANNA, BAND_CHAT, 'band.pdf');
+const goneFile = await sent(BEN, GONE_CHAT, 'gone.pdf');
+const dmAnna = await sent(ANNA, DM, 'dm-anna.pdf');
+const dmBen = await sent(BEN, DM, 'dm-ben.pdf');
+const wiped = await sent(BEN, BAND_CHAT, 'wiped.pdf');
+const justUp = `${BAND_CHAT}/${BEN}/just-up.pdf`;
+await put(BEN, justUp, 100, 'application/pdf');
+await db.exec(`INSERT INTO storage.objects (bucket_id, name, metadata, created_at) VALUES ('band-files', 'x/other-bucket.pdf', '{}', now() - interval '9 days')`);
+r = await orphans();
+ok(same(r, []), `every file a message carries stays, and so does one just uploaded (${JSON.stringify(r)})`);
+r = await dispatch();
+ok(r === false && (await db.query(`SELECT 1 FROM net.calls`)).rows.length === 0, `nothing to remove: the job calls nothing (${r})`);
+// Hidden from the reader's own view never counts as gone; deleted for everyone does.
+await db.exec(`UPDATE public.messages SET deleted = true, content = '' WHERE file_path = '${wiped}'`);
+r = await orphans();
+ok(same(r, [wiped]), `deleted for everyone and still stored (the app's own removal failed): it goes (${JSON.stringify(r)})`);
+// A band deleted takes its chats, and their messages, by cascade.
+await db.exec(`DELETE FROM public.chats WHERE id = '${GONE_CHAT}'`);
+r = await orphans();
+ok(same(r, [wiped, goneFile]), `the band is deleted: its chat's files go, at once (${JSON.stringify(r)})`);
+// Anna deletes her account: direct messages go, band chat messages stay as a former member's (180).
+await db.exec(`DELETE FROM public.messages WHERE chat_id = '${DM}';
+  UPDATE public.messages SET sender_id = NULL WHERE sender_id = '${ANNA}'; DELETE FROM public.profiles WHERE id = '${ANNA}'`);
+r = await orphans();
+ok(same(r, [wiped, goneFile, dmAnna]), `the account is deleted: its direct chats' files go, at once (${JSON.stringify(r)})`);
+ok(!r.includes(bandFile) && (await canRead(BEN, bandFile)), 'its file in a band chat others still read stays, as the message does');
+// The other person's file in that direct chat, and an upload never sent: a day after the upload.
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '23 hours' WHERE name IN ('${dmBen}', '${justUp}')`);
+ok(!(await orphans()).includes(justUp), 'an upload not sent yet has a day for its Try again');
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '25 hours' WHERE name IN ('${dmBen}', '${justUp}', '${bandFile}')`);
+r = await orphans();
+ok(same(r, [wiped, goneFile, dmAnna, dmBen, justUp]), `after a day both go, and only they (${JSON.stringify(r)})`);
+await db.exec(`UPDATE storage.objects SET created_at = NULL WHERE name = '${justUp}'`);
+ok(!(await orphans()).includes(justUp), 'an upload of unknown age is never listed');
+ok((await orphans(2)).length === 2, 'it is listed in pages');
+await db.exec(`UPDATE storage.objects SET archived_at = now() WHERE name = '${wiped}'`);
+ok(!(await orphans()).includes(wiped), 'an archived version is not a file to remove');
+// The job: delete-account's sweep, with the dispatch secret, only when there is something.
+r = await dispatch();
+const call = (await db.query(`SELECT url, headers, body FROM net.calls`)).rows;
+ok(r === true && call.length === 1 && /\/functions\/v1\/delete-account$/.test(call[0].url) && call[0].body.sweep === true
+  && call[0].headers['x-bw-dispatch-secret'] === 'a'.repeat(64), `the job asks delete-account to sweep (${r}, ${JSON.stringify(call)})`);
+const job = (await db.query(`SELECT schedule, command FROM cron.job WHERE jobname = 'bw-chat-files-cleanup'`)).rows;
+ok(job.length === 1 && job[0].schedule === '*/10 * * * *' && /bw_chat_files_cleanup_dispatch/.test(job[0].command), `it runs every 10 minutes (${JSON.stringify(job)})`);
+// Server only: a list of paths tells who sent files where.
+r = await as(BEN, `SELECT * FROM public.bw_chat_files_orphans(10)`);
+ok(/permission denied/.test(r.error ?? ''), `the app can't list them (${r.error ?? 'listed'})`);
+r = await as(BEN, `SELECT public.bw_chat_files_cleanup_dispatch()`);
+ok(/permission denied/.test(r.error ?? ''), `nor start the job (${r.error ?? 'started'})`);
+const svc = (await db.query(`SELECT to_regprocedure('public.bw_chat_files_orphans(integer)') IS NOT NULL
+  AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer)'), 'EXECUTE') AS ok`)).rows[0].ok;
+ok(svc === true, 'delete-account (service role) can');
+
 // Safe to run twice.
 try {
   await db.exec(readFileSync(MIG, 'utf8'));
   ok(true, 'the migration runs a second time');
+  const jobs = (await db.query(`SELECT 1 FROM cron.job WHERE jobname = 'bw-chat-files-cleanup'`)).rows.length;
+  ok(jobs === 1, `and keeps one clean-up job (${jobs})`);
 } catch (e) {
   ok(false, `the migration runs a second time (${e.message})`);
 }
