@@ -519,7 +519,7 @@ describe('review 3 M3 + L5', () => {
     await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(2));
   });
 
-  it('M3: a failed sync of the gig on hold is remembered too', async () => {
+  it('review 4 M2: a failed sync of an existing gig does not make the next save hold the date again (a removed gig stays removed)', async () => {
     mocks.updateQuote.mockResolvedValue({ data: REMOVED, error: null });
     mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: new Error('offline') });
     mocks.holdQuoteDate.mockResolvedValue({ data: HELD, error: null });
@@ -531,11 +531,49 @@ describe('review 3 M3 + L5', () => {
     await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
     first.unmount();
     cleanup();
+    // The gig was deleted meanwhile: the sync finds none, and the date (unchanged) is not held again.
     mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
     renderList([REMOVED], { onCreateNew: vi.fn() });
     await openEdit();
     await save();
-    await waitFor(() => expect(mocks.holdQuoteDate).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.updateQuote).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('wizard save')).toBeNull());
+    expect(mocks.holdQuoteDate).not.toHaveBeenCalled();
+  });
+
+  it('review 4 H1: a copy closed mid-save and saved must not leave a flag that deletes the next copy whose first save fails', async () => {
+    const COPY_A = quote(9, { status: 'draft', client_name: 'Northwind Conferences', event_name: 'Year-End Gala (copy)', event_date: null, valid_until: `${Y + 1}-01-20`, total: 4700 });
+    const COPY_B = quote(8, { status: 'draft', client_name: 'Northwind Conferences', event_name: 'Gala second (copy)', event_date: null, valid_until: `${Y + 1}-01-20`, total: 4700 });
+    mocks.duplicateQuote.mockResolvedValueOnce({ data: COPY_A, error: null }).mockResolvedValueOnce({ data: COPY_B, error: null });
+    mocks.deleteQuote.mockResolvedValue({ error: null, eventError: null });
+    mocks.syncQuoteHoldEvent.mockResolvedValue({ data: null, error: null });
+    let landA: (v: unknown) => void = () => {};
+    mocks.updateQuote.mockReturnValueOnce(new Promise((res) => (landA = res)));
+    renderList([GALA], { focusQuoteId: GALA.id, onFocusConsumed: vi.fn() });
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+    await screen.findByText('wizard save', undefined, { timeout: 10_000 });
+    await act(async () => {
+      fireEvent.click(screen.getByText('wizard save'));
+    });
+    // A: editor closed while its save runs; the save works.
+    await clickAndSettle(screen.getByText('wizard close'));
+    await act(async () => landA({ data: { ...COPY_A, client_name: 'Northwind' }, error: null }));
+    await waitFor(() => expect(mocks.syncQuoteHoldEvent).toHaveBeenCalled());
+    expect(mocks.deleteQuote).not.toHaveBeenCalled();
+    // B: a second copy; its first save fails while its editor is open.
+    await clickAndSettle(card('Year-End Gala'));
+    await clickAndSettle(await screen.findByText('detail duplicate'));
+    await screen.findByText('wizard save', undefined, { timeout: 10_000 });
+    mocks.updateQuote.mockResolvedValue({ data: null, error: new Error('offline') });
+    await act(async () => {
+      fireEvent.click(screen.getByText('wizard save'));
+    });
+    await waitFor(() => expect(mocks.updateQuote).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(mocks.deleteQuote).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Gala second (copy)').length).toBeGreaterThan(0);
   });
 
   it('L5: a copy whose first save fails after its editor was closed is discarded', async () => {

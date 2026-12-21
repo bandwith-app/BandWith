@@ -616,6 +616,7 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
     if (!data || data.length === 0) {
       throw new Error('Quote not found or you do not have permission to delete it');
     }
+    clearQuoteHoldFailed(quoteId);
 
     let eventError: Error | null = null;
     const byId = heldId
@@ -866,6 +867,7 @@ export const syncQuoteHoldEvent = async (
     };
     const linked = (link as { converted_to_event_id?: string | null } | null)?.converted_to_event_id;
     const eventId = (isUuid(linked) ? await tentative('id', linked as string) : null) || (await tentative('quote_id', quoteId));
+    // (No gig to keep in step: the caller decides whether the date is held, and clears the flag.)
     if (!eventId) return { data: null, error: null };
 
     const currency = String(q.currency || '');
@@ -914,8 +916,8 @@ export const syncQuoteHoldEvent = async (
     clearQuoteHoldFailed(quoteId);
     return { data: eventId, error: null };
   } catch (error: any) {
-    // Review (3) M3: remembered for the session, so the next save of this quote tries again.
-    markQuoteHoldFailed(quoteId);
+    // Review (4) M2: a failed sync of an event that exists does NOT set the hold flag: the date is
+    // held already, and a stale flag could make a gig the user removed come back.
     return { data: null, error: error instanceof Error ? error : new Error(error?.message || String(error)) };
   }
 };
@@ -944,7 +946,10 @@ export const holdQuoteDate = async (
   musicians?: Pick<QuoteMusician, 'user_id' | 'instrument' | 'fee'>[] | null,
 ): Promise<{ data: string | null; error: Error | null; lineupError?: Error | null }> => {
   try {
-    if (!q.eventDate || !isUuid(quoteId)) return { data: null, error: null };
+    if (!q.eventDate || !isUuid(quoteId)) {
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
     // The stored quote decides: a draft, no event linked yet.
     const { data: stored, error: storedErr } = await supabase
       .from('quotes')
@@ -953,7 +958,11 @@ export const holdQuoteDate = async (
       .maybeSingle();
     if (storedErr) throw storedErr;
     const row = stored as { converted_to_event_id?: string | null; status?: string | null } | null;
-    if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') return { data: null, error: null };
+    if (!row || row.converted_to_event_id || String(row.status || '').toLowerCase() !== 'draft') {
+      // Nothing to hold (held, sent, or gone): nothing is owed.
+      clearQuoteHoldFailed(quoteId);
+      return { data: null, error: null };
+    }
     const currency = String(q.currency || '');
     const { data: ev, error: evErr } = await createEvent({
       band_id: bandId,
@@ -982,6 +991,7 @@ export const holdQuoteDate = async (
       // Not linked (someone held it meanwhile, or refused): no date held without its quote.
       await supabase.from('events').delete().eq('id', ev.id);
       if (linkErr) throw linkErr;
+      clearQuoteHoldFailed(quoteId);
       return { data: null, error: null };
     }
     // From here the date is held. A lineup that fails is its own report (the quote's date is fine).

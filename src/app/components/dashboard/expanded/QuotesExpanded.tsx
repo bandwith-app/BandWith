@@ -262,10 +262,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const lineupPendingRef = useRef<Set<string>>(new Set());
   // Review 12-20 (2) M2 + (3) M3: quotes whose date hold failed earlier (at creation, in the sync
   // or in the hold) are remembered per quote in sessionStorage (lib/quoteHoldFailed), so the next
-  // save tries again even after Quotes was closed and opened.
-  // Review (3) L5: the editor closed (or Quotes left) while a copy's save ran: if that save fails,
-  // the copy is discarded when it ends.
-  const discardAfterSaveRef = useRef(false);
+  // save tries again even after Quotes was closed and opened (session-only, not durable).
+  // Review (3) L5 + (4) H1: the editor closed (or Quotes left) while a copy's save ran: the id of
+  // that copy is recorded, and if the save fails the copy is discarded when it ends, only if
+  // it is still the copy being edited and its editor is closed.
+  const discardAfterSaveRef = useRef<string | null>(null);
+  const editorOpenRef = useRef(false);
+  editorOpenRef.current = isCreating;
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
@@ -347,10 +350,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     // Review L4: the editor closed while the copy's save is running: the row stays, and is a
     // quote once the save lands.
     if (savingRef.current) {
-      discardAfterSaveRef.current = true;
+      discardAfterSaveRef.current = id;
       return;
     }
-    discardAfterSaveRef.current = false;
+    discardAfterSaveRef.current = null;
     unsavedCopyRef.current = null;
     setQuotes((prev) => prev.filter((q) => q.id !== id));
     // (Review (3) L6: a delete that failed is lost if Quotes is left before it is back online; the
@@ -393,6 +396,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     const record = appQuoteToDbRecord(quoteData, currentBandId);
     setIsSaving(true);
     savingRef.current = true;
+    discardAfterSaveRef.current = null;
 
     try {
       if (existing && isUuid(existing.id)) {
@@ -477,8 +481,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // Review (2) M2: only when it is due: a copy's first save, a hold that failed earlier, or a
         // date this save set or changed. A draft whose date is as it was, with the event the user
         // removed, is not held again.
-        if (hold.error) markQuoteHoldFailed(existing.id);
-        else if (saved.convertedToEventId || hold.data) clearQuoteHoldFailed(existing.id);
+        // Review (4) M2: a failed sync of an event that exists never sets the flag (only a failed
+        // creation does); nothing to sync and nothing to hold clears it.
+        if (!hold.error && (saved.convertedToEventId || hold.data)) clearQuoteHoldFailed(existing.id);
         const holdDue = copyFirstSave || (quoteHoldFailed(existing.id) && !saved.convertedToEventId) || (baseline.eventDate || '') !== (saved.eventDate || '');
         if (holdDue && onCreateNew && !hold.data && !hold.error && !hold.confirmed && saved.eventDate && saved.status === 'DRAFT') {
           hold = await holdQuoteDate(existing.id, currentBandId, saved, appMusiciansToDb(saved.musicians));
@@ -487,6 +492,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           if (hold.data) saved.convertedToEventId = hold.data;
           if (hold.lineupError) lineupPendingRef.current.add(existing.id);
         }
+        // Review (4) M2: this save ended with no error: nothing is owed any more (no event to keep
+        // in step and nothing due to hold), so a stale flag never re-creates a removed gig.
+        if (!hold.error) clearQuoteHoldFailed(existing.id);
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
         setEditingQuote(null);
@@ -547,7 +555,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       setIsSaving(false);
       savingRef.current = false;
       // Review (3) L5: closed during the save and the copy was not saved: discard it now.
-      if (discardAfterSaveRef.current) discardUnsavedCopy();
+      const flagged = discardAfterSaveRef.current;
+      discardAfterSaveRef.current = null;
+      if (flagged && flagged === unsavedCopyRef.current && !editorOpenRef.current) discardUnsavedCopy();
     }
   };
 
@@ -610,6 +620,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       // it is saved it is only a copy being written: closing the editor takes it back.
       const copy = { ...dbQuoteToAppQuote(data, services), musicians: quote.musicians } as MockQuote;
       unsavedCopyRef.current = copy.id;
+      discardAfterSaveRef.current = null;
       setQuotes(prev => [copy, ...prev]);
       // Review L4: its title ends in "(copy)", which the client would read.
       notify(t('Quote duplicated as {number}. Its title ends in “(copy)”: rename it before you send it.', { number: String(data.quote_number) }), 'success');
