@@ -8,11 +8,12 @@ on:
   merge_group:
   # A push to main is the commit its merge_group run already tested (the queue
   # moves main to that very commit). "Changed areas" looks for that run and,
-  # when both required checks passed there, skips the suites instead of running
-  # them all a second time; a commit that reached main any other way runs
-  # everything. The push run still warms the caches pull requests restore
-  # ("Warm caches"): a pull request can read only its own caches and the
-  # default branch's, never those written by other PRs or merge_group runs.
+  # when both required checks and "PGlite suites" passed there, skips the
+  # suites instead of running them all a second time; a commit that reached
+  # main any other way runs everything. The push run still warms the caches
+  # pull requests restore ("Warm caches"): a pull request can read only its
+  # own caches and the default branch's, never those written by other PRs or
+  # merge_group runs.
   push:
     branches: [main]
 
@@ -30,8 +31,8 @@ jobs:
   # Which areas a pull request touches: the app's E2E shards and lifecycles
   # are skipped when it only changes docs/ or site/ (scripts/ci-changed-areas.mjs).
   # The merge queue always runs everything. A push to main runs nothing more
-  # when a merge_group run of this very commit passed "Typecheck, test, build"
-  # and "E2E" (full=false), and everything otherwise.
+  # when a merge_group run of this very commit passed "Typecheck, test, build",
+  # "E2E" and "PGlite suites" (full=false), and everything otherwise.
   changes:
     name: Changed areas
     runs-on: ubuntu-latest
@@ -54,8 +55,10 @@ jobs:
           if [ "$EVENT" = "push" ]; then
             # Any API trouble finds nothing, and the push runs everything.
             for run in $(gh api "repos/$REPO/actions/workflows/ci.yml/runs?event=merge_group&head_sha=$SHA" --jq '.workflow_runs[].id' 2>/dev/null); do
-              ok=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name == "E2E" or .name == "Typecheck, test, build") and .conclusion == "success")] | length' 2>/dev/null || echo 0)
-              if [ "${ok:-0}" -ge 2 ]; then
+              # The two required gates, plus "PGlite suites", which neither gate
+              # covers: a PGlite failure in the queue must still run (and show) here.
+              ok=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name == "E2E" or .name == "Typecheck, test, build" or .name == "PGlite suites") and .conclusion == "success")] | length' 2>/dev/null || echo 0)
+              if [ "${ok:-0}" -ge 3 ]; then
                 echo "Already tested in the merge queue: https://github.com/$REPO/actions/runs/$run"
                 echo "full=false" >> "$GITHUB_OUTPUT"
                 echo "app=false" >> "$GITHUB_OUTPUT"

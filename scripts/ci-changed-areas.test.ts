@@ -108,13 +108,16 @@ describe('ci.yml E2E layout', () => {
   });
 
   // 12-20: the push to main is the commit its merge_group run tested. It skips
-  // the suites only when that run passed both required checks on this commit.
+  // the suites only when that run passed both required checks on this commit,
+  // and "PGlite suites", which neither gate covers (else a PGlite failure in
+  // the queue would never show red on main).
   it('skips the suites on a push to main only when the merge queue passed this commit', () => {
     const areas = job('changes');
     expect(areas).toMatch(/if \[ "\$EVENT" = "push" \]; then/);
     expect(areas).toMatch(/event=merge_group&head_sha=\$SHA/);
-    expect(areas).toMatch(/\.name == "E2E" or \.name == "Typecheck, test, build"\) and \.conclusion == "success"/);
-    expect(areas).toMatch(/-ge 2 \]; then[\s\S]*?echo "full=false"/);
+    expect(areas).toMatch(/\.name == "E2E" or \.name == "Typecheck, test, build" or \.name == "PGlite suites"\) and \.conclusion == "success"/);
+    expect(areas).toMatch(/-ge 3 \]; then[\s\S]*?echo "full=false"/);
+    expect(job('pglite')).toMatch(/name: PGlite suites\n/);
     for (const id of ['static', 'unit', 'pglite', 'e2e-build', 'e2e-site']) {
       expect(job(id), id).toMatch(/needs: changes\n\s+if: needs\.changes\.outputs\.full == 'true'/);
     }
