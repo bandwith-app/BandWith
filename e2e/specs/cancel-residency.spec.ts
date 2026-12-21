@@ -353,69 +353,103 @@ test('#75 already cancelled by another admin: the page shows it @smoke', async (
   await shot(app, '75-already-cancelled');
 });
 
-// Re-review M1: both lineup reads fail as the edit form opens. Saving (online,
-// or with no signal and sent later) removes nobody: not even who another admin
-// added, whom this phone never saw.
+// Re-review M1 and #118: both lineup reads fail as the edit form opens, and
+// this phone has a copy of the lineup with its fees. The form works on the
+// copy; saved (online, or with no signal and sent later), only what the admin
+// changed is written: not even who another admin added or repriced meanwhile
+// is touched.
+type DemoTables = Record<string, Record<string, unknown>[]>;
+const jazz = (app: App) =>
+  app.page.evaluate((id) => {
+    const db = (globalThis as unknown as { __bwDemoDb: () => DemoTables }).__bwDemoDb();
+    const e = db.events.find((x) => x.id === id)!;
+    return {
+      fees: Object.fromEntries(db.event_members.filter((x) => x.event_id === id).map((x) => [String(x.user_id), Number(x.fee)])),
+      total: Number(e.fee),
+      stamp: String(e.updated_at),
+    };
+  }, JAZZ);
+
 for (const offline of [false, true]) {
-  test(`#118 two failed lineup reads, saved ${offline ? 'with no signal' : 'online'}: nobody is removed @smoke`, async ({ app }) => {
-    await app.editDb((db) => {
-      db.event_members = db.event_members.filter((m) => !(m.event_id === JAZZ && m.user_id === SAM));
+  for (const change of ['the lineup untouched', 'add a person', 'take a person off'] as const) {
+    test(`#118 two failed lineup reads, saved ${offline ? 'with no signal' : 'online'}, ${change}: nothing else changes @smoke`, async ({ app }) => {
+      await app.editDb((db) => {
+        db.event_members = db.event_members.filter((m) => !(m.event_id === JAZZ && m.user_id === SAM));
+      });
+      await openEvent(app, SEED.tentativeGig);
+      const sheet = await openEventOptions(app);
+      await app.page.evaluate(() => {
+        (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = { event_members: 'fail' };
+        localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_event_member_money: 'fail' }));
+      });
+      await sheet.locator('[data-action="edit"]').click();
+      const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
+      await expect(save).toBeVisible();
+      await app.settle();
+      // The lineup part, open on the copy and said so.
+      const copyNote = app.page.locator('[data-bw-stale-copy]').filter({ visible: true }).first();
+      if (!(await copyNote.isVisible())) await app.page.getByText(app.t('Band & compensation'), { exact: true }).filter({ visible: true }).first().click();
+      await expect(copyNote).toBeVisible();
+
+      // Someone else on the gig (not me), whom "take a person off" takes off.
+      const opened = await jazz(app);
+      const names = await app.page.evaluate(() => {
+        const db = (globalThis as unknown as { __bwDemoDb: () => DemoTables }).__bwDemoDb();
+        return Object.fromEntries(db.profiles.map((p) => [String(p.id), String(p.full_name)]));
+      });
+      const others = Object.keys(opened.fees).filter((id) => names[id] !== 'Leo M.' && id !== SAM);
+      expect(others.length).toBeGreaterThan(1);
+      const [off, repriced] = others;
+      const checkbox = (id: string) => app.page.getByRole('checkbox', { name: new RegExp(names[id].replace(/\./g, '\\.')) }).filter({ visible: true }).first();
+      if (change === 'take a person off') await checkbox(off).click();
+      if (change === 'add a person') {
+        await checkbox(SAM).click();
+        await app.page.getByLabel(app.t('Fee for {name}', { name: names[SAM] })).filter({ visible: true }).first().fill('150');
+      }
+      await shot(app, `118-copy-${offline ? 'offline' : 'online'}-${change.split(' ')[0]}`);
+
+      // The connection answers again; meanwhile another admin changed someone's fee.
+      const before = await app.page.evaluate(
+        ({ id, who }) => {
+          (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = {};
+          localStorage.removeItem('bw-e2e-rpc-faults');
+          const db = (globalThis as unknown as { __bwDemoDb: () => DemoTables }).__bwDemoDb();
+          const m = db.event_members.find((x) => x.event_id === id && x.user_id === who)!;
+          const e = db.events.find((x) => x.id === id)!;
+          e.fee = Number(e.fee) + 400 - Number(m.fee);
+          m.fee = 400;
+          return null;
+        },
+        { id: JAZZ, who: repriced },
+      ).then(() => jazz(app));
+      if (offline) await app.page.context().setOffline(true);
+      await save.click();
+      await expect(save).toBeHidden();
+      if (offline) await app.page.context().setOffline(false);
+      // The event row is written (now, or when the queue is sent), then its lineup.
+      await expect.poll(async () => (await jazz(app)).stamp, { timeout: 20_000 }).not.toBe(before.stamp);
+      await app.page.waitForTimeout(1500);
+      await app.settle();
+      const after = await jazz(app);
+      const fees = { ...before.fees };
+      let total = before.total;
+      if (change === 'add a person') {
+        fees[SAM] = 150;
+        total += 150;
+      }
+      if (change === 'take a person off') {
+        total -= fees[off];
+        delete fees[off];
+      }
+      expect(after.fees).toEqual(fees);
+      expect(after.total).toBe(total);
+      await expect(app.page.getByText(/meanwhile/)).toHaveCount(0);
     });
-    await openEvent(app, SEED.tentativeGig);
-    const sheet = await openEventOptions(app);
-    await app.page.evaluate(() => {
-      (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = { event_members: 'fail' };
-      localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_event_member_money: 'fail' }));
-    });
-    await sheet.locator('[data-action="edit"]').click();
-    const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
-    await expect(save).toBeVisible();
-    // Re-review 2 M1: the lineup stays closed, said, with Try again.
-    await expect(app.page.getByRole('alert').filter({ hasText: app.t('Couldn’t load the lineup. Saving leaves it as it is.') })).toBeVisible();
-    await app.settle();
-    // The connection answers again, and another admin has added Sam meanwhile.
-    const before = await app.page.evaluate(
-      ({ id, sam }) => {
-        (window as unknown as { __bwDemoReads: Record<string, string> }).__bwDemoReads = {};
-        localStorage.removeItem('bw-e2e-rpc-faults');
-        const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
-        const m = db.event_members.find((x) => x.event_id === id)!;
-        db.event_members.push({ ...m, id: 'e2e-118-sam', user_id: sam, fee: 250, status: 'pending', responded_at: null });
-        return {
-          people: db.event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${x.fee} ${x.status}`),
-          fee: Number(db.events.find((e) => e.id === id)!.fee),
-          stamp: String(db.events.find((e) => e.id === id)!.updated_at),
-        };
-      },
-      { id: JAZZ, sam: SAM },
-    );
-    if (offline) await app.page.context().setOffline(true);
-    await save.click();
-    await expect(save).toBeHidden();
-    if (offline) await app.page.context().setOffline(false);
-    // The event row is written (now, or when the queue is sent), then its lineup.
-    await expect
-      .poll(() => app.page.evaluate((id) => String((globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb().events.find((e) => e.id === id)!.updated_at), JAZZ), { timeout: 20_000 })
-      .not.toBe(before.stamp);
-    await app.page.waitForTimeout(1500);
-    await app.settle();
-    const after = await app.page.evaluate((id) => {
-      const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
-      return {
-        people: db.event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${x.fee} ${x.status}`),
-        fee: Number(db.events.find((e) => e.id === id)!.fee),
-      };
-    }, JAZZ);
-    expect(after.people.sort()).toEqual(before.people.sort());
-    expect(after.fee).toBe(before.fee);
-    // What was never read is not called a change made meanwhile (review L5).
-    await expect(app.page.getByText(/meanwhile/)).toHaveCount(0);
-    await shot(app, offline ? '118-unread-offline' : '118-unread');
-  });
+  }
 }
 
 // Re-review 2 M1: only the money read fails. Everyone's fee used to become 0.
-test('#118 only the money read fails: no fee changes, and Try again shows them @smoke', async ({ app }) => {
+test('#118 only the money read fails: the saved copy shows, no fee changes, and Try again reads it @smoke', async ({ app }) => {
   const fees = () =>
     app.page.evaluate(
       (id) => (globalThis as unknown as { __bwDemoDb: () => { event_members: Record<string, unknown>[] } }).__bwDemoDb().event_members.filter((x) => x.event_id === id).map((x) => `${x.user_id} ${Number(x.fee)}`).sort(),
@@ -427,9 +461,11 @@ test('#118 only the money read fails: no fee changes, and Try again shows them @
   const sheet = await openEventOptions(app);
   await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_event_member_money: 'fail' })));
   await sheet.locator('[data-action="edit"]').click();
-  const failed = app.page.getByRole('alert').filter({ hasText: app.t('Couldn’t load the lineup. Saving leaves it as it is.') });
+  const failed = app.page.locator('[data-bw-stale-copy]').filter({ visible: true }).first();
+  await app.settle();
+  if (!(await failed.isVisible())) await app.page.getByText(app.t('Band & compensation'), { exact: true }).filter({ visible: true }).first().click();
   await expect(failed).toBeVisible();
-  await shot(app, '118-lineup-not-loaded');
+  await shot(app, '118-lineup-saved-copy');
   await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
   await failed.getByRole('button', { name: app.t('Try again') }).click();
   await expect(failed).toBeHidden();
