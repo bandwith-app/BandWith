@@ -45,6 +45,8 @@ import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
+import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
+import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
@@ -497,6 +499,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isQuote || isShareQuoteOpen || (isAdmin && eventType === 'gig' && !isPersonalGig),
   );
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
+  const [balanceResume, setBalanceResume] = useState(0);
   // F1 (D5): one amount per gig, the accepted quote's total (admins only).
   const agreed = isAdmin && eventType === 'gig' && !isPersonalGig && event.paymentStatus !== 'tbd' ? agreedFromQuote(linkedQuote) : null;
   const feeAmount = Number(event.price) || 0;
@@ -509,6 +513,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Setlist state
   const laptopPose = useLaptopPose();
   const [setlistSongs, setSetlistSongs] = useState<LiveSong[]>([]);
+  // 119: songs a poll's lock-in could not save, kept for Try again.
+  const pollSongsLeft = usePollSongsWaiting(isRehearsal ? event.eventId : null);
   // The live pack (plan §3.1): this event's setlist kept on the device.
   const packRow = useMemo(() => packRowFromItem({ ...event, eventType }), [event, eventType]);
   const livePack = useLivePack(currentUserId, event.band_id, event.eventId);
@@ -1171,7 +1177,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onAsk={() => setPackSheetOpen(true)}
         pending={packPending}
       />
-      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
+      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
   ) : null;
   const rehearsalSession = useRehearsalSession({
@@ -1689,8 +1695,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         expenses: gigExpenses.expenses,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
-        onEditExpense: (id: string) => setEditingExpenseId(id),
+        onEditExpense: (id: string) => {
+          gigExpenses.clearDeleteError();
+          setEditingExpenseId(id);
+        },
         deletingExpense: gigExpenses.deleting,
+        // Review L6: a delete that failed says so where it was asked.
+        // (the expense sheet shows its own while it is open over the list).
+        // Review 12-21 (4): an id whose row is gone (deleted elsewhere) no longer hides the error.
+        expenseError: editingExpense ? null : gigExpenses.deleteError?.message ?? null,
       }
     : {};
   const depositAmount = Number(event.depositAmount) || 0;
@@ -2880,6 +2893,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                   ) : setlistUnloaded ? (
                     setlistLoadErrorCard
+                  ) : pollSongsLeft ? (
+                    // 119: the poll's songs the lock-in could not save, with Try again.
+                    <PollSongsNotSaved eventId={event.eventId} onSaved={() => onEventUpdated?.()} />
                   ) : (
                     <button
                       type="button"
@@ -3287,7 +3303,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 onCancel={setlistDraft.discard}
                 onSave={() => void setlistDraft.save()}
                 saving={setlistDraft.saving}
-                error={setlistDraft.error}
+                // Not linked yet (250): said once, by the list, with Try again.
+                error={setlistDraft.linkPending ? null : setlistDraft.error}
               />
             ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked ? (
               <PillButton
@@ -3743,12 +3760,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               onOpenEvent(id);
             });
           }}
+          resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
               ? () => {
                   setIsBalanceOpen(false);
                   // 183: back from Pricing (saved or not) the balance sheet opens again and reads the new details.
-                  onOpenBandSettings(() => setIsBalanceOpen(true));
+                  onOpenBandSettings(() => {
+                    setBalanceResume((n) => n + 1);
+                    setIsBalanceOpen(true);
+                  });
                 }
               : undefined
           }
@@ -3877,6 +3898,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           expense={editingExpense}
           onDelete={deleteExpense}
           deleting={!!editingExpense && gigExpenses.deleting === editingExpense.id}
+          deleteError={editingExpense && gigExpenses.deleteError?.id === editingExpense.id ? gigExpenses.deleteError.message : null}
           bandId={event.band_id as string}
           eventId={event.eventId as string}
           date={event.date}

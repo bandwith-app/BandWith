@@ -9,6 +9,15 @@
 #   scripts/emulator-check.sh --devices iphone,android   # a subset (no marker written)
 #   scripts/emulator-check.sh --reuse-build   # skip the builds if they are of this commit
 #   scripts/emulator-check.sh --flows smoke,keyboard --keep-devices   # while writing flows
+#   scripts/emulator-check.sh --from-cloud <run-id>   # accept a GitHub Actions run instead
+#
+# --from-cloud: the same check runs on GitHub (.github/workflows/emulators.yml,
+# `gh workflow run emulators.yml -f ref=<sha>`). This downloads that run's
+# result with gh and writes the same marker, refusing a run that is not a full
+# pass of HEAD (scripts/emulator-cloud.mjs), or a run of the workflow from
+# another branch than main (BW_CLOUD_ALLOW_BRANCH=<branch> takes one on
+# purpose). It replaces any earlier marker of HEAD, Duo sign-off included.
+# Then --duo-ok as usual.
 #
 # What it does:
 # 1. Demo web bundle of HEAD (VITE_DEMO_MODE, dev mode) with the Maestro setup
@@ -71,9 +80,10 @@ DUO_CHECKLIST='Duo (iPhone Duo simulator, Device Hub postures; Maestro cannot se
       system Back, return to the rehearsal; Laptop: the floor wedge is off the fold.
 Then: scripts/emulator-check.sh --duo-ok'
 
-usage() { sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; }
 
 DUO_OK=""
+FROM_CLOUD=""
 REUSE_BUILD=""
 KEEP_DEVICES=""
 FLOWS=""
@@ -81,6 +91,7 @@ DEVICES="iphone,ipad,android"
 while [ $# -gt 0 ]; do
   case "$1" in
     --duo-ok) DUO_OK=1 ;;
+    --from-cloud) FROM_CLOUD="${2:-}"; [ -n "$FROM_CLOUD" ] || { echo "--from-cloud needs a GitHub Actions run id (gh run list -w emulators.yml)." >&2; exit 1; }; shift ;;
     --reuse-build) REUSE_BUILD=1 ;;
     --devices) DEVICES="${2:?--devices needs a list, e.g. iphone,android}"; shift ;;
     --flows) FLOWS="${2:?--flows needs a list, e.g. smoke,keyboard}"; shift ;;
@@ -114,6 +125,25 @@ if [ -n "$DUO_OK" ]; then
   ' "$MARKER" "$SHA"
   publish_marker
   echo "Duo postures signed off for ${SHA:0:12}. $(node scripts/emulator-gate.mjs 2>&1)"
+  exit 0
+fi
+
+# --from-cloud: accept a passing GitHub Actions run of this commit.
+if [ -n "$FROM_CLOUD" ]; then
+  TMP_MARKER="$CHECK_DIR/.cloud-$SHA.json"
+  node scripts/emulator-cloud.mjs marker "$FROM_CLOUD" --head "$SHA" --out "$TMP_MARKER" || { rm -f "$TMP_MARKER"; exit 1; }
+  REPLACED=""
+  [ -f "$MARKER" ] && REPLACED=1
+  mv "$TMP_MARKER" "$MARKER"
+  publish_marker
+  echo
+  echo "PASSED on GitHub for ${SHA:0:12}: $MARKER"
+  if [ -n "$REPLACED" ]; then
+    echo
+    echo "This replaced the earlier marker of ${SHA:0:12}: any Duo sign-off on it was reset, so run --duo-ok again after the Duo."
+  fi
+  echo
+  echo "$DUO_CHECKLIST"
   exit 0
 fi
 

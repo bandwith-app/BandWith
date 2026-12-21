@@ -63,6 +63,15 @@ describe('181: the invite shows the fee in the gig’s saved currency', () => {
     expect(await screen.findByText('$200')).toBeTruthy();
   });
 
+  // Review L6: the gig's currency was read even for an invite with no fee to show.
+  it('an invite with no fee: the gig’s currency is not read', async () => {
+    const { member_fee: _fee, ...noFee } = invite.data;
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={{ ...invite, data: noFee }} notifications={[]} />);
+    expect((await screen.findAllByText('Festival Lyon', { exact: false })).length).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(gigRow.asked).not.toContain('events:currency');
+  });
+
   it('an invite that carries its currency is not read again', async () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={{ ...invite, data: { ...invite.data, currency: 'GBP' } }} notifications={[]} />);
     expect(await screen.findByText('£200')).toBeTruthy();

@@ -63,7 +63,8 @@ describe('account deletion refusals', () => {
 
   it('the band members screen: admin or member text, no blank double line', () => {
     expect(viewSource).not.toContain('Another admin of this band is deleting');
-    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(3);
+    // 3 refusals (remove, leave, role) and Delete band when alone (Dec 20 feedback 216).
+    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(4);
     expect(viewSource).not.toMatch(/\n\s*\n\s*\n\s*const confirmRemoveMember/);
   });
 

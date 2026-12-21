@@ -7,6 +7,7 @@
  * survive a reload; signing out wipes it.
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
+import { demoInvoke } from './demoFunctions';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -447,6 +448,9 @@ const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
   return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
 };
 
+/** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
+const DEMO_MAX_ROWS = 1000;
+
 class DemoQuery implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   private selectStr: string | undefined;
@@ -574,6 +578,7 @@ class DemoQuery implements PromiseLike<Result> {
       }
       if (this.from !== undefined) data = data.slice(this.from, (this.to ?? data.length) + 1);
       if (this.lim !== undefined) data = data.slice(0, this.lim);
+      if (import.meta.env.DEV && data.length > DEMO_MAX_ROWS) data = data.slice(0, DEMO_MAX_ROWS);
     }
     if (this.head) return ok(null, count);
     if (this.op !== 'select' && !this.returning) return ok(null, count);
@@ -3351,7 +3356,8 @@ export const createDemoClient = () => {
     auth,
     storage,
     functions: {
-      invoke: async () => ({ data: { success: true, demo: true }, error: null }),
+      // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
+      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id }),
     },
     channel: (name: string) => {
       const ch = makeChannel(name);

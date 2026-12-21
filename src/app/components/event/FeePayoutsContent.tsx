@@ -90,6 +90,8 @@ export const FeePayoutsContent: React.FC<{
   onEditExpense?: (id: string) => void;
   /** The expense being deleted. */
   deletingExpense?: string | null;
+  /** Review L6: a delete of an expense failed: what to say. */
+  expenseError?: string | null;
 }> = ({
   isAdmin,
   feeLabel,
@@ -126,9 +128,12 @@ export const FeePayoutsContent: React.FC<{
   onDeleteExpense,
   onEditExpense,
   deletingExpense,
+  expenseError,
 }) => {
   const t = useT();
   const expenseLabels = useExpenseLabels();
+  // Review L8: ids for the kind and amount the expense button is described by.
+  const rowIds = React.useId();
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
@@ -381,17 +386,19 @@ export const FeePayoutsContent: React.FC<{
             </span>
           )}
           {expenses.map((e) => {
+            const kindId = `${rowIds}-${e.id}-kind`;
+            const amountId = `${rowIds}-${e.id}-amount`;
             const what = (
               <>
                 <span className="min-w-0 flex flex-col text-left">
                   <span className="bw-label-sm truncate">{e.title}</span>
-                  <span className="bw-body-sm text-muted-foreground truncate">
+                  <span id={kindId} className="bw-body-sm text-muted-foreground truncate">
                     {e.distance != null && e.distance_unit
                       ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
                       : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
                   </span>
                 </span>
-                <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(e.amount)}</span>
+                <span id={amountId} className="bw-label-md tabular-nums shrink-0">−{formatMoney(e.amount)}</span>
               </>
             );
             return (
@@ -401,6 +408,7 @@ export const FeePayoutsContent: React.FC<{
                 <button
                   type="button"
                   aria-label={t('Edit {name}', { name: e.title })}
+                  aria-describedby={`${kindId} ${amountId}`}
                   onClick={() => onEditExpense(e.id)}
                   className="flex-1 min-w-0 flex items-center justify-between gap-3 min-h-11 cursor-pointer"
                 >
@@ -427,6 +435,11 @@ export const FeePayoutsContent: React.FC<{
             </div>
             );
           })}
+          {expenseError && (
+            <p role="alert" className="bw-body-sm text-destructive">
+              {expenseError}
+            </p>
+          )}
           {onAddExpense && (
             <button
               type="button"

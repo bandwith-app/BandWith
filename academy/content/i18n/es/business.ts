@@ -1153,12 +1153,13 @@ const business: AreaText = {
             ["**Pagos**", "Pago a un músico, en el día en que se pagó, con el método."],
           ],
         },
-        { type: "p", text: "Cada archivo lleva los importes con dos decimales, una columna de moneda y una fila de total, y se abre sin problemas en Excel, Numbers o Google Sheets." },
+        { type: "p", text: "Cada archivo lleva los importes con dos decimales, una columna de moneda y una fila de total por cada moneda: el dinero de los conciertos guardados en una moneda distinta de la de la banda nunca se suma al total de la banda. Los archivos se abren sin problemas en Excel, Numbers o Google Sheets." },
         {
           type: "list",
           title: "Totales de fin de año",
           items: [
             "Cada músico: sus conciertos, lo que se le pagó en el año y lo que queda por pagar. Un pago que el músico aún no ha confirmado se muestra aparte, como **Enviado, sin confirmar**.",
+            "Un músico con conciertos en más de una moneda tiene una fila por cada moneda en el archivo. En pantalla, su dinero en otra moneda aparece aparte: lo pagado, lo que queda por pagar y **Enviado, sin confirmar**, cada uno en esa moneda.",
             "Lo pagado en el año va por fecha de pago: un concierto del año pasado pagado en enero cuenta este año.",
             "Cada sustituto: los cachés acordados para los conciertos del año. Los sustitutos no se marcan como pagados en BandWith, y la línea lo dice.",
           ],
@@ -1169,6 +1170,7 @@ const business: AreaText = {
           items: [
             "En la lista de fin de año, activa **W-9 archivado** junto a un músico o un sustituto cuando tengas su W-9 en tus propios archivos.",
             "Quien llegue al umbral del 1099-NEC del año o lo supere recibe la etiqueta **1099-NEC**, y **Falta el W-9** mientras el interruptor esté apagado.",
+            "Para la comprobación del 1099-NEC solo cuenta el dinero en la moneda de la banda: los pagos de conciertos en otra moneda nunca cuentan.",
             "El umbral que usa BandWith está escrito bajo la lista, con el año al que se aplica.",
           ],
         },

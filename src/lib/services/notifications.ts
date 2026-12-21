@@ -1,4 +1,5 @@
 import { isFlagOn } from '@/lib/appFlags';
+import { englishClock } from '@/lib/noticeText';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol } from '@/lib/currency';
@@ -837,7 +838,9 @@ export const notifyEventMembersCreated = async (
     
     // Build per-member notification body (shows their personal fee, not total)
     const tentative = !!additionalData?.tentative;
-    const when = eventTime ? `${formattedDate} at ${eventTime}` : formattedDate;
+    // The English clock (309: "at 8 PM", as the app says it); data.event_time keeps HH:MM for 090.
+    const clock = englishClock(eventTime);
+    const when = clock ? `${formattedDate} at ${clock}` : formattedDate;
     const buildBody = (userId: string) => {
       let b = tentative
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`
@@ -1110,17 +1113,20 @@ const noticeDay = (date?: string): string => {
 const answerRecipients = async (bandId: string, eventId: string, memberUserId: string): Promise<string[]> => {
   const ids = new Set<string>();
   if (bandId) {
-    const { data: bandAdmins } = await supabase
+    const { data: bandAdmins, error } = await supabase
       .from('band_members')
       .select('user_id')
       .eq('band_id', bandId)
       .eq('role', 'admin')
       .eq('is_active', true);
+    // Not read is not "nobody to tell" (12-20 #288): the caller says the admins weren't told.
+    if (error) throw error;
     (bandAdmins || []).forEach((a: any) => {
       if (a.user_id && a.user_id !== memberUserId) ids.add(a.user_id);
     });
   } else if (eventId) {
-    const { data: ev } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+    const { data: ev, error } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
+    if (error) throw error;
     if (ev?.created_by && ev.created_by !== memberUserId) ids.add(ev.created_by);
   }
   return Array.from(ids);
@@ -1214,7 +1220,6 @@ export const notifyMemberDroppedOut = async (
     const dateFormatted = eventDate ? ` on ${noticeDay(eventDate) || eventDate}` : '';
     const body = `${memberName} dropped out of "${eventTitle}"${dateFormatted}. Roster replacement needed.`;
 
-    // 3. Create in-app notification in database
     const notifications = recipients.map(adminId => ({
       user_id: adminId,
       type: 'member_dropped_out' as NotificationType,
@@ -1232,9 +1237,9 @@ export const notifyMemberDroppedOut = async (
       read: false,
     }));
 
-    await insertAnswerNotices(notifications, once.answerRequest);
-
-
+    // Not saved is not sent (12-20 #288): the member is told, and can send it again.
+    const { error } = await insertAnswerNotices(notifications, once.answerRequest);
+    if (error) throw error;
     return { error: null };
   } catch (error: any) {
     console.error('Error notifying admins of member dropout:', error);

@@ -9,7 +9,7 @@ import { ChevronRight } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useLiveV2 } from '@/lib/liveV2';
 import type { Meter } from '@/lib/meter';
-import { tempoMapFor } from '@/lib/tempoMap';
+import { tempoMapFor, type TempoMap } from '@/lib/tempoMap';
 import { loadTempoMap, saveTempoMap } from '@/lib/services/tempoMaps';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { clockMs, TempoMapSheet } from './TempoMapSheet';
@@ -27,7 +27,9 @@ export const TempoMapField: React.FC<{
   bpm: number | null;
   meter: Meter;
   onBpm: (bpm: number) => void;
-}> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, bpm, meter, onBpm }) => {
+  /** Saved: the page shows the step done at once (case 39). */
+  onSaved?: (saved: { tempoMap: TempoMap | null; firstDownbeatMs: number | null }) => void;
+}> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, bpm, meter, onBpm, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
   const shown = v2 && isAdmin && !!songId && isStoredSongFile(audio);
@@ -95,7 +97,11 @@ export const TempoMapField: React.FC<{
           onClose={() => setOpen(false)}
           onSave={async (map, firstDownbeatMs) => {
             const { error } = await saveTempoMap({ songId, tempoMap: map, firstDownbeatMs });
-            if (!error) setStored({ tempoMap: map, firstDownbeatMs: typeof firstDownbeatMs === 'number' && firstDownbeatMs >= 0 ? Math.round(firstDownbeatMs) : null });
+            if (!error) {
+              const saved = { tempoMap: map, firstDownbeatMs: typeof firstDownbeatMs === 'number' && firstDownbeatMs >= 0 ? Math.round(firstDownbeatMs) : null };
+              setStored(saved);
+              onSaved?.(saved);
+            }
             return error;
           }}
         />

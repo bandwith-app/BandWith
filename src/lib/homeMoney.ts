@@ -146,6 +146,8 @@ export interface MemberPayStats {
   year: number;
   /** Own fee coming up and played this year on the band's gigs in other currencies, per currency (never in the totals). */
   otherPay: Record<string, number>;
+  /** The part of `otherPay` played this year: `played`'s other currencies (Analytics' "Total earned", review M3). */
+  otherPlayed: Record<string, number>;
 }
 
 export function memberPayStats(
@@ -159,6 +161,7 @@ export function memberPayStats(
   let played = 0;
   let pending = 0;
   const other: Record<string, number> = {};
+  const otherPlayed: Record<string, number> = {};
   for (const e of events) {
     if (!isGig(e) || !isBooked(e)) continue;
     // This band's gigs; with no band (solo account) the personal ones.
@@ -181,6 +184,7 @@ export function memberPayStats(
       // Its money apart, the gig itself still counted (Codex rev 2 #9).
       if (status === 'confirmed' && d >= opts.today) comingUpCount++;
       if (status === 'confirmed' && (d >= opts.today || d.slice(0, 4) === year)) addTo(other, cur, cents(fee));
+      if (status === 'confirmed' && d < opts.today && d.slice(0, 4) === year) addTo(otherPlayed, cur, cents(fee));
     } else if (status === 'pending') {
       pending += cents(fee);
     } else if (status === 'confirmed') {
@@ -192,5 +196,5 @@ export function memberPayStats(
       }
     }
   }
-  return { comingUp: comingUp / 100, comingUpCount, played: played / 100, pending: pending / 100, year: Number(year), otherPay: fromCents(other) };
+  return { comingUp: comingUp / 100, comingUpCount, played: played / 100, pending: pending / 100, year: Number(year), otherPay: fromCents(other), otherPlayed: fromCents(otherPlayed) };
 }
