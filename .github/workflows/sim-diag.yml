@@ -1,0 +1,56 @@
+name: Sim diag (temporary)
+on:
+  push:
+    branches: [ci/emulators-cloud]
+    paths: [.github/workflows/sim-diag.yml]
+permissions:
+  contents: read
+jobs:
+  diag:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: x27-ios270-17ProMax-new, os: xcode-27, xcode: 27.3, rt: iOS-27-0, type: iPhone-17-Pro-Max, reuse: "" }
+          - { label: x27-ios272-18ProMax-image, os: xcode-27, xcode: 27.3, rt: iOS-27-2, type: iPhone-18-Pro-Max, reuse: "1" }
+          - { label: x27-ios270-iPadPro11M5-image, os: xcode-27, xcode: 27.3, rt: iOS-27-0, type: iPad-Pro-11-inch-M5-12GB, reuse: "1" }
+          - { label: x27-ios270-17ProMax-new-xcode271, os: xcode-27, xcode: 27.1, rt: iOS-27-0, type: iPhone-17-Pro-Max, reuse: "" }
+          - { label: m26-ios265-17ProMax-image, os: macos-26, xcode: 26.6, rt: iOS-26-5, type: iPhone-17-Pro-Max, reuse: "1" }
+    steps:
+      - name: Diag
+        timeout-minutes: 20
+        run: |
+          set -x
+          mkdir -p out
+          ( while :; do echo "== $(date +%T) load $(sysctl -n vm.loadavg)"; vm_stat | grep -E 'free|Pageouts|Swapouts' | tr -s ' ' | tr '\n' ' '; echo; top -l 1 -o cpu -n 5 -stats command,cpu,state | tail -5; sleep 15; done > out/load.log 2>&1 & )
+          sysctl hw.memsize hw.ncpu; df -h /
+          sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
+          xcrun simctl runtime list
+          RT=com.apple.CoreSimulator.SimRuntime.${{ matrix.rt }}
+          TY=com.apple.CoreSimulator.SimDeviceType.${{ matrix.type }}
+          udid=""
+          if [ -n "${{ matrix.reuse }}" ]; then
+            udid=$(xcrun simctl list devices -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices'].get('$RT',[]); print(next((x['udid'] for x in d if x['deviceTypeIdentifier']=='$TY'),''))")
+          fi
+          [ -n "$udid" ] || udid=$(xcrun simctl create diag "$TY" "$RT")
+          t0=$(date +%s); xcrun simctl boot "$udid"; t1=$(date +%s)
+          perl -e "alarm shift; exec @ARGV" 600 xcrun simctl bootstatus "$udid" -b; t2=$(date +%s)
+          echo "BOOT cmd $((t1-t0)) s, bootstatus $((t2-t1)) s" | tee out/times.txt
+          sleep 20
+          t3=$(date +%s); perl -e "alarm shift; exec @ARGV" 300 xcrun simctl launch "$udid" com.apple.mobilesafari; t4=$(date +%s)
+          echo "LAUNCH safari $((t4-t3)) s" | tee -a out/times.txt
+          sleep 30
+          t5=$(date +%s); perl -e "alarm shift; exec @ARGV" 120 xcrun simctl io "$udid" screenshot out/shot.png; t6=$(date +%s)
+          echo "SCREENSHOT $((t6-t5)) s" | tee -a out/times.txt
+          t7=$(date +%s); perl -e "alarm shift; exec @ARGV" 300 xcrun simctl launch "$udid" com.apple.Preferences; t8=$(date +%s)
+          echo "LAUNCH settings $((t8-t7)) s" | tee -a out/times.txt
+          sleep 60
+          cat out/times.txt; tail -40 out/load.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-${{ matrix.label }}
+          path: out

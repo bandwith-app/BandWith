@@ -17,9 +17,6 @@ on:
         description: Commit sha, branch or tag to check
         required: true
         default: main
-  # TEMPORARY (registers the workflow from this branch; removed before review).
-  push:
-    branches: [ci/emulators-cloud]
 
 concurrency:
   group: emulators-${{ inputs.ref || github.sha }}
