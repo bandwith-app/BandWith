@@ -433,6 +433,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const savingBandDetails = bandSave.saving;
   // Something typed in the band's details: closing the hub or Back asks first.
   const bandFormDirty =
+    isOpen &&
     isEditingBandDetails &&
     (editBandName.trim() !== serverBandDetails.name.trim() ||
       editBandDescription.trim() !== serverBandDetails.description.trim() ||
@@ -762,7 +763,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     variant="filled"
                     railProminent={false}
                     icon={<X />}
-                    onClick={() => bandGuard.leave(onClose)}
+                    // Review: Discard forgets the edit too, so no guard is left behind.
+                    onClick={() =>
+                      bandGuard.leave(() => {
+                        closeBandForm();
+                        onClose();
+                      })
+                    }
                     className="absolute top-2 right-0 bw-status-clear-shift"
                   />
                 )}
@@ -851,7 +858,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   <button
                     type="button"
                     aria-expanded={isEditingBandDetails}
-                    onClick={() => setIsEditingBandDetails((prev) => !prev)}
+                    onClick={() => (isEditingBandDetails ? bandGuard.leave(closeBandForm) : setIsEditingBandDetails(true))}
                     className={cn(
                       'h-9 rounded-full flex items-center gap-2 bw-button-sm shrink-0 self-start mt-1 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       isEditingBandDetails
@@ -1012,8 +1019,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           size="md"
                           variant="outline"
                           className="flex-1 min-w-0"
-                          // Cancel forgets the edit, a picked place included.
-                          onClick={closeBandForm}
+                          // Cancel forgets the edit, a picked place included; with changes it asks first.
+                          onClick={() => bandGuard.leave(closeBandForm)}
                         >
                           {t('Cancel')}
                         </PillButton>

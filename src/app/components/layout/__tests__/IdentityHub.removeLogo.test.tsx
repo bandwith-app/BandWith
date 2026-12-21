@@ -133,6 +133,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { IdentityHub } from '../IdentityHub';
+import { runGuarded } from '@/lib/unsavedGuard';
 import type { Band } from '@/app/data/bands';
 
 beforeEach(() => {
@@ -334,6 +335,8 @@ describe('Band details: review 2 of 130', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pick Queens' }));
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
     fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    // With changes, Cancel asks first (review): Discard forgets them.
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /without saving|save your changes/i })).getByRole('button', { name: 'Discard' }));
     openEdit();
     expect((screen.getByLabelText('Band name') as HTMLInputElement).value).toBe('Hudson Line');
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
@@ -485,3 +488,25 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
   });
 });
 
+
+describe('Band details: leaving the hub with changes (review)', () => {
+  it('X asks; after Discard nothing is left asking: the next move goes at once', async () => {
+    render(<IdentityHub {...(hub().props as React.ComponentProps<typeof IdentityHub>)} showCloseButton />);
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /without saving|save your changes/i })).getByRole('button', { name: 'Discard' }));
+    const go = vi.fn();
+    runGuarded(go);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Edit toggle with changes asks before closing the form', async () => {
+    renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
+    fireEvent.click(bandCard().getByRole('button', { name: /close|edit/i, expanded: true }));
+    expect(await screen.findByRole('dialog', { name: /without saving|save your changes/i })).toBeTruthy();
+    expect((screen.getByLabelText('Band name') as HTMLInputElement).value).toBe('Not this one');
+  });
+});
