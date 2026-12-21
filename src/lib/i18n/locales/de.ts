@@ -6612,7 +6612,6 @@ const dict: Dictionary = {
   "Another admin already answered this request.": "Ein anderer Admin hat diese Anfrage schon beantwortet.",
   "This request ended: its invite was used or cancelled.": "Diese Anfrage ist beendet: Ihre Einladung wurde verwendet oder storniert.",
   "This date was already confirmed as a gig.": "Dieses Datum war schon als Gig bestätigt.",
-  "This quote and its gig have different dates or times. Open the quote and save the right ones (the gig follows), then send it again.": "Dieses Angebot und sein Gig haben unterschiedliche Daten oder Uhrzeiten. Öffne das Angebot, speichere die richtigen (der Gig zieht nach) und sende es dann erneut.",
   "This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.": "Dieses Angebot und sein Gig haben unterschiedliche Daten oder Zeiten. Ändere Datum oder Uhrzeit direkt beim Gig oder passe das Angebot an die des Gigs an, und sende es dann erneut.",
   "The gig was confirmed meanwhile: its day and time stay.": "Der Gig wurde inzwischen bestätigt: Tag und Uhrzeit bleiben.",
   "The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.": "Der Gig wurde inzwischen bestätigt: Das Angebot ist gespeichert; Besetzung, Tag und Uhrzeit des Gigs bleiben.",

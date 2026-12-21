@@ -31,4 +31,9 @@ describe('quote and gig on different dates: the advice', () => {
     expect((it_ as Record<string, string>)[ADVICE]).toMatch(/\bgig\b/);
     expect((it_ as Record<string, string>)[ADVICE]).not.toMatch(/concert/i);
   });
+  // Final audit 12-20 (LOW): the old advice is used nowhere, so no locale keeps it.
+  it('the old advice is gone from every locale', () => {
+    for (const [lang, dict] of Object.entries({ it: it_, es, fr, de, pt }))
+      expect(Object.keys(dict).filter((k) => k.includes('the gig follows')), lang).toEqual([]);
+  });
 });
