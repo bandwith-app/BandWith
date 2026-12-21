@@ -86,6 +86,60 @@ test.describe('member', () => {
     await shot(app, '90');
   });
 
+  test('103: a night moved while answering is not confirmed: the new day shows, and asks again @smoke', async ({ app }) => {
+    const NIGHTS = ['2027-02-12', '2027-02-13', '2027-02-19'];
+    const SID = 'e2e00000-0000-4000-8000-0000000a0103';
+    const night = (n: number) => `e2e00000-0000-4000-8000-0000000b01${String(n).padStart(2, '0')}`;
+    await app.editDb((db, { me }) => {
+      const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
+      const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
+      const now = new Date().toISOString();
+      db.gig_series = db.gig_series ?? [];
+      db.gig_series_members = db.gig_series_members ?? [];
+      db.gig_series.push({
+        id: SID, band_id: band, title: 'Lantern Residency', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York',
+        weekdays: [5, 6], start_time: '21:00', end_time: '23:30', start_date: NIGHTS[0], end_date: NIGHTS[2],
+        night_fee: 300, currency: 'USD', notes: null, status: 'active', created_by: admin, created_at: now, updated_at: now,
+      });
+      db.gig_series_members.push({ series_id: SID, user_id: me, role: null, fee: 150, created_at: now });
+      NIGHTS.forEach((d, n) => {
+        db.events.push({
+          id: night(n), band_id: band, title: 'Lantern Residency', event_type: 'gig', status: 'confirmed', event_date: d, date: d,
+          start_time: '21:00', end_time: '23:30', venue: 'Blue Lantern', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St',
+          venue_city: 'New York', fee: 300, price: 0, currency: 'USD', notes: null, series_id: SID, created_by: admin,
+          created_at: now, updated_at: now, payment_status: 'pending',
+        });
+        db.event_members.push({ id: `e2e00000-0000-4000-8000-0000000c01${String(n).padStart(2, '0')}`, created_at: now, event_id: night(n), user_id: me, role: null, fee: 150, status: 'pending', responded_at: null });
+      });
+    });
+    await app.page.reload();
+    await app.settle();
+    // The Calendar shows one card for a residency: a night opens from Search, as on every pose.
+    await app.tab('Calendar');
+    await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill('Lantern Residency');
+    await app.settle();
+    await app.page.getByRole('dialog', { name: app.t('Search events') }).last().getByRole('button', { name: /Lantern Residency/i }).first().click();
+    await expect(eventDetail(app)).toBeVisible();
+    const inAll = app.page.getByRole('button', { name: app.t("I'm in for all nights"), exact: true }).filter({ visible: true }).first();
+    await expect(inAll).toBeVisible();
+    // Another admin moves the first night while the member looks at it.
+    await app.editDb((db) => {
+      const ev = db.events.find((e) => e.id === night(0))!;
+      ev.event_date = '2027-02-14';
+      ev.date = '2027-02-14';
+    });
+    await inAll.click();
+    const notice = app.page.getByTestId('residency-moved').filter({ visible: true }).first();
+    await expect(notice).toContainText(app.t('The date changed. Check it and answer again.'));
+    await expect(notice).toContainText(app.t('Was {date}', { date: 'Fri, Feb 12' }));
+    // Nothing was confirmed: the answer is still pending on every night.
+    const db = await app.readDb();
+    expect(db.event_members.filter((m) => String(m.event_id).startsWith('e2e00000-0000-4000-8000-0000000b01') && m.status === 'pending')).toHaveLength(3);
+    await expect(inAll).toBeVisible();
+    await shot(app, '103');
+  });
+
   test('84: Vote now opens the vote @smoke', async ({ app }) => {
     await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();

@@ -36,7 +36,7 @@ import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
-import { PlannerMode, type PlannerEvent } from '@/app/components/duo';
+import { PlannerMode, useLaptopPose, type PlannerEvent } from '@/app/components/duo';
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import { isSkippedOccurrence, occurrenceOn } from '@/lib/recurrenceSkips';
 import { useSystemBack } from '@/lib/backStack';
@@ -296,6 +296,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onOpenResidency,
 }) => {
   const t = useT();
+  const laptopPose = useLaptopPose();
   useCurrency(); // re-render money labels when the band currency changes
   /** The viewer's own fee, on gigs of a band they don't manage (role per event's band). */
   const ownFeeOf = (event: EventData): number | null => {
@@ -1240,6 +1241,30 @@ export const EventsView: React.FC<EventsViewProps> = ({
     </div>
   );
 
+  // Laptop pose: the Planner covers this page, so the polls are answered from its Deck (case 84).
+  const pollCards = activePolls.length > 0 ? (
+    <div className="flex flex-col gap-3">
+      <span className="bw-label-md text-muted-foreground">
+        {t('Rehearsal scheduling ({count})', { count: activePolls.length })}
+      </span>
+      <div className="flex flex-col gap-3">
+        {activePolls.map((poll) => (
+          <RehearsalPollCard
+            key={poll.id}
+            poll={poll}
+            currentUserId={currentUserId || ''}
+            // Case 217: my role in the poll's band, not the active one's.
+            isAdmin={poll.band_id ? adminOfBand(poll.band_id) : !!isAdmin}
+            onConvertProposal={onConvertProposal}
+            onOpenVote={onOpenPoll}
+            onPollUpdated={onPollUpdated}
+            onShowToast={onShowToast}
+          />
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <motion.div
       key="events"
@@ -1258,28 +1283,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       </div>
 
           {/* ═══ ACTIVE REHEARSAL POLLS & PROPOSALS ═══ */}
-          {activePolls.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <span className="bw-label-md text-muted-foreground">
-                {t('Rehearsal scheduling ({count})', { count: activePolls.length })}
-              </span>
-              <div className="flex flex-col gap-3">
-                {activePolls.map((poll) => (
-                  <RehearsalPollCard
-                    key={poll.id}
-                    poll={poll}
-                    currentUserId={currentUserId || ''}
-                    // Case 217: my role in the poll's band, not the active one's.
-                    isAdmin={poll.band_id ? adminOfBand(poll.band_id) : !!isAdmin}
-                    onConvertProposal={onConvertProposal}
-                    onOpenVote={onOpenPoll}
-                    onPollUpdated={onPollUpdated}
-                    onShowToast={onShowToast}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          {!(laptopPose && !searchOpen) && pollCards}
 
           {/* ═══ CALENDAR (GOOGLE CALENDAR LATERAL SCROLLING STYLE) ═══ */}
           <div className="flex flex-col gap-2">
@@ -1785,6 +1789,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       {!searchOpen && (
         <PlannerMode
           events={plannerEvents}
+          polls={pollCards}
           isAdmin={plannerShowsFees}
           selectedDate={plannerDate}
           onSelectDate={selectPlannerDate}
