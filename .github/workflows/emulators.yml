@@ -106,9 +106,6 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.3.app
           xcodebuild -version
-      - name: Boot the simulator (while the app builds)
-        id: sim
-        run: echo "udid=$($CI_SCRIPT ios-sim ${{ matrix.device }})" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -134,6 +131,11 @@ jobs:
           restore-keys: derived-xcode27.3-${{ matrix.device }}-
       - name: Build the simulator App.app
         run: $CI_SCRIPT ios-build web-demo build
+      # After the build: booting alongside pnpm/xcodebuild starved the
+      # 3-core runner (minutes per step).
+      - name: Boot the simulator
+        id: sim
+        run: echo "udid=$($CI_SCRIPT ios-sim ${{ matrix.device }})" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: ~/.maestro
