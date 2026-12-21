@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
-import { ME, openPollDetails, toPollCards } from '../models/poll.steps';
+import { ME, openPollDetails } from '../models/poll.steps';
 
 /**
  * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
@@ -86,7 +86,7 @@ test.describe('member', () => {
   });
 
   test('84: Vote now opens the vote @smoke', async ({ app }) => {
-    await toPollCards(app);
+    await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
     await shot(app, '84');
@@ -94,7 +94,7 @@ test.describe('member', () => {
 
   test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
     // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
-    await toPollCards(app);
+    await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(sheet).toBeVisible();
@@ -219,7 +219,7 @@ test.describe('admin', () => {
     const votes = before.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id).length;
     const options = before.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).length;
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { 'rehearsal_polls.delete': 'fail', 'rehearsal_polls.update': 'fail' }; });
-    await toPollCards(app);
+    await app.tab('Calendar');
     await openPollDetails(app, SEED.poll);
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
     await expect(app.page.getByText(app.t('Delete rehearsal poll?'))).toBeVisible();
@@ -235,10 +235,7 @@ test.describe('admin', () => {
 
   test('310: the rehearsal preview offers the answers the band has (no Maybe) @smoke', async ({ app }) => {
     test.skip(!(await isWide(app)), 'the live preview is on tablets and computers');
-    await app.tab('Create');
-    const menu = app.page.getByRole('dialog').last();
-    await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Rehearsal'))}`, 'i') }).first().click();
-    await app.settle();
+    await openCreate(app, 'New rehearsal');
     const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
     await expect(answers).toBeVisible();
     await expect(answers).toContainText(app.t('Going'));
