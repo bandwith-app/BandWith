@@ -79,6 +79,18 @@ export const inviteWhen = (
 export const eventStartTime = (e: { start_time?: string | null; time?: string | null }): string | null =>
   e.start_time || e.time || null;
 
+/**
+ * The event's day or start time is no longer the one the notice was sent with (review of #734, H1):
+ * one tap would answer for a day or time the member was never shown. A notice with no time field
+ * at all showed no time: the day alone is compared.
+ */
+export const movedSinceNotice = (data: Record<string, unknown> | null | undefined, at: InviteWhen): boolean => {
+  if (at.source !== 'event') return false;
+  const day = (d: unknown) => (typeof d === 'string' ? d.slice(0, 10) : '');
+  const hhmm = (x: unknown) => (typeof x === 'string' && x ? x.slice(0, 5) : null);
+  return day(data?.event_date) !== day(at.date) || (data?.event_time !== undefined && hhmm(data.event_time) !== hhmm(at.time));
+};
+
 /** The date an answer was given for, to tell the admins (rev2 #11): what the sheet showed, not the invitation's copy. */
 export const answeredDate = (shown: InviteWhen | undefined, data: Record<string, unknown> | null | undefined): string | undefined =>
   shown?.date || (typeof data?.event_date === 'string' ? data.event_date : undefined) || undefined;

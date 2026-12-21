@@ -34,6 +34,7 @@ import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
+import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
 import { clearAllSplit, needsYourAnswer } from '@/lib/inboxClear';
 import { useSystemBack } from '@/lib/backStack';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
@@ -91,10 +92,11 @@ interface NotificationDetailModalProps {
   /**
    * Case 115 (Dec 20 feedback): Going answers in one tap, here (the inbox stays on the invite).
    * Case 76: "I can play" on a new-date notice after a no. Resolves false when the answer needs
-   * the sheet (a residency, a day not read from the event): the sheet opens instead. Rejects when
-   * nothing was saved (the app says why).
+   * the sheet (a residency, a day not read from the event): the sheet opens instead. 'unsent':
+   * dealt with, but not sent (kept on this phone, or a newer answer stands). Rejects when nothing
+   * was saved (the app says why).
    */
-  onQuickAnswer?: (notification: NotificationData, status: 'confirmed' | 'declined') => Promise<boolean>;
+  onQuickAnswer?: (notification: NotificationData, status: 'confirmed') => Promise<boolean | 'unsent'>;
   /** Case 298: answers kept on this phone, by event id: shown as sending, not as still to answer. */
   waitingAnswers?: Record<string, 'confirmed' | 'declined'>;
   onOpenPoll?: (notification: NotificationData) => void;
@@ -156,12 +158,16 @@ const isDateReask = (n: NotificationData): boolean =>
   n.type === 'event_update' && n.data?.kind === 'date_changed_declined' && !!n.data?.event_id;
 
 /** The notice's new day and time, and the day it was ("Sat, Jan 23 · 9 PM", "Fri, Jan 22"). */
-const reaskDates = (n: NotificationData): { now: string; was: string | null } => {
+const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was: string | null } => {
   const day = (d: unknown) =>
     typeof d === 'string' && d ? parseLocalDate(d.slice(0, 10)).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
-  const time = typeof n.data?.event_time === 'string' && n.data.event_time ? clockLabel(String(n.data.event_time)) : '';
-  const now = [day(n.data?.event_date) || t('Date TBD'), time].filter(Boolean).join(' · ');
-  return { now, was: day(n.data?.old_date) || null };
+  // Moved again since the notice (review of #734, H1): the event's day and time, "Was" the notice's.
+  const date = moved ? moved.date : n.data?.event_date;
+  const at = moved ? moved.time : n.data?.event_time;
+  const time = typeof at === 'string' && at ? clockLabel(at) : '';
+  const now = [day(date) || t('Date TBD'), time].filter(Boolean).join(' · ');
+  const was = !moved ? day(n.data?.old_date) : day(n.data?.event_date) !== day(date) ? day(n.data?.event_date) : '';
+  return { now, was: was || null };
 };
 
 const cleanNotificationTitle = (title?: string): string => {
@@ -366,8 +372,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // pinned on top under "Needs your answer". "Mark all read" and "Clear all" (#229) leave them.
   // Case 298: an invite whose answer waits on this phone is sending, not still to answer:
   // "Clear all" leaves it too, and doesn't count it as one to answer.
+  // A new-date notice too (case 76: "I can play" with no signal is not yet a Going).
   const waitingOf = (n: NotificationData): 'confirmed' | 'declined' | undefined =>
-    n.type === 'event_invite' && n.data?.event_id ? waitingAnswers?.[String(n.data.event_id)] : undefined;
+    (n.type === 'event_invite' || isDateReask(n)) && n.data?.event_id ? waitingAnswers?.[String(n.data.event_id)] : undefined;
   const needsAnswer = (n: NotificationData) => needsYourAnswer(n) && !waitingOf(n);
   const clearSplit = clearAllSplit(allNotifications.filter((n) => !waitingOf(n)));
   const pinned = displayedNotifications.filter(needsAnswer);
@@ -397,7 +404,19 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { user: authUser } = useAuth();
   const inviteEventId =
     detailNotif?.type === 'event_invite' && detailNotif.data?.event_id ? String(detailNotif.data.event_id) : null;
-  const inviteLineup = useLineupSoFar(inviteEventId, detailNotif ? notificationBandId(detailNotif) : null, authUser?.id);
+  // My answer is read for a new-date notice too (case 76: it must not ask again once answered).
+  const answerEventId = inviteEventId ?? (detailNotif && isDateReask(detailNotif) ? String(detailNotif.data?.event_id) : null);
+  // Read again after an answer, and each time the inbox opens (review of #734, H2).
+  const [lineupRead, setLineupRead] = useState(0);
+  const answerLineup = useLineupSoFar(isOpen ? answerEventId : null, detailNotif ? notificationBandId(detailNotif) : null, authUser?.id, lineupRead);
+  const inviteLineup = inviteEventId ? answerLineup : null;
+  // The event's day and time as this phone has them now, and whether the notice still says them
+  // (review of #734, H1). A residency's nights are read on their own.
+  const askedWhen =
+    detailNotif && answerEventId && !isResidencyInvite(detailNotif.data)
+      ? inviteWhen(detailNotif.data, findCalendarEvent(ownEvents, answerEventId))
+      : null;
+  const movedWhen = askedWhen && movedSinceNotice(detailNotif?.data, askedWhen) ? askedWhen : null;
   // A residency invite (final total audit 12-18 #7): the pay as it is now, in the nights' own
   // currency (the invite keeps the fee it was sent with and carries no currency). Until it is
   // read, no amount: never the band's currency guessed.
@@ -776,8 +795,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     const d = detailNotif.data as Record<string, any>;
                     // A residency invite sent from "Edit all upcoming nights" has no event_date: its
                     // nights, as read, are its dates (Codex 12-18 F3).
-                    const hasEventData = !!d.event_date || !!residencyKey;
-                    const firstDate = d.event_date ? String(d.event_date) : residencyNights?.[0]?.date;
+                    // Moved since the notice: the page shows the event's day and time now (H1).
+                    const noticeDate = movedWhen?.date ?? (d.event_date ? String(d.event_date) : '');
+                    const noticeTime = movedWhen ? movedWhen.time : d.event_time ? String(d.event_time) : null;
+                    const hasEventData = !!noticeDate || !!residencyKey;
+                    const firstDate = noticeDate || residencyNights?.[0]?.date;
                     const hasGenericFields = !!(d.invitee_email || d.inviter_name || d.member_name);
 
                     if (!hasEventData && !hasGenericFields) return inviteLineup ? <LineupSoFar lineup={inviteLineup} /> : null;
@@ -789,7 +811,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     // Figma "Timings": load-in · soundcheck · start, only the ones we have.
                     const loadIn = (d.load_in_time as string | undefined) || calEvent?.loadInTime;
                     const soundcheck = (d.soundcheck_time as string | undefined) || calEvent?.soundcheckTime;
-                    const start = d.event_time ? String(d.event_time) : undefined;
+                    const start = noticeTime || undefined;
                     const timings = [
                       loadIn && t('Load-in {time}', { time: clockLabel(loadIn) || loadIn }),
                       soundcheck && t('Soundcheck {time}', { time: clockLabel(soundcheck) || soundcheck }),
@@ -810,9 +832,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       eventTitle.trim().toLowerCase() !== cleanNotificationTitle(detailNotif.title).trim().toLowerCase();
 
                     // Conflicts: only when we actually have the user's calendar.
-                    const canCheckConflicts = isInvite && !!d.event_date && Array.isArray(calendarEvents);
+                    const canCheckConflicts = isInvite && !!noticeDate && Array.isArray(calendarEvents);
                     const conflicts = canCheckConflicts
-                      ? findEventConflicts(calendarEvents, { eventId, date: String(d.event_date) })
+                      ? findEventConflicts(calendarEvents, { eventId, date: noticeDate })
                       : [];
 
                     return (
@@ -917,7 +939,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                               eventId,
                               title: eventTitle || cleanNotificationTitle(detailNotif.title),
                               bandName: bandOf(detailNotif) || null,
-                              date: String(d.event_date).slice(0, 10),
+                              date: noticeDate.slice(0, 10),
                               loadIn: loadIn || null,
                               soundcheck: soundcheck || null,
                               start: start || null,
@@ -933,30 +955,56 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     ) : null;
   // Already answered (here, in the RSVP sheet or on the gig): say what, and
   // offer to change it instead of asking again.
-  // Case 115: a one-tap Going shows at once (the lineup is read again behind it).
-  const [quick, setQuick] = useState<{ id: string; status: 'in' | 'out' } | null>(null);
+  // Case 115: a one-tap Going shows at once, until the lineup is read again behind it. Only an
+  // answer really sent, and never over a later one (review of #734, H2): `seen` is the lineup on
+  // screen when it was sent, so the next one read wins.
+  const [quick, setQuick] = useState<{ id: string; seen: unknown } | null>(null);
   const [quickBusy, setQuickBusy] = useState(false);
+  const lineupRef = useRef(answerLineup);
+  lineupRef.current = answerLineup;
+  useEffect(() => {
+    if (!isOpen) setQuick(null);
+  }, [isOpen]);
   const detailWaiting = detailNotif ? waitingOf(detailNotif) : undefined;
-  const myInviteAnswer =
-    (detailNotif && quick?.id === detailNotif.id ? quick.status : undefined) ?? inviteLineup?.people.find((p) => p.isViewer)?.status;
-  const answeredInvite = myInviteAnswer === 'in' || myInviteAnswer === 'maybe' || myInviteAnswer === 'out';
+  // An answer that was waiting is gone (sent, or refused): read what the server has.
+  const wasWaiting = useRef(detailWaiting);
+  useEffect(() => {
+    if (wasWaiting.current && !detailWaiting) setLineupRead((v) => v + 1);
+    wasWaiting.current = detailWaiting;
+  }, [detailWaiting]);
+  const quickShown = !!quick && quick.id === detailNotif?.id && quick.seen === answerLineup;
+  const myInviteAnswer = quickShown ? 'in' : answerLineup?.people.find((p) => p.isViewer)?.status;
+  const reaskWhen = detailNotif && isDateReask(detailNotif) ? reaskDates(detailNotif, movedWhen ?? undefined) : null;
+  // A new-date notice's question stays while I am still out; an invite shows any answer given.
+  const answered = myInviteAnswer === 'in' || myInviteAnswer === 'maybe' || (!reaskWhen && myInviteAnswer === 'out');
   // The sheet only when it has something to add (115 D): another date on the same day.
+  const conflictDate = movedWhen?.date ?? (detailNotif?.data?.event_date ? String(detailNotif.data.event_date) : '');
   const detailConflicts =
-    detailNotif && (detailNotif.type === 'event_invite' || isDateReask(detailNotif)) && detailNotif.data?.event_date && Array.isArray(calendarEvents)
-      ? findEventConflicts(calendarEvents, { eventId: String(detailNotif.data.event_id ?? ''), date: String(detailNotif.data.event_date) })
+    detailNotif && answerEventId && conflictDate && Array.isArray(calendarEvents)
+      ? findEventConflicts(calendarEvents, { eventId: answerEventId, date: conflictDate })
       : [];
-  /** One tap: answered here when it can be, else the sheet with the answer picked. */
-  const answerNow = async (n: NotificationData, status: 'confirmed' | 'declined') => {
+  const openSheet = (n: NotificationData, preset?: 'confirmed' | 'declined') => {
+    setQuick(null);
+    onOpenRSVP?.(n, preset);
+  };
+  /**
+   * One tap: answered here when it can be, else the sheet with the answer picked. Moved since the
+   * notice: the sheet, which shows the day and time it would answer for (H1).
+   */
+  const answerNow = async (n: NotificationData) => {
     if (quickBusy) return;
-    if (!onQuickAnswer || detailConflicts.length > 0) {
-      onOpenRSVP?.(n, status);
+    if (!onQuickAnswer || movedWhen || detailConflicts.length > 0) {
+      openSheet(n, 'confirmed');
       return;
     }
     setQuickBusy(true);
     try {
-      const done = await onQuickAnswer(n, status);
-      if (!done) onOpenRSVP?.(n, status);
-      else setQuick({ id: n.id, status: status === 'confirmed' ? 'in' : 'out' });
+      const done = await onQuickAnswer(n, 'confirmed');
+      if (done === false) openSheet(n, 'confirmed');
+      else {
+        if (done === true) setQuick({ id: n.id, seen: lineupRef.current });
+        setLineupRead((v) => v + 1);
+      }
     } catch {
       // Not saved: the app said why; the buttons stay.
     } finally {
@@ -964,11 +1012,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     }
   };
   const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
-  const reaskWhen = detailNotif && isDateReask(detailNotif) ? reaskDates(detailNotif) : null;
   const renderDetailCta = () =>
-    detailNotif?.type === 'event_invite' && detailWaiting ? (
-                // Case 298: kept on this phone, sent when the signal is back.
-                <div className="flex flex-col gap-3" data-testid="inbox-answer-waiting">
+    detailNotif && detailWaiting ? (
+                // Case 298 (and 76): kept on this phone, sent when the signal is back.
+                <div className="flex flex-col gap-3" data-testid={reaskWhen ? 'reask-answer' : 'inbox-answer-waiting'}>
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-sm text-muted-foreground shrink-0">{t('Your answer')}</span>
                     <span className="bw-body-sm text-foreground text-right min-w-0">
@@ -976,40 +1023,31 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     </span>
                   </div>
                   {onOpenRSVP && (
-                    <PillButton variant="outline" onClick={() => onOpenRSVP(detailNotif, detailWaiting)}>
+                    <PillButton variant="outline" onClick={() => openSheet(detailNotif, detailWaiting)}>
                       {t('Change your answer')}
                     </PillButton>
                   )}
                 </div>
-    ) : reaskWhen && detailNotif ? (
+    ) : reaskWhen && detailNotif && !(answered && onOpenRSVP) ? (
                 // Case 76: the new date of a gig I said no to, answered from the notice.
                 <div className="flex flex-col gap-3" data-testid="reask-answer">
-                  {quick?.id === detailNotif.id ? (
-                    <span className="inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm bg-success text-success-foreground" aria-label={t('Your RSVP')}>
-                      <Check className="w-4 h-4 shrink-0" aria-hidden />
-                      <span className="truncate">{t('Going')}</span>
-                    </span>
-                  ) : (
-                    <>
-                      <div className="flex items-baseline justify-between gap-3 min-w-0">
-                        <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
-                        {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <PillButton variant="outline" className="flex-[0_0_40%]" onClick={() => { onMarkAsRead?.(detailNotif.id); backToListOrClose(); }}>
-                          {t('Still can’t')}
-                        </PillButton>
-                        <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} loading={quickBusy} onClick={() => void answerNow(detailNotif, 'confirmed')}>
-                          {t('I can play')}
-                        </PillButton>
-                      </div>
-                    </>
-                  )}
+                  <div className="flex items-baseline justify-between gap-3 min-w-0">
+                    <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
+                    {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <PillButton variant="outline" className="flex-[0_0_40%]" onClick={() => { onMarkAsRead?.(detailNotif.id); backToListOrClose(); }}>
+                      {t('Still can’t')}
+                    </PillButton>
+                    <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} loading={quickBusy} onClick={() => void answerNow(detailNotif)}>
+                      {t('I can play')}
+                    </PillButton>
+                  </div>
                 </div>
-    ) : detailNotif?.type === 'event_invite' && answeredInvite && onOpenRSVP ? (
+    ) : detailNotif && answerEventId && answered && onOpenRSVP ? (
                 // Side by side when they fit, stacked when they don't: "Change your answer" never
                 // runs past the edge (final total audit 12-18 proof round, phone portrait).
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3" data-testid={reaskWhen ? 'reask-answer' : undefined}>
                   <span
                     className={cn(
                       'inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm flex-[1_0_auto] min-w-0',
@@ -1024,11 +1062,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   </span>
                   {/* Case 115: answered in one tap, a note is one more (the sheet, with the answer kept). */}
                   {myInviteAnswer !== 'maybe' && (
-                    <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
+                    <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
                       {t('Add a note')}
                     </PillButton>
                   )}
-                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && onOpenRSVP(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
+                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
                     {t('Change your answer')}
                   </PillButton>
                 </div>
@@ -1038,7 +1076,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   <PillButton
                     variant="outline"
                     className="flex-[0_0_40%]"
-                    onClick={() => (onOpenRSVP && detailNotif ? onOpenRSVP(detailNotif, 'declined') : handleAction('decline_event'))}
+                    onClick={() => (onOpenRSVP && detailNotif ? openSheet(detailNotif, 'declined') : handleAction('decline_event'))}
                   >
                     {t("Can't make it")}
                   </PillButton>
@@ -1049,7 +1087,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     onClick={() => {
                       // Case 115: one tap answers here; the sheet only for a same-day conflict (or
                       // when the answer needs it). No sheet wired: the direct action.
-                      if (onOpenRSVP && detailNotif) void answerNow(detailNotif, 'confirmed');
+                      if (onOpenRSVP && detailNotif) void answerNow(detailNotif);
                       else handleAction('accept_event');
                     }}
                   >

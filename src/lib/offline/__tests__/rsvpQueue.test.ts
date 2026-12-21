@@ -887,6 +887,7 @@ describe('298: after the app is reopened, a waiting answer is known', () => {
     vi.resetModules();
     q = await import('../syncQueue');
     r = await import('../rsvpQueue');
+    q.setOfflineQueueUser('u1'); // signed in again
     expect(await r.answerWaits('ev1')).toBe(true);
     expect(await r.answerWaits('ev2')).toBe(false);
   });

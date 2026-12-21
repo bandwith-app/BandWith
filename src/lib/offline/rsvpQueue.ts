@@ -310,6 +310,13 @@ export const forgetAnswers = async (ids: string[]): Promise<void> => {
 };
 
 /**
+ * Is an answer for this event kept on this phone, not sent yet (case 298: not asked again, after
+ * the app is reopened too)? An unreadable queue: no.
+ */
+export const answerWaits = async (eventId: string): Promise<boolean> =>
+  (await pendingRsvps().catch(() => [] as QueuedRsvp[])).some((r) => r.eventId === eventId);
+
+/**
  * The answers waiting now, for a lineup read begun at `since` (answersLeftCount()): null when an
  * answer left the queue meanwhile (Codex rev5 of #703 #6). The read is from before that answer was
  * sent or refused: it is read again rather than shown with answers that wait no more.
