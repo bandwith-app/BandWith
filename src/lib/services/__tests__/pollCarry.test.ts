@@ -54,9 +54,9 @@ vi.mock('../bandMemberFees', () => ({ attachMemberFees: async (rows: unknown[]) 
 const syncEventTasks = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 vi.mock('../eventTasks', async (orig) => ({ ...(await orig<typeof import('../eventTasks')>()), syncEventTasks }));
 
-import { createOrPublishAdminPoll, finalizePollIntoRehearsal } from '../rehearsalPolls';
+import { createOrPublishAdminPoll, finalizePollIntoRehearsal, type PollCarry } from '../rehearsalPolls';
 
-const CARRY = {
+const CARRY: PollCarry = {
   tasks: [{ title: 'Bring the new charts', dueOffset: -1 }, { title: 'Book the room', assignedTo: 'bass' }],
   recurrence: 'weekly',
   seriesEnd: { mode: 'after', times: 4 },
