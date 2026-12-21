@@ -31,6 +31,8 @@ import {
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
+import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
+import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
 import { isOutboxId, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
 import {
   type ClaimClient,
@@ -902,6 +904,44 @@ async function sendQuoteBalanceEmail(
   }
 }
 
+/**
+ * 292 (cases 282, 193): a sub with no account, told by email that a request
+ * of theirs was withdrawn. The database queued the row (sub_email_outbox);
+ * it is claimed here (one claimer), marked sent once Resend accepts it and
+ * released when it fails, so the flush tries again. The idempotency key is the
+ * row's: a retry never makes two emails.
+ */
+async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string } | null): Promise<Response> {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const id = typeof data?.outboxId === "string" ? data.outboxId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Missing outboxId");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: rows, error } = await admin.rpc("bw_sub_email_claim", { p_id: id });
+  if (error) throw new HttpError(500, "Could not read the email to send");
+  const row = (Array.isArray(rows) ? rows[0] : rows) as SubWithdrawnRow | null;
+  if (!row?.id) return json({ success: true, skipped: "not to be sent" });
+  try {
+    const email = subWithdrawnEmail(row, appUrl());
+    if (!email) throw new HttpError(422, "The queued email can't be written");
+    const { subject, html } = renderEmail("sub-withdrawn", email.vars);
+    const result = await resend("/emails", {
+      from: FROM_EMAIL,
+      ...REPLY,
+      to: [email.to],
+      subject,
+      html,
+      headers: subUnsubscribeHeaders(Deno.env.get("SUPABASE_URL") ?? "", row.stop_token as string),
+    }, subEmailIdempotencyKey(id));
+    await admin.rpc("bw_sub_email_sent", { p_id: id });
+    console.log("Sub withdrawn email sent:", result.id);
+    return json({ success: true, id: result.id });
+  } catch (e) {
+    await admin.rpc("bw_sub_email_release", { p_id: id });
+    throw e;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -909,6 +949,10 @@ serve(async (req) => {
 
   try {
     const admin = adminClient();
+
+    // A sub's one-click unsubscribe (List-Unsubscribe): no sign-in, no body.
+    const unsubscribed = await answerSubStop(req, appUrl(), (token) => admin.rpc("bw_sub_email_stop", { p_token: token, p_stop: true }));
+    if (unsubscribed) return unsubscribed;
 
     // Database triggers (migration 063) call with a DB-generated secret instead
     // of a user token; the function asks the database whether it matches.
@@ -939,6 +983,10 @@ serve(async (req) => {
     }
     if ((type as string) === "quote_final") {
       return await sendQuoteFinalEmail(admin, caller, requestData as never);
+    }
+    if ((type as string) === "sub_withdrawn") {
+      if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
+      return await sendSubWithdrawn(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

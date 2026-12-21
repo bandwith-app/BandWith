@@ -68,7 +68,9 @@ export async function saveDeputy(bandId: string, input: DeputyInput, id?: string
 }
 
 export async function deleteDeputy(id: string) {
-  const { error } = await supabase.from('band_deputies').delete().eq('id', id);
+  const { data, error } = await supabase.from('band_deputies').delete().eq('id', id).select('id');
+  // Read back: a refusal that deletes no row is not "deleted".
+  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Sub not deleted', code: 'not_written' } };
   return { error };
 }
 
@@ -237,11 +239,77 @@ export async function listCoveredMembers(eventId: string): Promise<string[]> {
   return error ? [] : coveredByDeputies((data || []) as Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]);
 }
 
+/**
+ * 292 (case 196): a sub's request moved to another musician's spot of the same
+ * gig in one step. The server withdraws the old one and opens the new one in
+ * one transaction: when it fails, the first request is still there as it was.
+ */
+export async function moveDeputyRequest(o: { requestId: string; replacesUserId: string; role?: string | null; fee?: number | null }) {
+  const { data, error } = await supabase.rpc('bw_deputy_request_move', {
+    p_request_id: o.requestId,
+    p_replaces_user_id: o.replacesUserId,
+    p_role: o.role ?? null,
+    p_fee: o.fee ?? null,
+  });
+  const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  return { data: row, error };
+}
+
+/** A sub's request still live for a gig to come (case 193): what deleting them withdraws. */
+export interface DeputyLiveGig {
+  requestId: string;
+  eventId: string;
+  title: string;
+  date: string | null;
+  status: DeputyRequestStatus;
+}
+
+const isoDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** The gigs still to come a sub is asked or booked for, soonest first. */
+export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: DeputyLiveGig[]; error: unknown }> {
+  try {
+    const { data, error } = await supabase
+      .from('deputy_requests')
+      .select('id, event_id, status, events(title, event_date)')
+      .eq('deputy_id', deputyId)
+      .in('status', ['pending', 'maybe', 'available']);
+    if (error) return { data: [], error };
+    const today = isoDay();
+    const rows = ((data || []) as any[])
+      .map((r) => ({
+        requestId: String(r.id),
+        eventId: String(r.event_id),
+        title: String(r.events?.title || t('Gig')),
+        date: (r.events?.event_date || null) as string | null,
+        status: r.status as DeputyRequestStatus,
+      }))
+      .filter((g) => !g.date || g.date.slice(0, 10) >= today)
+      .sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')));
+    return { data: rows, error: null };
+  } catch (e) {
+    return { data: [], error: e };
+  }
+}
+
+/** A sub with no account told by message that they're no longer needed (cases 193, 195). */
+export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string }[] }): string {
+  const list = o.gigs.map((g) => `"${g.title}" (${g.dateLabel})`).join(', ');
+  return [
+    t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
+    t("Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!", { gigs: list }),
+  ].join('\n');
+}
+
 export async function cancelDeputyRequest(id: string) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('deputy_requests')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
+  // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
+  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not cancelled', code: 'not_written' } };
   return { error };
 }
 

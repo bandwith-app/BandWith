@@ -202,7 +202,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Tippe bei **Bandmitglieder** in der Zeile der Person auf **⋯** und dann auf **Aus der Band entfernen**. Oder öffne ihre Seite und tippe unten auf **Aus der Band entfernen**.",
-            "Lies das Fenster **Aus der Band entfernen?** und tippe auf **Entfernen**. Tippe auf **Abbrechen**, um die Person zu behalten.",
+            "Lies das Fenster **Aus der Band entfernen?**: Es listet die kommenden Gigs, die die Person verlieren. Tippe auf **Entfernen** oder auf **Abbrechen**, um sie zu behalten. Danach hat jeder dieser Gigs **Ersetzen**, und die anderen Admins bekommen eine Mitteilung mit der Liste.",
           ],
         },
         {
@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Tippe in der Liste auf die Vertretung.",
             "Ändere die Felder und tippe auf **Speichern**.",
-            "Zum Löschen tippe auf **Vertretung löschen** und dann bei „Vertretung löschen?“ auf **Löschen**.",
+            "Zum Löschen tippe auf **Vertretung löschen**. Das Fenster listet die Gigs, für die sie gebucht oder angefragt ist, und wer sie informiert: die App bei einer Vertretung auf BandWith, unsere E-Mail bei nur einer E-Mail-Adresse, wenn sie geantwortet hat; bei nur einer Telefonnummer bereitet BandWith die Nachricht vor. Tippe auf **Löschen und … Bescheid geben** (oder **Behalten**).",
           ],
         },
         {
@@ -426,7 +426,7 @@ const people: AreaText = {
             "Tippe neben dem Mitglied, das abgesagt hat, auf **Vertretung finden**. Das Fenster zeigt „Ersatz für {name}“ und die Vertretungen der Band, die mit demselben Instrument zuerst. Gib die **Angebotene Gage** ein oder lass das Feld leer, um jeder Vertretung ihre übliche Gage anzubieten.",
             "Bei einer Vertretung auf BandWith tippst du auf **In der App anfragen**. Sie bekommt eine Mitteilung.",
             "Sonst tippe auf **WhatsApp**, **SMS** oder **E-Mail**. Deine Nachrichten-App öffnet sich mit den Gig-Details und dem Antwortlink. Schick die Nachricht von deinem Handy.",
-            "Komm zurück zu BandWith. Die Antwort der Vertretung erscheint unter ihrem Namen: **Angefragt · noch keine Antwort**, **Verfügbar**, **Gibt später Bescheid** oder **Kann nicht**, mit ihrer Notiz.",
+            "Komm zurück zu BandWith. Die Antwort der Vertretung erscheint unter ihrem Namen: **Angefragt · noch keine Antwort**, **Angenommen**, **Gibt später Bescheid** oder **Kann nicht**, mit ihrer Notiz.",
           ],
         },
         {
@@ -437,7 +437,7 @@ const people: AreaText = {
             "Nach einer Zusage senden die Buttons stattdessen die Zusammenfassung (**Zusammenfassung senden**, **Zusammenfassung in der App**) mit der ganzen Adresse und dem Kalenderlink.",
             "Änderst du Datum, Zeiten oder Location nach der Antwort, wird die Vertretung markiert: „Der Gig hat sich nach der Antwort geändert: Schick das Update.“ Die Buttons senden dann das Update (**Update senden**, **Update in der App**).",
             "BandWith informiert Vertretungen auch von selbst. Eine Vertretung auf BandWith bekommt einen Push, wenn sich Datum, Zeiten oder Location ändern, auch vor ihrer Antwort. Eine Vertretung ohne Konto bekommt eine E-Mail an die für sie gespeicherte Adresse, wenn sich Datum, Zeiten oder Location ändern, wenn der Gig abgesagt wird, und am Tag vor dem Gig, wenn sie zugesagt hat. Nach einer Zusage oder „noch unsicher“ zeigt ihr Link auch die Hinweise der Band.",
-            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück; eine verknüpfte Vertretung bekommt eine Mitteilung.",
+            "**Link kopieren** kopiert den Antwortlink. **Anfrage absagen** zieht die Anfrage zurück: Eine verknüpfte Vertretung bekommt eine Mitteilung, eine mit nur E-Mail-Adresse, die geantwortet hat, unsere E-Mail. Bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst (**Buchung von … stornieren?**); bei nur einer Telefonnummer ist danach die Nachricht bereit. Die vereinbarte Gage bleibt, wie sie war, bis du absagst.",
             "Das Besetzungsfenster listet jede offene Anfrage unter **Angefragte Aushilfen**.",
           ],
         },

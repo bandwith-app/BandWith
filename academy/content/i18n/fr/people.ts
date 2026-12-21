@@ -202,7 +202,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Sur **Membres du groupe**, touche **⋯** sur la ligne de la personne et touche **Retirer du groupe**. Ou ouvre sa page et touche **Retirer du groupe** en bas.",
-            "Lis la feuille **Retirer du groupe ?** et touche **Retirer**. Touche **Annuler** pour la garder.",
+            "Lis la feuille **Retirer du groupe ?** : elle liste les concerts à venir qui la perdent. Touche **Retirer**, ou **Annuler** pour la garder. Ensuite, chacun de ces concerts a **Remplacer**, et les autres admins reçoivent une notification avec la liste.",
           ],
         },
         {
@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Touche le remplaçant dans la liste.",
             "Change les champs et touche **Enregistrer**.",
-            "Pour supprimer, touche **Supprimer le remplaçant**, puis **Supprimer** dans « Supprimer le remplaçant ? ».",
+            "Pour supprimer, touche **Supprimer le remplaçant**. La feuille liste les concerts où il est réservé ou demandé, et qui le prévient : l’app pour un remplaçant sur BandWith, notre e-mail pour celui qui n’a qu’un e-mail et a répondu ; pour celui qui n’a qu’un téléphone, BandWith prépare le message. Touche **Supprimer et prévenir …** (ou **Garder**).",
           ],
         },
         {
@@ -426,7 +426,7 @@ const people: AreaText = {
             "À côté du membre qui a refusé, touche **Trouver un remplaçant**. La feuille affiche « À la place de {name} » et les remplaçants du groupe, ceux qui jouent le même instrument en premier. Saisis le **Cachet proposé**, ou laisse-le vide pour proposer à chaque remplaçant son cachet habituel.",
             "Pour un remplaçant sur BandWith, touche **Demander dans l'app**. Il reçoit une notification.",
             "Sinon, touche **WhatsApp**, **SMS** ou **E-mail**. Ton app de messagerie s’ouvre avec les détails du concert et le lien de réponse déjà remplis. Envoie-le depuis ton téléphone.",
-            "Reviens sur BandWith. La réponse du remplaçant apparaît sous son nom : **Demandé · pas encore de réponse**, **Dispo**, **Confirmera plus tard** ou **Je ne peux pas**, avec son message.",
+            "Reviens sur BandWith. La réponse du remplaçant apparaît sous son nom : **Demandé · pas encore de réponse**, **Accepté**, **Confirmera plus tard** ou **Je ne peux pas**, avec son message.",
           ],
         },
         {
@@ -437,7 +437,7 @@ const people: AreaText = {
             "Après un oui, les boutons envoient plutôt le récapitulatif (**Envoyer le récapitulatif**, **Récap dans l'app**) avec l’adresse complète et le lien d’agenda.",
             "Si tu changes la date, les horaires ou la salle après sa réponse, le remplaçant est signalé « La date a changé après sa réponse : envoie-lui la mise à jour. » Les boutons envoient la mise à jour (**Envoyer la mise à jour**, **Mise à jour dans l'app**).",
             "BandWith prévient aussi les remplaçants tout seul. Un remplaçant sur BandWith reçoit un push quand la date, les horaires ou la salle changent, même avant de répondre. Un remplaçant sans compte reçoit un email, à l’adresse enregistrée pour lui, quand la date, les horaires ou la salle changent, quand le concert est annulé, et la veille du concert s’il a dit oui. Après un oui ou un « pas encore sûr », son lien affiche aussi les notes du groupe.",
-            "**Copier le lien** copie le lien de réponse. **Annuler la demande** la retire ; un remplaçant relié reçoit une notification.",
+            "**Copier le lien** copie le lien de réponse. **Annuler la demande** la retire : un remplaçant relié reçoit une notification, et celui qui n’a qu’un e-mail et a répondu reçoit notre e-mail. Pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord (**Annuler la réservation de … ?**) ; pour celui qui n’a qu’un téléphone, le message est ensuite prêt. Le cachet convenu reste tel quel tant que tu n’annules pas.",
             "La feuille du line-up liste toutes les demandes en cours sous **Remplaçants contactés**.",
           ],
         },

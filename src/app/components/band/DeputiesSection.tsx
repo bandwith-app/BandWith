@@ -6,16 +6,22 @@ import { PillButton, PillField } from '@/app/components/bw/Form';
 import {
   deleteDeputy,
   deputiesUnavailable,
+  deputyWithdrawnText,
   getDeputy,
   listDeputies,
+  listDeputyLiveGigs,
   revokeDeputyLinks,
   saveDeputy,
   unlinkDeputy,
   type Deputy,
+  type DeputyLiveGig,
 } from '@/lib/services/deputies';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
+import { TellSubButtons } from './TellSubButtons';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
+import { must, useLoad } from '@/lib/loadState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
 
@@ -41,6 +47,18 @@ export const DeputiesSection: React.FC<{
   const [saving, setSaving] = React.useState(false);
   const [confirm, setConfirm] = React.useState<'delete' | 'unlink' | 'revoke' | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  // Case 193: before a sub is deleted, the gigs to come they are booked or asked
+  // for (never an empty list when they can't be read); after it, a sub with no
+  // account and only a phone is written to by the admin.
+  // useLoad (#739): read while "Delete sub?" is open for this sub; an older
+  // read coming late is dropped (L8, review of #736).
+  const deletingId = confirm === 'delete' && editing && editing !== 'new' ? editing.id : null;
+  const liveLoad = useLoad(async () => must(await listDeputyLiveGigs(String(deletingId))), [deletingId], { enabled: !!deletingId });
+  const liveGigs: { state: 'loading' | 'ok' | 'failed'; gigs: DeputyLiveGig[] } =
+    liveLoad.status === 'ready'
+      ? { state: 'ok', gigs: liveLoad.data }
+      : { state: liveLoad.status === 'error' ? 'failed' : 'loading', gigs: [] };
+  const [tellAfter, setTellAfter] = React.useState<{ deputy: Deputy; text: string } | null>(null);
 
   const load = React.useCallback(async () => {
     const { data, error: e } = await listDeputies(bandId);
@@ -66,6 +84,7 @@ export const DeputiesSection: React.FC<{
   const open = (d: Deputy | 'new', instrument = '') => {
     setEditing(d);
     setConfirm(null);
+    setTellAfter(null);
     setNotice(null);
     setError(null);
     setForm(
@@ -107,6 +126,21 @@ export const DeputiesSection: React.FC<{
     void load();
   };
 
+  const askDelete = () => {
+    if (!editing || editing === 'new') return;
+    setError(null);
+    setConfirm('delete');
+  };
+  const gigDay = (day: string | null) => {
+    if (!day) return t('Date to be confirmed');
+    const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  const deleting = editing && editing !== 'new' ? editing : null;
+  const deletingName = deleting?.name ?? t('This sub');
+  const hasGigs = liveGigs.state === 'ok' && liveGigs.gigs.length > 0;
+  const phoneOnly = !!deleting && !deleting.user_id && !deleting.email && !!deleting.phone;
+
   const remove = async () => {
     if (!editing || editing === 'new') return;
     setSaving(true);
@@ -116,8 +150,18 @@ export const DeputiesSection: React.FC<{
       setError(t('Could not delete. Try again.'));
       return;
     }
-    setEditing(null);
     void load();
+    // The server cancels their requests (270): one on BandWith hears it in the app,
+    // one with an email gets ours (292). Only a phone: the admin writes to them.
+    if (hasGigs && phoneOnly) {
+      setTellAfter({
+        deputy: editing,
+        text: deputyWithdrawnText({ deputyName: editing.name, bandName: bandName || '', gigs: liveGigs.gigs.map((g) => ({ title: g.title, dateLabel: gigDay(g.date) })) }),
+      });
+      setConfirm(null);
+      return;
+    }
+    setEditing(null);
   };
 
   // The deputy's BandWith account (086), cleared by an admin when the wrong
@@ -282,17 +326,26 @@ export const DeputiesSection: React.FC<{
         open={!!editing}
         onClose={close}
         overline={bandName}
-        title={editing === 'new' ? t('New sub') : confirm === 'delete' ? t('Delete sub?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit sub')}
+        title={editing === 'new' ? t('New sub') : tellAfter ? t('{name} deleted', { name: tellAfter.deputy.name }) : confirm === 'delete' ? t('Delete sub?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit sub')}
         zIndex={102}
         footer={
-          confirm ? (
-            <div className="grid grid-cols-2 gap-2">
+          tellAfter ? (
+            <PillButton variant="white" onClick={() => { setTellAfter(null); setEditing(null); }}>
+              {t('Done')}
+            </PillButton>
+          ) : confirm === 'delete' && liveGigs.state !== 'ok' ? (
+            <PillButton variant="white" onClick={() => setConfirm(null)} disabled={saving}>
+              {t('Keep')}
+            </PillButton>
+          ) : confirm ? (
+            // A long "Delete and tell …" gets the whole width (phone), above Keep.
+            <div className={confirm === 'delete' && hasGigs ? 'flex flex-col-reverse gap-2' : 'grid grid-cols-2 gap-2'}>
               <PillButton variant="white" onClick={() => setConfirm(null)} disabled={saving}>
-                {t('Cancel')}
+                {confirm === 'delete' && hasGigs ? t('Keep') : t('Cancel')}
               </PillButton>
               {confirm === 'delete' ? (
                 <PillButton variant="danger" loading={saving} icon={<Trash2 className="w-4 h-4" />} onClick={remove}>
-                  {t('Delete')}
+                  {hasGigs ? t('Delete and tell {name}', { name: deletingName }) : t('Delete')}
                 </PillButton>
               ) : confirm === 'revoke' ? (
                 <PillButton variant="danger" loading={saving} onClick={revoke}>
@@ -310,7 +363,7 @@ export const DeputiesSection: React.FC<{
                 {editing === 'new' ? t('Add sub') : t('Save')}
               </PillButton>
               {editing && editing !== 'new' && (
-                <PillButton variant="danger" size="md" icon={<Trash2 className="w-4 h-4" />} onClick={() => setConfirm('delete')}>
+                <PillButton variant="danger" size="md" icon={<Trash2 className="w-4 h-4" />} onClick={askDelete}>
                   {t('Delete sub')}
                 </PillButton>
               )}
@@ -318,10 +371,60 @@ export const DeputiesSection: React.FC<{
           )
         }
       >
-        {confirm === 'delete' ? (
-          <p className="bw-body-md text-sheet-foreground/80">
-            {t("{name} is removed from the band's list. You can add them again later.", { name: editing && editing !== 'new' ? editing.name : t('This sub') })}
-          </p>
+        {tellAfter ? (
+          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+            <p>{t('{name} doesn’t know yet: send them a message. Their spots are open for another sub.', { name: tellAfter.deputy.name })}</p>
+            <TellSubButtons
+              name={tellAfter.deputy.name}
+              phone={tellAfter.deputy.phone}
+              email={tellAfter.deputy.email}
+              subject={bandName || t('Gig')}
+              text={tellAfter.text}
+            />
+          </div>
+        ) : confirm === 'delete' ? (
+          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+            {liveGigs.state === 'loading' ? (
+              <p role="status" className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden />
+                {t('Checking {name}’s gigs…', { name: deletingName })}
+              </p>
+            ) : liveGigs.state === 'failed' ? (
+              <LoadFailed compact message={t('Couldn’t check {name}’s gigs.', { name: deletingName })} onRetry={liveLoad.retry} />
+            ) : hasGigs ? (
+              <>
+                <p>{t('{name} is booked or asked for these gigs:', { name: deletingName })}</p>
+                <ul className="flex flex-col gap-2" aria-label={t('Gigs {name} is booked or asked for', { name: deletingName })}>
+                  {liveGigs.gigs.map((g) => (
+                    <li key={g.requestId} className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
+                      <span className="flex-1 min-w-0 flex flex-col">
+                        <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                        <span className="bw-body-sm text-sheet-foreground/70">{gigDay(g.date)}</span>
+                      </span>
+                      <Tag variant={g.status === 'available' ? 'accent' : 'outline'} className="shrink-0">
+                        {g.status === 'available' ? t('Booked') : g.status === 'maybe' ? t('Will confirm later') : t('Asked')}
+                      </Tag>
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {deleting?.user_id
+                    ? t('We tell {name} in the app. The spots open again.', { name: deletingName })
+                    : deleting?.email
+                      ? liveGigs.gigs.some((g) => g.status === 'available' || g.status === 'maybe')
+                        ? t('If {name} answered, we let them know by email that they’re no longer needed. The spots open again.', { name: deletingName })
+                        : // H1 (review of #736): our email goes only to a sub who answered.
+                          t('{name} hasn’t answered yet: their reply link closes. The spots open again.', { name: deletingName })
+                      : deleting?.phone
+                        ? t('{name} has no account: after deleting, send them the message below. The spots open again.', { name: deletingName })
+                        : t('{name} has no account and no phone or email: tell them yourself. The spots open again.', { name: deletingName })}
+                </p>
+              </>
+            ) : (
+              <p>{t("{name} is removed from the band's list. You can add them again later.", { name: deletingName })}</p>
+            )}
+            {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+          </div>
         ) : confirm === 'unlink' ? (
           <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
             <p>

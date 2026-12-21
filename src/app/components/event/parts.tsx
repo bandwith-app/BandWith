@@ -71,6 +71,11 @@ export interface ResolvedMember {
   closedByAdmin?: boolean;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
+  /**
+   * Declined because they are no longer in the band (292 frees a leaver's
+   * gigs to come): reads "NOT IN THE BAND", never "DECLINED" (review of #736, L7).
+   */
+  leftBand?: boolean;
 }
 
 export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; color: string }> = {
@@ -109,19 +114,24 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
     'NOT FREE': t('NOT FREE'),
   };
   const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
-  const status = availability ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label } : base;
-  const declined = member.status === 'declined';
+  const status = member.leftBand
+    ? { label: t('NOT IN THE BAND'), color: 'var(--muted-foreground)' }
+    : availability
+      ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
+      : base;
+  const declined = member.status === 'declined' && !member.leftBand;
+  const faded = member.status === 'declined';
   return (
     <span className="flex items-center gap-3 flex-1 min-w-0 w-full">
       <span
         className={cn(
           'w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-h3 shrink-0',
-          declined && 'opacity-50',
+          faded && 'opacity-50',
         )}
       >
         {member.initials}
       </span>
-      <span className={cn('flex flex-col gap-1 flex-1 min-w-0', declined && 'opacity-60')}>
+      <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
         <span className="bw-label-md truncate">{member.name}</span>
         <span className="bw-body-sm text-muted-foreground truncate">{memberRoleLabel(member.role, t)}</span>
       </span>
