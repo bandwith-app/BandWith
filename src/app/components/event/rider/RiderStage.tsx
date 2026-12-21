@@ -254,16 +254,20 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // what changed since then is mine (a sheet filled before their change still
   // carries their old values for what I didn't touch).
   const editorOpen = !!editingPlot || editingInputs || editingBrings || editingDay || editingMixes;
-  const [editFrom, setEditFrom] = useState<StageData | null>(null);
+  // With it, the revision it was stored at: a save from that editor asks the
+  // server over that revision, so anything saved since (by me elsewhere or by
+  // another admin) is a question, never written over.
+  type Pin = { from: StageData | null; rev: number | null | undefined };
+  const [editPin, setEditPin] = useState<Pin | null>(null);
   const [editWasOpen, setEditWasOpen] = useState(false);
   if (editorOpen !== editWasOpen) {
     setEditWasOpen(editorOpen);
-    setEditFrom(editorOpen ? stage ?? null : null);
+    setEditPin(editorOpen ? { from: stage ?? null, rev: state.storedRevision?.() } : null);
   }
   // After a save that went through, the stored stage is where my next edit
   // starts, even inside one tap (Save, then the next layout) with the editor
   // still open. Opening or closing an editor starts over.
-  const savedFrom = useRef<StageData | null>(null);
+  const savedFrom = useRef<Pin | null>(null);
   // Which part saved last (a conflict closes only that editor), and a delete
   // waiting on a conflict (its Undo comes after Use mine).
   const saveSource = useRef<'plot' | 'other'>('other');
@@ -274,10 +278,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const save = async (next: StageData, source: 'plot' | 'delete' | 'other' = 'other') => {
     saveSource.current = source === 'other' ? 'other' : 'plot';
     if (source !== 'delete') pendingDelete.current = null;
-    const from = savedFrom.current ?? (editorOpen && editFrom ? editFrom : stage ?? undefined);
-    const ok = await state.save(next, from);
+    const pin = savedFrom.current ?? (editorOpen ? editPin : null);
+    const ok = await state.save(next, pin ? pin.from ?? stage ?? undefined : stage ?? undefined, pin?.rev);
     if (ok) {
-      savedFrom.current = state.stored?.() ?? next;
+      savedFrom.current = { from: state.stored?.() ?? next, rev: state.storedRevision?.() };
       pendingDelete.current = null;
     }
     return ok;
@@ -783,12 +787,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ok = !!(await state.resolveConflict?.('mine'));
             });
             if (!ok) return;
-            savedFrom.current = state.stored?.() ?? null;
+            // The plot editor left open under a sheet's conflict keeps its own
+            // start: its save still asks over what changed meanwhile.
+            if (!(saveSource.current === 'other' && editingPlot)) savedFrom.current = { from: state.stored?.() ?? null, rev: state.storedRevision?.() };
             const wasDelete = pendingDelete.current;
             pendingDelete.current = null;
             closeEditors();
-            setDeleted(wasDelete);
-            if (wasDelete) setPlotId(undefined);
+            if (wasDelete) {
+              setDeleted(wasDelete);
+              setPlotId(undefined);
+            }
             setNotice(t('Your changes are saved.'));
             const now = state.stored?.();
             if (ask?.kind === 'leave') ask.go();
@@ -799,10 +807,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         onUseTheirs={() => {
           const ask = plotAsk;
           void state.resolveConflict?.('theirs');
+          const plotStays = saveSource.current === 'other' && !!editingPlot;
           closeEditors();
-          setDeleted(null);
-          // An editor still open (the plot under a sheet's conflict) now starts from theirs.
-          savedFrom.current = editorOpen ? state.stored?.() ?? null : null;
+          // The plot editor left open keeps its own start (its save asks).
+          if (!plotStays) savedFrom.current = null;
           pendingDelete.current = null;
           // Leaving still leaves; my edit is dropped either way.
           if (ask?.kind === 'leave') ask.go();

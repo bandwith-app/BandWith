@@ -365,6 +365,7 @@ marker(m, f, txt) AS (VALUES
   ('300', 'bw_save_event_stage', 'IF v_row.revision IS DISTINCT FROM p_expected THEN'),
   ('300', 'bw_trg_event_stage_revision', 'AND coalesce(current_setting(''bw.stage_save'', true), '''') <> ''1'' THEN'),
   ('300', 'bw_save_event_stage', 'PERFORM set_config(''bw.stage_save'', ''1'', true);'),
+  ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
   ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),

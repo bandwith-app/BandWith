@@ -133,8 +133,12 @@ BEGIN
     NEW.revision := OLD.revision + 1;
   ELSE
     -- Nothing the band sees changed: the stage keeps who changed it last, and when.
+    -- Not a deleted account's id, though: its ON DELETE SET NULL (092) runs
+    -- through here with no one signed in, and the empty value stays.
     NEW.updated_at := OLD.updated_at;
-    NEW.updated_by := OLD.updated_by;
+    IF NEW.updated_by IS NOT NULL THEN
+      NEW.updated_by := OLD.updated_by;
+    END IF;
   END IF;
   RETURN NEW;
 END;

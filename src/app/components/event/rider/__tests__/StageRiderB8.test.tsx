@@ -267,6 +267,47 @@ describe('260: two admins on the same stage', () => {
     await waitFor(() => expect(resolveConflict).toHaveBeenCalledWith('mine'));
   });
 
+  it('the plot editor left open under a sheet\'s conflict still asks over what changed meanwhile', async () => {
+    let rev = 4;
+    const calls: Array<[StageData, StageData | null | undefined, number | null | undefined]> = [];
+    function Live() {
+      const [conflict, setConflict] = useState<EventStageState['conflict']>(null);
+      const state = stateWith(base, {
+        conflict,
+        storedRevision: () => rev,
+        save: async (next: StageData, from?: StageData | null, expected?: number | null) => {
+          calls.push([next, from, expected]);
+          if (calls.length === 1) {
+            setConflict({ by: 'u-marta', byName: 'Marta Reyes', byMe: false, mine, theirs });
+            return false;
+          }
+          return true;
+        },
+        resolveConflict: async () => {
+          // Keep theirs: the hook moves to Marta's revision.
+          rev = 5;
+          setConflict(null);
+          return true;
+        },
+      } as Partial<EventStageState>);
+      return <RiderStageContent state={state} isAdmin eventTitle="Rooftop Session" people={[]} canEditPlot layout="stack" />;
+    }
+    render(<Live />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the stage plot' }));
+    fireEvent.change(screen.getByLabelText('Layout name'), { target: { value: 'Full band XL' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit who brings what' }));
+    const brings = screen.getByRole('dialog', { name: 'Who brings what' });
+    fireEvent.change(within(brings).getByRole('textbox', { name: /BAND BRINGS/ }), { target: { value: 'PA\nLights' } });
+    fireEvent.click(within(brings).getByRole('button', { name: 'SAVE' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Marta changed the stage' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Keep theirs' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Marta changed the stage' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /SAVE PLOT/ }));
+    await waitFor(() => expect(calls.length).toBe(2));
+    // Over the revision the editor opened with, not Marta's: the server asks.
+    expect(calls[1][2]).toBe(4);
+  });
+
   it('a conflict from a sheet keeps unsaved plot changes open', async () => {
     function Live() {
       const [conflict, setConflict] = useState<EventStageState['conflict']>(null);

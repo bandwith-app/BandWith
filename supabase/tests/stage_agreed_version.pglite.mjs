@@ -276,5 +276,10 @@ const g = (await db.query(`SELECT has_function_privilege('anon', 'public.bw_save
   has_column_privilege('authenticated', 'public.event_stage', 'revision', 'SELECT') AS col`).catch(() => ({ rows: [{}] }))).rows[0];
 ok(g.anon_save === false && g.auth_save === true && g.trg1 === false && g.trg2 === false && g.col === true, `grants (${JSON.stringify(g)})`);
 
+// A deleted account leaves no id behind (092's ON DELETE SET NULL runs through the trigger).
+ok((await row(GIG3))?.updated_by === MARTA, 'setup: Marta changed GIG3 last');
+const gone = await db.query(`DELETE FROM auth.users WHERE id = $1`, [MARTA]).catch((e) => e);
+ok(!(gone instanceof Error) && (await row(GIG3))?.updated_by === null, `a deleted account's id is cleared from the stage${gone instanceof Error ? `: ${gone.message}` : ''}`);
+
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);
