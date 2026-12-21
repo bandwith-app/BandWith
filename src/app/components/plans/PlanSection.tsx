@@ -7,7 +7,7 @@ import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
-import { founderLines, useFounderStatus } from '@/lib/founding';
+import { founderCheckoutNote, founderLines, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
@@ -46,8 +46,11 @@ export const PlanSection: React.FC = () => {
   const founding = founderLines(founderStatus, ent, new Date());
   // L7: checkout on the web, L7b in the stores, when the server offers it to this admin (224).
   const buyHere = !!ent?.isAdmin && (checkoutHere() || !!store);
-  const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, ent?.plan);
-  const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, ent?.plan);
+  // Asked again when the plan, who pays it or how it is held changes: a founding band buying
+  // Pro in its free months stays on Pro (a grant becomes a paid plan), and the offer must go.
+  const offerKey = `${ent?.plan ?? ''}:${ent?.source ?? ''}:${ent?.isPayer ? 1 : 0}`;
+  const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, offerKey);
+  const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, offerKey);
   const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
   const storePrices = useStorePrices(store, buyPlans);
   // E-5: the web shows Paddle's prices on the buttons too (the stores' come from RevenueCat).
@@ -193,10 +196,8 @@ export const PlanSection: React.FC = () => {
               <div className="flex flex-col gap-1">
                 <span className="bw-label-md">{o.plan === 'pro' ? t('Choose Pro for this band') : t('Choose Bandleader')}</span>
                 <span className="bw-body-sm">{planIncludes(o.plan, ent, leader?.cap)}</span>
-                <span className="bw-body-sm text-muted-foreground">
-                  {o.offering === 'founder'
-                    ? t('Your founding price applies. The price and any taxes show before you pay.')
-                    : t('The price and any taxes show before you pay.')}
+                <span className="bw-body-sm text-muted-foreground" data-testid="plan-checkout-price-note">
+                  {founderCheckoutNote(o.offering, founderStatus, ent, new Date())}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">

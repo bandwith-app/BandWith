@@ -673,7 +673,7 @@ const people: AreaText = {
             "Zwei Tabs: **Teile** und **Kits** ([[gear-kits]]).",
             "Ein Suchfeld (**Equipment, Mikros, Kabel suchen…**) und Kategorie-Chips mit Zahlen: **Alle**, **Instrumente**, **Kabel**, **Mikrofone**, **Lautsprecher**, **Ständer**, **Licht**, **Koffer**, die eigenen Kategorien der Band, dann **Sonstiges**.",
             "Jedes Teil: Name, Statuspunkt und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie, „Anz. {count}“ und dem Ort.",
-            "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss, und ein Hinweis unter der Liste sagt, wer sie ändern kann.",
+            "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
           ],
         },
         {
@@ -713,6 +713,7 @@ const people: AreaText = {
             "Keine Kategorie passt? Tippe auf **Eigene** und gib einen **Name der Kategorie** ein (bis zu 40 Zeichen). Sie erscheint dann als Chip für die ganze Band.",
             "Füge, wenn du magst, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzu.",
             "Tippe auf **Teil speichern**.",
+            "Ist ein Kategorie-Chip gewählt, startet das Blatt mit dieser Kategorie. Würde ein Chip oder die Suche das neue Teil verbergen, springt die Liste auf **Alle** zurück und zeigt es ausgewählt, mit „{name} hinzugefügt“.",
           ],
         },
         {
@@ -774,6 +775,7 @@ const people: AreaText = {
             "Gib den **Kit-Name** ein (bis zu 80 Zeichen) und, wenn du magst, **Notizen**, etwa wie es gepackt wird.",
             "Hake unter **Teile aus deinem Equipment** die Teile an. Nutze die Suche, wenn die Liste lang ist.",
             "Tippe auf **Kit erstellen**.",
+            "Noch kein Equipment? **Neues Kit** sagt es, mit **Teile hinzufügen**, das **Equipment hinzufügen** öffnet.",
           ],
         },
         {
@@ -782,7 +784,7 @@ const people: AreaText = {
           items: [
             "Tippe auf das Kit, um es zu öffnen, und dann auf **Ändern**.",
             "Ändere Name, Notizen oder Teile und tippe auf **Änderungen sichern**.",
-            "Zum Löschen tippe auf **Kit löschen** und dann noch einmal (**Nochmal tippen, um das Kit zu löschen**). Die Teile bleiben im Equipment.",
+            "Zum Löschen tippe auf **Kit löschen**. Nutzen kommende Gigs das Kit, listet **{name} löschen?** sie zuerst mit Datum auf: Tippe auf **Löschen** oder auf **Behalten**, um es zu lassen. Das Kit verschwindet dann aus der Liste, mit **Rückgängig** für 10 Sekunden. Die Teile bleiben im Equipment.",
           ],
         },
         {
@@ -820,6 +822,7 @@ const people: AreaText = {
             "Öffne den Gig. Tippe im Bereich **EQUIPMENT-KIT** auf **KIT WÄHLEN** (oder **ÄNDERN**, wenn schon eins gesetzt ist).",
             "Tippe in **Kit für diesen Gig** neben jedem Kit, das du brauchst, auf **Kit hinzufügen**. Tippe auf **Kit hinzugefügt**, um eins wieder zu entfernen.",
             "Tippe auf **Fertig**.",
+            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, hake die Teile an und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig. Hat die Band noch kein Equipment, sagt es, das Equipment zuerst unter **Equipment** hinzuzufügen.",
           ],
         },
         {

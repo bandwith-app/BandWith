@@ -673,7 +673,7 @@ const people: AreaText = {
             "Due schede: **Elementi** e **Kit** ([[gear-kits]]).",
             "Un campo di ricerca (**Cerca attrezzatura, microfoni, cavi…**) e i chip delle categorie con i conteggi: **Tutto**, **Strumenti**, **Cavi**, **Microfoni**, **Casse**, **Supporti**, **Luci**, **Custodie**, le categorie create dalla band, poi **Altro**.",
             "Ogni oggetto: nome, pallino di stato e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria, “qtà {count}” e la posizione.",
-            "Gli oggetti che puoi cambiare hanno un menu **⋯** con **Modifica** ed **Elimina oggetto**. Quelli che non puoi cambiare mostrano un lucchetto, e una nota sotto l’elenco dice chi può modificarli.",
+            "Gli oggetti che puoi cambiare hanno un menu **⋯** con **Modifica** ed **Elimina oggetto**. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
           ],
         },
         {
@@ -713,6 +713,7 @@ const people: AreaText = {
             "Nessuna categoria va bene? Tocca **Personalizzata** e scrivi un **Nome della categoria** (fino a 40 caratteri). Poi compare come chip per tutta la band.",
             "Se vuoi, aggiungi **Numero di serie**, **Data di acquisto**, **Prezzo di acquisto** e **Note**.",
             "Tocca **Salva oggetto**.",
+            "Con un chip di categoria scelto, il foglio parte da quella categoria. Se un chip o la ricerca nasconderebbero il nuovo oggetto, l’elenco torna a **Tutto** e lo mostra selezionato, con “{name} aggiunto”.",
           ],
         },
         {
@@ -774,6 +775,7 @@ const people: AreaText = {
             "Scrivi il **Nome del kit** (fino a 80 caratteri) e, se vuoi, delle **Note**, per esempio come si carica.",
             "Sotto **Elementi dalla strumentazione**, spunta gli oggetti. Usa la ricerca se l’elenco è lungo.",
             "Tocca **Crea kit**.",
+            "Ancora nessuna attrezzatura? **Nuovo kit** lo dice, con **Aggiungi oggetti**, che apre **Aggiungi attrezzatura**.",
           ],
         },
         {
@@ -782,7 +784,7 @@ const people: AreaText = {
           items: [
             "Tocca il kit per aprirlo, poi tocca **Modifica**.",
             "Cambia nome, note o oggetti e tocca **Salva modifiche**.",
-            "Per eliminarlo, tocca **Elimina kit**, poi tocca di nuovo (**Tocca di nuovo per eliminare il kit**). Gli oggetti restano nella strumentazione.",
+            "Per eliminarlo, tocca **Elimina kit**. Se dei prossimi gig usano il kit, **Eliminare {name}?** prima li elenca con le date: tocca **Elimina**, oppure **Tieni** per lasciarlo. Il kit poi esce dall’elenco, con **Annulla** per 10 secondi. Gli oggetti restano nella strumentazione.",
           ],
         },
         {
@@ -820,6 +822,7 @@ const people: AreaText = {
             "Apri il gig. Nella sezione **KIT ATTREZZATURA**, tocca **SCEGLI UN KIT** (o **CAMBIA** se ce n’è già uno).",
             "In **Kit per questo gig**, tocca **Aggiungi kit** accanto a ogni kit che ti serve. Tocca **Kit aggiunto** per toglierne uno.",
             "Tocca **Fatto**.",
+            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, spunta gli oggetti e tocca **Crea kit**. Il nuovo kit va su questo gig. Se la band non ha ancora attrezzatura, dice di aggiungerla prima in **Strumentazione**.",
           ],
         },
         {

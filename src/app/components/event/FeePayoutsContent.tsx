@@ -86,8 +86,12 @@ export const FeePayoutsContent: React.FC<{
   subs?: SubFee[];
   onAddExpense?: () => void;
   onDeleteExpense?: (id: string) => void;
+  /** 185: tapping an expense opens it to correct. */
+  onEditExpense?: (id: string) => void;
   /** The expense being deleted. */
   deletingExpense?: string | null;
+  /** Review L6: a delete of an expense failed: what to say. */
+  expenseError?: string | null;
 }> = ({
   isAdmin,
   feeLabel,
@@ -122,10 +126,14 @@ export const FeePayoutsContent: React.FC<{
   subs = [],
   onAddExpense,
   onDeleteExpense,
+  onEditExpense,
   deletingExpense,
+  expenseError,
 }) => {
   const t = useT();
   const expenseLabels = useExpenseLabels();
+  // Review L8: ids for the kind and amount the expense button is described by.
+  const rowIds = React.useId();
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
@@ -377,18 +385,39 @@ export const FeePayoutsContent: React.FC<{
               {t('EXPENSES · {count}', { count: expenses.length })} · {formatMoney(expenseTotal)}
             </span>
           )}
-          {expenses.map((e) => (
-            <div key={e.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
-              <span className="min-w-0 flex flex-col">
-                <span className="bw-label-sm truncate">{e.title}</span>
-                <span className="bw-body-sm text-muted-foreground truncate">
-                  {e.distance != null && e.distance_unit
-                    ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
-                    : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+          {expenses.map((e) => {
+            const kindId = `${rowIds}-${e.id}-kind`;
+            const amountId = `${rowIds}-${e.id}-amount`;
+            const what = (
+              <>
+                <span className="min-w-0 flex flex-col text-left">
+                  <span className="bw-label-sm truncate">{e.title}</span>
+                  <span id={kindId} className="bw-body-sm text-muted-foreground truncate">
+                    {e.distance != null && e.distance_unit
+                      ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
+                      : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+                  </span>
                 </span>
-              </span>
+                <span id={amountId} className="bw-label-md tabular-nums shrink-0">−{formatMoney(e.amount)}</span>
+              </>
+            );
+            return (
+            <div key={e.id} className="flex items-center justify-between gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
+              {/* 185: the row opens the expense to correct it (amount, kind, description). */}
+              {onEditExpense ? (
+                <button
+                  type="button"
+                  aria-label={t('Edit {name}', { name: e.title })}
+                  aria-describedby={`${kindId} ${amountId}`}
+                  onClick={() => onEditExpense(e.id)}
+                  className="flex-1 min-w-0 flex items-center justify-between gap-3 min-h-11 cursor-pointer"
+                >
+                  {what}
+                </button>
+              ) : (
+                <span className="flex-1 min-w-0 flex items-center justify-between gap-3">{what}</span>
+              )}
               <span className="flex items-center gap-2 shrink-0">
-                <span className="bw-label-md tabular-nums">−{formatMoney(e.amount)}</span>
                 {onDeleteExpense && (
                   <IconButton
                     label={t('Delete {name}', { name: e.title })}
@@ -404,7 +433,13 @@ export const FeePayoutsContent: React.FC<{
                 )}
               </span>
             </div>
-          ))}
+            );
+          })}
+          {expenseError && (
+            <p role="alert" className="bw-body-sm text-destructive">
+              {expenseError}
+            </p>
+          )}
           {onAddExpense && (
             <button
               type="button"

@@ -49,6 +49,7 @@ import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from 
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
+import { useGigCurrency } from '@/app/hooks/useGigCurrency';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
 import { clockLabel } from '@/lib/clock';
 import { englishClockInText } from '@/lib/noticeText';
@@ -396,6 +397,18 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     [residencyKey, residencyRead],
   );
   const nightsPay = residencyNights ? invitePay(residencyNights) : null;
+  // Case 181: a gig invite with no currency of its own reads the gig's saved one, as the answer
+  // sheet does (a EUR gig of a USD band is "€200", never "$200"); none saved: the band's. Until
+  // it is read, no amount.
+  const inviteOwnCurrency = /^[A-Za-z]{3}$/.test(String(detailNotif?.data?.currency ?? '').trim());
+  // Review L6: an invite with no fee to show has no amount to put a currency on: nothing is read.
+  const inviteHasFee = inviteFeeToShow(detailNotif?.data as Record<string, unknown> | undefined) != null;
+  const inviteGigCurrency = useGigCurrency(residencyKey ? null : inviteEventId, inviteOwnCurrency || !inviteHasFee);
+  const inviteCurrencyKnown = inviteOwnCurrency || !inviteEventId || !!residencyKey || typeof inviteGigCurrency === 'object';
+  const inviteFeeCode = (d: Record<string, unknown>) => {
+    const gig = typeof inviteGigCurrency === 'object' ? inviteGigCurrency.code : null;
+    return inviteFeeCurrency(gig ? { ...d, currency: gig } : d, detailNotif ? notificationBandId(detailNotif) : null, bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency);
+  };
   const nightTimesVary = !!residencyNights && nightTimesDiffer(residencyNights);
 
   // Auto-mark notification as read when viewed in detail (not the one the
@@ -820,7 +833,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                               ) : inviteFeeToShow(d) != null && (
                                 <KV
                                   k={t('Your fee')}
-                                  v={`${currencySymbol(inviteFeeCurrency(d, detailNotif ? notificationBandId(detailNotif) : null, bandsForCurrency as { id?: string; pricing_currency?: string }[] | undefined, activeCurrency))}${inviteFeeToShow(d)!.toLocaleString(intlLocale())}`}
+                                  v={inviteCurrencyKnown ? `${currencySymbol(inviteFeeCode(d))}${inviteFeeToShow(d)!.toLocaleString(intlLocale())}` : '…'}
                                 />
                               )}
                             </>

@@ -18,6 +18,12 @@
  *
  * Admins only: the rows come from bw_money_overview, which refuses anyone
  * else. Everything here is pure.
+ *
+ * One total per currency (case 180, feedback 12-20): given the band's
+ * currency, a gig saved in another one (a EUR gig of a USD band) never goes
+ * into the six numbers or the cash chart; its money is counted apart, per
+ * currency (`otherTotals`), and its lines say the currency they are in. A gig
+ * with no currency recorded is in the band's (as Home does, homeMoney.ts).
  */
 import { payoutDay, payoutState } from '@/lib/payouts';
 import type { ClientInvoice } from '@/quote/types';
@@ -313,6 +319,33 @@ export function limitOverviewRows(rows: OverviewRows, start: string | null): Ove
   };
 }
 
+const isoCode = (c: string | null | undefined): string | null => {
+  const v = String(c ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(v) ? v : null;
+};
+
+/** The gig's currency when it is not the band's (both known); else null: the band's. */
+export const gigOtherCurrency = (g: Pick<OverviewGig, 'currency'>, bandCurrency: string | null | undefined): string | null => {
+  const band = isoCode(bandCurrency);
+  const own = isoCode(g.currency);
+  return band && own && own !== band ? own : null;
+};
+
+/**
+ * The rows in the band's currency (180): the gigs saved in another currency
+ * left out, with their payouts, subs and expenses. No currency known: all.
+ */
+export function bandCurrencyRows(rows: OverviewRows, bandCurrency: string | null | undefined): OverviewRows {
+  const other = new Set(rows.gigs.filter((g) => gigOtherCurrency(g, bandCurrency)).map((g) => g.id));
+  if (other.size === 0) return rows;
+  return {
+    gigs: rows.gigs.filter((g) => !other.has(g.id)),
+    payouts: rows.payouts.filter((p) => !other.has(p.eventId)),
+    deputies: rows.deputies.filter((d) => !other.has(d.eventId)),
+    expenses: rows.expenses.filter((e) => !e.eventId || !other.has(e.eventId)),
+  };
+}
+
 // ------------------------------------------------------------------ the overview
 
 export interface OverviewTotals {
@@ -331,6 +364,8 @@ export interface OverviewTotals {
 
 export interface OverviewGigLine {
   id: string;
+  /** The gig's currency when it is not the band's (180); null: the band's. */
+  currency: string | null;
   title: string;
   date: string;
   client: string | null;
@@ -345,6 +380,8 @@ export interface OverviewGigLine {
 
 export interface OwingClient {
   eventId: string;
+  /** The gig's currency when it is not the band's (180); null: the band's. */
+  currency: string | null;
   quoteId: string | null;
   client: string | null;
   title: string;
@@ -374,13 +411,31 @@ export interface MusicianYear {
   total: number;
   paid: number;
   due: number;
+  /** Their fees on gigs in other currencies, per currency (180): never in `total`. */
+  other: Record<string, number>;
+}
+
+/** The year's numbers of the gigs in one other currency (180). */
+export interface OtherCurrencyTotals {
+  currency: string;
+  booked: number;
+  collected: number;
+  toCollect: number;
+  musicians: number;
+  /** The expenses recorded on those gigs. */
+  expenses: number;
+  net: number;
 }
 
 export interface MoneyOverview {
   year: number;
+  /** In the band's currency. */
   totals: OverviewTotals;
+  /** The gigs in other currencies, one entry per currency (180), by code. */
+  otherTotals: OtherCurrencyTotals[];
   /** The year's booked gigs, by date. */
   gigs: OverviewGigLine[];
+  /** Every booked gig in the rows with something still due, of any year (review M6). */
   owing: OwingClient[];
   /** The twelve months of the year, cash basis. */
   months: OverviewMonth[];
@@ -399,8 +454,9 @@ const daysBetween = (from: string, to: string): number => {
   return Math.round((b - a) / 86_400_000);
 };
 
-export function moneyOverview(rows: OverviewRows, opts: { year: number; today: string }): MoneyOverview {
+export function moneyOverview(rows: OverviewRows, opts: { year: number; today: string; currency?: string | null }): MoneyOverview {
   const { year, today } = opts;
+  const otherOf = (g: OverviewGig) => gigOtherCurrency(g, opts.currency);
   const inYear = (d: string) => d.startsWith(`${year}-`);
   const booked = rows.gigs.filter(isBookedGig);
   const bookedIds = new Set(booked.map((g) => g.id));
@@ -428,20 +484,31 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
   }
 
   const t = { booked: 0, collected: 0, musicians: 0, gigExpenses: 0 };
+  const others = new Map<string, { booked: number; collected: number; musicians: number; expenses: number }>();
   const gigs: OverviewGigLine[] = [];
-  const owing: OwingClient[] = [];
   for (const g of yearGigs) {
     const fee = cents(g.fee);
     const musicians = musiciansOf.get(g.id) ?? 0;
     const expenses = expensesOf.get(g.id) ?? 0;
     const received = receivedCents(g);
     const due = Math.max(0, fee - received);
-    t.booked += fee;
-    t.collected += received;
-    t.musicians += musicians;
-    t.gigExpenses += expenses;
+    const currency = otherOf(g);
+    if (currency) {
+      const o = others.get(currency) ?? { booked: 0, collected: 0, musicians: 0, expenses: 0 };
+      others.set(currency, o);
+      o.booked += fee;
+      o.collected += received;
+      o.musicians += musicians;
+      o.expenses += expenses;
+    } else {
+      t.booked += fee;
+      t.collected += received;
+      t.musicians += musicians;
+      t.gigExpenses += expenses;
+    }
     gigs.push({
       id: g.id,
+      currency,
       title: g.title,
       date: g.date,
       client: g.clientName,
@@ -452,29 +519,35 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       received: money(received),
       due: money(due),
     });
-    if (due > 0) {
-      const asked = !!g.balance?.sentAt;
-      const dueDate = (asked && g.balance?.dueDate) || g.date;
-      const daysLate = Math.max(0, daysBetween(dueDate, today));
-      owing.push({
-        eventId: g.id,
-        quoteId: g.quoteId,
-        client: g.clientName,
-        title: g.title,
-        gigDate: g.date,
-        due: money(due),
-        dueDate,
-        late: daysLate > 0,
-        daysLate,
-        asked,
-        invoice: g.balance?.invoice ?? null,
-      });
-    }
+  }
+  // Clients who owe (review M6): every booked gig with something still due, whatever its year,
+  // so in January December's unpaid balances are still there. Each in its gig's currency (180).
+  const owing: OwingClient[] = [];
+  for (const g of booked) {
+    const due = Math.max(0, cents(g.fee) - receivedCents(g));
+    if (due <= 0) continue;
+    const asked = !!g.balance?.sentAt;
+    const dueDate = (asked && g.balance?.dueDate) || g.date;
+    const daysLate = Math.max(0, daysBetween(dueDate, today));
+    owing.push({
+      eventId: g.id,
+      currency: otherOf(g),
+      quoteId: g.quoteId,
+      client: g.clientName,
+      title: g.title,
+      gigDate: g.date,
+      due: money(due),
+      dueDate,
+      late: daysLate > 0,
+      daysLate,
+      asked,
+      invoice: g.balance?.invoice ?? null,
+    });
   }
   owing.sort((a, b) => Number(b.late) - Number(a.late) || a.dueDate.localeCompare(b.dueDate) || a.eventId.localeCompare(b.eventId));
 
-  // Cash basis: money in and out on the day it was recorded.
-  const byMonth = cashByMonth(rows);
+  // Cash basis: money in and out on the day it was recorded, in the band's currency (180).
+  const byMonth = cashByMonth(bandCurrencyRows(rows, opts.currency));
   const months: OverviewMonth[] = Array.from({ length: 12 }, (_, i) => {
     const key = `${year}-${String(i + 1).padStart(2, '0')}`;
     const m = byMonth.get(key);
@@ -482,19 +555,32 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
   });
   const approxDates = [...byMonth.entries()].some(([key, m]) => key.startsWith(`${year}-`) && m.approx);
 
-  // Per musician, on the year's gigs.
-  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number }>();
+  // Per musician, on the year's gigs; their fees in other currencies apart (180).
+  const currencyOfGig = new Map(yearGigs.map((g) => [g.id, otherOf(g)]));
+  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; other: Record<string, number> }>();
   for (const p of rows.payouts) {
     if (!yearIds.has(p.eventId) || !countsAsMusician(p)) continue;
-    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0 };
+    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, other: {} };
     row.name = row.name ?? p.name;
     row.gigs += 1;
-    row.total += cents(p.fee);
-    if (isPaidOut(p)) row.paid += cents(p.fee);
+    const cur = currencyOfGig.get(p.eventId);
+    if (cur) row.other[cur] = (row.other[cur] ?? 0) + cents(p.fee);
+    else {
+      row.total += cents(p.fee);
+      if (isPaidOut(p)) row.paid += cents(p.fee);
+    }
     people.set(p.userId, row);
   }
   const musicians: MusicianYear[] = [...people.entries()]
-    .map(([userId, r]) => ({ userId, name: r.name, gigs: r.gigs, total: money(r.total), paid: money(r.paid), due: money(r.total - r.paid) }))
+    .map(([userId, r]) => ({
+      userId,
+      name: r.name,
+      gigs: r.gigs,
+      total: money(r.total),
+      paid: money(r.paid),
+      due: money(r.total - r.paid),
+      other: Object.fromEntries(Object.entries(r.other).map(([k, c]) => [k, money(c)])),
+    }))
     .sort((a, b) => b.total - a.total || (a.name ?? '').localeCompare(b.name ?? '') || a.userId.localeCompare(b.userId));
 
   const expenses = t.gigExpenses + otherExpenses;
@@ -512,6 +598,17 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       otherExpenses: money(otherExpenses),
       net: money(t.booked - t.musicians - expenses),
     },
+    otherTotals: [...others.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, o]) => ({
+        currency,
+        booked: money(o.booked),
+        collected: money(o.collected),
+        toCollect: money(o.booked - o.collected),
+        musicians: money(o.musicians),
+        expenses: money(o.expenses),
+        net: money(o.booked - o.musicians - o.expenses),
+      })),
     gigs,
     owing,
     months,

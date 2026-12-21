@@ -26,7 +26,11 @@ export const DeleteChatSheet: React.FC<{
   /** 'neutral': nothing is erased (Remove from my list), so no red button. */
   tone?: 'danger' | 'neutral';
   confirmIcon?: React.ReactNode;
-}> = ({ open, chatName, deleting, onCancel, onConfirm, title, body, confirmLabel, error, tone = 'danger', confirmIcon }) => {
+  /** The way out's own word ("Keep" a kit), instead of Cancel. */
+  cancelLabel?: string;
+  /** Below the text: what it touches, listed (the gigs that use a kit). */
+  children?: React.ReactNode;
+}> = ({ open, chatName, deleting, onCancel, onConfirm, title, body, confirmLabel, error, tone = 'danger', confirmIcon, cancelLabel, children }) => {
   const t = useT();
   const drag = useSheetDrag(onCancel);
   // Android Back and Escape cancel, not close the chat beneath.
@@ -72,6 +76,7 @@ export const DeleteChatSheet: React.FC<{
                     : t('Your messages are deleted for good, for everyone. The chat leaves your list until a new message arrives. It can\'t be undone.'))}
               </span>
             </div>
+            {children}
             {error && (
               <p role="alert" className="bw-label-sm text-sheet-foreground">
                 {error}
@@ -83,7 +88,7 @@ export const DeleteChatSheet: React.FC<{
                 onClick={onCancel}
                 className="min-h-12 rounded-full border border-sheet-foreground/25 bw-button-sm"
               >
-                {t('Cancel')}
+                {cancelLabel ?? t('Cancel')}
               </button>
               <button
                 type="button"

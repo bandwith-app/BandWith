@@ -633,6 +633,10 @@ class DemoQuery implements PromiseLike<Result> {
           && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
           return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
+        // 317: a song or setlist sent twice (a reply lost) meets its own id, like the primary key.
+        if ((this.name === 'songs' || this.name === 'setlists') && rows.some((r) => t.some((x) => x.id === r.id))) {
+          return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${this.name}_pkey"`, details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
+        }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
@@ -1385,6 +1389,12 @@ function demoBandleaderOffer() {
       covered_until: mine ? row?.covered_until ?? null : null,
       other_ends_at: plan !== 'free' && paidRow && other?.payer_user_id !== DEMO_USER.id ? other?.cancel_at ?? other?.current_period_end ?? null : null,
       grant_until: row?.source === 'grant' && plan !== 'free' ? row?.grant_until ?? null : null,
+      // 280: founding months a Bandleader would take (the caller is the band's only admin).
+      founding_until:
+        row?.source === 'grant' && plan !== 'free' && row?.grant_reason === 'founding' && demoFoundingWindowOpen(band) &&
+        !table('band_members').some((r) => r.band_id === band && r.role === 'admin' && r.is_active !== false && r.user_id !== DEMO_USER.id)
+          ? row?.grant_until ?? null
+          : null,
       needs_pro: (plan !== 'free' && row?.source !== 'grant') || at('client_events_month', false) || at('admins', true) || at('storage_mb', true),
     };
   });
@@ -1408,7 +1418,10 @@ function demoCheckoutOffer(band: string, plan: string) {
   if (plan === 'pro') {
     const row = table('band_plans').find((r) => r.band_id === band);
     const grace = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
-    if (row && ['paddle', 'apple', 'google'].includes(String(row.source)) && resolvePlan(row as BandPlanRow, new Date(), typeof grace === 'number' ? grace : null) !== 'free') reason = 'already_paid';
+    const held = !!row && resolvePlan(row as BandPlanRow, new Date(), typeof grace === 'number' ? grace : null) !== 'free';
+    if (held && ['paddle', 'apple', 'google'].includes(String(row!.source))) reason = 'already_paid';
+    // 244 (F15): never over an offer from BandWith; 280 (12-20 #174): except a founding band's free months.
+    else if (held && row!.source === 'grant' && !(row!.grant_reason === 'founding' && demoFoundingWindowOpen(band))) reason = 'granted';
   } else if (table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false).length < 2) {
     reason = 'needs_two_bands';
   } else if (table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'bandleader' && live.includes(String(a.status)))) {
@@ -1439,6 +1452,12 @@ function demoCheckout(band: string, plan: string, period: string, source: 'paddl
   }
   persist();
   return true;
+}
+
+/** 280 bw_founding_window_open: the band's founding months are not over. */
+function demoFoundingWindowOpen(band: string) {
+  const f = table('plan_founders').find((r) => r.band_id === band);
+  return !!f && f.reason === 'founding' && !f.ended_at && Date.parse(String(f.window_until)) > Date.now();
 }
 
 /** 220 bw_founder_status: the band's admins only. */
@@ -1568,6 +1587,8 @@ const receiptOf = (r: Row): { event_id: string; user_id: string; received_at: st
 };
 /** bw_close_unconfirmed_payout (221): an admin may close a payout this long after it was sent. */
 const CLOSE_AFTER_MS = 30 * 86_400_000;
+/** bw_undo_payout_received (281): the member's own "Received" can be undone this long after the tap. */
+const UNDO_RECEIVED_MS = 10 * 60_000;
 /** bw_event_shares_locked (221): a band gig with a fee to collect that the client has not paid in full. */
 const demoSharesLocked = (eventId: unknown): boolean => {
   const e = table('events').find((r) => r.id === eventId);
@@ -2379,6 +2400,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         persist();
       }
       data = [receiptOf(row)];
+      break;
+    }
+    // 281 (12-20 #176): the user's own "Received", undone right after the tap.
+    case 'bw_undo_payout_received': {
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id && r.paid_at);
+      const got = row ? receiptOf(row) : null;
+      if (!row || !got || !got.by_member || row.received_at === undefined) {
+        error = { message: 'No “Received” of yours to undo on this event', code: 'P0002' };
+        break;
+      }
+      if (Date.now() - new Date(got.received_at).getTime() > UNDO_RECEIVED_MS) {
+        error = { message: 'A “Received” can be undone only right after it was tapped', code: 'BW224' };
+        break;
+      }
+      row.received_at = null;
+      persist();
+      data = [{ event_id: row.event_id, user_id: row.user_id, received_at: null, by_member: false, by_admin: false }];
       break;
     }
     // An admin closes a payout sent 30 days ago or more that the musician never confirmed.
