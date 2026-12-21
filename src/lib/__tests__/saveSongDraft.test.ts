@@ -54,6 +54,8 @@ import { saveSongDraft } from '@/lib/songDraftSave';
 import { draftOf } from '@/lib/songDraft';
 import { NotSavedError } from '@/lib/saveAction';
 import { audioKey } from '@/lib/tempoMap';
+import { timingFromBars, validLineTiming } from '@/lib/lineTiming';
+import { rowThenLines } from '@/lib/__fixtures__/liveReadySongs';
 
 const song = (over: Partial<Song> = {}): Song =>
   ({
@@ -212,5 +214,50 @@ describe('case 67: bar 1 belongs to its file', () => {
     db.row = { ...same, tempo_map: null };
     await saveSongDraft(same, { ...draftOf(same), bpm: '133' });
     expect(db.updates[0].changes).not.toHaveProperty('tempo_map');
+  });
+});
+
+describe('new words keep the line timing (case 40, from the editor)', () => {
+  const LYRICS = rowThenLines.lyrics;
+  const synced = timingFromBars(LYRICS, [0, 2, 2, 2, 2, 0, 2, 2], 4);
+  const timed = (over: Partial<Song> = {}) => song({ lyrics: LYRICS, line_timing: synced, ...over } as Partial<Song>);
+
+  it('one word changed: the timing goes with the words, in the same update', async () => {
+    const s = timed();
+    db.row = { ...s };
+    const edited = LYRICS.replace('Every horn a little louder', 'Every bell a little louder');
+    const res = await saveSongDraft(s, { ...draftOf(s), lyrics: edited });
+    expect(db.updates).toHaveLength(1);
+    expect(validLineTiming(db.updates[0].changes.line_timing, edited)).not.toBeNull();
+    expect(validLineTiming(res.saved?.line_timing, edited)).not.toBeNull();
+    expect(res.timing).toEqual({ kept: true, retap: [] });
+  });
+
+  it('a line added: the others keep their time, the new one is named to tap again', async () => {
+    const s = timed();
+    db.row = { ...s };
+    const edited = LYRICS.replace('Calling everyone I know', 'Calling everyone I know\nOne more for the road');
+    const res = await saveSongDraft(s, { ...draftOf(s), lyrics: edited });
+    expect(res.timing?.retap).toHaveLength(1);
+  });
+
+  it('a bandmate saved another field meanwhile: the timing still follows my words', async () => {
+    const s = timed();
+    db.row = { ...s, artist: 'June Carver', updated_at: 't2' };
+    const edited = LYRICS.replace('Every horn a little louder', 'Every bell a little louder');
+    const res = await saveSongDraft(s, { ...draftOf(s), lyrics: edited });
+    expect(db.updates).toHaveLength(2);
+    expect(validLineTiming(db.updates[1].changes.line_timing, edited)).not.toBeNull();
+    expect(res.saved?.artist).toBe('June Carver');
+  });
+
+  it('no timing on the song, or the words not changed: the timing is not written', async () => {
+    const plain = timed({ line_timing: null } as Partial<Song>);
+    db.row = { ...plain };
+    await saveSongDraft(plain, { ...draftOf(plain), lyrics: `${LYRICS}\nMore` });
+    const s = timed();
+    db.row = { ...s };
+    await saveSongDraft(s, { ...draftOf(s), title: 'Ferry Lights 2' });
+    for (const u of db.updates) expect('line_timing' in u.changes).toBe(false);
   });
 });
