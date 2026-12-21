@@ -16,7 +16,7 @@ const editor = (app: App) => app.page.locator('[data-wizard-type=quote]').filter
 /**
  * Whole on screen, and the one thing a tap there reaches: nothing (a docked
  * nav) over its middle or its ends. Scrolled to first, as a hand would (the
- * Duo's laptop pose keeps the actions at the end of the Deck). Works for a
+ * Duo's laptop pose pins the actions to the Deck's bottom edge). Works for a
  * button still disabled (a new quote's Share before a date).
  */
 async function tappable(app: App, button: Locator) {

@@ -103,3 +103,30 @@ test('@smoke the quote editor opened from Quotes: every point of its footer acti
   await app.settle();
   await expectFooterTappable(app, 'from Quotes');
 });
+
+/**
+ * Review of the fix: with the keyboard up (an Android foldable in tabletop
+ * keeps a strip of the Deck above the keys) the pinned bar would cover the
+ * field being typed in, as the keyboard code lifts the field to the strip's
+ * bottom. While typing, the actions go back to the end of the form; with the
+ * keyboard down, focus scrolling keeps a field clear of the pinned bar.
+ */
+test('@smoke the quote editor on the Deck: the actions follow the form while typing, and focus keeps fields clear of them', async ({ app }) => {
+  await app.editDb((db) => {
+    db.events.find((e) => e.id === EVENT_IDS.wedding)!.status = 'tentative';
+  });
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Edit quote');
+  await expect(editor(app)).toBeVisible();
+  await app.settle();
+  const bar = app.page.locator('.bw-fold-deck .bw-deck-actions').filter({ visible: true });
+  test.skip((await bar.count()) === 0, 'No Deck on this profile (only Laptop pose and tent split the screen).');
+  const deckPadding = await bar.first().evaluate((el) => getComputedStyle(el.closest('.bw-fold-deck')!).scrollPaddingBottom);
+  expect(parseFloat(deckPadding), 'the Deck keeps a focused field above its pinned actions').toBeGreaterThan(40);
+  await app.page.evaluate(() => document.documentElement.setAttribute('data-keyboard', 'open'));
+  try {
+    expect(await bar.first().evaluate((el) => getComputedStyle(el).position), 'with the keyboard up the actions are not pinned over the field').toBe('static');
+  } finally {
+    await app.page.evaluate(() => document.documentElement.removeAttribute('data-keyboard'));
+  }
+});
