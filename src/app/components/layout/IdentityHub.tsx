@@ -31,6 +31,7 @@ import {
   Trash2,
   Folder,
   Bell,
+  RotateCcw,
 } from '@/app/components/icons';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar, DotText } from '@/app/components/bw';
@@ -51,7 +52,7 @@ import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/Member
 import { notificationStatusText } from '@/lib/notificationStatus';
 import { usePlan } from '@/lib/usePlan';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
-import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
+import { uploadBandBrandingAsset, getBandPricing, isFallbackPricing, saveBandPricing } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
@@ -205,6 +206,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     : undefined;
   const [uploadingBandLogo, setUploadingBandLogo] = useState(false);
   const [savingBandDetails, setSavingBandDetails] = useState(false);
+  // A logo or home base change also goes on the band's quotes, which needs the band's
+  // prices read first: never the app's defaults written over them (12-20, case 130).
+  const [bandPricesFailed, setBandPricesFailed] = useState(false);
   const bandLogoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -214,6 +218,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandLogoUrl(activeBandDetails?.logo_url || '');
     setEditBandColor(savedBandColor);
     setIsEditingBandDetails(false);
+    setBandPricesFailed(false);
   }, [
     savedBandColor,
     activeBandDetails?.id,
@@ -249,10 +254,21 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     const trimmedName = editBandName.trim();
     if (!trimmedName) return;
     setSavingBandDetails(true);
+    setBandPricesFailed(false);
     try {
       if (activeBandDetails?.id) {
         // "Remove logo": the band had one and the form has none now.
         const logoRemoved = !!activeBandDetails.logo_url && !editBandLogoUrl;
+        // The quotes' copy of the logo and home base changes only with them: a new name
+        // or tagline writes nothing into the price list.
+        const logoChanged = (editBandLogoUrl || '') !== (activeBandDetails.logo_url || '');
+        const cityChanged = editBandCity.trim() !== (activeBandDetails.home_base_address || '').trim() || !!editBandCoords;
+        const currentPricing = logoChanged || cityChanged ? await getBandPricing(activeBandDetails.id) : null;
+        if (currentPricing && isFallbackPricing(currentPricing)) {
+          // The band's prices couldn't be read: nothing is saved, Try again sends it all again.
+          setBandPricesFailed(true);
+          return;
+        }
         await updateBand(activeBandDetails.id, {
           name: trimmedName,
           description: editBandDescription.trim() || undefined,
@@ -262,18 +278,23 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           // Only when changed: the other settings are not rewritten from a copy that may be old.
           ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
         });
-        // Also keep quote PDF branding logo & origin synced
-        const currentPricing = await getBandPricing(activeBandDetails.id);
-        await saveBandPricing({
-          ...currentPricing,
-          band_id: activeBandDetails.id,
-          // Removed here: off the quotes too. A band with no logo of its own keeps the one its quotes have.
-          band_logo_url: logoRemoved ? '' : editBandLogoUrl || currentPricing.band_logo_url || '',
-          band_origin_address: editBandCity.trim() || currentPricing.band_origin_address || '',
-          ...(editBandCoords
-            ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng }
-            : {}),
-        });
+        // Also keep quote PDF branding logo & origin synced: only the keys that changed.
+        if (currentPricing) {
+          await saveBandPricing({
+            ...currentPricing,
+            band_id: activeBandDetails.id,
+            ...(logoChanged
+              ? // Removed here: off the quotes too. A band with no logo of its own keeps the one its quotes have.
+                { band_logo_url: logoRemoved ? '' : editBandLogoUrl || currentPricing.band_logo_url || '' }
+              : {}),
+            ...(cityChanged
+              ? {
+                  band_origin_address: editBandCity.trim() || currentPricing.band_origin_address || '',
+                  ...(editBandCoords ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng } : {}),
+                }
+              : {}),
+          });
+        }
         await refreshBands();
         onBandUpdated?.();
       }
@@ -794,12 +815,33 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
                       />
 
+                      {bandPricesFailed && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                          <p role="alert" className="bw-body-sm text-destructive">
+                            {t("Couldn't load your prices.")}
+                          </p>
+                          <PillButton
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            fullWidth={false}
+                            disabled={savingBandDetails || !editBandName.trim()}
+                            icon={<RotateCcw aria-hidden className="w-3.5 h-3.5" />}
+                          >
+                            {t('Try again')}
+                          </PillButton>
+                        </div>
+                      )}
+
                       <div className="flex items-center gap-3">
                         <PillButton
                           size="md"
                           variant="outline"
                           className="flex-1 min-w-0"
-                          onClick={() => setIsEditingBandDetails(false)}
+                          onClick={() => {
+                            setBandPricesFailed(false);
+                            setIsEditingBandDetails(false);
+                          }}
                         >
                           {t('Cancel')}
                         </PillButton>

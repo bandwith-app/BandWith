@@ -14,7 +14,12 @@ const state = vi.hoisted(() => ({
   settings: { stage_units: 'imperial' } as Record<string, unknown> | null,
   logo: 'https://cdn.example.com/hudson.png' as string | null,
   quoteLogo: 'https://cdn.example.com/hudson.png',
+  // The band's prices couldn't be read: getBandPricing answered the app's defaults (130).
+  pricesFail: false,
 }));
+const getBandPricing = vi.hoisted(() =>
+  vi.fn(async () => ({ band_logo_url: state.quoteLogo, bank_account_number: '000123456789', fallback: state.pricesFail })),
+);
 const saveBandPricing = vi.hoisted(() => vi.fn(async (_p: Record<string, unknown>) => {}));
 const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => ({ data: null, error: null })),
@@ -42,7 +47,8 @@ vi.mock('@/lib/services/notificationPrefs', () => ({
 }));
 vi.mock('@/lib/services/pricing', () => ({
   uploadBandBrandingAsset: vi.fn(),
-  getBandPricing: vi.fn(async () => ({ band_logo_url: state.quoteLogo })),
+  getBandPricing,
+  isFallbackPricing: (s: { fallback?: boolean }) => !!s.fallback,
   saveBandPricing,
 }));
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
@@ -61,6 +67,8 @@ beforeEach(() => {
   state.settings = { stage_units: 'imperial' };
   state.logo = 'https://cdn.example.com/hudson.png';
   state.quoteLogo = 'https://cdn.example.com/hudson.png';
+  state.pricesFail = false;
+  getBandPricing.mockClear();
   updateBand.mockClear();
   saveBandPricing.mockClear();
 });
@@ -102,13 +110,15 @@ describe('Band details: the logo', () => {
     expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: '' });
   });
 
-  it('saving without touching the logo keeps it', async () => {
+  it('saving without touching the logo keeps it, and leaves the price list alone', async () => {
     renderHub();
     openEdit();
     save();
-    await waitFor(() => expect(saveBandPricing).toHaveBeenCalled());
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).toMatchObject({ logo_url: 'https://cdn.example.com/hudson.png' });
-    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/hudson.png' });
+    // Nothing changed for the quotes: only the changed keys are written (12-20, case 130).
+    expect(getBandPricing).not.toHaveBeenCalled();
+    expect(saveBandPricing).not.toHaveBeenCalled();
   });
 
   it('a band with no logo of its own keeps the logo its quotes have', async () => {
@@ -118,8 +128,43 @@ describe('Band details: the logo', () => {
     openEdit();
     expect(screen.queryByRole('button', { name: 'Remove logo' })).toBeNull();
     save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
+    expect(saveBandPricing).not.toHaveBeenCalled();
+  });
+});
+
+// 12-20, case 130: the band's prices couldn't be read (weak signal, no copy here), so
+// getBandPricing answered the app's defaults, and the save wrote them over the band's
+// prices, bank details and signature.
+describe('Band details: the prices could not be read', () => {
+  it('a new name is saved and nothing is written into the price list', async () => {
+    state.pricesFail = true;
+    renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
+    save();
+    await waitFor(() => expect(updateBand).toHaveBeenCalled());
+    expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC' });
+    expect(saveBandPricing).not.toHaveBeenCalled();
+  });
+
+  it('a logo change saves nothing, says so, and Try again saves it once the prices are read', async () => {
+    state.pricesFail = true;
+    renderHub();
+    openEdit();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
+    save();
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your prices.");
+    expect(updateBand).not.toHaveBeenCalled();
+    expect(saveBandPricing).not.toHaveBeenCalled();
+
+    state.pricesFail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(saveBandPricing).toHaveBeenCalled());
-    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: 'https://cdn.example.com/quotes-only.png' });
+    expect(updateBand.mock.calls[0][1]).toHaveProperty('logo_url', null);
+    // The band's own prices, with only the logo changed.
+    expect(saveBandPricing.mock.calls[0][0]).toMatchObject({ band_logo_url: '', bank_account_number: '000123456789' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

@@ -37,6 +37,8 @@ import {
   CLUB_ROCK_SERVICE_PRESETS,
   CORPORATE_JAZZ_PRESETS,
   getBandPricing,
+  isFallbackPricing,
+  resetRatesAndServices,
   saveBandPricing,
   uploadBandBrandingAsset,
   calculateSmartQuote,
@@ -288,6 +290,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  // The band's own prices: until they are read nothing can be saved, so the app's
+  // defaults never replace them (12-20, case 130). Try again reads them again.
+  const [pricesLoad, setPricesLoad] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [pricesAttempt, setPricesAttempt] = useState(0);
+  const pricesReady = pricesLoad === 'ready';
   const [presetFeedback, setPresetFeedback] = useState<string | null>(null);
   const [isSubRateOpen, setIsSubRateOpen] = useState(false);
   // Stage units (src/lib/stageUnits.ts): the band's, until an admin picks here; saved in bands.settings.
@@ -348,19 +355,44 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     strip.scrollTo({ left: target, behavior: 'auto' });
   }, [isOpen, activeTab, tabOrder]);
 
+  // The band whose prices this sheet has read since it opened: a later read (after a save,
+  // or the band's details changing) keeps the form on screen instead of "Loading".
+  const pricesReadForRef = useRef<string | null>(null);
   useEffect(() => {
-    if (isOpen && effectiveBandId) {
-      getBandPricing(effectiveBandId).then((res) => {
+    if (!isOpen || !effectiveBandId) {
+      pricesReadForRef.current = null;
+      setPricesLoad('loading');
+      return;
+    }
+    let current = true;
+    const reread = pricesReadForRef.current === effectiveBandId;
+    if (!reread) setPricesLoad('loading');
+    getBandPricing(effectiveBandId)
+      .then((res) => {
+        if (!current) return;
+        // The app's defaults answered in place of the band's prices (offline, no copy
+        // here): nothing to show or save. Prices already read stay as they are.
+        if (isFallbackPricing(res)) {
+          if (!reread) setPricesLoad('failed');
+          return;
+        }
+        pricesReadForRef.current = effectiveBandId;
         setSettings({
           ...res,
           band_logo_url: res.band_logo_url || selectedBand?.logo_url || '',
           band_origin_address: res.band_origin_address || selectedBand?.home_base_address || '',
         });
         setIsSubRateOpen(Boolean(res.enable_external_sub_rate));
+        setPricesLoad('ready');
+      })
+      .catch(() => {
+        if (current && !reread) setPricesLoad('failed');
       });
-      setConfirmingReset(false);
-    }
-  }, [isOpen, effectiveBandId, selectedBand?.name, selectedBand?.description, selectedBand?.logo_url, selectedBand?.home_base_address]);
+    setConfirmingReset(false);
+    return () => {
+      current = false;
+    };
+  }, [isOpen, effectiveBandId, pricesAttempt, selectedBand?.name, selectedBand?.description, selectedBand?.logo_url, selectedBand?.home_base_address]);
 
   const currencySymbol = symbolFor(settings.currency);
   const distanceUnit = useDistanceUnit();
@@ -508,6 +540,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   }
 
   const handleSave = async () => {
+    // Never the app's defaults over the band's prices: only what was read can be saved.
+    if (!pricesReady) return;
     setSaving(true);
     setSaveError(false);
     let saved: BandPricingSettings;
@@ -541,8 +575,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     if (onSaved) onSaved(saved);
   };
 
+  // Only rates and services go back to the defaults; currency, tax, bank and band details stay (131).
   const handleReset = () => {
-    setSettings({ ...DEFAULT_BAND_PRICING, band_id: effectiveBandId });
+    setSettings((prev) => ({ ...resetRatesAndServices(prev), band_id: effectiveBandId }));
     setConfirmingReset(false);
   };
 
@@ -714,7 +749,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   const tabs: { id: TabType; label: string; count?: number }[] = [
     { id: 'rates', label: t('Lineup & rates') },
-    { id: 'services', label: t('Sets & add-ons'), count: activeServicesCount },
+    { id: 'services', label: t('Sets & add-ons'), count: pricesReady ? activeServicesCount : undefined },
     { id: 'production', label: t('Travel & sound') },
     { id: 'commercial', label: t('Rules & tax') },
     { id: 'branding', label: t('Branding & payment') },
@@ -765,7 +800,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           </div>
         </header>
 
-        {/* Live sample quote strip */}
+        {/* Live sample quote strip: from the band's own prices only. */}
+        {pricesReady && (
         <div className="bg-surface-inverse text-surface-inverse-foreground px-4 py-3">
           <div className="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
             <div className="flex flex-col gap-1 min-w-0">
@@ -793,6 +829,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         {/* Tabs */}
         <div className="px-4 pt-4">
@@ -807,8 +844,30 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
         {/* Main content */}
         <div className="px-4 pt-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full">
+          {/* The band's prices are not here yet: no form of the app's defaults to edit or save. */}
+          {pricesLoad === 'loading' && (
+            <p role="status" className="py-10 bw-body-md text-muted-foreground text-center">
+              {t('Loading your price list…')}
+            </p>
+          )}
+          {pricesLoad === 'failed' && (
+            <div className="py-10 flex flex-col items-center gap-4 text-center">
+              <p role="alert" className="bw-body-md text-foreground">
+                {t("Couldn't load your prices.")}
+              </p>
+              <PillButton
+                size="md"
+                variant="outline"
+                fullWidth={false}
+                icon={<RotateCcw className="w-4 h-4" />}
+                onClick={() => setPricesAttempt((n) => n + 1)}
+              >
+                {t('Try again')}
+              </PillButton>
+            </div>
+          )}
           {/* ═══ TAB 1: LINEUP & RATES ═══ */}
-          {activeTab === 'rates' && (
+          {pricesReady && activeTab === 'rates' && (
             <div className="flex flex-col gap-6">
               <Section
                 title={t('1. Base pricing model')}
@@ -1118,7 +1177,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           )}
 
           {/* ═══ TAB 2: SETS & ADD-ONS ═══ */}
-          {activeTab === 'services' && (
+          {pricesReady && activeTab === 'services' && (
             <div className="flex flex-col gap-6">
               <Section
                 title={t('Sets & add-ons catalog')}
@@ -1316,7 +1375,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           )}
 
           {/* ═══ TAB 3: TRAVEL & SOUND ═══ */}
-          {activeTab === 'production' && (
+          {pricesReady && activeTab === 'production' && (
             <div className="flex flex-col gap-6">
               <Section title={t('1. Travel & mileage rules')} hint={t('Home base, free local radius and mileage calculation.')}>
                 {/* Band home base */}
@@ -1571,7 +1630,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           )}
 
           {/* ═══ TAB 4: RULES & TAX ═══ */}
-          {activeTab === 'commercial' && (
+          {pricesReady && activeTab === 'commercial' && (
             <div className="flex flex-col gap-6">
               <Section
                 title={t('1. Country & currency')}
@@ -1754,7 +1813,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   </PillButton>
                 ) : (
                   <div className="flex items-center justify-between w-full gap-3 py-1 flex-wrap">
-                    <span className="bw-body-sm font-medium text-destructive">{t('Reset all rates & services to defaults?')}</span>
+                    <span className="bw-body-sm font-medium text-destructive">{t('Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.')}</span>
                     <div className="flex items-center gap-2">
                       <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => setConfirmingReset(false)}>
                         {t('Cancel')}
@@ -1774,7 +1833,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           )}
 
           {/* ═══ TAB 5: BRANDING, SIGNATURE & PAYMENT DETAILS ═══ */}
-          {activeTab === 'branding' && (
+          {pricesReady && activeTab === 'branding' && (
             <div className="flex flex-col gap-6">
               <Section
                 title={t('1. Band identity, logo & sign-off')}
@@ -2111,7 +2170,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               {t('Not saved. Check your connection and try again.')}
             </p>
           )}
-          <PillButton onClick={handleSave} loading={saving} icon={<Check className="w-[18px] h-[18px]" />}>
+          <PillButton onClick={handleSave} loading={saving} disabled={!pricesReady} icon={<Check className="w-[18px] h-[18px]" />}>
             {savedSuccess ? t('Saved') : t('Save changes')}
           </PillButton>
         </div>

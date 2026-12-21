@@ -444,6 +444,35 @@ export const DEFAULT_BAND_PRICING: BandPricingSettings = {
   default_payment_terms: '30% deposit upon booking; 70% balance due on event date.',
 };
 
+/**
+ * What "Reset to recommended defaults" puts back (12-20, case 131): the rates
+ * and services only. Currency, country, tax, quote terms, home base, branding,
+ * signature, bank and contact details are the band's own and stay as they are.
+ */
+export const RATE_AND_SERVICE_KEYS = [
+  'pricing_mode', 'base_musician_rate', 'use_roster_member_fees', 'enable_external_sub_rate', 'external_sub_rate',
+  'lineup_packages', 'core_members_count', 'core_member_rate', 'session_musician_rate', 'ceremony_musician_fee',
+  'cocktail_musician_fee', 'dj_hourly_rate',
+  'band_markup_type', 'band_markup_value', 'margin_divisor',
+  'travel_calc_mode', 'travel_rate_per_km', 'travel_vehicles_count', 'free_travel_radius_km',
+  'default_travel_included', 'default_travel_mode',
+  'default_production_mode', 'default_production_tier', 'production_standard_fee', 'production_pro_fee',
+  'production_extra_location_fee',
+  'custom_services',
+  'seasonal_pricing_enabled', 'peak_season_multiplier', 'low_season_multiplier', 'peak_months', 'off_peak_months',
+] as const satisfies readonly (keyof BandPricingSettings)[];
+
+/** The band's settings with only its rates and services back to the defaults. */
+export function resetRatesAndServices(settings: BandPricingSettings): BandPricingSettings {
+  const next: BandPricingSettings = { ...settings };
+  for (const key of RATE_AND_SERVICE_KEYS) {
+    const value = DEFAULT_BAND_PRICING[key];
+    // Lists are copied: an edit after the reset never changes the defaults themselves.
+    (next as unknown as Record<string, unknown>)[key] = Array.isArray(value) ? structuredClone(value) : value;
+  }
+  return next;
+}
+
 const normalizeServiceCategory = (cat?: string): CustomServiceCategory => {
   if (cat === 'performance' || cat === 'production' || cat === 'logistics' || cat === 'custom') {
     return cat;
