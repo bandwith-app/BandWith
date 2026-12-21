@@ -19,11 +19,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/supabase', () => {
   const builder = () => {
     let setlistId: string | undefined;
+    // The gig linked to its new setlist: the gig's row comes back (case 250).
+    let linking = false;
     const b: any = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === 'eq') return (col: string, val: string) => ((col === 'setlist_id' && (setlistId = val)), b);
+        if (prop === 'update') return () => ((linking = true), b);
         if (prop === 'then') {
-          const data = setlistId ? (rows as Record<string, unknown[]>)[setlistId] ?? [] : null;
+          const data = linking ? [{ id: 'gig' }] : setlistId ? (rows as Record<string, unknown[]>)[setlistId] ?? [] : null;
           const p = Promise.resolve({ data, error: null });
           return p.then.bind(p);
         }

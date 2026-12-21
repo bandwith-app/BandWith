@@ -7,7 +7,8 @@ import { useBand } from '@/lib/BandContext';
 import { useDashboardData } from '@/app/hooks/useData';
 import { DotText } from '@/app/components/bw';
 import { ScreenHeader, Card } from '@/app/components/bw/Screen';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { supabase } from '@/lib/supabase';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { getEventMemberMoney } from '@/lib/services/eventMemberMoney';
@@ -48,8 +49,8 @@ interface AnalyticsViewProps {
   onSelectMonth?: (yyyyMm: string) => void;
   /** Opens a gig (178): a client who owes, a profit row. */
   onOpenEvent?: (eventId: string) => void;
-  /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178). */
-  onOpenBandSettings?: () => void;
+  /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178); `afterClose` reopens the sheet (183). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
 }
 
 /** Months shown in the breakdown, oldest first, current month last. */
@@ -116,6 +117,20 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Same source as Home: band-wide change for admins, the member's own otherwise.
   const change = (isAdmin ? dashboardData?.eventStats?.revenueChange : dashboardData?.memberStats?.revenueChange) || 0;
   const changeLabel = change !== 0 ? `${change > 0 ? '+' : ''}${change.toFixed(0)}%` : '--';
+  // Review M3 (180): money on gigs in other currencies than the band's is never in the total
+  // above (as in the bars): it is shown apart, each in its own currency.
+  const otherTotal = Object.entries(
+    ((isAdmin ? dashboardData?.eventStats?.otherRevenue : (dashboardData?.memberStats as { otherEarned?: Record<string, number> } | undefined)?.otherEarned) || {}) as Record<string, number>,
+  )
+    .filter(([, v]) => Number(v) > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([code, v]) => formatQuoteMoney(Number(v), currencySymbol(code), intlLocale()))
+    .join(' · ');
+  const otherTotalNote = otherTotal ? (
+    <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="analytics-total-other">
+      {t('Also on gigs in other currencies: {amounts}', { amounts: otherTotal })}
+    </p>
+  ) : null;
 
   const now = new Date();
 
@@ -123,6 +138,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const [monthlyFees, setMonthlyFees] = useState<number[] | null>(null);
   // This year's booked gigs (admins only: fees come from bw_event_private).
   const [yearGigs, setYearGigs] = useState<RevenueEvent[] | null>(null);
+  // The other currencies of this year's booked gigs left out of the by-type card (review L4).
+  const [leftOut, setLeftOut] = useState<string[]>([]);
   const bandId = selectedBand?.id;
   const userId = user?.id;
   // Paid plans (§4.3): a plan with `analytics_days` shows that many days back.
@@ -150,7 +167,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         type Row = { id: string; event_date: string; status: string; event_type: string; currency?: string | null };
         // 180: a gig saved in another currency than the band's is never summed with its money.
         const otherCurrency = (c?: string | null) => /^[A-Za-z]{3}$/.test(String(c ?? '').trim()) && String(c).trim().toUpperCase() !== currencyCode;
-        const list = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart) && !otherCurrency(r.currency));
+        const shown = ((rows || []) as Row[]).filter((r) => inAnalyticsWindow(r.event_date, windowStart));
+        const list = shown.filter((r) => !otherCurrency(r.currency));
+        const booked = (r: Row) => r.event_type !== 'rehearsal' && (r.status === 'confirmed' || r.status === 'completed');
+        const away = [...new Set(shown.filter((r) => otherCurrency(r.currency) && booked(r) && r.event_date?.startsWith(yearPrefix)).map((r) => String(r.currency).trim().toUpperCase()))].sort();
         const ids = list.map((r) => r.id);
         let feeOf = new Map<string, number | null>();
         if (!error && isAdmin) {
@@ -173,6 +193,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         }
         setMonthlyFees(sums);
         setYearGigs(error ? [] : data.filter((e) => e.event_date?.startsWith(yearPrefix)));
+        setLeftOut(error ? [] : away);
       });
     return () => {
       cancelled = true;
@@ -303,6 +324,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           ))}
         </ul>
       )}
+      {leftOut.length > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="by-type-left-out">
+          {t('Gigs in {currencies} are not counted here.', { currencies: leftOut.join(', ') })}
+        </p>
+      )}
     </Card>
   ) : null;
 
@@ -389,6 +415,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
         <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
       </div>
+      {otherTotalNote}
     </div>
   );
 
@@ -451,6 +478,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
         <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
       </div>
+      {/* Review L7: without the overview the headline already says it, under its total; once is enough. */}
+      {overview ? otherTotalNote : null}
       {windowNote}
     </Card>
   );

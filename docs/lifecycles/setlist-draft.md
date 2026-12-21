@@ -35,7 +35,7 @@ stateDiagram-v2
 | `clean` | The song editor with the saved songs and no "Unsaved changes" bar. |
 | `dirty` | "Unsaved changes" with Cancel and Save; the template's songs are listed. *(UnsavedChanges.tsx UnsavedChangesBar)* |
 | `draftKept` | The overview with "Unsaved changes" Cancel / Save: the draft is kept. *(EventDetail.tsx: setlistDraft.dirty && activeSheet !== 'setlist')* |
-| `leavePrompt` | "Save the setlist changes?" with Save changes, Discard and Keep editing. *(EventDetail.tsx guardUnsaved)* |
+| `leavePrompt` | "Save the setlist changes?" with Save, Discard and Keep editing. *(EventDetail.tsx guardUnsaved)* |
 | `saved` | No bar; the database holds the template's songs. |
 | `leftUnchanged` | The event closes; the database still holds the old songs. |
 | `leftSaved` | The event closes; the database holds the template's songs. |
@@ -53,7 +53,7 @@ stateDiagram-v2
 | `LEAVE_EVENT` | Tap the event's Back. |
 | `KEEP_EDITING` | Tap Keep editing. |
 | `DISCARD` | Tap Discard. |
-| `SAVE_CHANGES` | Tap Save changes. |
+| `SAVE_CHANGES` | Tap Save. |
 
 ## Generated paths
 

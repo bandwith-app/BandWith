@@ -95,7 +95,8 @@ describe('Analytics: money overview (plan F6)', () => {
   it('an admin sees the six numbers of the module, with two decimals, instead of Total revenue', async () => {
     open(true);
     await screen.findByTestId('money-overview');
-    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
+    // Review M6: two years back too, for the clients who still owe for an older gig.
+    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-01-01', '2026-12-31');
     // Golden: 1500 + 2200 + 3600.50; fest and the two deposits; the rest; the fees; van + room; what is left.
     expect(expected.totals).toMatchObject({ booked: 7300.5, collected: 3160, toCollect: 4140.5, musicians: 850.25, expenses: 500.33, net: 5949.92 });
     for (const id of ['booked', 'collected', 'toCollect', 'musicians', 'expenses', 'net'] as const) {

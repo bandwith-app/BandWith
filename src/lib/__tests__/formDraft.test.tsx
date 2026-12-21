@@ -1,0 +1,108 @@
+/** Dec 20 feedback 24, 147, 164, 226: long forms keep a draft on the device. */
+import React, { useState } from 'react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
+import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft, writeFormDraft } from '../formDraft';
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  vi.useRealTimers();
+});
+
+const Reply: React.FC<{ id: string; onSent?: () => void }> = ({ id }) => {
+  const key = formDraftKey('quote-reply', 'u1', id);
+  const [text, setText] = useState(() => readFormDraft<string>(key)?.value ?? '');
+  const draft = useFormDraft(key, text, text !== '');
+  return (
+    <div>
+      <textarea aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} />
+      <button
+        type="button"
+        onClick={() => {
+          draft.clear();
+        }}
+      >
+        Send
+      </button>
+    </div>
+  );
+};
+
+describe('formDraft', () => {
+  it('keys need every part', () => {
+    expect(formDraftKey('chat', 'u1', 'c1')).toBe('chat:u1:c1');
+    expect(formDraftKey('chat', 'u1', null)).toBeNull();
+  });
+
+  it('what I typed comes back after closing and reopening', async () => {
+    vi.useFakeTimers();
+    const first = render(<Reply id="q1" />);
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Yes, we can play until' } });
+    act(() => vi.advanceTimersByTime(600));
+    first.unmount();
+    render(<Reply id="q1" />);
+    expect(screen.getByLabelText('Message')).toHaveValue('Yes, we can play until');
+    // Each quote has its own draft.
+    cleanup();
+    render(<Reply id="q2" />);
+    expect(screen.getByLabelText('Message')).toHaveValue('');
+  });
+
+  it('a reload (page hidden) stores it at once, before the delay', () => {
+    render(<Reply id="q1" />);
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Half typed' } });
+    window.dispatchEvent(new Event('pagehide'));
+    expect(readFormDraft<string>('quote-reply:u1:q1')?.value).toBe('Half typed');
+  });
+
+  it('after a send the draft is gone, also when the form then closes', () => {
+    const view = render(<Reply id="q1" />);
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Sent text' } });
+    window.dispatchEvent(new Event('pagehide'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    view.unmount();
+    expect(readFormDraft('quote-reply:u1:q1')).toBeNull();
+  });
+
+  it('lists drafts of one form and drops old ones', () => {
+    writeFormDraft('chat:u1:a', 'x');
+    writeFormDraft('chat:u1:b', 'y');
+    writeFormDraft('quote-reply:u1:q', 'z');
+    expect(listFormDraftKeys('chat').sort()).toEqual(['chat:u1:a', 'chat:u1:b']);
+    clearFormDraft('chat:u1:a');
+    expect(listFormDraftKeys('chat')).toEqual(['chat:u1:b']);
+    localStorage.setItem('bw:form-draft:v1:old', JSON.stringify({ value: 1, savedAt: '2020-01-01T00:00:00Z' }));
+    expect(readFormDraft('old')).toBeNull();
+  });
+});
+
+describe('drafts of an object form (review fix)', () => {
+  const Contract: React.FC = () => {
+    const key = 'contract:u1:new';
+    const [title, setTitle] = useState('');
+    const value = { title, terms: 'x' }; // a fresh object every render
+    const draft = useFormDraft(key, value, title !== '');
+    return (
+      <div>
+        <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <button type="button" onClick={() => draft.clear()}>
+          Saved
+        </button>
+      </div>
+    );
+  };
+
+  it('after clear() the same content is not written back, by the timer nor on close', () => {
+    vi.useFakeTimers();
+    const view = render(<Contract />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Performance agreement' } });
+    act(() => vi.advanceTimersByTime(600));
+    expect(readFormDraft('contract:u1:new')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
+    act(() => vi.advanceTimersByTime(600));
+    expect(readFormDraft('contract:u1:new')).toBeNull();
+    view.unmount();
+    expect(readFormDraft('contract:u1:new')).toBeNull();
+  });
+});

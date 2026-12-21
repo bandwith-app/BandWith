@@ -7,6 +7,8 @@ import { toLocalDateString } from '@/lib/dates';
 
 /** Months of the cash chart, oldest first, the current month last. */
 export const CASH_MONTHS = 6;
+/** Years before this one read for the clients who still owe (the chart's months are within them). */
+export const OWING_YEARS_BACK = 2;
 
 export interface MoneyOverviewState {
   /** loading: first load. missing: the database has no bw_money_overview yet (before 212). off: not an admin. */
@@ -40,10 +42,10 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     let cancelled = false;
     const now = new Date();
     const year = now.getFullYear();
-    // The year's tiles, and the chart's months when they start last year.
-    const chartStart = new Date(year, now.getMonth() - (CASH_MONTHS - 1), 1);
-    const yearStart = new Date(year, 0, 1);
-    const from = toLocalDateString(chartStart < yearStart ? chartStart : yearStart);
+    // The year's tiles, the chart's months when they start last year, and (review M6) the
+    // clients who still owe for a gig of the two years before: in January, December's unpaid
+    // balances stay. Two years back is as far as bw_money_overview reads in one call (1100 days).
+    const from = `${year - OWING_YEARS_BACK}-01-01`;
     void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setStatus('missing');

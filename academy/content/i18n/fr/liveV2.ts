@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre l’étape **Tempo**."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "« Indiquez où est la mesure 1, dans Changements de tempo. » ouvre **Changements de tempo**. L’app peut la trouver dans la piste."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
-          ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Si les paroles changent après la synchro, les lignes sont à refaire : c’est à corriger.", "« Resynchronisez les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
+          ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Modifier les paroles garde la synchro de chaque ligne toujours là (un mot corrigé la garde entière) ; une ligne nouvelle est à retaper : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Resynchronisez les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
           ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les parties du morceau qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "« Marquez les parties du morceau que joue cette piste, dans Parties du morceau sur l’enregistrement. » ouvre **Parties du morceau sur l’enregistrement**."],
         ],
       },
@@ -526,7 +526,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur un appareil à double écran plié comme un ordinateur portable, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.",
           "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.",
           "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.",
-          "Quand toutes les lignes sont marquées, touche **Enregistrer**.",
+          "Quand toutes les lignes sont marquées, touche **Enregistrer**. L’étape affiche aussitôt **OK**.",
+          "Besoin d’une pause ? Ferme (X, Retour ou un toucher à côté) : il demande, par exemple, « Enregistrer 12 lignes ? ». **Enregistrer et finir plus tard** garde tes taps sur cet appareil, et rouvrir **Synchro des paroles** reprend à la ligne suivante. **Continuer** reste, **Abandonner** les efface.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Synchro des paroles pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },
@@ -541,7 +542,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas. L’étape a besoin des paroles : sans elles, elle indique « Nécessite les paroles (Paroles et accords). »",
+        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Nécessite les paroles (Paroles et accords). »",
       },
       {
         type: "note",

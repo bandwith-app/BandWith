@@ -1163,12 +1163,13 @@ const business: AreaText = {
             ["**Compensi**", "Compenso pagato a un musicista, nel giorno in cui è stato pagato, con il metodo."],
           ],
         },
-        { type: "p", text: "Ogni file ha gli importi con due decimali, una colonna per la valuta e una riga di totale, e si apre senza problemi in Excel, Numbers o Google Sheets." },
+        { type: "p", text: "Ogni file ha gli importi con due decimali, una colonna per la valuta e una riga di totale per ogni valuta: i soldi dei gig salvati in una valuta diversa da quella della band non si sommano mai al totale della band. I file si aprono senza problemi in Excel, Numbers o Google Sheets." },
         {
           type: "list",
           title: "Totali di fine anno",
           items: [
             "Ogni musicista: i suoi gig, quanto è stato pagato nell’anno e quanto resta da pagare. Un pagamento che il musicista non ha ancora confermato è mostrato a parte, come **Inviato, non confermato**.",
+            "Un musicista con gig in più valute ha una riga per ogni valuta nel file. A schermo, i suoi soldi in un’altra valuta sono elencati a parte: pagato, da pagare e **Inviato, non confermato**, ciascuno in quella valuta.",
             "Il pagato nell’anno va per data di pagamento: un gig dell’anno scorso pagato a gennaio conta quest’anno.",
             "Ogni sostituto: i compensi concordati per i gig dell’anno. I sostituti non vengono segnati come pagati in BandWith, e la riga lo dice.",
           ],
@@ -1179,6 +1180,7 @@ const business: AreaText = {
           items: [
             "Nell’elenco di fine anno, attiva **W-9 in archivio** accanto a un musicista o a un sostituto quando hai il suo W-9 tra le tue carte.",
             "Chi è pari o sopra la soglia 1099-NEC dell’anno riceve l’etichetta **1099-NEC**, e **W-9 mancante** finché l’interruttore è spento.",
+            "Per il controllo 1099-NEC contano solo i soldi nella valuta della band: i pagamenti sui gig in un’altra valuta non contano mai.",
             "La soglia che BandWith usa è scritta sotto l’elenco, con l’anno a cui si applica.",
           ],
         },

@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el paso **Tempo**."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta.", "«Indica dónde está el compás 1, en Cambios de tempo.» abre **Cambios de tempo**. La app puede encontrarlo en la pista."],
           ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y el clic, y la canción no cuenta como no lista.", "Nada que arreglar. Para encender acordes en Live, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
-          ["**Tiempos de la letra**", "Marcados con [[live-v2-sync-lines]], o estimados a partir de la duración de la canción (solo información). Si la letra cambia después de marcar los tiempos, hay que marcarlos otra vez: eso hay que arreglarlo.", "«Vuelve a sincronizar la letra, en Tiempos de la letra.» abre **Tiempos de la letra**."],
+          ["**Tiempos de la letra**", "Marcados con [[live-v2-sync-lines]], o estimados a partir de la duración de la canción (solo información). Editar la letra conserva el tiempo de cada línea que sigue ahí (una palabra corregida los conserva todos); una línea nueva hay que marcarla otra vez: eso hay que arreglarlo, por ejemplo “Línea 9 · Marca su tiempo de nuevo”.", "«Vuelve a sincronizar la letra, en Tiempos de la letra.» abre **Tiempos de la letra**."],
           ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o las partes de la canción que reproduce están marcadas (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo.", "«Marca las partes de la canción que toca esta pista, en Partes de la canción en la grabación.» abre **Partes de la canción en la grabación**."],
         ],
       },
@@ -526,7 +526,8 @@ export const liveV2Texts: AreaText['articles'] = [
           "Toca **Play**. En el botón grande ves la siguiente línea que marcar. En un dispositivo de doble pantalla plegado como un portátil, las líneas están en la mitad de arriba y los botones en la de abajo, bajo tus manos.",
           "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.",
           "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.",
-          "Cuando todas las líneas estén marcadas, toca **Guardar**.",
+          "Cuando todas las líneas estén marcadas, toca **Guardar**. El paso muestra **Listo** al momento.",
+          "¿Necesitas una pausa? Ciérralo (X, Atrás o un toque fuera): pregunta, por ejemplo, “¿Guardar 12 líneas?”. **Guardar y terminar luego** deja tus taps en este dispositivo, y al abrir **Tiempos de la letra** otra vez sigues en la línea siguiente. **Seguir** se queda, **Descartar** los quita.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tiempos de la letra mientras suena la pista: tres líneas marcadas, la siguiente en el botón grande." },
@@ -541,7 +542,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde. El paso necesita la letra: sin ella dice “Necesita la letra (Letra y acordes).”",
+        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra (Letra y acordes).”",
       },
       {
         type: "note",

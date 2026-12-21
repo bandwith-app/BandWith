@@ -90,26 +90,26 @@ const people: AreaModule = {
           type: 'list',
           title: 'What happens next',
           items: [
-            'Existing user: they get a notification and a **Band invite** card the next time they open BandWith. You see “Invite sent to {name}”.',
-            'New person: BandWith emails the invite when it can. You see “Invite emailed to {name}” or, without an email, “Invite created for {name}. Share it so they can join.”',
+            'Existing user: they get a notification, a **Band invite** card the next time they open BandWith, and the invite by email. You see “Invite sent to {name}, in the app and by email”. If the email could not go, the sheet says so and shows the invite code to share: they still see the invite in the app.',
+            'New person: BandWith emails the invite. You see “Invite emailed to {name}”, or “Email not sent to {name}. Share the invite so they can join.” with the code to share. The sheet stays open for the next person, and each new sheet starts on **Member**.',
             'An invite is valid for 7 days. On day 7, if it is still open, BandWith renews it once by itself for 7 more days and sends the invited address one reminder email. If it runs out after that, on day 14, you get an email.',
             'Inviting the same address again renews the invite for another 7 days.',
-            'When they join, everyone in the band gets “{name} joined {band}”.',
+            'When they join, everyone in the band gets “{name} joined {band}”. If they decline, you get “{name} declined”, with **Invite someone else** and **Send again**.',
           ],
         },
         {
           type: 'list',
           title: 'See who hasn’t joined yet',
           items: [
-            'Admins see open invites on **Band members** under **Invited**: the person’s name with a partly hidden email when they already use BandWith (the full email for someone new), the role and **Not accepted yet**, **Expired** or **Declined**.',
-            'Tap the ⋯ next to an invite, then **Send again**: the invite gets 7 more days and goes out again. For an expired or declined invite the button is **Invite again**.',
+            'Admins see open invites on **Band members** under **Invited**: the person’s name with a partly hidden email when they already use BandWith (the full email for someone new), the role and **Not accepted yet**, **Expired** or **Declined**. An invite whose email never went says **Email not sent**.',
+            'Tap the ⋯ next to an invite, then **Send again**: the invite gets 7 more days and goes out again. For an expired or declined invite the button is **Invite again**. If the email can’t go, a card says “Email not sent to {name}” with **Share the link** and **Try again**.',
             '**Copy link** copies the invite link, so you can send it yourself to someone new to BandWith.',
             '**Cancel invite**, then **Yes, cancel it**: the link and the code stop working.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'Search results show emails partly hidden (for example gi•••@…) unless you type the exact address. People already in the band don’t appear.' },
         { type: 'shot', id: 'people-invite', caption: 'The Invite member sheet with search, results and the role choice.' },
-        { type: 'note', tone: 'tip', text: 'The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a **Join request** card with that address, and taps **Approve** or **Decline**. Declined, the invite stays open for the invited address.' },
+        { type: 'note', tone: 'tip', text: 'The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a **Join request** card with that address, and taps **Approve** or **Decline**. Declined, the invite stays open for the invited address. Not answered yet, the request waits on **Band members** under **Asked to join**.' },
       ],
     },
     {
@@ -127,7 +127,7 @@ const people: AreaModule = {
           items: [
             'Open BandWith. A **Band invite** card shows who invited you, the band, its size and your role (**as member** or **as admin**).',
             'Tap **Join band**. You see “You joined {band}” and the band appears in your band switcher.',
-            'Or tap **Decline**. To decide later, tap the X (**Decide later**); the card comes back next time.',
+            'Or tap **Decline**: the card asks first, then **Decline invite** or **Keep the invite**; whoever invited you is told. To decide later, tap the X (**Decide later**); the card comes back next time.',
           ],
         },
         {
@@ -189,7 +189,7 @@ const people: AreaModule = {
             'Tap **Make admin** to give them admin rights, or **Make member** to take them away.',
           ],
         },
-        { type: 'p', text: 'The change is saved at once; there is no confirmation. The person sees their new role the next time their band list loads. Their phone then drops the band data it kept for offline use and loads it again for the new role: a new admin sees the client and prices, a former admin no longer keeps them on the phone.' },
+        { type: 'p', text: 'The change is saved at once; there is no confirmation. The person gets a notification (“You’re an admin now” or “You’re a member now”, with what they can see) and their band list reloads. Their phone then drops the band data it kept for offline use and loads it again for the new role: a new admin sees the client and prices, a former admin no longer keeps them on the phone.' },
         { type: 'note', tone: 'warning', text: 'You can’t turn the last admin into a member. Make someone else admin first.' },
         { type: 'p', text: 'To hand the band over in one step, open the member’s page and tap **Make admin and step down**, then confirm: they become the admin and you a member. It works on every plan, Free included, where a band has room for one admin.' },
         { type: 'note', tone: 'tip', text: 'You can’t change your own role: your page and the **⋯** menu on your own row show no role buttons. Ask another admin to make you a member.' },
@@ -237,7 +237,7 @@ const people: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'member', text: 'You can leave any band you are in, whenever you want.' },
-            { role: 'admin', text: 'You can leave while the band has another admin. If you are the only one, the app opens **Hand over the band**: pick who becomes the admin, you become a member, then leave ([[make-admin]]).' },
+            { role: 'admin', text: 'You can leave while the band has another admin. If you are the only one, the app opens **Hand over the band**: pick who becomes the admin, you become a member, then leave ([[make-admin]]). If you are the only person in the band, **Leave band** becomes **Delete band**: type the band’s name to confirm; its gigs, songs and quotes go too. A band with a paid plan is deleted only after its plan ends.' },
           ],
         },
         {

@@ -1,5 +1,7 @@
 import { supabase, getSafeUser } from '../supabase';
 import { t } from '@/lib/i18n';
+import { bandCurrencyIfActive } from '@/lib/currency';
+import { gigOtherCurrency } from '@/lib/moneyOverview';
 
 // Types
 export type TransactionType = 'income' | 'expense';
@@ -19,6 +21,53 @@ export interface Transaction {
   created_by?: string;
   created_at: string;
   updated_at: string;
+  /**
+   * Review M5 (180): a gig's expense is in its gig's currency (events.currency), read with the
+   * rows; null for a movement on no gig (the band's currency) or a gig with none recorded.
+   */
+  currency?: string | null;
+}
+
+/**
+ * Review M5 (180): the currency of each gig a ledger row is on (upper-case code), as the money
+ * overview reads it. A gig not found, or a read that failed: absent, so the row counts in the
+ * band's currency, as a gig with no currency does in the overview.
+ */
+const gigCurrencies = async (eventIds: (string | null | undefined)[], strict = false): Promise<Map<string, string>> => {
+  const ids = [...new Set(eventIds.filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  // Review 12-21 (4): for totals (strict), a failed read is an error, never a sum of every currency.
+  const failed = () => {
+    if (strict) throw new Error('Couldn’t read the gigs’ currencies');
+    return new Map<string, string>();
+  };
+  try {
+    const { data, error } = await supabase.from('events').select('id, currency').in('id', ids);
+    if (error || !data) return failed();
+    return new Map(
+      (data as { id: string; currency: string | null }[])
+        .filter((r) => !!r.currency)
+        .map((r) => [String(r.id), String(r.currency).trim().toUpperCase()]),
+    );
+  } catch (e) {
+    if (strict) throw e;
+    return new Map();
+  }
+};
+
+/** The band's own currency, read when not given. A failed read is an error (review 12-21 (5)). */
+const bandPricingCurrency = async (bandId: string): Promise<string | null> => {
+  const { data, error } = await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle();
+  if (error) throw error;
+  return (data as { pricing_currency?: string | null } | null)?.pricing_currency ?? null;
+};
+
+/** Money in and out in one currency other than the band's (review M5): never in the band's totals. */
+export interface LedgerOtherTotals {
+  currency: string;
+  totalIncome: number;
+  totalExpenses: number;
+  netProfit: number;
 }
 
 // ============================================
@@ -66,7 +115,10 @@ export const getTransactions = async (
 
     if (error) throw error;
 
-    return { data, error: null };
+    // Review M5: a gig's expense says its gig's currency.
+    const rows = (data || []) as Transaction[];
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id));
+    return { data: rows.map((r) => ({ ...r, currency: r.event_id ? curOf.get(String(r.event_id)) ?? null : null })), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -116,14 +168,23 @@ export const updateTransaction = async (
   }
 };
 
-export const deleteTransaction = async (transactionId: string): Promise<{ error: Error | null }> => {
+/**
+ * Review L9: RLS refusing a delete removes no row and answers no error, so
+ * the deleted rows are read back: none is a refusal (or a row already gone),
+ * said in the app's words (`refused`).
+ */
+export const deleteTransaction = async (transactionId: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('transactions')
       .delete()
-      .eq('id', transactionId);
+      .eq('id', transactionId)
+      .select('id');
 
     if (error) throw error;
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      return { error: Object.assign(new Error(t('Not deleted: only band admins can delete this, or it was already deleted.')), { refused: true }) };
+    }
 
     return { error: null };
   } catch (error: any) {
@@ -135,16 +196,23 @@ export const deleteTransaction = async (transactionId: string): Promise<{ error:
 // STATISTICS
 // ============================================
 
+/**
+ * The ledger's totals for the year (or month). Review M5 (180): one total per currency. Income,
+ * expenses and net are in the band's currency (`bandCurrency`, else the band on screen's); a gig's
+ * expense on a gig in another currency is counted apart, in `otherTotals`, one entry per currency.
+ */
 export const getFinancialStats = async (
   bandId: string,
   year?: number,
-  month?: number
+  month?: number,
+  bandCurrency?: string | null,
 ): Promise<{
   data: {
     totalIncome: number;
     totalExpenses: number;
     netProfit: number;
     transactionCount: number;
+    otherTotals: LedgerOtherTotals[];
     monthlyData?: { month: string; income: number; expense: number }[];
   } | null;
   error: Error | null;
@@ -160,25 +228,43 @@ export const getFinancialStats = async (
 
     const { data: transactions, error } = await supabase
       .from('transactions')
-      .select('amount, type, date')
+      .select('amount, type, date, event_id')
       .eq('band_id', bandId)
       .gte('date', startDate)
       .lte('date', endDate);
 
     if (error) throw error;
 
+    const rows = (transactions || []) as { amount: number | string; type: string; event_id?: string | null }[];
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id), true);
+    // Review 12-21 (4): the band's currency is read when not given (the band may
+    // not be the active one), so nothing falls back to adding every row together.
+    const band = bandCurrency
+      ?? bandCurrencyIfActive(bandId)
+      ?? (await bandPricingCurrency(bandId))
+      ?? null;
+    // In cents, per currency ('' = the band's).
+    const sums = new Map<string, { income: number; expense: number }>();
+    for (const tx of rows) {
+      const own = tx.event_id ? curOf.get(String(tx.event_id)) ?? null : null;
+      const key = gigOtherCurrency({ currency: own }, band) ?? '';
+      const s = sums.get(key) ?? { income: 0, expense: 0 };
+      sums.set(key, s);
+      const cents = Math.round((Number(tx.amount) || 0) * 100);
+      if (tx.type === 'income') s.income += cents;
+      else if (tx.type === 'expense') s.expense += cents;
+    }
+    const mine = sums.get('') ?? { income: 0, expense: 0 };
     const stats = {
-      totalIncome: transactions
-        ?.filter(tx => tx.type === 'income')
-        .reduce((sum, tx) => sum + Number(tx.amount), 0) || 0,
-      totalExpenses: transactions
-        ?.filter(tx => tx.type === 'expense')
-        .reduce((sum, tx) => sum + Number(tx.amount), 0) || 0,
-      netProfit: 0,
-      transactionCount: transactions?.length || 0,
+      totalIncome: mine.income / 100,
+      totalExpenses: mine.expense / 100,
+      netProfit: (mine.income - mine.expense) / 100,
+      transactionCount: rows.length,
+      otherTotals: [...sums.entries()]
+        .filter(([k]) => k !== '')
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, v]) => ({ currency, totalIncome: v.income / 100, totalExpenses: v.expense / 100, netProfit: (v.income - v.expense) / 100 })),
     };
-
-    stats.netProfit = stats.totalIncome - stats.totalExpenses;
 
     return { data: stats, error: null };
   } catch (error: any) {
@@ -205,9 +291,13 @@ export interface GigExpense {
 const GIG_EXPENSE_COLUMNS = 'id, title, amount, category, date, description';
 const DISTANCE_COLUMNS = 'distance, distance_unit, distance_rate';
 
-/** 42703 / PGRST204: a database before 204 (no distance columns yet). */
+/**
+ * 42703 / PGRST204: a database before 204 (no distance columns yet). Only
+ * those codes: review L4, a CHECK on the distance (transactions_distance_shape)
+ * names it too, and is an error to show, not a reason to save without it.
+ */
 const isMissingDistance = (error: { code?: string; message?: string } | null | undefined): boolean =>
-  !!error && (error.code === '42703' || error.code === 'PGRST204' || /distance/i.test(error.message || ''));
+  !!error && (error.code === '42703' || error.code === 'PGRST204');
 
 /** The gig's expenses (admins only: RLS returns none to members). */
 export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpense[]; error: Error | null }> => {

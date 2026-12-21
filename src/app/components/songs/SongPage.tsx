@@ -497,7 +497,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         {tab === 'band' && (
           <div className="flex flex-col gap-4">
             <SectionHead title={t('Band notes')} onEdit={edit('notes')} editLabel={t('Edit band notes')} section="notes" />
-            <FromRehearsalStrip songId={song.id} bandId={song.band_id} title={current.title} lyrics={current.lyrics} />
+            <FromRehearsalStrip songId={song.id} bandId={song.band_id} title={current.title} lyrics={current.lyrics} onSaved={(patch) => saved({ ...current, ...patch })} />
             {bandNotes.notes ? (
               <p className="rounded-[20px] bg-card text-card-foreground px-4 py-3 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{bandNotes.notes}</p>
             ) : (

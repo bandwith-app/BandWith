@@ -1163,12 +1163,13 @@ const business: AreaText = {
             ["**Pagamentos**", "Pagamento a um músico, no dia em que foi pago, com a forma de pagamento."],
           ],
         },
-        { type: "p", text: "Todo arquivo tem valores com duas casas decimais, uma coluna de moeda e uma linha de total, e abre sem problemas no Excel, no Numbers ou no Google Planilhas." },
+        { type: "p", text: "Todo arquivo tem valores com duas casas decimais, uma coluna de moeda e uma linha de total para cada moeda: o dinheiro de shows salvos em uma moeda diferente da da banda nunca entra no total da banda. Os arquivos abrem sem problemas no Excel, no Numbers ou no Google Planilhas." },
         {
           type: "list",
           title: "Totais de fim de ano",
           items: [
             "Cada músico: os shows, o que foi pago no ano e o que ainda falta pagar. Um pagamento que o músico ainda não confirmou aparece à parte, como **Enviado, não confirmado**.",
+            "Um músico com shows em mais de uma moeda tem uma linha para cada moeda no arquivo. Na tela, o dinheiro dele em outra moeda aparece à parte: pago, ainda a pagar e **Enviado, não confirmado**, cada um nessa moeda.",
             "O pago no ano segue a data de pagamento: um show do ano passado pago em janeiro conta neste ano.",
             "Cada substituto: os cachês combinados para os shows do ano. Os substitutos não são marcados como pagos no BandWith, e a linha avisa.",
           ],
@@ -1179,6 +1180,7 @@ const business: AreaText = {
           items: [
             "Na lista de fim de ano, ligue **W-9 em arquivo** ao lado de um músico ou de um substituto quando você tiver o W-9 dele nos seus próprios arquivos.",
             "Quem está no limite do 1099-NEC do ano ou acima dele recebe uma etiqueta **1099-NEC**, e **W-9 em falta** enquanto a chave estiver desligada.",
+            "Para a checagem do 1099-NEC só conta o dinheiro na moeda da banda: pagamentos de shows em outra moeda nunca contam.",
             "O limite que o BandWith usa está escrito abaixo da lista, com o ano a que se aplica.",
           ],
         },

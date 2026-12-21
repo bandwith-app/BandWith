@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Crown, InstrumentIcon, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { ChoicePill, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
+import { inviteDetails } from '@/lib/services/invitations';
 
 interface ProfileSetupProps {
   onBack: () => void;
@@ -17,7 +18,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   onComplete,
 }) => {
   const t = useT();
-  const { setProfileData, profileData, path, bandData } = useOnboarding();
+  const { setProfileData, profileData, path, bandData, inviteToken } = useOnboarding();
   const { user, profile } = useAuth();
 
   // Pre-fill from OAuth if available
@@ -38,6 +39,38 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   // The name is asked once (UX review 12-13, #5): the one typed on Create
   // account, or given by Google / Apple, shows here with a way to change it.
   const [editingName, setEditingName] = useState(() => fullName.trim().length < 2);
+
+  // Dec 20 feedback 220: joining from an invite, the name and instrument the
+  // admin typed fill in what is still empty, marked "From your invite".
+  const [fromInvite, setFromInvite] = useState<{ name: boolean; instrument: boolean }>({ name: false, instrument: false });
+  useEffect(() => {
+    if (path !== 'joiner' || !inviteToken) return;
+    let alive = true;
+    void inviteDetails(inviteToken).then((d) => {
+      if (!alive || !d) return;
+      if (d.name && fullName.trim().length < 2) {
+        setFullName(d.name);
+        setEditingName(false);
+        setFromInvite((f) => ({ ...f, name: true }));
+      }
+      if (d.instrument && selectedInstruments.length === 0) {
+        const picks = d.instrument
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .map((p) => INSTRUMENTS.find((i) => i.id !== 'other' && (i.id === p.toLowerCase() || i.label.toLowerCase() === p.toLowerCase()))?.id ?? p);
+        if (picks.length) {
+          setSelectedInstruments(picks);
+          setFromInvite((f) => ({ ...f, instrument: true }));
+        }
+      }
+    });
+    return () => {
+      alive = false;
+    };
+    // Once per invite: what the person changes afterwards stays theirs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, inviteToken]);
 
   const isCreator = path === 'creator';
   const isValid = fullName.trim().length >= 2 && selectedInstruments.length > 0;
@@ -126,7 +159,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
         <div className="flex items-center gap-3 min-h-14 px-4 rounded-full border border-border">
           <User className="w-5 h-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="bw-label-sm text-muted-foreground">{t('Your name')}</span>
+            <span className="bw-label-sm text-muted-foreground">{fromInvite.name ? t('Your name · from your invite') : t('Your name')}</span>
             <span className="text-[16px] leading-[1.35] font-medium text-foreground truncate">{fullName}</span>
           </div>
           <button
@@ -143,7 +176,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
       {/* Instruments */}
       <div className="flex flex-col gap-3">
         <p id="instrument-label" className="bw-label-sm text-muted-foreground">
-          {t('Your instrument *')}
+          {fromInvite.instrument ? t('Your instrument * · from your invite') : t('Your instrument *')}
         </p>
 
         <div role="group" aria-labelledby="instrument-label" className="flex flex-wrap gap-2">

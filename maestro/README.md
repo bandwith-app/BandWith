@@ -47,6 +47,106 @@ Options, for iterating on flows (none of them writes a release marker):
 `--reuse-build` (skip the builds when they are of this commit),
 `--keep-devices` (leave the devices booted afterwards).
 
+## Run it on GitHub instead (the Mac stays free)
+
+The same check runs on GitHub's runners: `.github/workflows/emulators.yml`,
+started by hand (it is not automatic yet):
+
+```sh
+gh workflow run emulators.yml -f ref=<sha>                                  # Android only (free)
+gh workflow run emulators.yml -f ref=<sha> -f ios_runner=xcode-27-xlarge    # all three (iOS billed)
+gh run list -w emulators.yml -L 3                                           # its run id
+gh run watch <run id>
+scripts/emulator-check.sh --from-cloud <run id>      # on the Mac, with HEAD = that commit
+scripts/emulator-check.sh --duo-ok                   # after the Duo, as usual
+```
+
+**iOS needs a larger, billed runner.** On the standard (free) macOS runners
+(3 cores, 7 GB) an iOS simulator drives the load average to 300–500: with the
+`xcode-27` image (the only one with iOS 27) the runner froze after the boot
+every time (no step finished, not even its timeout, no logs), and with
+`macos-26` (iOS 26.5) the flows ran but 6 of 19 failed from slowness
+(`smoke`, keyboard probes, sheets) where the Mac passes. So the iPhone and
+iPad jobs only run with `ios_runner=xcode-27-xlarge` (5-core M2 Pro,
+$0.102/min, not free for public repos). Without it the run checks Android
+only and its result is "partial": it never becomes a release marker.
+
+What runs:
+
+1. **Demo web bundle** (ubuntu): the demo build of the commit with
+   `setup/bw-maestro-setup.js` injected, built once and shared
+   (`scripts/emulator-ci.sh web`, same steps as the local check).
+2. **Android APK** (ubuntu): one debug APK (JDK 21, `CAP_DEBUG`).
+   **iOS app** (standard `xcode-27` runner, free, Xcode 27.3 = the Mac's build
+   27C47; only with `ios_runner`): one fresh simulator `App.app` (CocoaPods +
+   xcodebuild, UTF-8 locale, ad hoc signed).
+3. Device jobs run their share of the flows (`BW_SHARD=k/n`: every n-th flow
+   of the device's tag set, by file name; together the shards run exactly the
+   device's flows):
+   - **android 1/3 … 3/3** (ubuntu with KVM, free): BW_Check_API36, Pixel 7,
+     API 36 x86_64, `hw.keyboard=yes`, `show_ime_with_hard_keyboard=1`, tag
+     `android`. Each boots its emulator while the APK builds, then takes the
+     run's APK (`wait-artifact`).
+   - **iphone 1/2, 2/2**: "BW Check iPhone", iPhone 17 Pro Max, iOS 27.0, tag `ios`
+   - **ipad 1/2, 2/2**: "BW Check iPad", iPad Pro 11-inch (M5), iOS 27.0, `ios`
+     without `phone-only`
+
+   The iOS jobs start after the App.app is built (a billed runner doesn't
+   wait), and turn off the keyboard auto-minimization, as on the Mac.
+4. **Result**: reads every shard's JUnit file and writes `result.json` (the
+   artifact `emulator-result`): same shape and pass rule as the local
+   `result.json` (every flow on all three devices passed; a missing shard
+   fails its device). It fails on a failed flow and the job summary lists
+   `FAILED: <flow> on <device>`.
+
+Every device job uploads `results-<device>-<shard>`: Maestro's log, JUnit, the
+screenshots (`screenshots/<device>--<flow>--<name>.png`), the failing step's
+hierarchy (and a load log on iOS, the emulator log on Android). The build jobs
+upload their logs. The shard counts are in the workflow (`SHARDS` and the two
+matrices).
+
+**Which commits, and the caches.** The jobs run the commit's own code (pnpm
+install, Gradle, pod install, the flows), so `ref` must be a commit on one of
+this repository's branches (a branch, a tag or a sha): a pull request ref
+(`refs/pull/...`, which can be a fork's) or a commit on no branch is refused
+(`scripts/emulator-ci.sh checkout`, in every job). The pnpm store, Gradle,
+Pods and DerivedData caches are restored and saved only for commits on main;
+other commits build without them (pnpm/Gradle) or only restore them
+(Pods/DerivedData). Maestro and the Android emulator and system image are
+saved right after their download, before any of the commit's code runs.
+Checkouts keep no git credentials.
+
+**A flaky shard: start a fresh run.** Don't use "Re-run failed jobs": the
+re-run shard uploads `results-<device>-<shard>` again into the same run
+(artifact name conflict) and the Result job then mixes the attempts. Run
+`gh workflow run emulators.yml -f ref=<sha> ...` again and use the new run id
+for `--from-cloud`.
+
+The workflow uses its own `scripts/emulator-ci.sh` and
+`scripts/emulator-cloud.mjs` (from the branch it is started on) and the app,
+native projects and flows of the commit under test, so any commit can be
+checked.
+
+`--from-cloud <run id>` (`scripts/emulator-cloud.mjs marker`) downloads the
+run's `emulator-result` with `gh` and writes the same
+`.emulator-check/<sha>.json` as a local pass (plus `source: github-actions`,
+the run URL and each job's time). It refuses a run that is still going, a run
+of another workflow, a run with any job not successful, a result of another
+commit than HEAD, a failed flow or a missing device (so an Android-only run
+never counts), and a run not started by hand from main (the workflow and its
+scripts are main's). To accept a run of the workflow from another branch on
+purpose (for example while this workflow itself is on a branch), set
+`BW_CLOUD_ALLOW_BRANCH=<branch>` (`emulator-cloud.mjs marker --allow-branch`).
+The Duo stays a manual check on the Mac: `--duo-ok` signs off a cloud marker
+the same way. A new `--from-cloud` replaces the commit's marker and resets
+its Duo sign-off (it says so): run `--duo-ok` again.
+
+Differences from the Mac: the Android image is x86_64 (the Mac's is arm64)
+and renders with SwiftShader (no GPU on the runner); System UI can raise an
+"isn't responding" dialog while it boots, so error dialogs are turned off
+(`hide_error_dialogs`) and one already up is answered "Wait". Each device
+shard gets its own machine, so no device slows the others.
+
 ### The Duo
 
 Maestro can't set the iPhone Duo's postures (Device Hub does), so the Duo is a

@@ -248,7 +248,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;
     const offNotice = subscribeToNotifications((n) => {
-      if (isRosterChange(n.type)) void fetchBandsRef.current();
+      if (isRosterChange(n.type, n.data as Record<string, unknown> | null | undefined)) void fetchBandsRef.current();
     });
     const offResume = onAppResume(() => { void fetchBandsRef.current(); });
     return () => {

@@ -26,12 +26,15 @@
 --       co-admin's founding band keeps its months, and the founding price,
 --       for that admin to choose); those bands are covered after Free ones.
 --   bw_bandleader_offer  tells the app which bands a Bandleader would take
---       from their founding months ('founding_until').
+--       from their founding months ('founding_until'): only at the founding
+--       price, and only bands within the cap after the Free ones, in the
+--       sync's order.
 --   bw_billing_attach_waiting  a band that falls to Free while its founding
 --       months are not over goes back to them (cancelled or refunded early).
 --   bw_billing_reconcile  the daily job does the same for the accounts it
 --       ends, and for bands a Bandleader stopped covering.
---   A founding price moves with a restore only to a founding band.
+--   A founding price moves with a restore only to a band whose founding
+--       months are open at the event's time.
 -- Same signatures and grants (222's offer keeps its grant to authenticated); no table, column, policy or grant change; no row
 -- is changed by the migration itself.
 
@@ -106,8 +109,11 @@ BEGIN
     ON CONFLICT (band_id) DO UPDATE
       SET billing_account_id = NULL, plan = 'pro', source = 'grant', status = 'active', grant_reason = 'founding',
           grant_until = EXCLUDED.grant_until, trial_ends_at = NULL, past_due_since = NULL, covered_until = NULL, updated_at = now()
-      -- A plan that took the band meanwhile (a purchase at the same time) is kept.
-      WHERE p.billing_account_id IS NULL OR public.bw_band_effective_plan(p.band_id, now()) = 'free';
+      -- A plan that took the band meanwhile (a purchase at the same time) is kept:
+      -- read from the row itself, as it is now (a function would read the
+      -- statement's snapshot and miss a purchase committed while this waited).
+      WHERE p.billing_account_id IS NULL OR p.status NOT IN ('active', 'trialing', 'past_due')
+         OR (p.covered_until IS NOT NULL AND p.covered_until <= now());
     RETURN NULL;
   END IF;
   INSERT INTO band_plans AS p (band_id, billing_account_id, plan, source, status, past_due_since, updated_at)
@@ -169,7 +175,10 @@ BEGIN
     ) THEN
       v_reason := 'granted';
     END IF;
-    v_founder := COALESCE((v_status ->> 'founder')::boolean, false);
+    -- 280 (review 12-21): offered at the founding price only while the band's
+    -- founding months are open, as bw_billing_apply decides it.
+    v_founder := COALESCE((v_status ->> 'founder')::boolean, false)
+                 AND public.bw_founding_window_open(p_band_id, now());
     v_sandbox := p_band_id = ANY (sb.band_ids);
   ELSE
     IF (SELECT count(*) FROM band_members m
@@ -354,6 +363,13 @@ DECLARE
   v_payer uuid := NULLIF(p_event ->> 'payer_user_id', '')::uuid;
   v_band uuid := NULLIF(p_event ->> 'band_id', '')::uuid;
   v_sku text := p_event ->> 'sku';
+  v_decide_at timestamptz;
+  v_fresh boolean;
+  v_lapsed boolean;
+  v_end_reason text;
+  v_end_at timestamptz;
+  v_req_at timestamptz;
+  v_req_sku text;
   v_status text := p_event ->> 'status';
   v_customer text := NULLIF(p_event ->> 'customer_id', '');
   v_payer_gone boolean := false;
@@ -530,26 +546,76 @@ BEGIN
   END IF;
 
   -- The founding price: kept once given; given only when the status allows it.
-  v_founding := COALESCE(a.founding, false);
-  IF prod.offering = 'founder' AND NOT v_founding THEN
+  -- 280: decided by the subscription's first event only (a later event of the
+  -- same plan never gives it back), and for Pro only while the band's founding months are open
+  -- (a founder status lent by another payer's live founding plan doesn't count).
+  -- A change of plan on the same subscription (an App Store / Paddle upgrade or
+  -- downgrade) is a new purchase: decided again from nothing, in both directions
+  -- (review 12-21 (6): a founding kept through Bandleader and back to Pro after the window).
+  -- A subscription the band left (it ended) and that starts again (the App Store keeps its
+  -- id) is a new purchase too (reviews 12-21 (8)-(10)). Why it ended decides, from the
+  -- subscription's latest end (end_reason, forwarded by revenuecat-webhook):
+  --   a refund (CUSTOMER_SUPPORT): left, unless this is the refund reversed;
+  --   a billing error: the same subscription only while the store retries (60 days);
+  --   a pause: the same subscription only within its longest pause (95 days);
+  --   UNKNOWN, or no reason recorded (before this release): kept, the customer's way;
+  --   any other reason (UNSUBSCRIBE, PRICE_INCREASE, DEVELOPER_INITIATED…): left.
+  -- An event that leaves it ended decides nothing.
+  v_lapsed := false;
+  IF a.id IS NOT NULL AND a.status = 'ended' AND v_status IS DISTINCT FROM 'ended' THEN
+    SELECT e.payload ->> 'end_reason', e.occurred_at INTO v_end_reason, v_end_at FROM billing_events e
+     WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
+       AND e.payload ->> 'subscription_id' = v_sub AND e.payload ? 'end_reason'
+       AND e.occurred_at <= v_at
+     ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
+    v_lapsed := CASE
+      WHEN COALESCE(v_end_reason, 'UNKNOWN') = 'UNKNOWN' THEN false
+      WHEN v_end_reason = 'CUSTOMER_SUPPORT' THEN v_type IS DISTINCT FROM 'REFUND_REVERSED'
+      WHEN v_end_reason = 'BILLING_ERROR' THEN v_at > v_end_at + interval '60 days'
+      WHEN v_end_reason = 'SUBSCRIPTION_PAUSED' THEN v_at > v_end_at + interval '95 days'
+      ELSE true END;
+  END IF;
+  v_fresh := a.id IS NULL OR a.plan IS DISTINCT FROM prod.plan OR COALESCE(v_lapsed, false);
+  v_founding := CASE WHEN v_fresh THEN false ELSE COALESCE(a.founding, false) END;
+  -- Owner decision 174 (review 12-21 (7)): a change the store applies at the next renewal
+  -- (an App Store downgrade) is decided when the band asked for it: the subscription's
+  -- latest PRODUCT_CHANGE record, only if it asked for this product (review 12-21 (8): an
+  -- older request, or one for another product since, never counts; a change applied at
+  -- once, or a subscription the band left and starts again, is decided now).
+  v_decide_at := v_at;
+  IF a.id IS NOT NULL AND a.plan IS DISTINCT FROM prod.plan AND NOT COALESCE(v_lapsed, false)
+     AND v_type <> 'PRODUCT_CHANGE' THEN
+    SELECT e.occurred_at, e.payload ->> 'requested_sku' INTO v_req_at, v_req_sku FROM billing_events e
+     WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
+       AND e.payload ->> 'kind' = 'record' AND e.payload ->> 'subscription_id' = v_sub
+       AND e.occurred_at <= v_at
+     ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1;
+    IF v_req_sku = v_sku THEN
+      v_decide_at := v_req_at;
+    END IF;
+  END IF;
+  IF prod.offering = 'founder' AND NOT v_founding AND v_fresh THEN
     v_founding := CASE prod.plan
-      WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_at) ->> 'founder')::boolean, false)
+      WHEN 'pro' THEN COALESCE((public.bw_founder_status_at(v_band, v_payer, v_decide_at) ->> 'founder')::boolean, false)
+                      AND public.bw_founding_window_open(v_band, v_decide_at)
       ELSE EXISTS (
         SELECT 1 FROM band_members m
          WHERE m.user_id = v_payer AND m.role = 'admin' AND COALESCE(m.is_active, true)
-           AND COALESCE((public.bw_founder_status_at(m.band_id, v_payer, v_at) ->> 'bandleader_founder')::boolean, false))
+           AND COALESCE((public.bw_founder_status_at(m.band_id, v_payer, v_decide_at) ->> 'bandleader_founder')::boolean, false))
     END;
     IF NOT v_founding THEN
       v_flags := array_append(v_flags, 'founder_price_without_founder_status');
     END IF;
+  ELSIF prod.offering = 'founder' AND NOT v_founding THEN
+    v_flags := array_append(v_flags, 'founder_price_without_founder_status');
   ELSIF prod.offering = 'standard' THEN
     v_founding := false;
   END IF;
   -- 280: a restore that moves Pro to another band takes the founding price
-  -- along only to a founding band.
-  IF v_founding AND v_moved_from IS NOT NULL AND prod.plan = 'pro' AND NOT EXISTS (
-       SELECT 1 FROM plan_founders pf
-        WHERE pf.band_id = v_band AND pf.reason = 'founding' AND pf.ended_at IS NULL) THEN
+  -- along only to a band whose founding months are open at the event's time
+  -- (a founder status lent by another payer's live plan doesn't count).
+  IF v_founding AND v_moved_from IS NOT NULL AND prod.plan = 'pro'
+     AND NOT public.bw_founding_window_open(v_band, v_at) THEN
     v_founding := false;
     v_flags := array_append(v_flags, 'founding_not_moved');
   END IF;
@@ -722,6 +788,7 @@ DECLARE
   v_acct billing_accounts%ROWTYPE;
   v_bands jsonb;
   v_count integer;
+  v_listed uuid[];
 BEGIN
   IF v_uid IS NULL THEN
     RETURN NULL;
@@ -730,6 +797,37 @@ BEGIN
    WHERE payer_user_id = v_uid AND plan = 'bandleader' AND status IN ('active', 'trialing', 'past_due')
    ORDER BY created_at DESC LIMIT 1;
 
+  -- 280: the bands a Bandleader would cover, in bw_bandleader_sync's order
+  -- (with no account yet, as a new one at the founding price would).
+  IF v_acct.sandbox THEN
+    SELECT band_ids INTO v_listed FROM public.bw_billing_sandbox();
+  END IF;
+  WITH rk AS (
+    SELECT b.id,
+           (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
+            AND public.bw_founding_sole_admin(b.id, v_uid)) AS fnd,
+           row_number() OVER (
+             ORDER BY (bp.billing_account_id = v_acct.id AND bp.covered_until IS NULL) DESC NULLS LAST,
+                      (bp.billing_account_id = v_acct.id) DESC NULLS LAST,
+                      (o.payer_user_id = v_uid) DESC NULLS LAST,
+                      (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())) NULLS FIRST,
+                      b.created_at NULLS LAST, b.id) AS rn
+      FROM bands b
+      JOIN band_members m ON m.band_id = b.id AND m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)
+      LEFT JOIN band_plans bp ON bp.band_id = b.id
+      LEFT JOIN billing_accounts o ON o.id = bp.billing_account_id
+     -- A sandbox account covers listed bands only (as the sync).
+     WHERE (NOT COALESCE(v_acct.sandbox, false) OR b.id = ANY (COALESCE(v_listed, '{}')))
+       AND (bp.band_id IS NULL
+        OR bp.billing_account_id = v_acct.id
+        OR bp.plan = 'free'
+        OR bp.source = 'trial'
+        OR (bp.source = 'grant' AND public.bw_band_effective_plan(b.id, now()) = 'free')
+        OR (bp.source = 'grant' AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
+            AND public.bw_founding_sole_admin(b.id, v_uid))
+        OR (bp.source NOT IN ('trial', 'grant') AND bp.billing_account_id IS DISTINCT FROM v_acct.id
+            AND (o.payer_user_id = v_uid OR public.bw_band_effective_plan(b.id, now()) = 'free')))
+  )
   SELECT count(*), COALESCE(jsonb_agg(x.j ORDER BY x.created_at NULLS LAST, x.id), '[]'::jsonb)
     INTO v_count, v_bands
     FROM (
@@ -750,10 +848,12 @@ BEGIN
                               THEN COALESCE(o.cancel_at, o.current_period_end) END,
         'grant_until', CASE WHEN bp.source = 'grant' AND e.plan <> 'free' THEN bp.grant_until END,
         -- 280 (12-20 #174): a Bandleader at the founding price takes these
-        -- founding months (bw_bandleader_sync): said before paying.
-        'founding_until', CASE WHEN bp.source = 'grant' AND e.plan <> 'free'
-                                    AND public.bw_founding_grant_open(bp.grant_reason, b.id, now())
-                                    AND public.bw_founding_sole_admin(b.id, v_uid)
+        -- founding months (bw_bandleader_sync): said before paying. Only when
+        -- it would: the plan is (or would be) at the founding price, and the
+        -- band is within the cap after the Free ones.
+        'founding_until', CASE WHEN e.plan <> 'free' AND rk.fnd AND rk.rn <= public.bw_bandleader_cap()
+                                    AND COALESCE(v_acct.founding,
+                                          (public.bw_founder_status_at(b.id, v_uid, now()) ->> 'bandleader_founder')::boolean, false)
                                THEN bp.grant_until END,
         'needs_pro', (e.plan <> 'free' AND bp.source <> 'grant') OR EXISTS (
           SELECT 1 FROM plan_limits l
@@ -769,6 +869,7 @@ BEGIN
         JOIN band_members m ON m.band_id = b.id AND m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)
         LEFT JOIN band_plans bp ON bp.band_id = b.id
         LEFT JOIN billing_accounts o ON o.id = bp.billing_account_id
+        LEFT JOIN rk ON rk.id = b.id
         CROSS JOIN LATERAL (SELECT public.bw_band_effective_plan(b.id, now()) AS plan) e
         CROSS JOIN LATERAL (SELECT public.bw_band_plan_usage(b.id) AS usage) u
     ) x;

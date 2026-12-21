@@ -22,7 +22,8 @@ import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { userMessage } from '@/lib/userError';
-import { liveLines, type LineTiming } from '@/lib/lineTiming';
+import { liveLines, lyricsHash, type LineTiming } from '@/lib/lineTiming';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import type { Meter } from '@/lib/meter';
 import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
@@ -33,6 +34,8 @@ const BACK_S = 5;
 const MAX_BARS = 64;
 
 export interface SyncLinesSheetProps {
+  /** The song: taps not saved yet are kept on this device for it, to pick up later (case 38). */
+  songId?: string;
   songTitle?: string;
   /** The song's lyrics as saved (the timing carries their hash). */
   lyrics: string;
@@ -56,7 +59,41 @@ export interface SyncLinesSheetProps {
 
 type Mode = 'tap' | 'bars';
 
+/**
+ * Case 38 (12-20 feedback, DF7): lines tapped and not saved yet stay on this
+ * device, per song and per words, so closing the screen never loses them and
+ * opening it again picks up where I was. Gone after Save or Discard.
+ */
+interface SyncDraft {
+  v: 1;
+  mode: Mode;
+  taps: number[];
+  bars?: number[];
+}
+const DRAFT_PREFIX = 'bw:sync-lines-draft:';
+const draftKeyOf = (songId: string | undefined, lyrics: string) => (songId ? `${DRAFT_PREFIX}${songId}:${lyricsHash(lyrics)}` : null);
+function readDraft(key: string | null): SyncDraft | null {
+  if (!key) return null;
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || 'null') as SyncDraft | null;
+    if (!v || v.v !== 1 || !Array.isArray(v.taps) || !v.taps.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
+    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}) };
+  } catch {
+    return null;
+  }
+}
+function writeDraft(key: string | null, draft: SyncDraft | null) {
+  if (!key) return;
+  try {
+    if (draft) localStorage.setItem(key, JSON.stringify(draft));
+    else localStorage.removeItem(key);
+  } catch {
+    /* storage full or blocked: this opening only */
+  }
+}
+
 export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
+  songId,
   songTitle,
   lyrics,
   meter,
@@ -75,7 +112,12 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   useKeepAwake(); // tapping along a whole song: the screen stays on
   const order = React.useMemo(() => tapLines(lyrics), [lyrics]);
   const all = React.useMemo(() => liveLines(lyrics), [lyrics]);
-  const [mode, setMode] = React.useState<Mode>(trackUrl && stored?.mode !== 'bars' ? 'tap' : 'bars');
+  const draftKey = draftKeyOf(songId, lyrics);
+  // What this device kept from the last opening (read once).
+  const [draft] = React.useState(() => readDraft(draftKey));
+  const [mode, setMode] = React.useState<Mode>(() =>
+    draft ? (draft.mode === 'tap' && trackUrl ? 'tap' : 'bars') : trackUrl && stored?.mode !== 'bars' ? 'tap' : 'bars',
+  );
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -85,7 +127,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const [trackFailed, setTrackFailed] = React.useState(false);
   const [playing, setPlaying] = React.useState(false);
   const [now, setNow] = React.useState(0);
-  const [tap, dispatch] = React.useReducer(tapReducer, TAP_START);
+  const [tap, dispatch] = React.useReducer(tapReducer, TAP_START, (start) =>
+    draft?.mode === 'tap' && draft.taps.length > 0 && draft.taps.length <= order.length ? { taps: [...draft.taps] } : start,
+  );
   React.useEffect(() => {
     if (!trackUrl) return;
     let live = true;
@@ -101,6 +145,14 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     };
   }, [trackUrl]);
   React.useEffect(() => () => audio.current?.pause(), []);
+  // Picked up from the last opening: the track waits just before the next line.
+  const resumeAt = React.useRef(tap.taps.length ? Math.max(0, tap.taps[tap.taps.length - 1] / 1000) : 0);
+  const onLoaded = (el: HTMLAudioElement) => {
+    if (!resumeAt.current) return;
+    el.currentTime = resumeAt.current;
+    setNow(resumeAt.current);
+    resumeAt.current = 0;
+  };
 
   const done = tap.taps.length;
   const total = order.length;
@@ -186,11 +238,14 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
 
   // ── Bars per line ────────────────────────────────────────────────────
   const tapped = React.useMemo(() => new Set(order.map((o) => o.line)), [order]);
-  const [bars, setBars] = React.useState<number[]>(() => {
+  const [barsStart] = React.useState<number[]>(() => {
     const saved = stored?.mode === 'bars' && stored.bars?.length === all.length ? stored.bars : null;
     const base = saved ?? barsPerLineEstimate({ lyrics, bpm, timeSignature, durationSeconds, chart });
     return all.map((_, i) => (tapped.has(i) ? Math.min(MAX_BARS, Math.max(1, Math.round(base[i] ?? 2))) : 0));
   });
+  const [bars, setBars] = React.useState<number[]>(() =>
+    draft?.bars?.length === all.length && draft.bars.every((b) => typeof b === 'number' && b >= 0 && b <= MAX_BARS) ? draft.bars : barsStart,
+  );
   const step = (i: number, d: number) => {
     haptic.tap();
     setBars((b) => b.map((v, k) => (k === i ? Math.min(MAX_BARS, Math.max(1, v + d)) : v)));
@@ -199,22 +254,47 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   // ── Save ─────────────────────────────────────────────────────────────
   const timing: LineTiming | null =
     mode === 'bars' ? timingFromLineBars(lyrics, bars, meter) : timingFromTaps(lyrics, tap.taps, { bpm, meter, firstDownbeatMs, tempo });
-  const close = () => {
+  // ── Leaving with lines not saved (case 38) ─────────────────────────
+  const barsChanged = bars.some((b, i) => b !== barsStart[i]);
+  /** Saved: nothing left to keep or ask about (the sheet is closing). */
+  const [saved, setSaved] = React.useState(false);
+  const dirty = !saving && !saved && (tap.taps.length > 0 || barsChanged);
+  // Kept on this device as I go (also if the app is closed meanwhile).
+  React.useEffect(() => {
+    if (saving || saved) return;
+    writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
+  }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
+  const [asking, setAsking] = React.useState<null | { then?: () => void }>(null);
+  const shut = () => {
     audio.current?.pause();
     onClose();
   };
+  const close = () => {
+    if (dirty) {
+      audio.current?.pause();
+      setAsking({});
+    } else shut();
+  };
+  // The tab bar, a notification, another page: the same question first.
+  useUnsavedGuard(dirty, (proceed) => {
+    audio.current?.pause();
+    setAsking({ then: proceed });
+  });
   const save = async (value: LineTiming | null) => {
     audio.current?.pause();
     setSaving(true);
     setError(null);
     const e = await onSave(value);
+    if (!e) setSaved(true);
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Couldn’t save the lines. Try again.')));
-      return;
+      return false;
     }
+    writeDraft(draftKey, null);
     haptic.confirm();
     onClose();
+    return true;
   };
 
   const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
@@ -399,6 +479,70 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       </div>
     </div>
   );
+  // "Save 12 lines?": taps not all done are kept on this device to finish
+  // later; a complete sync (every line tapped, or bars per line) is saved.
+  const partial = mode === 'tap' && tap.taps.length > 0 && tap.taps.length < total;
+  const answer = (how: 'later' | 'keep' | 'discard' | 'save') => {
+    const then = asking?.then;
+    if (how === 'keep') {
+      setAsking(null);
+      return;
+    }
+    if (how === 'save') {
+      void save(timing).then((ok) => {
+        setAsking(null);
+        if (ok) then?.();
+      });
+      return;
+    }
+    if (how === 'discard') writeDraft(draftKey, null);
+    else writeDraft(draftKey, { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) });
+    setAsking(null);
+    shut();
+    then?.();
+  };
+  const questionTitle =
+    mode === 'tap'
+      ? tap.taps.length === 1
+        ? t('Save 1 line?')
+        : t('Save {n} lines?', { n: tap.taps.length })
+      : t('Save the bars per line?');
+  const question = (
+    <BwSheet
+      open={!!asking}
+      onClose={() => answer('keep')}
+      overline={t('Lyrics timing')}
+      title={questionTitle}
+      tone="light"
+      zIndex={210}
+      portal
+      footer={
+        <div className="flex flex-col gap-2">
+          {error && <FormError>{error}</FormError>}
+          {partial || !timing ? (
+            <PillButton onClick={() => answer('later')}>{t('Save and finish later')}</PillButton>
+          ) : (
+            <PillButton loading={saving} onClick={() => answer('save')}>
+              {t('Save')}
+            </PillButton>
+          )}
+          <PillButton variant="outline" disabled={saving} onClick={() => answer('keep')}>
+            {t('Keep going')}
+          </PillButton>
+          <PillButton variant="ghost" disabled={saving} onClick={() => answer('discard')}>
+            {t('Discard')}
+          </PillButton>
+        </div>
+      }
+    >
+      <p className="bw-body-md text-muted-foreground">
+        {partial || !timing
+          ? t('Your taps stay on this device. Open Lyrics timing again to pick up where you left off.')
+          : t('Save the timing of every line, or keep going.')}
+      </p>
+    </BwSheet>
+  );
+
   // Outside both layouts: turning the Duo into or out of Laptop pose keeps the track playing.
   const player =
     tapping && url ? (
@@ -411,6 +555,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         onEnded={() => setPlaying(false)}
         onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
         onError={() => setTrackFailed(true)}
+        onLoadedMetadata={(e) => onLoaded(e.currentTarget)}
       />
     ) : null;
 
@@ -418,6 +563,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     return (
       <>
         {player}
+        {question}
         <FoldSplit
           zIndex={200}
           variant="stage"
@@ -474,6 +620,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   return (
     <>
       {player}
+      {question}
       <BwSheet open onClose={close} overline={songTitle} title={t('Lyrics timing')} zIndex={165} footer={footer}>
         <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
           {!(tapping && short) && tabs}

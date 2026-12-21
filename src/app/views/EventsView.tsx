@@ -21,6 +21,7 @@ import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
+import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
@@ -558,15 +559,21 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   const { upcomingEvents, pastEvents } = useMemo(() => {
     const past: EventData[] = [];
+    // 85: a show from yesterday that runs past midnight is still upcoming until it ends.
+    const now = new Date();
+    const onPastMidnight = (event: EventData) => !event.is_recurring && endsAfterMidnightNow(event, now);
     filteredAllEvents.forEach((event) => {
       const normDate = normalizeDateStr(event.date);
       // A date deleted from a series on its own is not shown as past (audit 05 #4).
-      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate)) past.push(event);
+      if (normDate && normDate < todayStr && !isSkippedOccurrence(event as any, normDate) && !onPastMidnight(event)) past.push(event);
     });
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
     // rehearsal with no end made 24 identical cards). lib/series.
-    const upcoming: SeriesEntry<EventData>[] = collapseSeries(shownEvents, todayStr);
+    const upcoming: SeriesEntry<EventData>[] = [
+      ...shownEvents.filter(onPastMidnight),
+      ...collapseSeries(shownEvents, todayStr),
+    ];
 
     // Upcoming sorted ascending (soonest first)
     upcoming.sort((a, b) => {
@@ -757,6 +764,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           time: ev.time || null,
           venue: ev.venueName || (ev.location && ev.location !== 'TBD' ? ev.location : null),
           fee: feeForViewer(ev.band_id, Number.isFinite(fee) && fee > 0 ? fee : null, adminOfBand),
+          currency: ev.currency ?? null,
           draft: !!ev.draftOf,
           hold: !!ev.holdOf,
           band: bandMarkOf(ev),
