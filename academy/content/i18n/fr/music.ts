@@ -660,7 +660,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live.",
+            "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live. Pour un morceau qui n’a pas encore de parties vocales, ouvre-le sur sa page : **Qui chante quoi** se trouve sous la dernière ligne.",
             "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
             "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
             "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",

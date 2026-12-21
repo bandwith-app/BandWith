@@ -660,7 +660,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri un brano che ha le parti vocali: nel lettore del brano, oppure in Live.",
+            "Apri un brano che ha le parti vocali: nel lettore del brano, oppure in Live. Per un brano che non ha ancora parti vocali, aprilo dalla sua pagina: **Chi canta cosa** è sotto l’ultima riga.",
             "Nella legenda in cima al testo, tocca **Chi canta cosa**. Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
             "Per aggiungere un cantante, tocca **Aggiungi una voce**, tocca un membro, scrivi la sua parte in **La sua parte**, per esempio “Armonia sopra”, e tocca **Aggiungi**. Un brano può avere tutte le voci che servono.",
             "Tocca un nome, poi tocca sotto il nome le parti che canta e le righe del testo che canta: ogni riga che tocchi prende il colore di quel cantante. Tocca di nuovo una riga per toglierla.",
