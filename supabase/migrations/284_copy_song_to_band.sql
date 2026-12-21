@@ -7,7 +7,8 @@
 -- What is private stays: My notes and my own files (109's song_personal_*
 -- tables) are never read here.
 --
--- bw_copy_song_to_band(p_song_id, p_band_id, p_audio_url, p_chart_url)
+-- bw_copy_song_to_band(p_song_id, p_band_id, p_audio_url, p_chart_url,
+--                      p_audio_key_from, p_audio_key_to)
 --   - the caller must be an admin of the song's band AND of the target band
 --     (42501 otherwise, the same refusal for a song that doesn't exist);
 --   - the song's own stored files are copied by the app first, into the
@@ -20,7 +21,10 @@
 --     voice parts keep only singers who are active members of the target
 --     band (none left: no voice parts);
 --   - every other column is copied as it is (to_jsonb of the row), so a
---     column added later travels too.
+--     column added later travels too; the tempo map and the track's
+--     sections made from the original recording follow the copied one
+--     (p_audio_key_from / p_audio_key_to: the app's key of each path), and
+--     who starts the song loses a member who is not in the target band.
 --   Returns the new song's id.
 --
 -- SECURITY DEFINER (the source row is read across bands), search_path
@@ -43,7 +47,9 @@ CREATE OR REPLACE FUNCTION public.bw_copy_song_to_band(
   p_song_id uuid,
   p_band_id uuid,
   p_audio_url text DEFAULT NULL,
-  p_chart_url text DEFAULT NULL
+  p_chart_url text DEFAULT NULL,
+  p_audio_key_from text DEFAULT NULL,
+  p_audio_key_to text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -58,6 +64,7 @@ DECLARE
   v_folder text := 'sb://song-files/' || p_band_id::text || '/';
   v_ref text;
   v_parts jsonb;
+  v_col text;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Sign in to copy a song' USING ERRCODE = '42501';
@@ -111,6 +118,25 @@ BEGIN
                            WHEN v_src.audio_url LIKE 'sb://%' THEN NULL ELSE v_src.audio_url END,
          'chart_url', CASE WHEN p_chart_url IS NOT NULL THEN p_chart_url
                            WHEN v_src.chart_url LIKE 'sb://%' THEN NULL ELSE v_src.chart_url END);
+  -- The tempo map and the track's sections are tied to the recording by a key
+  -- of its path (203, 215): the copied recording has a new path, so a map made
+  -- from the original moves to the copy's key (the app sends both keys).
+  IF p_audio_url IS NOT NULL AND p_audio_key_from IS NOT NULL AND p_audio_key_to IS NOT NULL THEN
+    FOREACH v_col IN ARRAY ARRAY['tempo_map', 'track_arrangement'] LOOP
+      IF jsonb_typeof(v_row -> v_col) = 'object' AND v_row -> v_col ->> 'audio' = p_audio_key_from THEN
+        v_row := jsonb_set(v_row, ARRAY[v_col, 'audio'], to_jsonb(p_audio_key_to));
+      END IF;
+    END LOOP;
+  END IF;
+  -- Who starts the song (201): a member who is not in the target band leaves, the instrument stays.
+  IF jsonb_typeof(v_row -> 'start_cue' -> 'who') = 'object'
+     AND (v_row -> 'start_cue' -> 'who') ? 'userId'
+     AND NOT EXISTS (SELECT 1 FROM public.band_members m
+                      WHERE m.band_id = p_band_id AND m.user_id::text = v_row -> 'start_cue' -> 'who' ->> 'userId'
+                        AND coalesce(m.is_active, true)) THEN
+    v_row := jsonb_set(v_row, '{start_cue,who}', (v_row -> 'start_cue' -> 'who') - 'userId');
+  END IF;
+
   IF v_parts IS NOT NULL THEN
     v_row := v_row || jsonb_build_object('vocal_parts', CASE WHEN v_parts = 'null'::jsonb THEN NULL ELSE v_parts END);
   END IF;
@@ -120,7 +146,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text) TO authenticated;
 
 COMMIT;

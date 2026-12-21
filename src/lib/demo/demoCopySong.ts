@@ -4,7 +4,8 @@
  * copied must be in the target band's folder; a new row with everything the
  * band shares (never My notes), added by me, never played; a suggested or
  * archived song arrives as learning; voice parts keep only singers who are
- * active members of the target band.
+ * active members of the target band, and so does who starts the song; the
+ * tempo map and the track's sections follow the copied recording.
  */
 import type { Row } from './seed';
 
@@ -41,6 +42,17 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
       if (kept.length) (parts ??= {})[part] = kept;
     }
   }
+  const rekey = (v: unknown) =>
+    args.p_audio_url && args.p_audio_key_from && args.p_audio_key_to && v && typeof v === 'object' && !Array.isArray(v) && (v as Row).audio === args.p_audio_key_from
+      ? { ...(v as Row), audio: args.p_audio_key_to }
+      : v;
+  let cue = src.start_cue as Row | null | undefined;
+  const who = cue && typeof cue === 'object' ? (cue.who as Row | undefined) : undefined;
+  if (who && typeof who === 'object' && 'userId' in who && !members.has(String(who.userId))) {
+    const { userId: _gone, ...rest } = who;
+    void _gone;
+    cue = { ...cue, who: rest };
+  }
   const stored = (v: unknown) => typeof v === 'string' && v.startsWith('sb://');
   const now = new Date().toISOString();
   const id = ctx.uuid();
@@ -57,6 +69,9 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     audio_url: args.p_audio_url ?? (stored(src.audio_url) ? null : src.audio_url ?? null),
     chart_url: args.p_chart_url ?? (stored(src.chart_url) ? null : src.chart_url ?? null),
     ...(src.vocal_parts !== undefined ? { vocal_parts: parts } : {}),
+    ...(src.tempo_map !== undefined ? { tempo_map: rekey(src.tempo_map) } : {}),
+    ...(src.track_arrangement !== undefined ? { track_arrangement: rekey(src.track_arrangement) } : {}),
+    ...(src.start_cue !== undefined ? { start_cue: cue } : {}),
   });
   ctx.persist();
   return { data: id, error: null };

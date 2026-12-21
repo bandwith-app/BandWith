@@ -109,7 +109,7 @@ const music: AreaModule = {
             "Tap **From iReal Pro** and type the title in **Search the forum**.",
             "Tap **Search the iReal Pro forum**: the forum opens on that search. Tap a song or a playlist, or paste an irealb:// link into **iReal Pro link** (see [[import-from-ireal-pro]]).",
             "Its whole list shows, and the songs named like your search come ticked. Tick any others you want, then tap **Import 2 songs** (the count follows your ticks).",
-            "They are added all at once, with their chords, key and tempo, and the list says so, for example “Added 2 songs.” A song already in your library is left out and counted: “1 was already in your library.”",
+            "They are added all at once, with their chords, key and tempo, and the list says so, for example “Added 2 songs.” A song already in your library is left out and counted: “1 was already in your library.” They come in as **Learning**, to check on their page before you play them.",
           ],
         },
         {

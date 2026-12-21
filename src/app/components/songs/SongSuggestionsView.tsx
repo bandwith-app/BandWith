@@ -855,11 +855,16 @@ const NewSongSummary: React.FC<{ song?: SongRow }> = ({ song }) => {
       setPlayError(userMessage(e, t('Could not play the recording.')));
     }
   };
+  // A file or link that doesn't open says so, under the rows (as Play does).
+  const open = async (ref: string | null | undefined, name: string) => {
+    setPlayError(null);
+    if (!(await openSongResource(ref))) setPlayError(t('{name} didn’t open. Check your connection and try again.', { name }));
+  };
   const rows: { key: string; icon: React.ReactNode; label: string; action: string; onClick: () => void }[] = [];
   if (song.lyrics?.trim()) rows.push({ key: 'lyrics', icon: <BookOpen className="w-5 h-5" />, label: t('Lyrics'), action: t('Open', { context: 'verb' }), onClick: () => openLyrics({ ...doc, view: 'lyrics' }) });
   if (song.chord_chart)
     rows.push({ key: 'chords', icon: <Music2 className="w-5 h-5" />, label: t('Chord chart'), action: t('Open', { context: 'verb' }), onClick: () => openLyrics({ ...doc, chart: song.chord_chart, view: 'structure' }) });
-  if (song.chart_url) rows.push({ key: 'chart', icon: <FileText className="w-5 h-5" />, label: t('Chart'), action: t('Open', { context: 'verb' }), onClick: () => void openSongResource(song.chart_url) });
+  if (song.chart_url) rows.push({ key: 'chart', icon: <FileText className="w-5 h-5" />, label: t('Chart'), action: t('Open', { context: 'verb' }), onClick: () => void open(song.chart_url, t('Chart')) });
   if (song.audio_url)
     rows.push({
       key: 'audio',
@@ -868,7 +873,7 @@ const NewSongSummary: React.FC<{ song?: SongRow }> = ({ song }) => {
       action: song.duration_seconds ? t('Play {time}', { time: mmss(song.duration_seconds) }) : t('Play'),
       onClick: () => void play(),
     });
-  if (song.youtube_url) rows.push({ key: 'video', icon: <Play className="w-5 h-5" />, label: 'YouTube', action: t('Open', { context: 'verb' }), onClick: () => void openSongResource(song.youtube_url) });
+  if (song.youtube_url) rows.push({ key: 'video', icon: <Play className="w-5 h-5" />, label: 'YouTube', action: t('Open', { context: 'verb' }), onClick: () => void open(song.youtube_url, 'YouTube') });
   return (
     <Card className="gap-2">
       <span className="bw-h3">{song.title}</span>

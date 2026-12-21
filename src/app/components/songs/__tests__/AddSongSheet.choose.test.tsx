@@ -100,6 +100,43 @@ describe('Add song: first choose how to start (43)', () => {
     expect(qa.quickAddSong.mock.calls[1][0]).toMatchObject({ key: 'A', bpm: '88', chordChart: expect.objectContaining({ title: 'Harbor Lights (live)' }) });
     expect(onSavedMany.mock.calls[0][0]).toHaveLength(2);
     expect(onSaved).not.toHaveBeenCalled();
+    // Checked on their page before they're played, as the list import does.
+    expect(qa.quickAddSong.mock.calls.every((c) => (c[0] as { status: string }).status === 'learning')).toBe(true);
+  });
+
+  it('From iReal Pro: an import that stops half way keeps what it added; Try again goes on from there', async () => {
+    const onSavedMany = vi.fn();
+    const onClose = vi.fn();
+    qa.quickAddSong.mockImplementationOnce(async (input: Record<string, unknown>) => ({ song: { id: 'new-1', band_id: 'b1', title: input?.title } }));
+    qa.quickAddSong.mockImplementationOnce(async () => ({ error: new Error('Failed to fetch') }) as never);
+    const view = render(<AddSongSheet open onClose={onClose} bandId="b1" isAdmin onSaved={vi.fn()} onSavedMany={onSavedMany} />);
+    fireEvent.click(screen.getByRole('button', { name: /^From iReal Pro/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search the forum' }), { target: { value: 'Harbor Lights' } });
+    fireEvent.paste(screen.getByLabelText('iReal Pro link'), { clipboardData: { getData: () => LIST } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
+    await screen.findByRole('alert');
+    expect(onSavedMany).not.toHaveBeenCalled();
+    // Try again: the first is found as a duplicate of the one just added, not "already in your library".
+    qa.quickAddSong.mockImplementationOnce(async () => ({ duplicateOf: 'Harbor Lights' }) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Import 2 songs' }));
+    await waitFor(() => expect(onSavedMany).toHaveBeenCalled());
+    expect(onSavedMany.mock.calls[0][0].map((x: { title: string }) => x.title)).toEqual(['Harbor Lights', 'Harbor Lights (live)']);
+    expect(onSavedMany.mock.calls[0][1]).toEqual({ alreadyThere: 0 });
+    view.unmount();
+  });
+
+  it('From iReal Pro: closing after an import stopped half way hands the added songs to the list', async () => {
+    const onSavedMany = vi.fn();
+    qa.quickAddSong.mockImplementationOnce(async (input: Record<string, unknown>) => ({ song: { id: 'new-1', band_id: 'b1', title: input?.title } }));
+    qa.quickAddSong.mockImplementationOnce(async () => ({ error: new Error('Failed to fetch') }) as never);
+    render(<AddSongSheet open onClose={vi.fn()} bandId="b1" isAdmin onSaved={vi.fn()} onSavedMany={onSavedMany} />);
+    fireEvent.click(screen.getByRole('button', { name: /^From iReal Pro/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search the forum' }), { target: { value: 'Harbor Lights' } });
+    fireEvent.paste(screen.getByLabelText('iReal Pro link'), { clipboardData: { getData: () => LIST } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Import 2 songs' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onSavedMany).toHaveBeenCalledWith([expect.objectContaining({ title: 'Harbor Lights' })], { alreadyThere: 0 });
   });
 
   it('members still suggest with title, artist and a link (no choice to make)', () => {

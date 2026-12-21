@@ -88,6 +88,10 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
   const [more, setMore] = React.useState(false);
   const [search, setSearch] = React.useState(initialTitle);
   const [importing, setImporting] = React.useState(false);
+  // Songs From iReal Pro added and not reported yet (an import that stopped
+  // half way): Try again doesn't count them as "already there", and closing
+  // the sheet reports them to the list.
+  const importedRef = React.useRef<Song[]>([]);
   const sectionNames = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
   // Another title or artist: check for a duplicate again.
@@ -184,7 +188,6 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
     savingRef.current = true;
     setImporting(true);
     setError(null);
-    const added: Song[] = [];
     let alreadyThere = 0;
     let failed: unknown = null;
     for (const c of charts) {
@@ -197,28 +200,39 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
         artist: c.composer || '',
         key: keyLabel(c.key) || '',
         bpm: c.bpm ? String(c.bpm).slice(0, 3) : '',
-        status,
+        // Checked on the song's page before it's played: as the list import does.
+        status: 'learning',
         chordChart: c,
       });
+      const mine = (x: Song) => x.title.trim().toLowerCase() === c.title.trim().toLowerCase();
+      if (res.duplicateOf && importedRef.current.some(mine)) continue;
       if (res.duplicateOf) alreadyThere++;
       else if (res.error || !res.song) {
         failed = res.error ?? new Error('not saved');
         break;
-      } else added.push(res.song);
+      } else importedRef.current = [...importedRef.current, res.song];
     }
     savingRef.current = false;
     setImporting(false);
     if (failed) {
-      // The songs added so far stay; Try again leaves them out as already there.
+      // The songs added so far stay (closing hands them to the list); Try again goes on from there.
       setError(userMessage(failed, t('Could not add the songs.')));
       return;
     }
-    if (!added.length) {
+    if (!importedRef.current.length) {
       setError(alreadyThere === 1 ? t('This song is already in your library.') : t('These songs are already in your library.'));
       return;
     }
+    reportImported(alreadyThere);
+  };
+  /** Hands the added songs to the list (true: there were some, the sheet closes with them). */
+  const reportImported = (alreadyThere = 0): boolean => {
+    const added = importedRef.current;
+    importedRef.current = [];
+    if (!added.length) return false;
     if (onSavedMany) onSavedMany(added, { alreadyThere });
     else added.forEach((x) => onSaved(x));
+    return true;
   };
 
   const canSave = title.trim().length > 0 && !saving;
@@ -260,6 +274,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
 
   const reset = (from = initialTitle) => {
     startTitle.current = from;
+    importedRef.current = [];
     setStep(firstStep(from));
     setMore(false);
     setSearch(from);
@@ -514,7 +529,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onSavedMany, initial
     </div>
   );
 
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, step, importing };
+  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, step, importing, reportImported };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -603,6 +618,7 @@ export const AddSongSheet: React.FC<{
   const [asking, setAsking] = React.useState(false);
   const close = () => {
     if (form.saving || form.importing) return;
+    if (form.reportImported()) return;
     if (form.dirty) setAsking(true);
     else onClose();
   };
