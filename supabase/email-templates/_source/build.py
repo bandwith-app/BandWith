@@ -621,7 +621,7 @@ def quote_balance(variant="lime"):
 
 # A sub with no BandWith account (292): a request of theirs was withdrawn.
 # Lime: a band moment. English: the sub has no account, so no language.
-def sub_notice(variant="lime"):
+def sub_withdrawn(variant="lime"):
     return document(
         "{{Subject}}",
         "Your request for {{EventName}} is withdrawn. Nothing to do.",
@@ -635,7 +635,8 @@ def sub_notice(variant="lime"):
                 info_block("Your link",
                            "The reply link you got for this gig now says it is closed. {{BandName}} can ask you again for another date."),
             ]),
-            footer("You&rsquo;re getting this because {{BandName}} asked you to play {{EventName}} through BandWith. You don&rsquo;t need an account.", APP),
+            footer("You&rsquo;re getting this because {{BandName}} asked you to play {{EventName}} through BandWith. You don&rsquo;t need an account.", APP,
+                   unsubscribe="{{StopURL}}", unsubscribe_label="Stop these emails"),
         ],
     )
 
@@ -645,7 +646,7 @@ TEMPLATES = {
     "quote-link": quote_link,
     "quote-balance": quote_balance,
     "quote-reply": quote_reply,
-    "sub-notice": sub_notice,
+    "sub-withdrawn": sub_withdrawn,
     "reauthentication": reauthentication,
     "product-update": product_update,
     "band-nudge": band_nudge,
@@ -705,7 +706,7 @@ APP_EMAILS = {
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
-    "sub-notice": "{{Subject}}",
+    "sub-withdrawn": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"
