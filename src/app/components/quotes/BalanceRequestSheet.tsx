@@ -77,6 +77,8 @@ export interface BalanceRequestSheetProps {
   onChanged?: () => void;
   /** Opens Pricing → Payment (bank details, Stripe link). */
   onOpenPricing?: () => void;
+  /** The deposit step's "Open gig" (its retry may have made a new gig). */
+  onOpenGig?: (eventId: string) => void;
   zIndex?: number;
 }
 
@@ -96,6 +98,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   eventId,
   onChanged,
   onOpenPricing,
+  onOpenGig,
   zIndex = 130,
 }) => {
   const t = useT();
@@ -1029,6 +1032,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         onClose={() => setDepositOpen(false)}
         quote={quote}
         zIndex={zIndex + 10}
+        onOpenGig={onOpenGig}
         onChanged={(r) => {
           if (gig || r.eventId) {
             setGig((g) => ({
@@ -1049,7 +1053,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             }));
           }
           onChanged?.();
-          if (r.received) setDepositOpen(false);
+          // Not confirmed: the deposit step stays open, with its Try again / Open gig (it used to vanish with the message).
+          if (r.received && r.confirmed) setDepositOpen(false);
         }}
       />
     </>

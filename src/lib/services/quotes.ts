@@ -987,7 +987,16 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
       if (error) throw error;
       const eventId = (confirmed as { event_id?: string | null } | null)?.event_id;
-      if (eventId) return { data: { eventId, created: false, confirmed: (confirmed as { confirmed?: boolean } | null)?.confirmed === true }, error: null };
+      if (eventId) {
+        let isConfirmed = (confirmed as { confirmed?: boolean } | null)?.confirmed === true;
+        if (!isConfirmed) {
+          // 261 answers confirmed = (status = 'confirmed'): a gig already played is
+          // as good as confirmed, so it simply opens. Other statuses stay false.
+          const { data: ev } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
+          isConfirmed = (ev as { status?: string } | null)?.status === 'completed';
+        }
+        return { data: { eventId, created: false, confirmed: isConfirmed }, error: null };
+      }
       const made = await convertQuoteToEvent(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
       return { data: made.data, error: null };

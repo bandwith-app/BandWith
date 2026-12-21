@@ -69,6 +69,7 @@ const setup = (o: Setup = {}) => {
           existing = `e-new-${inserted}`;
           return { data: { id: existing }, error: null };
         }
+        if (did(calls, 'maybeSingle')) return { data: existing ? { id: existing, status: o.existingStatus ?? 'confirmed' } : null, error: null };
         return { data: existing ? [{ id: existing, status: o.existingStatus ?? 'confirmed' }] : [], error: null };
       }, log.events);
     }
@@ -237,6 +238,20 @@ describe('round 2 H-1 · the confirm step keeps the server\'s `confirmed`', () =
     expect((await convertQuoteToEvent('q1')).data).toMatchObject({ eventId: 'e-old', created: false, confirmed: false });
     setup({ existingEventId: 'e-old', existingStatus: 'completed' });
     expect((await convertQuoteToEvent('q1')).data?.confirmed).toBe(true);
+  });
+});
+
+describe('review 3 H · a played gig opens from the quote', () => {
+  it('the step says confirmed:false for a completed gig: it still counts as confirmed', async () => {
+    setup({ quote: { converted_to_event_id: 'e-played' }, confirmRpc: false, existingEventId: 'e-played', existingStatus: 'completed' });
+    const { data, error } = await gigFromAcceptedQuote('q1');
+    expect(error).toBeNull();
+    expect(data).toEqual({ eventId: 'e-played', created: false, confirmed: true });
+  });
+
+  it('a cancelled gig stays confirmed:false', async () => {
+    setup({ quote: { converted_to_event_id: 'e-x' }, confirmRpc: false, existingEventId: 'e-x', existingStatus: 'cancelled' });
+    expect((await gigFromAcceptedQuote('q1')).data?.confirmed).toBe(false);
   });
 });
 

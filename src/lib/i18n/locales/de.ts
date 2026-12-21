@@ -6712,6 +6712,7 @@ const dict: Dictionary = {
   "Could not confirm the gig. Try again.": "Gig konnte nicht bestätigt werden. Versuch es noch einmal.",
   "The gig was not confirmed. Open it to see why.": "Der Gig wurde nicht bestätigt. Öffne ihn, um den Grund zu sehen.",
   "Deposit recorded. The gig was not confirmed: open it to see why.": "Anzahlung erfasst. Der Gig wurde nicht bestätigt: Öffne ihn, um den Grund zu sehen.",
+  "Deposit recorded. The gig was not confirmed.": "Anzahlung erfasst. Der Gig wurde nicht bestätigt.",
   "Couldn’t undo: the quote was deleted or you can’t change it.": "Rückgängig nicht möglich: Das Angebot wurde gelöscht oder du kannst es nicht mehr ändern.",
 };
 

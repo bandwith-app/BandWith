@@ -901,8 +901,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onQuotesChanged?.();
                 }}
                 onCreateGig={handleCreateGig}
-                onOpenGig={(q) => {
-                  const id = q.convertedToEventId || q.eventId;
+                onOpenGig={(q, eventId) => {
+                  const id = eventId || q.convertedToEventId || q.eventId;
                   if (!id) return;
                   setSelectedQuote(null);
                   onOpenEvent?.(id);

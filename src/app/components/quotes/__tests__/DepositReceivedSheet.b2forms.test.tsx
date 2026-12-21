@@ -174,6 +174,32 @@ describe('Round 2 · H-1 the server said the gig is not confirmed', () => {
   });
 });
 
+describe('Review 3 · M-B Open gig passes the id the sheet has', () => {
+  const toOpenGig = async (onOpenGig?: () => void) => {
+    mocks.gig.mockResolvedValue(gig());
+    mocks.record.mockResolvedValueOnce({ data: { eventId: 'evt-1', received: true, confirmed: false, created: false }, error: null });
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} onOpenGig={onOpenGig as any} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    mocks.confirm.mockResolvedValueOnce({ data: { eventId: 'evt-retry', created: true, confirmed: false }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  };
+
+  it('after a retry that made a new gig, Open gig opens that gig', async () => {
+    const onOpenGig = vi.fn();
+    await toOpenGig(onOpenGig);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open gig' }));
+    expect(onOpenGig).toHaveBeenCalledWith('evt-retry');
+  });
+
+  it('without a way to open it, the message does not point at a button', async () => {
+    await toOpenGig();
+    expect(await screen.findByText('Deposit recorded. The gig was not confirmed.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open gig' })).toBeNull();
+    expect(screen.queryByText(/open it to see why/)).toBeNull();
+  });
+});
+
 describe('Round 2 · M-1 a played gig counts as confirmed', () => {
   it('a completed gig: recording the deposit is not "not confirmed yet"', async () => {
     mocks.gig.mockResolvedValue(gig({ status: 'completed' }));

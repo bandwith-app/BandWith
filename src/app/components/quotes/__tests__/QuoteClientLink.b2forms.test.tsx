@@ -234,6 +234,21 @@ describe('Round 2 · H-1 a gig that cannot be confirmed offers Open gig, not Try
   });
 });
 
+describe('Review 3 · M-A a cancelled gig after a failed confirm still offers Open gig', () => {
+  it('cancelled gig + failure of kind "open": Open gig is there and opens it', async () => {
+    markQuoteConfirmFailed(QUOTE_ID, 'open');
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'cancelled', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
+    const onOpenGig = vi.fn();
+    const onCreateGig = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
+    await screen.findByText('Cancelled');
+    fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
+    expect(onOpenGig).toHaveBeenCalledTimes(1);
+    expect(onCreateGig).not.toHaveBeenCalled();
+  });
+});
+
 describe('Round 2 · L-2 an old failure ends when the gig reads confirmed', () => {
   it('a gig read that shows it confirmed (another device did it) clears the mark', async () => {
     markQuoteConfirmFailed(QUOTE_ID);

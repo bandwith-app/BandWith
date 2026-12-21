@@ -178,7 +178,7 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
  * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
  * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens.
  */
-const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: () => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings }) => {
+const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, bandId, bandName, onClose, onChanged, onOpenBandSettings, onOpenEvent }) => {
   const { quote } = useLinkedQuote(client.eventId, client.quoteId ?? undefined, true);
   if (!quote) return null;
   return (
@@ -190,6 +190,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: st
       bandName={bandName}
       eventId={client.eventId}
       onChanged={onChanged}
+      onOpenGig={onOpenEvent ? (eventId) => { onClose(); onOpenEvent(eventId); } : undefined}
       onOpenPricing={
         onOpenBandSettings
           ? () => {
@@ -301,6 +302,7 @@ export const ClientsOweCard: React.FC<{
           onClose={() => setOpen(null)}
           onChanged={onChanged}
           onOpenBandSettings={onOpenBandSettings}
+          onOpenEvent={onOpenEvent}
         />
       )}
     </Card>

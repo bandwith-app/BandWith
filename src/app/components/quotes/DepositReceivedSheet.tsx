@@ -30,7 +30,8 @@ export interface DepositReceivedSheetProps {
   /** The deposit changed: the caller refreshes (gig, quote list). */
   onChanged?: (result: QuoteDepositResult & { amount: number | null }) => void;
   /** Opens the gig as it is (a gig that cannot be confirmed from here: a retry would not help). */
-  onOpenGig?: () => void;
+  /** Opens the gig the sheet worked on: it passes the id it has (a retry may have made a new one). */
+  onOpenGig?: (eventId: string) => void;
   zIndex?: number;
 }
 
@@ -165,7 +166,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       deposit_amount: on && value ? value : g?.deposit_amount ?? null,
       payment_status: g?.payment_status === 'paid' ? 'paid' : data.received ? 'partial' : 'pending',
     }));
-    onChanged?.({ ...data, amount: on ? value : null });
+    // A gig already played counts as confirmed for the caller too (it closes on that).
+    onChanged?.({ ...data, confirmed: data.confirmed === true || isGigDone(gig?.status), amount: on ? value : null });
     if (!on) {
       setFlash({ text: t('Deposit marked as not received.'), tone: 'ok' });
       return;
@@ -308,8 +310,9 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
             )}
             {unconfirmed && unconfirmedOpen !== null && (
               <ActionError
-                message={t('Deposit recorded. The gig was not confirmed: open it to see why.')}
-                action={onOpenGig && unconfirmedOpen ? { label: t('Open gig'), onClick: onOpenGig } : undefined}
+                // Never point at a button that is not there.
+                message={onOpenGig && unconfirmedOpen ? t('Deposit recorded. The gig was not confirmed: open it to see why.') : t('Deposit recorded. The gig was not confirmed.')}
+                action={onOpenGig && unconfirmedOpen ? { label: t('Open gig'), onClick: () => onOpenGig(unconfirmedOpen) } : undefined}
               />
             )}
 

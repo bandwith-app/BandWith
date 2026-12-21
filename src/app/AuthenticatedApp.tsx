@@ -5970,6 +5970,7 @@ export default function AuthenticatedApp() {
             currentUserId={user?.id}
             onClose={() => closeSelectedEventRef.current()}
             onOpenBandSettings={isAdmin ? openPricingThenReturn : undefined}
+            onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
             // Show readiness "No contract yet": Contracts & docs (the hub's
             // DOCUMENTS), with the new contract filled in for this gig.
             onOpenContract={(newForThisGig) => {

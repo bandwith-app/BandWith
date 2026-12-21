@@ -43,8 +43,8 @@ interface QuoteDetailModalProps {
   onClientStatus?: (quote: Quote, status: string) => void;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
   onCreateGig?: (quote: Quote) => void;
-  /** Opens the quote's gig as it is. */
-  onOpenGig?: (quote: Quote) => void;
+  /** Opens the quote's gig as it is, or the given one (a deposit retry may have made a new gig). */
+  onOpenGig?: (quote: Quote, eventId?: string) => void;
   creatingGig?: boolean;
   /** After acceptance: a contract prefilled from the quote. */
   onPrepareContract?: (quote: Quote) => void;
@@ -442,7 +442,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             setLinkRefresh((n) => n + 1);
           }}
           quote={quote}
-          onOpenGig={onOpenGig ? () => onOpenGig(quote) : undefined}
+          onOpenGig={onOpenGig ? (eventId) => onOpenGig(quote, eventId) : undefined}
           onChanged={(r) => {
             setLinkRefresh((n) => n + 1);
             onDepositChanged?.(quote, r.eventId);
@@ -461,6 +461,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           bandId={selectedBand.id}
           bandName={selectedBand.name}
           eventId={quote.convertedToEventId}
+          onOpenGig={onOpenGig ? (eventId) => { setIsBalanceOpen(false); onOpenGig(quote, eventId); } : undefined}
           onOpenPricing={
             onOpenBandSettings
               ? () => {

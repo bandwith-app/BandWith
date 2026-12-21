@@ -326,7 +326,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         // 142: confirming it failed here: Try again confirms it and opens it. Not failed and
         // the deposit button comes first: the gig can still be confirmed from its row.
         action:
-          gigFailed && confirmFailure === 'open' && onOpenGig
+          onOpenGig && (confirmFailure === 'open' || gigState === 'cancelled')
             ? { label: t('Open gig'), onClick: onOpenGig }
             : onCreateGig && gigFailed && confirmFailure !== 'open'
             ? { label: t('Try again'), onClick: onCreateGig, loading: creatingGig }
