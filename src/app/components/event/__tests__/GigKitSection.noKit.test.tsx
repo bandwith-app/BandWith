@@ -107,5 +107,10 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalled());
     expect(await within(sheet).findByText('You are offline.')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: /New kit/ })).toBeTruthy();
+    // Create kit again: only the link is tried again, no second kit.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
+    await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalledTimes(2));
+    expect(svc.createKit).toHaveBeenCalledTimes(1);
+    expect(svc.addKitToGig).toHaveBeenLastCalledWith('k-new', 'g1');
   });
 });

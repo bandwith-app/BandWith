@@ -810,7 +810,7 @@ const people: AreaText = {
             "Abre el concierto. En la sección **KIT DE EQUIPO**, toca **ELEGIR UN KIT** (o **CAMBIAR** si ya hay uno).",
             "En **Kit para este concierto**, toca **Añadir kit** junto a cada kit que necesites. Toca **Kit añadido** para quitar uno.",
             "Toca **Listo**.",
-            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, marca los elementos y toca **Crear kit**. El nuevo kit va a este concierto.",
+            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, marca los elementos y toca **Crear kit**. El nuevo kit va a este concierto. Si la banda aún no tiene equipo, dice que primero lo añadas en **Equipo e inventario**.",
           ],
         },
         {

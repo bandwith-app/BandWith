@@ -821,7 +821,7 @@ const people: AreaModule = {
             'Open the gig. In the **GEAR KIT** section, tap **PICK A KIT** (or **CHANGE** if one is set).',
             'In **Kit for this gig**, tap **Add kit** next to each kit you need. Tap **Kit added** to take one off.',
             'Tap **Done**.',
-            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, tick the items and tap **Create kit**. The new kit goes on this gig.',
+            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, tick the items and tap **Create kit**. The new kit goes on this gig. With no gear in the band yet, it says to add gear in **Gear & inventory** first.',
           ],
         },
         {

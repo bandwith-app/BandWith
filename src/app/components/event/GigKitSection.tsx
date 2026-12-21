@@ -7,7 +7,7 @@
  * 12-20 feedback case 264: with no kit in the band yet, admins see a Gear row "No kit yet" with
  * "Make a gear kit" (the new kit goes on this gig); a read that failed says so, with Try again.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
@@ -31,6 +31,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const [making, setMaking] = useState(false);
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
+  // A kit made here but not yet put on the gig (the link failed): a retry only links it.
+  const madeKitId = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: next, error } = await loadGigKits(eventId, bandId);
@@ -76,13 +78,18 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const makeKit = async (value: KitEditorValue) => {
     setMakeSaving(true);
     setMakeError(null);
-    const made = await createKit(bandId, value.name, value.notes, value.itemIds);
-    if (made.error || !made.data) {
-      setMakeSaving(false);
-      setMakeError(made.error?.message ?? t('Could not save the kit.'));
-      return;
+    let kitId = madeKitId.current;
+    if (!kitId) {
+      const made = await createKit(bandId, value.name, value.notes, value.itemIds);
+      if (made.error || !made.data) {
+        setMakeSaving(false);
+        setMakeError(made.error?.message ?? t('Could not save the kit.'));
+        return;
+      }
+      kitId = made.data.id;
+      madeKitId.current = kitId;
     }
-    const linked = await addKitToGig(made.data.id, eventId);
+    const linked = await addKitToGig(kitId, eventId);
     setMakeSaving(false);
     if (linked.error) {
       // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
@@ -90,6 +97,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       setMakeError(linked.error.message);
       return;
     }
+    madeKitId.current = null;
     setMaking(false);
     void load();
   };
@@ -143,6 +151,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           zIndex={120}
           onClose={() => {
             setMaking(false);
+            madeKitId.current = null;
             if (makeError) void load();
             setMakeError(null);
           }}

@@ -218,7 +218,8 @@ async function askToDeleteClubKit(app: App) {
   await visible(app.button('Kits')).click();
   await visible(app.page.getByRole('button', { name: /Club · full PA/ })).click();
   // The kit's own Edit (the list behind has others).
-  const detail = visible(app.page.getByRole('dialog', { name: 'Club · full PA' }));
+  // A dialog on its own, a region beside the list (Duo book, wide splits).
+  const detail = visible(app.page.getByRole('dialog', { name: 'Club · full PA' }).or(app.page.getByRole('region', { name: 'Club · full PA' })));
   await detail.getByRole('button', { name: app.t('Edit'), exact: true }).first().click();
   const editor = app.page.getByRole('dialog', { name: new RegExp(app.t('Edit kit')) });
   await editor.getByRole('button', { name: app.t('Delete kit'), exact: true }).click();

@@ -815,7 +815,7 @@ const people: AreaText = {
             "Ouvre le concert. Dans la section **KIT MATÉRIEL**, touche **CHOISIR UN KIT** (ou **CHANGER** s’il y en a déjà un).",
             "Dans **Kit pour ce concert**, touche **Ajouter le kit** à côté de chaque kit nécessaire. Touche **Kit ajouté** pour en retirer un.",
             "Touche **OK**.",
-            "Pas encore de kit dans le groupe ? Le **KIT MATÉRIEL** du concert affiche **Pas encore de kit** : touche **Créer un kit de matériel**, coche les éléments et touche **Créer le kit**. Le nouveau kit va sur ce concert.",
+            "Pas encore de kit dans le groupe ? Le **KIT MATÉRIEL** du concert affiche **Pas encore de kit** : touche **Créer un kit de matériel**, coche les éléments et touche **Créer le kit**. Le nouveau kit va sur ce concert. Si le groupe n’a pas encore de matériel, il dit de l’ajouter d’abord dans **Matériel & stock**.",
           ],
         },
         {

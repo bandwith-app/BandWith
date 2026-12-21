@@ -43,13 +43,23 @@ const Progress: React.FC<{ positionMs: number; durationMs: number | null; accent
 
 /** Why a song's audio can't come down or play, and what to do about it. */
 /** A button that acts only once held down for HOLD_MS. */
-export const HoldButton: React.FC<{ label: string; hint: string; onHold: () => void; disabled?: boolean; children: React.ReactNode; className?: string }> = ({
+export const HoldButton: React.FC<{
+  label: string;
+  hint: string;
+  onHold: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  className?: string;
+  /** The hold's progress fill (default: light, for dark buttons). */
+  fillClassName?: string;
+}> = ({
   label,
   hint,
   onHold,
   disabled,
   children,
   className,
+  fillClassName,
 }) => {
   const timer = useRef<number | undefined>(undefined);
   const [holding, setHolding] = useState(false);
@@ -89,7 +99,7 @@ export const HoldButton: React.FC<{ label: string; hint: string; onHold: () => v
     >
       <span
         aria-hidden
-        className="absolute inset-y-0 left-0 bg-white/25"
+        className={cn('absolute inset-y-0 left-0', fillClassName ?? 'bg-white/25')}
         style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
       />
       <span className="relative flex items-center justify-center gap-2">{children}</span>
@@ -112,6 +122,7 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
         hint={t('Hold to turn off')}
         onHold={() => regia.turnOff()}
         className="min-h-11 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs whitespace-nowrap shrink-0"
+        fillClassName="bg-black/25"
       >
         {t('Hold to turn off')}
       </HoldButton>

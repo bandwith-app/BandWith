@@ -815,7 +815,7 @@ const people: AreaText = {
             'Abra o show. Na seção **KIT DE EQUIPAMENTO**, toque em **ESCOLHER KIT** (ou **TROCAR** se já houver um).',
             'Em **Kit para este show**, toque em **Adicionar kit** ao lado de cada kit de que você precisa. Toque em **Kit adicionado** para tirar um.',
             'Toque em **Pronto**.',
-            'Ainda nenhum kit na banda? O **KIT DE EQUIPAMENTO** do show mostra **Nenhum kit ainda**: toque em **Criar um kit de equipamento**, marque os itens e toque em **Criar kit**. O novo kit vai para este show.',
+            'Ainda nenhum kit na banda? O **KIT DE EQUIPAMENTO** do show mostra **Nenhum kit ainda**: toque em **Criar um kit de equipamento**, marque os itens e toque em **Criar kit**. O novo kit vai para este show. Se a banda ainda não tem equipamento, ele diz para adicionar antes em **Equipamento**.',
           ],
         },
         {

@@ -815,7 +815,7 @@ const people: AreaText = {
             "Apri il gig. Nella sezione **KIT ATTREZZATURA**, tocca **SCEGLI UN KIT** (o **CAMBIA** se ce n’è già uno).",
             "In **Kit per questo gig**, tocca **Aggiungi kit** accanto a ogni kit che ti serve. Tocca **Kit aggiunto** per toglierne uno.",
             "Tocca **Fatto**.",
-            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, spunta gli oggetti e tocca **Crea kit**. Il nuovo kit va su questo gig.",
+            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, spunta gli oggetti e tocca **Crea kit**. Il nuovo kit va su questo gig. Se la band non ha ancora attrezzatura, dice di aggiungerla prima in **Strumentazione**.",
           ],
         },
         {
