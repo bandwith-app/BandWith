@@ -46,6 +46,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 import { newQuoteEditorProps, type QuoteTemplateTask } from '../newQuoteHost';
 
 afterEach(() => {
@@ -245,5 +246,25 @@ describe('Low 2: waiting drafts are named and capped', () => {
     await click('Show 2 more');
     expect(offers().map((o) => o.textContent!.split('You have')[0])).toEqual(['Spring gala', 'Rachel Kim', 'New quote']);
     expect(screen.queryByRole('button', { name: /Show \d+ more/ })).toBeNull();
+  });
+});
+
+describe('Start over when the device can’t store the draft', () => {
+  it('nothing is started over: the quote stays with what was typed since, and it says why', async () => {
+    await typeAndLeave({ [CLIENT]: 'Maya Chen' });
+    await openNew();
+    const toasts: string[] = [];
+    const seen = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener(APP_TOAST_EVENT, seen);
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      type(CLIENT, 'Maya Chen and Leo Park');
+      await click('Start over');
+      expect(clientValue()).toBe('Maya Chen and Leo Park');
+      expect(toasts.join()).toMatch(/couldn’t keep the draft/);
+    } finally {
+      full.mockRestore();
+      window.removeEventListener(APP_TOAST_EVENT, seen);
+    }
   });
 });

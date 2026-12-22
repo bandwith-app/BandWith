@@ -12,12 +12,21 @@ import { useEffect, useRef } from 'react';
  * device never sees them. Sign-out clears every `bw:` key (clearOfflineCache), so the
  * drafts go with it.
  *
+ * A device that can't store one (full or blocked storage): the text stays in memory until the app
+ * closes, and the writer is told (`writeFormDraft` false), so "Save draft" never claims it.
+ *
  * New gig keeps its own drafts (wizardDrafts.ts), listed on Home.
  */
 const PREFIX = 'bw:form-draft:v1:';
 const CHANGED = 'bw:form-drafts-changed';
 /** Drafts older than this are dropped when read. */
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** What the device could not store, by key: newer than the copy it may still hold. */
+const unstored = new Map<string, string>();
+
+/** The text of a "Save draft" the device could not keep (`userMessage` says it in words). */
+export const DRAFT_NOT_STORED = 'BW_DRAFT_NOT_STORED';
 
 export interface FormDraft<T> {
   value: T;
@@ -41,7 +50,7 @@ const notify = () => {
 export function readFormDraft<T>(key: string | null | undefined): FormDraft<T> | null {
   if (!key) return null;
   try {
-    const raw = localStorage.getItem(PREFIX + key);
+    const raw = unstored.get(key) ?? localStorage.getItem(PREFIX + key);
     if (!raw) return null;
     const d = JSON.parse(raw) as FormDraft<T>;
     if (!d || typeof d.savedAt !== 'string') return null;
@@ -55,18 +64,31 @@ export function readFormDraft<T>(key: string | null | undefined): FormDraft<T> |
   }
 }
 
-export function writeFormDraft<T>(key: string | null | undefined, value: T): void {
-  if (!key) return;
+/** False: not stored on the device (no key, or its storage is full or blocked). */
+export function writeFormDraft<T>(key: string | null | undefined, value: T): boolean {
+  if (!key) return false;
+  const raw = JSON.stringify({ value, savedAt: new Date().toISOString() } satisfies FormDraft<T>);
+  let stored = true;
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify({ value, savedAt: new Date().toISOString() } satisfies FormDraft<T>));
+    localStorage.setItem(PREFIX + key, raw);
+    unstored.delete(key);
   } catch {
-    /* storage full or blocked: drafts are best effort */
+    unstored.set(key, raw);
+    stored = false;
   }
   notify();
+  return stored;
+}
+
+/** A form's "Save draft": throws when the draft is not stored, so the form stays open and says it. */
+export function keepFormDraft<T>(key: string | null | undefined, value: T): void {
+  if (!writeFormDraft(key, value)) throw new Error(DRAFT_NOT_STORED);
 }
 
 /** Moves a draft to another key, with the date it was written. False: nothing moved. */
 export function moveFormDraft(from: string, to: string): boolean {
+  // The stored copy is older than what was typed: moved, the typing would be lost.
+  if (unstored.has(from)) return false;
   try {
     const raw = localStorage.getItem(PREFIX + from);
     if (raw === null) return false;
@@ -81,8 +103,9 @@ export function moveFormDraft(from: string, to: string): boolean {
 
 export function clearFormDraft(key: string | null | undefined): void {
   if (!key) return;
+  const held = unstored.delete(key);
   try {
-    if (localStorage.getItem(PREFIX + key) === null) return;
+    if (localStorage.getItem(PREFIX + key) === null && !held) return;
     localStorage.removeItem(PREFIX + key);
   } catch {
     return;
@@ -92,11 +115,11 @@ export function clearFormDraft(key: string | null | undefined): void {
 
 /** Keys (without the prefix) of the drafts that start with `form:` (e.g. every chat with a draft). */
 export function listFormDraftKeys(form: string): string[] {
-  const out: string[] = [];
+  const out = [...unstored.keys()].filter((k) => k.startsWith(`${form}:`));
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(`${PREFIX}${form}:`)) out.push(k.slice(PREFIX.length));
+      if (k && k.startsWith(`${PREFIX}${form}:`) && !unstored.has(k.slice(PREFIX.length))) out.push(k.slice(PREFIX.length));
     }
   } catch {
     /* blocked storage */
@@ -114,8 +137,9 @@ export const FORM_DRAFTS_CHANGED = CHANGED;
  * the pending write and the write on close until the value changes again).
  * `moveTo(key)` writes what is typed now, moves the draft to that key and stops writing the
  * same way; false: nothing moved, the draft goes on where it was.
+ * `store()` writes what is typed now; false: the device can't store it.
  */
-export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void; moveTo: (key: string) => boolean } {
+export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void; moveTo: (key: string) => boolean; store: () => boolean } {
   const latest = useRef({ key, value, dirty });
   latest.current = { key, value, dirty };
   // The value as it was when the draft was cleared: no write until it changes.
@@ -139,11 +163,14 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
     clearedAt.current = { value: JSON.stringify(latest.current.value) };
     clearFormDraft(latest.current.key);
   });
+  const storeRef = useRef((): boolean => {
+    const { key: k, value: v, dirty: d } = latest.current;
+    return !d || !writable() || writeFormDraft(k, v);
+  });
   const moveRef = useRef((to: string): boolean => {
-    const { key: from, value: v, dirty: d } = latest.current;
+    const { key: from, value: v } = latest.current;
     if (!from) return false;
-    if (d && writable()) writeFormDraft(from, v);
-    if (!moveFormDraft(from, to)) return false;
+    if (!storeRef.current() || !moveFormDraft(from, to)) return false;
     clearedAt.current = { value: JSON.stringify(v) };
     return true;
   });
@@ -169,5 +196,5 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
     };
   }, []);
 
-  return { clear: clearRef.current, moveTo: moveRef.current };
+  return { clear: clearRef.current, moveTo: moveRef.current, store: storeRef.current };
 }

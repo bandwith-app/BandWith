@@ -1183,8 +1183,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       },
       eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
       _originalEventType: editingEvent?.eventType || eventType || 'club',
-      // The lineup this edit started from: offline, only the change from it
-      // is replayed (Codex review 12-13 A3).
+      // The lineup this edit started from: only the change from it is saved,
+      // online and from the offline queue (Codex review 12-13 A3).
       ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
@@ -1313,6 +1313,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // "Save draft" on a device that can't store it: the question stays, with the reason.
+  const [draftNotStored, setDraftNotStored] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) setDraftNotStored(false);
+  }, [leaveOpen]);
 
   // Dec 20 feedback 24: the draft keeps itself while the gig is typed (a
   // moment after each change, and at once when the page is hidden or
@@ -1339,10 +1344,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // duplicated, and removed once the gig is saved.
   const draftIdRef = useRef<string | null>(draft?.id ?? null);
 
-  const persistDraft = () => {
-    if (!currentUserId) return;
+  /** False: the device can't store it. */
+  const persistDraft = (): boolean => {
+    if (!currentUserId) return false;
     if (!draftIdRef.current) draftIdRef.current = newDraftId();
-    saveEventDraft({
+    return saveEventDraft({
       id: draftIdRef.current,
       userId: currentUserId,
       bandId: selectedBand?.id ?? null,
@@ -1351,7 +1357,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       venue: details.venue || undefined,
       eventType,
       state: draftState,
-    });
+    }) !== null;
   };
 
   const persistRef = useRef(persistDraft);
@@ -1410,7 +1416,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const handleSaveDraft = () => {
     if (!currentUserId) return;
-    persistDraft();
+    if (!persistDraft()) {
+      setDraftNotStored(true);
+      setLeaveOpen(true);
+      return;
+    }
     doneRef.current = true;
     haptic.confirm();
     setLeaveOpen(false);
@@ -3346,6 +3356,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           open={leaveOpen}
           what="gig"
           onSaveDraft={handleSaveDraft}
+          notStored={draftNotStored}
           onDiscard={handleDiscardDraft}
           onKeepEditing={keepEditing}
           discardLabel={draft ? t('Delete draft') : undefined}

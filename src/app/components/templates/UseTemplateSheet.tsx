@@ -143,7 +143,11 @@ export const UseTemplateSheet: React.FC<{
     );
     const nextHolder = { ...holder, tasks: [...current, ...add] };
     const state = isRehearsal ? { ...d.state, data: nextHolder } : nextHolder;
-    saveEventDraft({ id: d.id, userId: d.userId, bandId: d.bandId, title: d.title, date: d.date, venue: d.venue, eventType: d.eventType, state });
+    setError(null);
+    if (!saveEventDraft({ id: d.id, userId: d.userId, bandId: d.bandId, title: d.title, date: d.date, venue: d.venue, eventType: d.eventType, state })) {
+      setError(t('Could not add the tasks. Try again.'));
+      return;
+    }
     onAdded(
       add.length === 1
         ? t('{count} task added to the draft "{title}"', { count: 1, title: d.title || t('Untitled') })

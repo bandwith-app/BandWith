@@ -9,7 +9,8 @@ import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
-import { refusedEventChange } from './droppedEventChange';
+import { refusedEventChange, refusedReason } from './droppedEventChange';
+import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
@@ -66,8 +67,8 @@ export interface DroppedMutation {
    * never go through, so it is not retried.
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
-  /** Refused because someone else changed the gig's fees meanwhile (282). */
-  changed?: 'fee';
+  /** Refused because someone else changed the gig's fees meanwhile (282), or cancelled it while it was being edited. */
+  changed?: 'fee' | 'cancelled';
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
   kept?: boolean;
 }
@@ -355,6 +356,25 @@ export const waitingFees = async (eventId: string): Promise<WaitingFees | null> 
   return out;
 };
 
+/** What a save writes: the event's own fields, its lineup, its to-dos. */
+export type EventPart = 'row' | 'lineup' | 'tasks';
+const touches: Record<EventPart, (payload: any) => boolean> = {
+  row: (p) => Object.keys(p?.updates ?? {}).some((k) => !k.startsWith('_')) || !!p?.personalGigInput,
+  lineup: (p) => !!p?.extras?.lineup,
+  tasks: (p) => !!p?.extras?.tasks,
+};
+
+/**
+ * Does an earlier change of the same `parts` of this event still wait in this account's queue (or
+ * its creation, for one made offline)? A later save goes behind it: sent now, the older one would
+ * land on top of it afterwards. Not behind a setlist alone, which may wait much longer (#292).
+ */
+export const eventChangeWaiting = async (eventId: string, parts: readonly EventPart[]): Promise<boolean> =>
+  (await getPendingMutations()).some((m) =>
+    m.type === 'create_event'
+      ? tempIdsOf(m).includes(eventId)
+      : m.type === 'update_event' && withRealEventId(m).payload?.eventId === eventId && parts.some((part) => touches[part](m.payload)));
+
 /** The code of a queued fee refused because someone else changed the fees meanwhile. */
 const FEE_CHANGED = 'BW_FEE_CHANGED';
 
@@ -410,6 +430,8 @@ export interface EnqueueOptions {
    * copy of itself (same request), not the answers kept before it, which go first if it is lost.
    */
   keepOthers?: boolean;
+  /** Another change that goes in right before this one, in the same write: both are kept, or neither. */
+  first?: { type: OfflineMutation['type']; payload: any };
 }
 
 /** One invite answer per event (by row, for one kept before the event was known). */
@@ -451,6 +473,7 @@ export const enqueueMutation = async (
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));
     }
+    if (opts.first) current.push({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 });
     current.push(newMutation);
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
@@ -911,7 +934,21 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return error ? { ok: false, error } : { ok: true };
     }
     const extras = extrasOf(mutation.payload);
-    const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
+    // An edit never writes the status: builds before this one queued "confirmed" (and the event's
+    // type as it was opened) with every save of the Edit page, which put a cancelled gig back on.
+    const { _isPendingSync, _tempId, status: sentStatus, ...cleanUpdates } = updates || {};
+    if (sentStatus !== undefined) delete cleanUpdates.event_type;
+    // Cancelled by another admin while it was being edited: nothing is written on it (who was added
+    // would be invited to a gig that is off), and what was typed is kept in "Not saved" with why.
+    if (mutation.payload?.editedAs || sentStatus !== undefined) {
+      try {
+        if (await isCancelledNow(target.id)) {
+          return { ok: false, refused: true, error: Object.assign(new Error(t('This event was cancelled meanwhile, so your changes weren’t saved.')), { code: EVENT_CANCELLED }) };
+        }
+      } catch (error) {
+        return { ok: false, error };
+      }
+    }
     // 12-20 #118(b): the fees of the fee and lineup sheets go first, only over the ones the sheet
     // loaded (282's bw_save_event_fees). Someone else changed one meanwhile: the whole entry is
     // refused, nothing of it is written, and it is shown in "Not saved" with why. Saved already by
@@ -1129,6 +1166,8 @@ export const processSyncQueue = async (
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
     /** Fees still waiting to be sent: later edits of the event wait too (an older fee must not win). */
     const feeQueued = (m: OfflineMutation): boolean => m.type === 'update_event' && !!m.payload?.feeSave;
+    /** Events with a change of their own fields that failed and is tried again later: a later change waits, or the older one would land on top of it. */
+    const rowsPending = new Set<string>();
     /** Events whose fees or lineup still wait: the only ones a later fee save waits behind. */
     const feesPending = new Set<string>();
     /** Fees, or a lineup with the fees typed for who is new: never dropped without being in "Not saved". */
@@ -1140,7 +1179,7 @@ export const processSyncQueue = async (
     };
     /** Refused or given up with its fees: kept in "Not saved" here, whoever runs the pass (sign-out, Try again). */
     const fileFees = (d: DroppedMutation): boolean =>
-      keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', d.changed ? 'changed' : undefined);
+      keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', refusedReason(d));
     /** The fees given up: what waited behind them starts from the fees they were made on. */
     const givenUp: OfflineMutation[] = [];
     const rebase = (m: OfflineMutation, gone: OfflineMutation): OfflineMutation =>
@@ -1162,13 +1201,14 @@ export const processSyncQueue = async (
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
         if (needs) continue;
       }
-      if (target && (feeQueued(mutation) ? feesPending : extrasPending).has(target)) {
+      if (target && (feeQueued(mutation) ? feesPending.has(target) : extrasPending.has(target) || (mutation.type === 'update_event' && rowsPending.has(target)))) {
         if (carriesFees(mutation)) feesPending.add(target);
         continue;
       }
       if (!options.force && mutation.nextRetryAt && mutation.nextRetryAt > now) {
         if (target && carriesFees(mutation)) feesPending.add(target);
         if (target && (mutation.payload?.extrasOnly || feeQueued(mutation))) extrasPending.add(target);
+        if (target && mutation.type === 'update_event') rowsPending.add(target);
         continue;
       }
       // The pass started for `userId`. Another account signed in meanwhile
@@ -1247,8 +1287,9 @@ export const processSyncQueue = async (
           updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
           continue;
         }
-        const changed = errorCode(outcome.error) === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp;
-        const dropped: DroppedMutation = { mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed: 'fee' as const } : {}), ...(repertoire ? { kept: true } : {}) };
+        const code = errorCode(outcome.error);
+        const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
+        const dropped: DroppedMutation = { mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
         if (typedFees(mutation)) {
           if (!fileFees(dropped)) {
             sayFull(mutation);
@@ -1284,6 +1325,7 @@ export const processSyncQueue = async (
       retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
       if (target && retried.retryCount < MAX_RETRIES) {
         if (feeQueued(retried)) extrasPending.add(target);
+        if (retried.type === 'update_event') rowsPending.add(target);
         if (carriesFees(retried)) feesPending.add(target);
       }
       if (retried.retryCount >= MAX_RETRIES) {

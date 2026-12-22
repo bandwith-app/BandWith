@@ -71,7 +71,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { feesChangedOf, isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, isEventMutation, refusedEventChange, refusedReason } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -136,7 +136,12 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
-import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED, type QueuedRsvp } from "@/lib/offline/syncQueue";
+import { enqueueMutation, eventChangeWaiting, getPendingMutations, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, type QueuedRsvp } from "@/lib/offline/syncQueue";
+import { requestSync } from "@/lib/offline/syncNow";
+import { madeOnWaiting, sendFeeSave } from "@/lib/services/eventFees";
+import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
+import { changeGigStatus } from "@/lib/services/gigStatus";
+import { addedAgain, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange } from "@/lib/services/editPageSave";
 import { openedMembership, pendingRsvps, queueOwnInviteAnswer, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
@@ -146,7 +151,7 @@ import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newOfflineId, newUuid } from "@/lib/uuid";
-import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
+import type { QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { quoteSavedNotice } from '../lib/quoteSavedNotice';
@@ -586,6 +591,7 @@ export default function AuthenticatedApp() {
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
   const [createEventType, setCreateEventType] = useState<CreateEventType>(null);
   const [createEventInitialDate, setCreateEventInitialDate] = useState<string | null>(null);
+  const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   const [showPersonalGigModal, setShowPersonalGigModal] = useState(false);
   const [editingPersonalGig, setEditingPersonalGig] = useState<{
@@ -777,14 +783,19 @@ export default function AuthenticatedApp() {
     const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type) && !d.kept);
     const kept = me
       ? eventChanges.filter((d) =>
-          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', d.changed ? 'changed' : undefined),
+          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', refusedReason(d)),
         ).length + dropped.filter((d) => d.kept).length // 317, 282: songs, setlists and fees, kept by the queue
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
-    const feesOf = kept === dropped.length ? feesChangedOf(dropped, t, (id) => eventTitleRef.current(id)) : null;
+    const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
+    // Cancelled by another admin while it was being edited: said, and it stays cancelled.
+    const cancelledOf = kept === dropped.length ? changedMeanwhile('cancelled', dropped, t, (id) => eventTitleRef.current(id)) : null;
+    const putBackId = cancelledOf && dropped.some((d) => d.mutation.payload?.editedAs === 'gig') ? String(dropped[0].mutation.payload?.eventId) : null;
     setSaveToast({
-      message: feesOf
+      message: cancelledOf
+        ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
+        : feesOf
         ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: feesOf, place })
         : kept > 0 && kept === dropped.length
         ? dropped.length > 1
@@ -795,6 +806,7 @@ export default function AuthenticatedApp() {
           : t("Couldn't save {count} offline change", { count: dropped.length }),
       type: 'error',
       duration: 8000,
+      ...(putBackId ? { action: { label: t('Put the gig back'), onClick: () => void putGigBackRef.current(putBackId) } } : {}),
     });
     refetchEvents();
     if (refetchDashboard) refetchDashboard();
@@ -3589,12 +3601,40 @@ export default function AuthenticatedApp() {
       }
     }
 
-    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap });
+    // Their own fees still waiting in the queue: the form starts from them, as the sheets do (282).
+    const feesWaiting = selectedEvent.eventId ? await waitingFees(selectedEvent.eventId).catch(() => null) : null;
+    feesWaiting?.members.forEach((fee, id) => { if (id in memberFeeMap) memberFeeMap[id] = String(fee); });
+    setEditingEventData({
+      ...selectedEvent,
+      ...(feesWaiting?.gig !== undefined ? { price: String(feesWaiting.gig ?? 0) } : {}),
+      ...(feesWaiting?.paymentStatus ? { paymentStatus: feesWaiting.paymentStatus as EventData['paymentStatus'] } : {}),
+      memberUserIds,
+      memberFeeMap,
+    });
     setSelectedEvent(null);
     setSelectedEventMembership(null);
     setCreateEventType(evType);
     setIsCreateEventOpen(true);
   };
+
+  /** "Put the gig back" from a message: a gig cancelled while it was being edited, on again; the lineup is told. */
+  const putGigBack = async (eventId: string) => {
+    try {
+      const outcome = await changeGigStatus(eventId, 'confirmed');
+      setSaveToast(
+        outcome === 'done'
+          ? { message: t('Gig back on. The lineup is told.'), type: 'success' }
+          : outcome === 'already'
+            ? { message: t('Already back on.'), type: 'info' }
+            : { message: outcome === 'changed' ? t('This gig changed meanwhile. Open it again.') : t('Only band admins can do this.'), type: 'error' },
+      );
+    } catch (err) {
+      setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
+    }
+    refetchEvents();
+    refetchDashboard?.();
+  };
+  putGigBackRef.current = putGigBack;
 
   /**
    * A new quote, from the calendar or from Quotes (08 #10: both take this
@@ -4645,6 +4685,7 @@ export default function AuthenticatedApp() {
    * user typed, and this resolves false.
    */
   const handleEventCreate = async (data: any): Promise<boolean> => {
+    const edited = data._editing && data._editingEventId ? editedAs(editingEventData) : null;
     const isRehearsalWizard = !data.details && data.title;
     const title = isRehearsalWizard ? data.title : data.details?.title;
     const date = isRehearsalWizard ? data.date : data.details?.date;
@@ -4670,7 +4711,7 @@ export default function AuthenticatedApp() {
     // Declared outside `try` so the `catch` below can still queue the event
     // offline (it used to be block-scoped → ReferenceError on timeout and the
     // event was silently lost).
-    let saveEventOffline: ((isEdit: boolean, editingId?: string) => Promise<void>) | null = null;
+    let saveEventOffline: ((isEdit: boolean, editingId?: string, online?: boolean) => Promise<void>) | null = null;
 
     try {
       const venueAddress = isRehearsalWizard ? data.address : data.details?.address;
@@ -4758,6 +4799,58 @@ export default function AuthenticatedApp() {
         eventData.recurrence_rule = ruled;
       }
 
+      /** The lineup this save writes, or why none is written. */
+      const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
+        // Editing a gig down to nobody (the admin took themselves off too).
+        const clearing = !!(isEdit && data._lineupCleared && !data.members?.length);
+        if (!data.members?.length && !clearing) return { skip: 'no members in payload' };
+        let membersToInvite = data.members || [];
+        if (isRehearsalWizard && data.audienceIds?.length > 0) {
+          membersToInvite = data.members.filter((m: any) => data.audienceIds.includes(m.id));
+        }
+        if (!membersToInvite.length && !clearing) return { skip: 'filtered to 0 members' };
+        return { members: membersToInvite };
+      };
+
+      // An edit writes only the fees changed on the page, and only over the ones it opened with
+      // (282): someone else's newer fee stays. An earlier change of this event still in the queue
+      // goes first: this one waits behind it.
+      let money: PageMoneyChange | null = null;
+      let feesStale = false;
+      let behind = false;
+      const loadedMemberIds: string[] = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : [];
+      if (data._editing && data._editingEventId) {
+        behind = !moveOnly && (await eventChangeWaiting(data._editingEventId, ['row', 'lineup', 'tasks']));
+        const feesWaiting = behind ? await waitingFees(data._editingEventId) : null;
+        const plan = lineupToSave(true);
+        const members = 'skip' in plan ? [] : plan.members;
+        money = pageMoneyChange({
+          opened: { fee: editingEventData?.price, feeTbd: editingEventData?.paymentStatus === 'tbd', memberFees: editingEventData?.memberFeeMap ?? {} },
+          fee: parseFloat(price) || 0,
+          feeTbd: isRehearsalWizard ? editingEventData?.paymentStatus === 'tbd' : !!data.feeTbd,
+          members,
+          title: title || '',
+          symbol: getActiveSymbol(),
+          again: addedAgain(feesWaiting, data._loadedMemberIds, members),
+        });
+        if (money && feesWaiting && !madeOnWaiting(money.save, feesWaiting)) {
+          // The page had not read the person's own waiting change (another tab made it).
+          rereadSyncQueue();
+          setSaveToast({ message: t('Changed elsewhere. Reload to see the latest.'), type: 'error' });
+          return false;
+        }
+        delete eventData.fee;
+        delete eventData.payment_status;
+        // The page changes neither: a gig cancelled, or a quote's date confirmed, while it was open stays so.
+        delete eventData.status;
+        delete eventData.event_type;
+        // One date moved on its own: a new event, its fee goes with it.
+        if (moveOnly) {
+          Object.assign(eventData, money?.fees);
+          money = null;
+        }
+      }
+
       // "Only this date" (Claude #297 round 4): the date leaves the series as
       // a one-off in one transaction (bw_move_rehearsal_date: every column,
       // lineup, rider & stage, its own copy of the setlist), with the edits
@@ -4832,82 +4925,18 @@ export default function AuthenticatedApp() {
         }
       };
 
-      let addedOnEdit: string[] = [];
-      // Taken off the lineup on edit (not the editor, not who had declined): told so.
-      let removedOnEdit: string[] = [];
-      /** The lineup this save writes, or why none is written. */
-      const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
-        // Editing a gig down to nobody (the admin took themselves off too).
-        const clearing = !!(isEdit && data._lineupCleared && !data.members?.length);
-        if (!data.members?.length && !clearing) return { skip: 'no members in payload' };
-        let membersToInvite = data.members || [];
-        if (isRehearsalWizard && data.audienceIds?.length > 0) {
-          membersToInvite = data.members.filter((m: any) => data.audienceIds.includes(m.id));
-        }
-        if (!membersToInvite.length && !clearing) return { skip: 'filtered to 0 members' };
-        return { members: membersToInvite };
-      };
-      // An edit: who was taken off leaves before the event's new date or time is saved (final
-      // audit #14: the new date asked them again, 258, then they got the removal notice). The
-      // lineup as read then is the one persistMembers diffs against. Not done (no signal, an
-      // error): persistMembers reads and removes after the update, as before.
-      let lineupReadFirst: Map<string, string> | null = null;
-      const takeOutFirst = async (eventId: string): Promise<void> => {
-        const plan = lineupToSave(true);
-        if ('skip' in plan) return;
-        try {
-          const { before, removed } = await takeOutRemoved(eventId, plan.members.map((m: any) => m.id));
-          const statusOf = new Map(before.map((r) => [r.user_id, String(r.status ?? '')]));
-          removedOnEdit = removed.filter((id) => id !== user?.id && statusOf.get(id) !== 'declined');
-          lineupReadFirst = statusOf;
-        } catch (err) {
-          console.warn('Lineup removal before the update not saved:', err);
-        }
-      };
-      const persistMembers = async (eventId: string, isEdit?: boolean): Promise<string> => {
-        const plan = lineupToSave(isEdit);
+      const persistMembers = async (eventId: string): Promise<string> => {
+        const plan = lineupToSave();
         if ('skip' in plan) return plan.skip;
-        const membersToInvite = plan.members;
-        const readFirst: Map<string, string> | null = isEdit ? lineupReadFirst : null;
-
-        // Edit = diff: keep everyone's RSVP (status, responded_at, reason),
-        // remove only who was taken out, add the new ones as pending.
-        const { data: existingRows, error: readErr } = isEdit && !readFirst
-          ? await supabase.from('event_members').select('user_id, status').eq('event_id', eventId)
-          : { data: [] as { user_id: string; status: string }[], error: null };
-        if (readErr) return `delete failed: ${readErr.message}`;
-        const existingStatus = readFirst ?? new Map((existingRows || []).map((r: any) => [r.user_id, r.status]));
-        const wanted = new Set(membersToInvite.map((m: any) => m.id));
-
-        // Taken out before the update already (takeOutFirst).
-        const removed = readFirst ? [] : [...existingStatus.keys()].filter((id) => !wanted.has(id));
-        if (removed.length > 0) {
-          const { error: delErr } = await supabase
-            .from('event_members')
-            .delete()
-            .eq('event_id', eventId)
-            .in('user_id', removed);
-          if (delErr) return `delete failed: ${delErr.message}`;
-          removedOnEdit = removed.filter((id) => id !== user?.id && existingStatus.get(id) !== 'declined');
-        }
-
-        const errors: string[] = [];
-        const rows = membersToInvite.map((m: any) => ({
+        const rows = plan.members.map((m: any) => ({
           event_id: eventId,
           user_id: m.id,
           role: m.role || null,
           fee: parseFloat(m.fee) || 0,
-          status: existingStatus.get(m.id) || (m.id === user?.id ? 'confirmed' : 'pending'),
+          status: m.id === user?.id ? 'confirmed' : 'pending',
         }));
         const { error: upErr } = await saveEventLineup(eventId, rows);
-        if (upErr) errors.push(upErr.message);
-        if (isEdit) {
-          addedOnEdit = membersToInvite
-            .map((m: any) => m.id)
-            .filter((id: string) => !existingStatus.has(id) && id !== user?.id);
-        }
-
-        if (errors.length > 0) return `insert errors: ${errors.join('; ')}`;
+        if (upErr) return `insert errors: ${upErr.message}`;
 
         // Verify: read back what we just inserted
         const { data: verify, error: verErr } = await supabase
@@ -5029,10 +5058,10 @@ export default function AuthenticatedApp() {
         if (drafts.length > 0 || originalTaskIds.length > 0) {
           extras.tasks = { drafts, originalIds: originalTaskIds, eventDate: date || null };
         }
-        if (isEdit && queuedMembers.length > 0) {
-          extras.lineup = queuedMembers.map((m: any) => ({ user_id: m.id, role: m.role, fee: m.fee, status: m.status }));
-          // Only the change from the lineup the wizard opened with (A3).
-          if (Array.isArray(data._loadedMemberIds)) extras.lineupBase = data._loadedMemberIds;
+        const plan = isEdit ? lineupToSave(true) : null;
+        if (plan && 'members' in plan) {
+          // Only the change from the lineup the wizard opened with (A3); an emptied one too.
+          Object.assign(extras, queuedPageLineup(plan.members, loadedMemberIds, { title: title || '', symbol: getActiveSymbol(), editorId: user?.id }));
         }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {
@@ -5041,14 +5070,26 @@ export default function AuthenticatedApp() {
         return Object.keys(extras).length > 0 ? extras : undefined;
       };
 
-      saveEventOffline = async (isEdit: boolean, editingId?: string) => {
-        reportNetworkStatus(false);
+      const feesStaleText = () => isRehearsalWizard
+        ? t('Someone else changed the cost of this rehearsal meanwhile, so yours wasn’t saved.')
+        : t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.');
+
+      // `online`: kept behind an earlier change of the event, with signal: sent right away.
+      saveEventOffline = async (isEdit: boolean, editingId?: string, online = false) => {
+        if (!online) reportNetworkStatus(false);
         if (isEdit && editingId) {
+          // The fees in an entry of their own, first: changed by someone else meanwhile, only they
+          // are refused (and kept in "Not saved"), as online.
+          const fees = money && {
+            type: 'update_event' as const,
+            payload: { eventId: editingId, updates: { ...money.fees, _isPendingSync: true }, feeSave: money.save, ...(edited ? { editedAs: edited } : {}) },
+          };
           await enqueueMutation('update_event', {
             eventId: editingId,
             updates: { ...eventData, _isPendingSync: true },
             extras: offlineExtras(true),
-          });
+            ...(edited ? { editedAs: edited } : {}),
+          }, undefined, fees ? { first: fees } : {});
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
               const next = { ...prev, [editingId]: optimisticMembers };
@@ -5077,7 +5118,10 @@ export default function AuthenticatedApp() {
             });
           }
         }
-        setSaveToast({ message: t('Saved offline · Will sync when connected'), type: 'info' });
+        setSaveToast(feesStale
+          ? { message: feesStaleText(), type: 'error' }
+          : { message: online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), type: 'info' });
+        if (online) requestSync();
         setMembersRefreshKey(k => k + 1);
         refetchEvents().catch(() => {});
         if (refetchDashboard) refetchDashboard().catch(() => {});
@@ -5095,6 +5139,54 @@ export default function AuthenticatedApp() {
         await saveEventOffline(Boolean(data._editing && data._editingEventId), data._editingEventId);
         closeWizard();
         return true;
+      }
+      if (behind) {
+        await saveEventOffline(true, data._editingEventId, true);
+        closeWizard();
+        return true;
+      }
+
+      // Cancelled by another admin while the page was open: nothing is saved on it (who was added would
+      // be invited to a gig that is off). The page stays open with what was typed; putting the gig back
+      // on is its own step. No answer: the saves below meet the same and queue.
+      if (edited && (await withFastTimeout(isCancelledNow(data._editingEventId), 4500).catch(() => false))) {
+        const id: string = data._editingEventId;
+        setSaveToast({
+          message: t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'),
+          type: 'error',
+          duration: 10000,
+          ...(edited === 'gig' ? { action: { label: t('Put the gig back'), onClick: () => void putGigBackRef.current(id) } } : {}),
+        });
+        refetchEvents().catch(() => {});
+        return false;
+      }
+
+      // The fees first, over the ones the page opened with. Changed by someone else meanwhile: theirs
+      // stay, everything else is saved and the message says so (as for the setlist).
+      if (money) {
+        const out = await withFastTimeout(sendFeeSave(data._editingEventId, money.save, money.fees), 4500)
+          .catch((error) => ({ kind: 'noAnswer' as const, error }));
+        if (out.kind === 'noAnswer') {
+          await saveEventOffline(true, data._editingEventId);
+          closeWizard();
+          return true;
+        }
+        if (out.kind === 'error') {
+          setSaveToast({ message: userMessage(out.error, t('Not saved')), type: 'error' });
+          return false;
+        }
+        if (out.kind === 'saved') {
+          // If a later step fails the page stays open: its next save starts from these fees.
+          const { fees, save } = money;
+          setEditingEventData((prev) => prev && {
+            ...prev,
+            ...('fee' in fees ? { price: String(fees.fee) } : {}),
+            ...('payment_status' in fees ? { paymentStatus: String(fees.payment_status) as EventData['paymentStatus'] } : {}),
+            memberFeeMap: { ...prev.memberFeeMap, ...Object.fromEntries(save.members.map((m) => [m.user_id, String(m.fee)])) },
+          });
+        }
+        feesStale = out.kind === 'stale';
+        money = null;
       }
 
       let setlistFailed = false;
@@ -5115,12 +5207,19 @@ export default function AuthenticatedApp() {
       if (data._editing && data._editingEventId) {
         // A date just moved on its own has its edits saved: only a setlist
         // made now is linked (no date/time/venue change, so no second notice).
-        if (!movedHere) await withFastTimeout(takeOutFirst(data._editingEventId), 4500).catch(() => undefined);
+        // Who was taken off leaves before the new date or time is saved (final audit #14: the new
+        // date asked them again, 258, then they got the removal notice).
+        const lineupPlan = lineupToSave(true);
+        const lineup = 'skip' in lineupPlan ? null : pageLineupSave(data._editingEventId, lineupPlan.members, loadedMemberIds, user?.id);
+        if (lineup && !movedHere) {
+          await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
+        }
         // Taken off before an update that then failed: off they stay, so they hear it now.
         const tellTakenOff = () => {
-          if (removedOnEdit.length === 0 || !user?.id) return;
+          const takenOff = lineup?.takenOff() ?? [];
+          if (takenOff.length === 0 || !user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, removedOnEdit)
+          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff)
             .catch((err) => console.error("Notify error:", err));
         };
         const { error } = movedHere
@@ -5128,7 +5227,10 @@ export default function AuthenticatedApp() {
           : await withFastTimeout(updateEvent(data._editingEventId, eventData), 4500);
         if (!error) {
           closeWizard();
-          const memberResult = await persistMembers(data._editingEventId, true);
+          const lineupSaved = await lineup?.write();
+          const addedOnEdit = lineupSaved?.added ?? [];
+          // Not the editor, not who had declined.
+          const removedOnEdit = lineupSaved?.removed ?? [];
           const tasksSaved = await persistTasks(data._editingEventId);
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers }));
@@ -5149,9 +5251,8 @@ export default function AuthenticatedApp() {
           }
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
-          const memberFailed = memberResult.startsWith('insert errors') || memberResult.startsWith('delete failed') || memberResult.startsWith('verify failed');
-          if (memberFailed) {
-            console.error('Member persist issue:', memberResult);
+          if (lineupSaved?.error) {
+            console.error('Member persist issue:', lineupSaved.error);
             setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
@@ -5164,7 +5265,7 @@ export default function AuthenticatedApp() {
           } else if (!tasksSaved) {
             setSaveToast({ message: t('Event updated, but the tasks were not saved.'), type: 'error' });
           } else {
-            setSaveToast({ message: t('Event updated!'), type: 'success' });
+            setSaveToast(feesStale ? { message: `${t('Event updated!')} ${feesStaleText()}`, type: 'error' } : { message: t('Event updated!'), type: 'success' });
           }
         } else if (isOfflineError(error)) {
           tellTakenOff();
@@ -5180,7 +5281,7 @@ export default function AuthenticatedApp() {
         const { data: saved, error } = await withFastTimeout(createEvent({ ...eventData, id: newEventId }), 4500);
         if (!error && saved) {
           closeWizard();
-          const memberResult = await persistMembers(saved.id, false);
+          const memberResult = await persistMembers(saved.id);
           const tasksSaved = await persistTasks(saved.id);
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
@@ -5205,7 +5306,7 @@ export default function AuthenticatedApp() {
               if (invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, saved.id, title || "Event", eventType, invitedCount);
             } catch (err) { console.error("Notify error:", err); }
           }
-          const memberFailed2 = memberResult.startsWith('insert errors') || memberResult.startsWith('delete failed') || memberResult.startsWith('verify failed');
+          const memberFailed2 = memberResult.startsWith('insert errors') || memberResult.startsWith('verify failed');
           if (memberFailed2) {
             console.error('Member persist issue:', memberResult);
             setSaveToast({ message: t('Event created, but there was a problem saving members.'), type: 'error' });

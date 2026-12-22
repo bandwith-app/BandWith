@@ -94,7 +94,7 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
-import { formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { formDraftKey, readFormDraft, useFormDraft, keepFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -510,7 +510,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     dirty: formDirty,
     busy: saving,
     kind: 'draft',
-    onSave: draftKey ? () => writeFormDraft(draftKey, formValue) : undefined,
+    onSave: draftKey ? () => keepFormDraft(draftKey, formValue) : undefined,
     onDiscard: () => formDraft.clear(),
     saveError: persist.error,
     // A navigation that was confirmed (Save draft / Discard) closes the form too.

@@ -218,7 +218,9 @@ export const useEvents = (
         .filter(m => m.type === 'update_event' && m.payload?.eventId && m.payload?.updates)
         .forEach(m => {
           const prev = updatesMap.get(m.payload.eventId) || {};
-          updatesMap.set(m.payload.eventId, { ...prev, ...m.payload.updates, _isPendingSync: true });
+          // A waiting edit never shows another status than the server's (older builds queued one).
+          const { status: _status, ...updates } = m.payload.updates;
+          updatesMap.set(m.payload.eventId, { ...prev, ...updates, _isPendingSync: true });
         });
 
       const pendingEvents = mutations

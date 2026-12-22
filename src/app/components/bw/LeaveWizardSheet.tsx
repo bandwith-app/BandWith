@@ -1,6 +1,6 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { FormError, PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -18,7 +18,9 @@ export const LeaveWizardSheet: React.FC<{
   draftHint?: string;
   /** "Delete draft" when the wizard was reopened from one. */
   discardLabel?: string;
-}> = ({ open, what, onSaveDraft, onDiscard, onKeepEditing, saving, draftHint, discardLabel }) => {
+  /** The device could not store the draft: said here, and the wizard stays open. */
+  notStored?: boolean;
+}> = ({ open, what, onSaveDraft, onDiscard, onKeepEditing, saving, draftHint, discardLabel, notStored }) => {
   const t = useT();
   // Whole sentences per kind so each language can get the grammar right; callers pass English `what`.
   const title =
@@ -41,6 +43,7 @@ export const LeaveWizardSheet: React.FC<{
       portal
       footer={
         <div className="flex flex-col gap-2">
+          {notStored && <FormError>{t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.')}</FormError>}
           <PillButton onClick={onSaveDraft} loading={saving}>
             {t('Save draft')}
           </PillButton>

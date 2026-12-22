@@ -49,6 +49,7 @@ const rereadSyncQueue = vi.fn();
 vi.mock('@/lib/offline/syncQueue', () => ({
   enqueueMutation: (...a: unknown[]) => enqueueMutation(...a),
   waitingFees: async () => waiting.fees,
+  eventChangeWaiting: async () => false,
   rereadSyncQueue: () => rereadSyncQueue(),
 }));
 vi.mock('@/lib/offline/syncNow', () => ({ requestSync: () => requestSync() }));

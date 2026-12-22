@@ -1620,7 +1620,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado por los conciertos del año: el caché entero cuando un concierto está pagado y, si no, el anticipo registrado como recibido. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
+            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Es la misma cifra que **Entradas {year}** en Estadísticas. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
             { role: "member", text: "**Cobrado en {year}** suma tus propios cachés en los conciertos de la banda cuando el pago ha llegado y lo has confirmado con **Recibido** en Mi dinero; un pago enviado y aún sin confirmar sigue por cobrar. **Por cobrar** es el resto, años anteriores incluidos. **Te han pagado** y **Aún sin pagar** indican si se ha enviado tu propio caché. Los presupuestos nunca aparecen." },
           ],
         },

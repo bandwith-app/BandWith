@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { t } from '@/lib/i18n';
-import { feesChangedOf, refusedEventChange, eventChangeText } from '../droppedEventChange';
+import { changedMeanwhile, refusedEventChange, refusedReason, eventChangeText } from '../droppedEventChange';
 import { keepRefused, readRefusedLiveOps } from '@/lib/liveOutbox';
 import { RefusedLiveChanges, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -94,9 +94,15 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
     const one = refused({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', members: [] } });
     const two = refused({ updates: { fee: 1070 }, feeSave: { requestId: 'r2', members: [] } });
     const title = (id: string) => (id === 'e1' ? 'Friday at The Loft' : undefined);
-    expect(feesChangedOf([one, two], t, title)).toBe('Friday at The Loft');
-    expect(feesChangedOf([one, dropped('delete_event', { eventId: 'e1' })], t, title)).toBeNull();
-    expect(feesChangedOf([], t, title)).toBeNull();
+    expect(changedMeanwhile('fee', [one, two], t, title)).toBe('Friday at The Loft');
+    expect(changedMeanwhile('fee', [one, dropped('delete_event', { eventId: 'e1' })], t, title)).toBeNull();
+    expect(changedMeanwhile('fee', [], t, title)).toBeNull();
+    // Cancelled meanwhile: its own words, never the fees'.
+    const off = { ...refused({ updates: { title: 'Friday at The Loft' } }), changed: 'cancelled' as const };
+    expect(changedMeanwhile('cancelled', [off], t, title)).toBe('Friday at The Loft');
+    expect(changedMeanwhile('fee', [off], t, title)).toBeNull();
+    expect(changedMeanwhile('cancelled', [off, one], t, title)).toBeNull();
+    expect([refusedReason(off), refusedReason(one)]).toEqual(['cancelled', 'changed']);
   });
 
   it('Settings and the gig’s tag both say why', () => {

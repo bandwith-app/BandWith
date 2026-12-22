@@ -93,10 +93,12 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   // the viewer was confirmed (My money's rule), for the gigs where it matters.
   const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
   const depositGigs = rawPastEvents
-    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && isBillable(e) && managesGig(e))
+    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && (isBillable(e) || e.cancelled) && managesGig(e))
     .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
   const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
-  const { depositReceived, ownConfirmed } = usePastReceived(depositGigs, sentGigs);
+  // What came in this year, by the day it came in, for the bands the viewer manages (Analytics' "Money in").
+  const managedBands = bands.filter((b) => (isAdminOfBand ? isAdminOfBand(b.id) : isAdmin)).map((b) => ({ id: b.id, currency: b.currency }));
+  const { depositReceived, ownConfirmed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear);
 
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
@@ -153,6 +155,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         ownFee: userFeeMap,
         ownPaid: userPaidMap,
         ownConfirmed,
+        clientReceived,
         mainCurrency: currencyCode,
         bandCurrency: (id) => bands.find((b) => b.id === id)?.currency,
       },
@@ -166,7 +169,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
         .join(' · ');
     return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect) };
-  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed]);
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, clientReceived]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {

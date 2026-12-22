@@ -37,6 +37,7 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
+import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
@@ -611,7 +612,7 @@ const QuoteWizardForm: React.FC<
     if (restored) onDraftTasks?.(restored.templateTasks);
   }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
-  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean } | null>(null);
+  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: () => boolean } | null>(null);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
   useEffect(
     () => () => {
@@ -812,6 +813,14 @@ const QuoteWizardForm: React.FC<
   // fresh start (the draft stays, and is offered). Every other draft waiting on this device
   // is offered too: the one "Start over" just left, else the newest; the rest behind "Show {n} more".
   const [showAllDrafts, setShowAllDrafts] = useState(false);
+  const startOver = () => {
+    // The draft waits on this device: not stored there, starting over would lose what was typed.
+    if (deviceDraftRef.current?.store() === false) {
+      showAppToast(t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'), 'error');
+      return;
+    }
+    onStartOver(draftKey && leaveQuoteDraft(draftKey, (to) => !!deviceDraftRef.current?.moveTo(to)));
+  };
   const draftName = (value: QuoteWizardDraft | undefined) =>
     value?.quote?.eventName?.trim() || value?.quote?.clientName?.trim() || t('New quote');
   const bannerClass = 'rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3';
@@ -822,7 +831,7 @@ const QuoteWizardForm: React.FC<
         {restoredDraft && (
           <div role="status" data-testid="quote-draft-restored" className={bannerClass}>
             <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}</p>
-            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onStartOver(draftKey && leaveQuoteDraft(draftKey, (to) => !!deviceDraftRef.current?.moveTo(to)))}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={startOver}>
               {t('Start over')}
             </PillButton>
           </div>

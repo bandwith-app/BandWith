@@ -1100,6 +1100,7 @@ const business: AreaText = {
           items: [
             "**Entrate e uscite** è un grafico degli ultimi sei mesi: in entrata i pagamenti dei clienti, in uscita musicisti e spese.",
             "Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig. Un gig di dicembre pagato a gennaio conta a gennaio.",
+            "L’acconto che hai tenuto da un gig poi annullato resta contato, nel giorno in cui è arrivato.",
             "Sotto il grafico: le entrate e le uscite dell’anno.",
             "I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice.",
             "Tocca un mese per aprirlo nel calendario.",

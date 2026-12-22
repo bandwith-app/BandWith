@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getPayoutReceipts } from '@/lib/services/payouts';
+import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
+import { receivedInYear } from '@/lib/moneyOverview';
 import { useOptionalAuth } from '@/lib/AuthContext';
 
 /**
@@ -13,13 +15,20 @@ import { useOptionalAuth } from '@/lib/AuthContext';
  * - `ownConfirmed`: whether the viewer confirmed their own payout, by gig, for
  *   the gigs where it was sent (M1, 221): false = sent, not confirmed, which
  *   My money shows as "NOT CONFIRMED" and never as paid.
+ * - `clientReceived`: what the clients paid in the year, by band the viewer
+ *   manages, on the day it came in (upcoming and cancelled gigs too): the same
+ *   rows and rule as Analytics' "Money in" and the income export.
  * Nothing known (not loaded, a database before 221, a failed read, no
  * signed-in user): empty, and the archive counts as before.
  */
 export function usePastReceived(
   depositGigs: { eventId: string; quoteId: string }[],
   sentGigs: string[],
-): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean> } {
+  managedBands: { id: string; currency?: string | null }[] = [],
+  year = '',
+): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
+  const [clientReceived, setClientReceived] = useState<Record<string, Record<string, number>>>({});
+  const bandsKey = managedBands.map((b) => `${b.id}:${b.currency ?? ''}`).sort().join(',');
   const [depositReceived, setDepositReceived] = useState<Record<string, number>>({});
   const [ownConfirmed, setOwnConfirmed] = useState<Record<string, boolean>>({});
   const depositKey = depositGigs.map((g) => `${g.eventId}:${g.quoteId}`).sort().join(',');
@@ -78,5 +87,25 @@ export function usePastReceived(
     };
   }, [sentKey, userId]);
 
-  return { depositReceived, ownConfirmed };
+  useEffect(() => {
+    if (!bandsKey || !/^\d{4}$/.test(year)) {
+      setClientReceived({});
+      return;
+    }
+    let alive = true;
+    const pairs = bandsKey.split(',').map((k) => k.split(':') as [string, string]);
+    void Promise.all(
+      pairs.map(async ([id, currency]) => {
+        const res = await getMoneyOverviewRows(id, `${year}-01-01`, `${year}-12-31`);
+        return res.data ? ([id, receivedInYear(res.data, year, currency)] as const) : null;
+      }),
+    ).then((read) => {
+      if (alive) setClientReceived(Object.fromEntries(read.filter((r) => r !== null)));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [bandsKey, year]);
+
+  return { depositReceived, ownConfirmed, clientReceived };
 }

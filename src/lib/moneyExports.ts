@@ -23,7 +23,7 @@
  */
 import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
-import { clientPayments, countsAsMusician, gigOtherCurrency, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
+import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
 
 // ------------------------------------------------------------------ CSV
 
@@ -180,10 +180,11 @@ interface PaidPayout {
  * the band sent that are still waiting for "Received" instead.
  */
 const paidPayouts = (rows: OverviewRows, sent = false): PaidPayout[] => {
-  const booked = new Set(rows.gigs.filter(isBookedGig).map((g) => g.id));
+  // A musician paid for a gig cancelled later was paid all the same.
+  const counted = new Set(rows.gigs.filter(countsInCash).map((g) => g.id));
   const out: PaidPayout[] = [];
   for (const p of rows.payouts) {
-    if (!(sent ? isSentUnconfirmed(p) : isPaidOut(p)) || !booked.has(p.eventId) || !countsAsMusician(p)) continue;
+    if (!(sent ? isSentUnconfirmed(p) : isPaidOut(p)) || !counted.has(p.eventId) || !countsAsMusician(p)) continue;
     const day = payoutDay({ paidAt: p.paidAt, paidOn: p.paidOn });
     if (day) out.push({ day, userId: p.userId, name: p.name, eventId: p.eventId, fee: p.fee, method: p.method });
   }

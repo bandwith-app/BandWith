@@ -8,7 +8,7 @@ import { render, cleanup, fireEvent, act } from '@testing-library/react';
 // must carry the same id.
 const m = vi.hoisted(() => ({ create: vi.fn(), enqueue: vi.fn() }));
 vi.mock('@/lib/services/events', () => ({ createPersonalGig: m.create, updatePersonalGig: vi.fn() }));
-vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: m.enqueue, OFFLINE_SAVE_FAILED: 'BW_NOT_STORED_ON_DEVICE' }));
+vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: m.enqueue, eventChangeWaiting: async () => false, OFFLINE_SAVE_FAILED: 'BW_NOT_STORED_ON_DEVICE' }));
 vi.mock('@/lib/offline/useNetworkStatus', () => ({
   isOfflineError: (e: any) => String(e?.message || e).includes('offline'),
   reportNetworkStatus: vi.fn(),

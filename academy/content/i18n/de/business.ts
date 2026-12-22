@@ -1099,6 +1099,7 @@ const business: AreaText = {
           items: [
             "**Einnahmen und Ausgaben** ist ein Diagramm der letzten sechs Monate: Kundenzahlungen rein, Musiker und Ausgaben raus.",
             "Jeder Betrag steht an dem Tag, an dem er erfasst wurde, nicht am Datum des Gigs. Ein Gig im Dezember, der im Januar bezahlt wird, zählt im Januar.",
+            "Eine Anzahlung, die du von einem später abgesagten Gig behalten hast, zählt weiter, am Tag, an dem sie kam.",
             "Unter dem Diagramm: die Einnahmen und Ausgaben des Jahres.",
             "Zahlungen, die erfasst wurden, bevor Zahlungstage gespeichert wurden, stehen am Datum des Gigs, und die Karte sagt das.",
             "Tippe auf einen Monat, um ihn im Kalender zu öffnen.",

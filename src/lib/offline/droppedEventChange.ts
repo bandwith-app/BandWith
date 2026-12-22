@@ -86,9 +86,13 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };
 }
 
-/** The gig these changes are of, when all of them were refused because someone else changed its fees (282): the toast says so. */
-export function feesChangedOf(dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
-  const titles = new Set(dropped.map((d) => (d.changed ? refusedEventChange(d, t, titleOf).title : null)));
+/** Why it is in the "Not saved" list, when someone else's change is the reason. */
+export const refusedReason = (d: DroppedMutation): 'changed' | 'cancelled' | undefined =>
+  d.changed === 'cancelled' ? 'cancelled' : d.changed ? 'changed' : undefined;
+
+/** The gig these changes are of, when all of them were refused for the same `why`: its fees changed by someone else (282), or it was cancelled. The toast says so. */
+export function changedMeanwhile(why: 'fee' | 'cancelled', dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
+  const titles = new Set(dropped.map((d) => (d.changed === why ? refusedEventChange(d, t, titleOf).title : null)));
   return titles.size === 1 ? [...titles][0] : null;
 }
 

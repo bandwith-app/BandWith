@@ -10,17 +10,25 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
-const reads = vi.hoisted(() => ({ links: [] as { quote_id: string; deposit_received_amount: number | null }[], receipts: [] as { event_id: string; user_id: string }[] }));
+const reads = vi.hoisted(() => ({ links: [] as { quote_id: string; deposit_received_amount: number | null }[], receipts: [] as { event_id: string; user_id: string }[], overview: null as unknown, asked: [] as unknown[][] }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({ select: () => ({ in: async () => ({ data: reads.links, error: null }) }) }) },
+}));
+// What came in, by the day (Analytics' read). null: it failed, and the gigs' own dates stand in.
+vi.mock('@/lib/services/moneyOverview', () => ({
+  getMoneyOverviewRows: async (...args: unknown[]) => {
+    reads.asked.push(args);
+    return { data: reads.overview, missing: false, error: reads.overview ? null : new Error('down') };
+  },
 }));
 vi.mock('@/lib/services/payouts', () => ({
   getPayoutReceipts: async (ids: string[]) => ({ data: reads.receipts.filter((r) => ids.includes(r.event_id)), error: null, supported: true }),
 }));
 
 import { PastEventsView } from '../PastEventsView';
+import { parseOverviewRows } from '@/lib/moneyOverview';
 import { setActiveCurrency } from '@/lib/currency';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 
@@ -36,6 +44,8 @@ const events: EventData[] = [
 
 beforeEach(() => {
   reads.links = [];
+  reads.overview = null;
+  reads.asked = [];
   reads.receipts = [{ event_id: 'fest', user_id: 'me', received_at: '2026-11-12T10:00:00Z' } as never];
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 16, 10, 0));
@@ -125,5 +135,41 @@ describe('block 7 review: Past events counts as the overview and My money do', (
     const row = screen.getByText('Night in Paris').closest('button')!;
     expect(row.textContent).toContain('€900');
     expect(row.textContent).not.toContain('$900');
+  });
+});
+
+describe('Received is the money that came in this year, as Analytics counts it', () => {
+  const paidIn = (over: Record<string, unknown>) => ({ title: 'Gig', event_date: '2026-11-10', status: 'completed', event_type: 'gig', currency: 'USD', fee: 1500, payment_status: 'pending', ...over });
+  const kept = ev({ id: 7, eventId: 'kept', title: 'Hoboken wedding', status: 'DRAFT', cancelled: true, date: '2026-11-07', price: '3000', paymentStatus: 'partial', depositPaid: true, depositAmount: 900 });
+  const show = (allEvents: EventData[]) =>
+    render(<PastEventsView onClose={() => {}} allEvents={allEvents} onEventClick={() => {}} isAdmin bands={[{ id: 'b1', name: 'Velvet Static', currency: 'USD' }]} />);
+
+  it('counts the deposit kept from a cancelled gig and the one of a gig still to play, on the day each came in', async () => {
+    reads.overview = parseOverviewRows({
+      gigs: [
+        paidIn({ id: 'fest', payment_status: 'paid', paid_on: '2026-11-11' }),
+        paidIn({ id: 'kept', status: 'cancelled', fee: 3000, deposit_paid: true, deposit_amount: 900, deposit_paid_on: '2026-09-01' }),
+        paidIn({ id: 'upcoming', status: 'confirmed', event_date: '2027-02-06', deposit_paid: true, deposit_amount: 600, deposit_paid_on: '2026-11-02' }),
+        // Last year's deposit of a gig played this year.
+        paidIn({ id: 'montauk', fee: 2200, deposit_paid: true, deposit_amount: 700, deposit_paid_on: '2025-12-30' }),
+      ],
+    });
+    show([...events, kept]);
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $3K'));
+    // Montauk's 1500 and last year's 800, nothing of the cancelled gig.
+    expect(img(/^Still to collect: /).getAttribute('aria-label')).toBe('Still to collect: $2.3K');
+    expect(reads.asked).toEqual([['b1', '2026-01-01', '2026-12-31']]);
+  });
+
+  it('a failed read still counts the deposit kept, by the gig’s year', async () => {
+    show([...events, kept]);
+    await waitFor(() => expect(reads.asked).toHaveLength(1));
+    expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $3.1K');
+    expect(img(/^Still to collect: /).getAttribute('aria-label')).toBe('Still to collect: $2.3K');
+  });
+
+  it('a member never asks for the band’s payments', () => {
+    render(<PastEventsView onClose={() => {}} allEvents={events} onEventClick={() => {}} isAdmin={false} isAdminOfBand={() => false} bands={[{ id: 'b1', name: 'Velvet Static', currency: 'USD' }]} />);
+    expect(reads.asked).toEqual([]);
   });
 });

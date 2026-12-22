@@ -1628,7 +1628,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato per i gig dell’anno: il compenso intero quando un gig è pagato, altrimenti l’acconto registrato come ricevuto. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. È la stessa cifra di **Entrate {year}** nelle Statistiche. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
             { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },

@@ -59,6 +59,9 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+// Signed in, as in the app: a save reads this account's queue first.
+setOfflineQueueUser('u-1');
 import type { EventData } from '../EventCard';
 
 /** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
@@ -153,7 +156,7 @@ describe('EventDetail: one overview to edit the event', () => {
     await act(async () => {
       fireEvent.click(save);
     });
-    expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledTimes(1));
     // Only what changed is written (urgent 12-20 #73): the times stay as they are.
     expect(mocks.updateEvent).toHaveBeenCalledWith('evt-a', { title: 'Wedding Rossi & Bianchi' });
     expect(onEventUpdated).toHaveBeenCalled();
