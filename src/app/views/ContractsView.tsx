@@ -44,7 +44,7 @@ import {
 } from '@/lib/contractForm';
 import { ContractSendSheet, type SendCheck } from '@/app/components/contracts/ContractSendSheet';
 import { ContractGigPicker, type UnfinishedDraft } from '@/app/components/contracts/ContractGigPicker';
-import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
+import { ContractPaper, FACT_LABEL, FACT_ROW, FACT_VALUE, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
 import { quoteTermsByGig } from '@/lib/services/contractStart';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { usePaneFocus } from '@/lib/paneFocus';
@@ -2009,7 +2009,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               {quoteTerms && formType === 'contract' && (
                 <section aria-label={t('From the quote')} data-testid="from-quote" className="flex flex-col gap-2 p-4 rounded-[24px] bg-card text-card-foreground">
                   <p className="bw-label-sm text-muted-foreground">{t('From the quote')}</p>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+                  <dl className="flex flex-col gap-y-2">
                     {[
                       [t('Fee'), quoteTerms.fee],
                       [t('Deposit'), quoteTerms.deposit],
@@ -2018,10 +2018,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     ]
                       .filter(([, v]) => !!v)
                       .map(([label, value]) => (
-                        <React.Fragment key={label}>
-                          <dt className="bw-body-sm text-muted-foreground">{label}</dt>
-                          <dd className="bw-body-md [overflow-wrap:anywhere]">{value}</dd>
-                        </React.Fragment>
+                        <div key={label} className={FACT_ROW}>
+                          <dt className={cn(FACT_LABEL, 'bw-body-sm text-muted-foreground')}>{label}</dt>
+                          <dd className={cn(FACT_VALUE, 'bw-body-md')}>{value}</dd>
+                        </div>
                       ))}
                   </dl>
                   {termsApart && !!formNotes.trim() && formNotes !== quoteTerms.notes && (

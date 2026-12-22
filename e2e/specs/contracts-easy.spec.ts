@@ -247,6 +247,9 @@ for (const lang of ['de', 'fr'] as const) {
       await targets(app, 'contract-form');
       await bigText(app, 'contract-form');
       await nothingCut(app, 'contract-form', 'the document at 200 %');
+      // An amount is never split over two lines.
+      const lines = await form(app).locator('dd').first().evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      expect(lines, 'the fee stays on one line').toBeLessThan(1.5);
       await shot(app, `c12-read-200-${lang}`);
       await btn(app, 'Save for later').click();
       await expect(form(app)).toBeHidden();

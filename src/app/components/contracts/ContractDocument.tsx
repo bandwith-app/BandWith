@@ -114,6 +114,11 @@ export interface PaperProps {
 }
 
 /** The document as the client reads it: the same facts and the same text, character by character. */
+/** A fact and its value side by side; with the text enlarged the value goes under it, so no amount is split in two. */
+export const FACT_ROW = 'flex flex-wrap items-baseline gap-x-3 min-w-0';
+export const FACT_LABEL = 'flex-[0_0_7em] min-w-0 [overflow-wrap:anywhere]';
+export const FACT_VALUE = 'flex-[1_1_8em] min-w-0 [overflow-wrap:anywhere]';
+
 export const ContractPaper: React.FC<PaperProps> = ({ band, title, facts, text, empty, action, headingLevel: Heading = 'h2' }) => {
   const rows = facts.filter(([, v]) => !!v?.trim());
   return (
@@ -123,12 +128,12 @@ export const ContractPaper: React.FC<PaperProps> = ({ band, title, facts, text, 
         <Heading className="bw-h3 [overflow-wrap:anywhere]">{title || '—'}</Heading>
       </div>
       {rows.length > 0 && (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+        <dl className="flex flex-col gap-y-1.5">
           {rows.map(([label, value]) => (
-            <React.Fragment key={label}>
-              <dt className="bw-body-sm text-muted-foreground">{label}</dt>
-              <dd className="bw-body-sm font-medium [overflow-wrap:anywhere]">{value}</dd>
-            </React.Fragment>
+            <div key={label} className={FACT_ROW}>
+              <dt className={cn(FACT_LABEL, 'bw-body-sm text-muted-foreground')}>{label}</dt>
+              <dd className={cn(FACT_VALUE, 'bw-body-sm font-medium')}>{value}</dd>
+            </div>
           ))}
         </dl>
       )}
