@@ -797,8 +797,8 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_back_text(jsonb, text) FROM PUBLIC, anon, authenticated;
 
--- Put back within two minutes: where a burst of changes started from the day
--- and the start time the event has now. When, and its end then. NULL: it didn't.
+-- Put back within two minutes: when the event last left the day and the start
+-- time it has now, and its end then. NULL: it didn't.
 CREATE OR REPLACE FUNCTION public.bw_b8_burst_from(p_event uuid, p_mark jsonb)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
   SELECT jsonb_build_object('at', b.at, 'end_was', b.end_was) FROM (
@@ -812,13 +812,14 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
          OR (x.type = 'event_update' AND x.data ? 'day_was'
              AND (x.data ->> 'day_was') IS NOT DISTINCT FROM (p_mark ->> 'new_day')
              AND (x.data ->> 'time_was') IS NOT DISTINCT FROM (p_mark ->> 'new_start')))
-     ORDER BY 1 LIMIT 1) b
+     ORDER BY 1 DESC LIMIT 1) b
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_burst_from(uuid, jsonb) FROM PUBLIC, anon, authenticated;
 
 -- The answer a member had given for the day and time the event is back to:
 -- from the question that cleared it, or (who moved it was never asked) the one
--- they still had, unless given after the burst began: that one was for the other time.
+-- they still had when it moved again. Not one given after it left this day and
+-- time: that one was for the other.
 CREATE OR REPLACE FUNCTION public.bw_b8_answer_back(p_event uuid, p_user uuid, p_mark jsonb)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
   SELECT coalesce(
@@ -830,7 +831,14 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
       ORDER BY x.created_at DESC LIMIT 1),
     (SELECT a.v FROM (SELECT p_mark -> 'answers' -> p_user::text AS v) a, public.bw_b8_burst_from(p_event, p_mark) b
       WHERE a.v IS NOT NULL AND b IS NOT NULL
-        AND coalesce((a.v ->> 'at')::timestamptz < (b ->> 'at')::timestamptz, true)))
+        AND coalesce((a.v ->> 'at')::timestamptz < (b ->> 'at')::timestamptz, true)),
+    -- Asked only about a later move (8 to 9 was theirs, 9 to 10 somebody else's).
+    (SELECT x.data -> 'answer_was' FROM public.notifications x, public.bw_b8_burst_from(p_event, p_mark) b
+      WHERE x.user_id = p_user AND x.reference_id = p_event AND x.type = 'event_invite' AND x.data ? 'answer_was' AND b IS NOT NULL
+        AND x.created_at > now() - interval '2 minutes' AND x.created_at < now()
+        AND coalesce((x.data -> 'answer_was' ->> 'at')::timestamptz < (b ->> 'at')::timestamptz, true)
+        AND (x.data ->> 'burst_at')::timestamptz > (b ->> 'at')::timestamptz
+      ORDER BY x.created_at LIMIT 1))
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_answer_back(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
 
@@ -843,10 +851,12 @@ DECLARE
   m jsonb := public.bw_b8_event_mark(NEW.id::text);
   b jsonb;
   v_quiet boolean;
+  v_answers jsonb;
   v_answer jsonb;
   v_extra jsonb;
   v_ids jsonb;
   v_key text;
+  v_n int;
   d jsonb;
   r record;
 BEGIN
@@ -857,42 +867,53 @@ BEGIN
   v_quiet := lower(coalesce(NEW.status::text, '')) IN ('draft', 'cancelled', 'canceled', 'completed')
              OR (NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.gig_series_bulk_marks g
                                                         WHERE g.txid = txid_current() AND g.series_id = NEW.series_id));
-  FOR r IN SELECT em.user_id FROM public.event_members em
-            WHERE em.event_id = NEW.id AND em.user_id IS NOT NULL AND lower(btrim(coalesce(em.status::text, ''))) = 'pending'
-            ORDER BY em.user_id LOOP
-    v_answer := public.bw_b8_answer_back(NEW.id, r.user_id, m);
+  -- Every answer first: the notices they are read from go below.
+  SELECT jsonb_object_agg(em.user_id::text, public.bw_b8_answer_back(NEW.id, em.user_id, m)) INTO v_answers
+    FROM public.event_members em
+   WHERE em.event_id = NEW.id AND em.user_id IS NOT NULL AND lower(btrim(coalesce(em.status::text, ''))) = 'pending';
+  FOR r IN SELECT k::uuid AS user_id FROM jsonb_object_keys(coalesce(v_answers, '{}'::jsonb)) k ORDER BY 1 LOOP
+    v_answer := nullif(v_answers -> r.user_id::text, 'null'::jsonb);
     CONTINUE WHEN v_answer IS NULL;
-    -- status is an enum or text, as the database has it. No trigger tells anyone.
-    EXECUTE format('UPDATE public.event_members SET status = %L, responded_at = $1
-                     WHERE event_id = $2 AND user_id = $3 AND lower(btrim(coalesce(status::text, ''''))) = ''pending''', v_answer ->> 's')
-      USING (v_answer ->> 'at')::timestamptz, NEW.id, r.user_id;
-    WITH gone AS (
-      DELETE FROM public.notifications x
-       WHERE x.user_id = r.user_id AND x.reference_id = NEW.id AND x.created_at > now() - interval '2 minutes'
-         AND ((x.type = 'event_invite' AND x.data ->> 'reask' = 'true')
-              OR (x.type = 'event_update' AND jsonb_typeof(x.data -> 'changes') = 'array' AND coalesce(x.data ->> 'kind', '') <> 'details'))
-      RETURNING x.id, x.created_at, x.data)
-    SELECT jsonb_agg(g.id ORDER BY g.created_at), (array_agg(coalesce(g.data ->> 'push_key', g.id::text) ORDER BY g.created_at))[1],
-           (SELECT jsonb_agg(DISTINCT c) FROM gone h, jsonb_array_elements_text(coalesce(h.data -> 'also_changed', h.data -> 'changes', '[]'::jsonb)) c)
-      INTO v_ids, v_key, v_extra FROM gone g;
-    CONTINUE WHEN v_quiet OR r.user_id IS NOT DISTINCT FROM auth.uid();
-    v_extra := public.bw_b8_change_union(v_extra, m -> 'changes') - 'date' - 'time';
-    -- An end that did move is a change of its own.
-    IF (b ->> 'end_was') IS DISTINCT FROM (m ->> 'new_end') THEN
-      v_extra := public.bw_b8_change_union(v_extra, '["time"]'::jsonb);
-    END IF;
-    -- 258 asked (and we dropped it) who moved it: its quiet rule must not drop this too.
-    PERFORM set_config('bw.reask', regexp_replace(coalesce(current_setting('bw.reask', true), ''),
-                                                  '(' || NEW.id::text || ':[^ ]*)' || r.user_id::text, '\1', 'g'), true);
-    d := jsonb_build_object('event_id', NEW.id, 'event_title', NEW.title, 'event_type', NEW.event_type::text,
-           'event_date', coalesce(NEW.event_date, NEW.date), 'subtitle', NEW.title, 'tag', 'event-' || NEW.id, 'server', true,
-           'changes', v_extra, 'put_back', true, 'was_question', true, 'burst_at', b -> 'at',
-           'day_was', m -> 'new_day', 'day_now', m -> 'new_day', 'day_next', coalesce(m ->> 'next_day', m ->> 'new_day'),
-           'time_was', m -> 'new_start', 'time_now', m -> 'new_start', 'end_was', b -> 'end_was', 'end_now', m -> 'new_end')
-         || CASE WHEN v_ids IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_ids, 'push_key', v_key) END;
-    d := d || public.bw_b8_back_text(d, public.bw_series_lang(r.user_id));
-    INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
-    VALUES (r.user_id, NEW.band_id, 'event_update', d ->> 'b8_title', d ->> 'b8_body', d, false, NEW.id, 'event');
+    -- One that fails leaves the others theirs.
+    BEGIN
+      -- status is an enum or text, as the database has it. No trigger tells anyone.
+      EXECUTE format('UPDATE public.event_members SET status = %L, responded_at = $1
+                       WHERE event_id = $2 AND user_id = $3 AND lower(btrim(coalesce(status::text, ''''))) = ''pending''', v_answer ->> 's')
+        USING (v_answer ->> 'at')::timestamptz, NEW.id, r.user_id;
+      -- They answered at this very moment: that answer stands.
+      GET DIAGNOSTICS v_n = ROW_COUNT;
+      CONTINUE WHEN v_n = 0;
+      WITH gone AS (
+        DELETE FROM public.notifications x
+         WHERE x.user_id = r.user_id AND x.reference_id = NEW.id AND x.created_at > now() - interval '2 minutes'
+           AND ((x.type = 'event_invite' AND x.data ->> 'reask' = 'true')
+                OR (x.type = 'event_update' AND jsonb_typeof(x.data -> 'changes') = 'array' AND coalesce(x.data ->> 'kind', '') <> 'details'))
+        RETURNING x.id, x.created_at, x.data)
+      SELECT jsonb_agg(g.id ORDER BY g.created_at), (array_agg(coalesce(g.data ->> 'push_key', g.id::text) ORDER BY g.created_at))[1],
+             (SELECT jsonb_agg(DISTINCT c) FROM gone h, jsonb_array_elements_text(coalesce(h.data -> 'also_changed', h.data -> 'changes', '[]'::jsonb)) c)
+        INTO v_ids, v_key, v_extra FROM gone g;
+      CONTINUE WHEN v_quiet OR r.user_id IS NOT DISTINCT FROM auth.uid();
+      v_extra := public.bw_b8_change_union(v_extra, m -> 'changes') - 'date' - 'time';
+      -- An end that did move is a change of its own.
+      IF (b ->> 'end_was') IS DISTINCT FROM (m ->> 'new_end') THEN
+        v_extra := public.bw_b8_change_union(v_extra, '["time"]'::jsonb);
+      END IF;
+      -- 258 asked (and we dropped it) who moved it: its quiet rule must not drop this too.
+      PERFORM set_config('bw.reask', regexp_replace(coalesce(current_setting('bw.reask', true), ''),
+                                                    '(' || NEW.id::text || ':[^ ]*)' || r.user_id::text, '\1', 'g'), true);
+      d := jsonb_build_object('event_id', NEW.id, 'event_title', NEW.title, 'event_type', NEW.event_type::text,
+             'event_date', coalesce(NEW.event_date, NEW.date), 'subtitle', NEW.title, 'tag', 'event-' || NEW.id, 'server', true,
+             'changes', v_extra, 'put_back', true, 'was_question', true, 'burst_at', b -> 'at',
+             'day_was', m -> 'new_day', 'day_now', m -> 'new_day', 'day_next', coalesce(m ->> 'next_day', m ->> 'new_day'),
+             'time_was', m -> 'new_start', 'time_now', m -> 'new_start', 'end_was', b -> 'end_was', 'end_now', m -> 'new_end')
+           || CASE WHEN v_ids IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_ids, 'push_key', v_key) END;
+      d := d || public.bw_b8_back_text(d, public.bw_series_lang(r.user_id));
+      INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+      VALUES (r.user_id, NEW.band_id, 'event_update', d ->> 'b8_title', d ->> 'b8_body', d, false, NEW.id, 'event');
+    EXCEPTION WHEN others THEN
+      IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+      RAISE WARNING 'bw_trg_event_b8_put_back: %', SQLERRM;
+    END;
   END LOOP;
   RETURN NULL;
 EXCEPTION WHEN others THEN
@@ -1099,7 +1120,9 @@ BEGIN
                   || CASE WHEN n.data ? 'time_was' THEN jsonb_build_object('time_was', n.data -> 'time_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'end_was' THEN jsonb_build_object('end_was', n.data -> 'end_was') ELSE '{}'::jsonb END
-                  || jsonb_build_object('burst_at', coalesce(n.data -> 'burst_at', to_jsonb(n.created_at)))
+                  -- When the first day or time was left: not when, say, the place changed before.
+                  || jsonb_build_object('burst_at', CASE WHEN (n.data -> 'changes') ?| ARRAY['date', 'time']
+                                                         THEN coalesce(n.data -> 'burst_at', to_jsonb(n.created_at)) ELSE to_jsonb(now()) END)
                   -- The phone replaces the first notice of the burst with this one (send-push).
                   || jsonb_build_object('push_key', coalesce(n.data ->> 'push_key', n.id::text));
     -- The day or the time put back within the burst: no longer a change.

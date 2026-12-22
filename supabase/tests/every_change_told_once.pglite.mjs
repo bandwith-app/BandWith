@@ -137,6 +137,8 @@ INSERT INTO band_deputies VALUES ('${NINA_D}', '${BAND}', 'Nina', 'nina@example.
 `);
 
 const as = async (uid, sql, params) => {
+  // PGlite's clock counts whole milliseconds: two saves are never at the same instant.
+  await new Promise((r) => setTimeout(r, 2));
   try {
     const claims = JSON.stringify({ sub: uid, role: 'authenticated' });
     await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '${claims}', true);`);
@@ -568,6 +570,53 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await db.exec(`DROP TRIGGER bw_notifications_0_gig_series_bulk ON public.notifications;`);
   ok((await rsvp(ev8, LEO)).status === 'confirmed' && !(await notices(LEO, ev8)).some((n) => n.type === 'event_invite'),
      `a whole residency put back: his yes, no old question (${said(await notices(LEO, ev8))})`);
+
+  // Review 12-21 r4: the whole lineup had said yes, nobody else on it (no "updated" notice left to go by).
+  const trio = async (at = `'${YES}'`) => {
+    const e = await gig();
+    await db.query(`DELETE FROM event_members WHERE event_id = $1 AND user_id = '${MARTA}'`, [e]);
+    await db.query(`DELETE FROM deputy_requests WHERE event_id = $1`, [e]);
+    await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, '${EMMA}', 'confirmed')`, [e]);
+    await db.query(`UPDATE event_members SET responded_at = ${at} WHERE event_id = $1`, [e]);
+    return e;
+  };
+  const all = async (e) => (await q(`SELECT string_agg(status::text, ',' ORDER BY user_id) AS s FROM event_members WHERE event_id = $1`, [e]))[0]?.s;
+  const yes3 = 'confirmed,confirmed,confirmed';
+  for (const [there, back] of [[JONAH, EMMA], [EMMA, JONAH], [LEO, EMMA]]) {
+    const e = await trio();
+    await as(there, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await as(back, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    const l = [EMMA, LEO, JONAH].filter((u) => u !== back);
+    const told = (await Promise.all(l.map((u) => notices(u, e)))).map((n) => said(n));
+    ok(await all(e) === yes3 && told.every((t) => /^event_update: Back as planned/.test(t)), `three yeses, moved and put back by two people: three yeses, all told (${await all(e)}; ${told.join(' || ')})`);
+  }
+  // Moved by one, moved again and put back by another. An answer with no date (the gig's creator) counts too.
+  for (const at of [`'${YES}'`, 'NULL']) {
+    const e = await trio(at);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await as(EMMA, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [e]);
+    await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    ok(await all(e) === yes3 && !(await notices(JONAH, e)).some((n) => n.type === 'event_invite'), `8, 9, 10, back to 8, answers ${at}: three yeses (${await all(e)}, ${said(await notices(JONAH, e))})`);
+  }
+  // The place changes, then Jonah says yes at 8, then he moves it: his yes was for 8 PM.
+  const ev9 = await trio();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev9]);
+  await db.query(`UPDATE event_members SET responded_at = now() WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev9]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev9]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev9]);
+  ok(await all(ev9) === yes3, `a yes given before the time moved counts, whatever changed before (${await all(ev9)})`);
+  // One answer that can't be written back (or was given at that moment) doesn't take the others with it.
+  for (const [what, act] of [['fails', `RAISE EXCEPTION 'test'`], ['is not written', 'RETURN NULL']]) {
+    const e = await trio();
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await db.exec(`CREATE FUNCTION test_leo() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN ${act}; END $t$;
+      CREATE TRIGGER test_leo_t BEFORE UPDATE ON event_members FOR EACH ROW WHEN (NEW.user_id = '${LEO}') EXECUTE FUNCTION test_leo();`);
+    await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    await db.exec(`DROP TRIGGER test_leo_t ON event_members; DROP FUNCTION test_leo();`);
+    const l = await notices(LEO, e);
+    ok((await rsvp(e, JONAH)).status === 'confirmed' && (await rsvp(e, EMMA)).status === 'confirmed' && !l.some((n) => /still counts/.test(n.body)),
+       `Leo's ${what}: the others have theirs, he is not told it counts (${await all(e)}, ${said(l)})`);
+  }
 
   // The end alone, moved twice: a change like any other.
   const ev4 = await gig();
