@@ -5,11 +5,33 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const off = { message: 'TypeError: Failed to fetch', code: '' };
+/** The server: every request fails, or (`has`) it is back and already has this id. */
+const net = vi.hoisted(() => ({ has: null as string | null, sent: [] as Array<{ op: string; value: any }> }));
 vi.mock('@/lib/supabase', () => {
-  const q: any = new Proxy({}, { get: (_t, p) => (p === 'then' ? (r: any) => Promise.resolve({ data: null, error: off }).then(r) : () => q) });
-  return { isDemoMode: false, supabase: { from: () => q, auth: {} } };
+  const from = () => {
+    let op = '';
+    let value: any;
+    const answer = () => {
+      net.sent.push({ op, value });
+      if (!net.has) return { data: null, error: off };
+      if (op === 'insert' && value.id === net.has) return { data: null, error: { code: '23505', message: 'duplicate key' } };
+      return { data: [{ id: net.has }], error: null };
+    };
+    const q: any = new Proxy({}, {
+      get: (_t, p) => {
+        if (p === 'then') return (r: any) => Promise.resolve(answer()).then(r);
+        return (v: any) => {
+          if (p === 'insert' || p === 'update' || p === 'delete') [op, value] = [p, v];
+          return q;
+        };
+      },
+    });
+    return q;
+  };
+  return { isDemoMode: false, supabase: { from, auth: {} } };
 });
-vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u1', newLocalId: () => 'n1' }));
+const ids = vi.hoisted(() => ({ n: 0 }));
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u1', newLocalId: () => `n${++ids.n}` }));
 
 import { deletePersonalNote, savePersonalNote } from '../personalLayer';
 import { suggestSongChange } from '../songSuggestions';
@@ -22,6 +44,8 @@ let full = true;
 beforeEach(() => {
   localStorage.clear();
   full = true;
+  net.has = null;
+  net.sent = [];
   const real = localStorage;
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => real.getItem(k),
@@ -63,6 +87,29 @@ describe('no signal, device full', () => {
     expect(await keepOrderOffline(off, { setlistId: 'sl', rows, before: [{ songId: 'a' }] })).toBe(false);
     full = false;
     expect(await keepOrderOffline(off, { setlistId: 'sl', rows, before: [{ songId: 'a' }] })).toBe(true);
+  });
+});
+
+// The first try may have landed, its answer lost.
+describe('saved again from the same sheet once the signal is back: never a second copy', () => {
+  it('my note: the one there takes the words as they are now', async () => {
+    await savePersonalNote('s1', { type: 'song' }, 'Capo 2', undefined, undefined, 'mine');
+    net.has = 'mine';
+    expect(await savePersonalNote('s1', { type: 'song' }, 'Capo 3', undefined, undefined, 'mine')).toEqual({ error: null });
+    expect(net.sent.map((x) => x.op)).toEqual(['insert', 'insert', 'update']);
+    expect(net.sent[2].value.body).toBe('Capo 3');
+  });
+
+  it('a suggestion: already with the admins, so it is sent', async () => {
+    const send = () => suggestSongChange({ kind: 'note', bandId: 'b1', songId: 's1', note: 'Key of D' });
+    await send();
+    const first = net.sent[0].value.id;
+    net.has = first;
+    expect((await send()).error).toBeNull();
+    expect(net.sent.map((x) => x.value.id)).toEqual([first, first]);
+    // The same words another day: a new one.
+    await send();
+    expect(net.sent[2].value.id).not.toBe(first);
   });
 });
 

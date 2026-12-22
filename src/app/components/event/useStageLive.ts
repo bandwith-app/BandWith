@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
 import { isSetlistConflict, keepRefused } from '@/lib/liveOutbox';
+import { showAppToast } from '@/lib/appToast';
+import { t } from '@/lib/i18n';
 import { sessionUserId } from '@/lib/sessionUser';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist } from '@/lib/setlistChanges';
@@ -1235,6 +1237,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           /* no window */
         }
       }
+      let listed = false;
       if (error) {
         const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
         const eventIdNow = saveCtx.current.eventId;
@@ -1248,9 +1251,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         // Someone changed the setlist meanwhile (case 244): my order is not
         // lost, also when I just tapped Exit. It waits among the changes not
         // saved, to use over theirs or let go.
-        if (owner && isSetlistConflict(error)) keepRefused(owner, { kind: 'order', setlistId: list, eventId: eventIdNow, rows, before }, 'refused', 'changed');
+        if (owner && isSetlistConflict(error)) listed = keepRefused(owner, { kind: 'order', setlistId: list, eventId: eventIdNow, rows, before }, 'refused', 'changed');
       }
-      if (closing) return;
+      if (closing) {
+        // Stage is gone and nothing else would say it (final audit M7).
+        if (error && !listed) showAppToast(t('Couldn’t save your order. Try again.'), 'error');
+        return;
+      }
       if (error) {
         // Back to the saved order, for everyone.
         setSaveState('error');

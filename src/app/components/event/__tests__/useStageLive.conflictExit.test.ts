@@ -77,4 +77,19 @@ describe('useStageLive: my new order meets a setlist someone else changed (case 
     await waitFor(() => expect(live.result.current.saveState).toBe('error'), { timeout: 3000 });
     expect(readRefusedLiveOps('u-admin')).toEqual([]);
   });
+
+  // Final audit M7: no signal and the device full, then Exit: nothing else would say it.
+  it('Exit, and the order is neither sent nor kept: it says so', async () => {
+    const said: string[] = [];
+    const onToast = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', onToast);
+    vi.mocked(saveStageOrder).mockResolvedValueOnce({ error: new TypeError('Failed to fetch') as never });
+    const live = renderHook((p: { open: boolean }) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: p.open, isLeader: true }), {
+      initialProps: { open: true },
+    });
+    act(() => live.result.current.move(0, 2));
+    live.rerender({ open: false });
+    await waitFor(() => expect(said).toEqual(['Couldn’t save your order. Try again.']));
+    window.removeEventListener('bw:toast', onToast);
+  });
 });

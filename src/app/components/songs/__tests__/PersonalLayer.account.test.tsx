@@ -132,3 +132,26 @@ describe('My notes: another page opened over a changed note', () => {
     expect(screen.getByDisplayValue('My cue: watch Marta')).toBeTruthy();
   });
 });
+
+// Opus review of the final audit fixes: the first try may have landed, its answer lost.
+describe('My notes: a new note saved again', () => {
+  it('has the same id at each try, and another one the next time', async () => {
+    const id = () => notes.save.mock.calls[notes.save.mock.calls.length - 1]?.[5];
+    const save = () => act(async () => fireEvent.click(screen.getByRole('button', { name: /^save/i })));
+    render(<PersonalLayerSheets />);
+    act(() => openNoteFor(song, null));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Capo 2' } });
+    notes.save.mockResolvedValueOnce({ error: new Error('no room') });
+    await save();
+    const first = id();
+    expect(first).toBeTruthy();
+    notes.save.mockResolvedValueOnce({ error: null });
+    await save();
+    expect(id()).toBe(first);
+    act(() => openNoteFor(song, null));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Capo 3' } });
+    notes.save.mockResolvedValueOnce({ error: null });
+    await save();
+    expect(id()).not.toBe(first);
+  });
+});

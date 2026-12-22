@@ -9,8 +9,10 @@ import { assignedTo, changedNoteFields, type NoteField, type RehearsalNote } fro
 
 /** What an edit is made on (final audit M6): only what it changed is sent. */
 export interface NoteEdit {
-  /** The note as it was before the edit (missing: a new note, or one queued by an older build). */
+  /** The note as it was before the edit; for a new note changed while it waited, its first version. */
   was?: RehearsalNote;
+  /** A new note (neither this nor `was`: queued by an older build, sent whole). */
+  isNew?: true;
   /** Changed by earlier versions of this save, maybe already sent with the answer lost: sent as they are now. */
   tried?: { people: string[]; fields: NoteField[] };
 }
@@ -34,11 +36,13 @@ type SaveOp = Extract<NoteOp, { kind: 'save' }>;
 const union = <T>(...lists: (T[] | undefined)[]): T[] => [...new Set(lists.flatMap((l) => l ?? []))];
 /** A newer version of a waiting save: made on what the first one was made on, knowing what they changed meanwhile. */
 function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
+  const was = prev.was ?? (prev.isNew ? prev.note : undefined);
+  const base = prev.isNew && was ? assignedTo(was) : prev.before;
   const sent = assignedTo(prev.note);
-  const people = union(prev.tried?.people, sent.filter((u) => !prev.before.includes(u)), prev.before.filter((u) => !sent.includes(u)));
-  const fields = union(prev.tried?.fields, prev.was ? changedNoteFields(prev.note, prev.was) : []);
-  const { was: _was, tried: _tried, ...op } = next;
-  return { ...op, before: prev.before, ...(prev.was ? { was: prev.was } : {}), ...(people.length || fields.length ? { tried: { people, fields } } : {}) };
+  const people = union(prev.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
+  const fields = union(prev.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
+  const { was: _was, tried: _tried, isNew: _new, ...op } = next;
+  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length ? { tried: { people, fields } } : {}) };
 }
 
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
@@ -122,11 +126,24 @@ export function writeOutbox(userId: string, ops: NoteOp[]): boolean {
   return ok;
 }
 
+/**
+ * Saves neither kept nor sent, as far as this device knows: one may have landed
+ * with its answer lost. Saved again, the note goes knowing what was tried.
+ */
+const unkept = new Map<string, SaveOp>();
+const unkeptKey = (userId: string, id: string) => `${userId}:${id}`;
+const onTried = (userId: string, op: NoteOp): NoteOp => {
+  const prev = op.kind === 'save' ? unkept.get(unkeptKey(userId, op.note.id)) : undefined;
+  return prev && op.kind === 'save' ? mergeSave(prev, op) : op;
+};
+
 /** False when the device could not keep it (full or blocked): then sendUnkept, or say so (final audit M7). */
 export function queueNoteOp(userId: string, op: NoteOp): boolean {
   const all = readAllOps(userId);
   // Refused ones stay as they are; the new change goes out on its own.
-  return writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), op)]);
+  const kept = writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), onTried(userId, op))]);
+  if (kept) unkept.delete(unkeptKey(userId, noteOf(op)));
+  return kept;
 }
 
 /**
@@ -246,7 +263,7 @@ export interface OutboxApi {
 const send = (api: OutboxApi, op: NoteOp): Res => {
   switch (op.kind) {
     case 'save':
-      return api.save(op.note, op.before, { was: op.was, tried: op.tried });
+      return api.save(op.note, op.before, { was: op.was, tried: op.tried, isNew: op.isNew });
     case 'delete':
       return api.remove(op.id);
     case 'practised':
@@ -369,8 +386,11 @@ export function flushOutbox(userId: string, api: OutboxApi) {
     // (Bounded: storage that can't be written would hand back the same change.)
     for (let n = 0; n < 500; n++) {
       // Refused notes kept in the outbox (no room elsewhere) are never sent again.
-      const op = readOutbox(userId).find((o) => !held.has(opId(o)));
-      if (!op) break;
+      const ops = readOutbox(userId);
+      const next = ops.find((o) => !held.has(opId(o)));
+      if (!next) break;
+      // A mark an older build put ahead of its note goes after it: it would find nothing there.
+      const op = (next.kind === 'practised' || next.kind === 'ok') ? ops.find((o) => o.kind === 'save' && o.note.id === next.id && !held.has(opId(o))) ?? next : next;
       const id = opId(op);
       if (waitingOut(userId, id) || (op.kind === 'hide' && !api.hide)) {
         held.add(id);
@@ -414,14 +434,27 @@ const noteOf = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.id);
  * has it; nothing is kept otherwise, and the caller says so (final audit M7).
  */
 export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Promise<boolean> {
-  await flushing.get(userId)?.catch(() => undefined);
-  const waiting = readOutbox(userId).filter((o) => noteOf(o) === noteOf(op));
-  for (const next of addOp(waiting, op)) {
-    if (next.kind === 'hide' && !api.hide) return false;
-    const { error } = await send(api, next).catch((e: unknown) => ({ error: e ?? new Error('not sent') }));
-    if (error) return false;
-  }
-  const sent = new Set(waiting.map((o) => JSON.stringify(o)));
-  writeOutbox(userId, readAllOps(userId).filter((o) => !sent.has(JSON.stringify(o))));
-  return true;
+  // One at a time with the passes: one starting meanwhile would send the older version after this one.
+  while (flushing.has(userId)) await flushing.get(userId)!.catch(() => undefined);
+  const work = (async () => {
+    const waiting = readOutbox(userId).filter((o) => noteOf(o) === noteOf(op));
+    for (const next of addOp(waiting, onTried(userId, op))) {
+      if (next.kind === 'hide' && !api.hide) return false;
+      const { error } = await send(api, next).catch((e: unknown) => ({ error: e ?? new Error('not sent') }));
+      if (error) {
+        if (next.kind === 'save') unkept.set(unkeptKey(userId, next.note.id), next);
+        return false;
+      }
+    }
+    unkept.delete(unkeptKey(userId, noteOf(op)));
+    const sent = new Set(waiting.map((o) => JSON.stringify(o)));
+    writeOutbox(userId, readAllOps(userId).filter((o) => !sent.has(JSON.stringify(o))));
+    return true;
+  })();
+  const pass = work.then(() => ({ sent: 0, dropped: 0, left: readOutbox(userId).length })).finally(() => {
+    if (flushing.get(userId) === pass) flushing.delete(userId);
+  });
+  flushing.set(userId, pass);
+  await pass.catch(() => undefined);
+  return work;
 }

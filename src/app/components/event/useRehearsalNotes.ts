@@ -258,7 +258,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
         status: note.status === 'marked' && (note.preset || note.body?.trim()) ? 'open' : note.status,
         createdAt: prev?.createdAt ?? note.createdAt,
       };
-      return queue({ kind: 'save', note: next, before, ...(was ? { was } : {}) });
+      return queue({ kind: 'save', note: next, before, ...(was ? { was } : prev ? {} : { isNew: true as const }) });
     },
     [queue, saved],
   );
@@ -268,7 +268,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
       const n = draft({ ...m, status: 'marked' });
       if (!n) return null;
       const note = { ...n, id: newNoteId() };
-      const kept = queue({ kind: 'save', note, before: [] });
+      const kept = queue({ kind: 'save', note, before: [], isNew: true });
       tellIfLost(kept);
       return kept === true ? note : null;
     },

@@ -8,6 +8,7 @@ import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { newLocalId } from '@/lib/sessionUser';
 import { userMessage } from '@/lib/userError';
 import { chordLabel } from '@/lib/ireal';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
@@ -599,8 +600,11 @@ const Sheets: React.FC = () => {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  // A new note's id, one per opening: Save tried again never makes a second note.
+  const newIdRef = React.useRef<string | undefined>(undefined);
   React.useEffect(() => {
     if (s?.kind !== 'note') return;
+    newIdRef.current = newLocalId();
     setBody(s.note?.body ?? '');
     setAnchor(s.anchor);
     setError(null);
@@ -745,7 +749,9 @@ const Sheets: React.FC = () => {
     setError(null);
     // Written only for the account that opened the sheet (checked again
     // against the session right before the request).
-    const { error: err, queued } = await savePersonalNote(song.id, anchor, body, note?.id, owner);
+    const { error: err, queued } = note
+      ? await savePersonalNote(song.id, anchor, body, note.id, owner)
+      : await savePersonalNote(song.id, anchor, body, undefined, owner, newIdRef.current);
     setBusy(false);
     // Another account signed in meanwhile: nothing of this note reaches it.
     if (viewer !== owner) return false;

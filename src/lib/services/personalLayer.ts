@@ -97,11 +97,13 @@ export const savePersonalNote = async (
   body: string,
   id?: string,
   owner?: string | null,
+  /** A new note's id, the same at each try from the same sheet. */
+  newId?: string,
 ): Promise<{ error: unknown; queued?: true }> => {
   const text = body.trim().slice(0, 2000);
   // A new note's id is made here and is the same if it waits: saved with the answer lost, it is still one
   // note, and deleting it deletes it (final audit M5).
-  const noteId = id ?? newLocalId();
+  const noteId = id ?? newId ?? newLocalId();
   const me = await sessionUserId();
   if (owner !== undefined && (!me || me !== owner)) {
     return { error: new UserError(t('Sign in again to save this note.')) };
@@ -114,14 +116,19 @@ export const savePersonalNote = async (
   };
   if (waitingNew(me, id)) return queue(true);
   if (waitingChange(me, id)) return queue(false);
-  const res = id
+  let res: { data?: unknown; error: unknown } = id
     ? await (me
         ? supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).eq('user_id', me).select('id')
         : supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).select('id'))
     : await supabase.from('song_personal_notes').insert({ id: noteId, song_id: songId, anchor, body: text, ...(me ? { user_id: me } : {}) });
+  // Tried before from this sheet, the answer lost: it is there, and takes the words as they are now.
+  const again = !id && !!newId && !!me && (res.error as { code?: string } | null)?.code === '23505';
+  if (again) {
+    res = await supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', noteId).eq('user_id', me!).select('id');
+  }
   if (res.error && me && isOfflineError(res.error)) return queue(!id);
   // An edit that matched no note (deleted on another device): nothing saved.
-  if (!res.error && id && !(Array.isArray(res.data) && res.data.length > 0)) {
+  if (!res.error && (id || again) && !(Array.isArray(res.data) && res.data.length > 0)) {
     return { error: new UserError(t('This note was deleted, maybe on another device. Nothing was saved.')) };
   }
   if (!res.error) changed(songId);

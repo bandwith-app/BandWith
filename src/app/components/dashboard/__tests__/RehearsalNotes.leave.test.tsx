@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -65,5 +65,43 @@ describe('notes not read (249)', () => {
     expect(screen.queryByRole('button', { name: /New note/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Final audit M7, Opus review: with the device full a note is sent at once, and that can be slow.
+describe('a note still being sent', () => {
+  const box = () => screen.getByPlaceholderText('e.g. Bridge rushes, count it in');
+
+  it('a tap outside waits for it: the sheet stays until it is sent', async () => {
+    let done: (ok: boolean) => void = () => {};
+    render(<Host save={(() => new Promise<boolean>((r) => (done = r))) as never} />);
+    fireEvent.change(box(), { target: { value: 'Bridge rushes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    fireEvent.click(scrim());
+    expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
+    expect(screen.getByText('sheet open')).toBeTruthy();
+    await act(async () => done(true));
+    await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
+  });
+
+  it('another note opened meanwhile: it stays open with its words, and its Save saves it', async () => {
+    const ends: Array<(ok: boolean) => void> = [];
+    const save = vi.fn((_n: RehearsalNote) => new Promise<boolean>((r) => ends.push(r)));
+    const onClose = vi.fn();
+    const controls = { userId: 'u', isAdmin: true, save, remove: vi.fn(), practised: vi.fn(), ok: vi.fn() } as never;
+    const at = (note: RehearsalNote) => <NoteEditorSheet open note={note} controls={controls} songs={[]} members={[]} onClose={onClose} />;
+    const view = render(at(blank));
+    fireEvent.change(box(), { target: { value: 'Bridge rushes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    view.rerender(at({ ...blank, date: '2026-11-27' }));
+    fireEvent.change(box(), { target: { value: 'Softer ending' } });
+    await act(async () => ends[0](true));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(box()).toHaveValue('Softer ending');
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(save.mock.calls.map(([n]) => n.body)).toEqual(['Bridge rushes', 'Softer ending']);
+    expect(save.mock.calls[1][0].id).not.toBe(save.mock.calls[0][0].id);
+    await act(async () => ends[1](true));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

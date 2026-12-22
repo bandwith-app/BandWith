@@ -15,6 +15,7 @@ vi.mock('@/lib/supabase', () => {
       if (db.offline) return { data: null, error: { message: 'Failed to fetch' }, status: 0 };
       let data: Row[] = list().filter((r) => st.tests.every((f) => f(r)));
       let error: unknown = null;
+      if (st.op === 'select' && table === 'rehearsal_notes') data = data.map((r) => ({ ...r, rehearsal_note_assignees: db.people.filter((p) => p.note_id === r.id) }));
       if (st.op !== 'select') db.writes.push({ table, op: st.op, value: st.value });
       if (st.op === 'update') data.forEach((r) => Object.assign(r, st.value));
       if (st.op === 'delete') {
@@ -50,8 +51,11 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from } };
 });
 
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'gia', newLocalId: () => 'x' }));
+
 import { deleteNote, saveNote, setNoteOk, setPractised } from '../rehearsalNotes';
-import { clearNoteBackoff, flushOutbox, queueNoteOp, readOutbox, readRejected } from '@/lib/rehearsalNotesOutbox';
+import { sendWaitingNow } from '@/app/hooks/useLiveOutbox';
+import { clearNoteBackoff, flushOutbox, queueNoteOp, readOutbox, readRejected, sendUnkept, writeOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
 const ME = 'gia';
@@ -67,7 +71,7 @@ const send = async () => {
   return flushOutbox(ME, api);
 };
 const save = (n: RehearsalNote, was?: RehearsalNote) =>
-  queueNoteOp(ME, { kind: 'save', note: n, before: was?.assignees.map((a) => a.userId) ?? [], ...(was ? { was } : {}) });
+  queueNoteOp(ME, { kind: 'save', note: n, before: was?.assignees.map((a) => a.userId) ?? [], ...(was ? { was } : { isNew: true as const }) });
 const people = () => db.people.map((r) => r.user_id).sort();
 /** The note as the server has it, put there by someone. */
 const onServer = (n: RehearsalNote) => {
@@ -195,5 +199,145 @@ describe('only what the edit changed is sent (M6 c)', () => {
     await send();
     expect(db.writes.filter((w) => w.table === 'rehearsal_notes').map((w) => w.value)).toEqual([{ id: 'n1' }]);
     expect(people()).toEqual(['mia']);
+  });
+});
+
+// The app's main sender (start, back online, every 30 s, Send now): its own api
+// around the same writes. Opus review of the M6 fixes.
+describe("through the app's own sender", () => {
+  const sendAll = async () => {
+    db.offline = false;
+    return sendWaitingNow(ME);
+  };
+
+  it('a person taken off after a lost answer is off the note', async () => {
+    save(note(forPeople('leo', 'mia')));
+    db.lose = 'rehearsal_note_assignees.upsert';
+    await sendAll();
+    expect(people()).toEqual(['leo', 'mia']);
+    save(note(forPeople('mia')));
+    clearNoteBackoff();
+    await sendAll();
+    expect(people()).toEqual(['mia']);
+    expect(readOutbox(ME)).toEqual([]);
+  });
+
+  it("only the words I changed: the admin's preset and OK stay", async () => {
+    const was = note();
+    onServer(was);
+    save(note({ body: 'Slower, please' }), was);
+    Object.assign(db.notes[0], { preset: 'nailed', status: 'ok' });
+    await sendAll();
+    expect(db.notes[0]).toMatchObject({ body: 'Slower, please', preset: 'nailed', status: 'ok' });
+  });
+});
+
+describe('a new note sent again after a lost answer', () => {
+  it('not changed here: what the band did with it since stays', async () => {
+    save(note(forPeople('leo', 'mia')));
+    db.lose = 'rehearsal_note_assignees.upsert';
+    await send();
+    Object.assign(db.notes[0], { body: 'Slower, count us in', preset: 'groove', status: 'ok' });
+    db.people = db.people.filter((r) => r.user_id !== 'leo');
+    clearNoteBackoff();
+    await send();
+    expect(db.notes[0]).toMatchObject({ body: 'Slower, count us in', preset: 'groove', status: 'ok' });
+    expect(people()).toEqual(['mia']);
+    expect(readOutbox(ME)).toEqual([]);
+    expect(readRejected(ME)).toEqual([]);
+  });
+
+  it('changed here since: only that is written', async () => {
+    save(note());
+    db.lose = 'rehearsal_notes.insert';
+    await send();
+    Object.assign(db.notes[0], { preset: 'groove' });
+    save(note({ body: 'Much slower' }));
+    clearNoteBackoff();
+    await send();
+    expect(db.notes[0]).toMatchObject({ body: 'Much slower', preset: 'groove' });
+  });
+
+  it('only the note had landed: its people are added', async () => {
+    save(note(forPeople('leo', 'mia')));
+    db.lose = 'rehearsal_notes.insert';
+    await send();
+    expect(people()).toEqual([]);
+    clearNoteBackoff();
+    await send();
+    expect(people()).toEqual(['leo', 'mia']);
+  });
+
+  it('a mark, then its words: a note', async () => {
+    save(note({ status: 'marked', preset: null, body: null }));
+    db.lose = 'rehearsal_notes.insert';
+    await send();
+    save(note());
+    clearNoteBackoff();
+    await send();
+    expect(db.notes).toHaveLength(1);
+    expect(db.notes[0]).toMatchObject({ body: 'Slower', status: 'open' });
+  });
+});
+
+it('a note a bandmate deleted meanwhile is not made again: my words are kept apart', async () => {
+  const was = note();
+  db.offline = true;
+  save(note({ body: 'Slower, please' }), was);
+  await send();
+  expect(db.notes).toEqual([]);
+  expect(readRejected(ME).map((n) => n.body)).toEqual(['Slower, please']);
+});
+
+describe('queued by an older build', () => {
+  it('a mark put ahead of its new note goes after it', async () => {
+    writeOutbox(ME, [{ kind: 'practised', id: 'n1', userId: ME, value: true }, { kind: 'save', note: note(forPeople(ME)), before: [] }]);
+    await send();
+    expect(db.people[0].practised_at).not.toBeNull();
+    expect(readOutbox(ME)).toEqual([]);
+  });
+
+  it('changed again here after a lost answer: a person taken off is off', async () => {
+    writeOutbox(ME, [{ kind: 'save', note: note(forPeople('leo', 'mia')), before: [] }]);
+    db.lose = 'rehearsal_note_assignees.upsert';
+    await send();
+    queueNoteOp(ME, { kind: 'save', note: note({ ...forPeople('mia'), body: 'New words' }), before: [], was: note(forPeople('leo', 'mia')) });
+    clearNoteBackoff();
+    await send();
+    expect(people()).toEqual(['mia']);
+    expect(db.notes[0].body).toBe('New words');
+  });
+});
+
+describe('device full, sent at once', () => {
+  const op = (n: RehearsalNote): NoteOp => ({ kind: 'save', note: n, before: [], isNew: true });
+  it('tried again with other words after a lost answer: one note, the last words', async () => {
+    db.lose = 'rehearsal_notes.insert';
+    expect(await sendUnkept(ME, op(note(forPeople('leo', 'mia'))), api)).toBe(false);
+    db.offline = false;
+    expect(await sendUnkept(ME, op(note({ ...forPeople('mia'), body: 'Last words' })), api)).toBe(true);
+    expect(db.notes).toHaveLength(1);
+    expect(db.notes[0].body).toBe('Last words');
+    expect(people()).toEqual(['mia']);
+  });
+
+  it('a send of everything that starts meanwhile never puts the older words back', async () => {
+    onServer(note());
+    writeOutbox(ME, [{ kind: 'save', note: note({ body: 'Old words' }), before: [], was: note() }]);
+    const now = sendUnkept(ME, { kind: 'save', note: note({ body: 'Last words' }), before: [], was: note() }, api);
+    await Promise.all([now, flushOutbox(ME, api)]);
+    expect(await now).toBe(true);
+    await flushOutbox(ME, api);
+    expect(db.notes[0].body).toBe('Last words');
+    expect(db.writes.map((w) => w.value.body)).not.toContain('Old words');
+  });
+
+  it('deleted while older words wait: stays deleted', async () => {
+    onServer(note());
+    writeOutbox(ME, [{ kind: 'save', note: note({ body: 'Old words' }), before: [], was: note() }]);
+    await Promise.all([sendUnkept(ME, { kind: 'delete', id: 'n1' }, api), flushOutbox(ME, api)]);
+    await flushOutbox(ME, api);
+    expect(db.notes).toEqual([]);
+    expect(readOutbox(ME)).toEqual([]);
   });
 });

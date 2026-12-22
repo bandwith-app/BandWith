@@ -125,6 +125,7 @@ export const NoteEditorSheet: React.FC<{
   // A new note's id, the same at each try (one whose answer was lost is still one note).
   const newIdRef = useRef('');
   const sending = useRef<Promise<boolean> | null>(null);
+  const opening = useRef(0);
   /** Closing with something changed (case 62): asked first. */
   // Kill switch voice_parts (docs/flags.md): off, the line picker shows plain lines.
   const voicesOn = useFlag('voice_parts');
@@ -135,6 +136,10 @@ export const NoteEditorSheet: React.FC<{
       setNotKept(false);
       newIdRef.current = '';
     }
+    // What was still being sent belongs to the note it was opened with: it closes and says nothing here.
+    opening.current += 1;
+    sending.current = null;
+    setBusy(false);
   }, [open, note]);
 
   const songOptions = useMemo(() => {
@@ -181,7 +186,9 @@ export const NoteEditorSheet: React.FC<{
     }
     // No room on this device: it is being sent now. Not sent either, the editor stays with the words (final audit M7).
     setBusy(true);
+    const mine = opening.current;
     sending.current = kept.then((sent) => {
+      if (opening.current !== mine) return sent;
       sending.current = null;
       setBusy(false);
       setNotKept(!sent);
@@ -193,9 +200,10 @@ export const NoteEditorSheet: React.FC<{
   const save = () => {
     setTried(true);
     if (problem || busy) return;
+    const mine = opening.current;
     const done = commit();
     if (done === true) onClose();
-    else void done.then((sent) => sent && onClose());
+    else void done.then((sent) => sent && opening.current === mine && onClose());
   };
   // X, a tap outside, a swipe or Back with something changed: the question
   // first (case 62, Dec 20 feedback 23). One question, the shared one
@@ -239,7 +247,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={close}
       closeLabel={t('Close sheet')}
-      leaveGuard={{ dirty, onSave: problem ? undefined : commit }}
+      leaveGuard={{ dirty, busy, onSave: problem ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={

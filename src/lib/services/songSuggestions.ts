@@ -90,6 +90,9 @@ function suggestionTooLong(input: { kind: string; lyrics?: string; note?: string
   return null;
 }
 
+/** Suggestions that could be neither sent nor kept, by their content: the same one tried again keeps its id. */
+const unkeptIds = new Map<string, string>();
+
 export async function suggestSongChange(input: {
   bandId: string;
   songId: string;
@@ -105,7 +108,7 @@ export async function suggestSongChange(input: {
   if (tooLong) return { data: null, error: new UserError(tooLong) };
   let row: Record<string, unknown> | null = null;
   // The same id if it waits: sent with the answer lost, it is still one suggestion (final audit M5).
-  const id = newLocalId();
+  let id = newLocalId();
   // Whose change it is, read before the request: queued only for that account.
   const owner = await sessionUserId();
   try {
@@ -124,8 +127,13 @@ export async function suggestSongChange(input: {
       message: input.message?.trim() || null,
       ...(owner ? { created_by: owner } : {}),
     };
+    const content = JSON.stringify(row);
+    id = unkeptIds.get(content) ?? id;
     const { data, error } = await supabase.from('song_suggestions').insert({ id, ...row }).select('*').single();
-    if (error) throw error;
+    // Sent before with the answer lost: it is already with the admins.
+    const wasSent = (error as { code?: string } | null)?.code === '23505' && unkeptIds.has(content);
+    if (error && !wasSent) throw error;
+    unkeptIds.delete(content);
     notifySuggestionsChanged();
     return { data: data as unknown as SongSuggestion, error: null };
   } catch (error: any) {
@@ -134,7 +142,12 @@ export async function suggestSongChange(input: {
     const me = row && owner && isOfflineError(error) ? await sessionUserId() : null;
     if (row && me && me === owner) {
       // The device full: not kept, and it says so (the sheet stays with the words, final audit M7).
-      if (!queueLiveOp(me, { kind: 'suggestion', id, row })) return { data: null, error: wordsNotKeptError() };
+      const content = JSON.stringify(row);
+      if (!queueLiveOp(me, { kind: 'suggestion', id, row })) {
+        unkeptIds.set(content, id);
+        return { data: null, error: wordsNotKeptError() };
+      }
+      unkeptIds.delete(content);
       return { data: null, error: null, queued: true };
     }
     return { data: null, error };
