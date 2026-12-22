@@ -80,15 +80,15 @@ describe('119: where they are used', () => {
   it('the vote sheet says what the lock-in saved; the rehearsal page shows the songs left', async () => {
     const sheet = (await import('../RehearsalPollVoteSheet.tsx?raw')).default;
     const detail = (await import('@/app/components/dashboard/EventDetail.tsx?raw')).default;
-    expect(sheet).toMatch(/lockedInMessage\(/);
-    expect(sheet).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and confirmed!'\), 'success'\)/);
+    expect(sheet).toMatch(/sayLockedIn\(\{ unsaved, unsent \}, t\('Rehearsal scheduled/);
+    expect(sheet).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled/);
     expect(detail).toMatch(/<PollSongsNotSaved/);
   });
 
   it('review H2: the Calendar poll card says it too, not a plain "scheduled"', async () => {
     const card = (await import('../RehearsalPollCard.tsx?raw')).default;
-    expect(card).toMatch(/lockedInMessage\(/);
-    expect(card).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled and added to the calendar!'\), 'success'\)/);
+    expect(card).toMatch(/sayLockedIn\(\{ unsaved, unsent \}, t\('Rehearsal scheduled/);
+    expect(card).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled/);
   });
 });
 

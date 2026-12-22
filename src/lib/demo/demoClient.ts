@@ -18,6 +18,7 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
+import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
@@ -664,6 +665,8 @@ class DemoQuery implements PromiseLike<Result> {
               const before = { ...existing };
               Object.assign(existing, r, { updated_at: new Date().toISOString() });
               if (this.name === 'rehearsal_notes') guardNote(existing, before);
+              // 300: the stage's trigger (revision, venue agreed reset) on an old-style whole-row save.
+              if (this.name === 'event_stage') Object.assign(existing, demoStageVersion(before, { ...r, updated_by: demoUid() }));
               emitChange({ table: this.name, eventType: 'UPDATE', new: clone(existing), old: before });
             }
             out.push(existing);
@@ -689,6 +692,12 @@ class DemoQuery implements PromiseLike<Result> {
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
+          // 300: a rider's new version takes "changed after the venue agreed" off its gig's stage.
+          if (this.name === 'contracts' && r.type === 'rider' && r.version !== before.version) {
+            for (const st of table('event_stage')) if (st.event_id === r.event_id) st.agreed_reset_at = null;
+          }
+          // 300: the stage's trigger (revision, venue agreed reset) on a direct write.
+          if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again.
@@ -954,9 +963,19 @@ const makeChannel = (name: string) => {
   return ch;
 };
 
+// Files sent in a demo chat (feedback 12-20 #223): kept for this page only, so they open.
+const demoChatFiles = new Map<string, string>();
+const keepDemoFile = (bucket: string, path: string, body: unknown) => {
+  if (bucket !== 'chat-files' || typeof Blob === 'undefined' || !(body instanceof Blob) || typeof URL.createObjectURL !== 'function') return;
+  demoChatFiles.set(path, URL.createObjectURL(body));
+};
+
 const storage = {
   from: (bucket: string) => ({
-    upload: async (path: string) => ({ data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null }),
+    upload: async (path: string, body?: unknown) => {
+      keepDemoFile(bucket, path, body);
+      return { data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null };
+    },
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
     copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
     update: async (path: string) => ({ data: { path }, error: null }),
@@ -966,7 +985,7 @@ const storage = {
     download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
-    createSignedUrl: async (path: string) => ({ data: { signedUrl: demoFileUrl(bucket, path) }, error: null }),
+    createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
   }),
 };
 
@@ -1633,6 +1652,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
+  // The gig's stage, saved over the revision the screen loaded (300).
+  const stage = demoStageRpc(fn, args, { table, persist, uid: demoUid(), managesEvent: demoManagesEvent });
+  if (stage.handled) {
+    const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
   switch (fn) {
     case 'generate_quote_number': {
       const n = table('quotes').length + 1;
@@ -1644,6 +1669,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       break;
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
+      // The answer is a write to event_members: its simulated faults hold here too (271).
+      const fault = demoWriteFault('event_members');
+      if (fault) {
+        if (fault === 'zero') data = { result: 'not_on_event' };
+        else error = fault === 'refuse'
+          ? { code: '42501', message: 'new row violates row-level security policy for table "event_members"' }
+          : { code: '500', message: 'Simulated server error' };
+        break;
+      }
       const r = demoAnswerOwnInvite(args, { table, persist, uid: demoUid() });
       data = r.data;
       error = r.error;
@@ -1948,7 +1982,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = v ? { min_version: v.min_version ?? null, latest_version: v.latest_version ?? null, store_url: v.store_url ?? null } : null;
       break;
     }
+    // No invite links in the demo: no row, as the server answers a link that isn't valid any more (053).
     case 'bw_preview_invitation':
+      data = [];
+      break;
     case 'bw_accept_invitation':
     case 'bw_decline_invitation':
       error = { message: 'Invitations are not available in demo mode', code: 'DEMO' };

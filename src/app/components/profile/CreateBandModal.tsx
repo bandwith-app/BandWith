@@ -13,6 +13,7 @@ import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
 interface CreateBandModalProps {
   isOpen: boolean;
@@ -42,11 +43,20 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Dec 20 feedback 215: something typed asks before X or Back lose it
+  // ("Leave without saving?"; creating a band stays its own button).
+  const dirty = isOpen && !success && (name.trim() !== '' || city.trim() !== '' || description.trim() !== '');
+  // While the band is being created, a way out waits for it (busy).
+  const guard = useLeaveGuard({ dirty, busy: saving, onDiscard: () => resetForm() });
+  const close = () => {
+    if (!saving) guard.leave(onClose);
+  };
+
   // Android Back / Escape close this form first: it can open on top of
   // another one ("Add personal gig" → "Create a free band"), whose draft must
   // stay (audit 10 #4). Not while the band is being created.
   useSystemBack(isOpen, () => {
-    if (!saving) onClose();
+    close();
     return true;
   });
 
@@ -126,7 +136,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
             <h2 id={titleId} className="bw-display-lg text-foreground">{tr('New band')}</h2>
           </div>
           <RailCover pane />
-          <HeaderAction pane label={tr('Close')} icon={<X />} onClick={onClose} />
+          <HeaderAction pane label={tr('Close')} icon={<X />} onClick={close} />
         </div>
       </header>
 
@@ -200,6 +210,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
           </PillButton>
         </div>
       </div>
+      {guard.sheet}
     </motion.div>
   );
 };

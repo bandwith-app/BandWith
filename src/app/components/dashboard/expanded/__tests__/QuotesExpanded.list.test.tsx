@@ -514,6 +514,15 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     expect(screen.getAllByText('Year-End Gala (copy)').length).toBeGreaterThan(0);
   });
 
+  it('the editor of a copy closed without saving goes back to the list, never to the copy it deleted', async () => {
+    const view = await duplicate();
+    // The notification that opened the original is let go, as the app does.
+    view.rerender(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
+    await clickAndSettle(screen.getByText('wizard close'));
+    expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id);
+    expect(screen.queryByText('detail edit')).toBeNull();
+  });
+
   it('leaving Quotes with the copy still in the editor deletes it', async () => {
     const view = await duplicate();
     view.unmount();

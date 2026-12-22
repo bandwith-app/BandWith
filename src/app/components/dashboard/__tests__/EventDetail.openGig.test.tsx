@@ -155,9 +155,12 @@ describe('Review 4 L1: AuthenticatedApp wiring (source)', () => {
     expect(detail).toMatch(/guardUnsaved\(\(\) => \{\s*setIsBalanceOpen\(false\);\s*onOpenEvent\(id\);/);
   });
 
-  it('a jump from one open gig to another keeps the first one\'s return tab and chat', () => {
+  it('a jump from one open gig to another keeps what is beneath the first one: the stack returns there', () => {
     const fn = app.slice(app.indexOf('const navigateToEvent = useCallback'));
-    const body = fn.slice(0, fn.indexOf('setActiveTab("Events")'));
-    expect(body).toMatch(/if \(!selectedEventOpenRef\.current\) \{[\s\S]*eventReturnTabRef\.current = [\s\S]*eventReturnChatRef\.current = null;[\s\S]*\}/);
+    const body = fn.slice(0, fn.indexOf('[refetchEvents, explainMissingEvent]'));
+    expect(body).toContain('openAt(ev)');
+    expect(body).not.toMatch(/setActiveTab\(|setSelectedChat\(null\)|setExpandedCard\(null\)/);
+    // The second gig takes the first one's place; opened from another detail (a chat) it is in front of it.
+    expect(app).toContain("from: (top) => (top.detail && top.detail.id !== 'event' ? 'detail' : 'list'),");
   });
 });

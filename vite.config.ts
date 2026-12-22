@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite'
 import path from 'path'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync, readdirSync } from 'fs'
 import { createHash } from 'crypto'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
-import { precacheList, shellWorkerSource } from './src/sw/shellWorker'
+import { isOnDemandChunk, precacheList, shellWorkerSource } from './src/sw/shellWorker'
 
 // Android remote push needs Firebase: android/app/google-services.json. Every
 // build that has the file switches FCM on by itself (VITE_ANDROID_PUSH in the
@@ -28,13 +28,42 @@ function shellWorkerPlugin(): Plugin {
     name: 'bw-shell-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const precache = precacheList(Object.keys(bundle))
+      const precache = precacheList(Object.keys(bundle).filter((f) => !isOnDemandChunk(bundle[f])))
       // The build minute plus the file list: two builds in one minute get their own cache.
       const version = `${webBuild}-${createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 8)}`
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
         source: shellWorkerSource({ version, precache, off: process.env.VITE_SHELL_WORKER === 'off' }),
+      })
+    },
+  }
+}
+
+// pdf.js's data files (the standard fonts, the character maps, the image
+// decoders, the colour profile), served by the app itself at /pdfjs/… for ChatPdfPages: no CDN, and
+// inside the native apps they work offline. Not copied: quickjs (PDF scripting,
+// which the viewer never runs).
+function pdfjsAssetsPlugin(): Plugin {
+  const root = path.resolve(__dirname, 'node_modules/pdfjs-dist')
+  const files = () =>
+    ['standard_fonts', 'cmaps', 'wasm', 'iccs'].flatMap((dir) =>
+      readdirSync(path.join(root, dir))
+        .filter((f) => !/quickjs/i.test(f))
+        .map((f) => `${dir}/${f}`),
+    )
+  return {
+    name: 'bw-pdfjs-assets',
+    generateBundle() {
+      for (const f of files()) this.emitFile({ type: 'asset', fileName: `pdfjs/${f}`, source: readFileSync(path.join(root, f)) })
+    },
+    configureServer(server) {
+      server.middlewares.use('/pdfjs', (req, res, next) => {
+        const f = (req.url ?? '').split('?')[0].slice(1)
+        if (!files().includes(f)) return next()
+        if (f.endsWith('.wasm')) res.setHeader('Content-Type', 'application/wasm')
+        else if (f.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript')
+        res.end(readFileSync(path.join(root, f)))
       })
     },
   }
@@ -51,6 +80,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     shellWorkerPlugin(),
+    pdfjsAssetsPlugin(),
   ],
   // Production builds drop console.log/info/debug (they printed push tokens,
   // notification payloads and user ids: audit PR-116). warn/error stay.

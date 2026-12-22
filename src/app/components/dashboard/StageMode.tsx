@@ -553,32 +553,41 @@ export const StageMode: React.FC<StageModeProps> = ({
   const runsForBand =
     !!live?.isLeader && ((clickRunning && !!click?.mine) || (countUi.counting && countUi.mine) || (!!live.playhead?.mine && !!live.playhead.state?.on));
   // This device plays the band's audio to the mixer (the stage manager, 12-20 feedback case 241):
-  // leaving Live stops it mid-song, so Exit, Back, Android Back and a menu change ask first.
+  // leaving Live stops it mid-song. Exit, Back, Android Back and the tab bar (Home, Calendar,
+  // Chat on an open Duo or a tablet, case 243) ask first, and the same way when only the
+  // band's click, count-in or Play runs.
   const audioToMixer = !!regia?.on && regia.status === 'playing';
   const [audioAsk, setAudioAsk] = useState(false);
-  // What "Stop and exit" goes on with: a menu change held by the question, or (null) closing Live.
-  const audioLeaveThen = useRef<(() => void) | null>(null);
-  useUnsavedGuard(audioToMixer, (proceed) => {
-    audioLeaveThen.current = proceed;
-    setAudioAsk(true);
-  });
+  // The move held by the question (a tab, a notification), or null: only closing Live.
+  const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {
+    navLeave.current?.cancel();
+    navLeave.current = nav;
+    if (audioToMixer) setAudioAsk(true);
+    else setLeaveAsk(true);
+  };
+  useUnsavedGuard(runsForBand || audioToMixer, (proceed, cancel) => askLeave({ proceed, cancel }));
   const stayInLive = () => {
-    audioLeaveThen.current = null;
+    const nav = navLeave.current;
+    navLeave.current = null;
     setAudioAsk(false);
+    setLeaveAsk(false);
+    nav?.cancel();
+  };
+  const leaveLive = () => {
+    const nav = navLeave.current;
+    navLeave.current = null;
+    setAudioAsk(false);
+    setLeaveAsk(false);
+    onClose();
+    nav?.proceed();
   };
   const stopAndExit = () => {
-    const then = audioLeaveThen.current;
-    audioLeaveThen.current = null;
-    setAudioAsk(false);
     void regia?.stop();
-    if (then) then();
-    else onClose();
+    leaveLive();
   };
   const requestClose = () => {
-    if (audioToMixer) {
-      audioLeaveThen.current = null;
-      setAudioAsk(true);
-    } else if (runsForBand) setLeaveAsk(true);
+    if (runsForBand || audioToMixer) askLeave(null);
     else onClose();
   };
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -2007,11 +2016,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         body={t('The beat light, the count-in and Play stop for the whole band.')}
         confirmLabel={t('Leave')}
         cancelLabel={t('Stay')}
-        onConfirm={() => {
-          setLeaveAsk(false);
-          onClose();
-        }}
-        onCancel={() => setLeaveAsk(false)}
+        onConfirm={leaveLive}
+        onCancel={stayInLive}
       />
       {regiaFull && live && (
         <StageRegiaFull

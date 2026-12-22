@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { EyeOff } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
 import { Metric, SectionHeader, ActionTile, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
@@ -89,6 +90,10 @@ interface DashboardData {
 
 interface HomeViewProps {
   selectedBand: Band;
+  /** The events read failed (Dec 20 feedback 87/303): Next up says so, never "No upcoming dates". */
+  eventsLoadFailed?: boolean;
+  eventsStaleSince?: number | null;
+  onRetryEvents?: () => void;
   expandedCard: ExpandedCardType;
   setExpandedCard: (card: ExpandedCardType) => void;
   upcomingRehearsals: EventItem[];
@@ -249,6 +254,9 @@ function useElementWidth(): [(el: HTMLElement | null) => void, number] {
 
 export const HomeView: React.FC<HomeViewProps> = ({
   selectedBand,
+  eventsLoadFailed = false,
+  eventsStaleSince = null,
+  onRetryEvents,
   onOpenPlan,
   expandedCard: _expandedCard,
   setExpandedCard,
@@ -817,7 +825,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextUpSection = (
     <div className="flex flex-col gap-3">
       <HomeLabel link={{ label: t('Calendar'), onClick: () => onViewChange?.('Events') }}>{t('Next up')}</HomeLabel>
-      {nextEvent && nextId ? (
+      {eventsLoadFailed && nextEvent && nextId && <StaleCopyNote savedAt={eventsStaleSince} onRetry={onRetryEvents} />}
+      {eventsLoadFailed && !(nextEvent && nextId) ? (
+        <LoadFailed compact message={t('Couldn’t load your dates')} onRetry={onRetryEvents} />
+      ) : nextEvent && nextId ? (
         <NextUpCard
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}

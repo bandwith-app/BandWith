@@ -1353,12 +1353,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
                   // A copy never saved goes with its editor: there is no quote to go back to.
-                  const back = editingQuote?.id === unsavedCopyRef.current ? null : editingQuote;
+                  const back = editingQuote;
+                  const copyGoes = !!back?.id && back.id === unsavedCopyRef.current;
                   discardUnsavedCopy();
                   setIsCreating(false);
                   setEditingQuote(null);
                   // 12-20 case 7: Cancel on an edit goes back to that quote.
-                  if (back?.id) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
+                  if (back?.id && !copyGoes) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}

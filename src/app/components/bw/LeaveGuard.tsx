@@ -132,7 +132,19 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     if (p.waited) finishRef.current(p);
     else drop();
   }, [dirty, saving, busy, drop]);
-  useEffect(() => drop, [drop]);
+  // Unmounted while the question's own Save runs (that save closed the form,
+  // review of 94): the move is not dropped; the save's answer decides it.
+  const goneRef = useRef(false);
+  useEffect(
+    () => () => {
+      if (savingRef.current) {
+        goneRef.current = true;
+        return;
+      }
+      drop();
+    },
+    [drop]
+  );
 
   useEffect(() => {
     if (!dirty || !beforeUnload) return;
@@ -185,6 +197,13 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
       setError(userMessage(e, t('Not saved')));
     }
     savingRef.current = false;
+    if (goneRef.current) {
+      // The form is gone: saved, the move goes on; not saved, it is cancelled.
+      const gone = pendingRef.current;
+      pendingRef.current = null;
+      if (gone) (ok ? gone.proceed : gone.cancel)();
+      return;
+    }
     setSaving(false);
     // Whoever asks now: another move may have replaced the first one while saving.
     const p = pendingRef.current;

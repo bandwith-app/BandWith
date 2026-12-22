@@ -244,32 +244,33 @@ export interface LinkableEvent {
   venue_name: string | null;
 }
 
+/**
+ * Throws when the gigs could not be read (Dec 20 feedback 172): an empty
+ * list means there are none, not that they failed to load.
+ */
 export async function listLinkableEvents(bandId: string, fromDate = todayLocal()): Promise<LinkableEvent[]> {
-  try {
-    const { data, error } = await supabase
-      .from('events')
-      .select('id, title, event_date, venue_name, event_type')
-      .eq('band_id', bandId)
-      .gte('event_date', fromDate)
-      .order('event_date', { ascending: true })
-      .limit(20);
-    if (error || !data) return [];
-    // Client details from bw_event_private (078); contracts are admin-only.
-    const withClient = await attachEventPrivate(data as any[]);
-    return (withClient as any[])
-      .filter((e) => e.event_type !== 'rehearsal')
-      .slice(0, 12)
-      .map((e) => ({
-        id: e.id,
-        title: e.title || t('Untitled event'),
-        event_date: e.event_date ?? null,
-        client_name: e.client_name ?? null,
-        client_email: e.client_email ?? null,
-        venue_name: e.venue_name ?? null,
-      }));
-  } catch {
-    return [];
-  }
+  const { data, error } = await supabase
+    .from('events')
+    .select('id, title, event_date, venue_name, event_type')
+    .eq('band_id', bandId)
+    .gte('event_date', fromDate)
+    .order('event_date', { ascending: true })
+    .limit(20);
+  if (error) throw error;
+  if (!data) return [];
+  // Client details from bw_event_private (078); contracts are admin-only.
+  const withClient = await attachEventPrivate(data as any[]);
+  return (withClient as any[])
+    .filter((e) => e.event_type !== 'rehearsal')
+    .slice(0, 12)
+    .map((e) => ({
+      id: e.id,
+      title: e.title || t('Untitled event'),
+      event_date: e.event_date ?? null,
+      client_name: e.client_name ?? null,
+      client_email: e.client_email ?? null,
+      venue_name: e.venue_name ?? null,
+    }));
 }
 
 /** Starting text for "Notes & terms"; the band edits it to fit the gig. */

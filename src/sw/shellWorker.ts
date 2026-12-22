@@ -157,6 +157,14 @@ export function precacheList(fileNames: string[]): string[] {
     .map((f) => `/${f}`);
 }
 
+/**
+ * A chunk that is only loaded when it is needed (pdf.js, when a PDF opens):
+ * not downloaded when the app installs or first opens.
+ */
+export function isOnDemandChunk(file: { type: string; moduleIds?: readonly string[] }): boolean {
+  return file.type === 'chunk' && !!file.moduleIds?.some((id) => /[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id));
+}
+
 /** The /sw.js source for a build. */
 export function shellWorkerSource(config: ShellWorkerConfig): string {
   return `/* BandWith web app shell (src/sw/shellWorker.ts) */\n(${shellWorker.toString()})(self, ${JSON.stringify(config)});\n`;

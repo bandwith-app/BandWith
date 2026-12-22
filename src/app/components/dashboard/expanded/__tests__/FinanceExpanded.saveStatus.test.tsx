@@ -86,12 +86,12 @@ describe('158: Money flow says how a save went', () => {
   });
 
   it('a failed save stays next to the button in the app’s words, with Try again that saves', async () => {
-    svc.create.mockResolvedValueOnce({ data: null, error: Object.assign(new Error('new row violates row-level security policy for table "transactions"'), { code: '42501' }) });
+    svc.create.mockResolvedValueOnce({ data: null, error: Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }) });
     const refetch = renderMoney();
     const sheet = await addIncome();
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Could not save the transaction.');
-    expect(alert.textContent).not.toContain('row-level security');
+    expect(alert.textContent).not.toContain('canceling statement');
     expect(svc.toast).not.toHaveBeenCalled();
     expect(refetch).not.toHaveBeenCalled();
     // What was typed stays; Try again saves it and closes the sheet.

@@ -127,12 +127,15 @@ const CARD: Record<Card, CardDef> = {
 
 const card = (c: Ctx) => CARD[c.variant as Card];
 const sheet = (c: Ctx) => editSheet(c.app, card(c).title);
+// The lineup asks "Save the lineup?" (Dec 20 feedback 94); the other cards "Save your changes?".
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const askText = (app: App) => new RegExp(`${esc(app.t('Save your changes?'))}|${esc(app.t('Save the lineup?'))}`);
 const question = (app: App) =>
-  app.page.getByRole('dialog').filter({ hasText: app.t('Save your changes?') }).last();
+  app.page.getByRole('dialog').filter({ hasText: askText(app) }).last();
 const questionBtn = (app: App, name: string) => question(app).getByRole('button', { name: app.t(name), exact: true });
 
 async function noQuestion(app: App) {
-  await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Save your changes?') })).toHaveCount(0);
+  await expect(app.page.getByRole('dialog').filter({ hasText: askText(app) })).toHaveCount(0);
 }
 
 export const cardEditSteps = stepsFor(cardEdit, {

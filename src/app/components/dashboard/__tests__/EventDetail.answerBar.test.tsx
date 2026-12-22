@@ -44,6 +44,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { useAnswerBarHeight } from '../useAnswerBarHeight';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
@@ -83,6 +84,58 @@ describe('EventDetail answer bar', () => {
     expect(screen.getAllByRole('button', { name: 'ACCEPT' })).toHaveLength(1);
   });
 
+  it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      // 140 tall, with a tablet's 72 menu under it.
+      const isBar = this.dataset.testid === 'ed-answer-bar';
+      return { height: isBar ? 140 : 0, width: 0, top: isBar ? window.innerHeight - 212.4 : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    const { rerender } = render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(h()).toBe('213px');
+    rerender(<EventDetail {...base} event={ev()} userResponse="accepted" />);
+    expect(bar()).toBeNull();
+    expect(h()).toBe('');
+    rect.mockRestore();
+  });
+
+  it('measured again once the page has slid in, 32px lower at first (271)', async () => {
+    let slid = 32;
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.dataset.testid === 'ed-answer-bar' ? window.innerHeight - 140 + slid : 0;
+      return { height: 0, width: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(h()).toBe('108px');
+    slid = 0;
+    await waitFor(() => expect(h()).toBe('140px'), { timeout: 5000 });
+    rect.mockRestore();
+  });
+
+  it('from one gig to another: the old bar leaving keeps the new one’s height (271)', () => {
+    const heights: Record<string, number> = { a: 90, b: 180 };
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const host = this.closest('[data-gig]') as HTMLElement | null;
+      return { height: 0, width: 0, top: host ? window.innerHeight - heights[host.dataset.gig!] : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const Bar = ({ gig }: { gig: string }) => (
+      <div data-gig={gig}>
+        <section ref={useAnswerBarHeight()} />
+      </div>
+    );
+    const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
+    const { rerender } = render(<Bar key="a" gig="a" />);
+    expect(h()).toBe('90px');
+    rerender(<>{[<Bar key="a" gig="a" />, <Bar key="b" gig="b" />]}</>);
+    expect(h()).toBe('180px');
+    rerender(<>{[<Bar key="b" gig="b" />]}</>);
+    expect(h()).toBe('180px');
+    rerender(<></>);
+    expect(h()).toBe('');
+    rect.mockRestore();
+  });
+
   it('ACCEPT in the bar answers the invite', async () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     fireEvent.click(within(bar()!).getByRole('button', { name: 'ACCEPT' }));
@@ -109,5 +162,25 @@ describe('EventDetail answer bar', () => {
     cleanup();
     render(<EventDetail {...base} event={ev({ date: '2001-01-01' })} userResponse="pending" />);
     expect(bar()).toBeNull();
+  });
+});
+
+// Dec 20 feedback 271: a refused answer keeps the gig open, with its error.
+describe('answer not saved (271)', () => {
+  it('Accept that resolves false (refused, or still sending) does not close the gig', async () => {
+    const onClose = vi.fn();
+    const onAccept = vi.fn(async () => false);
+    render(<EventDetail {...base} onClose={onClose} onAccept={onAccept} event={ev()} userResponse="pending" />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    await waitFor(() => expect(onAccept).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Accept that was saved still closes it', async () => {
+    const onClose = vi.fn();
+    render(<EventDetail {...base} onClose={onClose} onAccept={vi.fn(async () => true)} event={ev()} userResponse="pending" />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 });

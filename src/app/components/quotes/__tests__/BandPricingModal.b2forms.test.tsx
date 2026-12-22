@@ -21,7 +21,7 @@ const updateBand = vi.hoisted(() =>
   vi.fn(async (_bandId: string, _updates: Record<string, unknown>) => {
     if (h.bandFails > 0) {
       h.bandFails -= 1;
-      return { data: null, error: Object.assign(new Error('new row violates row-level security policy'), { code: '42501' }) };
+      return { data: null, error: Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }) };
     }
     return { data: null, error: null };
   }),

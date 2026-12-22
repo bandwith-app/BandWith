@@ -88,6 +88,7 @@ import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { audioAutoFor, inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { RehearsalSessionCard } from './RehearsalSession';
+import { measureAnswerBar, useAnswerBarHeight } from './useAnswerBarHeight';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
@@ -169,13 +170,14 @@ interface EventDetailProps {
   onClose: () => void;
   /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
-  onAccept?: () => Promise<void>;
-  onDecline?: () => Promise<void>;
+  /** Resolves `false` when the answer was not saved: the page stays open. */
+  onAccept?: () => Promise<boolean | void>;
+  onDecline?: () => Promise<boolean | void>;
   /**
    * One handler for GOING / CAN'T (rehearsal RSVP card). When set it is used
    * instead of onAccept / onDecline there.
    */
-  onRespond?: (status: RsvpStatus, note?: string) => Promise<void>;
+  onRespond?: (status: RsvpStatus, note?: string) => Promise<boolean | void>;
   /** The viewer has an event_members row (shows the rehearsal RSVP card). Defaults to !isAdmin. */
   canRespond?: boolean;
   /** The viewer's answer given with no signal, still waiting on this phone (C-14). */
@@ -1414,6 +1416,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
+  const answerBarRef = useAnswerBarHeight();
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
   }
@@ -1479,8 +1482,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setIsSubmitting(true);
       try {
         const closedBefore = closedCount.current;
-        await onAccept();
-        if (closedCount.current === closedBefore) onCloseProp();
+        // Dec 20 feedback 271: `false` = not saved (refused, still sending):
+        // the gig stays open with its error.
+        const done = await onAccept();
+        if (done !== false && closedCount.current === closedBefore) onCloseProp();
       } catch (err) {
         console.error('Action failed, keeping modal open', err);
       } finally {
@@ -1495,8 +1500,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setIsSubmitting(true);
       try {
         const closedBefore = closedCount.current;
-        await onDecline();
-        if (closedCount.current === closedBefore) onCloseProp();
+        // Dec 20 feedback 271: `false` = not saved (refused, still sending):
+        // the gig stays open with its error.
+        const done = await onDecline();
+        if (done !== false && closedCount.current === closedBefore) onCloseProp();
       } catch {
         /* handled */
       } finally {
@@ -1529,6 +1536,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
   const venueShown = venueName === 'TBD' ? t('TBD') : venueName;
+  // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
+  const personalNoPlace = isPersonalGig && !hasValidLocation;
 
   // The series' other deleted dates still to come, for admins to restore (minor 5).
   const todayYmd = (() => {
@@ -1841,7 +1850,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
-    rider: showRiderStage ? riderReadinessInput(riderStage.rider) : undefined,
+    rider: showRiderStage ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
@@ -2059,11 +2068,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Time tiles (none on quotes). Laptop pose shows them on the Display with
   // the title (index.css: .bw-ed-times-hero), the rest of the time on the sheet.
+  // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
+  // for it, only a call time it really has.
+  const personalCall = isPersonalGig && !!event.loadInTime;
   const timeTiles = !isQuote ? (
-    <div className="grid grid-cols-3 gap-2">
+    <div className={cn('grid gap-2', isPersonalGig && !personalCall ? 'grid-cols-2' : 'grid-cols-3')}>
       {isPersonalGig ? (
         <>
-          <TimeTile label={t('CALL')} value={loadInTime} />
+          {personalCall && <TimeTile label={t('CALL')} value={loadInTime} />}
           <TimeTile label={t('START')} value={showTimeShown} />
           <TimeTile label={t('END')} value={endTimeFormatted || t('TBD')} />
         </>
@@ -2162,6 +2174,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 32 }}
         transition={springs.smooth}
+        onAnimationComplete={measureAnswerBar}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}
@@ -2293,6 +2306,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
                   <div className="flex items-center gap-1.5 max-w-full">
+                  {personalNoPlace ? (
+                    onEdit && (
+                      <button
+                        type="button"
+                        onClick={onEdit}
+                        className="inline-flex items-center gap-1 text-left max-w-full cursor-pointer active:opacity-70 bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px]"
+                      >
+                        {t('Add a place')}
+                      </button>
+                    )
+                  ) : (
                   <button
                     type="button"
                     onClick={hasValidLocation ? handleOpenMaps : canEditOverview ? () => openEdit('venue') : onEdit}
@@ -2319,6 +2343,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </span>
                     )}
                   </button>
+                  )}
                   {canEditOverview && (
                     <button
                       type="button"
@@ -2791,6 +2816,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
                   <RiderStageCard
                     rider={riderStage.rider}
+                    changed={!!riderStage.changedAfterAgreed}
                     stage={riderStage.stage}
                     thumb={rail}
                     onOpen={() => {
@@ -3172,6 +3198,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section
+                ref={answerBarRef}
                 data-testid="ed-answer-bar"
                 aria-label={t('Your RSVP')}
                 className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
@@ -3515,7 +3542,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="bw-label-sm text-muted-foreground">{t('Venue & location')}</span>
-                    <span className="bw-label-md truncate">{venueShown}</span>
+                    {personalNoPlace ? (
+                      // Dec 20 feedback 111: no "TBD" for a personal gig; the way to add one.
+                      onEdit ? (
+                        <button type="button" onClick={onEdit} className="self-start bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px] cursor-pointer active:opacity-70">
+                          {t('Add a place')}
+                        </button>
+                      ) : null
+                    ) : (
+                      <span className="bw-label-md truncate">{venueShown}</span>
+                    )}
                     {venueAddress && (
                       <span className="bw-body-sm text-muted-foreground truncate">{venueAddress}</span>
                     )}

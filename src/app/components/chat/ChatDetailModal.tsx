@@ -20,7 +20,12 @@ import {
   CheckCheck,
   BellOff,
   Bell,
+  Paperclip,
+  Play,
+  Image as ImageIcon,
+  File as FileIcon,
 } from '@/app/components/icons';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
@@ -52,6 +57,11 @@ import { offlinePermission, readChatPermission, saveChatPermission, type ChatPer
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
+import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
+import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
+import { openLinkInApp } from '@/lib/openLink';
 
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
@@ -71,6 +81,21 @@ import { clockLabel } from '@/lib/clock';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
+
+/**
+ * Storage's answer to an upload under a name already used: a stored object
+ * (409, "already exists") or one a saved message carries (299's upload rule).
+ */
+const isNameTaken = (error: unknown) =>
+  /already exists|duplicate|\b409\b|row-level security/i.test(String((error as { message?: unknown } | null)?.message ?? ''));
+
+/** A file send to try again: the same message (client id) under the same name, its upload done or not. */
+interface FileRetry {
+  file: File;
+  clientId: string;
+  path: string;
+  uploaded: boolean;
+}
 
 interface ChatDetailModalProps {
   chat: {
@@ -92,6 +117,12 @@ interface ChatDetailModalProps {
   onClose: () => void;
   /** Opens the chat's event (the pinned strip of an event chat). */
   onOpenEvent?: (eventId: string) => void;
+  /**
+   * A search result (feedback 12-20 #227): the chat opens at this message,
+   * highlighted, loading older pages as needed. `at` tells two taps on the
+   * same result apart.
+   */
+  focusMessage?: { id: string; createdAt?: string; at?: number };
 }
 
 /** Icon shown on an event chat tile, per event kind (Figma: music / mic / file). */
@@ -107,10 +138,36 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
 const enterSends = () =>
   typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
 
+/** Feedback 12-20 #223: an https link in a message is a link; it opens inside the app (openLinkInApp). */
+const withLinks = (text: string, isMe: boolean) => {
+  const parts = linkParts(text);
+  if (parts.length === 1 && !parts[0].href) return text;
+  return parts.map((p, i) =>
+    p.href ? (
+      <a
+        key={i}
+        href={p.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void openLinkInApp(p.href!);
+        }}
+        className={cn('underline underline-offset-2 break-all', isMe ? 'decoration-accent-foreground/60' : 'text-accent-ink')}
+      >
+        {p.text}
+      </a>
+    ) : (
+      <React.Fragment key={i}>{p.text}</React.Fragment>
+    ),
+  );
+};
+
 /** UX audit B-8: @mentions bolded on the chat's own names (same rule as the notice). */
 const renderMessageContent = (content: string, isMe: boolean, names: string[]) => {
   const parts = splitMentions(content, names);
-  if (parts.length === 1 && !parts[0].mention) return <span>{content}</span>;
+  if (parts.length === 1 && !parts[0].mention) return <span>{withLinks(content, isMe)}</span>;
   return (
     <>
       {parts.map((part, index) =>
@@ -125,21 +182,25 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
             {part.text}
           </span>
         ) : (
-          <span key={index}>{part.text}</span>
+          <span key={index}>{withLinks(part.text, isMe)}</span>
         )
       )}
     </>
   );
 };
 
-export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onOpenEvent }) => {
+export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onOpenEvent, focusMessage }) => {
   const { user } = useAuth();
   const t = useT();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const swipeStartY = useRef<number | null>(null);
   const [sending, setSending] = useState(false);
-  const [newMessage, setNewMessage] = useState('');
+  // Dec 20 feedback 226: each chat keeps its own draft on the device (another
+  // chat, Home, the gig and back find the half-typed text). The key names the
+  // chat whose text is in the composer, set together with the text.
+  const [draftKey, setDraftKey] = useState(() => formDraftKey('chat', user?.id, chat.id));
+  const [newMessage, setNewMessage] = useState(() => readFormDraft<string>(draftKey)?.value ?? '');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   // UX audit B-3 / B-6: who is in this chat; who read one of my messages.
@@ -180,6 +241,26 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [eraseTarget, setEraseTarget] = useState<Message | null>(null);
   const [erasing, setErasing] = useState(false);
   const [eraseError, setEraseError] = useState('');
+  // Files (feedback 12-20 #223-#225): the one open over the chat; a file
+  // too large or of a kind the chat doesn't take (said before anything is
+  // sent); an upload that failed (with Try again).
+  const [viewerFile, setViewerFile] = useState<ChatFileRef | null>(null);
+  const [fileNotice, setFileNotice] = useState<{ reason: 'too-big' | 'type' | 'empty'; name: string; size?: number; limit?: number } | null>(null);
+  const [fileError, setFileError] = useState<{ text: string; retry?: FileRetry } | null>(null);
+  // Chats with a file going up (an upload keeps going if another chat is opened meanwhile).
+  const [uploadingChats, setUploadingChats] = useState<ReadonlySet<string>>(() => new Set());
+  const uploading = uploadingChats.has(chat.id);
+  const [linkMode, setLinkMode] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // A search result (#227): the message to open the chat at, until found;
+  // then highlighted for a moment.
+  const focusPendingRef = useRef<{ id: string; createdAt?: string } | null>(focusMessage ? { id: focusMessage.id, createdAt: focusMessage.createdAt } : null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  /** One more for each jump: the same result tapped again scrolls again (#227). */
+  const [jumpCount, setJumpCount] = useState(0);
+  const highlightRef = useRef<string | null>(null);
+  const scrollToIdRef = useRef<string | null>(null);
+  const loadedChatRef = useRef<string | null>(null);
   // The chat on screen. The same screen shows another chat when one is picked
   // beside it (two panes) or a push opens one: answers for the old chat are dropped.
   const chatIdRef = useRef(chat.id);
@@ -235,6 +316,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   messagesRef.current = messages;
   const draftRef = useRef(newMessage);
   draftRef.current = newMessage;
+  const draftKeyRef = useRef(draftKey);
+  draftKeyRef.current = draftKey;
+  const composerDraft = useFormDraft(draftKey, newMessage, !!newMessage.trim());
+  // Sent or emptied: the chat has no draft any more.
+  const clearComposerDraft = composerDraft.clear;
+  useEffect(() => {
+    if (!newMessage.trim()) clearComposerDraft();
+  }, [newMessage, draftKey, clearComposerDraft]);
   const replyingToRef = useRef<Message | null>(replyingTo);
   replyingToRef.current = replyingTo;
   // A message whose send failed went back into the composer: its client id.
@@ -313,7 +402,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   /** Your own saved message: one more thing to do than reply (B-2). */
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
 
-  const markErased = (id: string) => setMessages(prev => markMessageErased(prev, id));
+  const markErased = (id: string) => {
+    // Its file, if open, closes with it (deleted for everyone elsewhere too).
+    const gone = messagesRef.current.find((m) => m.id === id)?.file_path;
+    if (gone) setViewerFile((v) => (v?.path === gone ? null : v));
+    setMessages(prev => markMessageErased(prev, id));
+  };
   /** The quoted message was deleted for everyone: its own row or a quote of it says so. */
   const replyGone = (id: string, list: Message[] = messagesRef.current) =>
     list.some((m) => (m.id === id && m.deleted) || (m.reply_to_id === id && !!m.reply_to?.deleted));
@@ -352,7 +446,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (!eraseTarget) return;
     setErasing(true);
     setEraseError('');
-    const { error } = await deleteMessageForEveryone(eraseTarget.id);
+    const { error } = eraseTarget.file_path
+      ? await deleteMessageForEveryone(eraseTarget.id, eraseTarget.file_path)
+      : await deleteMessageForEveryone(eraseTarget.id);
     setErasing(false);
     if (error) {
       setEraseError(t('Could not delete the message. Try again.'));
@@ -421,7 +517,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const id = chat.id;
     chatIdRef.current = id;
     const live = () => chatIdRef.current === id;
-    // Nothing from the previous chat stays: draft, reply, event, permissions.
+    // Nothing from the previous chat stays: reply, event, permissions. Its
+    // draft is kept for it, and this chat's own draft comes back (226).
+    const prevKey = draftKeyRef.current;
+    const nextKey = formDraftKey('chat', user?.id, id);
+    if (prevKey !== nextKey) {
+      if (draftRef.current.trim()) writeFormDraft(prevKey, draftRef.current);
+      else clearFormDraft(prevKey);
+    }
+    const restored = readFormDraft<string>(nextKey)?.value ?? '';
+    draftKeyRef.current = nextKey;
+    draftRef.current = restored;
+    setDraftKey(nextKey);
     const propName = chat.name && chat.name !== 'New Chat' ? chat.name : '';
     setChatName(propName);
     setChatInitials(
@@ -433,7 +540,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setHasOlder(false);
     setLoadingOlder(false);
     setLoadError(false);
-    setNewMessage('');
+    setNewMessage(restored);
     setReplyingTo(null);
     setShowMentionSuggestions(false);
     setMentionQuery('');
@@ -451,6 +558,15 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     typeResolvedRef.current = false;
     lastIdRef.current = null;
     nearBottomRef.current = true;
+    loadedChatRef.current = null;
+    setViewerFile(null);
+    setFileNotice(null);
+    setFileError(null);
+    setLinkMode(false);
+    setHighlightId(null);
+    highlightRef.current = null;
+    // A search result's message waits only for its own chat.
+    if (focusPendingRef.current && focusPendingRef.current.id !== focusMessage?.id) focusPendingRef.current = null;
     setActiveChat(chat.id);
     loadMessages();
     loadParticipants();
@@ -761,11 +877,44 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const firstLoad = lastIdRef.current === null;
     lastIdRef.current = lastId;
     if (!last) return;
+    // Opened at a search result (#227): that message, not the end.
+    if (firstLoad && (focusPendingRef.current || highlightRef.current)) return;
     const mine = last.sender_id === user?.id || last.id.startsWith('temp-');
     if (firstLoad || mine || nearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: firstLoad ? 'auto' : 'smooth' });
     }
   }, [messages, user?.id]);
+
+  // The message found (#227) in the middle of the screen.
+  useLayoutEffect(() => {
+    const id = scrollToIdRef.current;
+    if (!id) return;
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    scrollToIdRef.current = null;
+    prependAnchorRef.current = null;
+    el.scrollIntoView({ block: 'center', behavior: 'auto' });
+    nearBottomRef.current = false;
+  }, [messages, highlightId, jumpCount]);
+  // The highlight fades after a moment.
+  useEffect(() => {
+    if (!highlightId) return;
+    const timer = window.setTimeout(() => {
+      setHighlightId(null);
+      highlightRef.current = null;
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [highlightId]);
+  // Another search result in the chat already open (two panes): go there.
+  const focusKey = focusMessage ? `${focusMessage.id}|${focusMessage.at ?? ''}` : '';
+  const firstFocusKey = useRef(focusKey);
+  useEffect(() => {
+    if (!focusMessage || focusKey === firstFocusKey.current) return;
+    firstFocusKey.current = '';
+    focusPendingRef.current = { id: focusMessage.id, createdAt: focusMessage.createdAt };
+    if (loadedChatRef.current === chat.id) void jumpToFocus(chat.id, messagesRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one jump per tap on a result
+  }, [focusKey]);
 
   // Older messages go above: keep the ones on screen where they were.
   useLayoutEffect(() => {
@@ -826,6 +975,50 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setLoadError(!data);
     setHasOlder((data?.length ?? 0) >= CHAT_PAGE_SIZE);
     setLoading(false);
+    loadedChatRef.current = id;
+    if (focusPendingRef.current) void jumpToFocus(id, data ?? []);
+  };
+
+  // A search result (feedback 12-20 #227): the chat opens AT that message,
+  // older pages loaded as needed (up to 40 pages back), highlighted; never at
+  // the end. A message no longer there (deleted, cleared): the end, as before.
+  const jumpToFocus = async (chatId: string, onScreen: Message[]) => {
+    const target = focusPendingRef.current;
+    if (!target) return;
+    const want = target.createdAt ? new Date(target.createdAt).getTime() : NaN;
+    let found = onScreen.some((m) => m.id === target.id);
+    let older: Message[] = [];
+    let more = onScreen.filter((m) => !m.id.startsWith('temp-')).length >= CHAT_PAGE_SIZE;
+    let oldest = onScreen.find((m) => !m.id.startsWith('temp-'))?.created_at;
+    for (let page = 0; !found && more && oldest && page < 40; page++) {
+      // Newer than what is on screen and not there: it is gone.
+      if (!Number.isNaN(want) && want >= new Date(oldest).getTime()) break;
+      if (page === 0) setLoadingOlder(true);
+      const { data } = await getMessages(chatId, { limit: CHAT_PAGE_SIZE, before: oldest });
+      if (chatIdRef.current !== chatId) return;
+      if (!data) break;
+      older = [...data, ...older];
+      more = data.length >= CHAT_PAGE_SIZE;
+      oldest = data[0]?.created_at;
+      found = data.some((m) => m.id === target.id);
+    }
+    if (chatIdRef.current !== chatId) return;
+    setLoadingOlder(false);
+    // Only this request: a newer tap has replaced it meanwhile.
+    if (focusPendingRef.current !== target) return;
+    focusPendingRef.current = null;
+    if (older.length) {
+      setMessages((prev) => prependOlder(prev, older));
+      setHasOlder(more);
+    }
+    if (found) {
+      highlightRef.current = target.id;
+      scrollToIdRef.current = target.id;
+      setHighlightId(target.id);
+      setJumpCount((n) => n + 1);
+    } else {
+      requestAnimationFrame(() => messagesEndRef.current?.scrollIntoView({ behavior: 'auto' }));
+    }
   };
 
   const loadOlder = async () => {
@@ -1077,6 +1270,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
     const messageText = newMessage.trim();
     const replyToMessage = replyingTo;
+    setLinkMode(false);
     setNewMessage('');
     setReplyingTo(null);
     draftRef.current = '';
@@ -1122,6 +1316,144 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     void dropChatOutbox(user?.id, message.client_id);
     setMessages(prev => prev.filter(m => m.id !== message.id));
     setSendError('');
+  };
+
+  // ── Files (feedback 12-20 #223, #225) ──
+  // Picked: checked first (kind, size against its limit), said in the
+  // composer when it can't go; otherwise it goes up and its message follows.
+  const pickFile = (file: File | undefined) => {
+    if (!file) return;
+    setFileError(null);
+    const check = checkChatFile(file);
+    if (!check.ok) {
+      setFileNotice(check.reason === 'too-big'
+        ? { reason: 'too-big', name: file.name, size: file.size, limit: check.limit }
+        : { reason: check.reason, name: file.name });
+      return;
+    }
+    setFileNotice(null);
+    void sendFile(file);
+  };
+
+  const sendFile = async (file: File, again?: FileRetry) => {
+    const check = checkChatFile(file);
+    const uid = user?.id;
+    const chatId = chat.id;
+    if (!check.ok || !uid || !canText || uploadingChats.has(chatId)) return;
+    setFileError(null);
+    // Try again sends the same message (its client id: the server keeps one
+    // copy) under the same name, and skips an upload that already landed.
+    const clientId = again?.clientId ?? newClientId();
+    let path = again?.path ?? chatFilePath(chatId, uid, file.name);
+    let uploaded = again?.uploaded ?? false;
+    const retry = (): FileRetry => ({ file, clientId, path, uploaded });
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
+      return;
+    }
+    const name = chatFileName(file.name);
+    const content = t('Sent a file: {name}', { name });
+    const pending: Message = {
+      id: `temp-${clientId}`,
+      client_id: clientId,
+      chat_id: chatId,
+      sender_id: uid,
+      content,
+      message_type: 'file',
+      edited: false,
+      deleted: false,
+      created_at: new Date().toISOString(),
+      file_path: null,
+      file_name: name,
+      file_size: file.size,
+      file_mime: check.mime,
+      uploading: true,
+      sender: { id: uid, full_name: t('You') },
+    };
+    setMessages(prev => [...prev, pending]);
+    setUploadingChats(prev => new Set(prev).add(chatId));
+    const drop = () => setMessages(prev => prev.filter(m => m.id !== pending.id));
+    // A failure in a chat no longer on screen (another one picked, or the
+    // chat closed) is said as a toast, never lost; Try again is offered only
+    // where it can be tapped.
+    const fail = (text: string, withRetry: boolean) => {
+      if (!mountedRef.current || chatIdRef.current !== chatId) {
+        showAppToast(t('Couldn’t send {name}.', { name }), 'error');
+        // No Try again to tap: an upload that landed is taken back (the
+        // server keeps it if a lost answer did save its message).
+        if (uploaded) void removeChatFile(path);
+        return;
+      }
+      drop();
+      setFileError({ text, retry: withRetry ? retry() : undefined });
+    };
+    const tryAgainText = (error: unknown) =>
+      isOfflineError(error) ? t('No connection. Try again when you’re back online.') : t('Couldn’t send {name}. Try again.', { name });
+    try {
+      // An earlier try's upload, sent as it is: it may have been cleaned up since.
+      let reused = uploaded;
+      for (let renewed = false; ; renewed = true) {
+        if (!uploaded) {
+          const up = await uploadChatFile(path, file, check.mime);
+          // On Try again, "the name is taken" is the earlier upload that landed
+          // (its answer lost): the message goes on, and the server says if its
+          // file isn't there. Any other failure keeps its Try again.
+          if (up.error && !(again && !renewed && isNameTaken(up.error))) {
+            fail(tryAgainText(up.error), true);
+            return;
+          }
+          reused = !!up.error;
+          uploaded = true;
+        }
+        const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
+          file: { path, name, size: file.size, mime: check.mime },
+        });
+        if (error || !data) {
+          const raw = String((error as { message?: string } | null)?.message ?? '');
+          // Try again of an upload the server cleaned up since (a day old): it
+          // goes up once more, under a new name, for the same message.
+          if (reused && !renewed && /chat_file_missing/.test(raw)) {
+            void removeChatFile(path);
+            path = chatFilePath(chatId, uid, file.name);
+            uploaded = false;
+            continue;
+          }
+          const refused = /chat_file_/.test(raw) || isRefusal(error);
+          // Taken back only when the server said no: a lost answer may have
+          // saved the message, and its file must stay.
+          if (refused) void removeChatFile(path);
+          if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
+          if (/chat_file_too_large/.test(raw) && mountedRef.current && chatIdRef.current === chatId) {
+            // The server measured it over its limit (the stored file, not what
+            // the app saw): its limit, with "Send a link instead".
+            drop();
+            setFileNotice({ reason: 'too-big', name, limit: chatFileLimit(check.kind) });
+          } else if (refused) {
+            fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
+          } else {
+            fail(tryAgainText(error), true);
+          }
+          return;
+        }
+        if (chatIdRef.current !== chatId) return;
+        setMessages(prev => (prev.some(m => m.id === data.id) ? prev.filter(m => m.id !== pending.id) : prev.map(m => (m.id === pending.id ? data : m))));
+        haptic.tap();
+        return;
+      }
+    } finally {
+      setUploadingChats(prev => {
+        const next = new Set(prev);
+        next.delete(chatId);
+        return next;
+      });
+    }
+  };
+
+  const openFileOf = (message: Message) => {
+    if (!message.file_path || !message.file_name) return;
+    hideChatKeyboard();
+    setShowMentionSuggestions(false);
+    setViewerFile({ path: message.file_path, name: message.file_name, size: message.file_size, mime: message.file_mime });
   };
 
   const formatTime = (dateString: string) => {
@@ -1496,7 +1828,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                         haptic.tap();
                         handleReply(message);
                       }}
-                      className={cn("flex group gap-1.5", isMe ? "justify-end" : "justify-start")}
+                      data-message-id={message.id}
+                      data-highlighted={highlightId === message.id ? 'true' : undefined}
+                      className={cn(
+                        "flex group gap-1.5 rounded-[24px] transition-colors duration-500",
+                        isMe ? "justify-end" : "justify-start",
+                        highlightId === message.id && "bg-accent/20 outline outline-8 outline-accent/20"
+                      )}
                     >
                       {/* Mouse and keyboard: your own message's More (Reply / Delete for everyone, B-2). */}
                       {isMe && canErase(message) && (
@@ -1551,6 +1889,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
                           {message.deleted ? (
                             <p className="bw-body-md italic opacity-70">{t('Message deleted')}</p>
+                          ) : message.file_name && (message.file_path || message.uploading) ? (
+                            <ChatFileRow message={message} isMe={isMe} onOpen={() => openFileOf(message)} />
                           ) : (
                             <p className="bw-body-md break-words whitespace-pre-wrap">
                               {renderMessageContent(message.content, isMe, mentionNames)}
@@ -1652,9 +1992,89 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
               <p role="alert" className="px-5 pt-2 bw-label-xs text-destructive">{sendError}</p>
             )}
 
+            {/* A file that can't go, said before anything is sent (#225). */}
+            {fileNotice && (
+              <div role="alert" className="mx-4 mt-3 px-4 py-3 rounded-[20px] bg-card flex flex-col gap-2">
+                <div className="flex items-start gap-2">
+                  <p className="flex-1 min-w-0 bw-body-sm text-foreground break-words">
+                    {fileNotice.reason === 'too-big'
+                      ? fileNotice.size == null
+                        ? t('{name} is over the limit of {limit}.', { name: fileNotice.name, limit: formatFileSize(fileNotice.limit ?? 0) })
+                        : t('{name} is {size}. The limit is {limit}.', { name: fileNotice.name, size: formatOverLimit(fileNotice.size, fileNotice.limit ?? 0), limit: formatFileSize(fileNotice.limit ?? 0) })
+                      : fileNotice.reason === 'empty'
+                        ? t('{name} is empty.', { name: fileNotice.name })
+                        : t('{name} can’t be sent here. Send a PDF, Word, Excel, PowerPoint, text, picture, audio or video file.', { name: fileNotice.name })}
+                  </p>
+                  <IconButton label={t('Close', { context: 'notice' })} variant="ghost" size="sm" icon={<X />} onClick={() => setFileNotice(null)} className="-mr-2 -mt-1 text-muted-foreground" />
+                </div>
+                {fileNotice.reason === 'too-big' && (
+                  <PillButton
+                    variant="outline"
+                    size="sm"
+                    fullWidth={false}
+                    className="self-start"
+                    onClick={() => {
+                      setFileNotice(null);
+                      setLinkMode(true);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {t('Send a link instead')}
+                  </PillButton>
+                )}
+              </div>
+            )}
+
+            {/* An upload that failed: next to the button, with Try again. */}
+            {fileError && (
+              // The shared "not done" (block 2): the reason and Try again, plus
+              // Don’t send to give up on this file.
+              <div className="px-4 pt-2 flex flex-col gap-1">
+                <ActionError
+                  message={fileError.text}
+                  onRetry={fileError.retry ? () => fileError.retry && void sendFile(fileError.retry.file, fileError.retry) : undefined}
+                  retrying={uploading}
+                  className="p-3"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Not sent after all: an upload that landed is taken back
+                    // (the server keeps it if a lost answer did save its message).
+                    if (fileError.retry?.uploaded) void removeChatFile(fileError.retry.path);
+                    setFileError(null);
+                  }}
+                  className="self-start inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
+                >
+                  {t('Don’t send')}
+                </button>
+              </div>
+            )}
+
             {/* Touches here keep the keyboard up (see AuthenticatedApp's
                 touchstart handler): sending a message doesn't close it. */}
-            <div className="px-4 pt-3 flex items-center gap-3" data-keep-keyboard="">
+            <div className="px-4 pt-3 flex items-center gap-2" data-keep-keyboard="">
+              {/* "+ File" (#223): Word, Excel, PowerPoint, text, PDF, pictures, audio, video. */}
+              <IconButton
+                label={t('Attach a file')}
+                variant="outline"
+                icon={uploading ? <Loader2 className="animate-spin" /> : <Paperclip />}
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={CHAT_FILE_ACCEPT}
+                className="hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  pickFile(f);
+                }}
+              />
               <div className="flex-1 relative min-w-0">
                 <AnimatePresence>
                   {showMentionSuggestions && filteredParticipants.length > 0 && (
@@ -1704,7 +2124,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       insertMention(filteredParticipants[0]);
                     }
                   }}
-                  placeholder={replyingTo ? t('Write a reply…') : t('Write a message…')}
+                  placeholder={replyingTo ? t('Write a reply…') : linkMode ? t('Paste a link to the file…') : t('Write a message…')}
                   aria-label={t('Message')}
                   // A half-written message keeps its caret: a tap must never select it.
                   data-select-on-focus="off"
@@ -1736,7 +2156,58 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </>
         )}
       </div>
+
+      {/* A file opened (#224): over this chat only; Close comes back to the same message. */}
+      <AnimatePresence>
+        {viewerFile && (
+          <ChatFileViewer key={viewerFile.path} file={viewerFile} chatName={displayTitle} onClose={() => setViewerFile(null)} />
+        )}
+      </AnimatePresence>
     </motion.div>
+  );
+};
+
+/** A message with a file (#223): its kind, name, size and Open / Play. */
+const ChatFileRow: React.FC<{ message: Message; isMe: boolean; onOpen: () => void }> = ({ message, isMe, onOpen }) => {
+  const t = useT();
+  const name = message.file_name || '';
+  const kind = chatFileKind(message.file_mime, name);
+  const media = isMediaKind(kind);
+  const Icon = kind === 'audio' ? Music : kind === 'video' ? Play : kind === 'image' ? ImageIcon : kind ? FileText : FileIcon;
+  const size = message.file_size ? formatFileSize(message.file_size) : '';
+  return (
+    <div data-chat-file="" className="flex items-center gap-3 min-w-0 w-[min(260px,60vw)] max-w-full">
+      <span
+        className={cn(
+          "w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-[1.5px]",
+          isMe ? "border-accent-foreground/70" : "border-foreground"
+        )}
+        aria-hidden="true"
+      >
+        <Icon className="w-5 h-5" />
+      </span>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <span className="bw-label-sm truncate">{name}</span>
+        <span className={cn("bw-label-xs", isMe ? "opacity-75" : "text-muted-foreground")}>
+          {message.uploading ? t('Sending…') : size}
+        </span>
+      </div>
+      {message.uploading ? (
+        <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
+      ) : (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={media ? t('Play {name}', { name }) : t('Open {name}', { name })}
+          className={cn(
+            "relative after:absolute after:-inset-1.5 after:content-[''] shrink-0 min-h-9 px-3.5 rounded-full bw-label-xs uppercase font-semibold border-[1.5px] active:scale-95 transition-transform cursor-pointer",
+            isMe ? "border-accent-foreground text-accent-foreground" : "border-foreground text-foreground"
+          )}
+        >
+          {media ? t('Play', { context: 'verb' }) : t('Open', { context: 'verb' })}
+        </button>
+      )}
+    </div>
   );
 };
 
