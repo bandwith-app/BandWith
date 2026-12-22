@@ -231,4 +231,44 @@ describe('on all the upcoming nights of a residency', () => {
     });
     expect(nights.mock.calls[2]).toEqual([['e1', 'e2', 'e3'], 'rider', true]);
   });
+
+  it('Undo tapped while the skip is still being saved: the check never goes back to skipped', async () => {
+    let land!: (v: unknown) => void;
+    let landUndo!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r))).mockImplementationOnce(() => new Promise((r) => (landUndo = r)));
+    const { result } = setup();
+    let undo!: Promise<unknown>;
+    act(() => void result.current.api.saveNeeded('rider', false, 'upcoming'));
+    await act(async () => void (await new Promise((r) => setTimeout(r))));
+    act(() => void (undo = result.current.api.saveNeeded('rider', true, 'undo')));
+    await act(async () => {
+      land({ changed: ['e1', 'e2', 'e3'], failed: [] });
+      await new Promise((r) => setTimeout(r));
+    });
+    expect(nights).toHaveBeenCalledTimes(2);
+    expect(result.current.event.notNeeded).toEqual([]);
+    await act(async () => {
+      landUndo({ changed: ['e1', 'e2', 'e3'], failed: [] });
+      await undo;
+    });
+    expect(result.current.event.notNeeded).toEqual([]);
+  });
+
+  it('a skip still being saved from a page since closed: Bring back on the one opened again waits for it', async () => {
+    let land!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r)));
+    const first = setup();
+    act(() => void first.result.current.api.saveNeeded('rider', false, 'upcoming'));
+    await act(async () => void (await new Promise((r) => setTimeout(r))));
+    first.unmount();
+    const again = setup(['rider']);
+    await act(async () => {
+      const back = again.result.current.api.saveNeeded('rider', true, 'upcoming');
+      await new Promise((r) => setTimeout(r));
+      expect(nights).toHaveBeenCalledTimes(1);
+      land({ changed: ['e1', 'e2', 'e3'], failed: [] });
+      await back;
+    });
+    expect(nights).toHaveBeenCalledTimes(2);
+  });
 });
