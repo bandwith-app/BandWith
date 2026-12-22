@@ -662,8 +662,8 @@ BEGIN
   IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
   END IF;
-  -- The gig is off: nobody to ask to rehearse for it, and no "Ask".
-  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = p_gig_id AND e.status = 'cancelled') THEN RETURN '[]'::jsonb; END IF;
+  -- The gig is off or a draft: nobody to ask to rehearse for it, and no "Ask".
+  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = p_gig_id AND e.status IN ('cancelled', 'draft')) THEN RETURN '[]'::jsonb; END IF;
   RETURN coalesce((
     SELECT jsonb_agg(jsonb_build_object(
              'deputy_id', x.deputy_id,
@@ -716,7 +716,7 @@ BEGIN
     RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
   END IF;
   v_series := public.bw_sub_series(p_event_id);
-  IF EXISTS (SELECT 1 FROM public.events g WHERE g.id = v_ev.for_event_id AND g.status = 'cancelled')
+  IF EXISTS (SELECT 1 FROM public.events g WHERE g.id = v_ev.for_event_id AND g.status IN ('cancelled', 'draft'))
      OR coalesce(v_ev.status, '') IN ('draft', 'cancelled', 'completed')
      OR (v_series IS NOT NULL AND v_series ->> 'next' IS NULL)
      OR (v_series IS NULL AND coalesce(v_ev.event_date, v_ev.date) < public.bw_sub_email_today(v_ev.band_id)) THEN
@@ -1319,7 +1319,7 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_trg_gig_back_rehearsals_lock() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_back_lock ON public.events;
 CREATE TRIGGER bw_event_rehearsal_subs_gig_back_lock BEFORE UPDATE OF status ON public.events
-  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft'))
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft', 'completed'))
   EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals_lock();
 
 -- What that cancel closed is asked again, once, whenever the gig comes back on
@@ -1401,7 +1401,7 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_trg_gig_back_rehearsals() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_back ON public.events;
 CREATE TRIGGER bw_event_rehearsal_subs_gig_back AFTER UPDATE OF status ON public.events
-  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft'))
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft', 'completed'))
   EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals();
 
 -- 6 · The sub's page / app: the gig it is for, its songs ----------------------

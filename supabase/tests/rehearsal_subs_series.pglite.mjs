@@ -558,6 +558,22 @@ for (const withRehearsals of [1, 2]) {
   ok(Array.isArray(offered) && offered.length === 0, `b7 B: and nobody is offered (${JSON.stringify(offered)})`);
 }
 {
+  // b7's round 2, low 1: a cancelled gig marked completed is not back on.
+  const { G, R } = await cancelledWith(1);
+  await setStatus([G], 'completed');
+  ok((await reqRow(R[0], MEL)).status === 'cancelled' && (await mail('rehearsal')).length === 0, `b7 round 2 low 1: cancelled then completed asks nobody (${(await reqRow(R[0], MEL)).status})`);
+}
+{
+  // b7's round 2, low 2: a draft gig is not published yet: no Ask (as the form's gig list).
+  const { G, R } = await cancelledWith(1);
+  await setStatus([G], 'draft');
+  await as(ADMIN);
+  const offered = (await one(`SELECT bw_gig_subs_for_rehearsal($1) AS x`, [G])).x;
+  const no = await tryRpc(`SELECT bw_rehearsal_invite_subs($1, $2::uuid[])`, [R[0], `{${MEL}}`]);
+  await root();
+  ok(!!no.error && offered.length === 0, `b7 round 2 low 2: Ask is refused while the gig is a draft (${no.error?.message}, ${offered.length} offered)`);
+}
+{
   // C: put back on a day before a rehearsal: nobody rehearses after the gig.
   await wipe();
   const G = await gig(30);
