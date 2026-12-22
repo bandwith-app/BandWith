@@ -7649,7 +7649,6 @@ const dict: Dictionary = {
   "Couldn’t open this entry": "Dieser Eintrag konnte nicht geöffnet werden",
   "This file is no longer there.": "Diese Datei gibt es nicht mehr.",
   "What this notification was about is no longer there.": "Worum es in dieser Benachrichtigung ging, gibt es nicht mehr.",
-  "Skip": "Weglassen",
   "Skip": "Überspringen",
   "Bring back": "Zurückholen",
   "Lyrics & charts": "Texte & Charts",
