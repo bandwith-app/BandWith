@@ -19,6 +19,8 @@ import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
+import { takePass } from './oneTabPass';
+import { requestSync } from './syncNow';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -1209,7 +1211,7 @@ export const takeQueueForSignOut = async (
   await syncPassDone(left());
   if (typeof navigator === 'undefined' || navigator.onLine) {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
+    await Promise.race([processSyncQueue(undefined, { waitMs: left() }), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
     clearTimeout(timer);
     await syncPassDone(left());
   }
@@ -1224,7 +1226,21 @@ export const takeQueueForSignOut = async (
 export interface SyncOptions {
   /** Retry rejected mutations now, ignoring their backoff (the user asked to sync). */
   force?: boolean;
+  /** Another tab is sending: wait for it this long (a forced pass waits FORCED_WAIT_MS). */
+  waitMs?: number;
 }
+
+const FORCED_WAIT_MS = 6000;
+const LOOK_AGAIN_MS = 5000;
+let lookAgain: ReturnType<typeof setTimeout> | undefined;
+/** Another tab is sending this device's changes: once it is done, count what is left and send it. */
+const lookAgainSoon = () => {
+  clearTimeout(lookAgain);
+  lookAgain = setTimeout(() => {
+    notifySubscribers();
+    requestSync();
+  }, LOOK_AGAIN_MS);
+};
 
 /**
  * Replays pending mutations silently to Supabase.
@@ -1240,6 +1256,12 @@ export const processSyncQueue = async (
 
   isProcessing = true;
   const result = emptyResult();
+  const release = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
+  if (!release) {
+    isProcessing = false;
+    lookAgainSoon();
+    return result;
+  }
 
   try {
     const userId = await resolveUser();
@@ -1606,6 +1628,7 @@ export const processSyncQueue = async (
     }
   } finally {
     isProcessing = false;
+    release();
   }
 
   return result;
