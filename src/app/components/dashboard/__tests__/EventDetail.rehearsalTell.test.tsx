@@ -36,6 +36,8 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   latestSubEmails: mocks.latest,
   oldOffEmails: async () => new Map(),
 }));
+// No offline queue here: nothing of this rehearsal waits to be sent.
+vi.mock('@/lib/offline/syncQueue', async (orig) => ({ ...(await orig<typeof import('@/lib/offline/syncQueue')>()), eventChangeWaiting: async () => false }));
 const opened = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: opened }));
 vi.mock('@/lib/haptics', () => ({
