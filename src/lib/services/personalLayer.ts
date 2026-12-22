@@ -98,12 +98,15 @@ export const savePersonalNote = async (
   owner?: string | null,
 ): Promise<{ error: unknown; queued?: true }> => {
   const text = body.trim().slice(0, 2000);
+  // A new note's id is made here and is the same if it waits: saved with the answer lost, it is still one
+  // note, and deleting it deletes it (final audit M5).
+  const noteId = id ?? newLocalId();
   const me = await sessionUserId();
   if (owner !== undefined && (!me || me !== owner)) {
     return { error: new UserError(t('Sign in again to save this note.')) };
   }
   const queue = (isNew: boolean) => {
-    queueLiveOp(me!, { kind: 'note', id: id ?? newLocalId(), songId, anchor, body: text, isNew });
+    queueLiveOp(me!, { kind: 'note', id: noteId, songId, anchor, body: text, isNew });
     changed(songId);
     return { error: null, queued: true as const };
   };
@@ -113,7 +116,7 @@ export const savePersonalNote = async (
     ? await (me
         ? supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).eq('user_id', me).select('id')
         : supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).select('id'))
-    : await supabase.from('song_personal_notes').insert({ song_id: songId, anchor, body: text, ...(me ? { user_id: me } : {}) });
+    : await supabase.from('song_personal_notes').insert({ id: noteId, song_id: songId, anchor, body: text, ...(me ? { user_id: me } : {}) });
   if (res.error && me && isOfflineError(res.error)) return queue(!id);
   // An edit that matched no note (deleted on another device): nothing saved.
   if (!res.error && id && !(Array.isArray(res.data) && res.data.length > 0)) {

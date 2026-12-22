@@ -67,7 +67,8 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   const key = keyOfOp(op);
   const prev = ops.find((o) => keyOfOp(o) === key);
   const kept = ops.filter((o) => keyOfOp(o) !== key);
-  if (op.kind === 'noteDelete' && prev?.kind === 'note' && prev.isNew) return kept; // never reached the server
+  // A new note deleted while it waits: the delete goes all the same. Its first send may have landed with no
+  // answer (or be on its way), and the note would come back (final audit M5). No such note: nothing to do there.
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
   if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
   return [...kept, op];

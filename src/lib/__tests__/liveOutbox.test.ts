@@ -36,10 +36,43 @@ describe('live outbox: what waits on the phone', () => {
     expect(ops[0]).toMatchObject({ body: 'capo 3', isNew: true });
   });
 
-  it('deleting a note written offline sends nothing at all', () => {
+  // Final audit M5: its first send may have landed with no answer.
+  it('deleting a note written offline sends the delete, not the note', () => {
     let ops = addLiveOp([], note('n1', 'capo 2', true));
     ops = addLiveOp(ops, { kind: 'noteDelete', id: 'n1', songId: 's1' });
-    expect(ops).toEqual([]);
+    expect(ops).toEqual([{ kind: 'noteDelete', id: 'n1', songId: 's1' }]);
+  });
+
+  it('a new note deleted after a lost answer, or while it is on its way, is gone from the server too', async () => {
+    const server = new Map<string, string>();
+    let during: (() => void) | undefined;
+    let lost = true;
+    const api = {
+      note: async (op: any) => {
+        server.set(op.id, op.body);
+        during?.();
+        during = undefined;
+        return { error: lost ? { message: 'Failed to fetch' } : null };
+      },
+      noteDelete: async (op: any) => (server.delete(op.id), { error: null }),
+      suggestion: async () => ({ error: null }),
+      order: async () => ({ error: null }),
+    } as LiveOutboxApi;
+    const del: LiveOp = { kind: 'noteDelete', id: 'n1', songId: 's1' };
+    queueLiveOp(me, note('n1', 'capo 2', true));
+    await flushLiveOutbox(me, api, { force: true });
+    expect(server.size).toBe(1);
+    queueLiveOp(me, del);
+    await flushLiveOutbox(me, api, { force: true });
+    expect([...server.keys()]).toEqual([]);
+    expect(readLiveOutbox(me)).toEqual([]);
+
+    lost = false;
+    during = () => queueLiveOp(me, { ...del, id: 'n2' });
+    queueLiveOp(me, note('n2', 'capo 3', true));
+    await flushLiveOutbox(me, api, { force: true });
+    expect([...server.keys()]).toEqual([]);
+    expect(readLiveOutbox(me)).toEqual([]);
   });
 
   it('deleting a saved note replaces its waiting edit', () => {

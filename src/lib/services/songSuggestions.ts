@@ -103,6 +103,8 @@ export async function suggestSongChange(input: {
   const tooLong = suggestionTooLong(input);
   if (tooLong) return { data: null, error: new UserError(tooLong) };
   let row: Record<string, unknown> | null = null;
+  // The same id if it waits: sent with the answer lost, it is still one suggestion (final audit M5).
+  const id = newLocalId();
   // Whose change it is, read before the request: queued only for that account.
   const owner = await sessionUserId();
   try {
@@ -121,7 +123,7 @@ export async function suggestSongChange(input: {
       message: input.message?.trim() || null,
       ...(owner ? { created_by: owner } : {}),
     };
-    const { data, error } = await supabase.from('song_suggestions').insert(row).select('*').single();
+    const { data, error } = await supabase.from('song_suggestions').insert({ id, ...row }).select('*').single();
     if (error) throw error;
     notifySuggestionsChanged();
     return { data: data as unknown as SongSuggestion, error: null };
@@ -130,7 +132,7 @@ export async function suggestSongChange(input: {
     // Re-read now: a tab switched to another account meanwhile queues nothing.
     const me = row && owner && isOfflineError(error) ? await sessionUserId() : null;
     if (row && me && me === owner) {
-      queueLiveOp(me, { kind: 'suggestion', id: newLocalId(), row });
+      queueLiveOp(me, { kind: 'suggestion', id, row });
       return { data: null, error: null, queued: true };
     }
     return { data: null, error };
