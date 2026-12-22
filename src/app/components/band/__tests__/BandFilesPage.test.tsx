@@ -648,6 +648,19 @@ describe('"2 new band files" opens on the new files, lit (owner, Dec 22)', () =>
     expect(lit().join()).not.toContain('The Loft');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open Stage plot.pdf' }));
   });
+  it('open from before they were added: the list is read again, the new one is there and lit', async () => {
+    const said: string[] = [];
+    const off = onSpotGone((line) => said.push(line));
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    svc.files = [{ ...LOAD_IN, id: 'f2', name: 'W-9.pdf' }, LOAD_IN];
+    act(() => askSpot({ kind: 'files', parts: ['f2'] }));
+    await screen.findByText('W-9.pdf');
+    await waitFor(() => expect(lit().join()).toContain('W-9.pdf'));
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(said).toEqual([]);
+    off();
+  }, 10_000);
   it('deleted since: one line says so; from a saved copy it is never claimed', async () => {
     const said: string[] = [];
     const off = onSpotGone((line) => said.push(line));

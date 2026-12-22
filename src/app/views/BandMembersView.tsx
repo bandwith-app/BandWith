@@ -41,7 +41,7 @@ import {
 import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
-import { spot, useSpotAsk, useSpotLoaded } from '@/lib/spotlight';
+import { spot, useSpotAsk, useSpotRead } from '@/lib/spotlight';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
@@ -261,11 +261,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // The band whose roster is on screen.
   const [loadedBand, setLoadedBand] = useState<string | null>(null);
   const fetchMembers = async (quiet = false) => {
-    if (!selectedBand?.id) return;
+    if (!selectedBand?.id) return false;
     if (!quiet) setLoading(true);
     const { data, error } = await getBandMembers(selectedBand.id);
     // Closed, or another band on screen by now: not its people.
-    if (!alive.current || bandNow.current !== selectedBand.id) return;
+    if (!alive.current || bandNow.current !== selectedBand.id) return false;
     if (data) {
       setMembers(data);
       setLoadedBand(selectedBand.id);
@@ -282,17 +282,19 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setLoading(false);
     // Event pickers read the roster from the band context: same people there.
     if (data && !quiet) void refreshMembers?.();
+    return !!data && !error;
   };
 
+  const hubShell = useHubShell();
   // "Sam joined": their row, whatever tab or search was left here.
   const memberAsk = useSpotAsk('member');
-  useSpotLoaded('member', !loading && !loadFailed && loadedBand === selectedBand?.id);
+  useSpotRead('member', !loading && !loadFailed && loadedBand === selectedBand?.id, () => fetchMembers(true), null, selectedBand?.id);
   useEffect(() => {
     if (!memberAsk) return;
     setMemberTab('band');
     setMemberFind('');
-    // On a phone an open person covers the list (a fee typed there asks first).
-    if (detailId) runGuarded(() => setDetailId(null));
+    // On one column an open person covers the list (a fee typed there asks first).
+    if (detailId && !hubShell) runGuarded(() => setDetailId(null));
   }, [memberAsk]);
 
   const [pendingRemoval, setPendingRemoval] = useState<BandMember | null>(null);
@@ -706,7 +708,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       .slice(0, 2)
       .toUpperCase() || user.email.slice(0, 2).toUpperCase();
 
-  const hubShell = useHubShell();
   const memberContext =
     !loading && members.length > 0
       ? [

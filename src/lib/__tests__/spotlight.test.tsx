@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded } from '../spotlight';
+import { SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded, useSpotRead } from '../spotlight';
 
 const lit = () => [...document.querySelectorAll('[data-spotlight]')].map((el) => el.textContent);
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -158,6 +158,131 @@ describe('spotlight', () => {
     expect(lit()).toEqual(['b']);
     expect(document.activeElement).toBe(document.body);
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('a list that took long still has its grace: the line is said, or the sheet it opens is lit', async () => {
+    const page = render(<Todos ids={[]} loaded={false} />);
+    act(() => askSpot({ kind: 'todo', id: 'x' }, { scope: 'gig-1' }));
+    await wait(12_000);
+    page.rerender(<Todos ids={['a']} />);
+    await wait(1000);
+    expect(said).toEqual([]);
+    await wait(SPOT_GRACE_MS);
+    expect(said).toEqual(['This task is no longer there.']);
+
+    said = [];
+    page.rerender(<Todos ids={[]} loaded={false} />);
+    act(() => askSpot({ kind: 'todo', id: 'x' }, { scope: 'gig-1' }));
+    await wait(12_000);
+    page.rerender(<Todos ids={['a']} />);
+    await wait(1200);
+    page.rerender(<Todos ids={['a', 'x']} />);
+    await wait(300);
+    expect(lit()).toEqual(['x']);
+    expect(said).toEqual([]);
+  });
+
+  it('a gig beside the Repertoire is left alone when the Repertoire is asked', async () => {
+    const heard: (string | undefined)[] = [];
+    const Gig = () => {
+      heard.push(useSpotAsk('setlist', 'gig-1')?.kind);
+      return <div {...spotScope('gig-1')}><section {...spot('setlist')}>gig</section></div>;
+    };
+    render(<Gig />);
+    act(() => askSpot({ kind: 'setlist', id: 'lib-9' }));
+    act(() => spotGone('setlist'));
+    await wait(300);
+    expect(lit()).toEqual([]);
+    expect(heard.filter(Boolean)).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a page open from before is read again for each tap, and says nothing until then', async () => {
+    let answer: (ok: boolean) => void = () => {};
+    const read = vi.fn(() => new Promise<boolean>((r) => { answer = r; }));
+    const Files = ({ ids }: { ids: string[] }) => {
+      useSpotRead('files', true, read);
+      return <ul>{ids.map((id) => <li key={id} {...spot('files', undefined, id)}>{id}</li>)}</ul>;
+    };
+    const page = render(<Files ids={['old']} />);
+    act(() => askSpot({ kind: 'files', parts: ['new'] }));
+    await wait(SPOT_GRACE_MS * 2);
+    expect(said).toEqual([]);
+    page.rerender(<Files ids={['new', 'old']} />);
+    await act(async () => answer(true));
+    await wait(300);
+    expect(lit()).toEqual(['new']);
+    await wait(SPOT_LIT_MS);
+    act(() => askSpot({ kind: 'files', parts: ['gone'] }));
+    await wait(100);
+    expect(read).toHaveBeenCalledTimes(2);
+    await act(async () => answer(true));
+    await wait(SPOT_GRACE_MS + 300);
+    expect(said).toEqual(['This file is no longer there.']);
+  });
+
+  it('its action turned off (no signal): focus goes to the item', async () => {
+    render(<ul><li id="row" {...spot('files', undefined, 'f1')}><button type="button" data-spot-focus disabled>Open</button></li></ul>);
+    act(() => askSpot({ kind: 'files', parts: ['f1'] }));
+    await wait(300);
+    expect(document.activeElement?.id).toBe('row');
+  });
+
+  it('drawn again while lit: focus follows it, unless the reader took it', async () => {
+    const page = render(<Todos key="1" ids={['a', 'b']} />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(300);
+    page.rerender(<Todos key="2" ids={['a', 'b']} />);
+    await wait(300);
+    expect(document.activeElement?.textContent).toBe('b');
+    window.dispatchEvent(new Event('pointerdown'));
+    page.rerender(<Todos key="3" ids={['a', 'b']} />);
+    await wait(300);
+    expect(lit()).toEqual(['b']);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('the urgent pop-up closed meanwhile is not the reader touching the page, and the light waits for it', async () => {
+    const page = (popup: boolean) => (
+      <>
+        <Todos ids={['a', 'b']} />
+        {popup && <div data-bw-urgent-backdrop="" />}
+        {popup && <div data-bw-urgent=""><button type="button">Dismiss alert</button></div>}
+      </>
+    );
+    const view = render(page(true));
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(SPOT_WAIT_MS + 1000);
+    expect(lit()).toEqual([]);
+    document.querySelector('[data-bw-urgent] button')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.querySelector('[data-bw-urgent-backdrop]')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    view.rerender(page(false));
+    await wait(300);
+    expect(lit()).toEqual(['b']);
+    expect(document.activeElement?.textContent).toBe('b');
+  });
+
+  it('a row drawn inside a button: focus goes to the button', async () => {
+    render(<button type="button" id="open"><span {...spot('lineup', 'u1')}>Marta C.</span></button>);
+    act(() => askSpot({ kind: 'lineup', id: 'u1' }));
+    await wait(300);
+    expect(lit()).toEqual(['Marta C.']);
+    expect(document.activeElement?.id).toBe('open');
+  });
+
+  it('a copy hidden by its styles is not the one lit, also where checkVisibility is missing', async () => {
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility');
+    delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
+    render(
+      <>
+        <div style={{ display: 'none' }}><p {...spot('details', undefined, 'time')}>hidden</p></div>
+        <p {...spot('details', undefined, 'time')}>shown</p>
+      </>,
+    );
+    act(() => askSpot({ kind: 'details', parts: ['time'] }));
+    await wait(300);
+    expect(lit()).toEqual(['shown']);
+    if (had) Object.defineProperty(Element.prototype, 'checkVisibility', had);
   });
 
   it('the screen can open a sheet first, find the element itself, or say it is gone', async () => {

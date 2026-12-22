@@ -2164,7 +2164,6 @@ export default function AuthenticatedApp() {
         openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId) } : {});
       } else if (d.screen === "deputyGigs") {
         closeLayersFor("view");
-        setDeputyGigsFocus(d.requestId ?? null);
         setShowDeputyGigs(true);
         window.dispatchEvent(new CustomEvent("bw:refresh-deputy-gigs"));
       } else if (d.screen === "bandFiles") {
@@ -2191,7 +2190,9 @@ export default function AuthenticatedApp() {
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
       else {
         done();
-        if (d.focus) askSpot(d.focus);
+        // Another quote may still be on screen while this one loads; a gig beside the Repertoire has a setlist of its own.
+        const scope = d.focus?.kind === "quote" && d.quoteId ? String(d.quoteId) : d.screen === "repertoire" ? "repertoire" : undefined;
+        if (d.focus) askSpot(d.focus, scope ? { scope } : {});
       }
     };
     window.addEventListener("push-navigate", handler);
@@ -2382,7 +2383,6 @@ export default function AuthenticatedApp() {
   });
   // Requests from other bands to this account as a deputy (086).
   const [showDeputyGigs, setShowDeputyGigs] = useLayerFlag(nav, 'deputy');
-  const [deputyGigsFocus, setDeputyGigsFocus] = useState<string | null>(null);
   const [deputyBandCount, setDeputyBandCount] = useState(0);
   const deputyClaim = useDeputyClaim();
   useEffect(() => {
@@ -2398,7 +2398,6 @@ export default function AuthenticatedApp() {
   // Just opened the app from a deputy link: show what happened.
   useEffect(() => {
     if (deputyClaim.result) {
-      setDeputyGigsFocus(null);
       setShowDeputyGigs(true);
     }
   }, [deputyClaim.result]);
@@ -6431,7 +6430,6 @@ export default function AuthenticatedApp() {
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
             closeChordEditor();
-            setDeputyGigsFocus(null);
             setShowDeputyGigs(true);
           })}
         />
@@ -6598,7 +6596,6 @@ export default function AuthenticatedApp() {
           {showDeputyGigs && (
             <DeputyGigsScreen
               key="deputy-gigs"
-              focusId={deputyGigsFocus}
               onClose={() => {
                 setShowDeputyGigs(false);
                 deputyClaim.dismiss();
