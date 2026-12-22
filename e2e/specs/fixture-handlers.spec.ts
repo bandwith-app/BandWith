@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openHub } from '../support/hub';
 
 /**
  * The fixture's locator handlers (e2e/fixtures.ts) against the race that
@@ -49,4 +50,26 @@ test('the tour card goes away under the urgent pop-up mid-click: the handlers cl
   await page.getByRole('button', { name: 'Target', exact: true }).click({ timeout: 20_000 });
   expect(await page.evaluate(() => (window as unknown as { __targetClicked?: boolean }).__targetClicked)).toBe(true);
   await expect(page.getByRole('button', { name: t('Dismiss alert'), exact: true })).toHaveCount(0);
+});
+
+/** The same pop-up, between the mouse going down on the avatar and up again: the hub still opens. */
+test('the urgent pop-up comes up during the tap on the avatar: the hub opens', async ({ app }) => {
+  const { page, t } = app;
+  await page.setContent(`
+    <style>.popup { position: fixed; inset: 0; background: rgba(0,0,0,.6); }</style>
+    <button id="avatar" aria-label="LM, ${t('Open Identity and Account Hub')}" style="position:fixed;left:20px;top:20px">LM</button>
+    <div id="root"></div>
+    <script>
+      const root = document.getElementById('root');
+      const avatar = document.getElementById('avatar');
+      const popup = () => {
+        if (window.__shown) return;
+        window.__shown = true;
+        root.insertAdjacentHTML('beforeend', '<div class="popup" role="dialog" aria-modal="true"><button aria-label=${JSON.stringify(t('Dismiss alert'))} onclick="this.closest(\\'.popup\\').remove()">Dismiss</button></div>');
+      };
+      avatar.addEventListener('mousedown', popup);
+      avatar.addEventListener('click', () => { popup(); root.insertAdjacentHTML('beforeend', '<h1>${t('Who you are')}</h1>'); });
+    </script>
+  `);
+  await openHub(app);
 });

@@ -77,8 +77,8 @@ describe('Academy: the Live everyone has (audit 12-13, H1)', () => {
     expect(labelsOf(bodyOf(english.get('follow-in-stage-mode')!))).toEqual(expect.arrayContaining(['Following', 'Back now', 'Stay here']));
   });
 
-  it('Options: Click starts the click, Count-in opens its options (H6)', () => {
-    expect(bodyOf(english.get('live-v2-options')!)).toContain('**Click** starts or stops the click. **Count-in** opens the count-in options');
+  it('Options: Beat light starts the beat light, Count-in opens its options (H6)', () => {
+    expect(bodyOf(english.get('live-v2-options')!)).toContain('**Beat light** starts or stops the beat light. **Count-in** opens the count-in options');
     expect(bodyOf(english.get('stage-manager')!)).not.toMatch(/Count in anyway|no \*\*Count in\*\*/);
   });
 

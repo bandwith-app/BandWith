@@ -264,16 +264,17 @@
     <li>Le modifiche alla scaletta inviano alla formazione una sola notifica con ciò che è stato spostato, aggiunto o rimosso.</li>
   </ul>
   <aside class="note warning">Un altro admin ha annullato il gig durante la modifica? Non viene salvato nulla, il gig resta annullato e quanto scritto è ancora lì. Per continuare, prima rimettere il gig (<b class="ui">Put the gig back</b>), poi salvare di nuovo.</aside>
+  <aside class="note tip">Nel frattempo un altro admin ha cambiato qualcos’altro? Restano entrambe le modifiche. Se il campo è lo stesso (per esempio le note, o la data con i suoi orari, che vanno insieme), prima di salvare <b class="ui">Which one stays?</b> mostra le due versioni, e <b class="ui">Go back</b> riporta a quanto scritto.</aside>
   <aside class="note tip">I gig passati si modificano allo stesso modo. I membri vedono la pagina senza matite e senza <b class="ui">EDIT</b>.</aside>
   <p>Un preventivo apre l'editor dei <a data-ref="create-a-quote">preventivi</a>; un gig personale il proprio modulo (<a data-ref="personal-gigs">gig personali</a>).</p>
 
   <h3 id="art-delete-a-gig" data-roles="admin">Annullare o eliminare un gig</h3>
   <ol class="steps">
-    <li>Per disdirlo e tenerlo: <b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Cancel gig</b> (la riga dice quante persone vengono avvisate). <b class="ui">Gig cancelled</b> arriva con <b class="ui">Undo</b>; il gig resta, segnato <b class="ui">CANCELLED</b>, con formazione, compensi, pagamenti e note. <b class="ui">Put the gig back</b> lo rimette in programma.</li>
+    <li>Per disdirlo e tenerlo: <b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Cancel gig</b> (la riga dice quante persone vengono avvisate). <b class="ui">Gig cancelled</b> arriva con <b class="ui">Undo</b>; il gig resta, segnato <b class="ui">CANCELLED</b>, con formazione, compensi, pagamenti e note. <b class="ui">Put the gig back</b> lo rimette in programma: la formazione viene avvisata, e i suoi sostituti ricevono di nuovo la richiesta per le prove ancora da fare prima del gig.</li>
     <li>Per toglierlo (la domanda dice cosa se ne va e chi viene avvisato): <b class="ui">Options</b> → <b class="ui">Delete this gig</b> (gig passato: <b class="ui">Remove from archive</b>), poi <b class="ui">Confirm delete</b> (gig passato: <b class="ui">Delete</b>, oppure <b class="ui">Keep it</b>).</li>
   </ol>
   <ul>
-    <li>Annullato o eliminato, un gig futuro manda a chi in formazione non aveva rifiutato <b class="ui">Gig cancelled</b>; avvisati anche gli altri admin della band e i sostituti contattati (un sostituto senza account riceve un'email). Rimesso, sanno che è di nuovo in programma.</li>
+    <li>Annullato o eliminato, un gig futuro manda a chi in formazione non aveva rifiutato <b class="ui">Gig cancelled</b>; avvisati anche gli altri admin della band e i sostituti contattati (un sostituto senza account riceve un'email). Rimesso, sanno che è di nuovo in programma. Per rimandarlo si cambia la data mentre è annullato (nessuno viene avvisato) e poi lo si rimette: tutti ricevono di nuovo la richiesta per la nuova data.</li>
     <li>Un gig passato tolto dall'archivio se ne va in silenzio: nessuno viene avvisato.</li>
     <li>La scaletta propria del gig viene eliminata, salvo che la usi un altro evento; i brani restano in libreria.</li>
     <li>Il preventivo da cui era nato resta in Quotes come archivio, senza collegamento al gig. Una data ancora preventivo porta via il suo preventivo; se non ci riesce: <b class="ui">Date deleted. The quote is still in Quotes.</b> con <b class="ui">Try again</b> e <b class="ui">Open the quote</b>.</li>
@@ -695,7 +696,7 @@
     <li>Se poi cambiano data, orari o locale: <b class="ui">Something changed</b> con valori vecchi e nuovi e la domanda <b class="ui">Still OK</b>. Il sostituto viene anche avvisato: una push nell'app, oppure un'email se senza account.</li>
     <li>Il giorno prima del gig, un sostituto che ha detto sì riceve un promemoria con load-in, orario di inizio e luogo (via email se senza account).</li>
     <li>Una volta confermato, vede la scaletta di quel gig.</li>
-    <li>Un sostituto confermato per il gig vede le prove fatte per quel gig: l'invito, una nuova data, ora o luogo e l'annullamento, nell'app o via email. I brani sono nella sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde <b class="ui">I’ll be there</b> o <b class="ui">Can’t make it</b>. Le altre prove della band restano nascoste.</li>
+    <li>Un sostituto confermato per il gig vede le prove fatte per quel gig: l'invito, una nuova data, ora o luogo e l'annullamento, nell'app o via email. Se la prova si ripete, vede ogni quanto e fino a quando, e tutte le date finiscono nel suo calendario. I brani sono nella sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde <b class="ui">I’ll be there</b> o <b class="ui">Can’t make it</b>. Se ha detto di no e la data cambia, la band può chiederglielo di nuovo. Se il gig viene annullato, anche le sue prove sono annullate per lui; quando il gig viene rimesso, riceve di nuovo la richiesta per le prove ancora da fare prima del gig. Le altre prove della band restano nascoste.</li>
     <li>Gig annullato o eliminato: <b class="ui">Gig cancelled</b>; richiesta ritirata: <b class="ui">Request withdrawn</b>; gig concluso: <b class="ui">Gig over</b>.</li>
   </ul>
   <aside class="note privacy">Il sostituto vede solo il proprio compenso e la logistica: mai cliente, compenso della band, compensi altrui o finanze della band.</aside>
@@ -809,7 +810,7 @@
     <li>Un gig creato o modificato offline è salvato sul dispositivo con <b class="ui">Saved offline • Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché gig, scaletta, attività, formazione e rider non raggiungono il server.</li>
     <li>Le bozze stanno sul dispositivo e funzionano offline.</li>
     <li>La scaletta di un gig già aperto resta sul telefono: Live funziona anche senza segnale.</li>
-    <li>Se nel frattempo qualcun altro ha cambiato compensi o scaletta del gig, la modifica fatta offline non viene salvata sopra le sue. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>.</li>
+    <li>Se nel frattempo qualcun altro ha cambiato compensi, scaletta o lo stesso campo del gig, la modifica fatta offline non viene salvata sopra la sua. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>, dove <b class="ui">Use mine</b> salva comunque la propria versione di un campo.</li>
     <li>L'eliminazione di un gig richiede la connessione.</li>
   </ul>
 

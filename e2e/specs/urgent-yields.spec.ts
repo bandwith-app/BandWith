@@ -176,9 +176,17 @@ test('Stage mode keeps the stage: the urgent pop-up waits until Stage closes', a
   test.skip(test.info().project.name === 'duo-laptop', 'laptop posture: Stage controls live on the Deck');
   await waitingInvite(app);
   const id = await gigId(app);
-  await app.page.evaluate((eventId) => {
-    window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId } }));
-  }, id);
+  // An unread row that brings no pop-up of its own: the app marks it read once the gig is open.
+  const note = async () => (await app.readDb()).notifications.find((n) => n.type === 'song_suggestion')!;
+  const { id: notificationId, read } = await note();
+  expect(read).toBe(false);
+  await app.page.evaluate((detail) => {
+    window.dispatchEvent(new CustomEvent('push-navigate', { detail }));
+  }, { screen: 'event', eventId: id, notificationId });
+  // The gig from the notification, not Home's own next gig: on an iPad that is the same one,
+  // already beside the list. With Live opened from there first, the notification asks "Leave
+  // Live?" and Escape answers that (Stay), so Live stayed open (CI 12-22, shard 26).
+  await expect.poll(async () => (await note()).read).toBe(true);
   // Stage opened while the pop-up waits (as from a push or the other screen).
   const open = app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).first();
   await expect(open).toBeAttached();

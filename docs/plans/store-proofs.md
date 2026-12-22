@@ -10,7 +10,7 @@ records the rest (`sandbox_not_listed`).
 After each step, run the read-only check and read its row:
 
 ```bash
-npx supabase db query --remote --yes -f supabase/checks/billing_proofs.sql
+npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/billing_proofs.sql
 ```
 
 `seen = true` is the proof. `notes` lists any error the server recorded

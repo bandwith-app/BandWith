@@ -6,6 +6,8 @@
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
  *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de]
  *   (--lang: the app in that language, for checks; the Academy's shots stay English)
+ *   node academy/scripts/capture.mjs --published [--shard 2/6] [--out <folder>]   # every picture the Academy has, again; prints BROKEN for the ones it can't take
+ *   On GitHub: the "Academy screenshots" workflow does this in parallel and leaves one artifact to unzip in academy/public/shots.
  *   The venue's page (a 'venue:' step) reads its rider from the server: start vite with
  *   VITE_SUPABASE_URL=http://localhost:5185 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo too,
  *   and the capture answers that one request from the demo data.
@@ -29,7 +31,7 @@
  * (1080×1920, 1920×1200, 2560×1600) with the same recipes (the tablets take the wide ones).
  */
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -225,6 +227,9 @@ const SEEDS = {
   plans: dbSeed(`(db) => {
     db.platform_switches = [...(db.platform_switches || []).filter((r) => !String(r.key).startsWith('plans_')),
       { key: 'plans_enforced', enabled: true }, { key: 'plans_trial', enabled: true }, { key: 'plans_checkout', enabled: true }];
+    // One client event this month on any day of capture: the other sends happened last month.
+    const now = new Date(), old = new Date(now.getFullYear(), now.getMonth() - 1, 15, 12).toISOString();
+    [...(db.quote_links || []), ...(db.contracts || []).filter((c) => c.type !== 'rider')].filter((r) => r.sent_at).slice(1).forEach((r) => { r.sent_at = old; });
   }`),
   // A second band the demo user runs, on Free, so Plan shows the Bandleader card.
   leader: dbSeed(`(db, me) => {
@@ -253,7 +258,6 @@ const SONG_EDITOR = (title, tab) => ['click:Repertoire', 'wait:800', SONG(title)
   `clickin:[role=tablist][aria-label="Editor sections"]|${tab}`, 'wait:800'];
 /** A row of the editor's Timing tab (Tempo changes, Song parts on the recording, Lyrics timing), by its data attribute. */
 const TIMING_ROW = (attr) => `js:(() => { const b = document.querySelector('[data-testid="song-editor"] [${attr}]'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
-const SONG_TAB = ['click:Lyrics & chords', 'wait:1200'];
 /** The button with that aria-label that is on top at its own center (a layer's, not the screen's under it). */
 const TOP_CLICK = (label) => `js:(() => { const b = [...document.querySelectorAll('[aria-label=${JSON.stringify(label)}]')].find((e) => { const r = e.getBoundingClientRect();
   return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b.click(); return true; })()`;
@@ -263,22 +267,30 @@ const OPEN_SETLIST = `js:(() => { const b = [...document.querySelectorAll('butto
 const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_EDITOR('Ferry Lights', 'Timing')];
 /** Sync lines' big button: tap the line it shows. */
 const TAP_LINE = `js:(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((e) => /^tap\\n/i.test(e.innerText)); b.click(); return b.innerText; })()`;
-const COUNT_2 = ['click:Count in the band', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
-// The leader (second tab) goes to Harbor Lights and turns Follow the tempo on (the switch is kept
-// on the device, so the member's tab has it on too), the member opens the chord chart, the leader starts.
-const follow = (stage) => ['seed:live', 'member', ...stage.map((s) => `lead:${s}`), 'lead:click:Next song', 'lead:wait:800', ...SONG_TAB.map((s) => `lead:${s}`),
-  'lead:click:Follow the tempo', 'lead:wait:600', ...stage, ...SONG_TAB, 'click:Chord chart', 'wait:800', 'lead:clickin:[data-follow-strip]|Start',
-  `until:/Chorus in 2 bars/.test(document.querySelector('[data-follow-strip]')?.innerText || '')`, 'wait:400', 'now'];
+const COUNT_2 = ['click:Play', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
+/** Live's Options sheet: pick a song view, then close it. */
+const LIVE_VIEW = (view) => [TOP_CLICK('Options'), 'wait:800', `clickin:[data-v2-options-sheet]|${view}`, 'wait:400', TOP_CLICK('Close'), 'wait:800'];
+/** Live's setlist: a tap on the strip (or the top deck); on a wide screen the rail already shows it. */
+const LIVE_SETLIST = `js:(() => { const b = [...document.querySelectorAll('button[aria-label$="Open the setlist"]')].find((e) => e.getBoundingClientRect().width > 0); b?.click(); return true; })()`;
+// The leader (second tab) goes to Harbor Lights, the member opens the chord chart, the leader taps Play:
+// after the count-in the highlight moves on both. Taken on the third bar of the Verse.
+const follow = (stage) => ['seed:v2', 'seed:live', 'member', ...stage.map((s) => `lead:${s}`), 'lead:click:Next song', 'lead:wait:800', ...stage, ...LIVE_VIEW('Chord chart'), 'lead:click:Play',
+  `until:/^\\s*Em/.test(document.querySelector('[data-cell][data-follow-now]')?.innerText || '')`, 'wait:300', 'now'];
 // With no signal, in Stage mode: a note of mine on Paper Boats and a note for the band, both waiting on the phone.
-const offlineNotes = (openStage) => ['seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, ...SONG_TAB,
+const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, TOP_CLICK('Options'), 'wait:800',
   'click:Add note', 'wait:800', 'click:Got it', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
-  'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
+  TOP_CLICK('Options'), 'wait:800', 'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
 // Harbor Lights' editor, Timing tab: 6/8, a 2-bar count-in, the band in one beat early.
 const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Timing'),
   'click:Time signature 6/8', 'click:2 bars', 'click:One beat earlier', 'wait:500'];
 // Tablet and web keep the song list beside the song: clicking a row lower down leaves the list scrolled
-// to it, its header cut. This puts the list back at its top (the gap is more than the header is tall).
-const LIST_TOP = 'top:Songs & setlists|400';
+// to it, its header cut. This puts the list back at its top (its title folds away while a song is open, so no label to look for).
+const LIST_TOP = `js:(() => { const h = document.querySelector('[data-testid=repertoire-hub]') || document.querySelector('.bw-pane-hub'); if (!h) return false;
+  for (const e of [h, ...h.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; return true; })()`;
+/** An empty date field: opens the calendar, goes to the next month and takes its second Saturday. */
+const PICK_SATURDAY = ['click:Pick a date', 'wait:1000', 'click:Next month', 'wait:500',
+  `js:(() => { const now = new Date(); const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const b = [...document.querySelectorAll('button[aria-label^="Saturday, "]')].filter((x) => new Date(x.ariaLabel.split(', ').slice(1, 3).join(', ')) >= next && x.getBoundingClientRect().width > 0)[1]; if (!b) return false; b.click(); return true; })()`, 'wait:800'];
 /** The open gig's scroll area brought to a label of its own (the calendar's cards behind have the same labels). */
 const GIG_TO = (text, gap = 140) => `js:(() => { const h = [...document.querySelectorAll('h2,h3,span,div')].find((x) => /^show readiness/i.test(x.innerText || '') && x.getBoundingClientRect().width > 0 && x.children.length < 3);
   let p = h; while (p && !(p.scrollHeight > p.clientHeight + 5 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
@@ -352,24 +364,24 @@ const RECIPES = {
   'music-reader@wide': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', LIST_TOP],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
-  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
-  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
+  'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
+  'music-song-only': ['seed:v2', 'seed:live', ...STAGE],
   // The lyrics correction on Paper Boats, with Changes selected.
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   // Tablet and web: Suggestions is a row of the hub's filter column.
   'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
-  'music-stage': STAGE,
+  'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
   'people-band-members': ['click:Members', 'wait:1000'],
-  // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a deputy.
-  'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a deputy', 'wait:1500'],
+  // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a sub.
+  'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
   'people-invite': ['click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
-  'voice-parts-stage': ['seed:live', 'seed:voices', 'member', ...STAGE, ...SONG_TAB, 'click:Got it'],
-  'voice-parts-stage@wide': ['seed:live', 'seed:voices', 'member', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it'],
-  'who-sings-what': ['seed:live', 'seed:voices', ...STAGE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
-  'who-sings-what@wide': ['seed:live', 'seed:voices', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Got it'],
+  'voice-parts-stage@wide': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE_WIDE, 'click:Got it'],
+  'who-sings-what': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'who-sings-what@wide': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE_WIDE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   // The editor's Voices tab on the first word of a backing line: Voice with Whole line and Backing pressed.
   'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Voices'), 'wait:300', 'click:(ooh,', 'wait:1000'],
   'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Voices'), 'wait:300', 'click:(ooh,', 'wait:1000', LIST_TOP],
@@ -377,8 +389,8 @@ const RECIPES = {
   'song-live-fields@web': [...SONG_FORM, 'top:BPM', LIST_TOP],
   'song-live-fields@tablet': [...SONG_FORM, 'top:BPM', LIST_TOP],
   // The leader's Count in on Paper Boats (96 BPM, 4/4), caught on beat 2.
-  'stage-count-in': ['seed:live', ...STAGE, ...COUNT_2],
-  'stage-count-in@wide': ['seed:live', ...STAGE_WIDE, ...COUNT_2],
+  'stage-count-in': ['seed:v2', 'seed:live', ...STAGE, ...COUNT_2],
+  'stage-count-in@wide': ['seed:v2', 'seed:live', ...STAGE_WIDE, ...COUNT_2],
   'stage-follow-tempo': follow(STAGE),
   'stage-follow-tempo@wide': follow(STAGE_WIDE),
   // The "setlist ready without signal" push, tapped by a member who was never asked.
@@ -410,6 +422,8 @@ const RECIPES = {
   'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
   'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
   'basics-settings-privacy': ['click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
+  'basics-settings-privacy@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
+  'basics-settings-privacy@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   'calendar-month': ['click:Calendar', 'wait:1200'],
   'analytics': ['click:Analytics', 'wait:1500'],
@@ -427,20 +441,25 @@ const RECIPES = {
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
-  'people-deputy-gigs': ['click:Settings', 'wait:1200', 'click:Deputy gigs', 'wait:1200'],
-  'people-gear': ['click:Gear list', 'wait:1200'],
+  'people-deputy-gigs': ['click:Settings', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
+  'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
+  'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
+  'people-gear': ['click:Settings', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
+  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
+  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
   // The quote cards start with the client ("Year-end gala: $4,700" is the pipeline's bar).
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'click:Northwind Conferences', 'wait:1800', 'top:Client confirmation|24'],
   'quote-share': ['click:Active quotes', 'wait:1200', 'click:Rachel Kim 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
   // Rachel Kim, today's date: step 3, the summary, the breakdown and the drawers.
-  'quote-wizard-review': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Rachel Kim', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
+  // The date is asked for (no day is held until one is picked): a Saturday of next month.
+  'quote-wizard-review': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New quote', `until:!!document.querySelector('input[placeholder="Client full name"]')`, 'wait:800', 'fill:input[placeholder="Client full name"]|Rachel Kim', 'click:Next', 'wait:1500', ...PICK_SATURDAY, 'click:Next', 'wait:1500', SCROLL_TOP],
   'shot-chat-inbox': ['click:Chat', 'wait:1200'],
   'shot-event-chat': ['click:Chat', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   'shot-poll-builder': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New rehearsal', 'wait:1500', 'click:Poll availability', 'wait:1000'],
   'shot-poll-card': ['click:Vote: Pick a rehearsal date', 'wait:1500'],
   'shot-rehearsal-wizard': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New rehearsal', 'wait:1500'],
   // Home's Your turn with the songs to practise from last week's rehearsal.
-  'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500'],
+  'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500', 'scroll:To practice', 'wait:400'],
   // The stage manager on tonight's gig: every song's audio loaded, September playing.
   // ── Live-ready release (Dec 6): the new Live, Ready for Live, Sync lines, Sections, bar 1, the full-screen stage manager ──
   // The stage manager's full screen (#457): every song's audio loaded, Paper Boats cued (not sent yet).
@@ -470,7 +489,10 @@ const devices = opt('--devices', 'phone,tablet,web').split(',');
 const explore = opt('--explore', null);
 // Another folder for the .webp files: look at a new capture beside the old one before replacing it.
 const shotsDir = path.resolve(opt('--out', SHOTS));
-const ids = explore !== null ? ['explore'] : (args[0] || '').split(',').filter(Boolean);
+// --published: every picture the Academy has (and has a recipe for), on its own devices; --shard 2/6: the second sixth of them.
+const published = args.includes('--published');
+const shard = (opt('--shard', '1/1')).split('/').map(Number);
+const ids = explore !== null ? ['explore'] : published ? ['published'] : (args[0] || '').split(',').filter(Boolean);
 if (!ids.length) {
   console.error('usage: capture.mjs <shot-id>[,…] [--devices phone,tablet,web] | --explore "<steps>"');
   process.exit(1);
@@ -813,15 +835,30 @@ async function capture({ send, newTab }, device, shotId, steps) {
   console.log(`${shotId}@${device}`);
 }
 
-const browser = await launch();
+const recipeOf = (shotId, device) => RECIPES[`${shotId}@${device}`] || (DEVICES[device].wide && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
+/** [picture, device] pairs to take. */
+let jobs = devices.flatMap((device) => ids.map((shotId) => [shotId, device]));
+if (published) {
+  const all = readdirSync(SHOTS).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5).split('@')).sort();
+  for (const [shotId, device] of all) if (!DEVICES[device] || !recipeOf(shotId, device)) console.log(`NO RECIPE ${shotId}@${device}`);
+  jobs = all.filter(([shotId, device]) => DEVICES[device] && recipeOf(shotId, device)).filter((_, i) => i % shard[1] === shard[0] - 1);
+  console.log(`${jobs.length} pictures`);
+}
+let browser = await launch();
 try {
-  for (const device of devices) {
-    for (const shotId of ids) {
-      // Steps are split at ';' before a step name, so a js: step may hold semicolons.
-      const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed|venue)(?::|;|$))/).filter(Boolean)
-        : RECIPES[`${shotId}@${device}`] || (DEVICES[device].wide && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
-      if (!steps) throw new Error(`no recipe for ${shotId}`);
-      await capture(browser, device, shotId, steps);
+  for (const [shotId, device] of jobs) {
+    // Steps are split at ';' before a step name, so a js: step may hold semicolons.
+    const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed|venue)(?::|;|$))/).filter(Boolean)
+      : recipeOf(shotId, device);
+    if (!steps) throw new Error(`no recipe for ${shotId}`);
+    if (!published) { await capture(browser, device, shotId, steps); continue; }
+    // A long run goes on after a picture that fails: once more in a new browser, then it is listed.
+    for (const last of [false, true]) {
+      try { await capture(browser, device, shotId, steps); break; } catch (e) {
+        await browser.close();
+        browser = await launch();
+        if (last) { console.log(`BROKEN ${shotId}@${device}: ${e.message}`); process.exitCode = 1; }
+      }
     }
   }
 } finally {

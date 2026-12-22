@@ -20,6 +20,8 @@ import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '
 import type { EventTask } from '@/lib/services/eventTasks';
 import { listTemplates, type TaskTemplate } from '@/lib/services/taskTemplates';
 import { TaskAssignees, bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/TaskAssignees';
+import { changedInForm, openedRow } from '@/lib/eventRowChange';
+import { newLineupLeaving } from '@/lib/services/editPageSave';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { MemberFeeEdit } from '@/lib/services/eventFees';
 import { personInitials, personName } from '@/lib/personName';
@@ -28,7 +30,6 @@ import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import {
   amountOf,
-  changedColumns,
   changedPatch,
   costCardPatch,
   eventCardPatch,
@@ -46,7 +47,7 @@ import {
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
-import { asksLineupAgain } from '@/lib/dateReask';
+import { asksLineupAgain, reaskNote } from '@/lib/dateReask';
 import { localToday } from '@/lib/audioPrefetch';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
@@ -259,6 +260,26 @@ const timeOverlineOf = (t: ReturnType<typeof useT>, kind: EditKind, date: string
   return `${label} · ${d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
 
+/**
+ * The event as the card opened with it: a card saves only what was changed over that (second audit
+ * E1), also when the page gets someone else's newer version while the card is open.
+ */
+function useOpened(open: boolean, event: EventData): EventData {
+  const [opened, setOpened] = useState(event);
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) setOpened(event);
+  }
+  return open === was ? opened : event;
+}
+
+/** The card's fields changed over the ones it opened with; null when none is. */
+const changedInCard = (opened: EventData, before: Record<string, unknown>, after: Record<string, unknown>): Record<string, unknown> | null => {
+  const patch = changedInForm(before, after, openedRow(opened));
+  return Object.keys(patch).length > 0 ? patch : null;
+};
+
 /* ─────────────── Title, type / repeat, date and times ─────────────── */
 
 const GIG_TYPES = ['wedding', 'corporate', 'private', 'festival', 'club', 'pub', 'other'] as const;
@@ -268,6 +289,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<EventCardValues>(() => eventCardValues(event));
   const [initial, setInitial] = useState(v);
+  const opened = useOpened(open, event);
   // A new date for one date of a series (the first one too): that date only,
   // or the whole series (Claude #297 round 3). Asked before Save.
   const [moveScope, setMoveScope] = useState<'date' | 'series' | null>(null);
@@ -288,7 +310,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
   // edit on a gig with no start time saved 20:00 and asked the lineup again).
   const askMove = kind === 'rehearsal' && initial.recurrence !== 'once' && v.recurrence !== 'once' && !!v.date && v.date !== initial.date;
   const patch = JSON.stringify(v) !== JSON.stringify(initial)
-    ? changedColumns(event, eventCardPatch(kind, v, event, askMove ? moveScope ?? undefined : undefined))
+    ? changedInCard(opened, eventCardPatch(kind, initial, opened), eventCardPatch(kind, v, opened, askMove ? moveScope ?? undefined : undefined))
     : null;
   const moveOnly = askMove && moveScope === 'date';
   // 258: a new day or start time asks the lineup's yes again (server-side): said before Save.
@@ -336,9 +358,9 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
         run(() =>
           moveOnly
             ? api.moveDateOnly
-              ? api.moveDateOnly({ title: v.title, date: v.date, startTime: v.startTime, endTime: v.endTime, clientId: moveRequest.current })
+              ? api.moveDateOnly({ date: v.date, patch: patch ?? {}, opened, clientId: moveRequest.current })
               : Promise.resolve(t('Could not save the event. Please try again.'))
-            : api.saveFields(patch),
+            : api.saveFields(patch, opened),
         )
       }
     >
@@ -432,9 +454,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       </div>
       {reask && (
         <p className="bw-body-sm text-muted-foreground" role="note">
-          {reask === 'date'
-            ? t('Everyone who said yes will be asked again for the new date.')
-            : t('Everyone who said yes will be asked again for the new time.')}
+          {reaskNote(t, reask)}
         </p>
       )}
       {kind === 'gig' && (
@@ -460,6 +480,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
   const { saving, error, setError, run } = useSaving(onClose);
   const [v, setV] = useState<VenueCardValues>(() => venueCardValues(kind, event));
   const [initial, setInitial] = useState(v);
+  const opened = useOpened(open, event);
   useEffect(() => {
     if (!open) return;
     const now = venueCardValues(kind, event);
@@ -469,7 +490,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   // Only what the admin changed (an address saved in another shape stays as it is).
-  const patch = JSON.stringify(v) !== JSON.stringify(initial) ? changedPatch(event, venueCardPatch(kind, v)) : null;
+  const patch = JSON.stringify(v) !== JSON.stringify(initial) ? changedInCard(opened, venueCardPatch(kind, initial), venueCardPatch(kind, v)) : null;
   return (
     <EditSheet
       open={open}
@@ -479,7 +500,7 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       dirty={!!patch}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch))}
+      onSave={() => run(() => api.saveFields(patch, opened))}
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="ovw-venue">{kind === 'rehearsal' ? t('Location / studio') : t('Venue / location')}</Label>
@@ -656,8 +677,11 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const openedIds = useRef<string[]>(initial.ids);
   // 12-20 #118(b): and the fees it opened with: a fee changed here is saved only over that one.
   const openedFees = useRef<Record<string, string>>(initial.fees);
+  // Second audit E2: who a save took off when its next step failed, still told by the next one.
+  const leaving = useRef(newLineupLeaving());
   useEffect(() => {
     if (!open) return;
+    leaving.current = newLineupLeaving();
     openedIds.current = initial.ids;
     openedFees.current = initial.fees;
     setSelected(initial.ids);
@@ -760,6 +784,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   // refresh never wipes what was typed.
   useEffect(() => {
     if (!open || !isStale) return;
+    leaving.current = newLineupLeaving();
     openedIds.current = initial.ids;
     openedFees.current = initial.fees;
     setSelected(initial.ids);
@@ -796,7 +821,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
           api.saveLineup(wanted, null, tbd, openedIds.current, save, () => {
             // The fees went in, adding or taking someone off failed: Save again starts from them.
             openedFees.current = { ...openedFees.current, ...Object.fromEntries(changed.map((f) => [f.user_id, String(f.fee)])) };
-          }),
+          }, leaving.current),
         );
       }}
     >
@@ -1128,6 +1153,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
 const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, event, api, going }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
+  const opened = useOpened(open, event);
   const saved = amountOf(event.price);
   const [paid, setPaid] = useState(saved > 0);
   const [amount, setAmount] = useState(saved > 0 ? String(saved) : '');
@@ -1138,7 +1164,7 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const patch = changedPatch(event, costCardPatch({ paid, amount }));
+  const patch = changedInCard(opened, { fee: amountOf(opened.price) }, costCardPatch({ paid, amount }));
   const cost = paid ? amountOf(amount) : 0;
   const perPerson = cost / Math.max(going, 1);
   return (
@@ -1150,7 +1176,7 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
       dirty={!!patch}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch))}
+      onSave={() => run(() => api.saveFields(patch, opened))}
     >
       <Segmented
         label={t('Studio cost')}
@@ -1198,6 +1224,8 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
   const { bands, selectedBand } = useBand();
   const { saving, error, setError, run } = useSaving(onClose);
   const [rows, setRows] = useState<TaskRow[]>([]);
+  // The to-dos as the sheet opened: `tasks` follows what others change meanwhile.
+  const [opened, setOpened] = useState<EventTask[]>([]);
   const [newText, setNewText] = useState('');
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   // Who a task can be given to (235): the band, and who is on this event (subs too).
@@ -1212,6 +1240,7 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   useEffect(() => {
     if (!open) return;
+    setOpened(tasks);
     setRows(tasks.map((task) => ({ key: task.id, id: task.id, title: task.title, assigneeIds: task.assignee_ids ?? [] })));
     setNewText('');
     setNewAssignees([]);
@@ -1234,11 +1263,13 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
     setNewAssignees([]);
   };
   // A task typed but not added with the button still counts.
-  const drafts: { id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[] }[] = [
+  const was = new Map(opened.map((task) => [task.id, { title: task.title, assigneeIds: task.assignee_ids ?? [] }]));
+  const drafts: { id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[]; was?: { title: string; assigneeIds: string[] } }[] = [
     ...rows.map((r) => ({
       id: r.id,
       title: r.title,
       assigneeIds: r.assigneeIds,
+      ...(r.id ? { was: was.get(r.id) } : {}),
       ...(r.dueOffset != null ? { dueOffset: r.dueOffset } : {}),
       // From a to-do list: its Required stays (239). Saved rows keep theirs.
       ...(r.required != null ? { required: r.required } : {}),
@@ -1246,8 +1277,8 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
     ...(newText.trim() ? [{ title: newText.trim(), assigneeIds: newAssignees }] : []),
   ];
   const dirty =
-    drafts.length !== tasks.length ||
-    drafts.some((d, i) => d.id !== tasks[i].id || d.title.trim() !== tasks[i].title.trim() || !sameIds(d.assigneeIds, tasks[i].assignee_ids ?? []));
+    drafts.length !== opened.length ||
+    drafts.some((d, i) => d.id !== opened[i].id || d.title.trim() !== opened[i].title.trim() || !sameIds(d.assigneeIds, opened[i].assignee_ids ?? []));
   const setRowPeople = (key: string, ids: string[]) => setRows((prev) => prev.map((r) => (r.key === key ? { ...r, assigneeIds: ids } : r)));
   return (
     <EditSheet
@@ -1258,7 +1289,7 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
       dirty={dirty}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveTasks(drafts, tasks.map((task) => task.id)))}
+      onSave={() => run(() => api.saveTasks(drafts, opened.map((task) => task.id)))}
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
@@ -1365,11 +1396,12 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const opened = useOpened(open, event);
   // Only the columns touched are written: a stale page never puts back old values in the others.
   const wanted = notesCardPatch(kind, kind === 'gig' ? v : { clientName: v.clientName, notes: v.notes });
   // A stored 0 guests shows empty and stays 0 until the field is filled in.
-  if (kind === 'gig' && event.guests === 0 && v.guests === '') delete wanted.estimated_guests;
-  const patch = changedColumns(event, wanted);
+  if (kind === 'gig' && opened.guests === 0 && v.guests === '') delete wanted.estimated_guests;
+  const patch = changedInCard(opened, {}, wanted);
   // Left empty, the length follows the start and end times (247), as on the gig page.
   const timesLength = windowMinutes(event.timeSet === false ? null : event.time, event.endTime);
   const minutes = parseInt(v.minutes, 10);
@@ -1382,7 +1414,7 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       dirty={!!patch}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveFields(patch))}
+      onSave={() => run(() => api.saveFields(patch, opened))}
     >
       {kind === 'gig' && (
         <>

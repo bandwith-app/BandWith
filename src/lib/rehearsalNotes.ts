@@ -212,6 +212,20 @@ export const toNoteRow = (n: RehearsalNote): NoteRow => ({
   ...(n.line?.trim() ? { line: n.line.trim().slice(0, MAX_LINE) } : n.line === '' ? { line: null } : {}),
 });
 
+/** What an edit can change (not whose note it is, nor its rehearsal; the status has its own rule, saveNote). */
+export const EDITABLE_NOTE_FIELDS = ['session_id', 'song_id', 'song_title', 'preset', 'section', 'line', 'body', 'scope', 'marked_at_s'] as const;
+export type NoteField = (typeof EDITABLE_NOTE_FIELDS)[number];
+/** The fields that differ between two versions of a note. */
+export const changedNoteFields = (now: RehearsalNote, was: RehearsalNote): NoteField[] => {
+  const a = toNoteRow(now) as Partial<Record<NoteField, unknown>>;
+  const b = toNoteRow(was) as Partial<Record<NoteField, unknown>>;
+  return EDITABLE_NOTE_FIELDS.filter((k) => (a[k] ?? null) !== (b[k] ?? null));
+};
+/** One field as the server has it (none: null). */
+export const noteField = (n: RehearsalNote, k: NoteField): unknown => (toNoteRow(n) as Partial<Record<NoteField, unknown>>)[k] ?? null;
+/** Who a note is for, by name (none: the whole band). */
+export const assignedTo = (n: Pick<RehearsalNote, 'scope' | 'assignees'>): string[] => (n.scope === 'members' ? n.assignees.map((a) => a.userId) : []);
+
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 

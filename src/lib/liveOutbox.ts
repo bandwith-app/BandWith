@@ -67,7 +67,8 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   const key = keyOfOp(op);
   const prev = ops.find((o) => keyOfOp(o) === key);
   const kept = ops.filter((o) => keyOfOp(o) !== key);
-  if (op.kind === 'noteDelete' && prev?.kind === 'note' && prev.isNew) return kept; // never reached the server
+  // A new note deleted while it waits: the delete goes all the same. Its first send may have landed with no
+  // answer (or be on its way), and the note would come back (final audit M5). No such note: nothing to do there.
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
   if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
   return [...kept, op];
@@ -153,8 +154,15 @@ export type RefusedEventChange = {
   eventId?: string;
   title: string;
   fields: string[];
+  /** The queued entry's id: the same one refused twice (the app was closed before the queue was written) is kept once. */
+  entry?: string;
   /** A fee save's own id (282): the same one refused twice (the app was closed in between) is kept once. */
   feeRequest?: string;
+  /**
+   * One field (or the date with its times…) that someone else changed too (second audit E1): both
+   * versions, to pick one. `id`: the queued entry's, so the same one refused twice is kept once.
+   */
+  clash?: { id: string; unit: string; mine: Record<string, unknown>; theirs: Record<string, unknown>; editedAs?: 'gig' | 'quote'; personalGig?: Record<string, unknown> };
 };
 /**
  * A song or setlist made (or a setlist saved) with no signal that the server
@@ -258,9 +266,15 @@ export function keepRefused(
   reason?: 'changed' | 'cancelled',
 ): boolean {
   const list = readRefusedLiveOps(userId);
+  if (op.kind === 'eventChange' && op.clash && list.some((o) => o.kind === 'eventChange' && o.clash?.id === op.clash!.id)) return true;
   if (op.kind === 'eventChange' && op.feeRequest && list.some((o) => o.kind === 'eventChange' && o.feeRequest === op.feeRequest)) return true;
-  if (list.length >= REFUSED_LIMIT) return false;
+  // The same song or setlist filed by two tabs (one took the other's pass over): once.
+  if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
+  // Filed before the app was closed: the newer one takes its place (it has the edits made since).
+  const again = op.kind === 'eventChange' && op.entry ? list.findIndex((o) => o.kind === 'eventChange' && o.entry === op.entry) : -1;
+  if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
+  if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;
 }
 /** The person copied what they needed: this one goes (by its id). */

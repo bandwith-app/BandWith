@@ -13,6 +13,7 @@ import { personalFromPacks } from '../livePackStore';
 import { isOfflineError } from '../offline/networkErrors';
 import { applyNoteOps, queueLiveOp, readLiveOutbox } from '../liveOutbox';
 import { newLocalId, sessionUserId } from '../sessionUser';
+import { notKeptError, wordsNotKeptError } from '../notKept';
 import { t } from '@/lib/i18n';
 
 export const PERSONAL_BUCKET = 'personal-files';
@@ -96,27 +97,38 @@ export const savePersonalNote = async (
   body: string,
   id?: string,
   owner?: string | null,
+  /** A new note's id, the same at each try from the same sheet. */
+  newId?: string,
 ): Promise<{ error: unknown; queued?: true }> => {
   const text = body.trim().slice(0, 2000);
+  // A new note's id is made here and is the same if it waits: saved with the answer lost, it is still one
+  // note, and deleting it deletes it (final audit M5).
+  const noteId = id ?? newId ?? newLocalId();
   const me = await sessionUserId();
   if (owner !== undefined && (!me || me !== owner)) {
     return { error: new UserError(t('Sign in again to save this note.')) };
   }
   const queue = (isNew: boolean) => {
-    queueLiveOp(me!, { kind: 'note', id: id ?? newLocalId(), songId, anchor, body: text, isNew });
+    // The device full: nothing is kept, and it says so (the sheet stays with the words, final audit M7).
+    if (!queueLiveOp(me!, { kind: 'note', id: noteId, songId, anchor, body: text, isNew })) return { error: wordsNotKeptError() };
     changed(songId);
     return { error: null, queued: true as const };
   };
   if (waitingNew(me, id)) return queue(true);
   if (waitingChange(me, id)) return queue(false);
-  const res = id
+  let res: { data?: unknown; error: unknown } = id
     ? await (me
         ? supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).eq('user_id', me).select('id')
         : supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', id).select('id'))
-    : await supabase.from('song_personal_notes').insert({ song_id: songId, anchor, body: text, ...(me ? { user_id: me } : {}) });
+    : await supabase.from('song_personal_notes').insert({ id: noteId, song_id: songId, anchor, body: text, ...(me ? { user_id: me } : {}) });
+  // Tried before from this sheet, the answer lost: it is there, and takes the words as they are now.
+  const again = !id && !!newId && !!me && (res.error as { code?: string } | null)?.code === '23505';
+  if (again) {
+    res = await supabase.from('song_personal_notes').update({ body: text, anchor }).eq('id', noteId).eq('user_id', me!).select('id');
+  }
   if (res.error && me && isOfflineError(res.error)) return queue(!id);
   // An edit that matched no note (deleted on another device): nothing saved.
-  if (!res.error && id && !(Array.isArray(res.data) && res.data.length > 0)) {
+  if (!res.error && (id || again) && !(Array.isArray(res.data) && res.data.length > 0)) {
     return { error: new UserError(t('This note was deleted, maybe on another device. Nothing was saved.')) };
   }
   if (!res.error) changed(songId);
@@ -126,7 +138,7 @@ export const savePersonalNote = async (
 export const deletePersonalNote = async (songId: string, id: string): Promise<{ error: unknown; queued?: true }> => {
   const me = await sessionUserId();
   const queue = () => {
-    queueLiveOp(me!, { kind: 'noteDelete', id, songId });
+    if (!queueLiveOp(me!, { kind: 'noteDelete', id, songId })) return { error: notKeptError() };
     changed(songId);
     return { error: null, queued: true as const };
   };

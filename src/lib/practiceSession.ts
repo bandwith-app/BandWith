@@ -11,6 +11,7 @@
  * Every Practice also carries the song's score (case 46), its YouTube video
  * (49) and Spotify track (50), so the reader can show them.
  */
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { onPlayerEnded, playTrack, playerState, stopPlayer } from './audioPlayer';
 import { asSongChart, type SongChart } from './ireal';
@@ -54,6 +55,11 @@ export interface PracticeSession {
 let session: PracticeSession | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(() => {
+  session = null;
+  emit();
+});
 
 /** A Spotify track as a link (songs.spotify_id is an id; a pasted link is kept). */
 export function spotifyLink(idOrLink: string | null | undefined): string | null {

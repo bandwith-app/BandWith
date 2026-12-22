@@ -65,7 +65,7 @@ function ownedRehearsalApi(userId: string): OutboxApi {
     return res;
   };
   return {
-    save: async (note, before) => ((await mine()) ? settle(await rehearsalApi.save(note, before), note) : { error: notOwnerNow }),
+    save: async (note, before, edit) => ((await mine()) ? settle(await rehearsalApi.save(note, before, edit), note) : { error: notOwnerNow }),
     remove: async (id) => ((await mine()) ? settle(await rehearsalApi.remove(id)) : { error: notOwnerNow }),
     practised: async (id, user, value) => ((await mine()) ? settle(await rehearsalApi.practised(id, user, value)) : { error: notOwnerNow }),
     ok: async (id, value) => ((await mine()) ? settle(await rehearsalApi.ok(id, value)) : { error: notOwnerNow }),

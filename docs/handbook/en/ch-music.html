@@ -84,7 +84,7 @@
       <tr><td><b class="ui">Song title </b>*</td><td><b class="ui">Add song</b>, <b class="ui">Easy</b>, <b class="ui">Expert</b> › <b class="ui">Words</b> (<b class="ui">Title</b>)</td><td>The song's name. Required.</td></tr>
       <tr><td><b class="ui">Original artist</b></td><td><b class="ui">Add song</b>, <b class="ui">Easy</b>, <b class="ui">Expert</b> › <b class="ui">Words</b> (<b class="ui">Artist</b>)</td><td>Shown under the title everywhere and used to spot duplicates.</td></tr>
       <tr><td><b class="ui">Key</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Chords</b></td><td>Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control.</td></tr>
-      <tr><td><b class="ui">BPM</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>Tempo, up to 3 digits. Live's click uses it. <b class="ui">Tap</b> in time with the song to find it, or take it from the recording (see <a data-ref="transpose-and-tempo">Transpose a song and find its tempo</a>).</td></tr>
+      <tr><td><b class="ui">BPM</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>Tempo, up to 3 digits. Live's beat light uses it. <b class="ui">Tap</b> in time with the song to find it, or take it from the recording (see <a data-ref="transpose-and-tempo">Transpose a song and find its tempo</a>).</td></tr>
       <tr><td><b class="ui">Duration</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Timing</b> (<b class="ui">Length</b>)</td><td>Minutes and seconds, typed as 3:30 or 330. Used for setlist totals.</td></tr>
       <tr><td><b class="ui">Genre</b></td><td><b class="ui">Expert</b> › <b class="ui">Words</b></td><td>Tags to pick from the band's genres, or new ones typed in the field under them, like “Funk, Soul”. Genres filter the library when you build a setlist.</td></tr>
       <tr><td><b class="ui">Status</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Words</b></td><td><b class="ui">Ready</b> or <b class="ui">Learning</b>. A member's song starts as <b class="ui">Suggested</b>. <b class="ui">Options</b> on the song's page changes it too.</td></tr>
@@ -97,7 +97,7 @@
       <tr><td><b class="ui">Spotify</b></td><td><b class="ui">Easy</b> (<b class="ui">Add a recording</b>), <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b></td><td>A link to the song's Spotify track, like https://open.spotify.com/track/….</td></tr>
       <tr><td><b class="ui">Chords link</b></td><td><b class="ui">Expert</b> › <b class="ui">Chords</b></td><td>A link to a chord page (Ultimate Guitar, etc.). It is saved into the song's notes as “Chords: &lt;link&gt;”. Must start with https://.</td></tr>
       <tr><td><b class="ui">Band notes</b></td><td><b class="ui">Expert</b> › <b class="ui">Words</b></td><td>Notes the whole band reads: arrangement ideas, key changes. They show as a card above the song on its page.</td></tr>
-      <tr><td><b class="ui">Time signature</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4 (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</td></tr>
+      <tr><td><b class="ui">Time signature</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The beat light and the count-in use it. With none picked, the chord chart's, else 4/4 (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</td></tr>
       <tr><td><b class="ui">Count-in: clicks before you start</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td><b class="ui">1 bar</b> or <b class="ui">2 bars</b>, and the beat the band comes in on: <b class="ui">First note on beat 1</b> unless you move it with − and +.</td></tr>
       <tr><td><b class="ui">Played with a backing track</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>The band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</td></tr>
     </tbody>
@@ -763,7 +763,7 @@
       <tr><td>Read setlists and export them as PDF</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Create, edit, reorder, delete setlists</td><td>Yes</td><td>No</td></tr>
       <tr><td>Open Live on an upcoming gig, or Live on an upcoming rehearsal</td><td>Yes, as leader</td><td>Yes, as follower</td></tr>
-      <tr><td>Move the band's current song, reorder on stage, start the band's click</td><td>Yes</td><td>No: steps and clicks on their own phone only</td></tr>
+      <tr><td>Move the band's current song, reorder on stage, start the band's beat light</td><td>Yes</td><td>No: steps and runs the beat light on their own phone only</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Admins don't see members' notes or files. Members see only their own suggestions; admins see all of them.</aside>
@@ -795,7 +795,7 @@
     <li>Tap the strip to open the setlist. It shows <b class="ui">Live · …</b> with the date, the gig title, venue and city.</li>
     <li>The run of show: Load in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as <b class="ui">Next · …</b>; past ones fade.</li>
     <li>The <b class="ui">Setlist</b> with numbers, titles, key and duration. The current song is highlighted. Songs struck off for tonight are crossed out and counted beside <b class="ui">Setlist</b>.</li>
-    <li><b class="ui">Prev</b> and <b class="ui">Next</b> are at the bottom, with the click button between them and, for the admin who leads, <b class="ui">Play</b>.</li>
+    <li><b class="ui">Prev</b> and <b class="ui">Next</b> are at the bottom, with the <b class="ui">Beat light</b> button between them and, for the admin who leads, <b class="ui">Play</b>.</li>
     <li>To go back to the song, tap the tab named after your song view (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> or <b class="ui">Chord chart</b>), beside <b class="ui">Setlist</b>.</li>
     <li>Where there is room (a phone on its side, a tablet in landscape, a dual-screen device open like a book), the setlist stays in a column beside the song instead. Tap a song there to go to it.</li>
   </ul>
@@ -805,7 +805,7 @@
     <li><b class="ui">Text size</b>: − and + make the song's text smaller or bigger.</li>
     <li><b class="ui">Transpose</b>: − and + move the chords a semitone for yourself. Only your screen changes.</li>
     <li><b class="ui">Moving highlight</b>: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
-    <li><b class="ui">Click</b> and <b class="ui">Count-in</b>, under <b class="ui">For rehearsals</b> (see <a data-ref="stage-click">Use the click in Live</a> and <a data-ref="count-in">Count the band in</a>).</li>
+    <li><b class="ui">Beat light</b> and <b class="ui">Count-in</b>, under <b class="ui">For rehearsals</b> (see <a data-ref="stage-click">Use the beat light in Live</a> and <a data-ref="count-in">Count the band in</a>).</li>
     <li><b class="ui">My notes</b> shows your private notes over the band's version.</li>
     <li><b class="ui">Full screen</b> gives Live the whole screen: the phone's status bar goes and, in a browser, the browser's own bars where it allows it. The strip and the buttons stay.</li>
     <li><b class="ui">Exit live</b> closes Live.</li>
@@ -814,7 +814,7 @@
   <ul>
     <li>The same screen, with the rehearsal's title and date in the setlist.</li>
     <li>The setlist is the rehearsal's focus songs, in their order. With none picked it says <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
-    <li>Lyrics, chords, transpose, text size, the click and My notes work as on a gig.</li>
+    <li>Lyrics, chords, transpose, text size, the beat light and My notes work as on a gig.</li>
     <li>The admin leads and members follow, over the internet and over Bluetooth, as on a gig. Everyone on the rehearsal can open it.</li>
     <li>No run of show (no load in, soundcheck, show or end times) and no striking songs off for tonight.</li>
   </ul>
@@ -859,7 +859,7 @@
     <li>Without internet and no copy on the device, it says <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> with <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Leads: starts each song with <b class="ui">Play</b>, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click (see <a data-ref="lead-stage-mode">Lead the band in Live</a>).</div>
+    <div data-role="admin">Leads: starts each song with <b class="ui">Play</b>, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's beat light (see <a data-ref="lead-stage-mode">Lead the band in Live</a>).</div>
     <div data-role="member">Follows the leader, looks at another song for a moment, or stays on their own (see <a data-ref="follow-in-stage-mode">Follow the leader in Live</a>).</div>
     <div data-role="deputy">No Live for subs: once booked, they only read the setlist of that gig and the songs of its rehearsals.</div>
   </div>
@@ -889,7 +889,7 @@
     <li>Members who open Live later catch up on the current song.</li>
     <li>A new order applies to everyone, also members who are on their own, and is saved to the gig's setlist. The gig behind Live shows it at once.</li>
     <li>Closing Live saves a move still waiting for its save.</li>
-    <li>Closing Live also ends a count-in, a click and a song you started with <b class="ui">Play</b>, on every phone, over the internet and over Bluetooth.</li>
+    <li>Closing Live also ends a count-in, the beat light and a song you started with <b class="ui">Play</b>, on every phone, over the internet and over Bluetooth.</li>
     <li>If several admins lead at once, the newest move wins.</li>
     <li>Striking a song off is for tonight only: the gig's setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers the struck songs for that gig if you close Live and open it again.</li>
   </ul>
@@ -911,29 +911,29 @@
     <li><b class="ui">Offline</b> means nothing can reach your phone right now.</li>
   </ul>
 
-  <h3 id="art-stage-click" data-roles="admin,member">Use the click in Live</h3>
-  <p>The click is a visual metronome around the screen edge, in time across the band's phones.</p>
+  <h3 id="art-stage-click" data-roles="admin,member">Use the beat light in Live</h3>
+  <p>The beat light is a visual metronome around the screen edge, in time across the band's phones.</p>
   <ol class="steps">
-    <li>In Live, tap <b class="ui">Options</b>. Under <b class="ui">For rehearsals</b>, tap <b class="ui">Click</b> (<b class="ui">Start the click</b>).</li>
+    <li>In Live, tap <b class="ui">Options</b>. Under <b class="ui">For rehearsals</b>, tap <b class="ui">Beat light</b> (<b class="ui">Start the beat light</b>).</li>
     <li>A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.</li>
-    <li>Tap <b class="ui">Click</b> again (<b class="ui">Stop the click</b>) to stop. In the setlist (tap the strip), the same button sits between <b class="ui">Prev</b> and <b class="ui">Next</b> and shows the song's BPM.</li>
+    <li>Tap <b class="ui">Beat light</b> again (<b class="ui">Stop the beat light</b>) to stop. In the setlist (tap the strip), the same button sits between <b class="ui">Prev</b> and <b class="ui">Next</b> and shows the song's BPM.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Who starts it</th><th>What happens</th></tr></thead>
     <tbody>
-      <tr><td>Admin</td><td>The click runs on every phone in Live, in time with the leader's phone.</td></tr>
-      <tr><td>Member</td><td>The click runs on the member's own phone only.</td></tr>
-      <tr><td>Member, while the leader's click runs</td><td>The button hides or shows it on the member's phone (<b class="ui">Hide the click on this phone</b>, <b class="ui">Show the click</b>).</td></tr>
+      <tr><td>Admin</td><td>The beat light runs on every phone in Live, in time with the leader's phone.</td></tr>
+      <tr><td>Member</td><td>The beat light runs on the member's own phone only.</td></tr>
+      <tr><td>Member, while the leader's beat light runs</td><td>The button hides or shows it on the member's phone (<b class="ui">Hide the beat light on this phone</b>, <b class="ui">Show the beat light</b>).</td></tr>
     </tbody>
   </table>
   <ul>
-    <li>The click is visual only: there is no sound. It doesn't block taps on the screen.</li>
+    <li>The beat light is visual only: there is no sound. It doesn't block taps on the screen.</li>
     <li>The beats in a bar come from the song's <b class="ui">Time signature</b>, else from its chord chart, else 4/4. In 6/8 and 12/8 it flashes on the dotted beats. To count the band in, see <a data-ref="count-in">Count the band in</a>.</li>
-    <li>A song without a BPM can't start a click (<b class="ui">No BPM for this song</b>). Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
-    <li>Moving to another song hides the click for the song before.</li>
-    <li>When the leader closes Live, the band's click stops on every phone, over the internet and over Bluetooth.</li>
+    <li>A song without a BPM can't start the beat light (<b class="ui">No BPM for this song</b>). Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
+    <li>Moving to another song hides the beat light for the song before.</li>
+    <li>When the leader closes Live, the band's beat light stops on every phone, over the internet and over Bluetooth.</li>
     <li>Phones keep in time to about 20–40 ms: right for a count-in and a tempo reference, not for an in-ear click.</li>
-    <li>With no internet, the leader's click still reaches the phones linked to the leader's over Bluetooth, in the iPhone, iPad and Android apps. A line in Live then says <b class="ui">Connected to the leader's phone</b>. If the leader stays out of reach for more than 10 seconds, the click stops on your phone; it comes back on the beat when they are in reach again. On the web the band's click needs the internet (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>).</li>
+    <li>With no internet, the leader's beat light still reaches the phones linked to the leader's over Bluetooth, in the iPhone, iPad and Android apps. A line in Live then says <b class="ui">Connected to the leader's phone</b>. If the leader stays out of reach for more than 10 seconds, the beat light stops on your phone; it comes back on the beat when they are in reach again. On the web the band's beat light needs the internet (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>).</li>
   </ul>
 
   <h2>Count-in and Follow the tempo</h2>
@@ -950,7 +950,7 @@
   </ol>
   <ul>
     <li>With no time signature picked, the song uses its chord chart's (the editor says <b class="ui">From the chord chart.</b>), else 4/4.</li>
-    <li>The click and the count-in follow the time signature: 6/8, 9/8 and 12/8 are counted in dotted beats, as musicians count them.</li>
+    <li>The beat light and the count-in follow the time signature: 6/8, 9/8 and 12/8 are counted in dotted beats, as musicians count them.</li>
     <li>The <b class="ui">BPM</b> is the beat you count: quarter notes in 4/4, 3/4, 5/8 or 7/8, the dotted beats in 6/8, 9/8 and 12/8. In /8 time the editor says which under the time signature. A song that takes 6/8 from its chord chart, with none picked here, keeps its BPM on every eighth note.</li>
   </ul>
   <div class="roles">
@@ -983,7 +983,7 @@
     <li>With <b class="ui">2 bars</b> set on the song, the first bar counts in half time and the second in time.</li>
     <li>A song that starts before beat 1 (for example <b class="ui">First note on beat 4</b>) gets <b class="ui">GO</b> on its first note, not on 1.</li>
     <li>The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under <b class="ui">For the whole band</b> in the count-in options, and every phone in the band counts that way.</li>
-    <li>As the count ends, the song starts from bar 1 on every phone and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the click is running, it goes on in time. The count-in never starts the click by itself.</li>
+    <li>As the count ends, the song starts from bar 1 on every phone and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
     <li>Each phone has its own options, kept on the device: in Live, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is on the same row as <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
     <li>A song set as <b class="ui">Played with a backing track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
     <li>While the stage manager plays the songs' audio, <b class="ui">Play</b> is still there: the stage manager's file starts with the band, after the count.</li>
@@ -997,7 +997,7 @@
     <li>Every phone needs Bluetooth on and the gig opened once with internet beforehand (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>). In a browser the count-in needs the internet.</li>
     <li>A phone that links in the middle of a count joins on the right beat, never from the top. If it links too late, it shows nothing.</li>
     <li>If the leader goes out of reach during the count, the countdown runs on to <b class="ui">GO</b> by itself. A count still on screen after 10 seconds out of reach goes away.</li>
-    <li>Every phone needs the latest version of BandWith. A phone on an older version keeps following the songs and the click over Bluetooth, but shows no countdown without internet; with the leader on an older version, no phone does.</li>
+    <li>Every phone needs the latest version of BandWith. A phone on an older version keeps following the songs and the beat light over Bluetooth, but shows no countdown without internet; with the leader on an older version, no phone does.</li>
     <li>If the leader loses the internet in the middle of a count, <b class="ui">Stop the count-in</b> doesn't reach a member who is still online: that phone counts on to <b class="ui">GO</b>.</li>
   </ul>
   <div class="roles">
@@ -1092,7 +1092,7 @@
   <div class="devnote" data-devices="web">On a laptop in the browser, the browser keeps the audio: use the same browser and don't clear its data before the gig. Google Drive links download too, when the file is shared as “Anyone with the link”.</div>
 
   <h3 id="art-stage-bluetooth-sync" data-roles="admin,member">Live without internet (Bluetooth)</h3>
-  <p>In the iPhone, iPad and Android apps, the admin's phone also sends the current song, the order, the click, the count-in and the place in the song (Follow the tempo) over Bluetooth. Members' phones nearby pick it up with no pairing and no internet.</p>
+  <p>In the iPhone, iPad and Android apps, the admin's phone also sends the current song, the order, the beat light, the count-in and the place in the song (Follow the tempo) over Bluetooth. Members' phones nearby pick it up with no pairing and no internet.</p>
   <p class="steps-title">Get ready before the gig</p>
   <ol class="steps">
     <li>Everyone gets the setlist on their phone: a yes to the download (see <a data-ref="live-mode-offline">Use Live without signal</a>) or opening the gig once while online. The gig's Bluetooth key comes with it.</li>
@@ -1105,11 +1105,11 @@
     <li><b class="ui">Allow Bluetooth to stay with the band when the internet drops.</b> (the leader sees <b class="ui">Allow Bluetooth so the band can follow you when the internet drops.</b>): BandWith isn't allowed to use Bluetooth. Tap the button beside it: <b class="ui">Open Settings</b> on iPhone and iPad, <b class="ui">Allow</b> on Android. This line shows while the internet works too.</li>
     <li><b class="ui">Bluetooth is off: turn it on in Control Center to stay in sync without internet.</b> on iPhone and iPad. On Android it says <b class="ui">Bluetooth is off: turn it on to stay in sync without internet.</b>, with a <b class="ui">Turn on</b> button.</li>
     <li><b class="ui">Not connected: ask the leader to open Live</b>: your phone hasn't found the leader's yet. The leader sees <b class="ui">No phones connected yet: ask the band to open Live</b>.</li>
-    <li><b class="ui">This phone has an older setlist: connect to the internet once to follow the leader.</b> This shows when songs were added or removed after the phone last loaded the setlist. A new order alone is fine. Until then this phone doesn't follow the leader's songs. The leader's click, count-in and Follow the tempo still reach it over Bluetooth for as long as the leader's phone is in reach. Go to the leader's song by hand: the click and Follow the tempo show on that song.</li>
+    <li><b class="ui">This phone has an older setlist: connect to the internet once to follow the leader.</b> This shows when songs were added or removed after the phone last loaded the setlist. A new order alone is fine. Until then this phone doesn't follow the leader's songs. The leader's beat light, count-in and Follow the tempo still reach it over Bluetooth for as long as the leader's phone is in reach. Go to the leader's song by hand: the beat light and Follow the tempo show on that song.</li>
     <li><b class="ui">This phone's time and the leader's are far apart: set both to automatic date and time.</b> The leader's messages carry its time; one far ahead of this phone's isn't followed, since a phone could fake it.</li>
     <li><b class="ui">This phone can't follow the leader without internet.</b> (the leader sees <b class="ui">This phone can't lead the band without internet.</b>): this phone's Bluetooth can't do it.</li>
     <li>While a line says <b class="ui">Leader not verified yet: connect to the internet once to check it.</b> or <b class="ui">Leader not verified yet: ask the leader to connect to the internet once.</b>, the phone follows the songs but gets no count-in without internet. One trip online with Live open clears it: the member's phone for the first line, the leader's for the second.</li>
-    <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the click, and shows no countdown without internet (see <a data-ref="count-in">Count the band in</a>).</li>
+    <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the beat light, and shows no countdown without internet (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
   <aside class="note privacy">Each gig has its own secret key, given only to the band's active members. Only phones with the key find the leader and accept its messages.</aside>
   <div class="devnote" data-devices="web">No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.</div>
@@ -1121,7 +1121,7 @@
   <div class="devnote" data-devices="tablet">Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> is in the rail; on gig day it is the rail's main action. Live itself hides the rail.</div>
   <div class="devnote" data-devices="duoLaptop">Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work.</div>
-  <div class="devnote" data-devices="web">Live sync over the internet and the click work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. <b class="ui">Full screen</b> also hides the browser's own bars where the browser allows it.</div>
+  <div class="devnote" data-devices="web">Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. <b class="ui">Full screen</b> also hides the browser's own bars where the browser allows it.</div>
   <p>A setlist with no lyrics and no chord charts keeps a simpler layout on every device: the run of show and the setlist, with <b class="ui">Full screen</b> and <b class="ui">Exit full screen</b>. Android Back and Escape leave Live first, not the gig underneath.</p>
 
   <h2>Without signal</h2>
@@ -1248,15 +1248,15 @@
     <dt>Does the band get a notification for every song I move?</dt>
     <dd>No. Nothing is sent until you save. Then each person gets one push summing up what changed.</dd>
     <dt>Does Live work without internet?</dt>
-    <dd>Yes. In the phone and tablet apps, say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the click and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but a gig you opened while online still opens in Live from its copy.</dd>
+    <dd>Yes. In the phone and tablet apps, say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but a gig you opened while online still opens in Live from its copy.</dd>
     <dt>Does my phone download the setlists without asking?</dt>
     <dd>No. The first time, a sheet asks. Choose <b class="ui">Download and keep it automatic</b> and the next setlists come down by themselves. It can be changed anytime in Settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Do the setlists on my phone include fees or contracts?</dt>
     <dd>No. Only lyrics, chords, structures, voice parts, the band's chart PDFs and your own notes and files. Fees, contracts, quotes and other members' notes never go on the phone.</dd>
     <dt>Why are some lines of the lyrics dimmed?</dt>
     <dd><b class="ui">My part</b> is on: the lines you don't sing are dimmed a little. Tap <b class="ui">Everyone</b> at the top of the song to see them all.</dd>
-    <dt>Can I hear the click?</dt>
-    <dd>No. The click is visual: a glow around the screen edge on each beat.</dd>
+    <dt>Can I hear the beat light?</dt>
+    <dd>No. The beat light is visual only: a glow around the screen edge on each beat.</dd>
     <dt>Why does my phone stop following the leader?</dt>
     <dd>A look at another song (<b class="ui">Prev</b>, <b class="ui">Next</b>, a swipe or the setlist) lasts 8 seconds: then your screen goes back to the leader's song by itself, or tap <b class="ui">Back now</b>. If you tapped <b class="ui">Stay here</b> or <b class="ui">Following</b>, you are on your own until you tap <b class="ui">Follow</b>.</dd>
     <dt>What happens to a suggested song that the admin rejects?</dt>

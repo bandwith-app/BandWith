@@ -8,6 +8,7 @@
  *  - the to-dos through syncEventTasks.
  * Offline, the change is queued like the Edit page's (update_event).
  */
+import { accountEpoch } from '@/lib/deviceAccount';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -20,11 +21,13 @@ import { isCancelledNow, type EditedAs } from './cancelledMeanwhile';
 import { enqueueMutation, eventChangeWaiting, isOfflineEventId, rereadSyncQueue, waitingFees } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
-import { addedAgain } from './editPageSave';
+import { addedAgain, lineupLeavers, newLineupLeaving, type LineupLeaving } from './editPageSave';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
+import { editToQueue, hasRowChange, type EventRow, type RowEdit } from '@/lib/eventRowChange';
+import { saveRowAsking } from '@/lib/changedMeanwhile';
 
 /**
  * `offline`: kept on this device, sent later. With signal too, when the server gave no answer
@@ -32,7 +35,11 @@ import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
  * `feesSaved`: the musicians' fees of a lineup edit went in, even when a later step failed:
  * the sheet's retry starts from them (else it would meet its own fees as "Changed elsewhere").
  */
-export type EditSaveResult = { error: Error | null; offline?: boolean; online?: boolean; feesSaved?: boolean };
+export type EditSaveResult = {
+  error: Error | null; offline?: boolean; online?: boolean; feesSaved?: boolean;
+  /** The event's own fields as they are now, and what this save wrote of them. */
+  row?: EventRow; written?: EventRow;
+};
 
 /** A fee changed since the sheet loaded it (12-20 #118(b)): nothing was written. */
 export type StaleFeeError = UserError & { stale: true };
@@ -63,12 +70,14 @@ async function queueEdit(
   feeSave?: FeeSave,
   behind?: boolean,
   editedAs?: EditedAs | null,
+  opened?: EventRow,
 ): Promise<EditSaveResult> {
   const hasExtras = !!extras && Object.keys(extras).length > 0;
   const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
   await enqueueMutation('update_event', {
     eventId,
     updates: onlyExtras ? {} : { ...updates, _isPendingSync: true },
+    ...(opened ? { opened } : {}),
     ...(onlyExtras ? { extrasOnly: true } : {}),
     ...(hasExtras ? { extras } : {}),
     ...(feeSave ? { feeSave } : {}),
@@ -90,16 +99,27 @@ async function cancelledSince(eventId: string, openedAs?: EditedAs | null): Prom
   return new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
 }
 
-/** The event row: one card's fields. */
-export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string, openedAs?: EditedAs | null): Promise<EditSaveResult> {
+/**
+ * The event row: one card's fields, only over the ones the card opened with (second audit E1). One
+ * someone else changed too is asked, or goes to "Not saved" with both versions when it is sent later.
+ */
+export async function saveEventFields(eventId: string, edit: RowEdit, title: string, openedAs?: EditedAs | null): Promise<EditSaveResult> {
+  let asked = false;
+  const queue = async (behind?: boolean): Promise<EditSaveResult> => {
+    // Theirs picked for all of it, then no signal: nothing is left to send.
+    const kept = asked && !hasRowChange(edit.updates) ? { error: null } : await queueEdit(eventId, edit.updates, title, undefined, undefined, behind, openedAs, editToQueue(edit).opened);
+    return asked ? { ...kept, row: { ...edit.opened, ...edit.updates }, written: edit.updates } : kept;
+  };
   // An earlier change of it still in the queue goes first: sent now, the older one would land on top.
   const behind = await eventChangeWaiting(eventId, ['row']);
-  if (offlineNow() || behind) return queueEdit(eventId, patch, title, undefined, undefined, behind, openedAs);
+  if (offlineNow() || behind) return queue(behind);
   const off = await cancelledSince(eventId, openedAs);
   if (off) return { error: off };
-  const { error } = await updateEvent(eventId, patch as any);
-  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title, undefined, undefined, undefined, openedAs);
-  return { error };
+  const out = await saveRowAsking(eventId, title, edit, { picked: (next) => { edit = next; asked = true; } });
+  if (!out) return { error: new UserError(t('Not saved')) };
+  edit = out.edit;
+  if (out.kind === 'error') return isOfflineError(out.error) ? queue() : { error: out.error as Error };
+  return { error: null, row: out.row, written: edit.updates };
 }
 
 /**
@@ -160,6 +180,8 @@ export interface LineupEditContext {
    * is added to it (they would be invited to a gig that is off), online and from the queue. null: not checked.
    */
   editedAs?: EditedAs | null;
+  /** Who an earlier save of this sheet took off, kept by the sheet: its next save still tells them (second audit E2). */
+  leaving?: LineupLeaving;
 }
 
 /**
@@ -173,29 +195,36 @@ export async function saveLineupEdit(
   wanted: LineupRow[],
   eventPatch: Record<string, unknown> | null,
 ): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean; otherFee?: string[] }> {
+  const epoch = accountEpoch();
   const none = { added: [] as string[], removed: [] as string[] };
   const onlyNew = !!ctx.fees;
+  const memo = ctx.leaving ?? newLineupLeaving();
+  // An earlier save did not know yet who had left: looked at again first.
+  await memo.again?.();
+  // Taken off by that save, whose later step failed: ticked again, they are new.
+  const loadedIds = ctx.loadedIds?.filter((id) => !memo.off.includes(id));
   const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
   const behind = await eventChangeWaiting(ctx.eventId, eventPatch && Object.keys(eventPatch).length > 0 ? ['lineup', 'row'] : ['lineup']);
   const feesOf = (): Record<string, number> => Object.fromEntries(wanted.filter((r) => r.fee).map((r) => [r.user_id, Number(r.fee) || 0]));
+  const from = { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, noticeId: memo.noticeId };
   // Queued, the invites go with the sync, to whoever this edit added (#742 R4).
   const queued = (): QueuedEventExtras => {
-    const ids = ctx.loadedIds ? wanted.map((r) => r.user_id).filter((id) => id !== ctx.actorId && !ctx.loadedIds!.includes(id)) : [];
+    const ids = loadedIds ? wanted.map((r) => r.user_id).filter((id) => id !== ctx.actorId && !loadedIds.includes(id)) : [];
     return {
       lineup: wanted,
-      ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
+      ...(loadedIds ? { lineupBase: loadedIds } : {}),
       ...(onlyNew ? { lineupOnlyNew: true, lineupSheet: { title: ctx.title, symbol: ctx.fees?.symbol, names: ctx.fees?.lineup } } : {}),
       ...(ids.length > 0
         ? { invite: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids, memberFees: feesOf(), feeTbd: !!ctx.feeTbd } }
         : {}),
       // And the notice to whoever it takes off.
-      ...(!ctx.loadedIds || ctx.loadedIds.some((id) => id !== ctx.actorId && !wanted.some((r) => r.user_id === id))
-        ? { removal: newQueuedRemoval({ bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName }) }
+      ...(!loadedIds || memo.leaving.length > 0 || loadedIds.some((id) => id !== ctx.actorId && !wanted.some((r) => r.user_id === id))
+        ? { removal: newQueuedRemoval({ ...from, ids: memo.leaving }) }
         : {}),
     };
   };
   if (ctx.fees && waiting && !madeOnWaiting(ctx.fees, waiting)) return { ...notOnWaiting(), ...none };
-  const again = addedAgain(waiting, ctx.loadedIds, wanted.map((r) => ({ id: r.user_id, fee: r.fee, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name })));
+  const again = addedAgain(waiting, loadedIds, wanted.map((r) => ({ id: r.user_id, fee: r.fee, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name })));
   const members = [...(ctx.fees?.members ?? []), ...again];
   const feeSave = ctx.fees && members.length > 0 ? newFeeSave({ ...ctx.fees, members, title: ctx.title }) : undefined;
   const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave, behind, ctx.editedAs);
@@ -214,30 +243,50 @@ export async function saveLineupEdit(
     saved = { feesSaved: true };
   }
 
-  const { data: existingRows, error: readErr } = await supabase
-    .from('event_members')
-    .select('user_id, status, role')
-    .eq('event_id', ctx.eventId);
-  if (readErr) {
-    if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), undefined, undefined, ctx.editedAs)), ...none };
-    return { error: new Error(readErr.message), ...none, ...saved };
+  const leavers = lineupLeavers(ctx.eventId, wanted.map((r) => r.user_id), loadedIds, ctx.actorId);
+  const told = new Set<string>();
+  /**
+   * Who has left is told, whatever happens to the rest of the save: tried again, they are not on the
+   * lineup any more. `lost`: the answer was lost, and with no way to look the queue tells them, and the next save looks again.
+   */
+  const tellLeft = async (lost = false): Promise<void> => {
+    await leavers.settle().catch(() => {});
+    memo.off = [...new Set([...memo.off, ...leavers.takenOff()])];
+    memo.leaving = [...new Set([...memo.leaving, ...leavers.leaving()])];
+    memo.again = lost && leavers.unsettled() ? () => tellLeft(true) : undefined;
+    const to = leavers.toldOff().filter((id) => !told.has(id));
+    to.forEach((id) => told.add(id));
+    try {
+      if (lost) await leavers.handOver(from);
+      if (to.length > 0) await notifyEventMembersRemoved(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.eventType, ctx.actorId, ctx.actorName, to, memo.noticeId);
+    } catch (err) {
+      console.error('Notify error:', err);
+    }
+  };
+
+  let existing: { user_id: string; status?: string | null; role?: string | null }[];
+  try {
+    existing = await leavers.takeOut();
+  } catch (err) {
+    // Nobody was asked to leave: it was the lineup that could not be read.
+    if (isOfflineError(err) && !leavers.unsettled()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), undefined, undefined, ctx.editedAs)), ...none };
+    // Refused, they are still on it. No answer, they may have left.
+    await tellLeft(isOfflineError(err));
+    return { error: new Error((err as { message?: string } | null)?.message), ...none, ...saved };
   }
-  const existing = (existingRows || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));
   const roleOf = new Map(existing.map((r) => [r.user_id, r.role ?? null]));
-  const diff = lineupDiff(existing, wanted, ctx.loadedIds);
+  const diff = lineupDiff(existing, wanted, loadedIds);
   const removed = diff.removed;
   // No role given: the one already on the lineup stays. A gig's fees went on their own (above).
   const rows = diff.rows
     .filter((r) => !onlyNew || !statusOf.has(r.user_id))
     .map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
-
-  if (removed.length > 0) {
-    const { error } = await supabase.from('event_members').delete().eq('event_id', ctx.eventId).in('user_id', removed);
-    if (error) return { error: new Error(error.message), ...none, ...saved };
-  }
   const { error: upErr } = await saveEventLineup(ctx.eventId, rows);
-  if (upErr) return { error: upErr, ...none, ...saved };
+  if (upErr) {
+    await tellLeft();
+    return { error: upErr, ...none, ...saved };
+  }
 
   // The fee that follows the lineup. Refused, the people are saved all the
   // same: they are told now, then the error goes back (#742 R1).
@@ -247,11 +296,10 @@ export async function saveLineupEdit(
   // Someone this editor added who is already on the lineup with an unanswered
   // invite was written by an earlier try of this same save that then failed
   // (the fee, say) before anyone was told: they are told now (Dec 20 feedback 78).
-  const loaded = ctx.loadedIds ? new Set(ctx.loadedIds) : null;
+  const loaded = loadedIds ? new Set(loadedIds) : null;
   const added = diff.rows
     .map((r) => r.user_id)
     .filter((id) => id !== ctx.actorId && (!statusOf.has(id) || (!!loaded && !loaded.has(id) && statusOf.get(id) === 'pending')));
-  const removedTold = removed.filter((id) => id !== ctx.actorId && statusOf.get(id) !== 'declined');
   let invitesFailed = false;
   if (added.length > 0) {
     const memberFees = feesOf();
@@ -266,15 +314,10 @@ export async function saveLineupEdit(
           once: true,
         }),
       ctx.actorId,
+      { epoch },
     ));
   }
-  try {
-    if (removedTold.length > 0) {
-      await notifyEventMembersRemoved(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.eventType, ctx.actorId, ctx.actorName, removedTold);
-    }
-  } catch (err) {
-    console.error('Notify error:', err);
-  }
+  await tellLeft();
   // Added by another admin meanwhile, with their fee: it stays, and the sheet says so.
   const otherFee = onlyNew && loaded ? await otherFees(ctx.eventId, wanted.filter((r) => statusOf.has(r.user_id) && !loaded.has(r.user_id))) : [];
   return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}), ...(otherFee.length > 0 ? { otherFee } : {}) };

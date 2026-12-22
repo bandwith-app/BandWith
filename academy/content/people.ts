@@ -134,7 +134,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'You are new to BandWith',
           items: [
-            'Open the invite link from the message or email. Or, on the welcome screen, tap **I have an invite code**, paste the code or link in **Invite code or link** and tap **Join**.',
+            'Open the invite link from the message or email. Or, on the welcome screen, tap **Join my band (invite or email)**, paste the code or link in **Invite code or link** and tap **Join**.',
             'Check the band card and tap **Accept & continue** (or **Decline invitation**).',
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
@@ -424,7 +424,7 @@ const people: AreaModule = {
       keywords: ['find a sub', 'ask sub', 'replace member', 'cover gig', 'deputy', 'WhatsApp'],
       related: ['deputies', 'deputy-reply-page', 'deputy-notifications', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**). Later, an admin can ask those not asked yet from the rehearsal’s page (**Subs for this rehearsal**).' },
+        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**). Later, an admin can ask those not asked yet from the rehearsal’s page (**Subs for this rehearsal**). A sub who said no is back in that list when the rehearsal gets a new date, with **Said no to the old date**: tap **Ask** to ask again. While the gig is cancelled, nobody can be asked.' },
         {
           type: 'steps',
           items: [

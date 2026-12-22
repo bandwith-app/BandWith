@@ -101,7 +101,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mostra l’accordo successivo**", "**Disattivata**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
           ["**Accordi semplificati**", "Attiva, gli accordi di passaggio (un movimento o meno) spariscono dalla griglia accordi e dal testo su questo dispositivo; l’accordo prima continua. All’inizio è disattivata."],
           ["**Connessione**", "**Internet** e **Bluetooth**: un punto acceso vuol dire che quel collegamento con la band funziona adesso."],
-          ["**Per le prove**", "**Click** avvia o ferma il click. **Conteggio** apre le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
+          ["**Per le prove**", "**Luce del tempo** avvia o ferma la luce del tempo. **Conteggio** apre le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
           ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
           ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
@@ -391,7 +391,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Una base il cui tempo cambia ha bisogno dei suoi cambi di tempo segnati: dove parte la musica, e ogni accelerazione o rallentamento nel file. Con questi l’evidenziazione, gli accordi, il click e il conteggio seguono la base battuta per battuta su ogni telefono.",
+        text: "Una base il cui tempo cambia ha bisogno dei suoi cambi di tempo segnati: dove parte la musica, e ogni accelerazione o rallentamento nel file. Con questi l’evidenziazione, gli accordi, la luce del tempo e il conteggio seguono la base battuta per battuta su ogni telefono.",
       },
       {
         type: "steps",
@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Esperto** › **Tempi**."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "“Imposta dov’è la battuta 1, in Cambi di tempo.” apre **Cambi di tempo**. L’app può trovarla nella traccia."],
-          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
           ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Modificare il testo mantiene i tempi di ogni riga che resta (una parola corretta li tiene tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Riga 9 · Batti di nuovo il suo tempo”.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
           ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le parti del brano che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "“Segna le parti del brano che suona questa traccia, in Parti del brano nella registrazione.” apre **Parti del brano nella registrazione**."],
         ],

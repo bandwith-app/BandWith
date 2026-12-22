@@ -36,6 +36,14 @@ vi.mock('@/lib/services/cancelledMeanwhile', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/cancelledMeanwhile')>()),
   isCancelledNow: async () => mocks.cancelledNow,
 }));
+// The fields are compared in eventRowSave.test.ts: here, only what the card sends.
+vi.mock('@/lib/services/eventRowSave', () => ({
+  rowClashes: async () => [],
+  saveEventRow: async (id: string, edit: { updates: Record<string, unknown> }) => {
+    const { error } = await mocks.updateEvent(id, edit.updates);
+    return error ? { kind: 'error', error } : { kind: 'saved', row: edit.updates };
+  },
+}));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));

@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Você vem?**: o cartão de resposta para os membros convidados (veja [[answer-a-rehearsal-invite]]).",
-            "**Abrir o Live**, o botão de play no canto superior direito (na barra lateral num aparelho de duas telas), nos ensaios futuros (no dia do ensaio é o botão grande embaixo): as músicas em foco com letra, acordes e clique, com o admin guiando. Veja [[stage-mode]].",
+            "**Abrir o Live**, o botão de play no canto superior direito (na barra lateral num aparelho de duas telas), nos ensaios futuros (no dia do ensaio é o botão grande embaixo): as músicas em foco com letra, acordes e a luz do tempo, com o admin guiando. Veja [[stage-mode]].",
             "Blocos de horário: **INÍCIO**, **FIM** e **DURAÇÃO** (quantas horas). O local fica sob o título, com **MAPA**.",
             "**Cabine**, abaixo das músicas em foco (admins): deixe um membro tocar o áudio das músicas e mover a tela de todos só neste ensaio. Veja [[stage-manager]].",
             "**PRESENÇA**: quem foi convidado e o que respondeu.",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
             { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
-            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, uma nova data, hora ou local e o cancelamento, no app ou por e-mail. As músicas ficam na página dele; músicas novas chegam aos substitutos no BandWith como notificação, sem e-mail. Responde **Eu vou** ou **Não posso**. Os outros ensaios da banda continuam ocultos." },
+            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, uma nova data, hora ou local e o cancelamento, no app ou por e-mail. Se o ensaio se repete, ele vê com que frequência e até quando, e todas as datas vão para o calendário dele. As músicas ficam na página dele; músicas novas chegam aos substitutos no BandWith como notificação, sem e-mail. Responde **Eu vou** ou **Não posso**. Se ele disse não e a data mudar, a banda pode perguntar de novo. Se o show for cancelado, os ensaios dele também são cancelados para ele; quando o show é retomado, ele é consultado de novo sobre os ensaios que ainda vão acontecer antes do show. Os outros ensaios da banda continuam ocultos." },
           ],
         },
         {
@@ -530,6 +530,7 @@ const together: AreaText = {
           type: "list",
           title: "O que você vê ao votar",
           items: [
+            "Se o ensaio se repete, como: por exemplo “Repete toda semana até 16 de mar.”. Seu voto vale só para a primeira data.",
             "O lugar e a sua parte da sala (“Blackbox Studios · $12 cada um”) e as músicas em foco.",
             "“{answered} de {total} responderam” e o prazo de votação, quando houver.",
             "Em **Respostas**, quem votou em qual data, assim que alguém tiver votado.",
@@ -577,6 +578,7 @@ const together: AreaText = {
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
             "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele. Se as músicas não puderam ser salvas, a página do ensaio diz quantas faltam, com **Tentar de novo**.",
             "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
+            "Se o ensaio se repete, um voto não é um sim para a série inteira: todos menos você são consultados uma vez para todas as datas, e a notificação diz com que frequência ele se repete e até quando.",
             "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
           ],
         },

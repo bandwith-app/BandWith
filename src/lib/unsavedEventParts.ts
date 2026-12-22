@@ -11,12 +11,17 @@
  * One try at a time per event, kept here and not on the card: a page closed
  * and opened again during a slow one cannot start a second (double invites).
  *
- * Kept for this app session (the page reads it; nothing to sync).
+ * Kept for this app session (the page reads it; nothing to sync), and only for
+ * the account that saved the event: Try again never runs as the next one.
  */
 import { useSyncExternalStore } from 'react';
+import { accountEpoch, onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { UserError } from '@/lib/userError';
+
+/** Thrown by a part's `retry` when no try can ever save it: the part leaves, and the card says these words. */
+export class PartRefused extends UserError {}
 
 export type UnsavedPartKey = 'lineup' | 'invites' | 'subs' | 'tasks' | 'setlist' | 'stage';
 
@@ -48,6 +53,13 @@ const finished = new Map<string, number>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const NONE: UnsavedPart[] = [];
+const forgetAll = () => {
+  store.clear();
+  running.clear();
+  finished.clear();
+  emit();
+};
+onDeviceAccountLeaves(forgetAll);
 
 /** Puts the parts not saved for an event (replaces what was kept for it). */
 export function keepUnsavedParts(eventId: string, parts: UnsavedPart[]): void {
@@ -57,8 +69,12 @@ export function keepUnsavedParts(eventId: string, parts: UnsavedPart[]): void {
   emit();
 }
 
-/** Keeps one part, in place of the one of its kind; the others stay. */
-export function putUnsavedPart(eventId: string, part: UnsavedPart): void {
+/**
+ * Keeps one part, in place of the one of its kind; the others stay. `epoch`: accountEpoch() as
+ * the save began; the account left meanwhile: nothing is kept for the next one.
+ */
+export function putUnsavedPart(eventId: string, part: UnsavedPart, epoch = accountEpoch()): void {
+  if (epoch !== accountEpoch()) return;
   keepUnsavedParts(eventId, [...unsavedParts(eventId).filter((p) => p.key !== part.key), part]);
 }
 
@@ -101,6 +117,7 @@ export function unsavedParts(eventId: string | null | undefined): UnsavedPart[] 
 export function retryUnsavedParts(eventId: string): Promise<boolean> {
   const current = running.get(eventId);
   if (current) return current;
+  const epoch = accountEpoch();
   const run = (async () => {
     let cancelled: boolean;
     try {
@@ -109,7 +126,9 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
       return false;
     }
     let held = false;
+    let refused: PartRefused | null = null;
     for (const part of unsavedParts(eventId)) {
+      if (epoch !== accountEpoch()) return false;
       // Dropped or replaced meanwhile (saved by hand): not this one any more.
       if (!unsavedParts(eventId).includes(part)) continue;
       if (cancelled && (part.key === 'lineup' || part.key === 'invites' || !part.onCancelled)) {
@@ -117,16 +136,22 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
         continue;
       }
       let ok = false;
+      let gone = false;
       try {
         ok = await part.retry();
-      } catch {
+      } catch (err) {
         ok = false;
+        if (err instanceof PartRefused) { refused = err; gone = true; }
       }
-      if (ok) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
+      if (ok || gone) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
     }
+    // Its account left during the last one: nothing is kept any more, which is not "saved".
+    if (epoch !== accountEpoch()) return false;
     if (held) throw new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
+    if (refused) throw refused;
     return unsavedParts(eventId).length === 0;
   })().finally(() => {
+    if (running.get(eventId) !== run) return;
     running.delete(eventId);
     finished.set(eventId, (finished.get(eventId) ?? 0) + 1);
     emit();
@@ -155,9 +180,4 @@ export function useUnsavedRetry(eventId: string | null | undefined): { busy: boo
 }
 
 /** Tests only. */
-export function clearUnsavedPartsForTests(): void {
-  store.clear();
-  running.clear();
-  finished.clear();
-  emit();
-}
+export const clearUnsavedPartsForTests = forgetAll;

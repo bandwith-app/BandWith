@@ -128,7 +128,7 @@ const people: AreaText = {
           type: "steps",
           title: "Du bist neu bei BandWith",
           items: [
-            "Öffne den Einladungslink aus der Nachricht oder E-Mail. Oder tippe auf dem Willkommensbildschirm auf **Ich habe einen Einladungscode**, füg Code oder Link in **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
+            "Öffne den Einladungslink aus der Nachricht oder E-Mail. Oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)**, füg Code oder Link in **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Prüfe die Karte der Band und tippe auf **Annehmen & weiter** (oder **Einladung ablehnen**).",
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["Vertretung finden", "Vertretung anfragen", "Mitglied ersetzen", "Gig abdecken", "Aushilfe", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Du kannst eine Vertretung anfragen, wenn ein Mitglied einen kommenden Gig der Band abgesagt hat. Proben, persönliche Gigs und vergangene Gigs bieten das nicht an. Für einen Gig gebuchte Vertretungen lädst du stattdessen im Probenformular zu dessen Proben ein (**Vertretungen**). Später kann ein Admin die noch nicht Eingeladenen auf der Seite der Probe einladen (**Vertretungen für diese Probe**)." },
+        { type: "p", text: "Du kannst eine Vertretung anfragen, wenn ein Mitglied einen kommenden Gig der Band abgesagt hat. Proben, persönliche Gigs und vergangene Gigs bieten das nicht an. Für einen Gig gebuchte Vertretungen lädst du stattdessen im Probenformular zu dessen Proben ein (**Vertretungen**). Später kann ein Admin die noch nicht Eingeladenen auf der Seite der Probe einladen (**Vertretungen für diese Probe**). Eine Vertretung, die abgesagt hat, steht wieder in dieser Liste, wenn die Probe einen neuen Termin bekommt, mit **Hat zum alten Termin abgesagt**: Tippe auf **Fragen**, um sie erneut zu fragen. Solange der Gig abgesagt ist, kann niemand gefragt werden." },
         {
           type: "steps",
           items: [

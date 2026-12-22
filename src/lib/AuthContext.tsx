@@ -111,19 +111,13 @@ const dropAccountLists = (gone: string | null) => {
   }
 };
 
-/**
- * Sends the signed-in user's queued offline edits (a few seconds at most) and
- * returns whatever is still queued, to be stored again after sign-out.
- */
-const takeUnsyncedQueue = async (
-  userId: string | undefined
-): Promise<{ key: string; items: unknown[]; stillUnsent?: () => unknown[] } | null> => {
-  if (!userId) return null;
+/** Sends the signed-in user's queued offline edits, a few seconds at most. Best effort. */
+const sendUnsyncedQueue = async (userId: string | undefined): Promise<void> => {
+  if (!userId) return;
   try {
-    const q = await import('./offline/syncQueue');
-    return await q.takeQueueForSignOut(userId);
+    await (await import('./offline/syncQueue')).sendQueueBeforeSignOut();
   } catch {
-    return null;
+    /* what is left stays queued */
   }
 };
 
@@ -267,6 +261,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         if (session) {
           setDeviceAccount(session.user.id);
+          // Offline with an expired token the library reports nobody: a change made now is still this account's.
+          void import('./offline/syncQueue')
+            .then((m) => { if (isDeviceAccount(session.user.id)) m.setOfflineQueueUser(session.user.id); })
+            .catch(() => {});
           setSession(session);
           setUser(session.user);
           setStageCacheUser(session.user.id);
@@ -500,10 +498,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       await Promise.race([flushDeletes(), new Promise((r) => setTimeout(r, 3000))]);
     }
     // Offline edits not sent yet: try now, while the session is still valid.
-    // What still can't be sent is kept on this device for this account only
-    // (its own queue key) and syncs at its next sign-in, instead of being
-    // wiped with the offline cache below.
-    const pendingQueue = opts?.discardPendingWrites ? null : await takeUnsyncedQueue(user?.id);
+    // What still can't be sent stays on this device for this account only
+    // (its own queue key, which the clear below keeps) and syncs at its next sign-in.
+    if (!opts?.discardPendingWrites) await sendUnsyncedQueue(user?.id);
     // After the sign-out, read caches go; each account's unsent changes stay
     // for its next sign-in (audit 04 #9). A deleted account drops only its
     // own: other people's notes on a shared tablet stay (Codex review #287).
@@ -567,7 +564,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Its chunk not there (offline, an old cache): the clear still runs, a deleted account's lists still go.
           () => clearOfflineCache().then(() => dropAccountLists(gone)),
         )
-        .then(() => (pendingQueue && !gone ? setOfflineItem(pendingQueue.key, pendingQueue.stillUnsent?.() ?? pendingQueue.items) : undefined))
         .catch(() => {});
     } else if (user?.id) {
       // Still signed in: the device gets this account's pushes again, with

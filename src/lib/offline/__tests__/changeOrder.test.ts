@@ -36,7 +36,7 @@ vi.mock('@/lib/supabase', () => ({
         if (db.saved.has(a.p_request)) return 2;
         const { expected_fee, members, ...values } = a.p_save;
         if (expected_fee !== undefined && (db.fee ?? 0) !== (expected_fee ?? 0)) return 0;
-        if (members.some((m: any) => m.user_id in db.members && db.members[m.user_id] !== m.expected)) return 0;
+        if (members.some((m: any) => !(m.user_id in db.members) || db.members[m.user_id] !== m.expected)) return 0;
         Object.assign(db, values);
         members.forEach((m: any) => { if (m.user_id in db.members) db.members[m.user_id] = m.fee; });
         db.saved.add(a.p_request);
@@ -57,6 +57,15 @@ vi.mock('@/lib/services/events', () => ({
   deleteEvent: vi.fn(),
   createPersonalGig: vi.fn(),
   updatePersonalGig: vi.fn(),
+}));
+// The fields are compared in eventRowSave.test.ts: here, only what is sent and in which order.
+vi.mock('@/lib/services/eventRowSave', () => ({
+  rowClashes: async () => [],
+  saveEventRow: async (id: string, edit: { updates: Record<string, unknown> }) => {
+    const { _isPendingSync, ...fields } = edit.updates;
+    const { error } = await mocks.updateEvent(id, fields);
+    return error ? { kind: 'error', error } : { kind: 'saved', row: fields };
+  },
 }));
 vi.mock('@/lib/services/songs', () => ({ createSetlist: vi.fn(), replaceSetlistSongs: vi.fn(), updateSetlist: vi.fn() }));
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u1', newLocalId: () => crypto.randomUUID() }));
@@ -91,7 +100,7 @@ const older = (over: Record<string, unknown> = {}) => q.enqueueMutation('update_
 describe('a later save of the same gig goes behind the one still waiting', () => {
   it('a card: the newer title is the one that stays', async () => {
     await older();
-    const res = await edits.saveEventFields('e1', { title: 'Newer' }, 'Older');
+    const res = await edits.saveEventFields('e1', { updates: { title: 'Newer' }, opened: { title: 'Older' } }, 'Older');
     expect(res).toEqual({ error: null, offline: true, online: true });
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     await q.processSyncQueue();
@@ -102,13 +111,13 @@ describe('a later save of the same gig goes behind the one still waiting', () =>
   it('another gig’s change, or only a setlist waiting, holds nothing back', async () => {
     await older({ eventId: 'e2' });
     await q.enqueueMutation('update_event', { eventId: 'e1', updates: {}, extrasOnly: true, extras: { setlist: { bandId: 'b1', name: 'Set', songs: [] } } });
-    expect(await edits.saveEventFields('e1', { title: 'Newer' }, 'x')).toEqual({ error: null });
+    expect(await edits.saveEventFields('e1', { updates: { title: 'Newer' }, opened: { title: 'Older' } }, 'x')).toMatchObject({ error: null, written: { title: 'Newer' } });
     expect(titles()).toEqual(['Newer']);
   });
 
   it('a gig made offline and not sent yet: the change waits with it', async () => {
     const id = await q.enqueueMutation('create_event', { eventData: { id: 'offline_ev_1', title: 'New gig' }, memberIds: [] }, 'offline_ev_1');
-    expect(await edits.saveEventFields(id, { title: 'Newer' }, 'x')).toMatchObject({ offline: true });
+    expect(await edits.saveEventFields(id, { updates: { title: 'Newer' }, opened: { title: 'Older' } }, 'x')).toMatchObject({ offline: true });
     expect(mocks.updateEvent).not.toHaveBeenCalled();
   });
 
@@ -124,7 +133,7 @@ describe('a later save of the same gig goes behind the one still waiting', () =>
     await q.enqueueMutation('create_event', { eventData: { id: 'offline_ev_1', title: 'New gig' }, memberIds: [] }, 'offline_ev_1');
     await q.processSyncQueue();
     expect(await queued()).toEqual([]);
-    expect(await edits.saveEventFields('offline_ev_1', { title: 'Newer' }, 'New gig')).toMatchObject({ error: null, offline: true });
+    expect(await edits.saveEventFields('offline_ev_1', { updates: { title: 'Newer' }, opened: { title: 'Older' } }, 'New gig')).toMatchObject({ error: null, offline: true });
     // Kept with the real id: the app may close before it is sent (review 3).
     expect((await queued()).map((p) => p.eventId)).toEqual(['real-1']);
     expect(await edits.saveEventFees('offline_ev_1', { fee: 1200 }, 'New gig', { expectedFee: 1000, members: [] })).toMatchObject({ error: null, offline: true });

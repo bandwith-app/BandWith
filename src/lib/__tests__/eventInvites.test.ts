@@ -19,6 +19,8 @@ vi.mock('@/lib/supabase', () => ({
 
 import { notifyEventMembersCreated } from '@/lib/services/notifications';
 import { inviteFees, sendOrKeepInvites, type SendInvites } from '@/lib/eventInvites';
+import { accountEpoch, setDeviceAccount } from '@/lib/deviceAccount';
+import app from '@/app/AuthenticatedApp.tsx?raw';
 import { clearUnsavedPartsForTests, retryUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
 
 const send: SendInvites = (ids, now) =>
@@ -58,6 +60,21 @@ describe('R2: one notification per event and person', () => {
     server.db.tables.event_members = [{ ...member('sam'), id: 'em-sam-2' }];
     await send(['sam']);
     expect(told()).toEqual(['sam', 'sam']);
+  });
+});
+
+describe('audit of #760: a cancelled gig', () => {
+  it('who is added to it is not invited, and nothing is left to send', async () => {
+    Object.assign(server.db.tables.events[0], { status: 'cancelled' });
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me')).toBe(true);
+    expect(told()).toEqual([]);
+    expect(unsavedParts('e1')).toHaveLength(0);
+  });
+
+  it('on again: invited as always', async () => {
+    Object.assign(server.db.tables.events[0], { status: 'confirmed' });
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me')).toBe(true);
+    expect(told()).toEqual(['sam']);
   });
 });
 
@@ -125,5 +142,46 @@ describe('the invites kept for Try again', () => {
     expect(body).toContain('New Hall');
     expect(body).toContain('9:30 PM');
     expect(body).toContain('Dec 3');
+  });
+});
+
+// Review of the audit's M4: the lineup was still saving as its account left.
+describe('the account left during the save', () => {
+  beforeEach(() => setDeviceAccount('me'));
+
+  it('before the invites: not sent as the next one, nor kept for them', async () => {
+    const epoch = accountEpoch();
+    setDeviceAccount(null);
+    server.db.fail.notifications = [{ error: offline }];
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me', { epoch })).toBe(false);
+    setDeviceAccount('other');
+    expect(unsavedParts('e1')).toEqual([]);
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me', { epoch })).toBe(false);
+    expect([told(), unsavedParts('e1')]).toEqual([[], []]);
+  });
+
+  // #760's read of a cancelled gig comes first: the account is the one that asked, not the one in after it.
+  it('while the gig is being checked: not sent as the next one, nor kept for them', async () => {
+    const sending = sendOrKeepInvites('e1', ['sam'], send, 'me');
+    setDeviceAccount('other');
+    expect(await sending).toBe(false);
+    expect([told(), unsavedParts('e1')]).toEqual([[], []]);
+  });
+
+  it('during a Try again: not sent as the next one, and not said to be sent', async () => {
+    server.db.fail.notifications = [{ error: offline }];
+    await sendOrKeepInvites('e1', ['sam'], send, 'me', { epoch: accountEpoch() });
+    const part = unsavedParts('e1')[0];
+    setDeviceAccount('other');
+    expect(await part.retry()).toBe(false);
+    expect(told()).toEqual([]);
+  });
+
+  it('the gig form hands over the account its save began with, in every place', () => {
+    const calls = app.match(/sendOrKeepInvites\(.*/g)!.filter((c) => c.includes('notifyEventMembersCreated'));
+    expect(calls).toHaveLength(2);
+    calls.forEach((c) => expect(c).toMatch(/user\.id, \{ (wholeBand, )?epoch \}\);$/));
+    expect(app).toMatch(/const handleEventCreate = async \(data: any\): Promise<boolean> => \{\n    const epoch = accountEpoch\(\);/);
+    expect(app.match(/putUnsavedPart\((editId|createdId), part, epoch\)/g)).toHaveLength(2);
   });
 });

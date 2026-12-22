@@ -116,6 +116,8 @@ interface QuotesExpandedProps {
   onPrepareContract?: (prefill: ContractPrefill) => void;
   /** A quote to open right away (from a notification), then cleared. */
   focusQuoteId?: string | null;
+  /** The last page key handed out when it was asked for (`nav.now().seq`): a gig opened since is in front of it. */
+  focusAskedAt?: number;
   /** The gig or chat on screen (its key): one opened after a quote is in front of it. */
   frontKey?: number | null;
   /** The quote's id (true: a new one's editor) while it is what the user sees, else false. */
@@ -199,6 +201,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onOpenEvent,
   onPrepareContract,
   focusQuoteId,
+  focusAskedAt,
   frontKey,
   pageInFrontRef,
   onFocusConsumed,
@@ -319,15 +322,25 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const discardAfterSaveRef = useRef<string | null>(null);
   const editorOpenRef = useRef(false);
   editorOpenRef.current = isCreating;
+  // The quote in the editor (null: a new one), for a read that ends after the editor opened.
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingQuote?.id ?? null;
   // Picked again in the list while it waits beneath a gig: in front of it (a new page for useBeneath).
-  const [picks, setPicks] = useState(0);
-  const openPage = isCreating ? `editor:${picks}` : selectedQuote ? `${selectedQuote.id}:${picks}` : null;
-  const beneath = useBeneath(openPage, frontKey);
+  // `over`: asked for before it could open (its notification, the list still loading).
+  const [pick, setPick] = useState<{ n: number; over?: number }>({ n: 0 });
+  const openPage = isCreating ? `editor:${pick.n}` : selectedQuote ? `${selectedQuote.id}:${pick.n}` : null;
+  const beneath = useBeneath(openPage, frontKey, pick);
+  // Another quote waiting for the editor to close opens where the editor was: beneath the gig over it, or over
+  // the one it was over, never over a gig opened since.
+  const heldOver = useRef<number | undefined>(undefined);
+  if (isCreating) heldOver.current = beneath && frontKey != null ? frontKey - 1 : frontKey ?? 0;
   usePageInFront(pageInFrontRef, openPage !== null && !beneath && ((isCreating ? editingQuote?.id : selectedQuote?.id) || true));
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
+  const sharingRef = useRef(false);
+  sharingRef.current = !!sharingQuote;
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
   const [sharingKind, setSharingKind] = useState<QuoteMessageKind>('sent');
@@ -346,24 +359,39 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   useEffect(() => {
     if (!isCreating) setNewQuoteTasks(undefined);
   }, [isCreating]);
+  // The editor closed under the question (its save ended): nothing left to ask, the other quote opens,
+  // once the share sheet of the one just saved is closed too.
+  useEffect(() => {
+    if (isCreating || sharingQuote || !focusWhileEditing) return;
+    setFocusWhileEditing(null);
+    setPick((p) => ({ n: p.n + 1, over: heldOver.current }));
+    setSelectedQuote(focusWhileEditing);
+  }, [isCreating, sharingQuote, focusWhileEditing]);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
   const openQuote = (q: MockQuote) => {
-    setPicks((n) => n + 1);
+    setPick((p) => ({ n: p.n + 1 }));
     if (!isCreating) {
+      setFocusWhileEditing(null);
       setSelectedQuote(q);
       return;
     }
-    if (editingQuote?.id && q.id === editingQuote.id) return;
-    setFocusWhileEditing(q);
+    // (The one in the editor picked: another one still waiting for its answer is not wanted any more.)
+    setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
+  };
+  // (Here and above: a quote waiting for the share sheet to close gives way to what the user picks now.)
+  const startNewQuote = () => {
+    setFocusWhileEditing(null);
+    setSelectedQuote(null);
+    setIsCreating(true);
   };
   // 159: the quote of a notification is not in the list (deleted, or the list is older):
   // read it; gone, say so instead of opening the list in silence.
   const checkedFocus = useRef<string | null>(null);
   const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
   const checkMissing = useCallback(
-    async (id: string) => {
+    async (id: string, over?: number) => {
       setMissingFocus({ id, state: 'checking' });
       const { data, error } = await getQuote(id);
       const code = (error as { code?: string } | null)?.code;
@@ -371,8 +399,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setMissingFocus(null);
         const q = dbQuoteToAppQuote(data);
         setQuotes((prev) => (prev.some((x) => x.id === q.id) ? prev : [q, ...prev]));
-        setPicks((n) => n + 1);
-        setSelectedQuote(q);
+        setPick((p) => ({ n: p.n + 1, over }));
+        // An editor opened during the read: what is typed there is never covered, the app asks.
+        if (editorOpenRef.current) setFocusWhileEditing(editingIdRef.current === q.id ? null : q);
+        else if (sharingRef.current) {
+          // Nor the share sheet of the quote just saved: it opens once that is closed.
+          heldOver.current = over;
+          setFocusWhileEditing(q);
+        } else setSelectedQuote(q);
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -393,15 +427,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       if (realQuotes.some((r) => r.id === focusQuoteId)) return;
       checkedFocus.current = focusQuoteId;
       onFocusConsumed?.();
-      void checkMissing(focusQuoteId);
+      void checkMissing(focusQuoteId, focusAskedAt);
       return;
     }
-    // Also when it waits beneath a gig: in front again.
-    setPicks((n) => n + 1);
-    if (!isCreating) setSelectedQuote(q);
-    else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
+    // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
+    setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
+    if (!isCreating) {
+      setFocusWhileEditing(null);
+      setSelectedQuote(q);
+    } else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
-  }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
+  }, [focusQuoteId, focusAskedAt, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
   // 183: back from Pricing to the quote that opened it. A gig from a notification over
   // Pricing takes this page off screen, and Back draws it anew with no quote open: the
@@ -1151,7 +1187,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         actions={
           <>
             <AcademyHelpButton article="quotes-overview" />
-            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }} />
+            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
           </>
         }
       />
@@ -1253,7 +1289,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               </PillButton>
             </Card>
           ) : (
-            <LoadFailed message={t('Couldn’t open this quote')} onRetry={() => void checkMissing(missingFocus.id)} />
+            <LoadFailed message={t('Couldn’t open this quote')} onRetry={() => void checkMissing(missingFocus.id, frontKey ?? 0)} />
           )
         )}
 
@@ -1285,7 +1321,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>
                   <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
                 </span>
-                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }}>
+                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
                   {t('Create quote')}
                 </PillButton>
               </Card>
@@ -1417,7 +1453,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
           {/* 12-20 #293: a notification about a quote while one is in the editor. */}
           <UnsavedChangesSheet
-            open={!!focusWhileEditing}
+            // Not over a gig opened since: it waits with the editor, for Back.
+            open={!!focusWhileEditing && isCreating && !beneath}
             title={t('Open another quote?')}
             body={
               editingQuote?.quoteNumber

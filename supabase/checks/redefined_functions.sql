@@ -1,7 +1,7 @@
 -- After the release's migrations are in: every function that more than one
 -- of them defines has the body that must be live (docs/release-checklist.md,
 -- section 2). Read only. Run as the database owner after the last migration:
---   npx supabase db query --remote --yes -f supabase/checks/redefined_functions.sql
+--   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql
 -- Every row must be ok = true. A false row means another migration's body is
 -- live (applied out of order, or applied again after the later one): stop and
 -- re-apply that function's definition from the final migration's file.
@@ -32,7 +32,7 @@
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
--- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302.
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -131,9 +131,12 @@ FROM (VALUES
   -- 303 re-creates 104's test of who may join a chat: with no creator left, only who is in it
   -- (104 is live, no order to keep).
   ('bw_can_add_chat_participant', '303', '104', 'coalesce(c.created_by = actor, false)'),
+  -- 306 re-creates 071's guard on a task's changes: moved into an event only by who runs that one (071 is live, no order to keep).
+  ('bw_guard_rehearsal_task_update', '306', '071', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
   -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
   -- bw_event_quote_private) and the subs trigger function (086 → 298 → 290: 290 goes after 298):
-  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced.
+  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced
+  -- (on another day: asked again, by its own bw_trg_event_back_on).
   ('bw_trg_event_changed', '290', '178', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   -- 292 re-creates 178's request open: a sub's yes keeps its fee, part and spot (178 → 292, hard:
   -- its guard raises without 178's bw_event_deputy_hidden); 178's lines stay, so the marker is 292's own.
@@ -185,7 +188,12 @@ FROM (VALUES
   -- 183 rewrites 099's link rotation (on main, live): the recipient guard.
   ('bw_quote_link_rotate', '183', '099', 'reassign_guard = CASE WHEN l.recipient_changed_at IS NOT NULL AND public.bw_quote_link_current(v_link)'),
   ('bw_deputy_feed', '182', '178', '(SELECT r.deputy_name FROM public.deputy_requests r WHERE r.calendar_token = p_token),'),
-  ('bw_deputy_request_view', '182', '178', 'v := v || public.bw_deputy_frozen_gig(v_snap) || jsonb_build_object(''event_updated_at'', NULL);'),
+  -- 291 (audit of #743) re-creates 182's sub page and calendars and 253's list of a sub's gigs, so a
+  -- repeating rehearsal keeps every date (182 → 291 and 253 → 291, hard: 291 last).
+  ('bw_deputy_request_view', '291', '178, 182', 'v_series := public.bw_sub_series(v_event);'),
+  ('bw_deputy_calendar_feed', '291', '182', '|| CASE WHEN x.series IS NULL THEN ''{}''::jsonb ELSE jsonb_build_object(''recurrence'', e.recurrence_rule) END'),
+  ('bw_deputy_gig_calendar', '291', '182', '|| CASE WHEN x.series IS NULL THEN ''{}''::jsonb ELSE jsonb_build_object(''recurrence'', e.recurrence_rule) END'),
+  ('bw_my_deputy_gigs', '291', '253', 'ORDER BY coalesce((x.series ->> ''next'')::date, e.event_date, e.date), coalesce(e.start_time, e.time), r.created_at)'),
   -- Re-declared unchanged by a later one (identical bodies on the 11-22 heads):
   -- either being live is right; the marker proves that body is.
   ('bw_chat_preview', '192', '194', '''New message'''),
@@ -209,6 +217,8 @@ FROM (VALUES
   -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
   -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
+  -- Final audit S2: the band's own songs only.
+  ('bw_deputy_request_extras', '298', '253', 'JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id'),
   -- 302 re-creates 183's deposit received: on a cancelled gig a deposit can come off (183 → 302, hard:
   -- its guard raises without 183); 183's lines stay, so the marker is 302's own.
   ('bw_quote_deposit_received', '302', '168, 183', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),

@@ -55,8 +55,7 @@ vi.mock('../offline/syncQueue', () => ({
   processSyncQueue: async () => {},
   getPendingMutations: async () => q.pending,
   getOfflineQueueKey: (u: string) => `bw:offline_queue:${u}`,
-  // The sign-out hand-off (syncQueue's own, review A8): what is still queued, for this account.
-  takeQueueForSignOut: async (u: string) => (q.pending.length ? { key: `bw:offline_queue:${u}`, items: q.pending } : null),
+  sendQueueBeforeSignOut: async () => {},
 }));
 /** This build's clear (before #292): every bw: key, a moment later (IndexedDB is async). */
 vi.mock('../offline/storage', () => ({
@@ -129,7 +128,9 @@ describe('#296 round 8: sign-out is awaited end to end', () => {
     expect(localStorage.getItem(`bw:rehearsal_notes_rejected:${V}`)).toBe('[{"id":"y"}]');
   });
 
-  it('Claude r8 M2: the offline queue left unsent is put back for its next sign-in, never for a deleted account', async () => {
+  // Final audit M4: a copy put back undid what a pass still sending had written meanwhile. The clear
+  // keeps the account's own queue (signOutPendingWrites.test).
+  it('the sign-out never writes the offline queue, for a deleted account either', async () => {
     const mount = async () => {
       let auth!: ReturnType<typeof useAuth>;
       const Probe = () => {
@@ -149,7 +150,7 @@ describe('#296 round 8: sign-out is awaited end to end', () => {
     await act(async () => {
       await m.auth().signOut();
     });
-    expect(q.put.filter((k) => k.startsWith('bw:offline_queue:'))).toEqual([`bw:offline_queue:${U}`]);
+    expect(q.put.filter((k) => k.startsWith('bw:offline_queue:'))).toEqual([]);
     m.view.unmount();
     q.put = [];
     m = await mount();

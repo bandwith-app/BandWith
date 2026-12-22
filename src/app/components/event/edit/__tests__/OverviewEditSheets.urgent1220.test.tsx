@@ -120,7 +120,7 @@ describe('#73 a gig with no start time: a title edit changes only the title', ()
     fireEvent.change(screen.getByLabelText('Event title'), { target: { value: 'Hudson Valley Wedding (Saturday)' } });
     expect(screen.queryByText(/asked again/i)).toBeNull();
     fireEvent.click(save());
-    expect(a.saveFields).toHaveBeenCalledWith({ title: 'Hudson Valley Wedding (Saturday)' });
+    expect(a.saveFields).toHaveBeenCalledWith({ title: 'Hudson Valley Wedding (Saturday)' }, expect.anything());
   });
 
   it('8 PM picked by hand can be saved', () => {
@@ -128,7 +128,7 @@ describe('#73 a gig with no start time: a title edit changes only the title', ()
     fireEvent.change(screen.getByTestId('ovw-start'), { target: { value: '20:00' } });
     expect(save().disabled).toBe(false);
     fireEvent.click(save());
-    expect(a.saveFields).toHaveBeenCalledWith({ start_time: '20:00' });
+    expect(a.saveFields).toHaveBeenCalledWith({ start_time: '20:00' }, expect.anything());
   });
 });
 

@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sarai?**: la scheda per rispondere, per i membri invitati (vedi [[answer-a-rehearsal-invite]]).",
-            "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e click, con l’admin che guida. Vedi [[stage-mode]].",
+            "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e la luce del tempo, con l’admin che guida. Vedi [[stage-mode]].",
             "Riquadri degli orari: **INIZIO**, **FINE** e **DURATA** (quante ore). Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani da provare (admin): fai riprodurre a un membro l’audio dei brani e spostare lo schermo di tutti solo per questa prova. Vedi [[stage-manager]].",
             "**PRESENZE**: chi è invitato e cosa ha risposto.",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
             { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
-            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Le altre prove della band restano nascoste." },
+            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. Se la prova si ripete, vede ogni quanto e fino a quando, e tutte le date finiscono nel suo calendario. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Se ha detto di no e la data cambia, la band può chiederglielo di nuovo. Se il gig viene annullato, anche le sue prove sono annullate per lui; quando il gig viene rimesso, riceve di nuovo la richiesta per le prove ancora da fare prima del gig. Le altre prove della band restano nascoste." },
           ],
         },
         {
@@ -530,6 +530,7 @@ const together: AreaText = {
           type: "list",
           title: "Cosa vedi mentre voti",
           items: [
+            "Se la prova si ripete, come: per esempio “Si ripete ogni settimana fino al 16 mar”. Il tuo voto vale solo per la prima data.",
             "Il luogo e la tua quota della sala (“Blackbox Studios · $12 a testa”) e i brani da provare.",
             "“{answered} di {total} hanno risposto”, e la scadenza del voto quando c’è.",
             "Sotto **Risposte**, chi ha votato quale data, appena qualcuno ha votato.",
@@ -577,6 +578,7 @@ const together: AreaText = {
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
             "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta. Se i brani non si sono salvati, la pagina della prova dice quanti ne mancano, con **Riprova**.",
             "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente. Se il sondaggio era per un gig, la prova è per quel gig e i suoi sostituti prenotati vengono invitati.",
+            "Se la prova si ripete, un voto non è un sì per tutta la serie: a tutti tranne te viene chiesto una volta per tutte le date, e la notifica dice ogni quanto si ripete e fino a quando.",
             "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
           ],
         },

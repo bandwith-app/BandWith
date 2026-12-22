@@ -26,6 +26,8 @@ vi.mock('../eventExtras', async (importOriginal) => ({
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
+    // A refused create is looked for: not there.
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
     auth: {
       onAuthStateChange: (cb: (event: string, session: any) => void) => {
         mocks.authCallbacks.push(cb);
@@ -85,7 +87,8 @@ describe('fix 1: updates to offline-created events', () => {
     expect(stored()).toEqual([]);
   });
 
-  it('keeps the folded payload on the create when the create fails', async () => {
+  // Stored apart since the final audit's H1: a create found on the server already still has its edits to send.
+  it('a create that fails: sent, and kept, with its edit in it', async () => {
     mocks.createEvent.mockResolvedValue({ data: null, error: pgError('23514', 'check violation') });
     await enqueueOfflineCreate('offline_ev_1', { title: 'Old title' });
     await q.enqueueMutation('update_event', { eventId: 'offline_ev_1', updates: { title: 'New title' } });
@@ -93,9 +96,11 @@ describe('fix 1: updates to offline-created events', () => {
     await q.processSyncQueue();
 
     const queue = stored();
-    expect(queue).toHaveLength(1);
-    expect(queue[0].type).toBe('create_event');
+    expect(mocks.createEvent.mock.calls[0][0].title).toBe('New title');
+    expect(queue.map((m: any) => m.type)).toEqual(['create_event']);
     expect(queue[0].payload.eventData.title).toBe('New title');
+    // The server answered no: it isn't there, and a later edit goes in it again.
+    expect(queue[0].payload.sent).toBe(false);
     expect(queue[0].retryCount).toBe(1);
   });
 
@@ -185,7 +190,7 @@ describe('fix 2: mutations enqueued during a sync', () => {
     expect(queue.map((m: any) => m.id)).toEqual([lateId]);
   });
 
-  it('A8: sign-out while a pass is applying an edit: the edit is not handed back to be applied again', async () => {
+  it('A8: sign-out while a pass is applying an edit: it is waited for, and the edit is not applied again', async () => {
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'Rooftop' } });
     let release!: () => void;
     mocks.updateEvent.mockImplementationOnce(
@@ -194,15 +199,16 @@ describe('fix 2: mutations enqueued during a sync', () => {
     const syncing = q.processSyncQueue();
     await vi.waitFor(() => expect(mocks.updateEvent).toHaveBeenCalled());
     // Sign-out starts while the update is on its way.
-    const taking = q.takeQueueForSignOut(USER);
+    const sending = q.sendQueueBeforeSignOut();
     await new Promise((r) => setTimeout(r, 50));
     release();
     await syncing;
-    expect(await taking).toBeNull();
+    await sending;
+    expect(stored()).toEqual([]);
     expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
   });
 
-  it('A8: out of time while the pass is still sending: what it applies before the put-back is left out', async () => {
+  it('A8: out of time while the pass is still sending: the sign-out goes on, what it applies leaves the queue', async () => {
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'Rooftop' } });
     let release!: () => void;
     mocks.updateEvent.mockImplementationOnce(
@@ -210,20 +216,18 @@ describe('fix 2: mutations enqueued during a sync', () => {
     );
     const syncing = q.processSyncQueue();
     await vi.waitFor(() => expect(mocks.updateEvent).toHaveBeenCalled());
-    const taken = await q.takeQueueForSignOut(USER, 60);
-    expect(taken?.items).toHaveLength(1);
+    await q.sendQueueBeforeSignOut(60);
+    expect(stored()).toHaveLength(1);
     release();
     await syncing;
-    expect(taken?.stillUnsent()).toEqual([]);
+    expect(stored()).toEqual([]);
   });
 
-  it('A8: what still could not be sent is handed back for the next sign-in', async () => {
+  it('A8: what still could not be sent stays for the next sign-in', async () => {
     mocks.updateEvent.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'Rooftop' } });
-    const taken = await q.takeQueueForSignOut(USER);
-    expect(taken?.items).toHaveLength(1);
-    expect(taken?.stillUnsent()).toHaveLength(1);
-    expect(taken?.key).toBe(q.getOfflineQueueKey(USER));
+    await q.sendQueueBeforeSignOut();
+    expect(stored()).toHaveLength(1);
   });
 
   it('does not resurrect a queue that was cleared (logout) during the sync', async () => {
@@ -427,7 +431,19 @@ describe('fix 5: user scoping', () => {
     expect(localStorage.getItem('bw_offline_mutation_queue')).toBeNull();
   });
 
-  it('discards a legacy queue that belongs to another user', async () => {
+  // Final audit L9: one entry of someone else's threw away the whole queue.
+  it('a mixed queue: each account gets its own, what names nobody is not sent as anyone’s', async () => {
+    const gig = (id: string, owner?: string) => ({ id, type: 'create_event', timestamp: 1, retryCount: 0, payload: { eventData: { id, ...(owner ? { created_by: owner } : {}) } } });
+    localStorage.setItem('bw:offline_queue:anonymous', JSON.stringify([gig('offline_ev_mine', 'user_f'), gig('theirs', 'user_g'), gig('whose'), { id: 'e1', type: 'update_event', timestamp: 2, retryCount: 0, payload: { eventId: 'offline_ev_mine', updates: { title: 'Loft' } } }]));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    q.setOfflineQueueUser('user_f');
+    expect((await q.getPendingMutations()).map((m) => m.id)).toEqual(['offline_ev_mine', 'e1']);
+    expect(JSON.parse(localStorage.getItem('bw:offline_queue:user_g')!).map((m: any) => m.id)).toEqual(['theirs']);
+    expect(localStorage.getItem('bw:offline_queue:anonymous')).toBeNull();
+    warn.mockRestore();
+  });
+
+  it('a legacy queue that belongs to another user waits for them, never sent as this one', async () => {
     localStorage.setItem(
       'bw_offline_mutation_queue',
       JSON.stringify([{ id: 'offline_ev_x', type: 'create_event', timestamp: 1, retryCount: 0, payload: { eventData: { created_by: 'someone_else' } } }])

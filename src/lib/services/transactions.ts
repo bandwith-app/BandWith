@@ -149,11 +149,45 @@ export const createTransaction = async (
   }
 };
 
+/** One column of two copies of a row, compared as the ledger stores it. */
+const sameColumn = (key: string, a: unknown, b: unknown): boolean => {
+  if (a == null || b == null) return a == null && b == null;
+  if (key === 'amount') return Math.abs(Number(a) - Number(b)) < 0.0051;
+  return key === 'date' ? String(a).slice(0, 10) === String(b).slice(0, 10) : String(a) === String(b);
+};
+
+/**
+ * `opened`: the values the edit was made over. It is written only while the row still has them; changed by
+ * someone else since, nothing is written and `changed` is the row as it is now (audit of #764, C2).
+ * `mine`: what a first try with no answer may have written: that is not someone else's change.
+ */
 export const updateTransaction = async (
   transactionId: string,
-  updates: Partial<Transaction>
-): Promise<{ data: Transaction | null; error: Error | null }> => {
+  updates: Partial<Transaction>,
+  opened?: Partial<Transaction>,
+  mine?: Partial<Transaction>,
+): Promise<{ data: Transaction | null; error: Error | null; changed?: Transaction }> => {
   try {
+    if (opened) {
+      let query = supabase.from('transactions').update(updates).eq('id', transactionId);
+      for (const [key, value] of Object.entries(opened)) query = value == null ? query.is(key, null) : query.eq(key, value);
+      const { data: written, error: writeError } = await query.select();
+      if (writeError) throw writeError;
+      if (written?.length) return { data: written[0] as Transaction, error: null };
+      const { data: now, error: readError } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
+      if (readError) throw readError;
+      const has = (values: Partial<Transaction>) =>
+        !!now && Object.entries(values).every(([key, value]) => sameColumn(key, (now as Record<string, unknown>)[key], value));
+      // Written by a first try whose answer was lost.
+      if (has(updates)) return { data: now as Transaction, error: null };
+      // Gone, or not writable any more: no row, as below.
+      if (!now || has(opened)) return { data: null, error: null };
+      if (mine && has({ ...opened, ...mine })) {
+        const asStored = Object.keys(mine).map((key) => [key, (now as Record<string, unknown>)[key]]);
+        return await updateTransaction(transactionId, updates, { ...opened, ...Object.fromEntries(asStored) });
+      }
+      return { data: null, error: null, changed: now as Transaction };
+    }
     const { data, error } = await supabase
       .from('transactions')
       .update(updates)
@@ -334,22 +368,42 @@ export const addGigExpense = async (row: Record<string, unknown>): Promise<{ err
   return { error: error ? new Error(error.message) : null };
 };
 
+/** Its distance, its rate and the amount they make: one thing. */
+const DISTANCE_KEYS = ['distance', 'distance_unit', 'distance_rate'] as const;
+
 /**
- * 185: corrects a gig expense in place (a row from gigExpenses.expenseRow).
- * A mileage row that becomes an amount loses its distance (`clearDistance`);
- * on a database before 204 the distance columns are dropped, as on add.
+ * 185: corrects a gig expense in place (a row from gigExpenses.expenseRow). Only what differs from
+ * `opened` (the expense as the sheet opened with it) is written, and only over it: a title fixed here
+ * never puts back an amount another admin changed in Money meanwhile (`changed`: the row as it is now).
+ * `mine`: what an earlier try with no answer may have written. `sent`: what this one tried to write.
+ * A mileage row that becomes an amount loses its distance; on a database before 204 the distance
+ * columns are dropped, as on add.
  */
 export const updateGigExpense = async (
-  id: string,
+  opened: GigExpense,
   row: Record<string, unknown>,
-  clearDistance = false,
-): Promise<{ error: Error | null }> => {
-  const update = (r: Record<string, unknown>) => supabase.from('transactions').update(r).eq('id', id);
-  const full = clearDistance && !('distance' in row) ? { ...row, distance: null, distance_unit: null, distance_rate: null, description: null } : row;
-  let { error } = await update(full);
-  if (error && isMissingDistance(error) && 'distance' in full) {
-    const { distance: _d, distance_unit: _u, distance_rate: _r, ...rest } = full;
-    ({ error } = await update(rest));
-  }
-  return { error: error ? new Error(error.message) : null };
+  mine?: Record<string, unknown>,
+): Promise<{ data: Transaction | null; error: Error | null; changed?: Transaction; sent: Record<string, unknown> }> => {
+  const was = opened as unknown as Record<string, unknown>;
+  const differs = (key: string) => key in row && !sameColumn(key, row[key], was[key]);
+  const measured = 'distance' in row;
+  const money = differs('amount') || DISTANCE_KEYS.some(differs) || (!measured && opened.distance != null);
+  const keys = new Set(['title', 'category', 'date'].filter(differs));
+  if (money) ['amount', ...(measured || opened.distance != null ? [...DISTANCE_KEYS, 'description'] : [])].forEach((k) => keys.add(k));
+  // Typed back to what it was after a save with no answer: written again, or that save would stay.
+  Object.keys(mine ?? {}).forEach((k) => keys.add(k));
+  const save = async (withDistance: boolean) => {
+    const use = [...keys].filter((k) => withDistance || !(DISTANCE_KEYS as readonly string[]).includes(k));
+    const updates = Object.fromEntries(use.map((k) => [k, row[k] ?? (k === 'description' && !measured && opened.distance == null ? was[k] : null) ?? null]));
+    if (use.length === 0) return { data: opened as unknown as Transaction, error: null, sent: updates };
+    const over: Record<string, unknown> = Object.fromEntries(use.filter((k) => k !== 'description').map((k) => [k, was[k] ?? null]));
+    // An amount is what it cost over this distance, and money out: turned into money in meanwhile, it is asked too.
+    if (use.includes('amount')) {
+      over.type = 'expense';
+      if (withDistance && 'distance' in opened) DISTANCE_KEYS.forEach((k) => { over[k] = was[k] ?? null; });
+    }
+    return { ...(await updateTransaction(opened.id, updates as Partial<Transaction>, over as Partial<Transaction>, mine as Partial<Transaction> | undefined)), sent: updates };
+  };
+  const out = await save(true);
+  return isMissingDistance(out.error as { code?: string } | null) ? save(false) : out;
 };

@@ -89,8 +89,9 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
-import { asksLineupAgain } from '@/lib/dateReask';
+import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 import { newRowKey } from '@/lib/uuid';
+import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 
 export interface BandMember {
   id: string;
@@ -171,6 +172,8 @@ interface CreateEventModalProps {
     setlistId?: string;
     title: string;
     status: string;
+    /** A cancelled gig (its `status` is then DRAFT). */
+    cancelled?: boolean;
     date: string;
     time: string;
     /** False for a gig with no start time: `time` is then only the app's placeholder. */
@@ -767,6 +770,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     };
     return { ...base, ...(ds?.details || {}) } as typeof base;
   });
+  /** The page as it opened: an edit saves only what differs from it (second audit E1). */
+  const [openedDetails] = useState(details);
   // The duration set by hand stays; until then it follows the start and end times.
   const [durationManual, setDurationManual] = useState(
     () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
@@ -906,7 +911,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const editingSetlistId: string | undefined = isEditing ? editingEvent?.setlistId : undefined;
   const savedSongCountRef = useRef(0);
   // Editing: the setlist as it loaded, so the save never overwrites a newer one (188).
-  const savedSetlistRef = useRef<{ id: string; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
+  const savedSetlistRef = useRef<{ id: string | null; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
   // Edit: what the form held once the saved setlist and to-dos loaded, to ask
   // before closing with changes (set below, after the snapshot).
   const editBaselineRef = useRef<string | null>(null);
@@ -921,7 +926,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // 'failed' shows why instead of the editor: songs added on top of a setlist
   // that had not loaded yet replaced it when saved (25 songs became 3).
   // 'none': a new gig, or a gig with no setlist, editable at once.
-  const setlistLoadStart = (): 'none' | 'loading' => (editingSetlistId && !Array.isArray(ds?.setlist) ? 'loading' : 'none');
+  // A gig made offline that still waits: its songs are in the queue with it (final audit H4).
+  const waitingGigId: string | undefined = isEditing && !editingSetlistId && isOfflineEventId(editingEvent?.eventId) ? editingEvent?.eventId : undefined;
+  const setlistLoadStart = (): 'none' | 'loading' => ((editingSetlistId || waitingGigId) && !Array.isArray(ds?.setlist) ? 'loading' : 'none');
   const [setlistLoad, setSetlistLoad] = useState<'none' | 'loading' | 'ready' | 'failed'>(setlistLoadStart);
   const setlistEditable = setlistLoad === 'none' || setlistLoad === 'ready';
   useEffect(() => {
@@ -932,8 +939,29 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     savedSongCountRef.current = 0;
     setSaveError(null);
     setSetlistLoad(setlistLoadStart());
-    if (!editingSetlistId || Array.isArray(ds?.setlist)) return;
+    if (Array.isArray(ds?.setlist)) return;
     let cancelled = false;
+    if (waitingGigId) {
+      const none = () => {
+        if (!cancelled) setSetlistLoad('none');
+      };
+      waitingGigExtras(waitingGigId).then(({ realId, extras }) => {
+        const queued = extras?.setlist;
+        // Sent since, the card is an old one: opened again it has the gig's setlist.
+        if (realId && !cancelled) return setSetlistLoad('failed');
+        if (cancelled || !queued?.songs.length) return none();
+        savedSetlistRef.current = { id: queued.clientId ?? null, songs: setlistOrder(queued.songs) };
+        const sets = setsFromSetlistSongs(queued.songs.map((s) => ({ ...s, song: queued.names?.[s.song_id] ?? null })), (n) => t('Set {n}', { n }));
+        savedSongCountRef.current = setSongCount(sets);
+        rebaseEdit();
+        setSetlist(sets);
+        setSetlistLoad('ready');
+      }).catch(none);
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (!editingSetlistId) return;
     const failed = () => {
       if (!cancelled) setSetlistLoad('failed');
     };
@@ -953,7 +981,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingSetlistId]);
+  }, [editingSetlistId, waitingGigId]);
   const [tasks, setTasks] = useState<any[]>(() =>
     Array.isArray(ds?.tasks) ? ds!.tasks : (initialTasks || []).map((t, i) => ({
       uid: newRowKey('t-init'),
@@ -977,7 +1005,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setOriginalTaskIds(data.map(t => t.id));
       rebaseEdit();
       setTasks(prev => [
-        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed })),
+        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, was: { title: t.title } })),
         ...prev.filter(t => !t.id),
       ]);
     });
@@ -1276,7 +1304,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       // A setlist that never loaded is never "emptied": no songs leaves it as it is.
       _setlistCleared: isEditing && !setlistUnknown && savedSongCountRef.current > 0 && setSongCount(setlist) === 0,
       // No setlist when the gig was opened: a setlist someone adds meanwhile is never written over (B3).
-      _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : { id: null, songs: [] }) : null,
+      _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : savedSetlistRef.current ?? { id: null, songs: [] }) : null,
       // A task typed but not yet added with the button still counts.
       tasks: newTaskText.trim()
         ? [...tasks, { uid: `t-${Date.now()}`, title: newTaskText.trim(), completed: false }]
@@ -1293,7 +1321,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             { _stage: draftStage.pending, _createRider: false }
           : {}),
       ...(isEditing && editingEvent
-        ? { _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id }
+        ? {
+            _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id,
+            _openedForm: {
+              details: { ...openedDetails, duration: editingEvent.performanceMinutes ?? null, time: openedDetails.startTime },
+              notes: editingEvent.notes || '',
+              setting: editingEvent.indoorOutdoor ?? null,
+            },
+          }
         : {}),
     };
     setIsSaving(true);
@@ -1951,7 +1986,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // (server-side, owner 12-16): said here before Save.
   const reask = editingEvent
     ? asksLineupAgain(
-        { band_id: (editingEvent as { band_id?: string | null }).band_id ?? selectedBand?.id, status: editingEvent.status, eventType: editingEvent.eventType },
+        { band_id: (editingEvent as { band_id?: string | null }).band_id ?? selectedBand?.id, status: editingEvent.status, eventType: editingEvent.eventType, cancelled: editingEvent.cancelled },
         { date: editingEvent.date, startTime: editStartTime(editingEvent) },
         { date: details.date, startTime: details.startTime },
         todayLocal(),
@@ -1959,9 +1994,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     : null;
   const reaskNote = reask ? (
     <p className="bw-body-sm text-muted-foreground" role="note" data-testid="date-reask-note">
-      {reask === 'date'
-        ? t('Everyone who said yes will be asked again for the new date.')
-        : t('Everyone who said yes will be asked again for the new time.')}
+      {reaskWords(t, reask)}
     </p>
   ) : null;
   const renderDateField = () => (

@@ -1,0 +1,80 @@
+name: Academy screenshots
+
+# Takes every picture of the Academy again from the web demo, in parallel
+# (academy/scripts/capture.mjs --published). Nothing is committed: the result is
+# one artifact, academy-shots, to look at and then unzip in academy/public/shots.
+on:
+  # By hand only.
+  workflow_dispatch:
+
+concurrency:
+  group: academy-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      # The demo band lives in New York: its times and days are the browser's.
+      TZ: America/New_York
+      LANGUAGE: en_US
+      LANG: en_US.UTF-8
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install cwebp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq webp
+      - name: Capture
+        env:
+          VITE_DEMO_MODE: 'true'
+          # The venue's page asks its rider from this address; the capture answers from the demo data.
+          VITE_SUPABASE_URL: http://localhost:5185
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_demo
+        run: |
+          pnpm exec vite --port 5185 --strictPort > vite.log 2>&1 &
+          for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:5185/ && break; sleep 1; done
+          # The first load compiles the app: it must not eat the first picture's time.
+          node academy/scripts/capture.mjs basics-home-admin --devices phone --out warm-up || true
+          node academy/scripts/capture.mjs --published --shard ${{ matrix.shard }}/6 --out shots | tee capture-${{ matrix.shard }}.log
+          exit "${PIPESTATUS[0]}"
+      - name: Upload this part
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-part-${{ matrix.shard }}
+          path: |
+            shots/
+            capture-${{ matrix.shard }}.log
+          retention-days: 7
+
+  merge:
+    name: One artifact
+    needs: capture
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: academy-shots
+          pattern: academy-part-*
+          retention-days: 14

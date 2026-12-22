@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
-            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Klick, der Admin leitet. Siehe [[stage-mode]].",
+            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Taktlicht, der Admin leitet. Siehe [[stage-mode]].",
             "Zeitkacheln: **START**, **ENDE** und **DAUER** (wie viele Stunden). Der Ort steht unter dem Titel, mit **KARTE**.",
             "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
             { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
-            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
+            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Wiederholt sich die Probe, sieht sie, wie oft und bis wann, und jeder Termin landet in ihrem Kalender. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Hat sie abgesagt und das Datum ändert sich, kann die Band sie erneut fragen. Wird der Gig abgesagt, fallen die Proben dafür auch für sie weg; wird er wieder angesetzt, wird sie erneut für die Proben gefragt, die davor noch anstehen. Andere Bandproben bleiben verborgen." },
           ],
         },
         {
@@ -530,6 +530,7 @@ const together: AreaText = {
           type: "list",
           title: "Was du beim Abstimmen siehst",
           items: [
+            "Wenn sich die Probe wiederholt, wie: zum Beispiel „Wiederholt sich jede Woche bis 16. März“. Deine Stimme gilt nur für den ersten Termin.",
             "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 $“) und die Fokus-Songs.",
             "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Abstimmungsfrist.",
             "Unter **Antworten**, wer für welchen Termin gestimmt hat, sobald jemand abgestimmt hat.",
@@ -577,6 +578,7 @@ const together: AreaText = {
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist. Konnten die Songs nicht gespeichert werden, sagt die Seite der Probe, wie viele fehlen, mit **Erneut versuchen**.",
             "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
+            "Wiederholt sich die Probe, ist eine Stimme kein Ja für die ganze Serie: Alle außer dir werden einmal für alle Termine gefragt, und die Benachrichtigung sagt, wie oft und bis wann sie sich wiederholt.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
         },

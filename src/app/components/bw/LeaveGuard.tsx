@@ -60,6 +60,11 @@ export interface LeaveGuardOptions {
    * `dirty` off while saving.
    */
   busy?: boolean;
+  /**
+   * The question's own Save has been running for long (a very weak signal): Keep editing and Discard
+   * work again, and the save goes on by itself. Pass it with `onSave` undefined.
+   */
+  slow?: boolean;
 }
 
 export interface LeaveGuard {
@@ -99,6 +104,8 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const pendingRef = useRef<Pending | null>(null);
   pendingRef.current = pending;
   const savingRef = useRef(false);
+  /** Which of the question's saves: one it was left without waiting for decides nothing any more. */
+  const saveRun = useRef(0);
 
   const ask = useCallback((next: Pending) => {
     // A second request while the question is open: the first one is answered "keep editing".
@@ -189,6 +196,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const save = async () => {
     const onSave = pendingRef.current?.onSave ?? opts.current.onSave;
     if (!pendingRef.current || !onSave || savingRef.current || opts.current.busy) return;
+    const mine = ++saveRun.current;
     savingRef.current = true;
     setSaving(true);
     setError(null);
@@ -197,12 +205,13 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     try {
       if ((await onSave()) === false) {
         ok = false;
-        setFailed(true);
+        if (saveRun.current === mine) setFailed(true);
       }
     } catch (e) {
       ok = false;
-      setError(userMessage(e, t('Not saved')));
+      if (saveRun.current === mine) setError(userMessage(e, t('Not saved')));
     }
+    if (saveRun.current !== mine) return;
     savingRef.current = false;
     if (goneRef.current) {
       // The form is gone: saved, the move goes on; not saved, it is cancelled.
@@ -217,6 +226,14 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     // Not saved: the question stays with the reason (the effect above takes it
     // away if the form is gone meanwhile).
     if (p && ok) finish(p);
+  };
+
+  /** Left while its own Save still runs (only when that is slow). */
+  const stopWaiting = () => {
+    if (!savingRef.current) return;
+    saveRun.current += 1;
+    savingRef.current = false;
+    setSaving(false);
   };
 
   const draft = kind === 'draft';
@@ -239,11 +256,12 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
       body={body}
       onSave={canSave ? () => void save() : undefined}
       saveLabel={draft ? t('Save draft') : t('Save')}
-      saving={saving}
+      saving={saving && !options.slow}
       error={error ?? (failed ? options.saveError || t('Not saved. Try again.') : options.saveError || null)}
       zIndex={options.zIndex}
       onKeepEditing={() => {
         const p = pending;
+        stopWaiting();
         pendingRef.current = null;
         setPending(null);
         setError(null);
@@ -253,6 +271,7 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
       onDiscard={() => {
         const p = pending;
         if (!p) return;
+        stopWaiting();
         opts.current.onDiscard?.();
         finish(p);
       }}

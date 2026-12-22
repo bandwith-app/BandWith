@@ -68,7 +68,7 @@ const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
   ['the count-in over Bluetooth and in a browser (#311)', 'stage', 'count-in', [/Bluetooth/, /same beat/, /in a browser/]],
   ['the new Live: the screen, leading, looking at another song, Options', 'stage', 'live-v2-screen', [/Prev/, /Play/, /Next/]],
   ['looking at another song comes back by itself', 'stage', 'live-v2-follow-the-leader', [/Back now/, /8 seconds/]],
-  ['the click and the count-in live in Options', 'stage', 'live-v2-options', [/For rehearsals/, /Click/, /Count-in/]],
+  ['the beat light and the count-in live in Options', 'stage', 'live-v2-options', [/For rehearsals/, /Beat light/, /Count-in/]],
 ];
 
 /** What the app no longer does (or never did): these words must not come back. */

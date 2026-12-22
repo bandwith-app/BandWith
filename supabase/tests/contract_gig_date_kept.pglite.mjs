@@ -326,7 +326,10 @@ ok(moved.ok === true && moved.token !== tokA && /^[0-9a-f]{64}$/.test(moved.toke
 ok(((await view(tokA)).rows[0]?.v ?? null) === null, 'the old link stops working');
 ok((await view(moved.token)).rows[0]?.v?.title != null, 'the new link opens the contract');
 await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5, $6, $7)', [NEWC, moved.at, moved.prev_emailed_at, moved.prev_token, moved.prev_token_email, moved.token, ADMIN]);
-ok((await row(NEWC)).view_token === tokA && (await view(tokA)).rows[0]?.v?.title != null, 'a refused send puts the old link back');
+ok((await row(NEWC)).view_token === tokA && ((await view(tokA)).rows[0]?.v ?? null) === null,
+  'a refused send puts the old link back, which stays off while the address is another one (S5)');
+await db.exec(`UPDATE public.contracts SET client_email = '${moved.prev_token_email}' WHERE id = '${NEWC}'`);
+ok((await view(tokA)).rows[0]?.v?.title != null, 'with the first address back, that link works again');
 
 // M3 · Resend accepted it: Draft becomes Sent on the server.
 await db.exec(`UPDATE public.contracts SET status = 'draft', sent_at = NULL WHERE id = '${NEWC}'`);
@@ -451,6 +454,66 @@ await db.exec(`UPDATE public.contracts SET view_token = '${NEWER_TOKEN}' WHERE i
 await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5, $6, $7)', [LK2, k1.at, k1.prev_emailed_at, k1.prev_token, k1.prev_token_email, k1.token, ADMIN]);
 ok((await row(LK2)).view_token === NEWER_TOKEN && (await row(LK2)).emailed_at == null,
   'a link that is no longer the one begin made is left alone by the release');
+
+// Audit of the release, S5 · the address changes after the link was emailed: the first client's link stops at once.
+const S5 = id(24);
+await db.exec(`INSERT INTO public.contracts (id, band_id, title, type, status, client_name, client_email, content)
+               VALUES ('${S5}', '${BAND}', 'Spring agreement', 'contract', 'draft', 'Client One', 'one@client.example', 'Terms one')`);
+const editS5 = (set) => tryAs(ADMIN, `UPDATE public.contracts SET ${set} WHERE id = $1 RETURNING id`, [S5]);
+const copy = async () => (await tryAs(ADMIN, 'SELECT public.bw_contract_share_link($1) AS t', [S5])).rows[0]?.t;
+const opens = async (t) => (await view(t)).rows[0]?.v ?? null;
+// Copied only: nobody knows who has it, so a new address leaves it working (a typo fixed after the link was pasted in a chat).
+const c1 = await copy();
+await editS5(`client_email = 'one.fixed@client.example'`);
+ok((await opens(c1))?.content === 'Terms one' && (await copy()) === c1, 'S5: a link only copied keeps working when the address is corrected');
+await reset(S5);
+const e1 = await begin(S5);
+ok(e1.ok === true && e1.token === c1, 'S5: the same link is emailed');
+await editS5(`client_email = ' ONE.fixed@Client.example '`);
+ok((await opens(c1))?.title != null && (await copy()) === c1, 'S5: capitals or spaces are not another address');
+await editS5(`client_email = 'two@client.example', client_name = 'Client Two', content = 'Terms two', status = 'sent'`);
+ok((await opens(c1)) === null, `S5: another address: the first client's link opens nothing (${JSON.stringify((await opens(c1))?.content)})`);
+ok((await tryAs(ADMIN, 'SELECT public.bw_contract_view($1, true) AS v', [c1])).rows[0]?.v == null, 'S5: not as a preview either');
+await editS5(`status = 'draft', sent_at = now()`);
+ok((await opens(c1)) === null, 'S5: nor its title while the band changes it');
+await editS5(`status = 'sent'`);
+// The address back as it was: the link is theirs again.
+await editS5(`client_email = 'one.fixed@client.example'`);
+ok((await opens(c1)) != null, 'S5: put back, the link works again');
+await editS5(`client_email = 'two@client.example'`);
+// Copied for the second client before any email: a new link, that works.
+const c2 = await copy();
+ok(/^[0-9a-f]{64}$/.test(c2 ?? '') && c2 !== c1 && (await opens(c2))?.content === 'Terms two' && (await opens(c1)) === null,
+  'S5: copying the link for the new address makes another one, which works; the first stays off');
+ok((await copy()) === c2 && (await row(S5)).view_token_email == null, 'S5: asked again, the same one; it is not marked as emailed');
+await reset(S5);
+const e2 = await begin(S5);
+ok(e2.ok === true && e2.token === c2, 'S5: then emailed, it stays that one');
+await editS5(`client_email = NULL`);
+ok((await opens(c2)) === null, 'S5: an address taken away turns the emailed link off too');
+// The admin's change lands between the page's read and its write (one connection here: a hook in between).
+{
+  const def = (await db.query(`SELECT pg_get_functiondef('public.bw_contract_view(text, boolean)'::regprocedure) AS d`)).rows[0].d;
+  const at = '    UPDATE public.contracts c\n       SET viewed_at';
+  ok(def.split(at).length === 2, 'S5: the hook finds its place');
+  for (const [what, link] of [['the address', ''], ['the address and the link', `, view_token = '${'5e'.repeat(32)}', view_token_email = NULL`]]) {
+    await db.exec(`UPDATE public.contracts SET view_token = '${'5d'.repeat(32)}', view_token_email = 'one@client.example', client_email = 'one@client.example', content = 'Terms one', status = 'sent', viewed_at = NULL WHERE id = '${S5}'`);
+    await db.exec(def.replace(at, `    PERFORM public.s5_between();\n${at}`).replace('CREATE OR REPLACE', `CREATE OR REPLACE FUNCTION public.s5_between() RETURNS void LANGUAGE sql AS $h$
+      UPDATE public.contracts SET client_email = 'two@client.example', content = 'Terms two'${link} WHERE id = '${S5}' $h$;\nCREATE OR REPLACE`));
+    const answer = await view('5d'.repeat(32));
+    const got = answer.rows[0]?.v?.content ?? answer.error;
+    ok(got === 'Terms one' && (await db.query(`SELECT viewed_at FROM public.contracts WHERE id = '${S5}'`)).rows[0].viewed_at === null, `S5: ${what} changed meanwhile: the first client never reads the new text (${got})`);
+  }
+  await db.exec(def);
+}
+// The first send ever, refused by the email service: the link stays, and nobody got it by email.
+await reset(S5);
+await db.exec(`UPDATE public.contracts SET view_token = NULL, view_token_email = NULL, emailed_at = NULL, client_email = 'typo@client.example' WHERE id = '${S5}'`);
+const e3 = await begin(S5);
+await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5, $6, $7)', [S5, e3.at, e3.prev_emailed_at, e3.prev_token, e3.prev_token_email, e3.token, ADMIN]);
+await editS5(`client_email = 'right@client.example'`);
+ok((await copy()) === e3.token && (await opens(e3.token)) != null, 'S5: a link whose only email was refused counts as copied: it keeps working when the address is corrected');
+await db.exec(`DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily; DELETE FROM public.contracts WHERE id = '${S5}'`);
 
 // Review 3 L4 · 60 contract emails a person a day across bands.
 const [B2, B3, C2, C3] = [30, 31, 32, 33].map(id);

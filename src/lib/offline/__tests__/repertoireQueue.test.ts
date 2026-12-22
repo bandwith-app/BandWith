@@ -278,4 +278,136 @@ describe('317: setlists with no signal', () => {
     expect(refused()[0]).toMatchObject({ kind: 'repertoire', what: 'setlist', title: 'Rooftop Session' });
     expect(refused()[0].words).toContain('Jersey Shore Shuffle');
   });
+
+  // Final audit H3: a new setlist whose first send landed with no answer. The band may have worked on it
+  // before this phone sends it again.
+  describe('a new setlist sent again after a lost answer', () => {
+    const s = (...ids: string[]) => ids.map((song_id) => ({ song_id, set_number: 1 }));
+    type Stored = { name: string; songs: { song_id: string; set_number: number }[] };
+    /** The server's setlist: `answerLost` = the next create or songs write lands, its reply doesn't. */
+    let stored: Stored | null;
+    let lose: 'create' | 'songs' | null;
+    let writes: Stored[];
+    beforeEach(() => {
+      stored = null;
+      lose = null;
+      writes = [];
+      mocks.createSetlist.mockImplementation(async (row: any) => {
+        if (stored) return { data: null, error: pg('23505', 'duplicate key value violates unique constraint "setlists_pkey"') };
+        stored = { name: row.name, songs: [] };
+        if (lose === 'create') { lose = null; return { data: null, error: offline() }; }
+        return { data: { ...row }, error: null };
+      });
+      mocks.replaceSetlistSongs.mockImplementation(async (_id: string, songs: any[], opts?: any) => {
+        const plain = (x: any) => JSON.stringify([x.name, x.songs.map((y: any) => [y.song_id, y.set_number ?? 1])]);
+        if (opts?.expected && plain(opts.expected) !== plain(stored)) return { error: null, conflict: stored };
+        const previous = stored!.songs;
+        stored = { name: opts?.name ?? stored!.name, songs: songs.map((x) => ({ song_id: x.song_id, set_number: x.set_number ?? 1 })) };
+        writes.push(stored);
+        if (lose === 'songs') { lose = null; return { error: offline() }; }
+        return { error: null, previous };
+      });
+    });
+    const make = async (name = 'Montclair Friday') => {
+      setOnline(false);
+      const list = await r.createSetlistOrQueue({ bandId: 'band-1', name, owner: USER });
+      setOnline(true);
+      return list.queued!.id;
+    };
+    const save = async (setlistId: string, name: string, songs: { song_id: string; set_number: number }[]) => {
+      setOnline(false);
+      const res = await r.saveSetlistOrQueue({ setlistId, bandId: 'band-1', name, songs, owner: USER });
+      setOnline(true);
+      expect(res.queued).toBe(true);
+    };
+    const send = () => q.processSyncQueue(undefined, { force: true });
+
+    it('left empty here, filled by the band meanwhile: not touched, and it counts as saved', async () => {
+      await make();
+      lose = 'create';
+      await send();
+      expect(queued()).toHaveLength(1);
+      stored = { name: 'Montclair Friday', songs: s('song-a', 'song-b') };
+      await send();
+      expect(stored.songs).toEqual(s('song-a', 'song-b'));
+      expect(writes).toEqual([]);
+      expect(queued()).toEqual([]);
+      expect(refused()).toEqual([]);
+    });
+
+    it('songs added here too, filled by the band meanwhile: theirs stay, mine are kept as not saved', async () => {
+      const id = await make();
+      lose = 'create';
+      await send();
+      stored = { name: 'Montclair Friday', songs: s('song-a', 'song-b') };
+      await save(id, 'Montclair Friday', [{ song_id: 'song-c', set_number: 1 }]);
+      await send();
+      expect(stored.songs).toEqual(s('song-a', 'song-b'));
+      expect(queued()).toEqual([]);
+      expect(refused()).toHaveLength(1);
+      expect(refused()[0]).toMatchObject({ kind: 'repertoire', what: 'newSetlist', itemId: id, reason: 'changed' });
+    });
+
+    it('still empty on the server: the songs added here go in', async () => {
+      const id = await make();
+      lose = 'create';
+      await send();
+      await save(id, 'Montclair late', s('song-c'));
+      await send();
+      expect(stored).toEqual({ name: 'Montclair late', songs: s('song-c') });
+      expect(queued()).toEqual([]);
+      expect(refused()).toEqual([]);
+      expect(mocks.notifySetlistSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('an earlier version of mine is there: the newer one goes over it', async () => {
+      const id = await make();
+      await save(id, 'Montclair Friday', s('song-a'));
+      lose = 'songs';
+      await send();
+      expect(stored!.songs).toEqual(s('song-a'));
+      await save(id, 'Montclair Friday', s('song-a', 'song-c'));
+      await send();
+      expect(stored!.songs).toEqual(s('song-a', 'song-c'));
+      expect(refused()).toEqual([]);
+    });
+
+    it('all of it already there: saved, nothing written again, the band is told once', async () => {
+      const id = await make();
+      await save(id, 'Montclair Friday', s('song-a'));
+      lose = 'songs';
+      await send();
+      expect(mocks.notifySetlistSaved).not.toHaveBeenCalled();
+      await send();
+      expect(writes).toHaveLength(1);
+      expect(queued()).toEqual([]);
+      expect(mocks.notifySetlistSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('still empty but renamed by someone: my songs go in, their name stays', async () => {
+      const id = await make();
+      lose = 'create';
+      await send();
+      stored = { name: 'Hoboken Friday', songs: [] };
+      await save(id, 'Montclair Friday', s('song-c'));
+      await send();
+      expect(stored).toEqual({ name: 'Hoboken Friday', songs: s('song-c') });
+      expect(refused()).toEqual([]);
+    });
+
+    it('a song refused after an earlier version was sent without it: still my version', async () => {
+      setOnline(false);
+      const added = await r.createSongOrQueue({ title: 'Refused Reel' } as never, { bandId: 'band-1', owner: USER });
+      const id = await make();
+      await save(id, 'Montclair Friday', [{ song_id: added.queued!.id, set_number: 1 }, { song_id: 'song-a', set_number: 1 }]);
+      mocks.createSong.mockResolvedValue({ data: null, error: pg('42501', 'no') });
+      lose = 'songs';
+      await send();
+      expect(stored!.songs).toEqual(s('song-a'));
+      await save(id, 'Montclair Friday', [{ song_id: added.queued!.id, set_number: 1 }, { song_id: 'song-a', set_number: 1 }, { song_id: 'song-b', set_number: 1 }]);
+      await send();
+      expect(stored!.songs).toEqual(s('song-a', 'song-b'));
+      expect(refused().filter((o) => o.what !== 'song')).toEqual([]);
+    });
+  });
 });

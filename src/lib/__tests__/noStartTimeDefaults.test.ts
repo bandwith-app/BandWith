@@ -4,6 +4,7 @@
  * AuthenticatedApp wrote `eventTimeStart || '20:00'` on the event, and the
  * invitations of a new or edited gig said "at 20:00".
  */
+import { editPageRow } from '@/lib/editPageRow';
 import { describe, expect, it } from 'vitest';
 import app from '@/app/AuthenticatedApp.tsx?raw';
 
@@ -24,7 +25,7 @@ describe('AuthenticatedApp: no start time stays no start time', () => {
   it('the event wizard saves no start time as null', () => {
     expect(app).not.toMatch(/const timeFinal = time \|\| ["']20:00["']/);
     expect(app).toMatch(/const timeFinal = time \|\| null;/);
-    expect(app).toMatch(/start_time: timeFinal,/);
+    expect(editPageRow({ details: { title: 'Gig', date: '2027-01-23', time: '' } }, { bandId: 'b1', editing: null, rehearsal: false }).start_time).toBeNull();
   });
   it('the invitations pass no time', () => {
     expect(app).not.toMatch(/notifyEventMembersCreated\([^)]*time \|\| ["']20:00["']/);

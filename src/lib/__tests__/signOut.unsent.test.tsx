@@ -41,10 +41,7 @@ vi.mock('../offline/syncQueue', async () => {
     processSyncQueue: vi.fn(async () => {}),
     getPendingMutations: vi.fn(async () => ((await st.getOfflineItem<unknown[]>('bw:offline_queue:u-a')) ?? [])),
     getOfflineQueueKey: (u: string) => `bw:offline_queue:${u}`,
-    takeQueueForSignOut: vi.fn(async (u: string) => {
-      const items = (await st.getOfflineItem<unknown[]>(`bw:offline_queue:${u}`)) ?? [];
-      return items.length ? { key: `bw:offline_queue:${u}`, items } : null;
-    }),
+    sendQueueBeforeSignOut: vi.fn(async () => {}),
     clearOfflineQueue: vi.fn(async (u: string) => st.removeOfflineItem(`bw:offline_queue:${u}`)),
   };
 });

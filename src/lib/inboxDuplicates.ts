@@ -4,6 +4,7 @@
  * deleting, clearing or marking it read reaches every copy: before, the
  * hidden copies stayed and the next open showed one of them again.
  */
+import { inviteKey } from './inviteIds';
 import { isChatNotificationType } from './services/notifications';
 
 export interface InboxRow {
@@ -83,9 +84,9 @@ export function withInserted<T extends InboxRow>(list: T[], n: T): T[] {
   if (list.some((m) => m.id === n.id || m.duplicate_ids?.includes(n.id))) return list;
   const replaced = replacedIds(n);
   if (replaced.length) list = withoutRows(list, replaced);
-  const eventId = n.data?.event_id;
-  if (n.type === 'event_invite' && eventId) {
-    const i = list.findIndex((m) => m.type === 'event_invite' && m.data?.event_id === eventId);
+  const invite = inviteKey(n);
+  if (invite) {
+    const i = list.findIndex((m) => inviteKey(m) === invite);
     if (i >= 0) {
       const k = list[i];
       const next = list.slice();

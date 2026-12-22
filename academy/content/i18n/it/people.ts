@@ -128,7 +128,7 @@ const people: AreaText = {
           type: "steps",
           title: "Sei nuovo su BandWith",
           items: [
-            "Apri il link d’invito dal messaggio o dall’email. Oppure, nella schermata di benvenuto, tocca **Ho un codice invito**, incolla il codice o il link in **Codice o link d’invito** e tocca **Entra**.",
+            "Apri il link d’invito dal messaggio o dall’email. Oppure, nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, incolla il codice o il link in **Codice o link d’invito** e tocca **Entra**.",
             "Controlla la scheda della band e tocca **Accetta e continua** (oppure **Rifiuta invito**).",
             "Crea il tuo account o accedi con l’indirizzo email a cui è arrivato l’invito. Sei nella band appena l’account è pronto.",
           ],
@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["trovare un sostituto", "chiedere al sostituto", "sostituire un membro", "coprire un gig", "turnista", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Puoi chiedere a un sostituto quando un membro ha rifiutato un gig della band in programma. Prove, gig personali e gig passati non lo prevedono. I sostituti prenotati per un gig si invitano invece alle sue prove dal modulo della prova (**Sostituti**). Più tardi un admin può invitare quelli non ancora invitati dalla pagina della prova (**Sostituti per questa prova**)." },
+        { type: "p", text: "Puoi chiedere a un sostituto quando un membro ha rifiutato un gig della band in programma. Prove, gig personali e gig passati non lo prevedono. I sostituti prenotati per un gig si invitano invece alle sue prove dal modulo della prova (**Sostituti**). Più tardi un admin può invitare quelli non ancora invitati dalla pagina della prova (**Sostituti per questa prova**). Un sostituto che ha detto di no torna in quell’elenco quando la prova ha una nuova data, con **Ha detto no alla vecchia data**: tocca **Chiedi** per chiederglielo di nuovo. Mentre il gig è annullato, non si può chiedere a nessuno." },
         {
           type: "steps",
           items: [

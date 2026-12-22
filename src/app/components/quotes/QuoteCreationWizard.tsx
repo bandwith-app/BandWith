@@ -60,6 +60,7 @@ import {
 } from '@/app/data/quotes';
 import { useBand } from '@/lib/BandContext';
 import { isValidityPast } from '@/lib/quoteExpiry';
+import { todayLocal } from '@/lib/dates';
 import {
   calculateQuoteTotals,
   calculateTotalsFromSubtotal,
@@ -3360,6 +3361,12 @@ const QuoteWizardForm: React.FC<
         {!isEditing && holdsDate && !eventDate && (
           <span className="bw-body-sm text-muted-foreground" data-testid="quote-date-hint">
             {t('The band is told only when you pick a date.')}
+          </span>
+        )}
+        {/* A job already played can be quoted: said, never blocked. */}
+        {!isEditing && !!eventDate && eventDate < todayLocal() && (
+          <span className="bw-body-sm text-muted-foreground" role="note" data-testid="quote-date-past">
+            {t('This date has already passed.')}
           </span>
         )}
       </div>

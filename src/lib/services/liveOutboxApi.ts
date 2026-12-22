@@ -120,8 +120,8 @@ export async function keepOrderOffline(
   if (!error || (!isOfflineError(error) && isDefiniteRefusal(error))) return false;
   const me = await sessionUserId();
   if (!me || (owner !== undefined && owner !== me)) return false;
-  queueLiveOp(me, { kind: 'order', ...order });
-  return true;
+  // The device full: not kept, so the caller goes back to the saved order (final audit M7).
+  return queueLiveOp(me, { kind: 'order', ...order });
 }
 
 /**

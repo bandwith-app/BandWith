@@ -15,40 +15,54 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
   const t = useT();
   const [rider, setRider] = useState<BandRider | null>(null);
   const [terms, setTerms] = useState('');
-  const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(true);
   // The database has monitor mixes (209): an empty list can be shown and saved.
   const [mixes, setMixes] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The band whose rider was read, both parts. Until then nothing is suggested,
+  // edited or saved: a save replaces what the band has (cross audit 12-22, H2).
+  const [loadedBand, setLoadedBand] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const loaded = !!bandId && loadedBand === bandId;
+  const loading = !loaded && !failed;
 
   useEffect(() => {
+    setLoadedBand(null);
+    setFailed(false);
+    setError(null);
     if (!bandId) return;
     let cancelled = false;
-    setLoading(true);
     // This screen is for admins: the hospitality & notes are theirs to read.
     Promise.all([getBandStage(bandId), getBandTerms(bandId)])
       .then(([r, text]) => {
         if (cancelled) return;
+        const err = r.error ?? text.error;
+        if (err) {
+          console.warn('[band rider] load:', err);
+          setFailed(true);
+          return;
+        }
         setRider(r.data);
         setTerms(text.data);
         setAvailable(r.available);
         setMixes(r.mixes);
-        setError(r.error ? t('Could not load the rider & stage.') : null);
-        setLoading(false);
+        setLoadedBand(bandId);
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return;
-        setError(t('Could not load the rider & stage.'));
-        setLoading(false);
+        console.warn('[band rider] load:', err);
+        setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [bandId, t]);
+  }, [bandId, attempt]);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   const write = useCallback(
     async (next: BandRider): Promise<boolean> => {
-      if (!bandId) return false;
+      if (!bandId || !loaded) return false;
       setError(null);
       const prev = rider;
       setRider(next);
@@ -61,17 +75,17 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
       }
       return true;
     },
-    [bandId, rider, t],
+    [bandId, loaded, rider, t],
   );
 
-  const saved = !!rider;
+  const saved = loaded && !!rider;
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const suggestion = useMemo(
-    () => (!saved && !loading && lineup.length > 0 ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(mixes ? { monitorMixes: [] } : {}) } : null),
+    () => (!saved && loaded && lineup.length > 0 ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(mixes ? { monitorMixes: [] } : {}) } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [saved, loading, lineupKey, units, t, mixes],
+    [saved, loaded, lineupKey, units, t, mixes],
   );
-  const stage: StageData | null = rider?.stage ?? suggestion;
+  const stage: StageData | null = saved ? rider!.stage : suggestion;
 
   const state: EventStageState = {
     units,
@@ -86,7 +100,7 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     bandRider: undefined,
     rider: null,
     save: (next: StageData) => write(bandRiderFromGig(next, terms)),
-    reload: () => {},
+    reload,
     createRider: async () => false,
     shareRiderLink: async () => 'failed' as const,
     shareRiderPdf: async () => {},
@@ -94,22 +108,20 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     markRiderSent: async () => true,
   };
 
-  /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). */
+  /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). False: not saved, and its sheet says so. */
   const saveTerms = useCallback(
     async (text: string): Promise<boolean> => {
-      if (!bandId) return false;
-      setError(null);
+      if (!bandId || !loaded) return false;
       const { error: err } = await saveBandTerms(bandId, text);
       if (err) {
         console.warn('[band rider] terms:', err);
-        setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
         return false;
       }
       setTerms(text.trim());
       return true;
     },
-    [bandId, t],
+    [bandId, loaded],
   );
 
-  return { state, rider, terms, saveTerms, loading, available, ready: hasBandRider(rider) };
+  return { state, rider: saved ? rider : null, terms, saveTerms, loading, failed, reload, available, ready: saved && hasBandRider(rider) };
 }

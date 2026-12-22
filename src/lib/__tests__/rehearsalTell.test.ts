@@ -46,6 +46,8 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 
 import { deletePoll } from '@/lib/services/rehearsalPolls';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { inviteRehearsalSubs } from '@/lib/services/rehearsalSubs';
 import { clearRehearsalTellForTests, closeRehearsalTell, currentRehearsalTell, restoreAndTell, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 
 const req = (id: string, event_id: string, deputy_id: string, name: string, status = 'available') => ({ id, event_id, deputy_id, deputy_name: name, token: `tok-${id}`, status });
@@ -260,5 +262,55 @@ describe('a poll called off, and a private quote gig (#743 round 2)', () => {
     void poll();
     await later();
     expect(currentRehearsalTell()).toBeNull();
+  });
+});
+
+// The sheet holds the subs' names and their private links (train 3, with H1 of
+// the audit of Dec 22): it leaves with the account it was made for.
+describe('the account leaves', () => {
+  beforeEach(() => {
+    __resetDeviceAccount();
+    setDeviceAccount('A');
+  });
+  afterEach(() => __resetDeviceAccount());
+
+  it('open, or waiting its turn: gone for the next one', async () => {
+    await skipped();
+    void skip('2027-01-19', 'Tue, Jan 19');
+    await later();
+    expect(currentRehearsalTell()).not.toBeNull();
+    setDeviceAccount(null);
+    expect(currentRehearsalTell()).toBeNull();
+    setDeviceAccount('B');
+    expect(currentRehearsalTell()).toBeNull();
+  });
+
+  it.each([
+    ['a date off', async () => skip()],
+    ['a poll', async () => poll()],
+    ['a date back', async () => { db.told = [row(false)]; await restore(); }],
+    ['a poll called off', async () => { db.pollOff = { band_id: 'b1', gig_id: 'gig-1', subs: [sam] }; await deletePoll('poll-1'); }],
+  ])('%s still being read: it never opens for the next one, nor says anything', async (_what, start) => {
+    let open: () => void = () => {};
+    db.gate = new Promise((r) => { open = r; });
+    void start();
+    await later();
+    setDeviceAccount('B');
+    open();
+    await later();
+    expect(currentRehearsalTell()).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('subs asked by the one who left: no links come back to the next one', async () => {
+    db.results = [{ ...sam, channel: 'link' }] as never;
+    let open: () => void = () => {};
+    db.gate = new Promise((r) => { open = r; });
+    const asked = inviteRehearsalSubs('reh-1', ['d-sam']);
+    setDeviceAccount('B');
+    open();
+    expect(await asked).toEqual({ data: [], error: null });
+    db.gate = null;
+    expect((await inviteRehearsalSubs('reh-1', ['d-sam'])).data).toHaveLength(1);
   });
 });

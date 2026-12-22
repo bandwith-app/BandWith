@@ -73,12 +73,17 @@ describe('editing one date of a series', () => {
   });
 });
 
+import { editPageRow } from '@/lib/editPageRow';
 import appSrc from '@/app/AuthenticatedApp.tsx?raw';
 
 describe('the app', () => {
   it('a Calendar date of a series opens knowing the series start; the wizard keeps it', () => {
     expect(appSrc).toMatch(/seriesDate: series\.date/);
-    expect(appSrc).toMatch(/occurrenceStart\(editingEventData, date, !!eventData\.is_recurring, 'series'\)/);
+    const editing = { title: 'Jam', date: '2099-12-08', seriesDate: '2099-12-01', time: '20:00', is_recurring: true, recurrence_rule: { frequency: 'weekly' } };
+    const form = { title: 'Jam', time: '20:00', recurrence: 'weekly', _editing: true };
+    const row = (date: string) => editPageRow({ ...form, date }, { bandId: 'b1', editing, rehearsal: true }).event_date;
+    expect(row('2099-12-08')).toBeUndefined();
+    expect(row('2099-12-10')).toBe('2099-12-03');
   });
 });
 

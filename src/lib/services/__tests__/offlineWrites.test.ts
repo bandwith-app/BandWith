@@ -49,7 +49,17 @@ describe('writes with no signal stay on the phone (plan §3.5)', () => {
     expect(typeof (op as { id: string }).id).toBe('string');
   });
 
-  it('editing, then deleting, a note written offline leaves nothing to send', async () => {
+  // Final audit M5: the first try may have landed, its answer lost.
+  it('what waits has the id it was first sent with: one note, one suggestion', async () => {
+    await savePersonalNote('s1', { type: 'song' }, 'capo 2');
+    await suggestSongChange({ bandId: 'b1', songId: 's1', kind: 'note', note: 'Slower intro tonight' });
+    const sent = net.log.filter((l) => l.op === 'insert').map((l) => (l.args[0] as { id?: string }).id);
+    expect(sent).toHaveLength(2);
+    expect(sent.every((x) => typeof x === 'string')).toBe(true);
+    expect(readLiveOutbox('u-1').map((o) => (o as { id: string }).id)).toEqual(sent);
+  });
+
+  it('editing, then deleting, a note written offline leaves only its delete to send', async () => {
     await savePersonalNote('s1', { type: 'song' }, 'capo 2');
     const id = (readLiveOutbox('u-1')[0] as { id: string }).id;
     net.log = [];
@@ -57,7 +67,7 @@ describe('writes with no signal stay on the phone (plan §3.5)', () => {
     expect(net.log).toHaveLength(0); // not even tried: it isn't on the server
     expect(readLiveOutbox('u-1')).toHaveLength(1);
     await deletePersonalNote('s1', id);
-    expect(readLiveOutbox('u-1')).toEqual([]);
+    expect(readLiveOutbox('u-1')).toEqual([{ kind: 'noteDelete', id, songId: 's1' }]);
   });
 
   it('deleting a saved note waits on the phone', async () => {

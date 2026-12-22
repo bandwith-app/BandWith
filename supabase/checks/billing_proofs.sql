@@ -1,7 +1,7 @@
 -- Store and Paddle proofs for paid plans (feedback 12-20 #173): what the test
 -- purchases on the owner's test band left in the database. Read only.
 -- Run as the database owner after each step of docs/plans/store-proofs.md:
---   npx supabase db query --remote --yes -f supabase/checks/billing_proofs.sql
+--   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/billing_proofs.sql
 --
 -- One row per provider and proof. A proof is "seen" once a sandbox event of
 -- that kind was applied (a refused or waiting purchase, a stale event or a

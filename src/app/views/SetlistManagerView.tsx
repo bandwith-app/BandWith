@@ -1600,7 +1600,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       data-repertoire-row={rowState(setlist.id) ?? ''}
                       onClick={() =>
                         // 317: a new setlist the server refused isn't there to open: the not-saved list says what it was.
-                        rowState(setlist.id) === 'notSaved' && pending.refusedSetlists.some((x) => x.id === setlist.id)
+                        // (There, but changed by the band meanwhile: it opens as the band has it.)
+                        rowState(setlist.id) === 'notSaved' && pending.refusedSetlists.some((x) => x.id === setlist.id) && !setlists.some((x) => x.id === setlist.id)
                           ? window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT))
                           : setlist.id === editingSetlistId
                             ? undefined

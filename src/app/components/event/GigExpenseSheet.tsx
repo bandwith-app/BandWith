@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { useSaveAction } from '@/lib/saveAction';
+import { isRefusal, requireWritten, useSaveAction } from '@/lib/saveAction';
+import { UserError } from '@/lib/userError';
 import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
@@ -87,9 +88,13 @@ export const GigExpenseSheet: React.FC<{
   deleting?: boolean;
   /** Review L6: the delete asked here failed: what to say. */
   deleteError?: string | null;
-}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense = null, onDelete, deleting = false, deleteError = null }) => {
+}> = ({ open, onClose, onSaved, bandId, eventId, date, fee, unit, formatMoney, expense: shown = null, onDelete, deleting = false, deleteError = null }) => {
   const t = useT();
   const labels = useExpenseLabels();
+  // The expense as this sheet opened with it, or as it is since someone else changed it: the save goes over it.
+  const [newer, setNewer] = useState<GigExpense | null>(null);
+  const [opened, setOpened] = useState<GigExpense | null>(shown);
+  const expense = !shown ? null : newer?.id === shown.id ? newer : opened?.id === shown.id ? opened : shown;
   // Review L5: a mileage row keeps the unit it was saved in (the band may drive the other one now).
   const distUnit: DistanceUnit = expense?.distance != null && expense.distance_unit ? expense.distance_unit : unit;
   const irsRate = distUnit === 'mi' ? irsMileageRate(date) : null;
@@ -110,24 +115,66 @@ export const GigExpenseSheet: React.FC<{
   const [pctTouched, setPctTouched] = useState(false);
   const commissionAuto = (title: string) => isAutoCommissionTitle(title, labels.COMMISSION);
 
+  /** The sheet's fields for a saved expense. */
+  const fieldsOf = (x: GigExpense) => {
+    const c = chipOf(x.category);
+    const hasDistance = x.distance != null && !!x.distance_unit;
+    return {
+      category: c,
+      // Review M2: "Commission 10%" was made up by the app: it follows the percent, not kept as typed.
+      title: c === 'COMMISSION' && commissionAuto(x.title || '') ? '' : x.title || '',
+      distance: hasDistance ? String(x.distance) : '',
+      rate: hasDistance ? String(x.distance_rate ?? '') : irsRate != null ? String(irsRate) : '',
+      pct: c === 'COMMISSION' && fee > 0 ? String(Math.round((x.amount * 10000) / fee) / 100) : '',
+      amount: String(x.amount),
+      travelAsAmount: c === 'TRAVEL' && !hasDistance,
+    };
+  };
+  const snapshotOf = (f: ReturnType<typeof fieldsOf>) => snapshot(f.category, f.title, f.distance, f.rate, f.pct, f.amount);
+  /** What a save with no answer tried to write on this expense: it may be in. */
+  const unanswered = useRef<{ id: string; values: Record<string, unknown> } | null>(null);
+  /** The opened expense was just replaced by a newer one, under what is typed: the message about it stays. */
+  const rebased = useRef(false);
+  /** As the fields are now: they can be typed in while the save runs. */
+  const typed = useRef({ category, travelAsAmount, distance, rate, pct, amount });
+  typed.current = { category, travelAsAmount, distance, rate, pct, amount };
+  /** Someone else changed what is being changed here: what was typed stays, the rest shows theirs, and saving again goes over it. */
+  const takeNewer = (from: GigExpense, now: GigExpense) => {
+    const was = fieldsOf(from);
+    const is = fieldsOf(now);
+    rebased.current = true;
+    setNewer(now);
+    setInitial(snapshotOf(is));
+    // The kind goes with how it is measured, and both with the amount: mine if I changed any of them.
+    const kept = (Object.keys(typed.current) as Array<keyof typeof typed.current>).some((k) => typed.current[k] !== was[k]);
+    setTitle((v) => (v === was.title ? is.title : v));
+    if (kept) return;
+    setCategory(is.category);
+    setDistance(is.distance);
+    setRate(is.rate);
+    setPct(is.pct);
+    setAmount(is.amount);
+    setTravelAsAmount(is.travelAsAmount);
+    setPctTouched(false);
+  };
+
   useEffect(() => {
     if (!open) return;
     persist.reset();
-    if (expense) {
-      const c = chipOf(expense.category);
-      const hasDistance = expense.distance != null && !!expense.distance_unit;
-      setCategory(c);
-      // Review M2: "Commission 10%" was made up by the app: it follows the percent, not kept as typed.
-      setTitle(c === 'COMMISSION' && commissionAuto(expense.title || '') ? '' : expense.title || '');
-      setDistance(hasDistance ? String(expense.distance) : '');
-      setRate(hasDistance ? String(expense.distance_rate ?? '') : irsRate != null ? String(irsRate) : '');
-      setPct(c === 'COMMISSION' && fee > 0 ? String(Math.round((expense.amount * 10000) / fee) / 100) : '');
-      setAmount(String(expense.amount));
-      setTravelAsAmount(c === 'TRAVEL' && !hasDistance);
+    unanswered.current = null;
+    setNewer(null);
+    setOpened(shown);
+    if (shown) {
+      const f = fieldsOf(shown);
+      setCategory(f.category);
+      setTitle(f.title);
+      setDistance(f.distance);
+      setRate(f.rate);
+      setPct(f.pct);
+      setAmount(f.amount);
+      setTravelAsAmount(f.travelAsAmount);
       setPctTouched(false);
-      setInitial(snapshot(c, c === 'COMMISSION' && commissionAuto(expense.title || '') ? '' : expense.title || '', hasDistance ? String(expense.distance) : '',
-        hasDistance ? String(expense.distance_rate ?? '') : irsRate != null ? String(irsRate) : '',
-        c === 'COMMISSION' && fee > 0 ? String(Math.round((expense.amount * 10000) / fee) / 100) : '', String(expense.amount)));
+      setInitial(snapshotOf(f));
       return;
     }
     setCategory('TRAVEL');
@@ -140,7 +187,7 @@ export const GigExpenseSheet: React.FC<{
     setPctTouched(false);
     setInitial(snapshot('TRAVEL', '', '', irsRate != null ? String(irsRate) : '', '', ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, expense?.id]);
+  }, [open, shown?.id]);
 
   const pickCategory = (c: GigExpenseCategory) => {
     setCategory(c);
@@ -168,10 +215,24 @@ export const GigExpenseSheet: React.FC<{
     const row = mileage
       ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit: distUnit, rate: num(rate) })
       : expenseRow({ bandId, eventId, date: day, category, title: name, amount: total });
-    const { error: err } = expense
-      ? await updateGigExpense(expense.id, row, expense.distance != null)
-      : await addGigExpense(row);
-    if (err) throw err;
+    if (expense) {
+      // A ledger category the chips don't have stays, unless another one is picked.
+      if (chipOf(expense.category) === category) row.category = expense.category ?? row.category;
+      const mine = unanswered.current?.id === expense.id ? unanswered.current.values : undefined;
+      const res = await updateGigExpense(expense, row, mine);
+      unanswered.current = res.error && !isRefusal(res.error) ? { id: expense.id, values: { ...mine, ...res.sent } } : null;
+      if (res.changed) {
+        const now: GigExpense = { ...expense, ...(res.changed as unknown as GigExpense), amount: Number(res.changed.amount) || 0 };
+        takeNewer(expense, now);
+        onSaved();
+        const details = [now.title, labels[chipOf(now.category)], formatMoney(now.amount)].join(' · ');
+        throw new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details }));
+      }
+      requireWritten(res);
+    } else {
+      const { error: err } = await addGigExpense(row);
+      if (err) throw err;
+    }
     onSaved();
   };
   // The sheet closes on save: "Saved" as the app toast; a failure stays by the button.
@@ -184,8 +245,12 @@ export const GigExpenseSheet: React.FC<{
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetSave } = persist;
   useEffect(() => {
+    if (rebased.current) {
+      rebased.current = false;
+      return;
+    }
     resetSave();
-  }, [category, title, distance, rate, pct, amount, resetSave]);
+  }, [newer, category, title, distance, rate, pct, amount, resetSave]);
 
   return (
     <BwSheet

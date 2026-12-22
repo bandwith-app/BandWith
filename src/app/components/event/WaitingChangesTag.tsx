@@ -19,8 +19,11 @@ import {
 } from '@/lib/liveOutbox';
 import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
+import { sendMineAgain } from '@/lib/offline/mineAgain';
+import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
 import { userMessage } from '@/lib/userError';
-import { enqueueMutation, processSyncQueue } from '@/lib/offline/syncQueue';
+import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { syncAll } from '@/lib/offline/syncAll';
 
 /** Opens the "not saved" sheet from elsewhere (317: a "Not saved" row in Repertoire). */
 export const OPEN_NOT_SAVED_EVENT = 'bw:open-not-saved';
@@ -137,7 +140,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
         return;
       }
       removeRefusedLiveOp(userId, rid);
-      await processSyncQueue(undefined, { force: true }).catch(() => undefined);
+      await syncAll().catch(() => undefined);
       setBusy(null);
       return;
     }
@@ -150,6 +153,19 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     setBusy(rid);
     removeRefusedLiveOp(userId, rid);
     await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+    setBusy(null);
+  };
+  // A field of a gig changed on both sides (second audit E1): mine again, now over theirs.
+  const keepMine = async (item: RefusedLiveOp) => {
+    if (!userId) return;
+    const rid = refusedId(item);
+    setBusy(rid);
+    setUndo(null);
+    try {
+      await sendMineAgain(userId, item);
+    } catch (error) {
+      setSaid({ rid, text: userMessage(error, t('Couldn’t send it. Try again.')) });
+    }
     setBusy(null);
   };
   // Case 244: my order over theirs (their new songs kept, after mine).
@@ -237,18 +253,26 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
             // A setlist someone else changed meanwhile (317): sending it again would meet the same.
             const theirs = item.kind === 'repertoire' && item.reason === 'changed';
             // A gig's fees someone else changed meanwhile (282).
-            const feesChanged = item.kind === 'eventChange' && item.reason === 'changed';
+            const clash = item.kind === 'eventChange' ? item.clash : undefined;
+            const feesChanged = item.kind === 'eventChange' && item.reason === 'changed' && !clash;
             // Cancelled by another admin while it was being edited.
             const eventCancelled = item.kind === 'eventChange' && item.reason === 'cancelled';
             const canRetry = !!asLiveOp(item) || (item.kind === 'repertoire' && !theirs);
             return (
               <div key={rid} data-refused={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">
                 {what && <span className="bw-label-xs text-sheet-foreground/70">{what}</span>}
-                {words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
+                {clash && item.kind === 'eventChange' ? (
+                  <>
+                    <p className="bw-body [overflow-wrap:anywhere]">{item.title}</p>
+                    <ClashVersions clash={clash} />
+                  </>
+                ) : words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
                 {changed ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
                 ) : theirs ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone changed this setlist meanwhile, so yours wasn’t saved.')}</span>
+                ) : clash ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.')}</span>
                 ) : feesChanged ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
                 ) : eventCancelled ? (
@@ -261,7 +285,16 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                   )
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {changed ? (
+                  {clash ? (
+                    <>
+                      <PillButton size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void keepMine(item)}>
+                        {t('Use mine')}
+                      </PillButton>
+                      <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>
+                        {t('Keep theirs')}
+                      </PillButton>
+                    </>
+                  ) : changed ? (
                     <>
                       <PillButton size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void applyMine(item)}>
                         {t('Use my order')}

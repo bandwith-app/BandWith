@@ -4,6 +4,8 @@ import type { FeeSave } from '@/lib/services/eventFees';
 import type { QueuedEventExtras } from './eventExtras';
 import { clockLabel } from '@/lib/clock';
 import { feeNoteOf } from '@/lib/gigAmount';
+import type { EventRow, RowClash } from '@/lib/eventRowChange';
+import { clashLabel, unitLabel, unitText } from '@/lib/eventRowWords';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -21,6 +23,12 @@ const FIELDS: Array<[key: string, label: string, kind?: 'time']> = [
   ['fee', 'fee'],
   ['notes', 'notes'],
 ];
+
+type TitleOf = (eventId: string) => string | undefined;
+let titleOfEvent: TitleOf = () => undefined;
+/** The app's titles by event id: a change is filed by whoever sends the queue (final audit M1), with the gig's name. */
+export const setEventTitles = (titleOf: TitleOf): void => { titleOfEvent = titleOf; };
+export const eventTitleOf: TitleOf = (eventId) => titleOfEvent(eventId);
 
 /** A queued gig or rehearsal change (the queue holds other kinds too, like an invite answer). */
 export const isEventMutation = (type: string): boolean => type === 'create_event' || type === 'update_event' || type === 'delete_event';
@@ -65,6 +73,12 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     const word = t(label);
     fields.push(shown && shown.length <= 40 ? t('{field}: {value}', { field: word, value: shown }) : word);
   }
+  // The fields with no word of their own above, as the choice between two versions names them.
+  if (m.type === 'update_event') {
+    for (const key of ['client_name', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'dress_code', 'client_phone', 'client_email', 'recurrence_rule']) {
+      if (key in data) say(unitLabel(key === 'recurrence_rule' ? 'repeat' : key, t), unitText(key === 'recurrence_rule' ? 'repeat' : key, data, t));
+    }
+  }
   // Everything typed in the fee and lineup sheets, whole: it is there to be typed again.
   if (p.feeSave) {
     for (const m of p.feeSave.members) if (m.fee !== m.expected) say(m.name || t('Unknown musician'), money(m.fee));
@@ -93,17 +107,57 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };
 }
 
+/**
+ * A field of the event someone else changed too, met by a queued edit (second audit E1): both
+ * versions, for the "Not saved" list, where the person picks one. `row`: the event as it is now.
+ */
+export function clashedEventChange(
+  id: string,
+  eventId: string,
+  clash: RowClash,
+  row: EventRow,
+  p: { editedAs?: 'gig' | 'quote'; isPersonalGig?: boolean; personalGigInput?: Record<string, unknown> },
+  t: T,
+): RefusedEventChange {
+  return {
+    kind: 'eventChange',
+    action: 'update',
+    eventId,
+    title: (typeof row.title === 'string' && row.title.trim()) || t('A gig or rehearsal'),
+    fields: [t('{field}: {value}', { field: clashLabel(clash, t), value: unitText(clash.unit, clash.mine, t) })],
+    clash: {
+      id,
+      ...clash,
+      ...(p.editedAs ? { editedAs: p.editedAs } : {}),
+      ...(p.isPersonalGig && p.personalGigInput ? { personalGig: p.personalGigInput } : {}),
+    },
+  };
+}
+
+/** "Use mine" in "Not saved": the change again, now over theirs (syncQueue's update_event). */
+export function mineAgainPayload(op: RefusedEventChange): Record<string, unknown> | null {
+  const c = op.clash;
+  if (!c || !op.eventId) return null;
+  return {
+    eventId: op.eventId,
+    updates: { ...c.mine, _isPendingSync: true },
+    opened: c.theirs,
+    ...(c.editedAs ? { editedAs: c.editedAs } : {}),
+    ...(c.personalGig ? { isPersonalGig: true, personalGigInput: c.personalGig } : {}),
+  };
+}
+
 /** Why it is in the "Not saved" list, when someone else's change is the reason. */
 export const refusedReason = (d: DroppedMutation): 'changed' | 'cancelled' | undefined =>
   d.changed === 'cancelled' ? 'cancelled' : d.changed ? 'changed' : undefined;
 
 /** The gig these changes are of, when all of them were refused for the same `why`: its fees changed by someone else (282), or it was cancelled. The toast says so. */
-export function changedMeanwhile(why: 'fee' | 'cancelled', dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
+export function changedMeanwhile(why: 'fee' | 'cancelled' | 'row', dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
   if (dropped.length === 0 || dropped.some((d) => d.changed !== why)) return null;
   // By gig, not by title: one save may carry the new title and its fees the old one, and two gigs may share one.
   const ops = dropped.map((d) => refusedEventChange(d, t, titleOf));
   const id = ops[0].eventId;
-  return ops.every((op) => op.eventId === id && (id || op.title === ops[0].title)) ? (id && titleOf(id)) || ops[0].title : null;
+  return ops.every((op) => op.eventId === id && (id || op.title === ops[0].title)) ? (id && titleOf(id)) || dropped[0].title || ops[0].title : null;
 }
 
 /** "Friday at The Loft · start time: 9 PM" (the line to read and copy). */

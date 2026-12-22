@@ -45,6 +45,7 @@ vi.mock('../offline/storage', () => ({
 }));
 vi.mock('../regiaAudio', () => ({ clearDownloadedAudio: vi.fn(async () => {}) }));
 
+import { supabase } from '../supabase';
 import { wipeAfterFailedSignOut } from '../signOutWipe';
 import { processSyncQueue, setOfflineQueueUser, withOfflineQueuesHeld } from '../offline/syncQueue';
 
@@ -53,6 +54,8 @@ const edit = (id: string, type = 'update_event') => [{ id, type, timestamp: 1, p
 
 describe('#296 round 10: the failed-sign-out wipe and the offline queue', () => {
   beforeEach(() => {
+    // The account is still signed in while its sign-out sends what waits.
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({ data: { session: { user: { id: A } } }, error: null } as never);
     idb.clear();
     localStorage.clear();
     slow.read.clear();

@@ -96,7 +96,7 @@
   <p>It opens from the <b class="ui">Calendar</b> or Home. It is blue, the rehearsal color, and has:</p>
   <ul>
     <li><b class="ui">Are you coming?</b>: the answer card for invited members.</li>
-    <li><b class="ui">Open Live</b>, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals: the focus songs with lyrics, chords and the click, the admin leading (see <a data-ref="stage-mode">Live</a>).</li>
+    <li><b class="ui">Open Live</b>, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals: the focus songs with lyrics, chords and the beat light, the admin leading (see <a data-ref="stage-mode">Live</a>).</li>
     <li>The <b class="ui">START</b>, <b class="ui">END</b> and <b class="ui">ROOM</b> tiles.</li>
     <li><b class="ui">ATTENDANCE</b>: who is invited and what they answered.</li>
     <li><b class="ui">Subs for this rehearsal</b>, on a rehearsal for a gig: an admin can ask the booked subs not asked yet.</li>
@@ -109,7 +109,7 @@
   <div class="roles">
     <div data-role="admin">Sees everything, including <b class="ui">STUDIO COST</b>, and can edit or delete.</div>
     <div data-role="member">Sees the rehearsal only when on the roster: times, room, attendance, songs, notes and tasks, but not the room cost. Dropping out is in <b class="ui">Options</b>.</div>
-    <div data-role="deputy">A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>. Other band rehearsals stay hidden.</div>
+    <div data-role="deputy">A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.</div>
   </div>
   <aside class="note privacy">The room's total cost is band money and stays with admins. During a poll, members see only their own share (<b class="ui">$12 each</b>).</aside>
 
@@ -215,6 +215,7 @@
     <li>A confirmed rehearsal is created on that date and time, with the poll title, place and note.</li>
     <li>The room cost becomes the rehearsal's studio cost, and the focus songs become its setlist. If the songs couldn’t be saved, the rehearsal’s page says how many are missing, with <b class="ui">Try again</b>.</li>
     <li>The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual (<a data-ref="answer-a-rehearsal-invite">Answer a rehearsal invite</a>). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.</li>
+      <li>A rehearsal that repeats is the exception: the poll says how often and until when, and votes are for the first date only. Once it is locked in, everyone, voters too, is asked once about the whole series.</li>
     <li>The poll is closed and leaves Home and the Calendar. Everyone on the rehearsal gets a <b class="ui">Rehearsal Confirmed!</b> notification and a push.</li>
   </ul>
   <aside class="note tip">If another admin has just locked in the date, <b class="ui">This poll was already locked in or closed.</b> appears and no second rehearsal is created.</aside>

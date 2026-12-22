@@ -15,13 +15,17 @@ export async function openHub(app: App) {
   const settings = app.page.getByRole('button', { name: app.t('Settings'), exact: true }).filter({ visible: true });
   if (await settings.count()) await app.tab('Settings');
   else
-    await app.page
-      // Their names start with the initials on their face ("LM, Open profile").
-      .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}$`) })
-      .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}$`) }))
-      .filter({ visible: true })
-      .first()
-      .click();
+    // Pressed itself, as the tabs are: the urgent pop-up comes up a moment after
+    // launch, and when its backdrop landed between the mouse going down and up
+    // the browser sent the click to neither (CI 12-21, ipad-landscape: Members).
+    await pressItself(
+      app.page
+        // Their names start with the initials on their face ("LM, Open profile").
+        .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}$`) })
+        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}$`) }))
+        .filter({ visible: true })
+        .first(),
+    );
   // Phones: a layer with a close button. Duo/tablet: a pane, "Who you are".
   await expect(
     app.page

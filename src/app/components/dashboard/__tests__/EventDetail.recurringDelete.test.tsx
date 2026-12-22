@@ -197,7 +197,8 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
   });
 
   it('minor 2: "Only this date" sends the wizard\'s edits with the move and no second full update', () => {
-    expect(appSource).toMatch(/moveRehearsalDateOnly\([\s\S]{0,300}fields: eventData \}/);
-    expect(appSource).toMatch(/movedHere\s*\? \(setlistId \? await withFastTimeout\(updateEvent\(data\._editingEventId, \{ setlist_id: setlistId \}\)/);
+    expect(appSource).toMatch(/moveRehearsalDateOnly\([\s\S]{0,300}fields: \{ \.\.\.row\.updates, \.\.\.movedMoney \} \}/);
+    // Saved with the copy: nothing of the row is left to write after it.
+    expect(appSource).toMatch(/row = \{ updates: \{\}, opened: \{\} \};\s*\}\s*\/\*\* The event as saved/);
   });
 });

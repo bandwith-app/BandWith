@@ -424,8 +424,21 @@ export async function checkContractSend(id: string): Promise<{ error: unknown | 
   return { error };
 }
 
-/** The send is recorded, never on a contract signed meanwhile: Signed doesn't go back to Sent (audit of #754, M4). */
-export async function markContractSent(id: string, clientEmail?: string | null, now = new Date()): Promise<Result<Contract>> {
+/**
+ * The send is recorded, never on a contract signed meanwhile: Signed doesn't go back to Sent (audit of #754, M4).
+ * `shown`: the version that goes out (a PDF of it, or its text on the screen). Changed since, the newer one isn't
+ * marked as sent: it comes back in a ContractChangedError (audit of #764, C1).
+ */
+export async function markContractSent(id: string, clientEmail?: string | null, now = new Date(), shown?: Contract | null): Promise<Result<Contract>> {
+  if (shown?.updated_at) {
+    // Signed on the screen too: Signed never goes back to Sent, whichever tap this is.
+    if (shown.status === 'signed') return { data: null, error: new ContractChangedError(shown, t('This contract is signed, so it isn’t marked as sent.')) };
+    const patch: Partial<Contract> = { status: 'sent', sent_at: now.toISOString(), ...(clientEmail ? { client_email: clientEmail.trim() } : {}) };
+    const res = await updateContract(id, patch, shown);
+    // Sent already, but by someone else and in another version.
+    if (res.already && res.data && !sameDocument({ ...shown, ...patch }, res.data)) return { data: null, error: new ContractChangedError(res.data) };
+    return { data: res.data, error: res.error };
+  }
   const { data, error } = await supabase
     .from('contracts')
     .update({
@@ -457,7 +470,8 @@ export const contractPageUrl = (token: string, lang?: string | null) =>
 
 /**
  * The contract's client link (admins only, server side): made the first
- * time, then the same, so a link already sent keeps working. Riders keep
+ * time, then the same, so a link already sent keeps working; another one once
+ * the last was emailed to an address the contract no longer has. Riders keep
  * their own (riderShareLink).
  */
 export async function contractShareLink(id: string, lang?: Locale | null): Promise<{ data: string | null; error: Error | null }> {
