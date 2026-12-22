@@ -2274,7 +2274,9 @@ export default function AuthenticatedApp() {
   // own in front: the Inbox waits beneath with its list kept (18), so it is not
   // on screen, and the Duo's menu and the bell's count show as on any page.
   const inboxInStack = nav.state.stack.some((p) => p.hub?.id === 'inbox');
-  const isNotificationsOpen = inboxOpen || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));
+  // One notice opened by its push (292) shows wherever it was tapped, over a page opened from the Inbox too.
+  const isNotificationsOpen = inboxOpen || nav.top.detail?.id === 'notification'
+    || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));
   // A gig or chat opened from the Inbox: the page in front, the Inbox behind it.
   const inboxPageInFront = inboxOpen && !!nav.top.detail && nav.top.detail.id !== 'notification';
   // The inbox as of the latest tap, not the latest render: a bell tapped while
@@ -2332,8 +2334,9 @@ export default function AuthenticatedApp() {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
-    setInboxOpen(true);
     setSelectedNotification(null);
+    // In front, also when it already waits beneath a page opened from it.
+    nav.openHub('inbox');
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
     inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once
@@ -5981,7 +5984,8 @@ export default function AuthenticatedApp() {
           <NotificationDetailModal key="notification-detail"
             isOpen={isNotificationsOpen}
             // A gig or chat opened from it is in front (12-20 case 18, review B1).
-            behind={inboxOpen && !!nav.top.detail}
+            // The notice itself is not behind anything.
+            behind={inboxPageInFront}
             onClose={closeInbox}
             notification={shownSelectedNotification}
             notifications={shownSelectedNotifications}
