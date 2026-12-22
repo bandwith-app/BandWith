@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { calendarFile, deputyFeedCalendar, gigEvent, gigIcs, gigWindow, googleCalendarUrl, type DeputyGig } from '../deputyCalendar';
 
 const L = { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role' };
@@ -91,8 +91,7 @@ describe('a sub’s weekly rehearsal across the US clock changes', () => {
     ['November', '2027-10-26', '2027-11-23', '2027-11-16'],
   ]) {
     it(`${name}: same local time, and the skipped date is left out`, () => {
-      const zone = process.env.TZ;
-      process.env.TZ = 'America/New_York';
+      vi.stubEnv('TZ', 'America/New_York');
       try {
         const ics = deputyFeedCalendar({ band_name: 'The Hudson Line', gigs: [entry(first, until, skip)] }, { token: 't', lang: 'en', one: false });
         const d = (s: string) => s.replace(/-/g, '');
@@ -101,7 +100,7 @@ describe('a sub’s weekly rehearsal across the US clock changes', () => {
         expect(ics).toContain(`UNTIL=${d(until)}T235959\r\n`);
         expect(ics).toContain(`EXDATE:${d(skip)}T190000\r\n`);
       } finally {
-        process.env.TZ = zone;
+        vi.unstubAllEnvs();
       }
     });
   }

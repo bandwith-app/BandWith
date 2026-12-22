@@ -560,7 +560,7 @@ function demoSeries(): View {
     band_name: 'The Hudson Line', event_title: 'Rehearsal', event_type: 'rehearsal', event_date: day(7), start_time: '19:00:00',
     end_time: '21:00:00', load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens',
     venue_address: null, event_cancelled: false, changes: [], before: {}, closed: false, for_title: 'Rooftop Session', setlist: [],
-    repeats: { freq: 'weekly', every: 1, until: day(63) }, new_date: true,
+    repeats: { freq: 'weekly', every: 1, until: day(63) }, new_date: true, event_updated_at: null,
   } as View;
 }
 
