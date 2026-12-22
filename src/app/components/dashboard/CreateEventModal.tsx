@@ -64,6 +64,7 @@ import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { haptic } from '@/lib/haptics';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
@@ -1391,7 +1392,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** Created, saved as a draft or discarded: nothing more is kept. */
   const doneRef = useRef(false);
   // Navigation that asked (runGuarded): where to go after Save draft or Discard.
-  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const navLeaveRef = useRef<WaitingMove | null>(null);
 
   requestCloseRef.current = () => {
     if (draftsEnabled && isDirty) setLeaveOpen(true);
@@ -1463,9 +1464,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // The tab bar, a notification, another row: the same question first.
   useUnsavedGuard(keepDraft, (proceed, cancel) => {
     navLeaveRef.current?.cancel();
-    navLeaveRef.current = { proceed, cancel };
-    setLeaveOpen(true);
+    navLeaveRef.current = { proceed, cancel, afterSave: isSaving };
+    if (!isSaving) setLeaveOpen(true);
   });
+  useMoveAfterSave(isSaving, navLeaveRef, () => setLeaveOpen(true));
   const keepEditing = () => {
     setLeaveOpen(false);
     const nav = navLeaveRef.current;
