@@ -7,14 +7,16 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 // account are listed with the message ready. Made-up band and people.
 
 const list = vi.fn();
+const results = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
+  latestSubEmails: (...a: unknown[]) => results(...a),
 }));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
-import { TellSubsSheet, gigChangeForSubs, subsToTell, peopleToldCount, savedToldMessage, savedAfterChange } from '../TellSubsSheet';
+import { TellSubsSheet, changeByEmail, gigChangeForSubs, subsToTell, peopleToldCount, savedAndEmailed, savedToldMessage, savedAfterChange, type SubToTell } from '../TellSubsSheet';
 import { t } from '@/lib/i18n';
 import type { DeputyRequest } from '@/lib/services/deputies';
 
@@ -29,6 +31,7 @@ const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTit
 
 beforeEach(() => {
   list.mockReset().mockResolvedValue({ data: [sam, luca, ivo], error: null });
+  results.mockReset().mockResolvedValue(new Map());
   opened.urls.length = 0;
 });
 
@@ -133,5 +136,72 @@ describe('194 / M2: "Saved. N people told", and a gig called off', () => {
     expect(body).not.toContain('has changed');
     fireEvent.click(screen.getByRole('button', { name: 'Delete gig' }));
     expect(onDelete).toHaveBeenCalled();
+  });
+});
+
+describe('298: a changed gig, and the subs our email already tells', () => {
+  const NOW = Date.parse('2027-01-10T20:00:00Z');
+  const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
+  const samToTell: SubToTell = { deputy: sam, request: req({}) };
+  const ivoToTell = (over: Partial<DeputyRequest> = {}): SubToTell => ({ deputy: ivo, request: req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', ...over }) });
+  const time = { start_time: '21:00' };
+
+  it('lists the one with no address; the one we email is not listed', async () => {
+    results.mockResolvedValue(new Map([['r3', { at: ago(0), emailed: true }]]));
+    const { tell, emailed } = await changeByEmail([samToTell, ivoToTell()], time, NOW);
+    expect(results).toHaveBeenCalledWith(['r3'], ['changed']);
+    expect(tell.map((s) => s.deputy.name)).toEqual(['Sam Okafor']);
+    expect(tell[0].notEmailed).toBeFalsy();
+    expect(emailed.map((s) => s.deputy.name)).toEqual(['Ivo M.']);
+  });
+
+  it('a second change that joins an email still waiting counts as emailed', async () => {
+    results.mockResolvedValue(new Map([['r3', { at: ago(2), emailed: true }]]));
+    expect((await changeByEmail([ivoToTell()], time, NOW)).tell).toEqual([]);
+  });
+
+  it('refused (a limit, stopped): listed, as not emailed', async () => {
+    results.mockResolvedValue(new Map([['r3', { at: ago(0), emailed: false }]]));
+    const { tell, emailed } = await changeByEmail([ivoToTell()], time, NOW);
+    expect(tell.map((s) => [s.deputy.name, s.notEmailed])).toEqual([['Ivo M.', true]]);
+    expect(emailed).toEqual([]);
+  });
+
+  it('an email of an earlier change does not count for this one', async () => {
+    results.mockResolvedValue(new Map([['r3', { at: ago(60), emailed: true }]]));
+    expect((await changeByEmail([ivoToTell()], time, NOW)).tell.map((s) => s.notEmailed)).toEqual([true]);
+  });
+
+  it('only the address changed: the server emails a yes, not one still asked', async () => {
+    results.mockResolvedValue(new Map([['r3', { at: ago(1), emailed: true }]]));
+    const address = { venue_address: '12 Pier St' };
+    expect((await changeByEmail([ivoToTell()], address, NOW)).tell).toEqual([]);
+    expect((await changeByEmail([ivoToTell({ status: 'pending' })], address, NOW)).tell).toHaveLength(1);
+  });
+
+  it('the answer cannot be read: everyone is listed, and nothing is claimed about an email', async () => {
+    results.mockResolvedValue(null);
+    const { tell, emailed } = await changeByEmail([samToTell, ivoToTell()], time, NOW);
+    expect(tell.map((s) => [s.deputy.name, !!s.notEmailed])).toEqual([['Sam Okafor', false], ['Ivo M.', false]]);
+    expect(emailed).toEqual([]);
+  });
+
+  it('nobody with an address: the server is not asked', async () => {
+    expect((await changeByEmail([samToTell], time, NOW)).tell).toEqual([samToTell]);
+    expect(results).not.toHaveBeenCalled();
+  });
+
+  it('the sheet says who we are emailing, and who we did not', () => {
+    const ada = { ...ivo, id: 'd4', name: 'Ada R.' };
+    render(<TellSubsSheet open onClose={() => {}} ctx={ctx} subs={[samToTell, { ...ivoToTell(), notEmailed: true }]} emailed={[{ deputy: ada, request: req({ id: 'r4' }) }]} />);
+    expect(screen.getByText('We’re emailing Ada R. about the change.')).toBeTruthy();
+    expect(screen.getByText('Sam Okafor has no account. Send them the change.')).toBeTruthy();
+    expect(screen.getByText('We didn’t email Ivo M. Send them the change.')).toBeTruthy();
+  });
+
+  it('the toast says it too; one sub asked for two parts is one person', () => {
+    expect(savedAndEmailed('Saved. 4 people told', [], t)).toBe('Saved. 4 people told');
+    expect(savedAndEmailed('Saved. 4 people told', [ivoToTell(), ivoToTell({ id: 'r9' })], t)).toBe('Saved. 4 people told. We’re emailing Ivo M. about the change.');
+    expect(savedAndEmailed('Event updated!', [ivoToTell(), samToTell], t)).toBe('Event updated! We’re emailing 2 subs about the change.');
   });
 });

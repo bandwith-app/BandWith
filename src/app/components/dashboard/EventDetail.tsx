@@ -79,7 +79,7 @@ import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
-import { TellSubsSheet, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -490,7 +490,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
-  const [tellSubs, setTellSubs] = useState<SubToTell[] | null>(null);
+  const [tellSubs, setTellSubs] = useState<{ tell: SubToTell[]; emailed: SubToTell[] } | null>(null);
   const emailSubs = useRef<SubToTell[]>([]);
   // Review of #736, M2: deleting a gig with booked subs the server can't
   // reach (no account, no email): tell them first, then delete.
@@ -712,10 +712,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
           return;
         }
+        // The server emails the subs with no account (298): only the others are left to the admin.
+        const byEmail = await changeByEmail(subs.data, patch);
         // Case 194 as drawn: "Saved. 4 people told".
-        onToast?.(savedAfterChange(peopleToldCount(lineup, currentUserId, subs.linked), prevNotice, savedAt, t), 'success');
+        onToast?.(savedAndEmailed(savedAfterChange(peopleToldCount(lineup, currentUserId, subs.linked), prevNotice, savedAt, t), byEmail.emailed, t), 'success');
         if (!reqs.error) setDeputyRequests(reqs.data);
-        if (subs.data.length > 0) setTellSubs(subs.data);
+        if (byEmail.tell.length > 0) setTellSubs(byEmail);
       })();
       return true;
     },
@@ -4059,7 +4061,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
       )}
       {canFindDeputy && (
-        <TellSubsSheet open={!!tellSubs && tellSubs.length > 0} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs ?? []} />
+        <TellSubsSheet open={!!tellSubs} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs?.tell ?? []} emailed={tellSubs?.emailed} />
       )}
       {canFindDeputy && (
         <TellSubsSheet

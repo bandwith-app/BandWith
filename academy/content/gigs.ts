@@ -1534,7 +1534,7 @@ const gigs: AreaModule = {
             'Under **Subs asked** in the lineup sheet: each sub, who they replace, and **Asked · no answer yet**, **Accepted**, **Will confirm later** or **Can’t make it**.',
             'If the gig changes after a sub answered, the line says **Changed after their answer · send the update**. Open it and send **Send update** (or **Update in the app**). BandWith already tells them of a new date, time or venue: a push in the app, or an email for a sub without an account.',
             'After a yes you can send a recap (**Send recap** / **Recap in the app**).',
-            '**Cancel request** withdraws a request (BandWith asks first for a sub who said yes or will confirm later). If you change the date, times or venue, BandWith offers the message for booked subs with no account (**Tell …**), and the save says how many people were told. Before you delete a gig with booked subs who have neither an account nor an email, BandWith asks you to tell them first.',
+            '**Cancel request** withdraws a request (BandWith asks first for a sub who said yes or will confirm later). If you change the date, times or venue, BandWith emails the subs with no account and says so. For anyone the email doesn’t reach, it offers a message to send yourself (**Tell …**). The save says how many people were told in the app. Before you delete a gig with booked subs who have neither an account nor an email, BandWith asks you to tell them first.',
           ],
         },
         { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only. With no subs yet, the sheet says **No subs yet. Add them in Band members, under Subs.** See [[deputies]].' },
