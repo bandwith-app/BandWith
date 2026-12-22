@@ -8,7 +8,8 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 const list = vi.fn();
 const cancel = vi.fn();
 const invite = vi.fn();
-vi.mock('@/lib/services/invitations', () => ({
+vi.mock('@/lib/services/invitations', async (orig) => ({
+  AlreadyInBandError: (await orig<typeof import('@/lib/services/invitations')>()).AlreadyInBandError,
   listBandInvitations: (...a: unknown[]) => list(...a),
   cancelInvitation: (...a: unknown[]) => cancel(...a),
   inviteToBand: (...a: unknown[]) => invite(...a),
@@ -44,6 +45,32 @@ describe('PendingInvitesSection', () => {
     list.mockReset();
     cancel.mockReset();
     invite.mockReset();
+  });
+
+  // Review L1: "Try again" can never work for someone who joined meanwhile.
+  it('Send again for someone already in the band says so, not "Try again"', async () => {
+    const { AlreadyInBandError } = await import('@/lib/services/invitations');
+    list.mockResolvedValue({ invites: [waiting], unavailable: false });
+    invite.mockRejectedValue(new AlreadyInBandError());
+    render(<PendingInvitesSection bandId="b1" />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    expect(await screen.findByText('salvo@example.com is already in this band')).toBeTruthy();
+    expect(screen.queryByText(/Try again/)).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Send again/ })).toBeNull();
+  });
+
+  it('who joined meanwhile leaves the list at once, and the message stays', async () => {
+    const { AlreadyInBandError } = await import('@/lib/services/invitations');
+    list.mockResolvedValueOnce({ invites: [waiting], unavailable: false }).mockResolvedValue({ invites: [], unavailable: false });
+    invite.mockRejectedValue(new AlreadyInBandError());
+    render(<PendingInvitesSection bandId="b1" />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for salvo@example.com' })).toBeNull());
+    expect(screen.getByText('salvo@example.com is already in this band')).toBeTruthy();
   });
 
   it('lists who is waiting and who expired', async () => {

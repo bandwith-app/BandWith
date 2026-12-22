@@ -1129,7 +1129,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   variant="danger"
                   icon={<Trash2 aria-hidden className="w-[18px] h-[18px]" />}
                   onClick={() => {
-                    requestDeleteBandSheet();
+                    if (activeBandDetails) requestDeleteBandSheet(activeBandDetails.id);
                     onEditBand?.();
                   }}
                 >

@@ -834,6 +834,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 });
               }}
               onCancel={() => {
+                // Re-review N3: while the band is being removed, the sheet waits for the answer.
+                if (removing) return;
                 setConfirmSolo(false);
                 setRemoveError(null);
               }}

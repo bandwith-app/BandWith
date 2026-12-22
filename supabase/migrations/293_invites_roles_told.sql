@@ -74,9 +74,8 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_invite_details(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.bw_invite_details(uuid) TO anon, authenticated;
 
--- Joining: the band row gets the invite's instrument when it has none (or
--- only the one copied from the profile by bw_accept_invitation), the profile
--- the invite's name when it has none.
+-- Joining: the band row gets the invite's instrument only when it has none,
+-- the profile the invite's name only when it has none.
 CREATE OR REPLACE FUNCTION public.bw_trg_invite_accepted_details()
 RETURNS trigger
 LANGUAGE plpgsql
