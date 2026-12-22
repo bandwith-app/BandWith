@@ -4,6 +4,7 @@ import {
   HUB_IDS,
   HUB_SECTION,
   backOf,
+  openedSince,
   backPlace,
   columnsOf,
   initialNav,
@@ -284,6 +285,17 @@ describe('navigation model: the cases', () => {
     const list = run(quotes, { type: 'openHub', id: 'card', arg: 'quotes', step: true });
     expect(topOf(list).hub?.key).not.toBe(topOf(quotes).hub?.key);
     expect(topOf(run(list, { type: 'back' })).hub?.key).toBe(topOf(quotes).hub?.key);
+  });
+
+  it('openedSince: a page the user opened meanwhile, not Home showing its next gig nor a page closed', () => {
+    const home = initialNav('Home');
+    expect(openedSince(home, home.seq)).toBe(false);
+    expect(openedSince(run(home, { type: 'openDetail', id: 'event', arg: 'next', own: true }), home.seq)).toBe(false);
+    const chat = run(home, { type: 'openDetail', id: 'chat', arg: 'c' });
+    expect(openedSince(chat, home.seq)).toBe(true);
+    expect(openedSince(chat, chat.seq)).toBe(false);
+    expect(openedSince(run(chat, { type: 'back' }), home.seq)).toBe(false);
+    expect(openedSince(run(home, { type: 'openHub', id: 'members' }), home.seq)).toBe(true);
   });
 
   it('update changes the data of an open layer everywhere it shows', () => {

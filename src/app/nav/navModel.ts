@@ -299,6 +299,13 @@ export function navReducer(s: NavState, a: NavAction): NavState {
   }
 }
 
+/** The user opened a page after `seq` was handed out, and it is still in front (Home's own next gig is not one). */
+export function openedSince(s: NavState, seq: number): boolean {
+  const { over, detail, hub } = topOf(s);
+  const front = over ?? (detail && !detail.own ? detail : hub);
+  return !!front && front.key > seq;
+}
+
 /** Tells a place from another, whatever its data: the tab and the layers the user opened there. */
 export const placeKey = (p: Place): string => [p.tab, p.hub?.key, p.detail?.own ? undefined : p.detail?.key, p.aside?.key, p.over?.key].join('|');
 

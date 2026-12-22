@@ -7,7 +7,7 @@ import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndr
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
-import { layerIn, placeKey, topOf } from '@/app/nav/navModel';
+import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -5019,7 +5019,10 @@ export default function AuthenticatedApp() {
       return false;
     }
 
+    // Where the user was as the form closed: a tap that waited for the save opens its page then, before the rest is saved.
+    let closedAt = { seq: 0, opens: 0 };
     const closeWizard = () => {
+      closedAt = { seq: nav.now().seq, opens: eventOpenSeqRef.current };
       setEditingEventData(null);
       setIsCreateEventOpen(false);
       setCreateEventInitialDate(null);
@@ -5192,10 +5195,11 @@ export default function AuthenticatedApp() {
       };
       // Dec 20 feedback 79: what did not save is named on the event's page. The user
       // opened something else meanwhile: said here, with Open (#742 T2).
-      const openUnsaved = (id: string, message: string) =>
-        void navigateToEvent(id, date, () =>
-          setSaveToast({ message, type: 'error', action: { label: t('OPEN'), onClick: () => void navigateToEvent(id, date) } }),
-        );
+      const openUnsaved = (id: string, message: string) => {
+        const say = () => setSaveToast({ message, type: 'error', action: { label: t('OPEN'), onClick: () => void navigateToEvent(id, date) } });
+        if (closedAt.opens !== eventOpenSeqRef.current || openedSince(nav.now(), closedAt.seq)) say();
+        else void navigateToEvent(id, date, say);
+      };
       const taskTitles = (): string[] => taskDrafts().map((d) => d.title).filter((title) => title.trim());
       /** `only`: some were saved by hand since; just the new ones left are added. */
       const persistTasks = async (eventId: string, only?: string[]): Promise<boolean> => {

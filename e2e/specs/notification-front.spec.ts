@@ -264,6 +264,20 @@ for (const tag of ['', ' @duo-book'])
     await app.settle();
     await systemBack(app);
     await front(home(app), 'Back: Home');
+
+    // Its lineup is refused after the form closed: said there, with Open, and the chat tapped meanwhile stays in front.
+    await start();
+    await openCreate(app, 'New gig');
+    await pickGigDate(app);
+    await toGigCheckStep(app);
+    await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 'fail' })));
+    const chat = vis(app.page.locator('.bw-chat-detail')).last();
+    await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
+    await push(app, { screen: 'chat', chatId: i.otherChat });
+    await expect(app.page.locator('.bw-toast').filter({ hasText: app.t('Event created, but not everything was saved or sent.') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+    await app.page.waitForTimeout(1500);
+    expect(await inFront(chat), 'the chat stays in front of the gig saved in part').toBe(true);
+    await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
   });
 
 test('Live: every notification asks; Stay keeps Live as it is and leaves it unread, Leave reads it', async ({ app }) => {
