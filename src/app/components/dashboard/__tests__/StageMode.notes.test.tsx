@@ -60,7 +60,7 @@ const controls = (notes: RehearsalNote[], over: Partial<RehearsalNotesControls> 
     waiting: 0,
     userId,
     isAdmin: true,
-    mark: vi.fn(() => null),
+    mark: vi.fn(() => note()),
     save: vi.fn(),
     remove: vi.fn(),
     practised: vi.fn(),
@@ -152,6 +152,26 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     fireEvent.click(within(editor).getByRole('button', { name: 'Chorus' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
     expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }), expect.objectContaining({ status: 'marked' }));
+  });
+
+  // Final audit M7: neither kept (device full) nor sent.
+  it('a note that could not be kept: the editor stays with the words and says so; tried again it is the same note', async () => {
+    const save = vi.fn(() => Promise.resolve(false)) as unknown as RehearsalNotesControls['save'];
+    const c = controls([], { save });
+    renderLive(c, session(pauseSession(startSession(T0), T0 + 60_000)));
+    fireEvent.click(screen.getByRole('button', { name: /^Notes · 0/ }));
+    fireEvent.click(within(sheet(/Notes · 0/)).getByRole('button', { name: /New note|Add note|Add a note/ }));
+    const editor = sheet(/New note/);
+    fireEvent.change(within(editor).getByRole('textbox'), { target: { value: 'Learn the bridge' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText(/^Not saved: .*Keep this open, or copy your text\.$/)).toBeInTheDocument();
+    expect(within(sheet(/New note/)).getByRole('textbox')).toHaveValue('Learn the bridge');
+    vi.mocked(save).mockImplementation(() => Promise.resolve(true));
+    fireEvent.click(within(sheet(/New note/)).getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(screen.queryByDisplayValue('Learn the bridge')).toBeNull());
+    const ids = vi.mocked(save).mock.calls.map(([n]) => n.id);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBe(ids[0]);
   });
 
   it('a member writes for the band or for themselves only (Q-A1)', () => {

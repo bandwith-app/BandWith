@@ -13,6 +13,7 @@ import { personalFromPacks } from '../livePackStore';
 import { isOfflineError } from '../offline/networkErrors';
 import { applyNoteOps, queueLiveOp, readLiveOutbox } from '../liveOutbox';
 import { newLocalId, sessionUserId } from '../sessionUser';
+import { notKeptError, wordsNotKeptError } from '../notKept';
 import { t } from '@/lib/i18n';
 
 export const PERSONAL_BUCKET = 'personal-files';
@@ -106,7 +107,8 @@ export const savePersonalNote = async (
     return { error: new UserError(t('Sign in again to save this note.')) };
   }
   const queue = (isNew: boolean) => {
-    queueLiveOp(me!, { kind: 'note', id: noteId, songId, anchor, body: text, isNew });
+    // The device full: nothing is kept, and it says so (the sheet stays with the words, final audit M7).
+    if (!queueLiveOp(me!, { kind: 'note', id: noteId, songId, anchor, body: text, isNew })) return { error: wordsNotKeptError() };
     changed(songId);
     return { error: null, queued: true as const };
   };
@@ -129,7 +131,7 @@ export const savePersonalNote = async (
 export const deletePersonalNote = async (songId: string, id: string): Promise<{ error: unknown; queued?: true }> => {
   const me = await sessionUserId();
   const queue = () => {
-    queueLiveOp(me!, { kind: 'noteDelete', id, songId });
+    if (!queueLiveOp(me!, { kind: 'noteDelete', id, songId })) return { error: notKeptError() };
     changed(songId);
     return { error: null, queued: true as const };
   };

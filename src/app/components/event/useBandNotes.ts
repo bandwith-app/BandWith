@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
+import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { tellIfLost, type Kept } from './useRehearsalNotes';
 import { accountEpoch, isDeviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { openBandNotesFromPacks } from '@/lib/livePackStore';
 
@@ -153,15 +154,23 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const hidden = useMemo(() => (on ? applyHidden(savedHidden, ops, userId) : new Set<string>()), [on, savedHidden, ops, userId]);
 
   const queue = useCallback(
-    (op: NoteOp) => {
-      if (!on) return;
-      queueNoteOp(userId!, op);
+    (op: NoteOp): Kept => {
+      if (!on) return Promise.resolve(false);
+      const again = () => {
+        cache.delete(bandId!);
+        window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
+      };
+      if (!queueNoteOp(userId!, op)) {
+        // The device had no room: sent now, or said as not saved (final audit M7).
+        return sendUnkept(userId!, op, api).then((sent) => {
+          if (sent) again();
+          return sent;
+        });
+      }
       void flushOutbox(userId!, api).then((r) => {
-        if (r.sent + r.dropped > 0) {
-          cache.delete(bandId!);
-          window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
-        }
+        if (r.sent + r.dropped > 0) again();
       });
+      return true;
     },
     [on, userId, bandId],
   );
@@ -180,15 +189,37 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       }
       writeHiddenCopy(userId!, copy, hiddenCache.get(userId!)?.at ?? 0);
       setSavedHidden(copy);
-      for (const id of ids) queueNoteOp(userId!, { kind: 'hide', id, userId: userId!, value });
+      const hideOp = (id: string): NoteOp => ({ kind: 'hide', id, userId: userId!, value });
+      const unkept = ids.filter((id) => !queueNoteOp(userId!, hideOp(id)));
       void flushOutbox(userId!, api);
+      if (!unkept.length) return;
+      // The device had no room: sent now; what isn't goes back as it was, and it says so (final audit M7).
+      const lost = Promise.all(unkept.map(async (id) => ((await sendUnkept(userId!, hideOp(id), api)) ? null : id)));
+      tellIfLost(
+        lost.then((all) => {
+          const failed = all.filter((id): id is string => !!id);
+          if (!failed.length) return true;
+          const back = readHiddenCopy(userId);
+          for (const id of failed) {
+            if (value) back.delete(id);
+            else back.add(id);
+          }
+          writeHiddenCopy(userId!, back, hiddenCache.get(userId!)?.at ?? 0);
+          window.dispatchEvent(new CustomEvent(OUTBOX_EVENT, { detail: { userId } }));
+          return false;
+        }),
+      );
     },
-    practised: (id, value) => userId && queue({ kind: 'practised', id, userId, value }),
+    practised: (id, value) => {
+      if (userId) tellIfLost(queue({ kind: 'practised', id, userId, value }));
+    },
     ok: (id, value) => {
       const n = notes.find((x) => x.id === id);
       if (n && value) okHere.current.set(id, { ...n, status: 'ok' });
       else okHere.current.delete(id);
-      queue({ kind: 'ok', id, value });
+      const kept = queue({ kind: 'ok', id, value });
+      if (kept !== true) void kept.then((sent) => sent || okHere.current.delete(id));
+      tellIfLost(kept);
     },
   };
 }

@@ -122,10 +122,11 @@ export function writeOutbox(userId: string, ops: NoteOp[]): boolean {
   return ok;
 }
 
-export function queueNoteOp(userId: string, op: NoteOp) {
+/** False when the device could not keep it (full or blocked): then sendUnkept, or say so (final audit M7). */
+export function queueNoteOp(userId: string, op: NoteOp): boolean {
   const all = readAllOps(userId);
   // Refused ones stay as they are; the new change goes out on its own.
-  writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), op)]);
+  return writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), op)]);
 }
 
 /**
@@ -404,4 +405,23 @@ export function flushOutbox(userId: string, api: OutboxApi) {
   });
   flushing.set(userId, run);
   return run;
+}
+
+const noteOf = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.id);
+/**
+ * A change the device had no room to keep (queueNoteOp said false), sent right
+ * now with what waits for the same note, in order. True only once the server
+ * has it; nothing is kept otherwise, and the caller says so (final audit M7).
+ */
+export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Promise<boolean> {
+  await flushing.get(userId)?.catch(() => undefined);
+  const waiting = readOutbox(userId).filter((o) => noteOf(o) === noteOf(op));
+  for (const next of addOp(waiting, op)) {
+    if (next.kind === 'hide' && !api.hide) return false;
+    const { error } = await send(api, next).catch((e: unknown) => ({ error: e ?? new Error('not sent') }));
+    if (error) return false;
+  }
+  const sent = new Set(waiting.map((o) => JSON.stringify(o)));
+  writeOutbox(userId, readAllOps(userId).filter((o) => !sent.has(JSON.stringify(o))));
+  return true;
 }

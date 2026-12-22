@@ -2,6 +2,7 @@ import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { isOfflineError } from '../offline/networkErrors';
 import { queueLiveOp } from '../liveOutbox';
+import { wordsNotKeptError } from '../notKept';
 import { newLocalId, sessionUserId } from '../sessionUser';
 import { supabase } from '../supabase';
 import { UserError } from '../userError';
@@ -132,7 +133,8 @@ export async function suggestSongChange(input: {
     // Re-read now: a tab switched to another account meanwhile queues nothing.
     const me = row && owner && isOfflineError(error) ? await sessionUserId() : null;
     if (row && me && me === owner) {
-      queueLiveOp(me, { kind: 'suggestion', id, row });
+      // The device full: not kept, and it says so (the sheet stays with the words, final audit M7).
+      if (!queueLiveOp(me, { kind: 'suggestion', id, row })) return { data: null, error: wordsNotKeptError() };
       return { data: null, error: null, queued: true };
     }
     return { data: null, error };

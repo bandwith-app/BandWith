@@ -7636,6 +7636,8 @@ const dict: Dictionary = {
   "Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.": "Mientras tanto, otra persona cambió este movimiento. Ahora es {details}. El tuyo aún no está guardado: guarda de nuevo para conservar el tuyo.",
   "This date has already passed.": "Esta fecha ya pasó.",
   "This document was deleted, or you can’t manage it anymore.": "Este documento se eliminó o ya no puedes gestionarlo.",
+  "Not saved: it couldn’t be sent, and this device may be out of space to keep it.": "No se ha guardado: no se pudo enviar y puede que este dispositivo no tenga espacio para conservarlo.",
+  "Not saved: it couldn’t be sent, and this device may be out of space to keep it. Keep this open, or copy your text.": "No se ha guardado: no se pudo enviar y puede que este dispositivo no tenga espacio para conservarlo. Deja esta pantalla abierta o copia el texto.",
 };
 
 export default dict;
