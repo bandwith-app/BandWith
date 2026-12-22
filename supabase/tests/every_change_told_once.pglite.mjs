@@ -354,9 +354,6 @@ await db.exec(readFileSync(MIG, 'utf8'));
 // Review 12-21 (2): a weekly rehearsal's time moves: the question names its next date, not its first.
 {
   const ev = id(seq++);
-  // 258 names the next date from the server's UTC day, so this band is on UTC:
-  // in New York this would fail every evening, for 258's reason and not 298's.
-  await db.query(`UPDATE bands SET time_zone = 'UTC' WHERE id = $1`, [BAND]);
   await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, is_recurring, recurrence_rule, created_by)
                   VALUES ($1, $2, 'Monday Rehearsal', 'rehearsal', 'confirmed', '2020-01-06', '19:00', '22:00', true, '{"freq":"weekly"}', $3)`,
     [ev, BAND, JONAH]);
@@ -365,14 +362,13 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const r = await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
   ok(!r.error, `the rehearsal starts an hour later (${r.error ?? 'ok'})`);
   const next = (await q(`SELECT public.bw_series_date(public.bw_calendar_next_occurrence('{}'::jsonb, '2020-01-06',
-                           (now() AT TIME ZONE 'UTC')::date), 'en') AS d`))[0]?.d;
+                           (now() AT TIME ZONE 'America/New_York')::date), 'en') AS d`))[0]?.d;
   const first = (await q(`SELECT public.bw_series_date('2020-01-06', 'en') AS d`))[0]?.d;
   const leo = await notices(LEO, ev);
   ok(leo.length === 1 && (leo[0]?.body ?? '').includes(next) && !(leo[0]?.body ?? '').includes(first),
      `"${next}", not "${first}" (${leo.map((n) => n.body).join(' | ')})`);
   const marta = await notices(MARTA, ev);
   ok(marta.length === 1 && !(marta[0]?.body ?? '').includes('06/01'), `in Italian too (${marta[0]?.body})`);
-  await db.query(`UPDATE bands SET time_zone = NULL WHERE id = $1`, [BAND]);
 }
 
 // Review 12-21 (3): "past" is where the band is, not the server's UTC date.
@@ -380,7 +376,6 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await db.query(`UPDATE bands SET time_zone = 'Etc/GMT+12' WHERE id = $1`, [BAND]);
   const ev = await gig();
   await db.query(`UPDATE events SET event_date = (now() AT TIME ZONE 'Etc/GMT+12')::date WHERE id = $1`, [ev]);
-  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]); // only what the notes say
   await as(JONAH, `UPDATE events SET notes = 'Park in the back' WHERE id = $1`, [ev]);
   const leo = await notices(LEO, ev, 'event_update');
   ok(leo.length === 1 && leo[0]?.body === 'Park in the back', `tonight's gig, band time: the new notes are told (${leo.length})`);
