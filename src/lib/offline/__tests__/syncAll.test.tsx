@@ -8,7 +8,7 @@ vi.mock('../syncQueue', () => ({
   processSyncQueue: h.pass, subscribeToSyncQueue: () => () => {}, syncPassDone: async () => {}, offlineQueueUser: () => 'u1',
 }));
 import { useNetworkStatus } from '../useNetworkStatus';
-import { syncAll } from '../syncNow';
+import { syncAll } from '../syncAll';
 
 beforeEach(() => h.pass.mockReset().mockResolvedValue({ owner: 'u1', droppedMutations: h.dropped, rsvpsSent: h.sent, rsvpRows: [] }));
 

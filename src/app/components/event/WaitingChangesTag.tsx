@@ -23,7 +23,7 @@ import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
 import { userMessage } from '@/lib/userError';
 import { enqueueMutation } from '@/lib/offline/syncQueue';
-import { syncAll } from '@/lib/offline/syncNow';
+import { syncAll } from '@/lib/offline/syncAll';
 
 /** Opens the "not saved" sheet from elsewhere (317: a "Not saved" row in Repertoire). */
 export const OPEN_NOT_SAVED_EVENT = 'bw:open-not-saved';

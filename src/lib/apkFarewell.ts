@@ -116,7 +116,7 @@ export const defaultPendingSenders: PendingSenders = {
     return flushChatOutbox(userId);
   },
   async edits() {
-    return (await import('./offline/syncNow')).syncAll();
+    return (await import('./offline/syncAll')).syncAll();
   },
   async drafts(userId) {
     const { syncEventDrafts } = await import('./wizardDrafts');
