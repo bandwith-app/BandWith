@@ -401,8 +401,44 @@ it('one more person on a note an admin made for the whole band meanwhile: for th
   const was = note(forPeople('leo'));
   onServer(was);
   save(note(forPeople('leo', 'mia')), was);
+  // For the whole band: nobody is named on it any more.
   Object.assign(db.notes[0], { scope: 'band' });
+  db.people = [];
+  // Its people land and the answer is lost: the second time is the same.
+  db.lose = 'rehearsal_note_assignees.upsert';
+  await send();
+  clearNoteBackoff();
   await send();
   expect(db.notes[0].scope).toBe('members');
-  expect(people()).toContain('mia');
+  expect(people()).toEqual(['leo', 'mia']);
+});
+
+// Third Opus review: what I had in front of me is mine to change, whoever wrote it.
+describe("the band's version opened and changed here: saved, never refused", () => {
+  const theirs = { body: 'Slower, count us in' };
+  it('after a direct send whose answer was lost', async () => {
+    const mine = note({ id: 'n7' });
+    db.lose = 'rehearsal_notes.insert';
+    expect(await sendUnkept(ME, { kind: 'save', note: mine, before: [], isNew: true }, api)).toBe(false);
+    db.offline = false;
+    Object.assign(db.notes[0], theirs);
+    const seen = { ...mine, ...theirs };
+    expect(await sendUnkept(ME, { kind: 'save', note: { ...seen, body: 'Count us in, softly' }, before: [], was: seen }, api)).toBe(true);
+    expect(db.notes[0].body).toBe('Count us in, softly');
+  });
+
+  it('after a new note that waited was tried on its own, then sent with the rest', async () => {
+    const mine = note({ id: 'n8' });
+    save(mine);
+    db.offline = true;
+    expect(await sendUnkept(ME, { kind: 'practised', id: 'n8', userId: ME, value: true }, api)).toBe(false);
+    await send();
+    Object.assign(db.notes[0], theirs, { preset: 'groove' });
+    save({ ...mine, body: 'Count us in, softly' }, { ...mine, ...theirs });
+    // Settled when it was sent: the new edit is only an edit.
+    expect(readOutbox(ME)[0]).not.toHaveProperty('isNew');
+    await send();
+    expect(db.notes[0]).toMatchObject({ body: 'Count us in, softly', preset: 'groove' });
+    expect(readRejected(ME)).toEqual([]);
+  });
 });

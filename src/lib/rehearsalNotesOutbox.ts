@@ -5,7 +5,7 @@
  * harmless. Kept per user under `bw:`.
  */
 import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
-import { assignedTo, changedNoteFields, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
 
 /** What an edit is made on (final audit M6): only what it changed is sent. */
 export interface NoteEdit {
@@ -41,10 +41,16 @@ function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
   const sent = assignedTo(prev.note);
   const people = union(prev.tried?.people, next.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
   const fields = union(prev.tried?.fields, next.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
-  // What they said there: on the server, one of these is mine, anything else is someone else's.
-  const values = Object.fromEntries(fields.map((k) => [k, union(prev.tried?.values?.[k], next.tried?.values?.[k], [noteField(prev.note, k)])]));
+  // What they said there, and what I had in front of me when I changed it: on the server, one of
+  // these is mine to change, anything else is someone else's.
+  const values = Object.fromEntries(
+    EDITABLE_NOTE_FIELDS.map((k) => [
+      k,
+      union(prev.tried?.values?.[k], next.tried?.values?.[k], fields.includes(k) ? [noteField(prev.note, k)] : [], next.was ? [noteField(next.was, k)] : []),
+    ]).filter(([, v]) => v.length),
+  );
   const { was: _was, tried: _tried, isNew: _new, ...op } = next;
-  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length ? { tried: { people, fields, values } } : {}) };
+  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length || Object.keys(values).length ? { tried: { people, fields, values } } : {}) };
 }
 
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
@@ -414,6 +420,8 @@ export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
       }
       backoff.delete(backoffKey(userId, id));
       const same = JSON.stringify(op);
+      // Tried on its own before (sendUnkept): settled now, nothing to remember.
+      if (op.kind === 'save' && JSON.stringify(unkept.get(unkeptKey(userId, op.note.id))) === same) unkept.delete(unkeptKey(userId, op.note.id));
       if (error) {
         dropped++;
         if (op.kind === 'save') {

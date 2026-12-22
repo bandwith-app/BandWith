@@ -112,16 +112,25 @@ async function saveNewNote(note: RehearsalNote, { was, tried }: NoteEdit): Promi
 /** What this edit changed, or an earlier version of it did. */
 const fieldsToSend = (note: RehearsalNote, was: RehearsalNote, tried: NoteEdit['tried']): NoteField[] => {
   const changed = changedNoteFields(note, was);
-  // Who it is for is one choice: its people never go without its scope.
-  const now = assignedTo(note);
-  const then = assignedTo(was);
-  const people = now.length !== then.length || now.some((u) => !then.includes(u));
-  return EDITABLE_NOTE_FIELDS.filter((k) => changed.includes(k) || tried?.fields.includes(k) || (k === 'scope' && people));
+  return EDITABLE_NOTE_FIELDS.filter((k) => changed.includes(k) || tried?.fields.includes(k));
 };
 
 async function saveEdit(note: RehearsalNote, before: string[], was: RehearsalNote, tried: NoteEdit['tried']): Promise<WriteResult> {
   const row = toNoteRow(note);
   const fields = fieldsToSend(note, was, tried);
+  // Who it is for is one choice. Made for the whole band meanwhile, and I changed its people: it is for
+  // all of mine again, put there first (sent again after a lost answer, it still finds it for the band).
+  const now = assignedTo(note);
+  const then = assignedTo(was);
+  if (!fields.includes('scope') && (now.length !== then.length || now.some((u) => !then.includes(u)))) {
+    const got = await supabase.from('rehearsal_notes').select('scope').eq('id', note.id);
+    if (got.error) return result(got);
+    if ((got.data?.[0] as { scope?: string } | undefined)?.scope === 'band') {
+      const all = await saveAssignees(note, [], [...before, ...(tried?.people ?? [])]);
+      if (all.error) return all;
+      fields.push('scope');
+    }
+  }
   // Nothing but its people changed: the note itself is written as it is (it must be there, and mine to change).
   const changes = fields.length ? Object.fromEntries(fields.map((k) => [k, row[k] ?? null])) : { id: note.id };
   const upd = await supabase.from('rehearsal_notes').update(changes as Partial<typeof row>).eq('id', note.id).select('id');

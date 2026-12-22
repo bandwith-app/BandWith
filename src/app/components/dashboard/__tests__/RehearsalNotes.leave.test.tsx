@@ -94,7 +94,12 @@ describe('a note still being sent', () => {
       await act(async () => vi.advanceTimersByTime(10_000));
       fireEvent.click(scrim());
       await act(async () => vi.advanceTimersByTime(500));
-      expect(screen.getByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+      // Only ways out that work: Save would wait for the same send.
+      const q = screen.getAllByRole('dialog').find((d) => within(d).queryByRole('button', { name: /Discard/ }))!;
+      expect(within(q).queryByRole('button', { name: 'Save' })).toBeNull();
+      fireEvent.click(within(q).getByRole('button', { name: /Discard/ }));
+      await act(async () => vi.advanceTimersByTime(500));
+      expect(screen.getByText('sheet closed')).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

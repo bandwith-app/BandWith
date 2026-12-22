@@ -260,7 +260,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={close}
       closeLabel={t('Close sheet')}
-      leaveGuard={{ dirty, busy: busy && !slow, onSave: problem ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
+      leaveGuard={{ dirty, busy: busy && !slow, onSave: problem || slow ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={
