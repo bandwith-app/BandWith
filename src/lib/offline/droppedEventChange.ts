@@ -24,6 +24,12 @@ const FIELDS: Array<[key: string, label: string, kind?: 'time']> = [
   ['notes', 'notes'],
 ];
 
+type TitleOf = (eventId: string) => string | undefined;
+let titleOfEvent: TitleOf = () => undefined;
+/** The app's titles by event id: a change is filed by whoever sends the queue (final audit M1), with the gig's name. */
+export const setEventTitles = (titleOf: TitleOf): void => { titleOfEvent = titleOf; };
+export const eventTitleOf: TitleOf = (eventId) => titleOfEvent(eventId);
+
 /** A queued gig or rehearsal change (the queue holds other kinds too, like an invite answer). */
 export const isEventMutation = (type: string): boolean => type === 'create_event' || type === 'update_event' || type === 'delete_event';
 

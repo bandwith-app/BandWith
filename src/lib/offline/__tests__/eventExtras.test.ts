@@ -189,6 +189,29 @@ describe('offline event extras', () => {
     expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
+  // Final audit M2: the songs went in and the answer was lost; sent again, the queue took its own songs
+  // for someone else's.
+  it('sent before with its answer lost: saved, nothing refused', async () => {
+    mocks.eventSetlistId = 'sl-old';
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Gig', songs: [{ id: 'r1', song_id: 's1', set_number: 1 }] } });
+    const loaded = { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] };
+    expect(await replayEventExtras('e1', { setlist: { ...setlist, loaded } }, 'u-1')).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toEqual([]);
+  });
+
+  it('a gig opened with no setlist: its own one, linked before with the answer lost, is not someone else’s', async () => {
+    mocks.eventSetlistId = 'sl-fixed';
+    expect(await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed', loaded: { id: null, songs: [] } } }, 'u-1')).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toEqual([]);
+  });
+
+  it('the same songs in another set or order are someone else’s change', async () => {
+    mocks.eventSetlistId = 'sl-old';
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Gig', songs: [{ song_id: 's1', set_number: 2 }] } });
+    await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] } } }, 'u-1');
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+  });
+
   // Round 6 (Codex B3): the gig now points at another setlist (B) than the
   // one the edit loaded (A): A's songs are never written over B.
   it('the gig now links another setlist: nothing written, a conflict', async () => {

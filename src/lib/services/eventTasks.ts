@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
+import type { QueuedTasks } from '@/lib/offline/eventExtras';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event tasks (table `rehearsal_tasks`, migration 008: despite the name it
@@ -127,7 +128,25 @@ export function orderTasks<T extends Pick<EventTask, 'required' | 'is_completed'
   return [...tasks.filter(urgent), ...tasks.filter((t) => !urgent(t))];
 }
 
-export async function listEventTasks(eventId: string): Promise<{ data: EventTask[]; error: Error | null }> {
+/** The to-dos of a gig made offline that still waits: the server doesn't know them yet (final audit H4). */
+const waitingTasks = (left: QueuedTasks | undefined, eventId: string): EventTask[] =>
+  withTaskClientIds(left?.drafts ?? [])
+    .filter((d) => d.title.trim())
+    .map((d) =>
+      normalize({
+        id: d.clientId, event_id: eventId, title: d.title.trim(), due_date: dueDateFor(left?.eventDate, d.dueOffset),
+        assignee_ids: draftAssignees(d) ?? [], assigned_to: draftAssignees(d)?.[0], required: d.required, notes: d.notes,
+      }),
+    );
+
+export async function listEventTasks(id: string): Promise<{ data: EventTask[]; error: Error | null }> {
+  let eventId = id;
+  if (id.startsWith('offline_')) {
+    // Loaded here: the queue uses this file.
+    const { realId, extras } = await (await import('@/lib/offline/syncQueue')).waitingGigExtras(id);
+    if (!realId) return { data: waitingTasks(extras?.tasks, id), error: null };
+    eventId = realId;
+  }
   const read = (columns: string) =>
     supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
   let { data, error } = await read(COLUMNS);
@@ -280,6 +299,11 @@ export function useEventTasks(eventId: string | null | undefined) {
   const toggle = useCallback(async (id: string) => {
     const current = tasks.find((t) => t.id === id);
     if (!current) return;
+    // Its gig still waits to be sent: there is no row to tick yet.
+    if (eventId?.startsWith('offline_')) {
+      setError(t('Could not update the task.'));
+      return;
+    }
     const next = !current.is_completed;
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, is_completed: next } : t)));
     const res = await setEventTaskDone(id, next);
@@ -289,7 +313,7 @@ export function useEventTasks(eventId: string | null | undefined) {
     } else {
       setError(null);
     }
-  }, [tasks]);
+  }, [tasks, eventId]);
 
   return { tasks, loading, error, toggle, reload };
 }

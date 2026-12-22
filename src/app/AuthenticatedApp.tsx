@@ -77,7 +77,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, isEventMutation, refusedEventChange, refusedReason } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -146,7 +146,7 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
-import { isAnswerSending, enqueueMutation, eventChangeWaiting, getPendingMutations, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, type QueuedRsvp } from "@/lib/offline/syncQueue";
+import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -770,6 +770,7 @@ export default function AuthenticatedApp() {
 
   // A gig's title by id, for an offline change the server refused (set once the events are loaded, below).
   const eventTitleRef = useRef<(id: string) => string | undefined>(() => undefined);
+  useEffect(() => setEventTitles((id) => eventTitleRef.current(id)), []);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
     setSaveToast({ message: msg, type: 'success' });
     refetchEvents();
@@ -810,13 +811,8 @@ export default function AuthenticatedApp() {
     // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
-    const me = user?.id;
-    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type) && !d.kept);
-    const kept = me
-      ? eventChanges.filter((d) =>
-          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', refusedReason(d)),
-        ).length + dropped.filter((d) => d.kept).length // 317, 282: songs, setlists and fees, kept by the queue
-      : 0;
+    // The queue files them itself, whoever sends it (final audit M1).
+    const kept = dropped.filter((d) => d.kept).length;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
@@ -1161,9 +1157,9 @@ export default function AuthenticatedApp() {
       // Include pending offline event members from syncQueue
       const pendingMap: Record<string, { name: string; userId: string; fee?: number; status?: string }[]> = {};
       try {
-        const pendingMutations = await getPendingMutations();
-        pendingMutations.forEach(m => {
-          if (m.type === 'create_event' && m.payload?.eventData?.id) {
+        // With the edits made since (final audit review: Edit opened on the first lineup and saved it back).
+        (await waitingGigs()).forEach(m => {
+          if (m.payload?.eventData?.id) {
             const evId = m.payload.eventData.id;
             const rawMembers = m.payload.memberIds || [];
             if (Array.isArray(rawMembers) && rawMembers.length > 0) {
@@ -5391,6 +5387,12 @@ export default function AuthenticatedApp() {
         }
         return songs;
       };
+      /** For a form opened on the gig while it waits offline. */
+      const songNames = (): NonNullable<QueuedEventExtras['setlist']>['names'] => Object.fromEntries(
+        [...(data.setlistSnapshotFinal?.songs || []), ...(Array.isArray(data.setlist) ? data.setlist : []).flatMap((set: any) => set?.songs || [set])]
+          .filter((s: any) => (s?.songId || s?.id) && s.title)
+          .map((s: any) => [s.songId || s.id, { title: String(s.title), ...(s.artist ? { artist: String(s.artist) } : {}) }]),
+      );
       const setlistName = title
         ? t('{title} setlist', { title })
         : isRehearsalWizard ? t('Rehearsal setlist') : t('Event setlist');
@@ -5446,6 +5448,8 @@ export default function AuthenticatedApp() {
       // One id for every attempt: a create that times out on the client but
       // lands on the server is recognised when the offline queue replays it.
       const newEventId: string = newUuid();
+      /** Sent already: with no answer it may be on the server, as it is now. */
+      let createSent = false;
       const queuedMembers = (data.members || [])
         .filter((m: any) => !(isRehearsalWizard && data.audienceIds?.length > 0) || data.audienceIds.includes(m.id))
         .map((m: any) => ({
@@ -5470,7 +5474,7 @@ export default function AuthenticatedApp() {
         if (!setlistSaved && !setlistConflict && !eventData.setlist_id) {
           const songs = setlistSongs();
           const cleared = !!(isEdit && data._setlistCleared);
-          if (songs.length > 0 || cleared) extras.setlist = { bandId: realBand.id, name: setlistName, songs, cleared, loaded: data._setlistExpected ?? null };
+          if (songs.length > 0 || cleared) extras.setlist = { bandId: realBand.id, name: setlistName, songs, names: songNames(), cleared, loaded: data._setlistExpected ?? null };
         }
         const drafts = taskDrafts();
         if (drafts.length > 0 || originalTaskIds.length > 0) {
@@ -5576,7 +5580,7 @@ export default function AuthenticatedApp() {
             _isPendingSync: true,
             _tempId: tempId,
           };
-          await enqueueMutation('create_event', { eventData: offlineEv, memberIds: queuedMembers, clientId: newEventId, extras: offlineExtras(false) }, tempId);
+          await enqueueMutation('create_event', { eventData: offlineEv, memberIds: queuedMembers, clientId: newEventId, extras: offlineExtras(false), ...(createSent ? { sent: true } : {}) }, tempId);
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
               const next = { ...prev, [tempId]: optimisticMembers };
@@ -5827,6 +5831,7 @@ export default function AuthenticatedApp() {
           return false;
         }
       } else {
+        createSent = true;
         const { data: saved, error } = await withFastTimeout(createEvent({ ...eventData, id: newEventId }), 4500);
         if (!error && saved) {
           closeWizard();

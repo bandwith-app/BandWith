@@ -151,8 +151,12 @@ describe('duplicate-key recovery after a cut-off create', () => {
       personalGigInput: { eventId: 'offline_ev_6', userId: 'u1', title: 'New', eventDate: '2026-12-20', fee: 100 },
     });
     await q.processSyncQueue();
-    expect(stored()).toHaveLength(1);
-    expect(stored()[0].payload.personalEdited).toBe(true);
+    expect(stored().map((m: any) => m.type)).toEqual(['create_event', 'update_event']);
+    // The signal back: the edit goes on the gig that is there.
+    mocks.updatePersonalGig.mockReset().mockResolvedValue({ data: null, error: null });
+    await q.processSyncQueue();
+    expect(mocks.updatePersonalGig.mock.calls[0][0]).toMatchObject({ eventId: '66666666-6666-4666-8666-666666666666', title: 'New' });
+    expect(stored()).toEqual([]);
   });
 
   it('personal gig not edited: the replay does not write the queued values over the server row', async () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, syncPassDone, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
-import { SYNC_NOW_EVENT } from './syncNow';
+import { SYNC_NOW_EVENT, type SyncNowRequest } from './syncNow';
 import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
@@ -163,7 +163,11 @@ export const useNetworkStatus = (
   useEffect(() => {
     // Not forced: other changes keep their retry times (each try counts towards giving up). A pass
     // already running is waited for: it started before this save was kept.
-    const now = () => { void syncPassDone(30_000).then(() => runSync(false)); };
+    const now = (e: Event) => {
+      const asked = (e as CustomEvent<SyncNowRequest | null>).detail;
+      const run = syncPassDone(30_000).then(() => runSync(!!asked?.force));
+      if (asked) asked.run = run;
+    };
     window.addEventListener(SYNC_NOW_EVENT, now);
     return () => window.removeEventListener(SYNC_NOW_EVENT, now);
   }, [runSync]);
