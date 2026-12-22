@@ -327,6 +327,22 @@ describe('venue rider page, a send with no reply', () => {
     expect(sends()).toBe(1);
   });
 
+  it('sends the key of the rider it shows; refused as stale, it shows the rider again and keeps what was typed', async () => {
+    const calls = stub({ ...none, seen: 'k1' }, { ...none, stale: true });
+    await open();
+    await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
+    button('Looks good')!.click();
+    type('Your name', 'Jane Doyle');
+    type('Your role', 'Production manager');
+    const before = calls.length;
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('The band just updated the rider. Take a look, then send your answer again.'));
+    // The key first, then the rider: a change in between shows on the page or is refused.
+    expect(calls.slice(before, before + 3).map((c) => c.fn)).toEqual(['bw_rider_answer_view', 'bw_rider_view', 'bw_rider_answer']);
+    expect(calls.find((c) => c.fn === 'bw_rider_answer')!.body.p_seen).toBe('k1');
+    expect(field('Your name').value).toBe('Jane Doyle');
+  });
+
   it('it can’t look: nothing is sent, and it says so', async () => {
     const calls = stub(none);
     await open();

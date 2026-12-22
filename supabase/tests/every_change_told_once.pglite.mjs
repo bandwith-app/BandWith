@@ -454,13 +454,23 @@ await db.exec(readFileSync(MIG, 'utf8'));
 // as it was, never "moved from 8 PM to 8 PM" or "new time".
 {
   const said = (l) => l.map((n) => `${n.type}: ${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const YES = '2026-12-01 10:00:00+00';
+  const rsvp = async (e, u) => (await q(`SELECT status::text AS status, responded_at = '${YES}' AS same FROM event_members WHERE event_id = $1 AND user_id = $2`, [e, u]))[0];
   const ev = await gig();
+  await db.query(`UPDATE event_members SET responded_at = '${YES}' WHERE event_id = $1 AND user_id = '${LEO}'`, [ev]);
   await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+  const asked = (await notices(LEO, ev))[0];
+  ok((await rsvp(ev, LEO)).status === 'pending' && asked?.type === 'event_invite', 'the time moves: Leo is asked again');
+  // Seen in the inbox, not answered yet.
+  await db.query(`UPDATE notifications SET read = true WHERE id = $1`, [asked?.id]);
   await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
   const leo = await notices(LEO, ev);
-  ok(leo.length === 1 && leo[0]?.type === 'event_invite' && leo[0]?.title === 'Back as planned: Rooftop Session'
-     && /back to .*Jan 22 · 8 PM\. Your answer was cleared: are you still in\?$/.test(leo[0]?.body ?? '') && leo[0]?.data?.event_time === '20:00',
+  ok(leo.length === 1 && leo[0]?.type === 'event_update' && leo[0]?.title === 'Back as planned: Rooftop Session'
+     && /Jan 22 · 8 PM, as before\. Your answer still counts\.$/.test(leo[0]?.body ?? '') && !leo[0]?.read && leo[0]?.primary_action == null,
      `the time put back, Leo (was going) (${said(leo)})`);
+  ok(leo[0]?.data?.was_question === true && JSON.stringify(leo[0]?.data?.replaces) === JSON.stringify([asked?.id]), 'it takes the place of the question, on the phone too');
+  ok((await rsvp(ev, LEO)).status === 'confirmed' && (await rsvp(ev, LEO)).same, `his yes is a yes again, as he gave it (${JSON.stringify(await rsvp(ev, LEO))})`);
+  ok((await rsvp(ev, MARTA)).status === 'pending', 'Marta had not answered: still to answer');
   const emma = await notices(EMMA, ev);
   ok(emma.length === 1 && emma[0]?.title === 'Back as planned: Rooftop Session' && /Jan 22 · 8 PM, as before\.$/.test(emma[0]?.body ?? '') && changesOf(emma[0]) === '[]',
      `Emma (admin, not asked) (${said(emma)})`);
@@ -477,7 +487,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET event_date = '2099-01-23' WHERE id = $1`, [ev2]);
   await as(JONAH, `UPDATE events SET event_date = '${FUTURE}', venue_name = 'Union Pool' WHERE id = $1`, [ev2]);
   const leo2 = await notices(LEO, ev2);
-  ok(leo2.length === 1 && leo2[0]?.title === 'Back as planned: Rooftop Session' && /are you still in\? Also new: venue\.$/.test(leo2[0]?.body ?? ''),
+  ok(leo2.length === 1 && leo2[0]?.title === 'Back as planned: Rooftop Session' && /Your answer still counts\. Also new: venue\.$/.test(leo2[0]?.body ?? '') && (await rsvp(ev2, LEO)).status === 'confirmed',
      `the date put back with a new place, Leo (${said(leo2)})`);
   const emma3 = await notices(EMMA, ev2);
   ok(emma3.length === 1 && /as before\. Also new: venue\.$/.test(emma3[0]?.body ?? '') && changesOf(emma3[0]) === '["venue"]', `Emma (${said(emma3)})`);
@@ -488,8 +498,19 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev3]);
   const leo3 = await notices(LEO, ev3);
   ok(leo3.length === 1 && !/from 8 PM to 8 PM/.test(leo3[0]?.body ?? '') && /Also new: time\.$/.test(leo3[0]?.body ?? ''), `the end stays moved, Leo (${said(leo3)})`);
+  ok((await rsvp(ev3, LEO)).status === 'confirmed', 'an end alone never asks again: his yes is back');
   const emma4 = await notices(EMMA, ev3);
   ok(emma4.length === 1 && changesOf(emma4[0]) === '["time"]' && !/Back as/.test(emma4[0]?.title ?? ''), `Emma (${said(emma4)})`);
+
+  // Two moves, then back: still his first answer. A "maybe" comes back as a maybe; a no given meanwhile stays.
+  const ev5 = await gig();
+  await db.query(`UPDATE event_members SET status = 'maybe' WHERE event_id = $1 AND user_id = '${LEO}'`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [ev5]);
+  await db.query(`UPDATE event_members SET status = 'declined' WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev5]);
+  ok((await rsvp(ev5, LEO)).status === 'maybe' && (await rsvp(ev5, JONAH)).status === 'declined',
+     `a maybe is a maybe again, a no said meanwhile stays (${(await rsvp(ev5, LEO)).status}, ${(await rsvp(ev5, JONAH)).status})`);
 
   // The end alone, moved twice: a change like any other.
   const ev4 = await gig();
@@ -497,6 +518,24 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET end_time = '23:45' WHERE id = $1`, [ev4]);
   const emma5 = await notices(EMMA, ev4);
   ok(emma5.length === 1 && changesOf(emma5[0]) === '["time"]' && !/Back as/.test(emma5[0]?.title ?? ''), `the end alone, twice (${said(emma5)})`);
+}
+
+// Audit 12-21 (5): a gig that is over is only put right in the archive: nobody is told.
+{
+  for (const [what, prep] of [['gone', `event_date = current_date - 20`], ['marked as played', `status = 'completed'`]]) {
+    const ev = await gig();
+    await db.query(`UPDATE events SET ${prep} WHERE id = $1`, [ev]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+    await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+    await as(JONAH, `UPDATE events SET start_time = '19:00' WHERE id = $1`, [ev]);
+    const all = await q(`SELECT type, title FROM notifications WHERE reference_id = $1`, [ev]);
+    ok(all.length === 0, `a gig ${what}, corrected: no notice (${all.map((n) => n.title).join(' | ')})`);
+  }
+  const ev = await gig();
+  await db.query(`UPDATE events SET event_date = current_date - 20 WHERE id = $1`, [ev]);
+  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET event_date = '${FUTURE}' WHERE id = $1`, [ev]);
+  ok((await notices(MARTA, ev, 'event_update')).length === 1, 'moved from the past to a day to come: told');
 }
 
 // The subs too. With an account it says so. Without one the email still goes, with
