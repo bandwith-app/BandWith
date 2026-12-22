@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '282', '294', '295', '297', '284', '285', '292', '298', '301'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '303', '282', '294', '295', '297', '284', '285', '292', '298', '301'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -229,6 +229,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('210', '300');
     expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer_view', '300', '210', /);
+    // 303 (audit of block 8): who may join a chat whose creator is gone; 104 is live.
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_can_add_chat_participant', '303', '104', /);
+    expect(checklist).toMatch(/\*\*104 → 303\*\*, soft \(no order to keep: 104 is live\)/);
     // 294 re-creates 246's acceptance trigger and 268's reminder RPC (12-20 #142): its guard raises without them.
     before('246', '294');
     before('268', '294');
@@ -269,6 +273,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(line).toMatch(/not applied with the others\*\*\. In stage 3, in one sitting/);
+    // Audit 12-21: 292 again brings back two triggers 298 dropped, so every cancel would send two emails.
+    expect(line).toMatch(/\*\*Never run 292 again alone\*\*[^.]*run 298 again right after it/);
     const early = checklist.split('\n').filter((l) => /right after 187: deploy `send-email`|^- \*\*187 → 245\*\*|^- 187 → `send-email`/.test(l));
     expect(early).toHaveLength(3);
     for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301 and the web app)/);

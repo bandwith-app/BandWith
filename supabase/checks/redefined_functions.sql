@@ -126,6 +126,11 @@ FROM (VALUES
   -- 300 re-creates 210's venue answer: the same answer again counts after the stage changed
   -- (210 → 300, hard: its guard raises without 210).
   ('bw_rider_answer', '300', '210', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  -- and 210's answer view, with the key of what the page shows (audit 12-21).
+  ('bw_rider_answer_view', '300', '210', '|| jsonb_build_object(''seen'', public.bw_rider_seen_key(v_id));'),
+  -- 303 re-creates 104's test of who may join a chat: with no creator left, only who is in it
+  -- (104 is live, no order to keep).
+  ('bw_can_add_chat_participant', '303', '104', 'coalesce(c.created_by = actor, false)'),
   -- 292 re-creates 178's request open: a sub's yes keeps its fee, part and spot (178 → 292, hard:
   -- its guard raises without 178's bw_event_deputy_hidden); 178's lines stay, so the marker is 292's own.
   ('bw_deputy_request_open', '292', '084, 086, 178', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
