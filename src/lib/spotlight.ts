@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '@/lib/i18n';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import '@/styles/spotlight.css';
 
 /**
@@ -133,6 +134,9 @@ export function clearSpot() {
   stop();
   turnOff?.();
 }
+
+// Asked for by an account that left: nothing lights for the next one.
+onDeviceAccountLeaves(clearSpot);
 
 /** The screen of a notification is open: find its spot and light it. The last one asked for wins. */
 export function askSpot(focus: SpotFocus, opts: { scope?: string } = {}) {
@@ -400,6 +404,8 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 
 /** Into the part of the page no header or bar covers. Left alone when it is all there already. */
 function bringIntoView(el: HTMLElement) {
+  // A bar stuck to an edge is always there: scrolling only moves the page away behind it.
+  if (el.hasAttribute('data-spot-inset')) return;
   const GAP = 16;
   const scroller = scrollerOf(el);
   // The part of the screen it scrolls in: half of it in the Duo's Laptop pose.
@@ -410,8 +416,9 @@ function bringIntoView(el: HTMLElement) {
   const covers = () => {
     const { top, bottom } = room();
     const r = el.getBoundingClientRect();
-    // The middle and both ends, at its top and its bottom: a player in a corner covers only one of them.
-    const over = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2]
+    const [y1, y2] = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2];
+    // The middle and both ends, at its top, its bottom and between them: a player in a corner covers only one of them.
+    const over = [y1, y2, (y1 + y2) / 2]
       .flatMap((y) => [0.5, 0.06, 0.94].map((x) => coverAt(el, r.left + r.width * x, y)))
       .filter((c) => c !== null);
     // A bar as tall as the row covers both: which side it is on is the bar's own place on screen.
@@ -420,9 +427,21 @@ function bringIntoView(el: HTMLElement) {
     const below = over.filter((c) => !high(c)).sort((a, b) => a.top - b.top);
     return { r, top, bottom, above: above[0], below: below[0] };
   };
+  // A page that scrolls across the Duo's Laptop fold: whole on one side of it, above when it fits there.
+  const offFold = () => {
+    const root = document.documentElement;
+    if (!scroller || root.dataset.bwPosture !== 'tabletop') return;
+    const css = getComputedStyle(root);
+    const fold = parseFloat(css.getPropertyValue('--bw-fold-top'));
+    const end = fold + parseFloat(css.getPropertyValue('--bw-fold-height'));
+    const { r, top, bottom, above } = covers();
+    if (!(end > fold) || r.bottom <= fold || r.top >= end) return;
+    if (r.height + GAP <= fold - Math.max(above?.bottom ?? 0, top)) scroller.scrollTop += r.bottom - (fold - GAP / 2);
+    else if (r.height + GAP <= bottom - end) scroller.scrollTop -= end + GAP - r.top;
+  };
   const now = covers();
   const { top, bottom } = now;
-  if (now.r.top >= top && now.r.bottom <= bottom && !now.above && !now.below) return;
+  if (now.r.top >= top && now.r.bottom <= bottom && !now.above && !now.below) return offFold();
   const tall = now.r.height > (bottom - top) * 0.55;
   // Tall and already at its top: nothing better to show.
   if (tall && now.r.top >= top && now.r.top < top + (bottom - top) / 3 && !now.above) return;
@@ -432,6 +451,7 @@ function bringIntoView(el: HTMLElement) {
   const { r, above, below, ...area } = covers();
   if (above) scroller.scrollTop -= Math.max(above.bottom, area.top) + GAP - r.top;
   else if (below && !tall) scroller.scrollTop += r.bottom - (Math.min(below.top, area.bottom) - GAP);
+  offFold();
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';

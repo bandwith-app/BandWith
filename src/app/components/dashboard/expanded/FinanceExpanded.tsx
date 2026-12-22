@@ -492,7 +492,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
 
       <div
         className="bw-clear-deck-bar flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[700px] w-full mx-auto bg-background text-foreground"
-        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
+        style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-mini-player-clear, 0px))' }}
       >
         {loadFailedNothing && <LoadFailed message={t('Couldn’t load your numbers')} onRetry={onRefetch} />}
         {staleCopy && <StaleCopyNote savedAt={savedAt ?? null} onRetry={onRefetch} />}

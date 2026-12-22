@@ -2,6 +2,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded, useSpotRead } from '../spotlight';
+import { setDeviceAccount } from '../deviceAccount';
 
 const lit = () => [...document.querySelectorAll('[data-spotlight]')].map((el) => el.textContent);
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -376,6 +377,80 @@ describe('spotlight', () => {
     } finally {
       delete doc.elementFromPoint;
     }
+  });
+
+  it('a bar stuck to an edge is always in view: the page behind it is not moved', async () => {
+    render(<div {...spotScope('gig-1')}><div {...spot('answer')} data-spot-inset ref={(el) => { if (el) el.getBoundingClientRect = () => new DOMRect(0, window.innerHeight - 90, 390, 91); }}>Are you in?</div></div>);
+    act(() => askSpot({ kind: 'answer' }, { scope: 'gig-1' }));
+    await wait(300);
+    expect(lit()).toEqual(['Are you in?']);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  describe("the Duo's Laptop pose, a page that scrolls across the fold", () => {
+    const FOLD = 300, END = 320;
+    /** Where an item of this height, drawn at `at`, is once lit. */
+    const litAt = async (at: number, height: number) => {
+      let y = 500;
+      const root = document.documentElement;
+      root.dataset.bwPosture = 'tabletop';
+      root.style.setProperty('--bw-fold-top', `${FOLD}px`);
+      root.style.setProperty('--bw-fold-height', `${END - FOLD}px`);
+      render(<div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('todo', 'a')}>a</b></div>);
+      const item = document.getElementById('item')!;
+      const scroller = document.getElementById('scroller')!;
+      Object.defineProperties(scroller, {
+        scrollHeight: { value: 4000 },
+        clientHeight: { value: window.innerHeight },
+        scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+      });
+      scroller.getBoundingClientRect = () => new DOMRect(0, 0, 400, window.innerHeight);
+      item.getBoundingClientRect = () => new DOMRect(0, at + 500 - y, 400, height);
+      const doc = document as { elementFromPoint?: unknown };
+      doc.elementFromPoint = () => item;
+      try {
+        act(() => askSpot({ kind: 'todo', id: 'a' }));
+        await wait(700);
+        expect(lit()).toEqual(['a']);
+        return item.getBoundingClientRect();
+      } finally {
+        delete doc.elementFromPoint;
+        delete root.dataset.bwPosture;
+        root.style.removeProperty('--bw-fold-top');
+        root.style.removeProperty('--bw-fold-height');
+      }
+    };
+
+    it('goes whole above the fold when it fits there', async () => {
+      const r = await litAt(270, 60);
+      expect(r.bottom).toBeLessThanOrEqual(FOLD);
+      expect(r.top).toBeGreaterThanOrEqual(0);
+    });
+
+    it('goes whole below it when it only fits there', async () => {
+      const r = await litAt(200, 320);
+      expect(r.top).toBeGreaterThanOrEqual(END);
+      expect(r.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+
+    it('stays where it is when it is taller than both sides, or off the fold already', async () => {
+      expect((await litAt(20, 700)).top).toBe(20);
+      cleanup();
+      clearSpot();
+      expect((await litAt(100, 60)).top).toBe(100);
+    });
+  });
+
+  it('asked for by an account that left this device: nothing lights for the next one', async () => {
+    setDeviceAccount('ada');
+    const page = render(<Todos ids={[]} loaded={false} />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(300);
+    act(() => setDeviceAccount(null));
+    page.rerender(<Todos ids={['b']} />);
+    await wait(1000);
+    expect(lit()).toEqual([]);
+    expect(said).toEqual([]);
   });
 
   it('a list that could not be read is read again, and then says it is gone', async () => {
