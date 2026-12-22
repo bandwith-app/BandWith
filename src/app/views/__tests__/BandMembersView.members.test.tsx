@@ -72,6 +72,7 @@ import { BandMembersView } from '../BandMembersView';
 import { NotSavedError, RefusedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 import { handleBackFromStack } from '@/lib/backStack';
+import { askSpot, clearSpot } from '@/lib/spotlight';
 
 const NOT_ADMIN = 'Not saved: you’re not an admin anymore.';
 const offline = () => new TypeError('Failed to fetch');
@@ -279,4 +280,15 @@ it('the band switched while its members were on their way: they never land under
   expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
   expect(screen.queryByText(/just joined/i)).toBeNull();
   now.band = band;
+});
+
+describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
+  it('her row only, with focus on it', async () => {
+    render(<BandMembersView />);
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    await waitFor(() => expect(document.querySelectorAll('[data-spotlight]')).toHaveLength(1));
+    expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open Marta Diaz' }));
+    clearSpot();
+  });
 });

@@ -86,6 +86,7 @@ vi.mock('@/lib/BandContext', () => ({
 
 import { FilesScreen } from '../BandFilesPage';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { askSpot, clearSpot, onSpotGone } from '@/lib/spotlight';
 
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
@@ -634,4 +635,32 @@ describe('Band files (D-20)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rename file' })).toBeNull());
     expect(svc.renamed).toEqual([]);
   });
+});
+
+describe('"2 new band files" opens on the new files, lit (owner, Dec 22)', () => {
+  const lit = () => [...document.querySelectorAll('[data-spotlight]')].map((el) => el.textContent);
+  afterEach(() => clearSpot());
+  it('only the new ones are lit, and focus is on the first to open', async () => {
+    svc.files = [{ ...LOAD_IN, id: 'f3', name: 'Stage plot.pdf' }, { ...LOAD_IN, id: 'f2', name: 'W-9.pdf' }, LOAD_IN];
+    render(<FilesScreen bandId="b1" />);
+    act(() => askSpot({ kind: 'files', parts: ['f2', 'f3'] }));
+    await waitFor(() => expect(lit()).toHaveLength(2));
+    expect(lit().join()).not.toContain('The Loft');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open Stage plot.pdf' }));
+  });
+  it('deleted since: one line says so; from a saved copy it is never claimed', async () => {
+    const said: string[] = [];
+    const off = onSpotGone((line) => said.push(line));
+    svc.cachedError = 'offline';
+    const page = render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    act(() => askSpot({ kind: 'files', parts: ['gone'] }));
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(said).toEqual([]);
+    page.unmount();
+    svc.cachedError = null;
+    render(<FilesScreen bandId="b1" />);
+    await waitFor(() => expect(said).toEqual(['This file is no longer there.']), { timeout: 4000 });
+    off();
+  }, 10_000);
 });
