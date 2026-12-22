@@ -47,13 +47,13 @@ vi.mock('../eventTasks', async (orig) => ({
   syncEventTasks: (...a: unknown[]) => syncEventTasks(...a),
 }));
 const enqueueMutation = vi.fn(async (..._a: unknown[]) => undefined);
-const waiting: { fees: { gig?: number | null; members: Map<string, number> } | null } = { fees: null };
+const waiting: { fees: { gig?: number | null; members: Map<string, number> } | null; parts: string[] } = { fees: null, parts: [] };
 const requestSync = vi.fn();
 const rereadSyncQueue = vi.fn();
 vi.mock('@/lib/offline/syncQueue', () => ({
   enqueueMutation: (...a: unknown[]) => enqueueMutation(...a),
   waitingFees: async () => waiting.fees,
-  eventChangeWaiting: async () => false,
+  eventChangeWaiting: async (_id: string, parts: string[]) => parts.some((p) => waiting.parts.includes(p)),
   isOfflineEventId: () => false,
   rereadSyncQueue: () => rereadSyncQueue(),
 }));
@@ -93,6 +93,7 @@ beforeEach(() => {
   requestSync.mockClear();
   rereadSyncQueue.mockClear();
   waiting.fees = null;
+  waiting.parts = [];
   rpc.mockResolvedValue({ data: 1, error: null });
   setOnline(true);
   clearUnsavedPartsForTests();

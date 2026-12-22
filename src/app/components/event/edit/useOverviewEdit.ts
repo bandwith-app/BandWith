@@ -5,12 +5,12 @@ import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
-import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
+import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { setNightsNeed, upcomingNights } from '@/lib/services/nightsNeeds';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
-import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
+import { saveEventFees, saveEventFields, saveLineupEdit, isStaleFeeError } from '@/lib/services/eventEdits';
 import { hasRowChange, openedRow } from '@/lib/eventRowChange';
 import { settleFirst } from '@/lib/changedMeanwhile';
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
@@ -20,7 +20,6 @@ import { rehearsalWhen, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { FeeSheetSave } from '@/lib/services/eventFees';
 import type { LineupLeaving } from '@/lib/services/editPageSave';
-import type { EventTaskDraft } from '@/lib/services/eventTasks';
 
 /** Where a check is left out or asked again: this gig, a residency's upcoming nights, or the nights the last such tap changed. */
 export type NeededOn = 'this' | 'upcoming' | 'undo';
@@ -60,7 +59,6 @@ export interface OverviewEditApi {
     onFeesSaved?: () => void,
     leaving?: LineupLeaving,
   ) => Promise<string | null>;
-  saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
   /**
    * One check this gig goes without (needed: false), or asked for again (307): shown at once, put back
    * when it can't be saved. The row says what happened, so no "Event updated!" on top. True when saved
@@ -93,9 +91,8 @@ export function useOverviewEdit(opts: {
   onFieldsSaved?: (patch: Record<string, unknown>) => boolean | void;
   onToast?: OverviewToast;
   reloadMembers: () => void;
-  reloadTasks: () => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, reloadTasks } = opts;
+  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
@@ -340,24 +337,6 @@ export function useOverviewEdit(opts: {
     [event, kind, openedAs, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t, onToast, onSaved],
   );
 
-  const saveTasks = useCallback<OverviewEditApi['saveTasks']>(
-    async (drafts, originalIds) => {
-      if (!event.eventId) return t('Could not save the tasks.');
-      try {
-        const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title, openedAs);
-        if (res.error) return userMessage(res.error, t('Could not save the tasks.'));
-        // The kept to-dos typed again by hand: Try again would add them twice.
-        tasksSavedByHand(event.eventId, drafts.map((d) => d.title));
-        reloadTasks();
-        done(res.offline);
-        return null;
-      } catch (err) {
-        return userMessage(err, t('Could not save the tasks.'));
-      }
-    },
-    [event, openedAs, reloadTasks, done, t],
-  );
-
   const moveDateOnly = useCallback<NonNullable<OverviewEditApi['moveDateOnly']>>(
     async (values) => {
       try {
@@ -379,5 +358,5 @@ export function useOverviewEdit(opts: {
     [event, done, t],
   );
 
-  return { saveFields, saveNeeded, saveFees, saveLineup, saveTasks, moveDateOnly };
+  return { saveFields, saveNeeded, saveFees, saveLineup, moveDateOnly };
 }

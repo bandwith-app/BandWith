@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { causeOf, isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras, type QueuedTasks } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
@@ -400,6 +400,14 @@ export const waitingFees = async (eventId: string): Promise<WaitingFees | null> 
     for (const m of (payload.feeSave as FeeSave | undefined)?.members ?? []) out.members.set(m.user_id, m.fee);
   }
   return out;
+};
+
+/** The to-dos of this event's changes still in this account's queue, oldest first. */
+export const waitingTaskChanges = async (eventId: string): Promise<QueuedTasks[]> => {
+  const ids = [realEventId(eventId), madeHere.get(eventId)];
+  return (await getPendingMutations())
+    .filter((m) => m.type === 'update_event' && ids.includes(withRealEventId(m).payload?.eventId))
+    .flatMap((m) => extrasOf(m.payload)?.tasks ?? []);
 };
 
 /** What a save writes: the event's own fields, its lineup, its to-dos, the fees. */
@@ -901,14 +909,6 @@ const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string
   return { ok: false, error: new Error('The event keeps changing') };
 };
 
-/** New to-dos count their days from the event's date: the one someone else moved it to, when this edit left it alone. */
-const withDayOf = (extras: QueuedEventExtras | null, mutation: OfflineMutation, row: EventRow): QueuedEventExtras | null => {
-  const day = String(row.event_date ?? row.date ?? '').slice(0, 10);
-  const openedDay = String(mutation.payload.opened?.event_date ?? '').slice(0, 10);
-  if (!extras?.tasks || row.is_recurring || !day || day === openedDay || 'event_date' in mutation.payload.updates) return extras;
-  return { ...extras, tasks: { ...extras.tasks, eventDate: day } };
-};
-
 /** `made`: a band gig's create as it is stored, when edits made while it waited are folded into `mutation`. */
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = [], made?: OfflineMutation): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
@@ -1173,7 +1173,6 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (mutation.payload?.opened) {
         const sent = await sendRow(mutation, target.id, owner, clashed);
         if (!sent.ok) return sent;
-        extras = withDayOf(extras, mutation, sent.row);
       } else if (!feeSave || Object.keys(cleanUpdates).length > 0) {
         const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
         if (error) return { ok: false, error };

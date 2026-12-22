@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
@@ -129,11 +129,11 @@ import {
   findBandConflict,
 } from '@/app/components/event/PersonalGigParts';
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
-import { useEventTasks } from '@/lib/services/eventTasks';
-import { EventTaskList } from '@/app/components/event/EventTaskList';
+import { useGigTodos } from '@/lib/services/gigTodos';
+import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSection';
-import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
+import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
@@ -710,9 +710,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [isAdmin, isPersonalGig, eventType, userResponse, onCloseProp]);
 
   // Event to-dos (from the create form or a task template).
-  const { tasks: eventTasks, loaded: tasksLoaded, toggle: toggleEventTask, error: eventTasksError, reload: reloadTasks } = useEventTasks(
-    isPersonalGig ? null : event.eventId,
-  );
+  const todos = useGigTodos(isPersonalGig ? null : event.eventId, { date: event.date, title: event.title, openedAs: editedAs(event) });
+  const { tasks: eventTasks, reload: reloadTasks } = todos;
+  // Read before, no signal now (or being read again): the list on screen is good, and the offline bar already says so.
+  const eventTasksError = todos.loaded && (!online || todos.loading) ? null : todos.error;
+  const todosUnread = useRef(false);
+  todosUnread.current = !!todos.error;
+  // Before the paint: the error is not on screen for a moment as the signal comes back.
+  useLayoutEffect(() => {
+    if (online && todosUnread.current) void reloadTasks();
+  }, [online, reloadTasks]);
+  /** "Add a to-do" asked for from elsewhere on the page: its field, in view. */
+  const [askTodo, setAskTodo] = useState(0);
   const tasksDone = eventTasks.filter((task) => task.is_completed).length;
 
   // Admins edit a band gig or a rehearsal right here, one card at a time
@@ -765,7 +774,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
     onToast,
     reloadMembers,
-    reloadTasks,
   });
   // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
   const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
@@ -784,6 +792,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
+    // To-dos have no sheet: they are written on the page.
+    if (card === 'tasks') return setAskTodo((n) => n + 1);
     if (editCard && editCard !== card) setSwitchTo(card);
     else setEditCard(card);
   };
@@ -807,6 +817,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Waits for the role and, for lineup and fee, the lineup (no editor for who can't edit).
     if (!canEditOverview || ((askedEdit === 'lineup' || askedEdit === 'fee') && !lineupReady)) return;
     setAskedEdit(null);
+    if (askedEdit === 'tasks') return setAskTodo((n) => n + 1);
     // Another editor open: it asks about what was typed first.
     if (editCard && editCard !== askedEdit) setSwitchTo(askedEdit);
     else setEditCard(askedEdit);
@@ -1321,10 +1332,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Names for the tasks' "who does it" (235): the band, then the lineup (subs too).
   const taskPeople = useMemo(() => {
     const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
-    const names = new Map<string, string>();
-    for (const p of bandTaskPeople(roster?.members, t('Member'))) names.set(p.id, p.name);
-    for (const m of resolvedMembers) if (m.userId && !names.has(m.userId)) names.set(m.userId, m.name);
-    return names;
+    return mergeTaskPeople(
+      bandTaskPeople(roster?.members, t('Member')),
+      resolvedMembers.filter((m) => m.userId).map((m) => ({ id: m.userId as string, name: m.name })),
+    );
   }, [bands, selectedBand, event.band_id, resolvedMembers, t]);
   // Who is the stage manager: admins name a member (or keep it to themselves); the member named is told.
   const stageChoices = useMemo(() => {
@@ -1724,7 +1735,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryBarRef = useToastClear();
 
   // A notification opens the page on one thing (EventSpots): not before what loads above it is there.
-  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || !!tasksLoaded);
+  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || todos.loaded || (!!todos.error && !todos.loading));
   const { ready: spotsReady, read: spotsRead } = useEventSpotsReady(event.eventId, pageSettled, (ask) => {
     switch (ask.kind) {
       case 'todo':
@@ -2795,7 +2806,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ready={spotsReady}
             read={spotsRead}
             shown={{ tab, sheet: activeSheet, rider: riderOpen }}
-            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading, subs: subsRead, todos: !!tasksLoaded && !eventTasksError, rider: !riderStage.loading && !riderStage.error && !!riderStage.riderRead, readiness: readinessLoaded }}
+            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading, subs: subsRead, todos: todos.loaded && !todos.error, rider: !riderStage.loading && !riderStage.error && !!riderStage.riderRead, readiness: readinessLoaded }}
             onGo={(place) => {
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);
@@ -3557,15 +3568,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {/* ─── TASKS (band events with saved to-dos) ─── */}
-              {inOverview && !isPersonalGig && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
-                <section className="flex flex-col gap-6" {...spot('todo')} data-spot-around>
+              {/* ─── TO-DOS (band events): written, given and ticked right here ─── */}
+              {inOverview && !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
+                <section {...spot('todo')} data-spot-around className="flex flex-col gap-6">
                   <div className="flex flex-col gap-1">
-                    <SectionTitle
-                      title={t('TASKS')}
-                      actionLabel={canEditOverview ? t('EDIT') : undefined}
-                      onAction={canEditOverview ? () => openEdit('tasks') : undefined}
-                    />
+                    <SectionTitle title={t('TO-DOS')} />
                     {eventTasks.length > 0 && (
                       <span className="bw-label-sm text-muted-foreground">
                         {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
@@ -3580,26 +3587,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </PillButton>
                     </div>
                   )}
-                  {eventTasks.length === 0 ? (
-                    // A read that failed is not "no tasks" (Try again above).
-                    eventTasksError ? null : (
-                    <button
-                      type="button"
-                      onClick={() => openEdit('tasks')}
-                      className="bg-card rounded-[16px] p-4 text-left bw-body-sm text-muted-foreground cursor-pointer"
-                    >
-                      {t('No tasks assigned yet.')}
-                    </button>
-                    )
-                  ) : (
-                    <EventTaskList
-                      tasks={eventTasks}
-                      people={taskPeople}
-                      meId={currentUserId}
-                      activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
-                      onToggle={(id) => { haptic.tap(); toggleEventTask(id); }}
-                    />
-                  )}
+                  <GigTodos
+                    key={event.eventId}
+                    todos={todos}
+                    people={taskPeople}
+                    event={{ eventId: event.eventId, bandId: event.band_id, date: event.date, title: event.title }}
+                    meId={currentUserId}
+                    canEdit={canEditOverview}
+                    askAdd={askTodo}
+                    repeats={isRehearsal && !!event.is_recurring}
+                    activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
+                  />
                 </section>
               )}
 
@@ -4641,7 +4639,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           kind={sheetKind}
           api={editApi}
           lineup={sheetLineup}
-          tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}
           agreed={agreed}

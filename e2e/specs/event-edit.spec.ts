@@ -9,8 +9,7 @@ import {
   saveSheet,
   savedSetlistButton,
   sectionEdit,
-  showGigSetlist,
-} from '../support/event';
+  showGigSetlist, addTodo, todoRow, todosOf } from '../support/event';
 
 /**
  * #178: an admin edits a band gig or rehearsal card by card, right in its
@@ -233,20 +232,15 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(savedSetlistButton(app, gigSetlistSheet(app))).toBeVisible();
   });
 
-  test('to-dos: load a to-do list, then add one by hand', async ({ app }) => {
-    let sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await app.check('tasks sheet');
-    await sheet.getByRole('button', { name: /Wedding day checklist/i }).click();
-    await expect(sheet.getByLabel(app.t('Task {number}', { number: 6 }))).toHaveValue('Send final invoice');
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Contract signed')).toBeVisible();
+  test('to-dos: use a to-do list, then add one by hand', async ({ app }) => {
+    const todos = todosOf(app);
+    await todos.scrollIntoViewIfNeeded();
+    await app.check('to-dos, none yet');
+    await todos.getByRole('button', { name: /Wedding day checklist/i }).click();
+    await expect(todoRow(app, 'Contract signed')).toBeVisible();
     await expect(eventDetail(app).getByText(app.t('{done} of {total} done', { done: 0, total: 6 }), { exact: false }).first()).toBeVisible();
-
-    sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await sheet.getByPlaceholder(app.t('Add a preparation task...')).fill('Print the setlist');
-    await sheet.getByRole('button', { name: app.t('Add'), exact: true }).click();
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Print the setlist')).toBeVisible();
+    await addTodo(app, 'Print the setlist');
+    await expect(todoRow(app, 'Print the setlist')).toBeVisible();
   });
 
   test('client & notes: new client and notes show at once', async ({ app }) => {
@@ -313,13 +307,25 @@ test.describe('admin edits a rehearsal from its overview', () => {
     await expect(eventDetail(app).getByRole('button', { name: 'Superstition', exact: true })).toBeVisible();
   });
 
-  test('to-dos: rename one and delete another', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await sheet.getByLabel(app.t('Task {number}', { number: 1 })).fill('Learn horn lines for "Superstition"');
-    await sheet.getByRole('button', { name: app.t('Delete task') }).nth(1).click();
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Learn horn lines for "Superstition"')).toBeVisible();
-    await expect(eventDetail(app).getByText('Bring the new in-ear mixer')).toHaveCount(0);
+  test('to-dos: rename one and remove another, with Undo', async ({ app }) => {
+    const first = 'Learn horn lines for "I Wish"';
+    await todosOf(app).getByRole('button', { name: app.t('Who and when: {title}', { title: first }) }).click();
+    const words = todosOf(app).getByRole('textbox', { name: app.t('To-do'), exact: true });
+    await words.fill('Learn horn lines for "Superstition"');
+    await words.press('Enter');
+    await expect(todoRow(app, 'Learn horn lines for "Superstition"')).toBeVisible();
+
+    const other = 'Bring the new in-ear mixer';
+    const takeOut = async () => {
+      await todosOf(app).getByRole('button', { name: app.t('Who and when: {title}', { title: other }) }).click();
+      await todosOf(app).getByRole('button', { name: app.t('Remove {title}', { title: other }) }).click();
+      await expect(todoRow(app, other)).toHaveCount(0);
+    };
+    await takeOut();
+    await app.page.getByRole('button', { name: app.t('Undo') }).filter({ visible: true }).last().click();
+    await expect(todoRow(app, other)).toBeVisible();
+    await takeOut();
+    await app.settle();
   });
 
   test('notes: rehearsal notes are editable and show at once', async ({ app }) => {

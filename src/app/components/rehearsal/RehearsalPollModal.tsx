@@ -46,7 +46,10 @@ export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry
     .filter((x) => x.text.trim())
     .map((x) => {
       const who = (x.assignedTo ?? []).filter((id) => id && id !== 'all');
-      return { title: x.text.trim(), dueOffset: x.dueOffset, assignedTo: who.length === 1 ? who[0] : null, notes: x.notes?.trim() || null };
+      return {
+        title: x.text.trim(), dueOffset: x.dueOffset, ...(x.dueDate ? { dueDate: x.dueDate } : {}), assignedTo: who[0] ?? null,
+        ...(who.length > 0 ? { assigneeIds: who } : {}), ...(x.required ? { required: true } : {}), notes: x.notes?.trim() || null,
+      };
     });
   const recurrence = carry.recurrence && carry.recurrence !== 'once' ? carry.recurrence : undefined;
   if (tasks.length === 0 && !recurrence) return null;
@@ -637,7 +640,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       people > 0 ? (people === 1 ? t('1 person') : t('{count} people', { count: people })) : null,
       focusSongs.length > 0 ? (focusSongs.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: focusSongs.length })) : null,
       parseFloat(roomCost) > 0 ? `${sym()}${parseFloat(roomCost)}` : null,
-      taskCount > 0 ? (taskCount === 1 ? t('{count} task', { count: 1 }) : t('{count} tasks', { count: taskCount })) : null,
+      taskCount > 0 ? (taskCount === 1 ? t('{count} to-do', { count: 1 }) : t('{count} to-dos', { count: taskCount })) : null,
       carry.recurrence === 'weekly' ? t('Weekly') : carry.recurrence === 'biweekly' ? t('Biweekly') : carry.recurrence === 'monthly' ? t('Monthly') : null,
     ].filter(Boolean);
     if (parts.length === 0) return null;
@@ -647,7 +650,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         <div className="flex flex-col min-w-0">
           <span className="bw-label-sm">{t('Already set')}</span>
           <span className="bw-body-sm [overflow-wrap:anywhere]">{parts.join(' · ')}</span>
-          {taskCount > 0 && <span className="bw-body-sm text-muted-foreground">{t('Tasks come back when the date is locked in.')}</span>}
+          {taskCount > 0 && <span className="bw-body-sm text-muted-foreground">{t('To-dos come back when the date is locked in.')}</span>}
         </div>
       </div>
     );

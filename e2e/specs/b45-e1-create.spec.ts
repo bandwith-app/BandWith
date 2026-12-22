@@ -115,10 +115,10 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   let typedTask = false;
   const addTask = async () => {
     if (typedTask || (await isWide(app))) return;
-    const fold = app.page.getByRole('button', { name: /^Tasks & band notes/ }).filter({ visible: true }).first();
+    const fold = app.page.getByRole('button', { name: /^To-dos & band notes/ }).filter({ visible: true }).first();
     if (!(await fold.isVisible().catch(() => false))) return;
     await fold.click();
-    const field = app.page.getByPlaceholder(app.t('Add a preparation task...')).filter({ visible: true }).first();
+    const field = app.page.getByRole('textbox', { name: app.t('Add a to-do') }).filter({ visible: true }).first();
     await field.fill('Print the setlists');
     await field.press('Enter');
     typedTask = true;

@@ -104,7 +104,7 @@ const stored = {
   ],
 };
 
-const openSetlist = () => fireEvent.click(screen.getByText('Setlist, tasks & notes'));
+const openSetlist = () => fireEvent.click(screen.getByText('Setlist, to-dos & notes'));
 const addThreeSongs = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Add songs' }));
   fireEvent.click(screen.getByText('picker: add three songs'));

@@ -99,7 +99,7 @@ beforeEach(() => {
   mocks.subs = [];
   mocks.reloadStage.mockReset();
   mocks.reloadMembers.mockReset();
-  mocks.reloadTasks.mockReset();
+  mocks.reloadTasks.mockReset().mockResolvedValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -118,13 +118,14 @@ const pause = async (ms: number) => {
 };
 
 describe('EventDetail opened from a notification', () => {
-  it('a to-do: its tick box is lit and ticks', async () => {
+  it('a to-do: its row is lit, its tick box has the focus and ticks', async () => {
     ask({ kind: 'todo', id: 't-2' });
     render(page());
     const row = await lit();
-    expect(row).toBe(screen.getByRole('checkbox', { name: /Print the setlists/ }));
-    fireEvent.click(row);
-    expect(mocks.toggle).toHaveBeenCalledWith('t-2');
+    const box = within(row).getByRole('checkbox', { name: /Print the setlists/ });
+    expect(document.activeElement).toBe(box);
+    fireEvent.click(box);
+    await waitFor(() => expect(within(row).getByRole('checkbox', { name: /Print the setlists/ })).toBeChecked());
     expect(gone).not.toHaveBeenCalled();
   });
 
@@ -149,7 +150,7 @@ describe('EventDetail opened from a notification', () => {
     rerender(page());
     await pause(300);
     expect(gone).toHaveBeenCalledTimes(1);
-    expect(gone.mock.calls[0][0]).toBe('This task is no longer there.');
+    expect(gone.mock.calls[0][0]).toBe('This to-do is no longer there.');
     expect(screen.getByRole('checkbox', { name: /Bring the DI box/ })).toBeInTheDocument();
   });
 

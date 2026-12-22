@@ -44,7 +44,7 @@ const together: AreaModule = {
             'Choose a **Recurrence**: **One time**, **Weekly**, **Biweekly** or **Monthly**. Tap **Next**.',
             'On **Who and fees**, check the **Band roster**. Tap a member to add or remove them, or tap **Select all**. If nobody fits the session (no singer for Vocals, say), nobody is picked and the roster says so: pick people one by one.',
             'Under **Venue cost** choose **Free** or **Paid**. For a paid room, enter the **Total studio cost**: the card shows the amount **Per person**. Tap **Next**.',
-            'On **Check and create**, optionally add songs and prep tasks (see [[rehearsal-songs-and-prep-tasks]]).',
+            'On **Check and create**, optionally add songs and prep to-dos (see [[rehearsal-songs-and-prep-tasks]]).',
             'Last comes the summary. Tap **Band roster** or **Date & studio** to go back and change something.',
             'Above the button, a line says how many members get a notification. Tap **Create rehearsal**.',
           ],
@@ -68,7 +68,7 @@ const together: AreaModule = {
           rows: [
             {
               devices: ['tablet'],
-              text: 'On a tablet the wizard is one screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & tasks**, plus a **Live preview** "As the band sees it". The date strip shows **Next 7 days** with how many members are free each day **From band calendars**. You can also write a **Goal / notes (optional)** for the band. Tap **Schedule rehearsal** when the card counter is complete.',
+              text: 'On a tablet the wizard is one screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & to-dos**, plus a **Live preview** "As the band sees it". The date strip shows **Next 7 days** with how many members are free each day **From band calendars**. You can also write a **Goal / notes (optional)** for the band. Tap **Schedule rehearsal** when the card counter is complete.',
             },
             {
               devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'],
@@ -89,16 +89,16 @@ const together: AreaModule = {
     },
     {
       id: 'rehearsal-songs-and-prep-tasks',
-      title: 'Add songs and prep tasks to a rehearsal',
+      title: 'Add songs and prep to-dos to a rehearsal',
       summary: 'Pick the songs to work on and the things people should prepare before the rehearsal.',
       roles: ['admin'],
       kind: 'task',
-      keywords: ['focus songs', 'rehearsal setlist', 'tasks', 'to do', 'prepare', 'bring'],
+      keywords: ['focus songs', 'rehearsal setlist', 'to-dos', 'tasks', 'to do', 'prepare', 'bring'],
       related: ['create-a-rehearsal', 'edit-a-rehearsal', 'the-rehearsal-page', 'todo-and-task-templates'],
       body: [
         {
           type: 'p',
-          text: 'Songs and tasks are added on the last wizard step (**Check and create**) or later from [[edit-a-rehearsal]]. The songs become the rehearsal setlist, which members see as **FOCUS SONGS** on the rehearsal page.',
+          text: 'Songs and to-dos are added on the last wizard step (**Check and create**) or later from [[edit-a-rehearsal]]. The songs become the rehearsal setlist, which members see as **FOCUS SONGS** on the rehearsal page.',
         },
         {
           type: 'steps',
@@ -111,16 +111,16 @@ const together: AreaModule = {
         },
         {
           type: 'steps',
-          title: 'Prep tasks',
+          title: 'Prep to-dos',
           items: [
-            'In the **Prep tasks** card, tap a **Quick add** suggestion such as **Bring chord charts** or **Record audio**.',
-            'Or type your own task under **New task** and tap **Add**.',
-            'Remove a task with the X next to it under **Band tasks**.',
+            'In the **Prep to-dos** card, type in **Add a to-do** and tap **+**, or tap a list under **Or use a list**. On a phone there are also **Quick add** suggestions such as **Bring chord charts** or **Record audio**.',
+            'Under the one you just added, pick **Who** does it and **When**. Both can stay empty.',
+            'Tap the arrow on a to-do to change it or remove it.',
           ],
         },
         {
           type: 'p',
-          text: 'On a scheduled rehearsal, **EDIT** next to **TASKS** opens **Tasks**, with **Add** and, while it has none, **Load a to-do list**, which adds every task of a saved to-do list template. See [[todo-and-task-templates]].',
+          text: 'On a scheduled rehearsal, write to-dos right on its page, under **TO-DOS**: they are saved as you add them. See [[event-tasks]].',
         },
         {
           type: 'note',
@@ -132,7 +132,7 @@ const together: AreaModule = {
     {
       id: 'edit-a-rehearsal',
       title: 'Edit a rehearsal',
-      summary: 'Change the date, times, room, roster, cost, focus songs, notes or tasks of a scheduled rehearsal, right on its page.',
+      summary: 'Change the date, times, room, roster, cost, focus songs, notes or to-dos of a scheduled rehearsal, right on its page.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['change rehearsal', 'move rehearsal', 'reschedule', 'update rehearsal'],
@@ -142,7 +142,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
-            'Tap what you want to change: **Options** (…) → **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND**, **TASKS** or **STUDIO COST**.',
+            'Tap what you want to change: **Options** (…) → **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND** or **STUDIO COST**. To-dos are written right on the page, under **TO-DOS**.',
             'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
@@ -282,7 +282,7 @@ const together: AreaModule = {
             '**ATTENDANCE**: who is invited and what they answered.',
             '**FOCUS SONGS**: up to eight songs, with **+ {count} MORE** and **SETLIST** to see the whole list.',
             '**NOTES FOR THE BAND**: the rehearsal\'s goal or note, when there is one (the per-song notes are under **REHEARSAL NOTES**).',
-            '**TASKS**: the prep tasks and how many are done. Tap a task to tick it.',
+            '**TO-DOS**: what to prepare, who does it, and how many are done. Tap a to-do to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
             'At the bottom: **REHEARSAL CHAT** for admins, and for members who answered going. In **Options** (…): **Add to calendar**, plus **Delete this rehearsal** for admins (who change everything else with **EDIT** on each part) or **Drop out of this rehearsal** for members.',
           ],
@@ -291,7 +291,7 @@ const together: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
-            { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
+            { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and to-dos. The studio cost section is not shown to members. Leaving is in **Options**.' },
             { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. If they said no and the date changes, the band can ask them again. If the gig is cancelled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.' },
           ],
         },
@@ -439,7 +439,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Started from **New rehearsal**? The poll keeps what you set there: the title, place, notes, the day and times (as the first slot), the people picked, the songs and the room cost. **Already set** at the top lists them. Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form with all of it, and with the tasks, repeat and session type you had set. **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates than the first would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
+          text: 'Started from **New rehearsal**? The poll keeps what you set there: the title, place, notes, the day and times (as the first slot), the people picked, the songs and the room cost. **Already set** at the top lists them. Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form with all of it, and with the to-dos, repeat and session type you had set. **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates than the first would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
         },
         {
           type: 'list',

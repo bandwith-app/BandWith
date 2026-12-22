@@ -44,7 +44,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En una tablet, el asistente es una sola pantalla con cuatro tarjetas: **Sesión**, **Fecha y hora**, **Lugar y coste** y **Enfoque, nota y tareas**, además de una **Vista previa en vivo** «Como lo ve la banda». La franja de fechas muestra los **Próximos 7 días** con cuántos miembros están libres cada día **De los calendarios de la banda**. También puedes escribir un **Objetivo / notas (opcional)** para la banda. Toca **Programar ensayo** cuando el contador de tarjetas esté completo." },
+            { devices: ["tablet"], text: "En una tablet, el asistente es una sola pantalla con cuatro tarjetas: **Sesión**, **Fecha y hora**, **Lugar y coste** y **Objetivo, nota y tareas**, además de una **Vista previa en vivo** «Como lo ve la banda». La franja de fechas muestra los **Próximos 7 días** con cuántos miembros están libres cada día **De los calendarios de la banda**. También puedes escribir un **Objetivo / notas (opcional)** para la banda. Toca **Programar ensayo** cuando el contador de tarjetas esté completo." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "En un móvil de doble pantalla se usa el asistente de móvil. Los controles de cerrar y volver pasan a la barra lateral cuando se muestra." },
           ],
         },
@@ -85,14 +85,14 @@ const together: AreaText = {
           type: "steps",
           title: "Tareas previas",
           items: [
-            "En la tarjeta **Tareas previas**, toca una sugerencia de **Añadir rápido** como **Traer los acordes** o **Grabar audio**.",
-            "O escribe tu propia tarea en **Nueva tarea** y toca **Añadir**.",
-            "Quita una tarea con la X junto a ella en **Tareas de la banda**.",
+            "En la tarjeta **Tareas de preparación**, escribe en **Añadir una tarea** y toca **+**, o toca una lista en **O usa una lista**. En el teléfono también hay sugerencias de **Añadir rápido**, como **Traer los acordes** o **Grabar audio**.",
+            "Debajo de la que acabas de añadir, elige **Quién** la hace y **Cuándo**. Los dos pueden quedar vacíos.",
+            "Toca la flecha de una tarea para cambiarla o quitarla.",
           ],
         },
         {
           type: "p",
-          text: "En un ensayo programado, **EDITAR** junto a **TAREAS** abre **Tareas**, con **Añadir** y, mientras no haya ninguna, **Cargar una lista de tareas**, que añade todas las tareas de una plantilla de lista de tareas guardada. Consulta [[todo-and-task-templates]].",
+          text: "En un ensayo programado, las tareas se escriben directamente en su página, en **TAREAS**: se guardan a medida que las añades. Consulta [[event-tasks]].",
         },
         {
           type: "note",
@@ -114,7 +114,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre el ensayo desde el **Calendario** o desde Inicio.",
-            "Toca lo que quieras cambiar: **Opciones** (…) → **Editar título, fecha y horarios** los recuadros **INICIO**, **FIN** y **DURACIÓN**, el lápiz junto al lugar, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS PARA LA BANDA**, **TAREAS** o **COSTE DE SALA**.",
+            "Toca lo que quieras cambiar: **Opciones** (…) → **Editar título, fecha y horarios** los recuadros **INICIO**, **FIN** y **DURACIÓN**, el lápiz junto al lugar, o **EDITAR** junto a **ASISTENCIA**, **CANCIONES A ENSAYAR**, **NOTAS PARA LA BANDA** o **COSTE DE SALA**. Las tareas se escriben directamente en la página, en **TAREAS**.",
             "Se abre una hoja solo con esa parte. **Título, fecha y horarios** también tiene **Repetición**; **Plantilla** tiene **Seleccionar todo**.",
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
@@ -223,7 +223,7 @@ const together: AreaText = {
             "**ASISTENCIA**: quién está invitado y qué ha respondido.",
             "**CANCIONES A ENSAYAR**: hasta ocho canciones, con **+ {count} MÁS** y **SETLIST** para ver la lista entera.",
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
-            "**TAREAS**: las tareas previas y cuántas están hechas. Toca una tarea para marcarla.",
+            "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
             "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **POR PERSONA**.",
             "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que han respondido que van. En **Opciones** (…): **Añadir al calendario**, más **Eliminar este ensayo** para los admins (que cambian todo lo demás con **EDITAR** en cada parte) o **Retirarme de este ensayo** para los miembros.",
           ],

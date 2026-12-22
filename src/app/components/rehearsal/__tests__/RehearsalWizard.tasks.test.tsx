@@ -80,7 +80,7 @@ async function toTasks(props: Partial<React.ComponentProps<typeof RehearsalCreat
   fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Prep tasks/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Prep to-dos/ }));
   return onCreate;
 }
 const sentTasks = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0].tasks as any[];
@@ -88,7 +88,7 @@ const sentTasks = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0
 describe('236: the task typed but not added', () => {
   it('phone: Create rehearsal saves it', async () => {
     const onCreate = await toTasks();
-    fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Bring the new mics' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the new mics' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentTasks(onCreate).map((t) => t.text)).toEqual(['Bring the new mics']);
@@ -96,10 +96,10 @@ describe('236: the task typed but not added', () => {
 
   it('phone: shown as added once the rehearsal is sent', async () => {
     await toTasks({ onCreate: vi.fn(async () => false) });
-    fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Bring the new mics' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the new mics' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete task Bring the new mics' })).toBeTruthy());
-    expect((screen.getByLabelText('New task') as HTMLInputElement).value).toBe('');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Who and when: Bring the new mics' })).toBeTruthy());
+    expect((screen.getByRole('textbox', { name: 'Add a to-do' }) as HTMLInputElement).value).toBe('');
   });
 
   it('wide one-page form: Schedule rehearsal saves it', async () => {
@@ -107,7 +107,7 @@ describe('236: the task typed but not added', () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
     fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-    fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Bring the fog machine' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the fog machine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Schedule rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentTasks(onCreate).map((t) => t.text)).toEqual(['Bring the fog machine']);
@@ -117,14 +117,13 @@ describe('236: the task typed but not added', () => {
 describe('235: who does it', () => {
   it('a task added in New rehearsal is given to Jonah', async () => {
     const onCreate = await toTasks();
-    fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Bring the PA' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the PA' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    fireEvent.click(screen.getByRole('button', { name: /^Who does Bring the PA\?/ }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Who does Bring the PA?' })).getByRole('button', { name: 'Jonah R.' }));
-    expect(screen.getByRole('button', { name: /^Who does Bring the PA\?/ }).textContent).toContain('Jonah R.');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Who' })).getByRole('button', { name: 'Jonah R.' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'When' })).getByRole('button', { name: 'On the day' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
-    expect(sentTasks(onCreate)[0]).toMatchObject({ text: 'Bring the PA', assignedTo: ['u3'] });
+    expect(sentTasks(onCreate)[0]).toMatchObject({ text: 'Bring the PA', assignedTo: ['u3'], dueOffset: 0 });
   });
 });
 
@@ -136,7 +135,7 @@ describe('239: Required from a to-do list', () => {
         { title: 'Update click tracks', dueOffset: -1, required: false },
       ] as any,
     });
-    expect(screen.getAllByText('Required').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Required/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentTasks(onCreate)[0]).toMatchObject({ text: 'Book the room', required: true });

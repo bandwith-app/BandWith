@@ -37,7 +37,7 @@ const together: AreaText = {
             "Scegli una **Ricorrenza**: **Una volta**, **Ogni sett.**, **Ogni 15 gg** o **Mensile**. Tocca **Avanti**.",
             "In **Chi e compensi**, controlla l’**Organico**. Tocca un membro per aggiungerlo o toglierlo, oppure tocca **Seleziona tutti**. Se nessuno è adatto alla sessione (nessuno canta per Voci, per esempio), non viene scelto nessuno e l’organico lo dice: scegli le persone una per una.",
             "In **Costo del locale** scegli **Gratis** o **Pagato**. Per una sala a pagamento, inserisci il **Costo totale sala**: la scheda mostra l’importo **A persona**. Tocca **Avanti**.",
-            "In **Controlla e crea**, se vuoi, aggiungi brani e compiti di preparazione (vedi [[rehearsal-songs-and-prep-tasks]]).",
+            "In **Controlla e crea**, se vuoi, aggiungi brani e cose da preparare (vedi [[rehearsal-songs-and-prep-tasks]]).",
             "Per ultimo viene il riepilogo. Tocca **Organico** o **Data e sala** per tornare indietro e cambiare qualcosa.",
             "Sopra il pulsante, una riga dice quanti membri ricevono una notifica. Tocca **Crea prova**.",
           ],
@@ -61,7 +61,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Su un tablet la procedura è un’unica schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivi, nota e compiti**, più un’**Anteprima live** “Come la vede la band”. La striscia delle date mostra i **Prossimi 7 giorni** con quanti membri sono liberi ogni giorno **Dai calendari della band**. Puoi anche scrivere un **Obiettivo / note (facoltativo)** per la band. Tocca **Pianifica prova** quando il contatore delle schede è completo.",
+              text: "Su un tablet la procedura è un’unica schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivo, nota e cose da fare**, più un’**Anteprima live** “Come la vede la band”. La striscia delle date mostra i **Prossimi 7 giorni** con quanti membri sono liberi ogni giorno **Dai calendari della band**. Puoi anche scrivere un **Obiettivo / note (facoltativo)** per la band. Tocca **Pianifica prova** quando il contatore delle schede è completo.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
@@ -82,16 +82,16 @@ const together: AreaText = {
     },
     {
       id: "rehearsal-songs-and-prep-tasks",
-      title: "Aggiungi brani e compiti di preparazione a una prova",
+      title: "Aggiungi brani e cose da preparare a una prova",
       summary: "Scegli i brani su cui lavorare e le cose da preparare prima della prova.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["brani da provare", "scaletta della prova", "compiti", "cose da fare", "preparare", "portare"],
+      keywords: ["brani da provare", "scaletta della prova", "cose da fare", "compiti", "preparare", "portare"],
       related: ["create-a-rehearsal", "edit-a-rehearsal", "the-rehearsal-page", "todo-and-task-templates"],
       body: [
         {
           type: "p",
-          text: "Brani e compiti si aggiungono all’ultimo passaggio della procedura (**Controlla e crea**) o più tardi da [[edit-a-rehearsal]]. I brani diventano la scaletta della prova, che i membri vedono come **BRANI DA PROVARE** nella pagina della prova.",
+          text: "Brani e cose da fare si aggiungono all’ultimo passaggio della procedura (**Controlla e crea**) o più tardi da [[edit-a-rehearsal]]. I brani diventano la scaletta della prova, che i membri vedono come **BRANI DA PROVARE** nella pagina della prova.",
         },
         {
           type: "steps",
@@ -104,16 +104,16 @@ const together: AreaText = {
         },
         {
           type: "steps",
-          title: "Compiti di preparazione",
+          title: "Cose da preparare",
           items: [
-            "Nella scheda **Preparazione**, tocca un suggerimento di **Aggiunta rapida** come **Porta gli accordi** o **Registra l’audio**.",
-            "Oppure scrivi un tuo compito in **Nuova attività** e tocca **Aggiungi**.",
-            "Togli un compito con la X accanto a lui sotto **Attività della band**.",
+            "Nella scheda **Cose da preparare**, scrivi in **Aggiungi una cosa da fare** e tocca **+**, oppure tocca una checklist sotto **Oppure usa una checklist**. Sul telefono ci sono anche i suggerimenti di **Aggiunta rapida**, come **Porta gli accordi** o **Registra l’audio**.",
+            "Sotto quella appena aggiunta, scegli **Chi** la fa e **Quando**. Puoi anche lasciarli vuoti.",
+            "Tocca la freccia su una cosa da fare per cambiarla o toglierla.",
           ],
         },
         {
           type: "p",
-          text: "In una prova già fissata, **MODIFICA** accanto ad **ATTIVITÀ** apre **Attività**, con **Aggiungi** e, finché non ce ne sono, **Carica una lista di attività**, che aggiunge tutte le attività di una checklist salvata. Vedi [[todo-and-task-templates]].",
+          text: "In una prova già fissata, le cose da fare si scrivono direttamente nella sua pagina, sotto **COSE DA FARE**: vengono salvate mentre le aggiungi. Vedi [[event-tasks]].",
         },
         {
           type: "note",
@@ -125,7 +125,7 @@ const together: AreaText = {
     {
       id: "edit-a-rehearsal",
       title: "Modifica una prova",
-      summary: "Cambia data, orari, sala, organico, costo, brani da provare, note o attività di una prova già fissata, direttamente nella sua pagina.",
+      summary: "Cambia data, orari, sala, organico, costo, brani da provare, note o cose da fare di una prova già fissata, direttamente nella sua pagina.",
       roles: ["admin"],
       kind: "task",
       keywords: ["cambiare prova", "spostare prova", "riprogrammare", "aggiornare prova"],
@@ -135,7 +135,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND**, **ATTIVITÀ** o **COSTO SALA**.",
+            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND** o **COSTO SALA**. Le cose da fare si scrivono direttamente nella pagina, sotto **COSE DA FARE**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
@@ -275,7 +275,7 @@ const together: AreaText = {
             "**PRESENZE**: chi è invitato e cosa ha risposto.",
             "**BRANI DA PROVARE**: fino a otto brani, con **+ ALTRI {count}** e **SCALETTA** per vedere l’elenco completo.",
             "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
-            "**ATTIVITÀ**: i compiti di preparazione e quanti sono fatti. Tocca un compito per spuntarlo.",
+            "**COSE DA FARE**: che cosa preparare, chi lo fa e quante sono fatte. Toccane una per spuntarla.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
             "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno risposto ci sono. In **Opzioni** (…): **Aggiungi al calendario**, più **Elimina questa prova** per gli admin (che cambiano tutto il resto con **MODIFICA** su ogni parte) o **Ritirati da questa prova** per i membri.",
           ],
@@ -284,7 +284,7 @@ const together: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
-            { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
+            { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e cose da fare. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
             { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. Se la prova si ripete, vede ogni quanto e fino a quando, e tutte le date finiscono nel suo calendario. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Se ha detto di no e la data cambia, la band può chiederglielo di nuovo. Se il gig viene annullato, anche le sue prove sono annullate per lui; quando il gig viene rimesso, riceve di nuovo la richiesta per le prove ancora da fare prima del gig. Le altre prove della band restano nascoste." },
           ],
         },
@@ -432,7 +432,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Sei partito da **Nuova prova**? Il sondaggio tiene quello che hai impostato lì: il titolo, il posto, le note, il giorno e gli orari (come prima data), le persone scelte, i brani e il costo della sala. **Già impostato** in alto li elenca. Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con tutto questo, e con i compiti, la ricorrenza e il tipo di sessione che avevi impostato. **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date oltre la prima): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
+          text: "Sei partito da **Nuova prova**? Il sondaggio tiene quello che hai impostato lì: il titolo, il posto, le note, il giorno e gli orari (come prima data), le persone scelte, i brani e il costo della sala. **Già impostato** in alto li elenca. Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con tutto questo, e con le cose da fare, la ricorrenza e il tipo di sessione che avevi impostato. **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date oltre la prima): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
         },
         {
           type: "list",

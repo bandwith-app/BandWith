@@ -25,7 +25,7 @@ const base = {
 
 const open = (event = base) => {
   const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async () => null) };
-  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind="rehearsal" api={api as any} lineup={[]} tasks={[]} />);
+  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind="rehearsal" api={api as any} lineup={[]} />);
   return api;
 };
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0]!;

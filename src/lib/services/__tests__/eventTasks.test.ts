@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../supabase', () => ({ supabase: {} }));
 
-import { dueDateFor } from '../eventTasks';
+import { dueDateFor } from '@/lib/todos';
 
 describe('dueDateFor', () => {
   it('shifts the event date by the template offset', () => {

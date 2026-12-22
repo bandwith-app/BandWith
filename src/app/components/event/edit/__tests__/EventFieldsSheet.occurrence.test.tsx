@@ -24,7 +24,7 @@ const event = {
 
 const setup = () => {
   const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async () => null) };
-  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind="rehearsal" api={api as any} lineup={[]} tasks={[]} />);
+  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind="rehearsal" api={api as any} lineup={[]} />);
   fireEvent.change(screen.getByTestId('ovw-date'), { target: { value: '2099-12-10' } });
   return api;
 };
@@ -59,7 +59,7 @@ describe('the same question on the first date, and why Save waits (Claude #297 r
   const first = { ...event, id: 'ev', date: '2099-12-01', seriesDate: undefined };
   const setupFirst = () => {
     const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn(), moveDateOnly: vi.fn(async () => null) };
-    render(<OverviewEditSheets card="event" onClose={() => {}} event={first} kind="rehearsal" api={api as any} lineup={[]} tasks={[]} />);
+    render(<OverviewEditSheets card="event" onClose={() => {}} event={first} kind="rehearsal" api={api as any} lineup={[]} />);
     fireEvent.change(screen.getAllByTestId('ovw-date').slice(-1)[0], { target: { value: '2099-12-03' } });
     return api;
   };

@@ -785,7 +785,7 @@ export const notifyTaskAssigned = async (
 ): Promise<{ error: Error | null }> => {
   return createNotification(userId, {
     type: 'task_assigned',
-    title: 'Task Assigned',
+    title: 'New to-do',
     body: `${assignedBy} assigned you: "${taskTitle}"`,
     band_id: bandId,
     data: { task_id: taskId, task_title: taskTitle, assigned_by: assignedBy },

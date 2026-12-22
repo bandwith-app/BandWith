@@ -24,7 +24,7 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Members get no editors: canEditOverview needs isAdmin.
  * - Academy: gigs.ts "Edit a gig from its overview".
  */
-export const CARDS = ['hero', 'venue', 'lineup', 'fee', 'to-dos', 'client & notes', 'studio cost'] as const;
+export const CARDS = ['hero', 'venue', 'lineup', 'fee', 'client & notes', 'studio cost'] as const;
 export type Card = (typeof CARDS)[number];
 
 export const cardEdit = defineLifecycle({

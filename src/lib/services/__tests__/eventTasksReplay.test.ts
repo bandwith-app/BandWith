@@ -53,6 +53,6 @@ describe('new tasks sent twice', () => {
 
 describe('the event wizard (Codex #297 round 3)', () => {
   it('builds its drafts once, with their ids, for the first try and the offline queue', () => {
-    expect(appSource).toMatch(/const taskDrafts = \(\): EventTaskDraft\[\] => \(draftsOnce \?\?= withTaskClientIds\(buildTaskDrafts\(\)\)\)/);
+    expect(appSource).toMatch(/const taskDrafts = \(\): EventTaskDraft\[\] =>\s*\(draftsOnce \?\?= withTaskClientIds\(formTaskDrafts\([^;]*\)\)\);/);
   });
 });
