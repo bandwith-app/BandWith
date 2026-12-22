@@ -27,8 +27,8 @@ export const ActionError: React.FC<{
   className?: string;
 }> = ({ message, onRetry, action, retrying, className }) => {
   const t = useT();
-  // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
   const askHere = React.useContext(AskAdminHere);
+  // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     box.current?.scrollIntoView?.({ block: 'nearest' });

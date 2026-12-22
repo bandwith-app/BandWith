@@ -18,6 +18,8 @@ const noBank = (app: App) =>
     band.pricing_settings = { currency: 'USD', country: 'US', default_vat_rate: 0 };
   });
 
+/** The quote's own way to the balance: the main button of its "Next steps" (142). */
+const askBalance = (app: App) => app.page.getByTestId('quote-next-steps').getByRole('button', { name: app.t('Ask for the balance'), exact: true }).filter({ visible: true }).first();
 const balanceSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Final balance'))) }).last();
 const pricing = (app: App) =>
   app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Pricing & services'))}$`, 'i') }) });
@@ -89,7 +91,7 @@ test('183: the same from a quote: the quote opens again with its balance sheet',
   const other = db.events.find((e) => e.title === 'Rooftop Session')!.id;
   const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first().click();
+  await askBalance(app).click();
   await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(1);
   await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
   await expect(pricing(app)).toBeVisible();
@@ -105,5 +107,5 @@ test('183: the same from a quote: the quote opens again with its balance sheet',
   // The quote is under it: closing the sheet leaves the quote, not the list.
   await systemBack(app);
   await expect(balanceSheet(app)).toBeHidden();
-  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Final balance'))}`, 'i') }).filter({ visible: true }).first()).toBeVisible();
+  await expect(askBalance(app)).toBeVisible();
 });
