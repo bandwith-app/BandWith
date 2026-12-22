@@ -3,7 +3,7 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
-import { runGuarded } from '@/lib/unsavedGuard';
+import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -33,6 +33,7 @@ import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
 import { isDemoMode, supabase } from "@/lib/supabase";
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getPermissions, type UserRole } from "@/lib/permissions";
 import {
   useEvents,
@@ -77,7 +78,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
-import { userMessage } from "@/lib/userError";
+import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -956,17 +957,17 @@ export default function AuthenticatedApp() {
     if (!isNative || notificationsLoading) return;
     let cancelled = false;
     getUnreadCount().then(({ data }) => {
-      if (!cancelled && data !== null) syncAppBadge(data);
+      if (!cancelled && data !== null && isDeviceAccount(user?.id)) syncAppBadge(data);
     });
     return () => { cancelled = true; };
-  }, [isNative, notificationsLoading, realNotifications]);
+  }, [isNative, notificationsLoading, realNotifications, user?.id]);
   useEffect(() => {
     if (!isNative) return;
     const sub = App.addListener("resume", () => {
-      getUnreadCount().then(({ data }) => { if (data !== null) syncAppBadge(data); });
+      getUnreadCount().then(({ data }) => { if (data !== null && isDeviceAccount(user?.id)) syncAppBadge(data); });
     });
     return () => { void sub.then((h) => h.remove()); };
-  }, [isNative]);
+  }, [isNative, user?.id]);
 
   // Check for initial unread event invite or rehearsal poll on mount (small non-intrusive pop up, prompt once per session)
   const hasPromptedInitialNotifs = useRef(false);
@@ -1869,7 +1870,8 @@ export default function AuthenticatedApp() {
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
-      await new Promise<void>((resolve) => runGuarded(resolve));
+      const answered = new Set<Guard>();
+      await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
@@ -1917,9 +1919,11 @@ export default function AuthenticatedApp() {
         } else setActiveTab("Home");
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
+        const stopListening = askAgainIfTyped(answered);
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
-        // Again after the read: a form may have been started meanwhile.
-        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve));
+        stopListening();
+        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again).
+        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
           // (a lyrics correction) leaves with its section, so nothing covers the notice.
@@ -3774,7 +3778,7 @@ export default function AuthenticatedApp() {
           } else if (!templateTasks?.length || createdEventId) {
             // Dec 20 feedback 113: the saved quote opens from its toast.
             const savedQuoteId = String(savedQuote.id);
-            setSaveToast(createdToast(t, 'quote', () => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }, { number: savedQuote.quote_number }));
+            setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
           } else {
             // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
             setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
@@ -4340,7 +4344,7 @@ export default function AuthenticatedApp() {
   const rsvpNotLoaded = (): never => {
     const message = t('Could not load your answer. Check your connection.');
     setSaveToast({ message, type: 'error' });
-    throw new Error(message);
+    throw new UserError(message);
   };
 
   /** The gig's unread invites are answered now: read, so no pop-up asks again. */
@@ -5637,7 +5641,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");

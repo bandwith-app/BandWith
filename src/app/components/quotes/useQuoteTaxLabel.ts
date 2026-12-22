@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { quoteTaxCountry, quoteTaxNeutralText, quoteTaxText } from '@/lib/quoteTax';
+import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { cachedBandCountry, getBandPricing } from '@/lib/services/pricing';
 
 // One question per band while the app is open: the quote page, the event's line items
 // and a list of quotes share it (members and bands with no country answer null).
 const askedCountry = new Map<string, Promise<string | null>>();
+// Another account asks for itself (a member gets no country, an admin does).
+onDeviceAccountChange(() => askedCountry.clear());
 function bandCountry(bandId: string): Promise<string | null> {
   let asked = askedCountry.get(bandId);
   if (!asked) {

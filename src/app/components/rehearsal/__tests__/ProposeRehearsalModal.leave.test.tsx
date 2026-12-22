@@ -83,7 +83,7 @@ describe('propose rehearsal: sending (272, 316)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Submit to admin' }));
     });
-    expect(screen.getByRole('alert').textContent).toContain('Failed to submit proposal. Please try again. Only band admins can do this.');
+    expect(screen.getByRole('alert').textContent).toContain('Failed to submit proposal. Only band admins can do this.');
     expect(screen.queryByText(/row-level/)).toBeNull();
   });
 });

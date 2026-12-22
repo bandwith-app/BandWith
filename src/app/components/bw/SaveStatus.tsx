@@ -20,6 +20,11 @@ export const ActionError: React.FC<{
   className?: string;
 }> = ({ message, onRetry, action, retrying, className }) => {
   const t = useT();
+  // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    box.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [message]);
   // Hub review of 316: a permission refusal never helps on Try again; the way
   // forward is an admin, so it opens the band's members (admins listed there).
   const adminOnly = !action && message.includes(t('Only band admins can do this.'));
@@ -31,9 +36,10 @@ export const ActionError: React.FC<{
         : null);
   return (
     <div
+      ref={box}
       role="alert"
       data-bw-action-error=""
-      className={cn('flex flex-col gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}
+      className={cn('scroll-my-6 flex flex-col gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}
     >
       <div className="flex items-start gap-3">
         <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
