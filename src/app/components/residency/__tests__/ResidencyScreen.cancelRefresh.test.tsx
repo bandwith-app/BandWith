@@ -29,6 +29,7 @@ vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({
 }));
 
 import { ResidencyScreen } from '../ResidencyScreen';
+import { TellAfterDeleteHost } from '@/app/components/band/TellAfterDelete';
 
 const night = (id: string, date: string, start = '21:00:00', end = '23:30:00'): ResidencyNightRow => ({
   id, date, start_time: start, end_time: end, status: 'confirmed', title: 'Harbor Lights', venue_name: 'Harbor Lights Bar', setlist_id: null,
@@ -64,7 +65,7 @@ describe('cancelling a night: the subs our email did not reach', () => {
     svc.cancel.mockResolvedValue({ error: null });
     subs.requests.mockResolvedValue({ data: [{ id: 'r1', event_id: 'n1', deputy_id: 'd1', deputy_name: 'Ivo M.', status: 'available', role: 'Bass', token: 't' }], error: null });
     subs.list.mockResolvedValue({ data: [ivo], error: null });
-    render(<ResidencyScreen seriesId="s1" isAdmin bandName="The Hudson Line" currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onNotify={onNotify} today="2026-11-20" />);
+    render(<><ResidencyScreen seriesId="s1" isAdmin bandName="The Hudson Line" currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onNotify={onNotify} today="2026-11-20" /><TellAfterDeleteHost /></>);
     const rows = await screen.findAllByTestId('residency-night');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));
@@ -91,7 +92,7 @@ describe('cancelling a night refreshes the calendar', () => {
     svc.load.mockResolvedValue({ data: data(VARY), error: null });
     svc.cancel.mockResolvedValue({ error: null });
     const onChanged = vi.fn();
-    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onChanged={onChanged} today="2026-11-20" />);
+    render(<><ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onChanged={onChanged} today="2026-11-20" /><TellAfterDeleteHost /></>);
     const rows = await screen.findAllByTestId('residency-night');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));
@@ -103,7 +104,7 @@ describe('cancelling a night refreshes the calendar', () => {
     svc.load.mockResolvedValue({ data: data(VARY), error: null });
     svc.cancel.mockResolvedValue({ error: new Error('nope') });
     const onChanged = vi.fn();
-    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onChanged={onChanged} onNotify={() => {}} today="2026-11-20" />);
+    render(<><ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onChanged={onChanged} onNotify={() => {}} today="2026-11-20" /><TellAfterDeleteHost /></>);
     const rows = await screen.findAllByTestId('residency-night');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));

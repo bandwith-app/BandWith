@@ -51,6 +51,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 }));
 
 import { ResidencyScreen } from '../ResidencyScreen';
+import { TellAfterDeleteHost } from '@/app/components/band/TellAfterDelete';
 
 const night = (id: string, date: string, over: Partial<ResidencyNightRow> = {}): ResidencyNightRow => ({
   id,
@@ -102,7 +103,7 @@ const data = (): LoadedResidency =>
 const selectedBandNames = { 'u-ada': 'Ada Admin', 'u-marta': 'Marta C.', 'u-jonah': 'Jonah R.' };
 const nightRow = (label: RegExp) => screen.getAllByTestId('residency-night').find((li) => label.test(li.textContent || ''))!;
 const renderPage = (extra: Record<string, unknown> = {}) =>
-  render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={selectedBandNames} onClose={() => {}} today="2026-12-21" {...extra} />);
+  render(<><ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={selectedBandNames} onClose={() => {}} today="2026-12-21" {...extra} /><TellAfterDeleteHost /></>);
 
 describe('ResidencyScreen · cancel and names (E3)', () => {
   beforeEach(() => {

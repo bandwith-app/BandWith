@@ -1,5 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
-import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell } from '@/lib/rehearsalTell';
+import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
@@ -2342,11 +2342,13 @@ export default function AuthenticatedApp() {
   const [votePollId, setVotePollId] = useState<string | null>(null);
   // 284: the rehearsal's subs who could not be emailed: the message is ready.
   const rehearsalTellNext = useRehearsalTell();
-  // A notification's page comes in front of a "Tell …" sheet; the forms and sheets it opens too.
-  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError;
-  const tellWaits = useWaitsBehind(nav, !!rehearsalTellNext, frontOfTell);
-  const rehearsalTell = tellWaits ? null : rehearsalTellNext;
-  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
+  // Forms, sheets and pages outside the navigation that a notification opens in front of a "Tell …" sheet.
+  const bandFilesOpen = !!useBandFilesPage();
+  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdSheetEventId || bandFilesOpen;
+  const tellAside = useWaitsBehind(nav, useRehearsalTellCount(), frontOfTell);
+  const rehearsalTell = tellAside.waits ? null : rehearsalTellNext;
+  // Come back after a notification: the notice on screen is about something else.
+  const noNotice = useNoNoticeOverTell(tellAside.back ? null : rehearsalTell, saveToast, setSaveToast);
   const [showCreateBand, setShowCreateBand] = useState(false);
   // Closing it returns where it was opened from (the stack), Settings or a gig.
   const [showPricingModal, setShowPricingModal] = useLayerFlag(nav, 'pricing');

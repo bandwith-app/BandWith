@@ -136,16 +136,24 @@ export async function subsOfNightsOff(
   return [...byDeputy.values()];
 }
 
-/** `front`: see useWaitsBehind. */
+/**
+ * Lists `subs` for the admin to tell, over whatever page is on screen: kept here, above the
+ * screen that asks (a residency), which may close before the message is sent.
+ */
+export const tellSubsNow = (told: { ctx: DeputyRequestContext; subs: SubToTell[]; reason?: TellReason }): void =>
+  show?.({ eventId: told.ctx.eventId, ...told });
+
+/** `front`: see useWaitsBehind. A second message waits for its turn, never replaces the first. */
 export const TellAfterDeleteHost: React.FC<{ front?: boolean }> = ({ front }) => {
-  const [pending, setPending] = React.useState<Pending | null>(null);
-  const waits = useWaitsBehind(useNavOptional(), !!pending, front);
+  const [queue, setQueue] = React.useState<Pending[]>([]);
+  const { waits } = useWaitsBehind(useNavOptional(), queue.length, front);
   React.useEffect(() => {
-    show = setPending;
+    show = (p) => setQueue((q) => [...q, p]);
     return () => {
       show = null;
     };
   }, []);
+  const [pending] = queue;
   if (!pending || waits) return null;
-  return <TellSubsSheet open onClose={() => setPending(null)} ctx={pending.ctx} subs={pending.subs} reason={pending.reason ?? 'called_off'} notEmailed />;
+  return <TellSubsSheet open onClose={() => setQueue((q) => q.slice(1))} ctx={pending.ctx} subs={pending.subs} reason={pending.reason ?? 'called_off'} notEmailed />;
 };

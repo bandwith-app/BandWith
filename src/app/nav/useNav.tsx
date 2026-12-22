@@ -37,7 +37,6 @@ import {
   type CarriedPage,
   type Place,
   type Section,
-  openedSince,
   placeKey,
 } from './navModel';
 
@@ -99,21 +98,44 @@ export function useCloseOnNavigate(open: boolean, close: () => void): void {
 }
 
 /**
- * A "Tell Sam" sheet holds a message kept nowhere else, so a notification does not close it: the sheet waits
- * (true: draw nothing) while what opened is in front, and shows again on Back or in another section.
- * `front`: a form or sheet outside the model (the new gig form, a poll) that the notification opened.
+ * A "Tell Sam" sheet holds a message kept nowhere else, so a notification does not close it: it goes aside
+ * (`waits`: draw nothing) at the tap, whatever opens, and comes back (`back`) once the user leaves what opened
+ * and is where the sheet was, or in another section. `count`: the messages waiting; a new one shows at once.
+ * `front`: something the notification opened outside the model (the new gig form, a poll, Band files).
  */
-export function useWaitsBehind(nav: Nav | null, open: boolean, front = false): boolean {
-  const [from, setFrom] = useState<{ seq: number; place: string } | null>(null);
-  useCloseOnNavigate(open, () => {
-    if (nav) setFrom({ seq: nav.now().seq, place: placeKey(topOf(nav.now())) });
+export function useWaitsBehind(nav: Nav | null, count: number, front = false): { waits: boolean; back: boolean } {
+  const [aside, setAside] = useState<{ place: string; waits: boolean; tap: number } | null>(null);
+  const places = nav ? nav.state.stack.map(placeKey) : [];
+  const path = places.join(' ');
+  const last = useRef({ path, seq: 0, front, count, tap: 0 });
+  useCloseOnNavigate(count > 0, () => {
+    if (!nav) return;
+    const place = placeKey(topOf(nav.now()));
+    // Aside already (a second notification): it still goes back to where it was.
+    setAside((a) => ({ place: a?.waits ? a.place : place, waits: true, tap: (a?.tap ?? 0) + 1 }));
   });
+  const seq = nav?.state.seq ?? 0;
   useEffect(() => {
-    if (!open) setFrom(null);
-  }, [open]);
-  if (!nav || !open || !from) return false;
-  const { stack } = nav.state;
-  return front || openedSince(nav.state, from.seq) || (placeKey(topOf(nav.state)) !== from.place && stack.some((p) => placeKey(p) === from.place));
+    const was = last.current;
+    last.current = { path, seq, front, count, tap: aside?.tap ?? 0 };
+    if (!aside) return;
+    // Nothing left to say, or a new message: this one is about what the user did just now.
+    if (count === 0 || count > was.count) { setAside(null); return; }
+    const here = places[places.length - 1];
+    const opened = seq > was.seq && path !== was.path;
+    if (!aside.waits) {
+      // Back already, and a page still comes (Try again on a gig that did not load): in front too.
+      if (opened || (front && !was.front)) setAside({ ...aside, place: was.path.split(' ').pop() ?? here, waits: true });
+      return;
+    }
+    if (front) return;
+    if (!places.includes(aside.place)) {
+      // It opened in place of the page the sheet was on: left like any other. A menu item: the sheet is there.
+      setAside(opened ? { ...aside, place: here } : { ...aside, waits: false });
+    } else if (aside.tap === was.tap && here === aside.place && !opened && (path !== was.path || was.front)) setAside({ ...aside, waits: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `places` is `path`
+  }, [path, seq, front, count, aside]);
+  return { waits: !!aside?.waits && count > 0, back: !!aside && !aside.waits };
 }
 
 /** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */
