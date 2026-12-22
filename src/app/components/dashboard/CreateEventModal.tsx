@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { currencySymbol as symbolFor } from '@/lib/currency';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
   Plus,
@@ -1185,6 +1185,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const [isSaving, setIsSaving] = useState(false);
+  // Opened again while it was still fading out after a save: ready to save.
+  const present = useIsPresent();
+  useEffect(() => (present ? undefined : () => setIsSaving(false)), [present]);
 
   // Rider & stage in the iPad composer (Figma iPad · 04 "New gig"): admins of
   // a band gig. Saved with the gig (AuthenticatedApp → persistComposerStage).
@@ -1300,8 +1303,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       console.error('[gig] save failed:', err);
       saved = false;
     }
-    setIsSaving(false);
+    // Saved, it stays "saving" until the app closes it: a move that waits for the
+    // save must not get the draft question in between, and leave with it.
     if (saved === false) {
+      setIsSaving(false);
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
       return false;
@@ -2244,6 +2249,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onPreview={setResidencyPreview}
         initial={residencyValue}
         onChange={setResidencyValue}
+        onSaving={setIsSaving}
         onCreated={(c, lineup) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
