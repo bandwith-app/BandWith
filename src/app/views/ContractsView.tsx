@@ -233,7 +233,7 @@ const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
 const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 /** The draft on the device, with the form it was typed over: a document that changed since is never replaced by it unasked (audit of #754, M5). */
 /** `terms`: what the accepted quote agreed, when the document starts from one. */
-type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft; terms?: QuoteTerms | null };
+type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft; terms?: QuoteTerms | null; /** The text was written without `terms`. */ apart?: boolean };
 type OfferedDraft = { value: DocDraft; savedAt: string };
 /** `front` with the draft that waited before it kept behind it: a new one never takes an older one away. */
 const inFront = (front: DocDraft, older: OfferedDraft | null | undefined): DocDraft =>
@@ -405,6 +405,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // A draft from an earlier version of the app doesn't say what it was typed over.
     const sameVersion = !!draft && (slot === 'new' || (!!draft.value.base && sameForm(draft.value.base, loaded)));
     setForm(draft && sameVersion ? { ...EMPTY_FORM, ...draft.value } : loaded);
+    // Said again each time the text comes back, not only the first.
+    setTermsApart(sameVersion && !!draft?.value.apart);
     // Kept apart, so what is typed in this version never takes its place on the device.
     if (key && olderKey && draft && !sameVersion) {
       if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
@@ -684,7 +686,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [refused, setRefused] = useState(false);
   const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
-  const draftValue: DocDraft = { ...formValue, base: formBase, terms: quoteTerms };
+  const draftValue: DocDraft = { ...formValue, base: formBase, terms: quoteTerms, apart: termsApart };
   const formDraft = useFormDraft(draftKey, draftValue, formDirty);
 
   const writeDocument = async () => {
@@ -817,9 +819,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const opened = { ...EMPTY_FORM, ...value };
     setForm(opened);
     // Written over another version of the quote (or none): its text may state another fee.
-    setTermsApart(!!quoteTerms && value.terms?.notes !== quoteTerms.notes);
+    const apart = !!quoteTerms && (!!value.apart || value.terms?.notes !== quoteTerms.notes);
+    setTermsApart(apart);
     // On the device before it leaves its place there.
-    if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase });
+    if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase, terms: quoteTerms, apart });
     offerDraft(formDirty ? { value: inFront(draftValue, behind), savedAt: new Date().toISOString() } : behind);
   };
   // A new value: an old "not saved" no longer applies to it.
@@ -1329,8 +1332,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const formRef = React.useRef<HTMLDivElement | null>(null);
   const editTextRef = React.useRef<HTMLButtonElement | null>(null);
   const docRef = React.useRef<HTMLDivElement | null>(null);
-  useFocusTrap(formRef, showCreateModal && !twoPane);
-  usePaneFocus(formRef, showCreateModal, twoPane);
+  const formStays = React.useRef(false);
+  formStays.current = showCreateModal && twoPane;
+  useFocusTrap(formRef, showCreateModal && !twoPane, { stays: formStays });
+  usePaneFocus(formRef, showCreateModal, twoPane, editingId ?? draftSlot);
   // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
   const hubShell = useHubShell();
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
@@ -1773,7 +1778,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <button
               type="button"
               // #165: from a quote, its own fee, deposit and cancellation, never the standard ones.
-              onClick={() => setFormNotes(quoteTerms && formType === 'contract' ? quoteTerms.notes : standardTerms(formType, getLocale(), stageUnits))}
+              onClick={() => {
+                setFormNotes(quoteTerms && formType === 'contract' ? quoteTerms.notes : standardTerms(formType, getLocale(), stageUnits));
+                setTermsApart(false);
+              }}
               className="inline-flex items-center gap-1.5 min-h-11 px-1 bw-button-sm text-foreground"
             >
               <Sparkles className="w-4 h-4" aria-hidden />
@@ -2012,7 +2020,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         </React.Fragment>
                       ))}
                   </dl>
-                  {termsApart && (
+                  {termsApart && !!formNotes.trim() && formNotes !== quoteTerms.notes && (
                     <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
                       <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
                       <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>

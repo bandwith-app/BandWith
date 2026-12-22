@@ -353,6 +353,49 @@ describe('After the review', () => {
     expect(screen.getByTestId('terms-apart')).toBeTruthy();
   });
 
+  it('...and says it again when that draft is kept and comes back', async () => {
+    const base = { type: 'contract', title: 'Performance agreement · Hudson Valley Wedding', eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2027-01-16', validUntil: '', eventId: 'g-quoted' };
+    keep('quote-g-quoted', { ...base, notes: 'The fee is $3,000. Ours.', base: { ...base, notes: 'The fee is $3,000.' }, terms: { ...TERMS, notes: 'The fee is $3,000.' } });
+    show();
+    fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Hudson Valley/ }));
+    fireEvent.click(within(await screen.findByTestId('contract-draft-offered')).getByRole('button', { name: 'Open it' }));
+    fireEvent.click(within(screen.getByTestId('contract-form')).getAllByRole('button', { name: 'Back' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
+    fireEvent.click(await within(await screen.findByTestId('contract-gig-picker')).findByRole('button', { name: /Hudson Valley/ }));
+    expect((await screen.findByTestId('contract-paper')).textContent).toContain('$3,000. Ours.');
+    expect(screen.getByTestId('terms-apart')).toBeTruthy();
+  });
+  it('its quote read later over our own words, kept as a draft: said again when it comes back', async () => {
+    const form = await unread();
+    fireEvent.change(within(form).getByLabelText('Notes & terms'), { target: { value: 'Our own words.' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Try again' }));
+    await within(form).findByTestId('terms-apart');
+    fireEvent.click(within(form).getAllByRole('button', { name: 'Back' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
+    cleanup();
+    show();
+    fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Hudson Valley/ }));
+    const offered = screen.queryByTestId('contract-draft-offered');
+    if (offered) fireEvent.click(within(offered).getByRole('button', { name: 'Open it' }));
+    expect((await screen.findByTestId('contract-paper')).textContent).toContain('Our own words.');
+    expect(screen.getByTestId('terms-apart')).toBeTruthy();
+  });
+
+  it('unfolded while typing: the focus stays in the field', async () => {
+    const view = show();
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+    const client = await screen.findByLabelText('Client / venue *');
+    await new Promise((r) => setTimeout(r, 50));
+    client.focus();
+    twoPane.on = true;
+    view.rerender(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(client);
+  });
+
   it('two pages: a document tapped in the list while one is being written asks first', async () => {
     twoPane.on = true;
     show();

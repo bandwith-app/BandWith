@@ -491,8 +491,11 @@ const remove = (layer: Layer) => {
  * `rail: false` leaves the Duo rail's actions out of its Tab cycle (a layer
  * that has its own Close, above a sheet whose Close is in the rail).
  */
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts?: { rail?: boolean }): void {
+export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts?: { rail?: boolean; stays?: RefObject<boolean> }): void {
   const noRail = opts?.rail === false;
+  // True when the trap turns off with its layer still open (unfolded, it is a page beside the list):
+  // the focus stays in it, and the keyboard up.
+  const stays = opts?.stays;
   // Note when the layer's element appeared (every commit: a new element is
   // dated by the commit that mounted it, before any trap turns on).
   useLayoutEffect(() => {
@@ -518,9 +521,10 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       const active = document.activeElement;
       const heldFocus = !active || active === document.body || !active.isConnected || layer.el.contains(active);
       remove(layer);
+      if (stays?.current && layer.el.isConnected && layer.el.contains(active)) return;
       if (wasTop || heldFocus) handBack(layer.opener, layer.el);
     };
-  }, [active, ref, noRail]);
+  }, [active, ref, noRail, stays]);
 }
 
 /** Input types that type no text (no on-screen keyboard). */

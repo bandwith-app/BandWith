@@ -74,7 +74,9 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
   const [query, setQuery] = useState('');
   const { twoPane } = useRailLayout();
   const pageRef = useRef<HTMLDivElement | null>(null);
-  useFocusTrap(pageRef, !twoPane);
+  const stays = React.useRef(false);
+  stays.current = twoPane;
+  useFocusTrap(pageRef, !twoPane, { stays });
   usePaneFocus(pageRef, true, twoPane);
 
   // Once the rows are there: back where the person was.

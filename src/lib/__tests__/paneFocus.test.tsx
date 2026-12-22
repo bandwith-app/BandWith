@@ -45,6 +45,18 @@ describe('usePaneFocus', () => {
     expect(at()).toBe(screen.getByLabelText('field'));
   });
 
+  it('opened over the list, then unfolded and closed: back to what opened it', async () => {
+    const { rerender } = render(<Page which={null} beside={false} />);
+    screen.getByText('A').focus();
+    rerender(<Page which="a" beside={false} />);
+    await new Promise((r) => setTimeout(r, 50));
+    screen.getByLabelText('field').focus();
+    rerender(<Page which="a" />);
+    expect(at()).toBe(screen.getByLabelText('field'));
+    rerender(<Page which={null} />);
+    expect(at()).toBe(screen.getByText('A'));
+  });
+
   it('one page: left to the focus trap', async () => {
     render(<Page which={null} beside={false} />);
     screen.getByText('A').focus();
