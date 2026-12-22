@@ -70,6 +70,9 @@ vi.mock('@/lib/services/chatFileStorage', () => ({
   chatFileUrl: vi.fn(async () => null),
   chatFileBlob: vi.fn(async () => null),
 }));
+// The picture is made smaller in a real browser only (e2e chat-photos.spec.ts).
+const photo = vi.hoisted(() => ({ prepare: vi.fn(async (f: File) => f) }));
+vi.mock('@/lib/chatPhoto', () => ({ prepareChatPhoto: photo.prepare }));
 const links = vi.hoisted(() => ({ open: vi.fn(async (_url: string) => {}) }));
 vi.mock('@/lib/openLink', () => ({ openLinkInApp: links.open, keepsOwnApp: () => false }));
 
@@ -156,6 +159,7 @@ describe('ChatDetailModal: files and links', () => {
   beforeEach(() => {
     store.upload.mockReset().mockResolvedValue({ error: null });
     store.remove.mockReset();
+    photo.prepare.mockReset().mockImplementation(async (f: File) => f);
     links.open.mockReset();
     // No band check to pass: the composer stays open.
     svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'direct', participants: [participant('me', 'Me')] }, error: null });
@@ -175,6 +179,120 @@ describe('ChatDetailModal: files and links', () => {
     const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
     expect(box.placeholder).toBe('Paste a link to the file…');
     expect(document.activeElement).toBe(box);
+  });
+
+  it('a photo is made smaller first: the smaller file goes up, under its own name, type and size', async () => {
+    const small = sized('IMG_2041.jpg', 340_000, 'image/jpeg');
+    photo.prepare.mockResolvedValueOnce(small);
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    const original = sized('IMG_2041.HEIC', 2_100_000, 'image/heic');
+    pick(original);
+    await settle();
+    expect(photo.prepare).toHaveBeenCalledWith(original);
+    expect(store.upload).toHaveBeenCalledTimes(1);
+    const [path, body, mime] = store.upload.mock.calls[0];
+    expect(path).toMatch(/^c1\/me\/[^/]+\.jpg$/);
+    expect(body).toBe(small);
+    expect(mime).toBe('image/jpeg');
+    const call = svc.sendMessage.mock.calls[0];
+    expect(call[1]).toBe('Sent a file: IMG_2041.jpg');
+    expect(call[6]).toEqual({ file: { path, name: 'IMG_2041.jpg', size: 340_000, mime: 'image/jpeg' } });
+  });
+
+  it('a photo over the limit goes when it is small enough once made smaller', async () => {
+    photo.prepare.mockResolvedValueOnce(sized('Stage.jpg', 900_000, 'image/jpeg'));
+    svc.sendMessage.mockResolvedValueOnce({ data: { ...msg(200, 'me'), id: 'saved-1' }, error: null });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Stage.jpg', 9 * MB, 'image/jpeg'));
+    await settle();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(store.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a photo still over the limit says the size of the file that would go', async () => {
+    photo.prepare.mockImplementationOnce(async (f: File) => f);
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Stage.png', 8 * MB, 'image/png'));
+    await settle();
+    expect(screen.getByRole('alert').textContent).toContain('Stage.png is 8 MB. The limit is 5 MB.');
+    expect(screen.getByRole('button', { name: 'Send a link instead' })).toBeTruthy();
+    expect(store.upload).not.toHaveBeenCalled();
+  });
+
+  it('Try again sends the same smaller photo: it is not made again', async () => {
+    const small = sized('Stage.jpg', 340_000, 'image/jpeg');
+    photo.prepare.mockResolvedValueOnce(small);
+    store.upload.mockResolvedValueOnce({ error: new Error('Internal Server Error') });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Stage.jpg', 2_100_000, 'image/jpeg'));
+    await settle();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await settle();
+    expect(photo.prepare).toHaveBeenCalledTimes(1);
+    expect(store.upload).toHaveBeenCalledTimes(2);
+    expect(store.upload.mock.calls[1][0]).toBe(store.upload.mock.calls[0][0]);
+    expect(store.upload.mock.calls[1][1]).toBe(small);
+  });
+
+  it('only pictures are prepared: a PDF, a recording and a video go as they are', async () => {
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    for (const f of [sized('Rider.pdf', 1200, 'application/pdf'), sized('Take.m4a', 1200, 'audio/mp4'), sized('Clip.mp4', 1200, 'video/mp4')]) {
+      pick(f);
+      await settle();
+      expect(store.upload.mock.calls[store.upload.mock.calls.length - 1][1]).toBe(f);
+      if (screen.queryByRole('button', { name: 'Don’t send' })) fireEvent.click(screen.getByRole('button', { name: 'Don’t send' }));
+      await settle();
+    }
+    expect(photo.prepare).not.toHaveBeenCalled();
+  });
+
+  it('while a photo is made smaller the button waits; in a chat opened meanwhile nothing shows and the photo goes to its own chat', async () => {
+    let ready: (f: File) => void = () => {};
+    photo.prepare.mockImplementationOnce(() => new Promise<File>((res) => { ready = res; }));
+    let finish: (v: { error: Error | null }) => void = () => {};
+    store.upload.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
+    const { rerender } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Stage.jpg', 2_100_000, 'image/jpeg'));
+    await settle();
+    expect((screen.getByRole('button', { name: 'Attach a file' }) as HTMLButtonElement).disabled).toBe(true);
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    await act(async () => { ready(sized('Stage.jpg', 340_000, 'image/jpeg')); });
+    await settle();
+    expect(store.upload.mock.calls[0][0]).toMatch(/^c1\/me\//);
+    // The chat on screen now is another one: no "Sending…" row in it.
+    expect(document.querySelector('[data-chat-file]')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Attach a file' }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { finish({ error: null }); });
+    await settle();
+    expect(svc.sendMessage.mock.calls[0][0]).toBe('c1');
+  });
+
+  it('a photo that can’t go, in a chat no longer open, is said as a toast, not in the chat on screen', async () => {
+    let ready: (f: File) => void = () => {};
+    photo.prepare.mockImplementationOnce(() => new Promise<File>((res) => { ready = res; }));
+    const toasts: string[] = [];
+    const onToast = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', onToast);
+    const { rerender } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    const big = sized('Stage.png', 8 * MB, 'image/png');
+    pick(big);
+    await settle();
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    await act(async () => { ready(big); });
+    await settle();
+    window.removeEventListener('bw:toast', onToast);
+    expect(toasts).toContain('Couldn’t send Stage.png.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(store.upload).not.toHaveBeenCalled();
   });
 
   it('223: a PDF goes up, then its message carries it', async () => {

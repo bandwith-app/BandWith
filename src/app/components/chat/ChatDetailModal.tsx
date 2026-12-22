@@ -59,6 +59,7 @@ import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { CHAT_FILE_ACCEPT, chatFileKind, chatFileLimit, chatFileName, chatFilePath, checkChatFile, formatFileSize, formatOverLimit, isMediaKind, linkParts } from '@/lib/chatFiles';
+import { prepareChatPhoto } from '@/lib/chatPhoto';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
 import { openLinkInApp } from '@/lib/openLink';
@@ -247,7 +248,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [viewerFile, setViewerFile] = useState<ChatFileRef | null>(null);
   const [fileNotice, setFileNotice] = useState<{ reason: 'too-big' | 'type' | 'empty'; name: string; size?: number; limit?: number } | null>(null);
   const [fileError, setFileError] = useState<{ text: string; retry?: FileRetry } | null>(null);
-  // Chats with a file going up (an upload keeps going if another chat is opened meanwhile).
+  // Chats with a file being made smaller or going up (an upload keeps going if another chat is opened meanwhile).
   const [uploadingChats, setUploadingChats] = useState<ReadonlySet<string>>(() => new Set());
   const uploading = uploadingChats.has(chat.id);
   const [linkMode, setLinkMode] = useState(false);
@@ -1319,19 +1320,41 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   };
 
   // ── Files (feedback 12-20 #223, #225) ──
-  // Picked: checked first (kind, size against its limit), said in the
-  // composer when it can't go; otherwise it goes up and its message follows.
-  const pickFile = (file: File | undefined) => {
-    if (!file) return;
+  const markUploading = (chatId: string, on: boolean) =>
+    setUploadingChats(prev => {
+      const next = new Set(prev);
+      if (on) next.add(chatId);
+      else next.delete(chatId);
+      return next;
+    });
+
+  // Picked: a photo is made smaller first, so from here on its name, type and
+  // size are those of the file that goes. Then checked (kind, size against its
+  // limit), said in the composer when it can't go; otherwise it goes up and
+  // its message follows.
+  const pickFile = async (picked: File | undefined) => {
+    if (!picked) return;
     setFileError(null);
-    const check = checkChatFile(file);
+    setFileNotice(null);
+    const chatId = chat.id;
+    let file = picked;
+    let check = checkChatFile(picked);
+    if ('kind' in check && check.kind === 'image') {
+      markUploading(chatId, true);
+      file = await prepareChatPhoto(picked);
+      markUploading(chatId, false);
+      check = checkChatFile(file);
+    }
     if (!check.ok) {
+      if (!mountedRef.current || chatIdRef.current !== chatId) {
+        showAppToast(t('Couldn’t send {name}.', { name: file.name }), 'error');
+        return;
+      }
       setFileNotice(check.reason === 'too-big'
         ? { reason: 'too-big', name: file.name, size: file.size, limit: check.limit }
         : { reason: check.reason, name: file.name });
       return;
     }
-    setFileNotice(null);
     void sendFile(file);
   };
 
@@ -1340,18 +1363,22 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const uid = user?.id;
     const chatId = chat.id;
     if (!check.ok || !uid || !canText || uploadingChats.has(chatId)) return;
-    setFileError(null);
+    // Another chat picked, or this one closed, while a photo was made smaller
+    // or the file was going up: nothing of it shows in the chat on screen.
+    const onScreen = () => mountedRef.current && chatIdRef.current === chatId;
+    if (onScreen()) setFileError(null);
     // Try again sends the same message (its client id: the server keeps one
     // copy) under the same name, and skips an upload that already landed.
     const clientId = again?.clientId ?? newClientId();
     let path = again?.path ?? chatFilePath(chatId, uid, file.name);
     let uploaded = again?.uploaded ?? false;
     const retry = (): FileRetry => ({ file, clientId, path, uploaded });
+    const name = chatFileName(file.name);
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
+      if (onScreen()) setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
+      else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
       return;
     }
-    const name = chatFileName(file.name);
     const content = t('Sent a file: {name}', { name });
     const pending: Message = {
       id: `temp-${clientId}`,
@@ -1370,14 +1397,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       uploading: true,
       sender: { id: uid, full_name: t('You') },
     };
-    setMessages(prev => [...prev, pending]);
-    setUploadingChats(prev => new Set(prev).add(chatId));
+    if (onScreen()) setMessages(prev => [...prev, pending]);
+    markUploading(chatId, true);
     const drop = () => setMessages(prev => prev.filter(m => m.id !== pending.id));
     // A failure in a chat no longer on screen (another one picked, or the
     // chat closed) is said as a toast, never lost; Try again is offered only
     // where it can be tapped.
     const fail = (text: string, withRetry: boolean) => {
-      if (!mountedRef.current || chatIdRef.current !== chatId) {
+      if (!onScreen()) {
         showAppToast(t('Couldn’t send {name}.', { name }), 'error');
         // No Try again to tap: an upload that landed is taken back (the
         // server keeps it if a lost answer did save its message).
@@ -1423,7 +1450,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // saved the message, and its file must stay.
           if (refused) void removeChatFile(path);
           if (isDenied(error)) lockChat(chatId, chatErrorMessage(error, ''));
-          if (/chat_file_too_large/.test(raw) && mountedRef.current && chatIdRef.current === chatId) {
+          if (/chat_file_too_large/.test(raw) && onScreen()) {
             // The server measured it over its limit (the stored file, not what
             // the app saw): its limit, with "Send a link instead".
             drop();
@@ -1441,11 +1468,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         return;
       }
     } finally {
-      setUploadingChats(prev => {
-        const next = new Set(prev);
-        next.delete(chatId);
-        return next;
-      });
+      markUploading(chatId, false);
     }
   };
 
@@ -2072,7 +2095,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = '';
-                  pickFile(f);
+                  void pickFile(f);
                 }}
               />
               <div className="flex-1 relative min-w-0">
