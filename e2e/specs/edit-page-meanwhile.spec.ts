@@ -90,7 +90,7 @@ test('someone another admin added while the Edit page was open stays, with their
   expect(before.lineup[SAM]).toBeUndefined();
   await meanwhile(app, { add: SAM });
   await save(app);
-  await expect(app.page.getByText(app.t('Event updated!'))).toBeVisible();
+  await expect(app.page.getByText(app.t('Saved. {name} was added meanwhile and stays on the lineup.', { name: 'Sam O.' }))).toBeVisible();
   const after = await now(app);
   expect(after.lineup[SAM]).toBe('confirmed:300');
   expect(after.told).toBe(before.told);
@@ -198,7 +198,7 @@ test('edited with no signal, cancelled meanwhile: it stays cancelled when the ed
   expect(await now(app)).toMatchObject({ status: 'cancelled', lineup: { [MARTA]: 'confirmed:250' } });
 });
 
-const samsBox = (app: App) => app.page.getByRole('checkbox', { name: /^Sam\b/ }).filter({ visible: true }).last();
+const samsBox = (app: App) => app.page.getByRole('checkbox').filter({ hasText: 'Sam O.', visible: true }).last();
 /** Sam ticked or unticked in the form's lineup. */
 async function tickSam(app: App, on: boolean) {
   if (!(await samsBox(app).count())) await app.page.getByRole('button', { name: new RegExp(app.t('Band & compensation'), 'i') }).filter({ visible: true }).last().click();
