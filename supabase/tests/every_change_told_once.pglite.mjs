@@ -512,6 +512,63 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok((await rsvp(ev5, LEO)).status === 'maybe' && (await rsvp(ev5, JONAH)).status === 'declined',
      `a maybe is a maybe again, a no said meanwhile stays (${(await rsvp(ev5, LEO)).status}, ${(await rsvp(ev5, JONAH)).status})`);
 
+  // Review 12-21 r3: whoever puts it back, whatever was read and whatever else is saved with it.
+  // Emma plays too: Jonah moves it, she puts it back. Hers is a yes again; so is his, never asked about 9 PM.
+  const ev6 = await gig();
+  await db.query(`INSERT INTO event_members (event_id, user_id, status, responded_at) VALUES ($1, '${EMMA}', 'confirmed', '${YES}')`, [ev6]);
+  await db.query(`UPDATE event_members SET responded_at = '${YES}' WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev6]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev6]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev6]);
+  ok((await rsvp(ev6, EMMA)).status === 'confirmed' && (await rsvp(ev6, EMMA)).same && (await notices(EMMA, ev6)).length === 0,
+     `who puts it back has their yes back, and no old question (${JSON.stringify(await rsvp(ev6, EMMA))}, ${said(await notices(EMMA, ev6))})`);
+  const jon = await notices(JONAH, ev6);
+  ok((await rsvp(ev6, JONAH)).status === 'confirmed' && (await rsvp(ev6, JONAH)).same && jon.length === 1 && jon[0]?.title === 'Back as planned: Rooftop Session',
+     `who moved it keeps theirs, told once, not asked (${JSON.stringify(await rsvp(ev6, JONAH))}, ${said(jon)})`);
+  // Jonah moved it and only then said yes: that yes was for 9 PM.
+  const ev7 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev7]);
+  await db.query(`UPDATE event_members SET responded_at = now() WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev7]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev7]);
+  ok((await rsvp(ev7, JONAH)).status === 'pending' && (await notices(JONAH, ev7))[0]?.type === 'event_invite', 'a yes given only for 9 PM is asked again');
+
+  const read = (e) => db.query(`UPDATE notifications SET read = true WHERE reference_id = $1 AND user_id = '${LEO}'`, [e]);
+  for (const [what, between, re] of [['the place', `venue_name = 'Union Pool'`, /still counts\. Also new: venue\.$/], ['the time again', `start_time = '22:00'`, /still counts\.$/]]) {
+    const e = await gig();
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await read(e);
+    await as(JONAH, `UPDATE events SET ${between} WHERE id = $1`, [e]);
+    await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    const l = await notices(LEO, e);
+    ok((await rsvp(e, LEO)).status === 'confirmed' && l.length === 1 && l[0]?.title === 'Back as planned: Rooftop Session' && re.test(l[0]?.body ?? ''),
+       `question read, ${what} changed, then back: his yes, one notice (${said(l)})`);
+  }
+
+  for (const [what, before, save, titles] of [
+    ['confirmed', `status = 'tentative'`, `status = 'confirmed'`, 2],
+    ['called off', `status = 'confirmed'`, `status = 'cancelled'`, 1]]) {
+    const e = await gig();
+    await db.query(`UPDATE events SET ${before} WHERE id = $1`, [e]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [e]);
+    await db.query(`UPDATE event_members SET status = 'confirmed' WHERE event_id = $1 AND user_id = '${LEO}'`, [e]);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    const was = (await rsvp(e, LEO)).status;
+    await as(JONAH, `UPDATE events SET start_time = '20:00', ${save} WHERE id = $1`, [e]);
+    const l = await notices(LEO, e);
+    ok(was === 'pending' && (await rsvp(e, LEO)).status === 'confirmed' && l.length === titles && !l.some((n) => n.type === 'event_invite'),
+       `put back and ${what} in one save: his yes, no old question (${was}, ${said(l)})`);
+  }
+  // A whole residency put back: one summary tells it (250), so no line per gig.
+  const ev8 = await gig();
+  const series = id(9901);
+  await db.query(`UPDATE events SET series_id = $2 WHERE id = $1`, [ev8, series]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev8]);
+  await db.exec(fnFrom('250_gig_residency.sql', 'bw_trg_gig_series_bulk_quiet'));
+  await db.exec(`CREATE TRIGGER bw_notifications_0_gig_series_bulk BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.bw_trg_gig_series_bulk_quiet();`);
+  await db.exec(`BEGIN; INSERT INTO gig_series_bulk_marks VALUES (txid_current(), '${series}'); UPDATE events SET start_time = '20:00' WHERE id = '${ev8}'; COMMIT;`);
+  await db.exec(`DROP TRIGGER bw_notifications_0_gig_series_bulk ON public.notifications;`);
+  ok((await rsvp(ev8, LEO)).status === 'confirmed' && !(await notices(LEO, ev8)).some((n) => n.type === 'event_invite'),
+     `a whole residency put back: his yes, no old question (${said(await notices(LEO, ev8))})`);
+
   // The end alone, moved twice: a change like any other.
   const ev4 = await gig();
   await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [ev4]);
@@ -531,6 +588,21 @@ await db.exec(readFileSync(MIG, 'utf8'));
     const all = await q(`SELECT type, title FROM notifications WHERE reference_id = $1`, [ev]);
     ok(all.length === 0, `a gig ${what}, corrected: no notice (${all.map((n) => n.title).join(' | ')})`);
   }
+  // Yesterday's gig, 11 PM to 5 AM, at 2 AM where the band is: still on.
+  const hour = new Date().getUTCHours();
+  const off = ((hour - 2 + 36) % 24) - 12;
+  const zone = `Etc/GMT${off >= 0 ? '+' : ''}${off}`;
+  const tz0 = (await q(`SELECT time_zone FROM bands WHERE id = '${BAND}'`))[0]?.time_zone ?? null;
+  await db.query(`UPDATE bands SET time_zone = $1 WHERE id = '${BAND}'`, [zone]);
+  for (const [end, told] of [['05:00', 1], ['01:00', 0]]) {
+    const late = await gig();
+    await db.query(`UPDATE events SET event_date = (now() AT TIME ZONE '${zone}')::date - 1, start_time = '23:00', end_time = '${end}' WHERE id = $1`, [late]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [late]);
+    await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [late]);
+    const l = await notices(LEO, late);
+    ok(l.length === told, `last night's gig until ${end}, at 2 AM: ${told ? 'still told' : 'over, not told'} (${l.length})`);
+  }
+  await db.query(`UPDATE bands SET time_zone = $1 WHERE id = '${BAND}'`, [tz0]);
   const ev = await gig();
   await db.query(`UPDATE events SET event_date = current_date - 20 WHERE id = $1`, [ev]);
   await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);

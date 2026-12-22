@@ -493,7 +493,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('298', 'bw_trg_notification_merge', 'IF (v_mark ->> ''over'')::boolean THEN RETURN NULL; END IF;'),
-  ('298', 'bw_trg_notification_merge', 'NEW.data := NEW.data || public.bw_b8_back_text(NEW.data, v_lang);'),
+  ('298', 'bw_trg_event_b8_put_back', 'v_answer := public.bw_b8_answer_back(NEW.id, r.user_id, m);'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
   ('301', 'bw_poll_gone_notify', 'SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll AND v_actor IS NOT NULL'),
@@ -1163,8 +1163,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_dates_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_01_b8_put_back' AND tg.tgrelid = to_regclass('public.events'))
           AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')),
-          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice and bw_event_dates_sub_email on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
+          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice, bw_event_dates_sub_email and bw_event_01_b8_put_back on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
   -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
   ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
