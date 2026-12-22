@@ -1224,6 +1224,8 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
   const { bands, selectedBand } = useBand();
   const { saving, error, setError, run } = useSaving(onClose);
   const [rows, setRows] = useState<TaskRow[]>([]);
+  // The to-dos as the sheet opened: `tasks` follows what others change meanwhile.
+  const [opened, setOpened] = useState<EventTask[]>([]);
   const [newText, setNewText] = useState('');
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   // Who a task can be given to (235): the band, and who is on this event (subs too).
@@ -1238,6 +1240,7 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   useEffect(() => {
     if (!open) return;
+    setOpened(tasks);
     setRows(tasks.map((task) => ({ key: task.id, id: task.id, title: task.title, assigneeIds: task.assignee_ids ?? [] })));
     setNewText('');
     setNewAssignees([]);
@@ -1260,11 +1263,13 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
     setNewAssignees([]);
   };
   // A task typed but not added with the button still counts.
-  const drafts: { id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[] }[] = [
+  const was = new Map(opened.map((task) => [task.id, { title: task.title, assigneeIds: task.assignee_ids ?? [] }]));
+  const drafts: { id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[]; was?: { title: string; assigneeIds: string[] } }[] = [
     ...rows.map((r) => ({
       id: r.id,
       title: r.title,
       assigneeIds: r.assigneeIds,
+      ...(r.id ? { was: was.get(r.id) } : {}),
       ...(r.dueOffset != null ? { dueOffset: r.dueOffset } : {}),
       // From a to-do list: its Required stays (239). Saved rows keep theirs.
       ...(r.required != null ? { required: r.required } : {}),
@@ -1272,8 +1277,8 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
     ...(newText.trim() ? [{ title: newText.trim(), assigneeIds: newAssignees }] : []),
   ];
   const dirty =
-    drafts.length !== tasks.length ||
-    drafts.some((d, i) => d.id !== tasks[i].id || d.title.trim() !== tasks[i].title.trim() || !sameIds(d.assigneeIds, tasks[i].assignee_ids ?? []));
+    drafts.length !== opened.length ||
+    drafts.some((d, i) => d.id !== opened[i].id || d.title.trim() !== opened[i].title.trim() || !sameIds(d.assigneeIds, opened[i].assignee_ids ?? []));
   const setRowPeople = (key: string, ids: string[]) => setRows((prev) => prev.map((r) => (r.key === key ? { ...r, assigneeIds: ids } : r)));
   return (
     <EditSheet
@@ -1284,7 +1289,7 @@ const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMem
       dirty={dirty}
       saving={saving}
       error={error}
-      onSave={() => run(() => api.saveTasks(drafts, tasks.map((task) => task.id)))}
+      onSave={() => run(() => api.saveTasks(drafts, opened.map((task) => task.id)))}
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
