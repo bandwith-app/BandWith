@@ -131,7 +131,7 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalledTimes(2));
     const ids = svc.createKit.mock.calls.map((c) => c[4]);
-    expect(ids[1]).toBe(ids[0]);
+    expect(ids[1]).toBe('k-new');
     expect(svc.addKitToGig).toHaveBeenLastCalledWith('k-new', 'g1');
   });
 });

@@ -229,7 +229,7 @@ describe('packing a gig’s kit', () => {
     vi.mocked(addKitToGig).mockResolvedValue({ error: null });
     fireEvent.click(within(within(sheet).getByRole('alert')).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /New kit/ })).toBeNull());
-    expect(new Set(vi.mocked(createKit).mock.calls.map((c) => c[4])).size).toBe(1);
+    expect(vi.mocked(createKit).mock.calls.pop()![4]).toBe('k1');
   });
 
   it('not on the gig yet, and one more goes in: the same kit, with it', async () => {
@@ -247,8 +247,7 @@ describe('packing a gig’s kit', () => {
     vi.mocked(addKitToGig).mockResolvedValue({ error: null });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /New kit/ })).toBeNull());
-    const [first, second] = vi.mocked(createKit).mock.calls;
-    expect(second).toEqual(['b1', 'Club kit', '', ['i1', 'i2'], first[4]]);
+    expect(vi.mocked(createKit)).toHaveBeenLastCalledWith('b1', 'Club kit', '', ['i1', 'i2'], 'k1');
   });
 
   it('each tap counts past the one before, also past what the server shows', async () => {

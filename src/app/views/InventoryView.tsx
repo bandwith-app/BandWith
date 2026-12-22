@@ -240,6 +240,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       ? await createKit(bandId, name, notes, itemIds, (newKitId.current ??= generateClientId()))
       : await updateKit(kitEditor, name, notes, kitItemIds(kitEditor.id), itemIds);
     setKitSaving(false);
+    if (res.data && kitEditor === 'new') newKitId.current = res.data.id;
     if (res.data) setKits((prev) => [...prev.filter((k) => k.id !== res.data!.id), res.data!].sort((a, b) => a.name.localeCompare(b.name)));
     if (res.error) {
       setKitFormError(userMessage(res.error, t('Not saved')));
@@ -925,7 +926,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         saving={kitSaving}
         error={kitFormError}
         refused={kitRefused}
-        onClose={() => setKitEditor(null)}
+        onClose={() => {
+          setKitEditor(null);
+          if (kitFormError) void fetchKits(); // it may be there all the same: its answer got lost
+        }}
         onSave={saveKit}
         onDelete={removeKit}
         deleteAsks

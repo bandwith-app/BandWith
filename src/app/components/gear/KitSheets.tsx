@@ -121,7 +121,7 @@ export const KitEditorSheet: React.FC<{
   /** There already, under the name typed (or read from it): Enter and Save tick it. */
   const named = (n?: string) => (n ? inventory.find((i) => i.name.trim().toLowerCase() === n.toLowerCase()) : undefined);
   const match = q ? named(q) ?? named(again ? again.name : line?.name) : undefined;
-  const unticked = match && !looking && !selected.has(match.id) ? match : null;
+  const unticked = match && (!looking || again) && !selected.has(match.id) ? match : null;
   /** Typed and not added yet, as Enter or its button would add it. A word that only filters isn't. */
   const pending = match ? null : again ?? (!looking && offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
   /** Those not added before, in order, then the one in the field. Their ids, or null: one wasn't (said by the field). */
@@ -344,7 +344,7 @@ export const KitEditorSheet: React.FC<{
                     const on = selected.has(item.id);
                     return (
                       <li key={item.id}>
-                        <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
+                        <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); if (item === match) setAgain(null); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
                           <DotCheckbox checked={on} activeColor="#fff" checkColor="#000" inactiveColor="rgba(255,255,255,0.5)" />
                           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                             <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">

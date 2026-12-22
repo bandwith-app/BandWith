@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const db = vi.hoisted(() => ({ result: { data: null as unknown, error: null as unknown } }));
 vi.mock('@/lib/supabase', () => {
   const chain: Record<string, unknown> = {};
-  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'order', 'single']) chain[m] = () => chain;
+  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'order', 'single', 'maybeSingle']) chain[m] = () => chain;
   chain.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => Promise.resolve(db.result).then(resolve, reject);
   return {
     supabase: { from: () => chain, rpc: () => Promise.resolve({ data: [], error: null }) },

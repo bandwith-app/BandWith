@@ -304,6 +304,23 @@ describe('review: saves that are already running', () => {
     await waitFor(() => expect(svc.createKit).toHaveBeenCalledTimes(2));
     const [first, second] = svc.createKit.mock.calls.map((c) => c[4]);
     expect(first).toBeTruthy();
-    expect(second).toBe(first);
+    expect(second).toBe(kit.id); // the one it was made with
+    expect(first).not.toBe(second);
+  });
+
+  it('a new kit with no answer, closed: the list is read again, it may be there', async () => {
+    svc.createKit.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderGear();
+    fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New kit' }))[0]);
+    fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    const kits = svc.kits;
+    svc.kits = { kits: [{ id: 'k9', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' }], links: [], uses: [] };
+    fireEvent.click(within(screen.getByRole('dialog', { name: /New kit/ })).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    expect((await screen.findAllByText('Club kit')).length).toBeGreaterThan(0);
+    svc.kits = kits;
   });
 });

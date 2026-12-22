@@ -222,6 +222,27 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     expect(base.onAddNew).not.toHaveBeenCalled();
   });
 
+  it('not added, another one ticked by hand, then found in the gear: it still goes in; unticked by hand it does not', async () => {
+    base.onAddNew.mockReset();
+    base.onAddNew.mockRejectedValue(new Error('Failed to fetch'));
+    const clip = { ...(stand as object), id: 'i2', name: 'Snare stand clip' } as never;
+    for (const [taps, itemIds] of [[0, ['i2', 'i1']], [2, ['i2']]] as const) {
+      const onSave = vi.fn(async () => true);
+      const { rerender } = render(<KitEditorSheet {...base} kit={club} inventory={[clip]} onSave={onSave} />);
+      typeIn('Snare stand');
+      fireEvent.click(screen.getByRole('button', { name: /^Add “Snare stand”/ }));
+      await screen.findByRole('alert');
+      fireEvent.click(screen.getByRole('checkbox', { name: /clip/ }));
+      rerender(<KitEditorSheet {...base} kit={club} inventory={[clip, stand]} onSave={onSave} />);
+      for (let i = 0; i < taps; i++) fireEvent.click(screen.getByRole('checkbox', { name: /^Snare stand(?! clip)/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      const sent = (onSave.mock.calls[0] as unknown as [{ itemIds: string[] }])[0].itemIds;
+      expect([...sent].sort()).toEqual([...itemIds].sort());
+      cleanup();
+    }
+  });
+
   it('found in the gear since, and the kit not saved: no old error about adding it, never sent again', async () => {
     base.onAddNew.mockReset();
     base.onAddNew.mockRejectedValue(new Error('Failed to fetch'));

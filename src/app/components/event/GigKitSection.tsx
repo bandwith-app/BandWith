@@ -141,6 +141,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     setMakeSaving(true);
     setMakeError(null);
     const res = await createKit(bandId, value.name, value.notes, value.itemIds, (newKitId.current ??= generateClientId()));
+    if (res.data) newKitId.current = res.data.id;
     if (res.error || !res.data) {
       setMakeSaving(false);
       setMakeError(userMessage(res.error, t('Could not save the kit.')));

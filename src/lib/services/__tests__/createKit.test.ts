@@ -21,7 +21,7 @@ vi.mock('@/lib/supabase', () => {
           db.kits.set(id, { ...row, id });
           return answer(db.kits.get(id));
         }
-        const kit = db.kits.get(eq.id as string);
+        const kit = db.kits.get(eq.id as string) ?? null;
         if (op === 'update') Object.assign(kit!, body);
         return answer(op === 'update' ? [kit] : kit);
       }
@@ -32,7 +32,7 @@ vi.mock('@/lib/supabase', () => {
     const chain: Record<string, unknown> = {};
     for (const m of ['insert', 'update', 'delete']) chain[m] = (v: unknown) => ((op = m), (body = v), chain);
     for (const m of ['eq', 'in']) chain[m] = (k: string, v: unknown) => ((eq[k] = v), chain);
-    for (const m of ['select', 'order', 'single']) chain[m] = () => chain;
+    for (const m of ['select', 'order', 'single', 'maybeSingle']) chain[m] = () => chain;
     chain.then = (ok: (v: unknown) => unknown) => Promise.resolve(run()).then(ok);
     return chain;
   };
@@ -71,4 +71,10 @@ it('a database that takes no id yet: the kit is made as before', async () => {
   const { data, error } = await createKit('b1', 'Club kit', '', ['i1'], 'k1');
   expect(error).toBeNull();
   expect(data?.id).toBe('server-0');
+  // Its items failed: gone on with, by the id it got.
+  db.lose = 'insert gear_kit_items';
+  const half = await createKit('b1', 'Duo kit', '', ['i1'], 'k2');
+  expect(half.error).toBeTruthy();
+  expect((await createKit('b1', 'Duo kit', '', ['i1'], half.data!.id)).error).toBeNull();
+  expect([...db.kits.values()].map((k) => k.name)).toEqual(['Club kit', 'Duo kit']);
 });
