@@ -31,7 +31,7 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 178 → 290, 178 → 292, 270 → 292.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 290, 178 → 292, 270 → 292.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -106,8 +106,13 @@ FROM (VALUES
   ('bw_answer_gig_series', '263', '250', 'RETURN public.bw_series_answer(p_series_id, NULL, p_cant, p_today);'),
   ('bw_end_gig_series', '263', '250', 'PERFORM 1 FROM events e WHERE e.series_id = s.id ORDER BY e.id'),
   -- 268 re-creates 246's Home cards without a cancelled or deleted gig (246 → 268, hard: its
-  -- guard raises without 246); 246's lines stay, so the marker is 268's own.
-  ('bw_my_quote_reminders', '268', '246', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
+  -- guard raises without 246); 294 re-creates 268's with the members' "Date confirmed" only for a
+  -- confirmed gig (246 → 294, 268 → 294, hard: its guard raises without them); 246's and 268's
+  -- lines stay, so the marker is 294's own.
+  ('bw_my_quote_reminders', '294', '246, 268', 'OR coalesce(p.gstatus, '''') IN (''confirmed'', ''completed''))'),
+  -- 294 re-creates 246's acceptance trigger: the members' part moves to bw_quote_tell_date_confirmed,
+  -- told only once the quote's gig is confirmed (246 → 294, hard).
+  ('bw_trg_quote_accepted_notify', '294', '246', 'PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);'),
   -- 273 re-creates 090's text trigger: an invite with no start time gives the day only; 288 re-creates it again
   -- with "(time TBD)" in the reader's language (090 is live, no order to keep: 273 → 288 soft); the marker is 288's own.
   ('bw_trg_app_notification_text', '288', '090, 273', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),

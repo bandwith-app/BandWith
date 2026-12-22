@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
 
 /**
  * Before a new quote goes out (owner, Dec 15): Preview & send shows every page
@@ -11,12 +11,14 @@ async function openPreview(app: App) {
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
   await app.page.getByPlaceholder('client@example.com').filter({ visible: true }).first().fill('rachel@example.com');
-  if (!(await isWide(app))) {
-    for (let i = 0; i < 2; i++) {
-      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-      await app.settle();
-    }
-  }
+  const next = async () => {
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
+    await app.settle();
+  };
+  const wide = await isWide(app);
+  if (!wide) await next();
+  await pickQuoteDate(app);
+  if (!wide) await next();
   await app.page.getByRole('button', { name: app.t('Preview & send') }).filter({ visible: true }).last().click();
   const preview = app.page.getByTestId('quote-send-preview');
   await expect(preview.getByRole('img').first()).toBeVisible({ timeout: 20_000 });
@@ -30,7 +32,7 @@ test('Preview & send: the client’s PDF first, then Send to client emails it fr
   await app.page.screenshot({ path: `/tmp/claude-502/s/910367975779/scratchpad/shotsG/${info.project.name}-preview.png` });
   await app.page.getByRole('button', { name: app.t('Send to client') }).filter({ visible: true }).last().click();
   // The share screen opens on the saved quote and says it is sending (or sent) the email.
-  await expect(app.page.getByText(app.t('PDF ready'), { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(app.page.getByRole('dialog', { name: new RegExp(`^(${escapeRe(app.t('Quote PDF ready'))}|${escapeRe(app.t('Quote sent'))})$`) })).toBeVisible({ timeout: 20_000 });
   await expect(app.page.getByRole('status').filter({ hasText: 'rachel@example.com' }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   await app.page.screenshot({ path: `/tmp/claude-502/s/910367975779/scratchpad/shotsG/${info.project.name}-sent.png` });
 });
@@ -38,6 +40,7 @@ test('Preview & send: the client’s PDF first, then Send to client emails it fr
 test('Other ways saves the quote and opens the share screen without sending anything', async ({ app }) => {
   await openPreview(app);
   await app.page.getByRole('button', { name: app.t('Other ways') }).filter({ visible: true }).last().click();
-  await expect(app.page.getByText(app.t('PDF ready'), { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  // 12-20 #138: the send screen is "Send to Rachel", the ways to send first.
+  await expect(app.page.getByRole('heading', { level: 1, name: app.t('Send to {name}', { name: 'Rachel' }) }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   await expect(app.page.getByText(app.t('Sending the quote to {email}…', { email: 'rachel@example.com' }))).toHaveCount(0);
 });

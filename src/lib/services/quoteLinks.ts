@@ -8,6 +8,8 @@
  * PDF and already in the client's language. Editing a sent quote publishes
  * a new version: the same link then shows the latest one.
  */
+import { conditionsKey, quoteConditionRows } from '@/lib/quoteConditions';
+import { isTbdVenue } from '@/lib/venueTbd';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { parseLocalDate } from '@/lib/dates';
@@ -195,9 +197,11 @@ export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: 
   for (const c of quote.customItems || []) {
     const ci = c as { name?: string; description?: string; price?: number; amount?: number; quantity?: number };
     const price = n(ci.price ?? ci.amount) * (ci.quantity || 1);
+    // 12-20 #123: the name as the line, its own description under it (as the PDF).
+    const about = ci.description && ci.name && ci.description !== ci.name ? builtinText(ci.description, lang) : '';
     items.push({
       label: (builtinText(ci.name || ci.description, lang) || tr('EXTRA SERVICE')).toUpperCase(),
-      detail: ci.quantity && ci.quantity > 1 ? `× ${ci.quantity}` : null,
+      detail: [ci.quantity && ci.quantity > 1 ? `× ${ci.quantity}` : '', about].filter(Boolean).join(' · ') || null,
       amount: price > 0 ? price : null,
     });
   }
@@ -240,15 +244,27 @@ const contentHash = (text: string) => {
  * quote in any language has the same key, so the server keeps the version
  * (and the client's "I accept") when only the language changed.
  */
+const withoutConditionsKey = (keyed: ClientQuoteSnapshot): ClientQuoteSnapshot => {
+  const rest = { ...keyed };
+  delete rest.conditionsKey;
+  return rest;
+};
+
 export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteSnapshot {
   const brand = quoteBrandOf(defaults);
+  const keyed = snapshotIn(quote, 'en', { ...defaults, country: undefined }, true);
   return {
     ...snapshotIn(quote, lang, defaults),
     // The country only changes the tax wording ("Sales tax" in the US): kept
     // out of the key, so the new wording is not a new version for the client.
     // The dollar fallback for the tax wording (12-14) stays out of it too: the key reads the
     // tax terms as before, so a published dollar quote keeps its version (Codex on #582).
-    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', { ...defaults, country: undefined }, true))),
+    contentKey: contentHash(JSON.stringify(keyed)),
+    // 12-20 #127 (review L7): the conditions as the key reads them (outside
+    // the key): the next publish tells whether they changed since this one.
+    conditionsSig: typeof keyed.conditionsKey === 'string' ? keyed.conditionsKey : '',
+    // and the key without them, as every summary before #127 had it.
+    keyBase: contentHash(JSON.stringify(withoutConditionsKey(keyed))),
     // Round 6: the client it was built for, outside contentKey (a name fixed
     // is not a new version). Checked by the server, never stored.
     client: { name: String(quote.clientName || '').trim(), email: String(quote.clientEmail || '').trim() },
@@ -296,6 +312,9 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const depositPct = quoteDepositPercent(quote, defaults.default_deposit_rate);
   const pay = depositPct > 0 ? clientDepositPay(quote, lang, defaults) : null;
 
+  const conditions = forKey ? [] : quoteConditionRows(quote, lang, money);
+  const condKey = forKey ? conditionsKey(quote) : null;
+  const customCancel = quote.cancellationPolicy === 'custom' ? (quote.cancellationTerms || '').trim().slice(0, 600) : null;
   const depositDue = /^\d{4}-\d{2}-\d{2}$/.test(quote.depositDueDate || '') ? { dueDate: quote.depositDueDate } : {};
   const setsText = (sets: number, minutes: number) =>
     sets > 0 && minutes > 0
@@ -391,7 +410,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     date: quote.eventDate || null,
     start: quote.eventTimeStart ? quote.eventTimeStart.slice(0, 5) : null,
     end: quote.eventTimeEnd ? quote.eventTimeEnd.slice(0, 5) : null,
-    venue: clean(quote.venueName, 160),
+    // No venue yet (empty, or "TBD" as older quotes saved it): "TBD" in the client's language.
+    venue: isTbdVenue(quote.venueName) ? (clean(quote.venueCity, 120) ? null : tr('TBD', { context: 'doc' })) : clean(quote.venueName, 160),
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
     lineup: lineupName(count, lang),
@@ -411,11 +431,23 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     total: totals.total,
     totalLabel: money(totals.total),
     deposit: depositPct > 0 ? { percent: depositPct, amount: calculateDepositAmount(totals.total, depositPct), ...depositDue } : null,
-    ...(pay ? { pay } : {}),
+    // 12-20 #154/#307 (review M2): no bank details nor payment link: a `pay`
+    // that says the band sends them. Like `pay`, the page gets it only once
+    // accepted on a gig still on (a cancelled date says nothing). Outside the key.
+    ...(pay ? { pay } : !forKey && depositPct > 0 ? { pay: { bank: null, stripeUrl: null, reference: '', later: true } } : {}),
     validUntil: quote.validUntil || null,
     notes: clean(quote.clientNotes, 1500),
-    terms: clean(quote.specialTerms || quote.cancellationTerms, 2000),
+    // 12-20 #127 (review L8): the band's own cancellation text is under the
+    // booking conditions: not again under the terms. The key reads them as before.
+    terms: clean(quote.specialTerms || (!forKey && conditions.some((r) => r.value === customCancel) ? null : quote.cancellationTerms), 2000),
     ...(options.length > 1 ? { options } : {}),
+    // 12-20 #127: cancellation, how to pay and the hotel, as the PDF prints
+    // them. In the key only when they differ from what every quote had
+    // before (conditionsKey): a quote published before keeps its version.
+    ...(forKey ? (condKey ? { conditionsKey: condKey } : {}) : conditions.length ? { conditions } : {}),
+    // 12-20 #154/#307: whether this page will show how to pay the deposit
+    // once accepted (`pay` itself is sent only then). Outside the key.
+    ...(!forKey && depositPct > 0 ? { payOnPage: !!pay } : {}),
   };
 }
 
@@ -464,6 +496,35 @@ export const isLinkChangedError = (e: unknown): boolean =>
 export const isVersionChangedError = (e: unknown): boolean =>
   /BW_VERSION_CHANGED/.test(String((e as { message?: string } | null)?.message ?? ''));
 
+/**
+ * 12-20 #127 (review L7): the booking conditions are in the key only when
+ * they changed since the summary the client has. A summary published before
+ * #127 (its key had no conditions) keeps its version when nothing else
+ * changed and its conditions are the same as when it was last published.
+ * A summary that never said them (no signature, published before #127)
+ * keeps its key: its stored snapshot has no conditions rows (they are new in
+ * #127), so its conditions can't be rebuilt to compare. quotes.updated_at is
+ * no help either: a trigger bumps it on every send and outcome (002, 242), so
+ * "not edited since" never holds after a send. The accepted window: a
+ * condition changed between that old publish and the next one is not a new
+ * version for the client until the link's first republish, which stores the
+ * signature (from then on the comparison above is exact).
+ */
+export async function keyAgainstPublished(quoteId: string, snapshot: ClientQuoteSnapshot): Promise<ClientQuoteSnapshot> {
+  const legacy = snapshot.keyBase;
+  if (!legacy || legacy === snapshot.contentKey) return snapshot;
+  const { data, error } = await supabase
+    .from('quote_links')
+    .select('key:snapshot->>contentKey, sig:snapshot->>conditionsSig')
+    .eq('quote_id', quoteId)
+    .maybeSingle();
+  if (error || !data) return snapshot;
+  const prev = data as { key?: string | null; sig?: string | null };
+  if (prev.key !== legacy) return snapshot;
+  if (prev.sig != null) return prev.sig === (snapshot.conditionsSig ?? '') ? { ...snapshot, contentKey: legacy } : snapshot;
+  return { ...snapshot, contentKey: legacy };
+}
+
 /** A database before 183 has not the new optional parameter: call again without it. */
 const missingParam = (error: unknown) => (error as { code?: string } | null)?.code === 'PGRST202';
 
@@ -482,7 +543,7 @@ export async function publishQuoteLink(
   /** Round 4: the version the screen shows; another one published since: refused (isVersionChangedError). */
   version?: number | null,
 ): Promise<Result<{ token: string; status: QuoteLinkStatus; version: number; revoked: boolean }>> {
-  const args = { p_quote_id: quoteId, p_snapshot: snapshot, p_lang: lang, p_pdf_url: pdfUrl || null };
+  const args = { p_quote_id: quoteId, p_snapshot: await keyAgainstPublished(quoteId, snapshot), p_lang: lang, p_pdf_url: pdfUrl || null };
   const extra = { ...(token ? { p_token: token } : {}), ...(typeof version === 'number' ? { p_version: version } : {}) };
   let { data, error } = await supabase.rpc('bw_quote_link_publish', { ...args, ...extra });
   // A database before 183 has no p_token / p_version: publish as before.
@@ -514,6 +575,18 @@ export async function markQuoteLinkSent(
   let { data, error } = await supabase.rpc('bw_quote_link_mark_sent', { ...args, ...extra });
   if (error && Object.keys(extra).length && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_link_mark_sent', args));
   return error ? { data: null, error: asError(error) } : { data: data as QuoteLinkStatus, error: null };
+}
+
+/**
+ * 12-20 #139 (migration 295): the email of a send recorded first did not go
+ * out: that send is taken back (its line in the history; a first send also
+ * puts the quote and its link back to draft, so it reads Draft again). Only
+ * the caller's own email send of `version`, still the link's last event;
+ * false otherwise (or on a database before 295: the send stays recorded).
+ */
+export async function undoQuoteLinkEmailSend(quoteId: string, version: number): Promise<Result<boolean>> {
+  const { data, error } = await supabase.rpc('bw_quote_link_send_failed', { p_quote_id: quoteId, p_version: version });
+  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
 }
 
 /**
@@ -637,6 +710,39 @@ export async function getQuoteLinkState(quoteId: string): Promise<Result<{ link:
     data: {
       link: row ? { ...row, lang: isLocale(row.lang) ? row.lang : 'en' } : null,
       activity: (activity.data || []) as unknown as QuoteActivity[],
+    },
+    error: null,
+  };
+}
+
+/**
+ * Case 145 (review L7): what the open quote needs to know about the client's
+ * answer, and nothing more: the link's answer columns and the latest answer
+ * row of the timeline (not the whole timeline, every 30 s). `byBand`: the row
+ * was written by someone signed in (the band marked it), not by the client's page.
+ */
+export interface QuoteAnswerState {
+  link: Pick<QuoteLinkRow, 'status' | 'responded_at' | 'accepted_name'> | null;
+  latest: { id: string; kind: 'accepted' | 'declined'; created_at: string; byBand: boolean } | null;
+}
+export async function getQuoteAnswerState(quoteId: string): Promise<Result<QuoteAnswerState>> {
+  const [link, latest] = await Promise.all([
+    supabase.from('quote_links').select('status, responded_at, accepted_name').eq('quote_id', quoteId).maybeSingle(),
+    supabase
+      .from('quote_activity')
+      .select('id, kind, created_at, actor_id')
+      .eq('quote_id', quoteId)
+      .in('kind', ['accepted', 'declined'])
+      .order('created_at', { ascending: false })
+      .limit(1),
+  ]);
+  if (link.error) return { data: null, error: asError(link.error) };
+  if (latest.error) return { data: null, error: asError(latest.error) };
+  const row = ((latest.data || []) as unknown as { id: string; kind: 'accepted' | 'declined'; created_at: string; actor_id?: string | null }[])[0];
+  return {
+    data: {
+      link: (link.data as QuoteAnswerState['link']) ?? null,
+      latest: row ? { id: row.id, kind: row.kind, created_at: row.created_at, byBand: !!row.actor_id } : null,
     },
     error: null,
   };
@@ -876,6 +982,18 @@ export async function undoQuoteBalanceSend(quoteId: string, balanceVersion: numb
   return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
 }
 
+/**
+ * 12-20 #139: send-email's codes for a quote link that mean the email did
+ * not go out (refused before Resend, or Resend's own refusal). Any other
+ * failure (no code: a timeout, the connection lost, a 5xx) may have sent it.
+ * link_changed and too_soon are handled on their own.
+ */
+export const QUOTE_EMAIL_NOT_SENT = new Set([
+  'email_refused', 'email_not_configured', 'no_client_email', 'not_published', 'pdf_unavailable',
+  // Review 2, L-c: refused before the email slot was taken (not an admin, no link, link off, an error before sending).
+  'not_admin', 'no_link', 'link_off', 'not_sent',
+]);
+
 /** send-email's codes that mean the email did not go out (a refusal before Resend, or Resend's own). */
 export const BALANCE_EMAIL_NOT_SENT = new Set([
   'balance_changed', 'email_not_configured', 'too_soon', 'no_client_email', 'no_balance', 'link_changed',
@@ -909,12 +1027,15 @@ export interface BalanceGigRow {
 
 export async function getBalanceGig(quoteId: string, eventId?: string | null): Promise<Result<BalanceGigRow | null>> {
   let id = eventId || null;
+  // 182: a read that failed is an error, never "no gig" (the deposit would look not received).
   if (!id) {
-    const { data: q } = await supabase.from('quotes').select('converted_to_event_id').eq('id', quoteId).maybeSingle();
+    const { data: q, error: qError } = await supabase.from('quotes').select('converted_to_event_id').eq('id', quoteId).maybeSingle();
+    if (qError) return { data: null, error: asError(qError) };
     id = (q as { converted_to_event_id?: string | null } | null)?.converted_to_event_id || null;
   }
   if (!id) {
-    const { data: rows } = await supabase.from('events').select('id').eq('quote_id', quoteId).order('created_at', { ascending: true }).limit(1);
+    const { data: rows, error: rowsError } = await supabase.from('events').select('id').eq('quote_id', quoteId).order('created_at', { ascending: true }).limit(1);
+    if (rowsError) return { data: null, error: asError(rowsError) };
     id = (Array.isArray(rows) && (rows[0] as { id?: string } | undefined)?.id) || null;
   }
   if (!id) return { data: null, error: null };
@@ -924,7 +1045,9 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
   ]);
   if (error) return { data: null, error: asError(error) };
   if (!ev) return { data: null, error: null };
-  const priv = (await getEventPrivate([id])).data[0]?.private ?? {};
+  const money = await getEventPrivate([id]);
+  if (money.error) return { data: null, error: asError(money.error) };
+  const priv = money.data[0]?.private ?? {};
   const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
   const e = ev as { id: string; status?: string | null; currency?: string | null; event_date?: string | null };
   return {

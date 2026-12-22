@@ -233,6 +233,17 @@ export async function openCreate(app: App, item: string) {
   await app.settle();
 }
 
+/** A new quote starts with no date (12-20 #121): picks a free day, Monday Nov 23 in the demo. */
+export async function pickQuoteDate(app: App) {
+  await app.button('Pick a date').first().click();
+  const sheet = app.page.locator('.bw-picker').last();
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  await sheet.locator('[data-bw-month-carousel]').getByRole('button', { name: /23/ }).filter({ visible: true }).first().click();
+  await expect(sheet).toBeHidden();
+  await app.settle();
+}
+
 /**
  * Page health over the whole screen, not just its first viewport: scrolls
  * the main scroller (the tallest one) a viewport at a time and checks each.

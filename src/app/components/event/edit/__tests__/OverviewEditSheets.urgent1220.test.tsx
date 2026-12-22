@@ -52,7 +52,7 @@ const lineup = [
   { userId: 'u2', name: 'Marta C.', initials: 'MC', role: 'Drums', status: 'confirmed', fee: 250 },
 ] as any;
 
-const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
+const api = () => ({ saveFields: vi.fn(async () => null), saveFees: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
 /** The amount on the row of a label in the lineup sheet's footer. */
 const row = (label: string) => screen.getAllByText(label).slice(-1)[0].parentElement?.textContent ?? '';
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;
@@ -99,15 +99,15 @@ describe('#71 a total of $0 is saved as $0', () => {
     fireEvent.change(screen.getByLabelText('Fee for Marta C.'), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '0' } });
     fireEvent.click(save());
-    expect(a.saveLineup).toHaveBeenCalledTimes(1);
-    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 0 });
+    expect(a.saveFees).toHaveBeenCalledTimes(1);
+    expect(a.saveFees).toHaveBeenCalledWith({ fee: 0 }, expect.objectContaining({ members: [expect.objectContaining({ expected: 250, fee: 0 }), expect.objectContaining({ expected: 250, fee: 0 })] }));
   });
 
   it('Edit fee: the extra alone back to 0 on a gig with no musicians’ fees', () => {
     const a = open('fee', { ...gig, price: '900' }, { lineup: lineup.map((m: object) => ({ ...m, fee: 0 })) });
     fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '' } });
     fireEvent.click(save());
-    expect(a.saveFields).toHaveBeenCalledWith({ fee: 0 });
+    expect(a.saveFees).toHaveBeenCalledWith({ fee: 0 }, expect.objectContaining({ expectedFee: 900 }));
   });
 });
 
@@ -147,7 +147,7 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     expect(screen.queryByLabelText('Why it differs (required)')).toBeNull();
     expect(save().disabled).toBe(true);
     fireEvent.click(save());
-    expect(a.saveFields).not.toHaveBeenCalled();
+    expect(a.saveFees).not.toHaveBeenCalled();
     expect(a.saveLineup).not.toHaveBeenCalled();
   });
 
@@ -159,7 +159,7 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '600' } });
     expect(row('Total estimate')).toMatch(/950/);
     fireEvent.click(save());
-    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 950 });
+    expect((a.saveFees.mock.calls[0] as unknown[])[0]).toEqual({ fee: 950 });
   });
 
   it('$200 of extra: the gig goes from $1,000 to $1,200', () => {
@@ -167,7 +167,8 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     fireEvent.change(screen.getByLabelText('Extra band fee / services'), { target: { value: '200' } });
     expect(row('Total estimate')).toMatch(/1,200/);
     fireEvent.click(save());
-    expect(a.saveFields).toHaveBeenCalledWith({ fee: 1200 });
+    // The fee the sheet loaded goes along: the save is refused if it changed (12-20 #118(b)).
+    expect(a.saveFees).toHaveBeenCalledWith({ fee: 1200 }, expect.objectContaining({ expectedFee: 1000 }));
   });
 
   // Third review of 5363f52c3 (LOW 3): inside Edit fee, its own line (not
@@ -185,7 +186,7 @@ describe('#70 Edit fee opens on the saved fee when the musicians cost more', () 
     const a = open('fee', { ...gig, price: '1600' }, { lineup: over });
     fireEvent.change(screen.getByLabelText('Fee for Leo M.'), { target: { value: '600' } });
     fireEvent.click(save());
-    expect((a.saveLineup.mock.calls[0] as unknown[])[1]).toEqual({ fee: 1550 });
+    expect((a.saveFees.mock.calls[0] as unknown[])[0]).toEqual({ fee: 1550 });
   });
 });
 

@@ -1417,7 +1417,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "L’invito mostra solo il tuo compenso, oppure “Da discutere”. L’elenco della formazione mostra nomi, strumenti e risposte, mai il compenso di nessuno." },
-        { type: "p", text: "Un preventivo può anche chiederti di tenere libera una data: nella Home, **Tocca a te** elenca **Possibile gig** con il giorno, l’orario e il luogo. Tocca la riga (o **Rispondi**) per aprire la scheda con **Sono libero** e **Non posso**. La tua risposta riguarda solo la data: il gig lo ricevi quando l’admin lo conferma. Quando il cliente accetta ricevi una push e la riga diventa **Data confermata** con il giorno, l’orario e il luogo: tocca **Ho capito** quando l’hai segnata (sparisce su tutti i tuoi dispositivi). Vedi [[ask-lineup-availability]]." },
+        { type: "p", text: "Un preventivo può anche chiederti di tenere libera una data: nella Home, **Tocca a te** elenca **Possibile gig** con il giorno, l’orario e il luogo. Tocca la riga (o **Rispondi**) per aprire la scheda con **Sono libero** e **Non posso**. La tua risposta riguarda solo la data: il gig lo ricevi quando l’admin lo conferma. Quando il gig è confermato ricevi una push: **Gig confermato** se sei nella sua formazione; altrimenti la riga diventa **Data confermata** con il giorno, l’orario e il luogo: tocca **Ho capito** quando l’hai segnata (sparisce su tutti i tuoi dispositivi). Vedi [[ask-lineup-availability]]." },
       ],
     },
     {

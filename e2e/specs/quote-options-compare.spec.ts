@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
 
 /**
  * Multi-option quote (owner, Dec 15): the options are cards A, B, C side by
@@ -13,6 +13,7 @@ test('multi-option quote: A, B, C side by side, the difference from A, and the c
     await app.page.getByRole('button', { name: app.t('Edit billing & terms') }).filter({ visible: true }).first().click();
   } else {
     for (let i = 0; i < 2; i++) {
+      if (i === 1) await pickQuoteDate(app);
       await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
       await app.settle();
     }
