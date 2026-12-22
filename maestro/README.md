@@ -68,7 +68,12 @@ every time (no step finished, not even its timeout, no logs), and with
 `macos-26` (iOS 26.5) the flows ran but 6 of 19 failed from slowness
 (`smoke`, keyboard probes, sheets) where the Mac passes. So the iPhone and
 iPad jobs only run with `ios_runner=xcode-27-xlarge` (5-core M2 Pro,
-$0.102/min, not free for public repos). Without it the run checks Android
+$0.102/min, not free for public repos). That one can freeze too, though rarely
+(iPad 2/2 of run 51043377370, Dec 22: no log, no artifact; the iPad job beside
+it peaked at a load of 512). So the iOS flows wait up to 4 minutes for the load
+to drop, and any device silent for 10 minutes is stopped with its log. A single
+job can be run again without the others: `gh run rerun --job <job id>`.
+Without a larger runner the run checks Android
 only and its result is "partial": it never becomes a release marker.
 
 What runs:

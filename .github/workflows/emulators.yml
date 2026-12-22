@@ -239,7 +239,8 @@ jobs:
         device: [iphone, ipad]
         shard: [1, 2]
     runs-on: ${{ inputs.ios_runner }}
-    timeout-minutes: 40
+    # Billed: a whole job takes 13 to 20 minutes. A frozen runner uses all of this.
+    timeout-minutes: 32
     env:
       OUT: results/${{ matrix.device }}-${{ matrix.shard }}
       BW_SHARD: ${{ matrix.shard }}/2
@@ -297,7 +298,7 @@ jobs:
         timeout-minutes: 5
         run: $CI_SCRIPT ios-install "${{ steps.sim.outputs.udid }}" build/App.app
       - name: Maestro flows
-        timeout-minutes: 30
+        timeout-minutes: 25
         run: $CI_SCRIPT flows ${{ matrix.device }} "${{ steps.sim.outputs.udid }}" "$OUT"
       - name: Device info
         if: always()
