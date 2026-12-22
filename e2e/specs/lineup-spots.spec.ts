@@ -259,10 +259,12 @@ async function openInbox(app: App) {
   await app.settle();
 }
 const noaMessage = (app: App) => app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) }).filter({ visible: true });
-/** The notice is in front: one of it (on two panes the Inbox's own page fades out first), with nothing drawn over it. */
+/** The notice's own page is in front, with nothing drawn over it, and the Inbox it replaced has faded out. */
 async function noaInFront(app: App) {
+  const page = app.page.getByRole('dialog', { name: 'We couldn’t email Noa B.', exact: true });
+  await page.getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await expect(app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true })).toHaveCount(0);
   await expect(noaMessage(app)).toHaveCount(1);
-  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
 }
 
 test('"We couldn’t email Noa": the push opens the notice over the open Inbox @smoke', async ({ app }) => {
