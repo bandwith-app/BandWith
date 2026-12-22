@@ -31,7 +31,7 @@ export type NeededSaved = boolean | 'some';
  * "Try again" for a residency's nights that weren't saved, by residency and check. It outlives the page
  * (the toast stays), so any later tap on that check, here or on another night, takes it away.
  */
-const retries = new Map<string, { tap: number; toast?: string }>();
+const retries = new Map<string, { tap: number; toast?: string; running?: Promise<unknown> }>();
 
 export type OverviewToast = (message: string, type: 'success' | 'error' | 'info') => void;
 
@@ -155,6 +155,9 @@ export function useOverviewEdit(opts: {
   const needs = useRef<{ list: string[]; waiting: number; last: Promise<unknown> }>({ list: [], waiting: 0, last: Promise.resolve() });
   // The nights each check was last left out on, for its Undo.
   const nightsOf = useRef<Partial<Record<ReadinessKey, string[]>>>({});
+  // What the page shows now, another admin's changes included.
+  const shownNow = useRef(event.notNeeded);
+  shownNow.current = event.notNeeded;
   // The last tap left some nights out but not this one: the next one goes on from there.
   const partly = useRef<Partial<Record<ReadinessKey, boolean>>>({});
   const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
@@ -173,12 +176,13 @@ export function useOverviewEdit(opts: {
       show(next);
       q.waiting += 1;
       const retryKey = `${event.seriesId || eventId}:${key}`;
-      const mine = (retries.get(retryKey)?.tap ?? 0) + 1;
-      dismissAppToast(retries.get(retryKey)?.toast);
-      retries.set(retryKey, { tap: mine });
+      const { tap = 0, toast, running } = retries.get(retryKey) ?? {};
+      const mine = tap + 1;
+      dismissAppToast(toast);
+      retries.set(retryKey, { tap: mine, running });
       const latest = () => retries.get(retryKey)?.tap === mine;
       const offerAgain = (text: string, ids: string[]) => {
-        if (latest()) retries.set(retryKey, { tap: mine, toast: showAppToast(text, 'error', { label: t('Try again'), onClick: () => again(ids) }) });
+        if (latest()) retries.set(retryKey, { ...retries.get(retryKey), tap: mine, toast: showAppToast(text, 'error', { label: t('Try again'), onClick: () => again(ids) }) });
       };
       // A residency's nights: this one with the others, and the ones that weren't saved are named.
       const saveNights = async (nights: () => Promise<string[]>): Promise<NeededSaved> => {
@@ -196,8 +200,9 @@ export function useOverviewEdit(opts: {
         q.waiting -= 1;
         const here = !failed.includes(eventId);
         partly.current[key] = !here && !needed;
-        // Said again when saved too: a refresh meanwhile may have shown what the server had before.
-        show(here ? q.list : change(q.list, !needed));
+        // Said again when saved too: a refresh meanwhile may have shown what the server had before, or what
+        // another admin changed (that stays).
+        show(change(q.waiting ? q.list : notNeededOf(shownNow.current), here ? needed : !needed));
         if (failed.length > 0) {
           const text = ids.length === 0 ? t('Could not save the event. Please try again.') : t('Not saved on {n} of {total} nights.', { n: failed.length, total: ids.length });
           // This night is saved: the others can be sent again from here.
@@ -218,6 +223,7 @@ export function useOverviewEdit(opts: {
           onSaved?.();
         });
         q.last = run;
+        retries.set(retryKey, { tap: mine, ...retries.get(retryKey), running: run });
         return run;
       };
       const save = async (): Promise<NeededSaved> => {
@@ -243,7 +249,8 @@ export function useOverviewEdit(opts: {
         done(res.offline, res.online, !res.offline);
         return true;
       };
-      const run = q.last.then(save);
+      // A "Try again" sent from this gig's page before it was closed lands first.
+      const run = Promise.all([q.last, running]).then(save);
       q.last = run;
       return run;
     },

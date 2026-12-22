@@ -58,7 +58,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
         <Segmented
           label={t('How often')}
           value={open ? 'residency' : 'one'}
-          onChange={(v) => setOpen(v === 'residency')}
+          onChange={(v) => (v === 'residency' ? setOpen(true) : leave())}
           options={[
             { value: 'one', label: t('One night') },
             { value: 'residency', label: t('Residency'), icon: <Repeat className="w-4 h-4 shrink-0" aria-hidden /> },

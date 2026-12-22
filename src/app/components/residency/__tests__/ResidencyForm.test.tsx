@@ -193,4 +193,14 @@ describe('ResidencyForm', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(onCreated.mock.calls[0][2]).toBeUndefined();
   });
+
+  it('an unexpected failure: it says so, and the form can be closed or tried again', async () => {
+    createResidency.mockRejectedValueOnce(new Error('boom'));
+    const onSaving = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} onSaving={onSaving} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onSaving).toHaveBeenLastCalledWith(false));
+    expect(screen.getByRole('alert').textContent).toBeTruthy();
+  });
 });
