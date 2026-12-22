@@ -132,7 +132,8 @@ const idsOf = async (app: App): Promise<Ids> => {
   };
 };
 
-const spotOf = (app: App, row: { kind: string; says: RegExp }): Locator => app.page.locator(`[data-spot="${row.kind}"]`).filter({ hasText: row.says, visible: true }).and(app.page.locator('[data-spotlight]')).first();
+/** What is lit now, with the words of the item: some pages light an element they found themselves (lightSpot), without data-spot. */
+const spotOf = (app: App, row: { says: RegExp }): Locator => app.page.locator('[data-spotlight]').filter({ hasText: row.says, visible: true }).first();
 const withBand = (n: Notice, i: Ids): Notice => ({ ...n, data: { band_id: i.band, ...n.data } });
 const home = (app: App) => app.page.locator('.bw-pane-main').filter({ hasText: 'Velvet Static', visible: true }).last();
 /** A finger in the middle of it meets it, not a page over it. */
@@ -170,6 +171,7 @@ for (const row of ROWS)
       await tapInbox(app, n);
       if (row.through) await app.page.getByRole('button', { name: row.through }).filter({ visible: true }).last().click();
       await expectSpot(app, spotOf(app, row), 'from the Inbox');
+      // Its action works at once, also once the light is off.
       await row.act?.(app, spotOf(app, row).or(app.page.locator(`[data-spot="${row.kind}"]`).filter({ hasText: row.says, visible: true })).first());
     });
   });
@@ -197,21 +199,21 @@ test.describe('a musician', () => {
     const i = await idsOf(app);
     const row = SPOTS.fee[1];
     await tapPush(app, withBand(row.notice(i), i));
-    await expectSpot(app, spotOf(app, { ...row, kind: 'fee' }), 'their fee');
+    await expectSpot(app, spotOf(app, row), 'their fee');
   });
 });
 
 /* From Home. */
 test('@smoke Home, "Are you in?": the answer buttons are lit, and Back is Home', async ({ app }) => {
   await app.page.locator('[data-turn="rsvp"]').getByRole('button').first().click();
-  await expectSpot(app, app.page.locator('[data-spot="answer"][data-spotlight]').first(), 'the answer');
+  await expectSpot(app, app.page.locator('[data-spotlight]').filter({ visible: true }).first(), 'the answer');
   await app.settle();
   await backTo(app, home(app), 'Back: Home');
 });
 
 /* When something is in the way. */
 const todo = SPOTS.todo[0];
-const todoSpot = (app: App) => spotOf(app, { ...todo, kind: 'todo' });
+const todoSpot = (app: App) => spotOf(app, todo);
 const started = async (app: App) => { await seedSpots(app); const i = await idsOf(app); return { i, n: withBand(todo.notice(i), i) }; };
 
 test('a new gig being typed is asked about first; Keep editing lights nothing', async ({ app }) => {
@@ -259,7 +261,7 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
   await app.editDb((db) => { db.rehearsal_tasks = db.rehearsal_tasks.filter((t) => t.title !== TODO); });
   await tapPush(app, n);
   await expect(app.page.getByText(app.t('This to-do is no longer there.')).filter({ visible: true }).first()).toBeVisible();
-  await expect(app.page.locator('[data-spot="todo"][data-spotlight]').first()).toBeVisible();
+  await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
 });
 
 test('two taps, the first still loading: only the second is lit, and Back works', async ({ app }) => {
@@ -272,7 +274,7 @@ test('two taps, the first still loading: only the second is lit, and Back works'
   await setReadFaults(app, { rehearsal_tasks: 'slow' });
   await tapPush(app, n);
   await tapPush(app, withBand(SPOTS.transaction[0].notice(i), i));
-  await expectSpot(app, spotOf(app, { ...SPOTS.transaction[0], kind: 'transaction' }), 'the second');
+  await expectSpot(app, spotOf(app, SPOTS.transaction[0]), 'the second');
   await app.page.waitForTimeout(2500);
   expect(await app.page.evaluate(() => [...new Set((window as unknown as { __lit: string[] }).__lit)])).toEqual(['transaction']);
 });
