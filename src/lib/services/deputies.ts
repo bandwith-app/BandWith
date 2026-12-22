@@ -219,6 +219,16 @@ export async function listDeputyRequests(eventId: string) {
   return { data: rows, error };
 }
 
+/** The requests of several gigs in one read (End a residency early). */
+export async function listDeputyRequestsOf(eventIds: string[]) {
+  if (eventIds.length === 0) return { data: [] as DeputyRequest[], error: null };
+  const { data, error } = await supabase
+    .from('deputy_requests')
+    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, currency, token, status, reply_note, responded_at, created_at, closed_reason')
+    .in('event_id', eventIds);
+  return { data: (data || []) as DeputyRequest[], error };
+}
+
 /** The members a deputy is free to replace, from the gig's requests. */
 export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]): string[] =>
   requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => r.replaces_user_id as string);
@@ -399,6 +409,17 @@ export function deputyUpdateText(o: DeputyGigText): string {
     .join('\n');
 }
 
+/** A cancelled gig is on again (Undo, "Put the gig back"). */
+export function deputyBackOnText(o: DeputyGigText): string {
+  return [
+    t('Hi {name}, it\'s {band}: "{event}" is back on. The details:', { name: firstName(o.deputyName), band: o.bandName, event: o.eventTitle }),
+    ...gigLines(o),
+    o.link ? t('Can you still make it? Answer here: {link}', { link: o.link }) : t('Can you still make it?'),
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 // ------------------------------------------------------------------
 // Deputies in the app (migration 086). A deputy who opens the app from
 // the reply link gets their account linked to the band's entry; the band
@@ -536,21 +557,51 @@ export const emailUrl = (email: string, subject: string, text: string) =>
  * 292 (review of #736, M3): of these withdrawn requests, those whose sub our
  * email goes to. The server never says why it does not (a limit, a changed
  * address, stopped). A failed read counts as "not emailed": the admin then
- * writes to them.
+ * writes to them. `old` (oldOffEmails, read before the withdrawal): "off"
+ * emails that are not this one; null, unread: nobody counts as emailed.
  */
-export async function emailedRequests(requestIds: string[]): Promise<Set<string>> {
-  if (requestIds.length === 0) return new Set();
+export async function emailedRequests(requestIds: string[], old: OldOffEmails = new Map()): Promise<Set<string>> {
+  if (!old) return new Set();
+  const rows = await latestSubEmails(requestIds, OFF_EMAILS);
+  return new Set([...(rows ?? [])].filter(([id, v]) => v.emailed && v.at !== old.get(id)).map(([id]) => id));
+}
+/** The emails that say a gig is off. */
+const OFF_EMAILS = ['withdrawn', 'cancelled'];
+
+/** By request: when we emailed "off" to a sub who has heard "on" from the admin since. Null: unread. */
+export type OldOffEmails = ReadonlyMap<string, string> | null;
+
+/**
+ * Read before a gig is called off (again) or a request withdrawn: off, back on
+ * and off again within 10 minutes sends no second "off". It matters only to a
+ * sub whose last change we refused to email (the admin wrote "it's on"); one
+ * whose "back on" never left still knows it is off.
+ */
+export async function oldOffEmails(requestIds: string[]): Promise<OldOffEmails> {
+  if (requestIds.length === 0) return new Map();
+  const [off, changed] = await Promise.all([latestSubEmails(requestIds, OFF_EMAILS), latestSubEmails(requestIds, ['changed'])]);
+  if (!off || !changed) return null;
+  return new Map([...off].filter(([id, v]) => v.emailed && changed.get(id)?.emailed === false).map(([id, v]) => [id, v.at]));
+}
+
+export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;
+
+/** The latest email of these kinds asked for each request, sent or refused. Null: they could not be read. */
+export async function latestSubEmails(requestIds: string[], kinds: string[]): Promise<SubEmailResults | null> {
+  const latest: SubEmailResults = new Map();
   try {
-    const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds });
-    if (error) return new Set();
-    const latest = new Map<string, { at: string; emailed: boolean }>();
-    for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
-      if (r.kind !== 'withdrawn' && r.kind !== 'cancelled') continue;
-      const seen = latest.get(r.request_id);
-      if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+    // The server answers for 200 requests at a time.
+    for (let i = 0; i < requestIds.length; i += 200) {
+      const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds.slice(i, i + 200) });
+      if (error) return null;
+      for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
+        if (!kinds.includes(r.kind)) continue;
+        const seen = latest.get(r.request_id);
+        if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+      }
     }
-    return new Set([...latest].filter(([, v]) => v.emailed).map(([id]) => id));
+    return latest;
   } catch {
-    return new Set();
+    return null;
   }
 }

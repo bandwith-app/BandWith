@@ -5,6 +5,7 @@ import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
+import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
@@ -169,13 +170,21 @@ export function useOverviewEdit(opts: {
         }
         if (eventPatch) onPatched(eventDataPatch(eventPatch, event) as Partial<EventData>);
         reloadMembers();
+        // Filled in by hand: "Lineup not saved" must not write the old one back.
+        dropUnsavedPart(event.eventId, 'lineup');
+        if (res.invitesFailed) {
+          haptic.confirm();
+          onToast?.(t('Lineup saved, but the invites were not sent.'), 'error');
+          onSaved?.();
+          return null;
+        }
         done(res.offline, res.online);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the lineup.'));
       }
     },
-    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t],
+    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t, onToast, onSaved],
   );
 
   const saveTasks = useCallback<OverviewEditApi['saveTasks']>(
@@ -184,6 +193,8 @@ export function useOverviewEdit(opts: {
       try {
         const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title);
         if (res.error) return userMessage(res.error, t('Could not save the tasks.'));
+        // The kept to-dos typed again by hand: Try again would add them twice.
+        tasksSavedByHand(event.eventId, drafts.map((d) => d.title));
         reloadTasks();
         done(res.offline);
         return null;

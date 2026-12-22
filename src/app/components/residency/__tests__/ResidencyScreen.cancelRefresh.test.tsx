@@ -17,6 +17,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   listDeputyRequests: (...a: unknown[]) => subs.requests(...a),
   listDeputies: (...a: unknown[]) => subs.list(...a),
   emailedRequests: (...a: unknown[]) => subs.emailed(...a),
+  oldOffEmails: async () => new Map(),
 }));
 vi.mock('@/lib/services/residency', () => ({
   loadResidency: (...a: unknown[]) => svc.load(...a),
@@ -56,27 +57,32 @@ beforeEach(() => {
 // Security review of #736, M3: calling off a night reads the result of our email.
 describe('cancelling a night: the subs our email did not reach', () => {
   const ivo = { id: 'd1', name: 'Ivo M.', phone: null, email: 'ivo@example.com', user_id: null };
+  const onNotify = vi.fn();
   const cancelNight = async () => {
+    onNotify.mockReset();
     svc.load.mockResolvedValue({ data: data(VARY), error: null });
     svc.cancel.mockResolvedValue({ error: null });
     subs.requests.mockResolvedValue({ data: [{ id: 'r1', event_id: 'n1', deputy_id: 'd1', deputy_name: 'Ivo M.', status: 'available', role: 'Bass', token: 't' }], error: null });
     subs.list.mockResolvedValue({ data: [ivo], error: null });
-    render(<ResidencyScreen seriesId="s1" isAdmin bandName="The Hudson Line" currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} today="2026-11-20" />);
+    render(<ResidencyScreen seriesId="s1" isAdmin bandName="The Hudson Line" currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} onNotify={onNotify} today="2026-11-20" />);
     const rows = await screen.findAllByTestId('residency-night');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));
-    await waitFor(() => expect(subs.emailed).toHaveBeenCalledWith(['r1']));
+    await waitFor(() => expect(subs.emailed).toHaveBeenCalledWith(['r1'], new Map()));
   };
 
   it('not emailed: listed with the message ready', async () => {
     await cancelNight();
     expect(await screen.findByText('We didn’t email Ivo M. Tell them the gig is off.')).toBeTruthy();
+    // Nothing over the sheet; the row offers Put it back (99).
+    expect(onNotify).not.toHaveBeenCalled();
   });
 
   it('emailed: nothing to do', async () => {
     subs.emailed.mockResolvedValue(new Set(['r1']));
     await cancelNight();
     expect(screen.queryByRole('group', { name: 'Message Ivo M.' })).toBeNull();
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Nov 27 cancelled', expect.objectContaining({ label: 'Undo' })));
   });
 });
 

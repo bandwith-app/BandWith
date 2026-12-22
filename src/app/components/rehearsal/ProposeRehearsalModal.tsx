@@ -33,6 +33,8 @@ interface ProposeRehearsalModalProps {
   userId: string;
   onSuccess?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
+  /** Opened from a day of the calendar (YYYY-MM-DD): its weekday starts picked (Dec 20 feedback 83). */
+  initialDay?: string | null;
 }
 
 export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
@@ -43,6 +45,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
   userId,
   onSuccess,
   onShowToast,
+  initialDay,
 }) => {
   const t = useT();
   const [loadingEligibility, setLoadingEligibility] = useState(true);
@@ -114,6 +117,12 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
       mounted = false;
     };
   }, [isOpen, bandId, userId]);
+
+  useEffect(() => {
+    if (!isOpen || !initialDay || !/^\d{4}-\d{2}-\d{2}$/.test(initialDay)) return;
+    const weekday = new Date(`${initialDay}T12:00:00`).getDay();
+    setSelectedDays([DAYS_OF_WEEK[(weekday + 6) % 7].key]);
+  }, [isOpen, initialDay]);
 
   const toggleDay = (dayKey: string) => {
     setSelectedDays((prev) =>

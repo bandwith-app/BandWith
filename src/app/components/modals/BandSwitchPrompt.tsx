@@ -39,6 +39,10 @@ const switchSentence = (t: ReturnType<typeof useT>, action: string, band: string
       return t('To restore this date, switch to {band} first.', { band });
     case 'cancel this date':
       return t('To cancel this date, switch to {band} first.', { band });
+    case 'cancel this gig':
+      return t('To cancel this gig, switch to {band} first.', { band });
+    case 'put this gig back':
+      return t('To put this gig back, switch to {band} first.', { band });
     case 'prepare a contract':
       return t('To prepare a contract, switch to {band} first.', { band });
     case 'confirm this quote':

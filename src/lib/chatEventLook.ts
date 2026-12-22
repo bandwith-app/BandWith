@@ -19,7 +19,8 @@ export interface ChatEventInfo {
   recurrence_rule?: unknown;
 }
 
-export type ChatEventKind = Exclude<EventKind, 'past'>;
+/** 'past': a cancelled gig, neutral as everywhere else (a gone-by event keeps its kind, desaturated). */
+export type ChatEventKind = EventKind;
 
 export interface ChatEventLook {
   kind: ChatEventKind;

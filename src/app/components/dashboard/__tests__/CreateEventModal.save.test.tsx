@@ -189,8 +189,8 @@ describe('the admin on the lineup', () => {
   ];
   const lineupDraft = {
     ...draft,
-    // Who's playing is the second (last) step of the phone wizard.
-    state: { ...draft.state, step: 1, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
+    // Who and fees is the third step of the phone wizard (Dec 20 feedback 96).
+    state: { ...draft.state, step: 2, wizard: 4, selectedMembers: ['bm-me', 'bm-2'], memberFees: { 'bm-me': '100', 'bm-2': '100' } },
   };
   const row = (name: RegExp) => screen.getAllByRole('checkbox').find((el) => name.test(el.textContent || ''))!;
 
@@ -202,6 +202,7 @@ describe('the admin on the lineup', () => {
     expect(me.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(me);
     expect(row(/Ada Admin/).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
@@ -228,5 +229,23 @@ describe('the admin on the lineup', () => {
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(sent.members).toEqual([]);
     expect(sent._lineupCleared).toBe(true);
+  });
+});
+
+// Re-review M1: both lineup reads failed as the form opened. What the form
+// started with is still sent, so a save removes only who was taken off it;
+// without it the save removed everyone not in the form.
+describe('editing when the lineup could not be read (#118)', () => {
+  it('sends the lineup the form started with, and says it was not read', async () => {
+    for (const memberUserIds of [[], ['u-2']]) {
+      const onCreate = vi.fn(async () => true);
+      render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, memberUserIds, lineupKnown: false }} currentUserId="me" />);
+      fireEvent.click(screen.getByText('Save changes'));
+      await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+      const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
+      expect(sent._loadedMemberIds).toEqual(memberUserIds);
+      expect(sent._lineupKnown).toBe(false);
+      cleanup();
+    }
   });
 });

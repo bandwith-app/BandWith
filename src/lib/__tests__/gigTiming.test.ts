@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timelineDates, gigEndsAt, isGigOver, isLiveDay } from '../gigTiming';
+import { timelineDates, gigEndsAt, isGigOver, isLiveDay, wallClockIn } from '../gigTiming';
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi, 0, 0);
 
@@ -55,5 +55,18 @@ describe('gigTiming', () => {
     expect(isLiveDay(late, at(2026, 12, 13, 1, 30))).toBe(true);
     expect(isLiveDay(late, at(2026, 12, 13, 2, 0))).toBe(false);
     expect(isLiveDay({ date: '2026-12-12', start: '18:00', end: '20:00' }, at(2026, 12, 13, 1))).toBe(false);
+  });
+});
+
+describe('wallClockIn (the band’s clock, as the server’s bw_event_over)', () => {
+  const now = new Date('2026-12-13T08:00:00Z');
+  it('reads the wall clock of the zone as local fields', () => {
+    expect(wallClockIn('Pacific/Honolulu', now)).toEqual(new Date(2026, 11, 12, 22, 0, 0));
+    expect(isGigOver({ date: '2026-12-12' }, wallClockIn('Pacific/Honolulu', now))).toBe(false);
+    expect(isGigOver({ date: '2026-12-12' }, wallClockIn('Europe/Rome', now))).toBe(true);
+  });
+  it('no zone or an unknown one: New York, as the server', () => {
+    expect(wallClockIn(null, now)).toEqual(new Date(2026, 11, 13, 3, 0, 0));
+    expect(wallClockIn('Not/AZone', now)).toEqual(new Date(2026, 11, 13, 3, 0, 0));
   });
 });

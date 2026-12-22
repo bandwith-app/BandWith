@@ -102,8 +102,9 @@ test.describe('member, no signal', () => {
     // The invitation again, from the inbox.
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
     await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
-    // Its Going opens the answer sheet with Going picked.
-    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    // Case 298: the no waits on this phone and the invite says so; Change your answer opens the sheet.
+    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toBeVisible();
+    await app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first().click();
     sheet = sheetOf(app);
     await expect(sheet).toBeVisible();
     await app.settle();

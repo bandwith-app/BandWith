@@ -15,6 +15,8 @@ export function useLineupSoFar(
   eventId: string | null | undefined,
   bandId: string | null | undefined,
   viewerId: string | null | undefined,
+  /** Bumped after an answer: read again, the lineup on screen staying until it is (review of #734, H2). */
+  version = 0,
 ): LineupSummary | null {
   const t = useT();
   const bandCtx = useOptionalBand();
@@ -39,6 +41,8 @@ export function useLineupSoFar(
   useEffect(() => {
     setRows(null);
     setExtraNames(new Map());
+  }, [eventId]);
+  useEffect(() => {
     if (!eventId) return;
     let cancelled = false;
     (async () => {
@@ -49,7 +53,7 @@ export function useLineupSoFar(
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, version]);
 
   // People no longer on the roster: look up their name once.
   const missingKey = (rows || [])

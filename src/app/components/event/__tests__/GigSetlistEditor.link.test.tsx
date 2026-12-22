@@ -43,6 +43,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { GigSetlistEditor, useGigSetlistDraft, type GigSetlistDraft } from '../GigSetlistEditor';
+import { keepUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
 
 const picked = [{ id: 'S', title: 'Superstition', artist: 'Stevie Wonder' }];
 
@@ -153,5 +154,18 @@ describe('Picking a saved setlist with no songs says so (case 250)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start from a saved setlist' }));
     fireEvent.click(await screen.findByText('Rooftop set'));
     expect(await screen.findByText('“Rooftop set” has no songs yet.')).toBeTruthy();
+  });
+});
+
+// R3: a setlist saved by hand, then Try again linked the wizard's one over it.
+describe('a setlist saved by hand', () => {
+  it('the one kept for Try again is dropped', async () => {
+    keepUnsavedParts('gig-1', [{ key: 'setlist', retry: async () => true }]);
+    svc.link.mockReturnValue({ data: [{ id: 'gig-1' }], error: null });
+    const { result } = hook();
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(unsavedParts('gig-1')).toEqual([]);
   });
 });

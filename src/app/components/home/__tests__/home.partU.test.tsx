@@ -64,7 +64,7 @@ describe('Your turn', () => {
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
     fireEvent.click(vote);
     expect(h.onVote).toHaveBeenCalledWith('poll1');
-    fireEvent.click(within(list).getByRole('button', { name: 'Answer: Possible gig' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'Answer: Possible gig · B' }));
     expect(h.onOpenHold).toHaveBeenCalledWith('e2');
     fireEvent.click(within(list).getByRole('button', { name: 'Build poll: Rehearsal proposal' }));
     expect(h.onBuildPoll).toHaveBeenCalledWith('poll2');

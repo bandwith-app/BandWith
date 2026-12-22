@@ -31,6 +31,13 @@ describe('calendar visibility (calendar and its search)', () => {
     expect(canSeeEvent({ eventId: 'declined', band_id: 'A', status: 'CONFIRMED' }, ctx)).toBe(false);
   });
 
+  it('a cancelled gig made from a quote (quote_id set) is a gig: members on it still see it (review B1)', () => {
+    // Even if a stale status says QUOTE, `cancelled` wins, as on the server.
+    expect(canSeeEvent({ eventId: 'onIt', band_id: 'M', status: 'QUOTE', cancelled: true }, ctx)).toBe(true);
+    expect(canSeeEvent({ eventId: 'onIt', band_id: 'M', status: 'DRAFT', cancelled: true }, ctx)).toBe(true);
+    expect(canSeeEvent({ eventId: 'notOnIt', band_id: 'M', status: 'QUOTE', cancelled: true }, ctx)).toBe(false);
+  });
+
   it('keeps own personal gigs and pending offline rows', () => {
     expect(canSeeEvent({ eventId: 'x', band_id: null, createdBy: ME }, ctx)).toBe(true);
     expect(canSeeEvent({ band_id: 'M', status: 'CONFIRMED' }, ctx)).toBe(true);

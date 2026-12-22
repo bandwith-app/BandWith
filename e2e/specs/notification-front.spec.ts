@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import type { NotificationTarget } from '../../src/lib/notificationRouting';
 import { keepEditing, question } from '../support/b2';
-import { eventDetail, openCreate, openEvent, openEventOptions, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack, toGigCheckStep } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
 import { openRepertoire, openSong, songPage } from '../support/songs';
@@ -244,6 +244,26 @@ for (const tag of ['', ' @duo-book'])
     await tap({ screen: 'bandFiles' }, bandFiles(app), 'Band files over a gig');
     await bandFiles(app).getByRole('button', { name: /^(Back|Go back)/ }).first().or(vis(app.page.getByRole('button', { name: app.t('Back'), exact: true }))).first().click();
     await front(wedding, 'its own arrow: the gig');
+
+    // Tapped while a new gig is being saved (#760): it waits for the save, with no question, then opens; Back is Home.
+    await start();
+    await openCreate(app, 'New gig');
+    await pickGigDate(app);
+    await toGigCheckStep(app);
+    const events = (await app.readDb()).events.length;
+    await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 2500 })));
+    await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
+    await push(app, gig);
+    await expect(eventDetail(app).filter({ hasText: SEED.wedding }), 'the save goes first').toHaveCount(0);
+    await expect.poll(async () => {
+      expect(await question(app, 'Save as a draft?').count(), 'no question while it saves').toBe(0);
+      return inFront(wedding);
+    }, { message: 'the gig tapped during the save', timeout: 20_000 }).toBe(true);
+    await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
+    expect((await app.readDb()).events.length, 'the new gig is saved').toBe(events + 1);
+    await app.settle();
+    await systemBack(app);
+    await front(home(app), 'Back: Home');
   });
 
 test('Live: every notification asks; Stay keeps Live as it is and leaves it unread, Leave reads it', async ({ app }) => {

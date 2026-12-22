@@ -31,7 +31,7 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, event_type text, title text, event_date date, date date, start_time time, time time,
-  end_time time, load_in_time time, soundcheck_time time, venue_name text, venue text, venue_city text);
+  end_time time, load_in_time time, soundcheck_time time, venue_name text, venue text, venue_city text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.contracts (id uuid PRIMARY KEY, band_id uuid, event_id uuid, type text, title text, version int, content text,
   event_name text, event_date date, view_token text, status text, sent_at timestamptz, viewed_at timestamptz, updated_at timestamptz);
 CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
@@ -174,6 +174,9 @@ ok(copy?.input_details?.['ch-0']?.notes === 'Inside the kick' && copy?.plot_extr
 ok(copy?.mixer === 'XR18' && copy?.band_brings?.[0] === 'Backline' && copy?.venue_provides?.[0] === 'PA', 'and the mixer and who brings what');
 ok(copy?.venue_agreed === false && JSON.stringify(copy?.show_info) === '{}', "but nothing of one gig (venue agreed, day of show)");
 ok(copy?.band_id === BAND, 'on the same band');
+// The app's Try again replaces the copy only while it has the gig's creation time (#742 T1).
+const madeTogether = await db.query(`SELECT s.updated_at = e.created_at AS same FROM public.event_stage s JOIN public.events e ON e.id = s.event_id WHERE e.id = $1`, [GIG2]);
+ok(madeTogether.rows[0]?.same === true, "an untouched copy has the gig's creation time");
 
 // …a rehearsal and a personal gig do not.
 await db.query(`INSERT INTO public.events (id, band_id, event_type, title) VALUES ($1, $2, 'rehearsal', 'Rehearsal')`, [REH, BAND]);
