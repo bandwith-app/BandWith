@@ -427,7 +427,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Chaque membre invité à voter reçoit une notification « Vote pour les horaires de répétition » et un push. Le sondage apparaît sur l’accueil dans **À vous** comme **Choisissez la date de répétition**, et dans le **Calendrier** sous **Planification des répétitions** comme **Sondage · Actif**. Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer un second sondage.",
+          text: "Chaque membre invité à voter reçoit une notification « Vote pour les horaires de répétition » et un push. Le sondage apparaît sur l’accueil dans **À vous** comme **Choisissez la date de répétition**, et dans le **Calendrier** sous **Planification des répétitions** comme **Sondage · Actif**.",
         },
         {
           type: "p",
@@ -442,6 +442,7 @@ const together: AreaText = {
             "Le même jour et la même heure de début ajoutés deux fois : « Ce créneau est déjà ajouté. »",
           ],
         },
+        { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer un second sondage." },
         {
           type: "devices",
           rows: [

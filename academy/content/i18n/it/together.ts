@@ -427,7 +427,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Ogni membro chiamato a votare riceve una notifica e una push “Vota gli orari della prova”. Il sondaggio compare nella Home in **Tocca a te** come **Scegli la data della prova**, e nel **Calendario** sotto **Organizzazione prove** come **Sondaggio · Attivo**. Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare un secondo sondaggio.",
+          text: "Ogni membro chiamato a votare riceve una notifica e una push “Vota gli orari della prova”. Il sondaggio compare nella Home in **Tocca a te** come **Scegli la data della prova**, e nel **Calendario** sotto **Organizzazione prove** come **Sondaggio · Attivo**.",
         },
         {
           type: "p",
@@ -442,6 +442,7 @@ const together: AreaText = {
             "Lo stesso giorno e orario di inizio aggiunti due volte: “Questo orario è già stato aggiunto.”",
           ],
         },
+        { type: "p", text: "Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare un secondo sondaggio." },
         {
           type: "devices",
           rows: [

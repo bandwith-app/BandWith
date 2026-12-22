@@ -1304,8 +1304,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Anche un’attività rimasta nel campo quando salvi viene salvata. Per cambiare una lista, tocca **⋯** > **Modifica** e **Salva modifiche**. **⋯** > **Duplica** la copia." },
-        { type: "p", text: "Chiudere una lista con modifiche non salvate chiede prima: **Salvare questa lista?** se è nuova, **Salvare le modifiche?** se la stai modificando." },
         { type: "note", tone: "warning", text: "**Elimina** cancella la lista per tutta la band. “Gli eventi già creati mantengono le loro attività.”" },
+        { type: "p", text: "Chiudere una lista con modifiche non salvate chiede prima: **Salvare questa lista?** se è nuova, **Salvare le modifiche?** se la stai modificando." },
       ],
     },
     {

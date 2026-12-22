@@ -1312,8 +1312,8 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'A task still in the field when you save is saved too. To change a list, tap **⋯** > **Edit** and **Save changes**. **⋯** > **Duplicate** copies it.' },
-        { type: 'p', text: 'Closing a list with changes not saved asks first: **Save this list?** for a new one, **Save your changes?** for one you are editing.' },
         { type: 'note', tone: 'warning', text: '**Delete** removes the list for the whole band. "Events already created keep their tasks."' },
+        { type: 'p', text: 'Closing a list with changes not saved asks first: **Save this list?** for a new one, **Save your changes?** for one you are editing.' },
       ],
     },
     {

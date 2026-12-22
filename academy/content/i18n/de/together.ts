@@ -427,7 +427,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**. Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne eine zweite Umfrage anzulegen.",
+          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**.",
         },
         {
           type: "p",
@@ -442,6 +442,7 @@ const together: AreaText = {
             "Denselben Tag mit derselben Startzeit zweimal hinzufügen: „Dieser Termin ist bereits hinzugefügt.“",
           ],
         },
+        { type: "p", text: "Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne eine zweite Umfrage anzulegen." },
         {
           type: "devices",
           rows: [

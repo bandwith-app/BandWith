@@ -1304,8 +1304,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Uma tarefa que ainda estiver no campo quando você salvar também é salva. Para mudar uma lista, toque em **⋯** > **Editar** e em **Salvar alterações**. **⋯** > **Duplicar** faz uma cópia." },
-        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando." },
         { type: "note", tone: "warning", text: "**Excluir** remove a lista para toda a banda. “Os eventos já criados mantêm suas tarefas.”" },
+        { type: "p", text: "Fechar uma lista com mudanças não salvas pergunta antes: **Salvar esta lista?** se for nova, **Salvar as alterações?** se você estiver editando." },
       ],
     },
     {

@@ -434,7 +434,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.',
+          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**.',
         },
         {
           type: 'p',
@@ -449,6 +449,7 @@ const together: AreaModule = {
             'Adding the same day and start time twice: "This slot is already added."',
           ],
         },
+        { type: 'p', text: 'If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.' },
         {
           type: 'devices',
           rows: [

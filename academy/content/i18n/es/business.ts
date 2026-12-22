@@ -1295,8 +1295,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una tarea que siga en el campo al guardar también se guarda. Para cambiar una lista, toca **⋯** > **Editar** y **Guardar cambios**. **⋯** > **Duplicar** la copia." },
-        { type: "p", text: "Cerrar una lista con cambios sin guardar pregunta antes: **¿Guardar esta lista?** si es nueva, **¿Guardar los cambios?** si la estás editando." },
         { type: "note", tone: "warning", text: "**Eliminar** quita la lista para toda la banda. «Los eventos ya creados conservan sus tareas.»" },
+        { type: "p", text: "Cerrar una lista con cambios sin guardar pregunta antes: **¿Guardar esta lista?** si es nueva, **¿Guardar los cambios?** si la estás editando." },
       ],
     },
     {

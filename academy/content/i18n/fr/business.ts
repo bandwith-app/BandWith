@@ -1304,8 +1304,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Une tâche encore dans le champ au moment de l’enregistrement est enregistrée aussi. Pour modifier une liste, touche **⋯** > **Modifier** puis **Enregistrer les modifications**. **⋯** > **Dupliquer** la copie." },
-        { type: "p", text: "Fermer une liste sans enregistrer demande d’abord : **Enregistrer cette liste ?** pour une nouvelle, **Enregistrer les modifications ?** pour une liste que tu modifies." },
         { type: "note", tone: "warning", text: "**Supprimer** retire la liste pour tout le groupe. « Les événements déjà créés gardent leurs tâches. »" },
+        { type: "p", text: "Fermer une liste sans enregistrer demande d’abord : **Enregistrer cette liste ?** pour une nouvelle, **Enregistrer les modifications ?** pour une liste que tu modifies." },
       ],
     },
     {

@@ -427,7 +427,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Cada membro chamado a votar recebe uma notificação “Vote nos horários do ensaio” e um push. A enquete aparece na tela Início, em **Sua vez**, como **Escolha a data do ensaio**, e no **Calendário**, em **Organização de ensaios**, como **Enquete · Ativa**. Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra enquete.",
+          text: "Cada membro chamado a votar recebe uma notificação “Vote nos horários do ensaio” e um push. A enquete aparece na tela Início, em **Sua vez**, como **Escolha a data do ensaio**, e no **Calendário**, em **Organização de ensaios**, como **Enquete · Ativa**.",
         },
         {
           type: "p",
@@ -442,6 +442,7 @@ const together: AreaText = {
             "Adicionar o mesmo dia e horário de início duas vezes: “Esse horário já foi adicionado.”",
           ],
         },
+        { type: "p", text: "Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra enquete." },
         {
           type: "devices",
           rows: [

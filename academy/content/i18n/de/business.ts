@@ -1303,8 +1303,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Eine Aufgabe, die beim Speichern noch im Feld steht, wird mitgespeichert. Um eine Liste zu ändern, tippe auf **⋯** > **Ändern** und dann auf **Änderungen sichern**. **⋯** > **Duplizieren** kopiert sie." },
-        { type: "p", text: "Schließt du eine Liste mit ungespeicherten Änderungen, fragt die App zuerst: **Diese Liste speichern?** bei einer neuen, **Änderungen speichern?** bei einer, die du bearbeitest." },
         { type: "note", tone: "warning", text: "**Löschen** entfernt die Liste für die ganze Band. „Bereits erstellte Termine behalten ihre Aufgaben.“" },
+        { type: "p", text: "Schließt du eine Liste mit ungespeicherten Änderungen, fragt die App zuerst: **Diese Liste speichern?** bei einer neuen, **Änderungen speichern?** bei einer, die du bearbeitest." },
       ],
     },
     {
