@@ -1366,11 +1366,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       ...(riderOff
         ? {}
         : riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
-        ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
-        : riderAllowed && draftStage.pending
-          ? // Phone wizard, solo gig: its own setup over the band rider's copy (208).
-            { _stage: draftStage.pending, _createRider: false }
-          : {}),
+          ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
+          : riderAllowed && draftStage.pending
+            ? // Phone wizard, solo gig: its own setup over the band rider's copy (208).
+              { _stage: draftStage.pending, _createRider: false }
+            : {}),
       ...(isEditing && editingEvent
         ? {
             _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id,
