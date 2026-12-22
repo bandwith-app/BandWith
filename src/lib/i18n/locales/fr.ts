@@ -7386,6 +7386,22 @@ const dict: Dictionary = {
   "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossible de lire ce fichier OneDrive. Dans OneDrive, partage-le avec « Toute personne disposant du lien », ou ajoute l’enregistrement (MP3, M4A…) au morceau.",
   "Tap a name above first, then their lines": "Touche d’abord un nom ci-dessus, puis ses lignes",
   "This device shows PDF scores in its own viewer.": "Cet appareil affiche les partitions PDF dans sa propre visionneuse.",
+  "Your draft": "Ton brouillon",
+  "The song changed since you wrote this draft.": "Le morceau a changé depuis que tu as écrit ce brouillon.",
+  "Use it to go on from your version, or delete it and start from the song as it is now. Nothing is sent until you send it.": "Utilise-le pour continuer à partir de ta version, ou supprime-le et pars du morceau tel qu’il est maintenant. Rien ne part tant que tu n’envoies pas.",
+  "Use my draft": "Utiliser mon brouillon",
+  "Delete the draft": "Supprimer le brouillon",
+  "Nothing accepted yet": "Rien n’est encore accepté",
+  "The song changed meanwhile": "Le morceau a changé entre-temps",
+  "Keep the song as it is now": "Garder le morceau tel quel",
+  "Use the suggestion": "Utiliser la suggestion",
+  "Use your version": "Utiliser ta version",
+  "Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.": "Quelqu’un a enregistré ce morceau après que tu as ouvert la suggestion. Compare les deux versions et choisis. Si tu gardes le morceau, la suggestion reste en attente.",
+  "The two versions": "Les deux versions",
+  "The song now": "Le morceau maintenant",
+  "Your version": "Ta version",
+  "The suggestion": "La suggestion",
+  "This score is a link to another site.": "Cette partition est un lien vers un autre site.",
 };
 
 export default dict;

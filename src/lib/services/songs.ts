@@ -250,12 +250,19 @@ const withoutSource = <T extends Record<string, unknown>>(row: T): Omit<T, 'sour
 /**
  * Inserts song rows and returns them. Rows carry `source` (199); until 199
  * is on the database the insert is sent again without it, so saving a song
- * never fails on the new column.
+ * never fails on the new column. `again`: the rows have ids made on the
+ * device and may be there already (a lost answer): those are left as they
+ * are and not returned.
  */
-export async function insertSongRows(rows: Record<string, unknown>[]): Promise<{ data: Song[] | null; error: any }> {
-  const first = await supabase.from('songs').insert(rows as any[]).select();
+export async function insertSongRows(rows: Record<string, unknown>[], again = false): Promise<{ data: Song[] | null; error: any }> {
+  const write = (r: Record<string, unknown>[]) =>
+    (again
+      ? supabase.from('songs').upsert(r as any[], { onConflict: 'id', ignoreDuplicates: true })
+      : supabase.from('songs').insert(r as any[])
+    ).select();
+  const first = await write(rows);
   if (first.error && isMissingSourceColumn(first.error) && rows.some((r) => 'source' in r)) {
-    return supabase.from('songs').insert(rows.map(withoutSource) as any[]).select();
+    return write(rows.map(withoutSource)) as unknown as Promise<{ data: Song[] | null; error: any }>;
   }
   return first as { data: Song[] | null; error: any };
 }
@@ -421,10 +428,15 @@ export const getSongUsage = async (songId: string): Promise<{ setlists: string[]
   }
 };
 
-/** Songs from a file (CSV/TXT list): marked as an import. */
+/**
+ * Songs from a file (CSV/TXT list): marked as an import. With `again` (Try
+ * again after a failure) the songs carry ids made on the device, and the ones
+ * that went in the first time are not added twice (audit of #725, M3).
+ */
 export const bulkCreateSongs = async (
   bandId: string,
-  songs: Omit<Song, 'id' | 'band_id' | 'created_at' | 'updated_at'>[]
+  songs: (Omit<Song, 'id' | 'band_id' | 'created_at' | 'updated_at'> & { id?: string })[],
+  again = false,
 ): Promise<{ data: Song[] | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -437,6 +449,7 @@ export const bulkCreateSongs = async (
         band_id: bandId,
         added_by: user.id,
       })),
+      again,
     );
 
     if (error) throw error;

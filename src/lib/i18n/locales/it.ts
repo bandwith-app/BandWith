@@ -7386,6 +7386,22 @@ const dict: Dictionary = {
   "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossibile riprodurre questo file OneDrive. In OneDrive condividilo come “Chiunque abbia il link”, oppure carica la registrazione (MP3, M4A…) sul brano.",
   "Tap a name above first, then their lines": "Tocca prima un nome qui sopra, poi le sue righe",
   "This device shows PDF scores in its own viewer.": "Questo dispositivo mostra gli spartiti PDF nel suo visualizzatore.",
+  "Your draft": "La tua bozza",
+  "The song changed since you wrote this draft.": "Il brano è cambiato da quando hai scritto questa bozza.",
+  "Use it to go on from your version, or delete it and start from the song as it is now. Nothing is sent until you send it.": "Usala per continuare dalla tua versione, oppure eliminala e parti dal brano com’è adesso. Non parte nulla finché non invii.",
+  "Use my draft": "Usa la mia bozza",
+  "Delete the draft": "Elimina la bozza",
+  "Nothing accepted yet": "Nulla è stato ancora accettato",
+  "The song changed meanwhile": "Il brano è cambiato nel frattempo",
+  "Keep the song as it is now": "Tieni il brano com’è adesso",
+  "Use the suggestion": "Usa il suggerimento",
+  "Use your version": "Usa la tua versione",
+  "Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.": "Qualcuno ha salvato questo brano dopo che hai aperto il suggerimento. Confronta le due versioni e scegli. Se tieni il brano, il suggerimento resta in attesa.",
+  "The two versions": "Le due versioni",
+  "The song now": "Il brano adesso",
+  "Your version": "La tua versione",
+  "The suggestion": "Il suggerimento",
+  "This score is a link to another site.": "Questa partitura è un link a un altro sito.",
 };
 
 export default dict;

@@ -56,6 +56,8 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
     };
   }, [score, userId, songId]);
   const kind = scoreKind(score);
+  // Only the band's own files are drawn in the page: a link to another site opens outside (audit of #725, L2).
+  const ownFile = score.startsWith('sb://');
   const open = async () => {
     setProblem(null);
     const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
@@ -72,7 +74,7 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
         </div>
       ) : url && kind === 'image' ? (
         <img src={url} alt={label} className="w-full h-auto rounded-[12px] bg-white" />
-      ) : url && inlinePdf() ? (
+      ) : url && ownFile && inlinePdf() ? (
         <>
           <iframe src={url} title={label} className="w-full rounded-[12px] bg-white border-0" style={{ height: 'max(70vh, 480px)' }} />
           {/* A phone's browser may show only page 1 of a PDF, or none: its own viewer is always one tap away. */}
@@ -84,7 +86,7 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
         <div className="flex flex-col items-start gap-3 rounded-[20px] bg-card text-card-foreground p-4">
           <FileText className="w-6 h-6" aria-hidden />
           <p className="bw-body-md">
-            {url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
+            {url && !ownFile ? t('This score is a link to another site.') : url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
           </p>
           <PillButton size="md" fullWidth={false} onClick={() => void open()}>
             {t('Open the score')}

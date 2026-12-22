@@ -41,6 +41,7 @@ import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { newLocalId } from '@/lib/sessionUser';
 import { CHART_OFFLINE_MISSING, openBandChart } from '@/lib/bandChartOpen';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import {
@@ -583,7 +584,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
-  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList; ids: string[] } | null>(null);
+  /** The songs' ids sent by an import whose answer never came: they may be in already. */
+  const importSent = useRef<Set<string>>(new Set());
   /** The import of the ticked songs failed: said in the preview, which stays (case 65). */
   const [importError, setImportError] = useState<string | null>(null);
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
@@ -615,7 +618,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setNotice(null);
       setImportAsReady(false);
       setImportError(null);
-      setImportPreview({ fileName: file.name, list });
+      importSent.current = new Set();
+      setImportPreview({ fileName: file.name, list, ids: list.songs.map(() => newLocalId()) });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -626,11 +630,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** "Add n songs" in the preview: only the ticked ones, then Undo in the notice. */
   const confirmImport = async (ids: string[]) => {
     if (!importPreview || !selectedBand?.id) return;
-    const picked = ids.map((id) => importPreview.list.songs[Number(id)]).filter(Boolean);
+    const picked = ids.map(Number).filter((i) => importPreview.list.songs[i]);
+    const sentBefore = importSent.current;
+    const pickedIds = picked.map((i) => importPreview.ids[i]);
+    importSent.current = new Set([...sentBefore, ...pickedIds]);
     setBulkBusy(true);
     const { data, error } = await bulkCreateSongs(
       selectedBand.id,
-      picked.map((p) => ({
+      picked.map((i) => importPreview.list.songs[i]).map((p, n) => ({
+        id: pickedIds[n],
         title: p.title,
         artist: p.artist,
         key: p.key,
@@ -641,6 +649,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
+      sentBefore.size > 0,
     );
     setBulkBusy(false);
     if (error) {
@@ -650,8 +659,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImportError(null);
     setImportPreview(null);
-    const created = (data ?? []).map((s) => s.id).filter(Boolean);
-    const count = picked.length;
+    // Fewer added than sent: the first try had gone in, with everything ticked then. All of it is counted and undone.
+    const firstWentIn = sentBefore.size > 0 && (data ?? []).length < picked.length;
+    const created = firstWentIn ? [...importSent.current] : pickedIds;
+    const count = created.length;
     setNotice({
       text: count === 1 ? t('Imported {count} song.', { count }) : t('Imported {count} songs.', { count }),
       action: created.length
@@ -1610,7 +1621,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       />
       <SongChecklistSheet
         open={!!importPreview}
-        onClose={() => !bulkBusy && setImportPreview(null)}
+        onClose={() => {
+          if (bulkBusy) return;
+          setImportPreview(null);
+          // A failed import may have gone in: the list shows it, and the same file isn't added twice.
+          if (importSent.current.size) void fetchData();
+        }}
         title={t('Import song list')}
         overline={importPreview?.fileName}
         rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, detail: [p.artist, p.key].filter(Boolean).join(' · ') || null }))}

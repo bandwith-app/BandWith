@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 
 // Dec 20 feedback, case 59: a suggested new song showed only "Includes:
 // Lyrics, Chord chart, Recording" and had to be accepted without opening any
@@ -8,7 +8,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }), useOptionalBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
-const m = vi.hoisted(() => ({ review: vi.fn(async () => ({ error: null })), openLyrics: vi.fn(), playTrack: vi.fn(async () => {}), openResource: vi.fn(async () => true) }));
+const m = vi.hoisted(() => ({ review: vi.fn(async (..._a: unknown[]) => ({ error: null }) as { error: null; conflict?: Record<string, unknown> }), openLyrics: vi.fn(), playTrack: vi.fn(async () => {}), openResource: vi.fn(async () => true) }));
 vi.mock('@/lib/services/songSuggestions', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songSuggestions')>()), reviewSongSuggestion: m.review }));
 vi.mock('@/lib/lyrics', async (orig) => ({ ...(await orig<typeof import('@/lib/lyrics')>()), openLyrics: m.openLyrics }));
 vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<typeof import('@/lib/audioPlayer')>()), playTrack: m.playTrack }));
@@ -125,5 +125,65 @@ describe('Accept with changes: Back asks before my edits go (61)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Audit of #725, M5: the other admin saved new lyrics while this suggestion was open, and Accept replaced them.
+describe('the song changed while the suggestion was open', () => {
+  const NEWER = 'Every horn a little louder\nOn the river';
+  const open = () => {
+    const onDone = vi.fn();
+    render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={vi.fn()} onDone={onDone} />);
+    return onDone;
+  };
+  const sheet = () => screen.findByRole('dialog', { name: 'The song changed meanwhile' });
+  const opts = (call: number) => m.review.mock.calls[call][2] as { seen?: unknown; applied?: unknown };
+
+  it('Accept says which lyrics it writes over; refused, both versions are shown and nothing is accepted', async () => {
+    m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: NEWER, chord_chart: null, notes: null } });
+    const onDone = open();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    expect(opts(0).seen).toEqual({ lyrics: lyricSong.lyrics });
+    const d = await sheet();
+    expect(d.textContent).toContain('On the river');
+    fireEvent.click(within(d).getByRole('button', { name: 'The suggestion' }));
+    expect(d.textContent).toContain('Every horn louder');
+    expect(onDone).not.toHaveBeenCalled();
+    // Chosen knowing both: it writes over the newer text, and only that one.
+    await act(async () => fireEvent.click(within(d).getByRole('button', { name: 'Use the suggestion' })));
+    expect(opts(1).seen).toEqual({ lyrics: NEWER });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('Keep the song as it is now: nothing sent, the page compares with the newer text', async () => {
+    m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: NEWER, chord_chart: null, notes: null } });
+    const onDone = open();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Keep the song as it is now' }));
+    expect(m.review).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Before' }));
+    expect(screen.getAllByText(/On the river/).length).toBeGreaterThan(0);
+  });
+
+  it('Accept with changes: my text stays in the box, to save or to change', async () => {
+    m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: NEWER, chord_chart: null, notes: null } });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    const box = () => screen.getByRole('textbox', { name: /Text after your changes/ }) as HTMLTextAreaElement;
+    fireEvent.change(box(), { target: { value: 'Every horn, louder' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept with these changes' })));
+    const d = await sheet();
+    fireEvent.click(within(d).getByRole('button', { name: 'Your version' }));
+    expect(d.textContent).toContain('Every horn, louder');
+    fireEvent.click(within(d).getByRole('button', { name: 'Keep the song as it is now' }));
+    expect(box().value).toBe('Every horn, louder');
+  });
+
+  it('a note accepted as it is is added on the server: nothing to compare', async () => {
+    const note = { ...correction, id: 'g3', kind: 'note', proposed: { note: 'Watch bar 8' }, original: { notes: '' } } as unknown as SongSuggestion;
+    render(<SuggestionDetail s={note} song={lyricSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    expect(opts(0).seen).toBeUndefined();
   });
 });

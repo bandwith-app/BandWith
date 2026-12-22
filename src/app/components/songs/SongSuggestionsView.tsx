@@ -39,6 +39,7 @@ import {
   getSongSuggestion,
   listSongSuggestions,
   reviewSongSuggestion,
+  type SongTexts,
   SUGGESTIONS_CHANGED,
   useSongSuggestionsScreen,
   withdrawSongSuggestion,
@@ -494,8 +495,13 @@ export const SuggestionDetail: React.FC<{
   onDone: () => void;
   /** The screen's system Back asks here first: true when it was held (edits to keep or discard). */
   leaveRef?: React.MutableRefObject<(() => boolean) | null>;
-}> = ({ s, song, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
+}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
   const t = useT();
+  /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
+  const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts } | null>(null);
+  const song = React.useMemo(() => (loadedSong && latest?.over === loadedSong ? { ...loadedSong, ...latest.texts } as SongRow : loadedSong), [loadedSong, latest]);
+  /** Accepting stopped because the song changed: both versions, to choose. */
+  const [conflict, setConflict] = React.useState<null | 'accept' | 'edit'>(null);
   const songState: SongStatus = song ? 'ok' : songStatus ?? 'gone';
   const [retryingSong, setRetryingSong] = React.useState(false);
   const retrySong = async () => {
@@ -605,13 +611,23 @@ export const SuggestionDetail: React.FC<{
         : kept != null && kept !== s.proposed.lyrics
           ? { lyrics: kept, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
           : undefined;
-    const { error: e } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
+    // The texts this writes over, as shown here: changed since, nothing is written (304).
+    const over = kind !== 'accept' && kind !== 'edit' ? null : isLyrics ? 'lyrics' : kind === 'edit' && s.kind === 'note' ? 'notes' : null;
+    const seen = song && over ? { [over]: song[over] ?? null, ...(over === 'lyrics' && hasChartChange ? { chord_chart: song.chord_chart ?? null } : {}) } : undefined;
+    const { error: e, conflict: now } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
       reason,
       applied,
       edited: kind === 'edit' || kind === 'apply',
       song: song ? { audio_url: song.audio_url, chart_url: song.chart_url } : null,
+      ...(seen ? { seen } : {}),
     });
     setBusy(null);
+    if (now && loadedSong) {
+      setLatest({ over: loadedSong, texts: now });
+      setConflict(kind as 'accept' | 'edit');
+      return;
+    }
+    setConflict(null);
     if (e) return setError(userMessage(e, t('Could not save the review.')));
     setEditing(false);
     onDone();
@@ -672,6 +688,17 @@ export const SuggestionDetail: React.FC<{
       >
         <p className="bw-body-md text-muted-foreground">{t('Your changes to this suggestion are not accepted yet. Discard them, or keep editing.')}</p>
       </BwSheet>
+      {conflict && text && (
+        <SongChangedSheet
+          now={words(text.before)}
+          mine={words(conflict === 'edit' ? edited : text.after)}
+          edited={conflict === 'edit'}
+          chart={hasChartChange}
+          busy={!!busy}
+          onUse={() => void run(conflict)}
+          onKeep={() => setConflict(null)}
+        />
+      )}
       <div className="flex flex-col gap-4 px-4 pt-2 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="bw-body-sm text-muted-foreground">
@@ -860,6 +887,57 @@ export const SuggestionDetail: React.FC<{
         />
       )}
     </>
+  );
+};
+
+/**
+ * Another admin saved the song while this suggestion was open: nothing was
+ * accepted. Both versions, to choose (audit of #725, M5).
+ */
+const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; chart: boolean; busy: boolean; onUse: () => void; onKeep: () => void }> = ({
+  now, mine, edited, chart, busy, onUse, onKeep,
+}) => {
+  const t = useT();
+  const [view, setView] = React.useState<'now' | 'mine' | 'changes'>('now');
+  const mineLabel = edited ? t('Your version') : t('The suggestion');
+  return (
+    <BwSheet
+      open
+      onClose={() => !busy && onKeep()}
+      overline={t('Nothing accepted yet')}
+      title={t('The song changed meanwhile')}
+      closeLabel={t('Close')}
+      tone="light"
+      zIndex={170}
+      portal
+      footer={
+        <div className="flex flex-col gap-2">
+          <PillButton onClick={onKeep} disabled={busy}>{t('Keep the song as it is now')}</PillButton>
+          <PillButton variant="outline" onClick={onUse} loading={busy}>
+            {edited ? t('Use your version') : t('Use the suggestion')}
+          </PillButton>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="bw-body-md text-muted-foreground">
+          {t('Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.')}
+        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('The two versions')}>
+          <Selector size="md" selected={view === 'now'} onClick={() => setView('now')}>{t('The song now')}</Selector>
+          <Selector size="md" selected={view === 'mine'} onClick={() => setView('mine')}>{mineLabel}</Selector>
+          <Selector size="md" selected={view === 'changes'} onClick={() => setView('changes')}>{t('Changes')}</Selector>
+        </div>
+        {view === 'changes' ? (
+          <DiffView diff={diffLines(now, mine)} />
+        ) : (
+          <pre className="rounded-[24px] bg-card text-card-foreground p-4 font-mono text-[14px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {(view === 'now' ? now : mine) || <span className="text-muted-foreground">{t('Empty')}</span>}
+          </pre>
+        )}
+        {chart && <p className="bw-body-sm text-muted-foreground">{t('Also replaces the song’s chord chart.')}</p>}
+      </div>
+    </BwSheet>
   );
 };
 

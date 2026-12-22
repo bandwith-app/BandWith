@@ -17,13 +17,13 @@ vi.mock('@/lib/haptics', () => ({
 }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
 
-const svc = vi.hoisted(() => ({ bulkCreateSongs: vi.fn() }));
+const svc = vi.hoisted(() => ({ bulkCreateSongs: vi.fn(), deleteSongs: vi.fn(async (ids: string[]) => ({ deleted: ids.length, error: null })) }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: [{ id: 'song-a', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Jay-Z', status: 'ready', genre: null }], error: null })),
   getSetlists: vi.fn(async () => ({ data: [], error: null })),
   getSetlist: vi.fn(), createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
-  replaceSetlistSongs: vi.fn(), bulkCreateSongs: svc.bulkCreateSongs,
+  replaceSetlistSongs: vi.fn(), bulkCreateSongs: svc.bulkCreateSongs, deleteSongs: svc.deleteSongs,
 }));
 
 globalThis.ResizeObserver = class {
@@ -69,5 +69,35 @@ describe('Import song list: a failed import can be tried again', () => {
     const rows = svc.bulkCreateSongs.mock.calls[1][1] as { title: string }[];
     expect(rows.map((r) => r.title)).toEqual(['Brooklyn Bridge', 'Queens Express']);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import song list' })).toBeNull());
+  });
+
+  // Audit of #725, M3: the songs went in, the answer was lost, and Try again added them all a second time.
+  it('the first try had gone in: nothing twice, and Undo takes them all away', async () => {
+    const table = new Set<string>();
+    let answers = 0;
+    svc.bulkCreateSongs.mockImplementation(async (_b: string, rows: { id: string }[], again?: boolean) => {
+      const added = rows.filter((r) => !(again && table.has(r.id)));
+      if (added.some((r) => !r.id || table.has(r.id))) return { data: null, error: new Error('duplicate key') };
+      added.forEach((r) => table.add(r.id));
+      answers += 1;
+      return answers === 1 ? { data: null, error: new Error('Failed to fetch') } : { data: added, error: null };
+    });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Empire State of Mind');
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    const file = new File([LIST], 'hudson-line.txt', { type: 'text/plain' });
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(LIST).buffer });
+    fireEvent.change(input, { target: { files: [file] } });
+    const preview = await screen.findByRole('dialog', { name: 'Import song list' });
+    fireEvent.click(within(preview).getByRole('button', { name: 'Add 3 songs' }));
+    const alert = await within(preview).findByRole('alert');
+    // One left out before trying again: it had gone in with the others, so it is counted and undone with them.
+    fireEvent.click(within(preview).getByRole('checkbox', { name: /Route 9 Diner/ }));
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Imported 3 songs.');
+    expect(table.size).toBe(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(svc.deleteSongs).toHaveBeenCalledTimes(1));
+    expect(new Set(svc.deleteSongs.mock.calls[0][0])).toEqual(table);
   });
 });

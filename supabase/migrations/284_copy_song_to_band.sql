@@ -8,7 +8,7 @@
 -- tables) are never read here.
 --
 -- bw_copy_song_to_band(p_song_id, p_band_id, p_audio_url, p_chart_url,
---                      p_audio_key_from, p_audio_key_to)
+--                      p_audio_key_from, p_audio_key_to, p_new_id)
 --   - the caller must be an admin of the song's band AND of the target band
 --     (42501 otherwise, the same refusal for a song that doesn't exist);
 --   - the song's own stored files are copied by the app first, into the
@@ -20,7 +20,12 @@
 --   - the copy is a new row: new id, the target band, added by the caller,
 --     never played; a suggested or archived song arrives as learning;
 --     voice parts keep only singers who are active members of the target
---     band (none left: no voice parts);
+--     band, with their labels, their order and the lines given to them by
+--     name (none left: no voice parts);
+--   - p_new_id is the copy's id, made on the device: when the answer to a
+--     copy that went through is lost, Try again sends the same id and gets
+--     the copy already made (same band, added by the caller), never a second
+--     one. An id used by any other song is refused (23505);
 --   - the shared columns are copied by name (a column added later takes
 --     its default until it is added to the list); the tempo map and the track's
 --     sections made from the original recording follow the copied one
@@ -50,7 +55,8 @@ CREATE OR REPLACE FUNCTION public.bw_copy_song_to_band(
   p_audio_url text DEFAULT NULL,
   p_chart_url text DEFAULT NULL,
   p_audio_key_from text DEFAULT NULL,
-  p_audio_key_to text DEFAULT NULL
+  p_audio_key_to text DEFAULT NULL,
+  p_new_id uuid DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -61,7 +67,7 @@ DECLARE
   v_uid uuid := auth.uid();
   v_src public.songs%ROWTYPE;
   v_row jsonb;
-  v_new uuid := gen_random_uuid();
+  v_new uuid := coalesce(p_new_id, gen_random_uuid());
   v_folder text := 'sb://song-files/' || p_band_id::text || '/';
   v_ref text;
   v_parts jsonb;
@@ -80,6 +86,11 @@ BEGIN
   IF v_src.band_id = p_band_id THEN
     RAISE EXCEPTION 'The song is already in this band' USING ERRCODE = '22023';
   END IF;
+  -- Sent again after a lost answer: the copy is already there.
+  IF p_new_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.songs c
+                                       WHERE c.id = p_new_id AND c.band_id = p_band_id AND c.added_by = v_uid) THEN
+    RETURN p_new_id;
+  END IF;
   -- The files the app copied: in the target band's own folder, or nothing.
   FOREACH v_ref IN ARRAY ARRAY[p_audio_url, p_chart_url] LOOP
     CONTINUE WHEN v_ref IS NULL;
@@ -90,18 +101,31 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Who sings what ({part: [user ids]}, 172): singers who are not active
-  -- members of the target band leave; a part left with no one goes.
+  -- Who sings what (172): the part lists ({part: [user ids]}), and the two keys that are not
+  -- lists of ids: `singers` ([{id, parts, label}], in order) and `lines` ({line: user id or 'all'}).
+  -- Singers who are not active members of the target band leave; what is left with no one goes.
   IF jsonb_typeof(to_jsonb(v_src) -> 'vocal_parts') = 'object' THEN
-    SELECT jsonb_object_agg(p.key, p.ids) INTO v_parts
-      FROM (SELECT e.key,
-                   (SELECT jsonb_agg(u.value)
-                      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE '[]'::jsonb END) u
-                     WHERE EXISTS (SELECT 1 FROM public.band_members m
-                                    WHERE m.band_id = p_band_id AND m.user_id::text = u.value #>> '{}'
-                                      AND coalesce(m.is_active, true))) AS ids
-              FROM jsonb_each(to_jsonb(v_src) -> 'vocal_parts') e) p
-     WHERE p.ids IS NOT NULL;
+    WITH m AS (
+      SELECT b.user_id::text AS id FROM public.band_members b
+       WHERE b.band_id = p_band_id AND coalesce(b.is_active, true)
+    ), e AS (
+      SELECT k.key, k.value FROM jsonb_each(to_jsonb(v_src) -> 'vocal_parts') k
+    ), kept AS (
+      SELECT e.key,
+             CASE
+               WHEN e.key = 'lines' THEN
+                 (SELECT jsonb_object_agg(l.key, l.value)
+                    FROM jsonb_each(CASE WHEN jsonb_typeof(e.value) = 'object' THEN e.value ELSE '{}'::jsonb END) l
+                   WHERE l.value #>> '{}' = 'all' OR l.value #>> '{}' IN (SELECT m.id FROM m))
+               ELSE
+                 (SELECT jsonb_agg(u.value ORDER BY u.ord)
+                    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE '[]'::jsonb END)
+                         WITH ORDINALITY u(value, ord)
+                   WHERE CASE WHEN e.key = 'singers' THEN u.value ->> 'id' ELSE u.value #>> '{}' END IN (SELECT m.id FROM m))
+             END AS val
+        FROM e
+    )
+    SELECT jsonb_object_agg(kept.key, kept.val) INTO v_parts FROM kept WHERE kept.val IS NOT NULL;
     v_parts := coalesce(v_parts, 'null'::jsonb);
   END IF;
 
@@ -161,7 +185,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid) TO authenticated;
 
 COMMIT;

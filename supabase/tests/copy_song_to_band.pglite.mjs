@@ -9,7 +9,10 @@
 //   2. the stored files: the refs the app copied into the target folder are
 //      used; with none, a stored file is left out and a link is kept;
 //   3. a suggested song arrives as learning; voice parts keep only singers
-//      who are active members of the target band;
+//      who are active members of the target band, with their labels, order
+//      and the lines given to them by name (audit of #725, M1);
+//   3b. sent again with the same id after a lost answer: the same copy, one
+//      row; an id another song has is refused (M2);
 //   4. refused: a member (not admin) of either band, a stranger, anon, a
 //      file ref outside the target band's folder or in its suggestions
 //      folder, the same band; nothing is written by a refused call;
@@ -99,11 +102,14 @@ INSERT INTO song_personal_notes VALUES ('${SONG}', '${LEO}', 'My own cue: breath
 `);
 
 /** Calls the RPC as `who` (null: anon); returns { id } or { code, message }. */
-const copy = async (who, song, band, audio = null, chart = null, keyFrom = null, keyTo = null) => {
+const copy = async (who, song, band, audio = null, chart = null, keyFrom = null, keyTo = null, newId = null) => {
   await db.exec(who ? 'SET ROLE authenticated' : 'SET ROLE anon');
   await db.query(`SELECT set_config('request.jwt.claims', $1, false)`, [who ? JSON.stringify({ sub: who }) : '']);
   try {
-    const r = await db.query('SELECT public.bw_copy_song_to_band($1, $2, $3, $4, $5, $6) AS id', [song, band, audio, chart, keyFrom, keyTo]);
+    // The id only when given: the older file has no such parameter.
+    const r = newId
+      ? await db.query('SELECT public.bw_copy_song_to_band($1, $2, $3, $4, $5, $6, p_new_id => $7) AS id', [song, band, audio, chart, keyFrom, keyTo, newId])
+      : await db.query('SELECT public.bw_copy_song_to_band($1, $2, $3, $4, $5, $6) AS id', [song, band, audio, chart, keyFrom, keyTo]);
     return { id: r.rows[0].id };
   } catch (e) {
     return { code: e.code, message: e.message };
@@ -165,6 +171,38 @@ ok(!!r3.id && (await row(r3.id)).backing_track === false, 'the source recording 
 const r4 = await copy(LEO, NOREC, OWLS);
 ok(!!r4.id && (await row(r4.id)).backing_track === true, 'a backing track with no recording stays');
 
+// Voice parts with labels, an order and lines given by name (12-21): only Sam and the stranger leave.
+const voices = {
+  bv: [LEO, SAM], lead: [MARTA],
+  singers: [{ id: SAM, parts: ['bv'] }, { id: MARTA, parts: ['lead'], label: 'Melody' }, { id: LEO, parts: ['bv'], label: 'Harmony above' }, { id: STRANGER, parts: [], label: 'Guest' }],
+  lines: { 'every horn a little louder': LEO, 'on the water': 'all', 'home by ten': SAM },
+};
+await db.query('UPDATE songs SET vocal_parts = $1 WHERE id = $2', [JSON.stringify(voices), NOREC]);
+const r5 = await copy(LEO, NOREC, OWLS);
+const v5 = r5.id ? (await row(r5.id)).vocal_parts : null;
+const flat = (list) => JSON.stringify((list ?? []).map((x) => [x.id, x.parts, x.label]));
+ok(flat(v5?.singers) === flat([voices.singers[1], voices.singers[2]]), `singers keep their order and labels (${JSON.stringify(v5?.singers)})`);
+ok(v5?.lines?.['every horn a little louder'] === LEO && v5?.lines?.['on the water'] === 'all' && Object.keys(v5?.lines ?? {}).length === 2, `lines given by name stay (${JSON.stringify(v5?.lines)})`);
+ok(JSON.stringify([v5?.lead, v5?.bv]) === JSON.stringify([[MARTA], [LEO]]), 'the part lists as before');
+// Only a voice of their own: still a singer in the copy.
+await db.query('UPDATE songs SET vocal_parts = $1 WHERE id = $2', [JSON.stringify({ singers: [{ id: LEO, parts: [], label: 'Whistle' }] }), NOREC]);
+const r6 = await copy(LEO, NOREC, OWLS);
+ok(r6.id && (await row(r6.id)).vocal_parts?.singers?.[0]?.label === 'Whistle', 'a singer with only a voice of their own travels');
+await db.query('UPDATE songs SET vocal_parts = $1 WHERE id = $2', [JSON.stringify({ singers: [{ id: SAM, parts: ['bv'] }], bv: [SAM], lines: { a: SAM } }), NOREC]);
+const r7 = await copy(LEO, NOREC, OWLS);
+ok(r7.id && (await row(r7.id)).vocal_parts === null, 'no singer in the target band: no voice parts');
+
+// 3b. The answer is lost and the app asks again, with the same id.
+const COPY_ID = id(77);
+const n0 = await count();
+const first = await copy(LEO, SONG, OWLS, null, null, null, null, COPY_ID);
+const again = await copy(LEO, SONG, OWLS, null, null, null, null, COPY_ID);
+ok(first.id === COPY_ID && again.id === COPY_ID && (await count()) === n0 + 1, `asked twice, one copy (${first.id ?? first.message} / ${again.id ?? again.message})`);
+const taken = await copy(LEO, LINKED, OWLS, null, null, null, null, SONG);
+ok(!taken.id && taken.code === '23505' && (await count()) === n0 + 1, `another song's id is refused (${taken.code})`);
+const demoted = await copy(MARTA, SONG, OWLS, null, null, null, null, COPY_ID);
+ok(!demoted.id && demoted.code === '42501', 'the id of a copy tells a member nothing');
+
 // 4. Refusals, nothing written.
 const before = await count();
 const refused = async (label, r, code) => ok(!r.id && r.code === code, `${label}: refused ${code} (${r.code} ${r.message ?? ''})`);
@@ -182,8 +220,8 @@ ok(!anon.id && (anon.code === '42501'), `anon: refused (${anon.code} ${anon.mess
 ok((await count()) === before, 'a refused call writes nothing');
 
 // 5. Grants.
-const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text)', 'EXECUTE') AS auth,
-                                  has_function_privilege('anon', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text)', 'EXECUTE') AS anon`).catch(() => ({ rows: [{}] }))).rows[0];
+const g = (await db.query(`SELECT has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text,uuid)', 'EXECUTE') AS auth,
+                                  has_function_privilege('anon', 'public.bw_copy_song_to_band(uuid,uuid,text,text,text,text,uuid)', 'EXECUTE') AS anon`).catch(() => ({ rows: [{}] }))).rows[0];
 ok(g.auth === true, 'EXECUTE granted to authenticated');
 ok(g.anon === false, 'no EXECUTE for anon');
 const sd = (await db.query(`SELECT prosecdef, proconfig FROM pg_proc WHERE proname = 'bw_copy_song_to_band'`)).rows[0];
