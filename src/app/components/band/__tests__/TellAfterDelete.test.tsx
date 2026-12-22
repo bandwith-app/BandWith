@@ -23,6 +23,7 @@ const gig = vi.fn();
 vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => gig(...a) }));
 
 import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
+import { NavProvider, emitNavigate, useNavStore, type Nav } from '@/app/nav/useNav';
 import { subsToTell, type SubToTell } from '../TellSubsSheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Rooftop Session', dateLabel: 'Sat, Jan 23' };
@@ -204,5 +205,61 @@ describe('ending a residency early', () => {
     expect(emailed).toHaveBeenCalledWith(['r1', 'r2', 'r3'], new Map());
     expect(subs!.map((s) => [s.deputy.name, s.gigs!.map((g) => g.dateLabel)])).toEqual([['Sam Okafor', ['n1', 'n3']]]);
     expect(await subsOfNightsOff({ data: [], error: { message: 'x' } }, off)).toBeNull();
+  });
+});
+
+// Review of train 2: the sheet lay over the gig a notification opened, which was read and could not be seen.
+describe('a notification tapped over the sheet', () => {
+  let nav: Nav;
+  const App = ({ front = false }: { front?: boolean }) => {
+    nav = useNavStore();
+    return <NavProvider value={nav}><TellAfterDeleteHost front={front} /></NavProvider>;
+  };
+  const sheet = () => screen.queryByText('We didn’t email Sam Okafor. Tell them the gig is off.');
+  const start = async () => {
+    emailed.mockResolvedValue(new Set());
+    const view = render(<App />);
+    armTellAfterDelete({ eventId: 'e1', ctx, subs: [sub('r1', 'Sam Okafor')] });
+    await act(() => fireTellAfterDelete('e1'));
+    await waitFor(() => expect(sheet()).toBeTruthy());
+    return view;
+  };
+
+  it('its gig is in front; Back brings the message to send back', async () => {
+    await start();
+    act(() => { emitNavigate('Home'); nav.inFront(() => nav.openDetail('event', 'gig')); });
+    expect(sheet()).toBeNull();
+    act(() => void nav.back());
+    expect(sheet()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(sheet()).toBeNull());
+  });
+
+  it('left through the menu instead, the message is there in the new section', async () => {
+    await start();
+    act(() => { emitNavigate('Home'); nav.inFront(() => nav.openDetail('event', 'gig')); });
+    act(() => nav.go('Events', { force: true }));
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('another tab, or a form or poll outside the pages, comes in front too', async () => {
+    const view = await start();
+    act(() => { emitNavigate('Home'); nav.openTab('Events'); });
+    expect(sheet()).toBeNull();
+    act(() => void nav.back());
+    expect(sheet()).toBeTruthy();
+    view.rerender(<App front />);
+    expect(sheet()).toBeNull();
+    view.rerender(<App />);
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('opened from a gig already on screen, it shows', async () => {
+    render(<App />);
+    act(() => nav.openDetail('event', 'gig'));
+    emailed.mockResolvedValue(new Set());
+    armTellAfterDelete({ eventId: 'e1', ctx, subs: [sub('r1', 'Sam Okafor')] });
+    await act(() => fireTellAfterDelete('e1'));
+    await waitFor(() => expect(sheet()).toBeTruthy());
   });
 });

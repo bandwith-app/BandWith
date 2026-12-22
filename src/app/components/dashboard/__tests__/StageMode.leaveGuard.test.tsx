@@ -15,6 +15,7 @@ vi.mock('@/lib/haptics', () => ({
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { runGuarded, hasUnsavedChanges } from '@/lib/unsavedGuard';
+import { askToLeaveLive } from '@/lib/liveAsk';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -59,7 +60,7 @@ describe('Live and the tab bar (243)', () => {
   // One question, whichever runs: with the audio on this device it is the
   // stage manager's (case 241), and only that one.
   it.each([
-    ['the band’s Play', () => ({ live: live(bandPlay()) }), 'Leave Live?', 'Stay', 'Leave'],
+    ['the band’s Play', () => ({ live: live(bandPlay()) }), 'Leave Live?', 'Stay', 'Stop and leave'],
     ['the audio to the mixer', () => ({ regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
     ['both', () => ({ live: live(bandPlay()), regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
   ])('%s: navigation asks once; staying cancels it, leaving closes Live and goes on', async (_what, over, title, stay, leave) => {
@@ -81,8 +82,62 @@ describe('Live and the tab bar (243)', () => {
     expect(go).toHaveBeenCalledTimes(1);
   });
 
+  it('Stay is the main (lime) answer, the way out the outline one under it (L-B5)', () => {
+    renderStage({ live: live(bandPlay()) });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
+    const leave = screen.getByRole('button', { name: 'Stop and leave' });
+    expect(screen.getAllByRole('button', { name: 'Stay' })).toHaveLength(1);
+    const [stay, second] = Array.from(leave.parentElement!.querySelectorAll('button'));
+    expect(stay.textContent).toBe('Stay');
+    expect(second).toBe(leave);
+    expect(stay.className).toContain('bg-accent');
+    expect(leave.className).not.toContain('bg-accent');
+  });
+
   it('nothing running: navigation is not held', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={live()} onClose={vi.fn()} />);
     expect(hasUnsavedChanges()).toBe(false);
+  });
+});
+
+describe('Live and a notification (12-21): it always asks', () => {
+  const OVER = 'You can open it again from the gig.';
+  it('nothing running: Stay keeps Live and opens nothing, Leave closes it and goes on', async () => {
+    const onClose = renderStage({});
+    const open = vi.fn();
+    const stay = vi.fn();
+    act(() => askToLeaveLive(open, stay));
+    expect(screen.getByText('Leave Live?')).toBeTruthy();
+    expect(screen.getByText(OVER)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(stay).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText('Leave Live?')).toBeNull());
+    act(() => askToLeaveLive(open));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('something running: one question, with what stops', () => {
+    renderStage({ live: live(bandPlay()) });
+    const open = vi.fn();
+    act(() => runGuarded(() => askToLeaveLive(open)));
+    expect(screen.queryByText(OVER)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and leave' }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing running: Exit still closes at once', () => {
+    const onClose = renderStage({});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Live closed: nothing to ask', () => {
+    const open = vi.fn();
+    askToLeaveLive(open);
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });

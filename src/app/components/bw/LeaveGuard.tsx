@@ -135,7 +135,8 @@ export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
     if (!p) return;
     // Clean now: a move that waited for the form's save goes on; otherwise
     // the form closed under the question, and whoever asked hears "keep editing".
-    if (p.waited) finishRef.current(p);
+    // Refused for good (219): clean because the saved values are back, not because it saved.
+    if (p.waited && !opts.current.saveError) finishRef.current(p);
     else drop();
   }, [dirty, saving, busy, drop]);
   // Unmounted while the question's own Save runs (that save closed the form,

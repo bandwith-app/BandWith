@@ -54,8 +54,8 @@ export interface PlannerModeProps {
   /** "I can't make this day", for today and later (82, 83). */
   isBusy?: (date: string) => boolean;
   onToggleBusy?: (date: string) => void;
-  /** Opens "Who's free" (110). */
-  onWhoIsFree?: () => void;
+  /** "Who's free" on the selected day's week (109); left out with no band to count. */
+  onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
@@ -67,6 +67,8 @@ export interface PlannerModeProps {
   /** The events could not be read (Dec 20 feedback 87): shown in place of the
    * day's "Free", and the month's counts (all 0) are left out. */
   unloaded?: React.ReactNode;
+  /** Said at the top of the Deck: the events are an old copy (303). */
+  notice?: React.ReactNode;
 }
 
 /** Mon…Sun in the app language (English: 'Mon', 'Tue'…). 2024-01-01 is a Monday. */
@@ -151,6 +153,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   filters,
   footer,
   unloaded,
+  notice,
   polls,
 }) => {
   const t = useT();
@@ -279,6 +282,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
 
   const deck = (
     <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
+      {notice}
       {filters}
       {polls}
       <div className="flex items-center gap-2">
@@ -369,7 +373,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
           </DeckButton>
         )}
         {onWhoIsFree && (
-          <DeckButton tone="outline" className={half} data-testid="open-who-is-free" onClick={() => { haptic.tap(); onWhoIsFree(); }}>
+          <DeckButton tone="outline" className={half} data-testid="open-who-is-free" onClick={() => { haptic.tap(); onWhoIsFree(selected); }}>
             {t("Who's free")}
           </DeckButton>
         )}

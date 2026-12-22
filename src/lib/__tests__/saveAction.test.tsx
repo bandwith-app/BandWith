@@ -6,7 +6,8 @@
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { NotSavedError, requireWritten, useSaveAction } from '../saveAction';
+import { NotSavedError, RefusedError, isRefusal, requireWritten, useSaveAction } from '../saveAction';
+import { UserError } from '../userError';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { APP_TOAST_EVENT } from '../appToast';
 
@@ -101,5 +102,20 @@ describe('review fixes', () => {
 
   it('.single() with zero rows (PGRST116) is a quiet refusal too', () => {
     expect(() => requireWritten({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } })).toThrow(NotSavedError);
+  });
+});
+
+describe('refused for good, or worth another try (219)', () => {
+  it.each([
+    ['no row changed', new RefusedError('x'), true],
+    ['row-level security', { code: '42501', message: 'x' }, true],
+    ['zero rows for .single()', { code: 'PGRST116' }, true],
+    ['the same, worded by a service', new UserError('x', { cause: { code: '42501' } }), true],
+    ['a detail the server kept (276)', new NotSavedError('Name not saved'), false],
+    ['no connection', new TypeError('Failed to fetch'), false],
+    ['the session ran out', { status: 401, code: '42501' }, false],
+    ['nothing', null, false],
+  ])('%s', (_what, error, refused) => {
+    expect(isRefusal(error)).toBe(refused);
   });
 });

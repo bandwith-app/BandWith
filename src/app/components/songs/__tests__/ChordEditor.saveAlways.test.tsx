@@ -54,6 +54,7 @@ vi.mock('@/lib/lyrics', async (orig) => ({ ...(await orig<object>()), closeLyric
 
 import { ChordEditor, openChordEditor, closeChordEditor } from '../ChordEditor';
 import { OPEN_SONG_SECTION } from '@/lib/songEdit';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 beforeEach(() => {
   server.lyrics = '# Verse 1\n[C]Hello again';
@@ -63,6 +64,23 @@ beforeEach(() => {
 afterEach(() => {
   act(() => closeChordEditor());
   cleanup();
+});
+
+describe('chord editor: a notification while chords are not saved (12-21)', () => {
+  it('Keep editing tells whoever asked to move that I stayed', async () => {
+    render(<ChordEditor />);
+    act(() => openChordEditor('s1'));
+    await screen.findByRole('button', { name: 'Hello, chord C' }, { timeout: 5000 });
+    fireEvent.click(screen.getByRole('button', { name: 'again' }));
+    fireEvent.change(screen.getByLabelText('New chord'), { target: { value: 'G' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const go = vi.fn();
+    const stay = vi.fn();
+    act(() => runGuarded(go, stay));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(stay).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+  });
 });
 
 describe('chord editor: Save always there (case 37)', () => {

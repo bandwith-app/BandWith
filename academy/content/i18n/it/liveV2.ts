@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sotto il titolo, **Avanti** e il titolo del brano successivo, oppure **Ultimo brano**. I brani tolti per stasera vengono saltati.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
-          "Il pulsante rotondo a destra è **Opzioni**.",
+          "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
           "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
         ],
       },
@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo (Testo e accordi).”",
+        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo: aggiungilo in Parole.”",
       },
       {
         type: "note",

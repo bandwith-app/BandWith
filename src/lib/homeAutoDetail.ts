@@ -36,6 +36,8 @@ export interface HomeLayers {
   newChat: boolean;
   /** The To practice page (Home "See all"), a store outside Home's own state. */
   toPractise: boolean;
+  /** The Band files page, a store too. */
+  bandFiles: boolean;
 }
 
 /**

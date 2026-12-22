@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sous le titre, **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux retirés pour ce soir sont sautés.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
-          "Le bouton rond à droite est **Options**.",
+          "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
           "Sans internet, une étiquette indique **Hors ligne**, **Hors ligne · groupe via Bluetooth**, ou « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil.",
         ],
       },
@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Nécessite les paroles (Paroles et accords). »",
+        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Il faut les paroles : ajoute-les dans Paroles. »",
       },
       {
         type: "note",

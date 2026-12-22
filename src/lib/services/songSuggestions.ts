@@ -15,7 +15,8 @@ import { isStorageFullError, isSuggestionFile, songFilesFit, storageFullError } 
 /**
  * Members suggest, admins review (migration 108). Rows are read under RLS:
  * admins get the band's, a member only their own. Changes go through
- * bw_review_song_suggestion / bw_withdraw_song_suggestion.
+ * bw_review_song_suggestion (304's bw_review_song_suggestion_seen when a text
+ * of the song is written over) / bw_withdraw_song_suggestion.
  */
 
 const SELECT =
@@ -141,13 +142,20 @@ export interface ReviewOptions {
   /** Accept with changes: the fields to write instead of the proposal. */
   applied?: { lyrics?: string | null; chord_chart?: SongChart | null; notes?: string | null };
 }
+/** The song's texts a review writes over. */
+export type SongTexts = { lyrics?: string | null; chord_chart?: SongChart | null; notes?: string | null };
 
-/** Accept (as it is, or with `applied`) or reject; tells the member. */
+/**
+ * Accept (as it is, or with `applied`) or reject; tells the member. `seen`:
+ * the texts of the song the admin was looking at, only those this writes
+ * over. When one changed since, nothing is written and `conflict` has the
+ * song's texts now (304, audit of #725 M5).
+ */
 export async function reviewSongSuggestion(
   suggestion: Pick<SongSuggestion, 'id' | 'kind'>,
   decision: 'accept' | 'reject',
-  opts: ReviewOptions & { edited?: boolean; song?: { audio_url?: string | null; chart_url?: string | null } | null } = {},
-): Promise<{ status: SuggestionStatus | null; error: Error | null }> {
+  opts: ReviewOptions & { edited?: boolean; song?: { audio_url?: string | null; chart_url?: string | null } | null; seen?: SongTexts } = {},
+): Promise<{ status: SuggestionStatus | null; error: Error | null; conflict?: SongTexts }> {
   try {
     // A suggested song whose recording doesn't fit in the band's storage
     // stays pending: its move would fail (Codex review of #295, 28cb3199).
@@ -156,15 +164,17 @@ export async function reviewSongSuggestion(
       const bandId = files.find(isSuggestionFile)!.slice('sb://song-files/'.length).split('/')[0];
       if (!(await songFilesFit(bandId, files))) return { status: null, error: storageFullError(bandId) };
     }
-    const { data, error } = await supabase.rpc('bw_review_song_suggestion', {
+    const { data, error } = await supabase.rpc(opts.seen ? 'bw_review_song_suggestion_seen' : 'bw_review_song_suggestion', {
       p_id: suggestion.id,
       p_decision: decision,
       p_reason: opts.reason?.trim() || null,
       p_applied: opts.applied ?? null,
       p_edited: !!(opts.edited || opts.applied),
+      ...(opts.seen ? { p_seen: opts.seen } : {}),
     });
     if (error) throw error;
-    const res = (data || {}) as { status?: SuggestionStatus; song_id?: string; files?: string[] };
+    const res = (data || {}) as { status?: SuggestionStatus; song_id?: string; files?: string[]; conflict?: boolean; current?: SongTexts };
+    if (res.conflict) return { status: null, error: null, conflict: res.current ?? {} };
     // A rejected suggested song is gone: so are its files.
     if (res.files?.length) await removeSongFiles(res.files);
     // An accepted one keeps them, moved into the band's folders. The review is
@@ -238,6 +248,7 @@ export const closeSongSuggestions = () => {
   screen = null;
   emit();
 };
+export const songSuggestionsOpen = () => screen !== null;
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

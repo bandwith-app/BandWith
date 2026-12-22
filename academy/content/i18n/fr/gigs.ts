@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "Un remplaçant n’est pas dans le calendrier du groupe. Ses concerts sont dans **Dates de remplaçant**. Voir [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Quand rien n’est prévu, la liste affiche **Rien de prévu**. Les admins y trouvent les boutons **Concert**, **Répétition** et **Devis**. Les membres ont **Proposer une répétition**. Avec un filtre actif, **Voir tous les événements** l’efface." },
+        { type: "p", text: "Quand rien n’est prévu, la liste affiche **Rien de prévu**. Les admins y trouvent les boutons **Concert**, **Répétition** et **Devis**. Les membres ont **Proposer une répétition**. Avec un filtre actif, **Voir tous les événements** l’efface. Si les événements ne se chargent pas et qu’aucun n’est gardé sur cet appareil, l’écran dit **Impossible de charger ton calendrier** avec **Réessayer** : il n’a jamais l’air simplement vide." },
       ],
     },
     {
@@ -272,7 +272,7 @@ const gigs: AreaText = {
             "Si tu es dans le line-up, tu es confirmé. Chaque autre musicien est en attente et reçoit une invitation avec seulement son propre cachet. Voir [[gig-notifications]].",
             "Tu reçois une note dans les alertes indiquant que le concert attend la confirmation des autres.",
             "Si l’enregistrement échoue, l’assistant reste ouvert avec ce que tu as saisi, et le concert est aussi gardé dans tes brouillons.",
-            "Sans connexion, le concert est enregistré sur l’appareil : **Enregistré hors ligne • Synchro dès la connexion**.",
+            "Sans connexion, le concert est enregistré sur l’appareil : **Enregistré hors ligne · Synchro dès la connexion**.",
           ],
         },
         { type: "note", tone: "tip", text: "Fermer l’assistant après avoir saisi quelque chose demande **Enregistrer ce concert comme brouillon ?**. Voir [[gig-drafts]]." },
@@ -342,7 +342,7 @@ const gigs: AreaText = {
           title: "Horaires",
           items: [
             "**Début** et **Fin** encadrent le concert. Une heure de fin plus tôt que le début signifie que le concert dépasse minuit : de 21:00 à 02:00, c’est un seul concert qui finit le lendemain matin.",
-            "Sur sa propre page, un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert. La liste du calendrier et les archives des événements suivent la date : là, le concert passe dans le passé quand sa journée est terminée.",
+            "Un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert : sur l’accueil, dans la liste du calendrier et sur sa propre page. Les archives des événements suivent la date.",
             "**Arrivée (facult.)** et **Balance (facult.)** sont des heures de rendez-vous. Elles apparaissent sur le concert comme **ARRIVÉE** et **BALANCE**, sur la carte d’accueil du membre et dans le Live. Rien n’est inventé : une heure que personne n’a fixée indique **À déf.**.",
           ],
         },
@@ -418,7 +418,7 @@ const gigs: AreaText = {
           title: "Enregistrer un brouillon",
           items: [
             "Dans l’assistant de concert, ferme-le avec le X (**Fermer l’assistant de concert**), **Annuler** ou Retour après avoir saisi quelque chose.",
-            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, **Continuer à modifier** te ramène à l’assistant.",
+            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, :x: (**Continuer à modifier**) te ramène à l’assistant.",
           ],
         },
         {
@@ -438,6 +438,7 @@ const gigs: AreaText = {
           items: [
             "Les brouillons sont gardés sur l’appareil (ils fonctionnent hors ligne) et se synchronisent avec tes autres appareils.",
             "Un brouillon sans date se trouve seulement sous **Brouillons** sur l’accueil.",
+            "Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris : si l’app se ferme ou si la page se recharge, tu le retrouves sous **Brouillons**.",
             "Si un enregistrement échoue, le concert est automatiquement gardé en brouillon. Une fois le concert créé, son brouillon est retiré.",
             "Rouvrir un brouillon et choisir **Supprimer le brouillon** dans la feuille de sortie le retire aussi des brouillons.",
           ],
@@ -459,7 +460,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert. Les admins le modifient directement sur sa page : **Options** (le bouton … en haut), le crayon à côté de la salle, les tuiles d’horaires et **MODIFIER** à côté d’une section.",
             "Une feuille s’ouvre avec seulement cette partie, par exemple **Titre, date et horaires**, **Salle & adresse** ou **Line-up**.",
-            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. **Annuler**, :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
+            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. **Annuler**, :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
             "La setlist a son propre éditeur : touche **MODIFIER** à côté de **SETLIST**. Il a son propre **Enregistrer** (voir [[edit-a-gig-setlist]]).",
           ],
         },
@@ -469,7 +470,7 @@ const gigs: AreaText = {
           items: [
             "**Titre, date et horaires** (**Options** › **Modifier le titre, la date et les horaires**, ou une tuile d’horaire) : titre, type d’événement, date, heure de début et de fin, arrivée et balance.",
             "**Salle & adresse** (le crayon à côté de la salle, ou la salle quand elle indique **À déf.**) : nom de la salle, adresse, ville et **Cadre**.",
-            "**Line-up** (**MODIFIER** à côté de **LINE-UP**, ou **AJOUTER UN MUSICIEN**) : un **Line-up type** ou qui joue, et leurs cachets. Le crayon de la carte du cachet (**Modifier le cachet**) : les cachets, **Cachet à définir** et le supplément du groupe.",
+            "**Line-up** (**MODIFIER** à côté de **LINE-UP**, ou **AJOUTER UN MUSICIEN**) : un **Line-up type** ou qui joue, et leurs cachets. Le crayon de la carte du cachet (**Modifier le cachet**) : les cachets, **Cachet à définir** et le supplément du groupe. Ajouter ou retirer un musicien garde le cachet du concert et ne change que la part du groupe ; pour changer ce que paie le client, utilise **Modifier le cachet**.",
             "**TÂCHES** et **CLIENT & NOTES** : **MODIFIER** pour ajouter, renommer ou supprimer des tâches (ou **Charger une liste de tâches**), et pour changer le client, les invités, la durée, le dress code, le téléphone et l’email du client et les **Notes pour le groupe**.",
           ],
         },
@@ -626,7 +627,7 @@ const gigs: AreaText = {
             "**SETLIST** avec le nombre de morceaux. Voir [[gig-setlist]].",
             "**TÂCHES** avec **{done} sur {total} faites** : touche une tâche pour la cocher.",
             "**CLIENT & NOTES** (admins) ou **NOTES** : touche-le pour **Logistique & notes** (salle, copie de l’adresse, contacts du client, dress code, cadre, invités et notes). Les membres ont **DÉTAILS** à côté du titre ; les admins ont **MODIFIER**, qui change le client, les invités, la durée, le dress code, le téléphone et l’email du client et les notes.",
-            "Les actions. En bas : **CHAT ÉVÉNEMENT**. Dans **Options** (…) : les admins ont **Modifier le titre, la date et les horaires**, **Ajouter au calendrier**, **Repasser en devis** (pas sur un concert passé) et **Supprimer ce concert**, et modifient tout le reste dans sa propre section ([[edit-a-gig]]) ; les membres ont **Ajouter au calendrier** et **Me retirer de ce concert**. Voir [[event-and-rehearsal-chats]].",
+            "Les actions. En bas : **CHAT ÉVÉNEMENT**. Dans **Options** (…) : les admins ont **Modifier le titre, la date et les horaires**, **Ajouter au calendrier**, **Repasser en devis** (pas sur un concert passé), **Annuler le concert** (sur un concert annulé, **Rétablir le concert**) et **Supprimer ce concert**, et modifient tout le reste dans sa propre section ([[edit-a-gig]]) ; les membres ont **Ajouter au calendrier** et **Me retirer de ce concert**. Voir [[event-and-rehearsal-chats]].",
           ],
         },
         {
@@ -703,7 +704,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "shot", id: "gig-setlist-preview", caption: "La section SETLIST d'un concert : un aperçu en lecture seule des premiers morceaux, avec MODIFIER pour les admins." },
-        { type: "p", text: "L’enregistrement envoie au line-up une seule notification qui dit ce qui a changé, par exemple « 2 morceaux déplacés, 1 ajouté ». Quitter le concert avec des modifications non enregistrées demande **Enregistrer les modifications de la setlist ?**." },
+        { type: "p", text: "L’enregistrement envoie au line-up une seule notification qui dit ce qui a changé, par exemple « 2 morceaux déplacés, 1 ajouté ». Quitter le concert avec des modifications non enregistrées demande **Enregistrer les modifications de la setlist ?**. Si quelqu’un d’autre a changé la setlist pendant que tu la modifiais, rien n’écrase la sienne : l’app le dit et tes modifications restent à l’écran." },
         {
           type: "list",
           title: "Ce que montre la section",
@@ -1179,6 +1180,7 @@ const gigs: AreaText = {
             "La réponse reste sur la page de la salle, avec le nom, la fonction et le jour.",
             "La salle peut toucher **Modifier la réponse** jusqu’au lendemain du concert. Ensuite, les réponses sont closes.",
             "Quand tu partages une nouvelle version de la fiche, la page repose la question et dit à la salle que la fiche a changé depuis sa réponse.",
+            "Si le groupe met la fiche à jour pendant que la salle répond, la page montre la nouvelle version et demande de renvoyer la réponse. Ce qui était déjà saisi reste.",
           ],
         },
         {
@@ -1295,6 +1297,7 @@ const gigs: AreaText = {
             "La feuille liste les dépenses du concert avec leur total, chacune avec son type et son montant ; le kilométrage indique la distance et le tarif, par exemple 120 mi × 0.76.",
             "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près.",
             "Si les coûts dépassent ce qui reste, la ligne indique **Caisse du groupe · perte**.",
+            "Pour en modifier une, touche-la : **Modifier la dépense** s’ouvre.",
             "Pour en retirer une, touche le × à côté et confirme **Supprimer cette dépense ?**.",
           ],
         },
@@ -1442,7 +1445,7 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe, ainsi que la personne qui a créé le concert, reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
         { type: "note", tone: "warning", text: "Tu ne peux pas annuler toi-même un retrait. Pour jouer finalement, demande à un admin de te remettre dans le line-up." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],
@@ -1631,13 +1634,13 @@ const gigs: AreaText = {
           type: "list",
           title: "Sur le concert perso",
           items: [
-            "En-tête rose avec **PERSO** et **QUE TOI**, et les tuiles **RDV**, **DÉBUT** et **FIN**.",
+            "En-tête rose avec **PERSO** et **QUE TOI**, et les tuiles **DÉBUT** et **FIN**. S’il manque le lieu, **Ajoute un lieu** ouvre le formulaire.",
             "Si un concert ou une répétition du groupe tombe le même jour, **CONFLIT D’AGENDA** apparaît. Touche **PRÉVIENS L’ADMIN DE {band}** pour avertir les admins de ce groupe ; le bouton indique alors **ADMIN PRÉVENU**.",
             "**REVENUS** : **Mon cachet** et un interrupteur **Payé**. Le cachet reste sur le concert : dans les archives des événements, il compte dans **Encaissé en {year}** quand **Payé** est activé, sinon dans **Encore à encaisser**.",
             "**Options** (…) : **Modifier**, **Ajouter au calendrier** et **Supprimer ce concert** (puis **Oui, supprimer**).",
           ],
         },
-        { type: "p", text: "Les concerts perso n’ont ni line-up, ni setlist, ni fiche technique, ni chat. Pour le jouer avec des musiciens, le formulaire propose **Crée un groupe gratuit**." },
+        { type: "p", text: "Les concerts perso n’ont ni line-up, ni setlist, ni fiche technique, ni chat. Pour le jouer avec des musiciens, le formulaire propose **Crée un groupe gratuit**. Si tu fermes le formulaire après avoir saisi quelque chose, il demande **Enregistrer comme brouillon ?** : le brouillon reste sur cet appareil et le formulaire s’ouvre avec la fois suivante." },
       ],
     },
     {
@@ -1667,7 +1670,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Un concert enregistré dans une autre devise que celle du groupe n’est jamais ajouté à ces chiffres : une ligne en dessous indique ce qui est encaissé et ce qui reste à encaisser dans chaque autre devise." },
-        { type: "p", text: "Dans le calendrier et dans ces archives, un concert devient passé quand sa journée est terminée. Un concert qui finit après minuit reste ouvert comme à venir sur sa propre page jusqu’à sa vraie fin." },
+        { type: "p", text: "Un concert devient passé quand sa journée est terminée. Ces archives suivent la date : un concert qui finit après minuit reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à sa vraie fin." },
       ],
     },
     {
@@ -1682,7 +1685,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La carte **À suivre** montre le prochain concert ou la prochaine répétition : sa date et ses horaires, le lieu et l’arrivée. Sur un concert, les admins voient aussi qui en est et **Prêt {done}/{total}** ; les membres voient **Votre cachet {amount}** et **Convocation {time}**.",
+            "La carte **À suivre** montre le prochain concert ou la prochaine répétition : sa date et ses horaires, le lieu et l’arrivée. Sur un concert, les admins voient aussi qui en est et **Prêt {done}/{total}** ; les membres voient **Votre cachet {amount}** et **Convocation {time}**. Un concert qui dépasse minuit reste ici, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour du concert, le grand bouton de la carte est **Live**, qui ouvre directement le concert dans le Live. Les autres jours, **Ouvrir** ouvre le concert, tout comme toucher la carte n’importe où ailleurs.",
             "**À vous** liste **Paiements à faire** pour les admins ou **On te doit {amount}** pour les membres. Voir [[fee-and-payouts-on-a-gig]].",
             "**Brouillons** (admins) : tes concerts, répétitions et devis inachevés. **Toi seul les vois.**",
@@ -1713,9 +1716,9 @@ const gigs: AreaText = {
             ["Un concert est créé", "Chaque musicien du line-up", "Une invitation de concert avec la date, l’heure, la salle et son propre cachet, ou « cachet à discuter ». Push."],
             ["Un concert est créé", "L’admin qui l’a créé", "Le concert attend la confirmation de {count} membres. Alertes."],
             ["Un musicien est ajouté pendant une modification", "Ce musicien", "Une invitation de concert. Push."],
-            ["Un musicien accepte", "La personne qui a créé le concert", "Concert confirmé par ce musicien."],
-            ["Un musicien refuse une invitation qu’il n’avait jamais acceptée", "Chaque admin actif du groupe et la personne qui a créé le concert", "**Refusé** : il ne peut pas venir, avec la date et sa note."],
-            ["Un musicien qui avait dit Présent se retire", "Chaque admin actif du groupe et la personne qui a créé le concert", "Il s’est retiré ; il faut un remplaçant. Push."],
+            ["Un musicien accepte", "Chaque admin actif du groupe", "Concert confirmé par ce musicien."],
+            ["Un musicien refuse une invitation qu’il n’avait jamais acceptée", "Chaque admin actif du groupe", "**Refusé** : il ne peut pas venir, avec la date et sa note."],
+            ["Un musicien qui avait dit Présent se retire", "Chaque admin actif du groupe", "Il s’est retiré ; il faut un remplaçant. Push."],
             ["La date change", "Ceux du line-up qui avaient dit oui ou peut-être (pas toi)", "« Nouvelle date » : tu es toujours disponible ? Leur réponse repasse à « sans réponse ». Push."],
             ["Seule l’heure de début bouge, le même jour", "Ceux du line-up qui avaient dit oui ou peut-être (pas toi)", "« Nouvel horaire : Rooftop Session », avec « C’était à 20:00 · maintenant à 21:00 ». La question cite l’ancien horaire : tu es toujours disponible ? Leur réponse repasse à « sans réponse ». Push."],
             ["La date ou l’heure de début change", "Ceux qui avaient refusé", "La nouvelle date, et de le dire au groupe si elle leur convient. Push."],
@@ -1735,7 +1738,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Les cachets dans les notifications sont toujours ceux du destinataire. Les brouillons ne préviennent jamais personne." },
-        { type: "p", text: "Pour choisir les notifications que tu reçois, voir [[notifications-inbox]]." },
+        { type: "p", text: "Pour choisir les notifications que tu reçois, voir [[notifications-inbox]]. Si tu en ouvres une pour un concert dont un admin t’a retiré, elle dit **Tu ne fais plus partie de ce concert**." },
       ],
     },
     {
@@ -1760,9 +1763,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Hors ligne",
           items: [
-            "Créer ou modifier un concert hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne • Synchro dès la connexion**. Sa carte affiche **Synchro** jusqu’à ce qu’il atteigne le serveur, avec sa setlist, ses tâches, son line-up et sa fiche technique.",
+            "Créer ou modifier un concert hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne · Synchro dès la connexion**. Sa carte affiche **Synchro** jusqu’à ce qu’il atteigne le serveur, avec sa setlist, ses tâches, son line-up et sa fiche technique.",
             "Les brouillons de concert sont gardés sur l’appareil et fonctionnent hors ligne.",
             "La setlist d’un concert que tu as déjà ouvert est gardée sur le téléphone : le Live fonctionne dans une salle sans réseau.",
+            "Si quelqu’un d’autre a changé entre-temps les cachets ou la setlist du concert, ta modification hors ligne n’écrase pas la sienne. Tu la retrouves dans **Réglages et compte** › **Hors ligne et live**.",
             "Supprimer un concert demande une connexion.",
           ],
         },
@@ -1795,7 +1799,7 @@ const gigs: AreaText = {
     { q: "Pourquoi je ne peux pas créer de concert ?", a: "Seuls les admins du groupe créent des concerts. En tant que membre, tu peux noter un concert perso ou proposer une répétition depuis **Créer**.", roles: ["member"] },
     { q: "Les membres voient-ils combien le groupe est payé ?", a: "Non. Les membres ne voient que leur propre cachet. Le cachet du groupe, le client, l’acompte et les cachets des autres musiciens n’arrivent jamais dans leur app.", roles: ["admin", "member"] },
     { q: "Pourquoi un concert a-t-il disparu de mon calendrier ?", a: "Tu l’as refusé ou tu t’es retiré, un admin t’a retiré du line-up, ou le concert a été supprimé. Un concert repassé en devis quitte aussi le calendrier des membres.", roles: ["member"] },
-    { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Sur la page du concert, non : un concert dont l’heure de fin est plus tôt que le début dépasse minuit et y reste à venir jusqu’à la fin du concert. La liste du calendrier et les archives suivent la date." },
+    { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
     { q: "Comment confirmer la date avant que le cachet soit fixé ?", a: "Active **Cachet à définir** dans l’assistant. Le concert est confirmé et les invitations indiquent que le cachet reste à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis **Charger une liste de tâches**.", roles: ["admin"] },
     { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**. Le line-up est prévenu, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. Rétabli à une nouvelle date, tout le monde est de nouveau sollicité. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },

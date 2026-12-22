@@ -237,15 +237,15 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "founding-band",
     title: "Bandas fundadoras",
-    summary: "Las bandas que tocaron o ensayaron durante la beta tienen Pro por un tiempo y conservan un precio más bajo.",
+    summary: "Las bandas que crearon un ensayo o un concierto antes de que empezaran los planes tienen Pro por un tiempo y conservan un precio más bajo.",
     roles: ["admin"],
     kind: "reference",
-    keywords: ["fundadora", "fundador", "beta", "primeras bandas", "descuento", "precio de fundadora"],
+    keywords: ["fundadora", "fundador", "primeras bandas", "descuento", "precio de fundadora"],
     related: ["plans-overview", "choose-a-plan"],
     body: [
       {
         type: "p",
-        text: "Una banda que creó al menos un ensayo o un concierto durante la beta es una banda fundadora. Cuando empiezan los planes está en Pro gratis durante unos meses, y sus admins ven la tarjeta **Banda fundadora** en **Plan** con la fecha de fin.",
+        text: "Una banda que creó al menos un ensayo o un concierto antes de que empezaran los planes es una banda fundadora. Desde ese día está en Pro gratis durante unos meses, y sus admins ven la tarjeta **Banda fundadora** en **Plan** con la fecha de fin.",
       },
       {
         type: "list",

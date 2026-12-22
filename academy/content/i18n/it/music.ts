@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Vede **Aggiungi brano** in fondo all’elenco dei brani e **Nuova scaletta** in fondo a quello delle scalette. **Opzioni** (•••) in alto contiene **Importa lista brani**. Può modificare, cambiare stato ed eliminare ogni brano." },
             { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
-            { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati (vedi [[deputy-gigs]])." },
+            { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati e, una volta ingaggiati, le relative prove (vedi [[deputy-gigs]])." },
           ],
         },
         {
@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
             ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar: nell’app su telefono o tablet, in una nuova scheda su un computer.", "Tutti"],
-            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file e note della band vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**.", "Admin che sono admin anche di un’altra band"],
+            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file, note della band e chi canta cosa (per i cantanti che sono anche in quella band) vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**. **Riprova** non fa mai una seconda copia.", "Admin che sono admin anche di un’altra band"],
             ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Nell’editor degli accordi da solo, **Salva accordi** è sempre visibile. Dopo il salvataggio dice “Accordi salvati” e resta aperto; se il salvataggio non va a buon fine, l’errore compare subito sopra **Salva accordi** con **Riprova**. Se esci con modifiche non salvate, l’app chiede “Salvare le modifiche?” con **Salva modifiche**, **Scarta** e **Continua a modificare**. Se qualcun altro ha salvato lo stesso testo mentre lo modificavi, l’editor lo dice e tiene le tue modifiche: tocca **Carica l’ultima versione** per vedere le sue (le tue vanno perse) o **Salva la mia** per salvare le tue sopra le sue.",
+          text: "Nell’editor degli accordi da solo, **Salva accordi** è sempre visibile. Dopo il salvataggio dice “Accordi salvati” e resta aperto; se il salvataggio non va a buon fine, l’errore compare subito sopra **Salva accordi** con **Riprova**. Se esci con modifiche non salvate, l’app chiede “Salvare le modifiche?” con **Salva**, **Scarta** e **Continua a modificare**. Se qualcun altro ha salvato lo stesso testo mentre lo modificavi, l’editor lo dice e tiene le tue modifiche: tocca **Carica l’ultima versione** per vedere le sue (le tue vanno perse) o **Salva la mia** per salvare le tue sopra le sue.",
         },
         {
           type: "roles",
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••) in alto, poi **Importa lista brani**. Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
             "Scegli un file .csv, .tsv o .txt, fino a 2 MB.",
-            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla. Se l’aggiunta non va a buon fine, l’anteprima resta con le tue spunte, dice che non è riuscita a importare e offre **Riprova**.",
+            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla. Se l’aggiunta non va a buon fine, l’anteprima resta con le tue spunte, dice che non è riuscita a importare e offre **Riprova**. **Riprova** non aggiunge mai due volte gli stessi brani.",
             "Ci hai ripensato? Tocca **Annulla** sulla riga che conferma l’importazione: toglie i brani appena aggiunti.",
           ],
         },
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Riproduci** sulla riga della registrazione, sotto **File**.",
             "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** sotto **File**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani. Stop torna all’inizio e il player resta; la X lo chiude.",
-            "Un link YouTube suona in un video piccolo sopra il testo nel lettore del brano, e una traccia Spotify nel suo player (vedi [[read-a-song]]). Un link di condivisione Dropbox o Google Drive suona come un file caricato; un link OneDrive potrebbe non partire, e l’app dice come condividerlo. In **File**, **Apri** su un link di YouTube, Spotify o degli accordi lo apre nell’app su telefono o tablet, e chiudendolo torni al brano; su un computer, in una nuova scheda.",
+            "Un link YouTube suona in un video piccolo sopra il testo nel lettore del brano, e una traccia Spotify nel suo player (vedi [[read-a-song]]). Un link di condivisione Dropbox suona come un file caricato, e così uno di Google Drive nelle app per telefono e tablet (non in un browser); un link OneDrive potrebbe non partire, e l’app dice come condividerlo. In **File**, **Apri** su un link di YouTube, Spotify o degli accordi lo apre nell’app su telefono o tablet, e chiudendolo torni al brano; su un computer, in una nuova scheda.",
             "Per vedere la partitura, tocca il brano e scegli la vista **Partitura**: una foto compare nella pagina, un PDF mostra il suo nome con **Apri la partitura**. **Apri** sulla riga della partitura, sotto **File**, fa lo stesso. Apre una partitura caricata o un link allo spartito.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano.",
+          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano. Se intanto il brano è cambiato, il foglio lo dice e mostra la bozza, con **Usa la mia bozza** o **Elimina la bozza**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
-            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale.",
+            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tieni il brano com’è adesso** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
             "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
             "Un suggerimento che contiene una griglia accordi sostituisce anche la chart del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
-            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**. Per aggiungerne altri dopo, tocca **Aggiungi brani**.",
+            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**.",
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
             "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Dopo il salvataggio, i membri attivi della band ricevono una sola push con cosa è cambiato, per esempio “Scaletta aggiornata · Rooftop set” e “Leo M.: 2 brani spostati, 1 aggiunto.” Un cambio di nome viene segnalato solo quando nessun brano è cambiato.",
         },
+        { type: "p", text: "Per provarla tutta, apri la scaletta e tocca **Prova la setlist**: i brani si aprono nel lettore nell’ordine della scaletta (vedi [[read-a-song]]). Può farlo chiunque nella band." },
         {
           type: "note",
           tone: "tip",
-          text: "Se esci dall’editor con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?” con **Salva modifiche**, **Scarta** e **Continua a modificare**.",
+          text: "Se esci dall’editor con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?” con **Salva**, **Scarta** e **Continua a modificare**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, modifica, rinomina ed elimina le scalette." },
-            { role: "member", text: "Apre le scalette in sola lettura: ordine, set e durata, più **Esporta scaletta in PDF**. Niente campo del nome, niente Aggiungi brani, niente opzioni dei set, niente Salva." },
+            { role: "member", text: "Apre le scalette in sola lettura: ordine, set e durata, **Prova la setlist** e, in **Opzioni**, **Esporta scaletta in PDF**. Niente Modifica, niente Salva." },
           ],
         },
         {
@@ -1459,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio, niente scalette e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto." },
+            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto e, una volta ingaggiato, la scaletta del gig e i brani delle sue prove." },
           ],
         },
       ],
@@ -1590,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Guida: avvia ogni brano con **Play**, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, toglie brani per stasera e avvia il click della band. Vedi [[lead-stage-mode]]." },
             { role: "member", text: "Segue il leader, guarda un altro brano per un momento, oppure resta per conto suo. Vedi [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Niente Live: i sostituti non hanno le scalette della band." },
+            { role: "deputy", text: "Niente Live per i sostituti: una volta ingaggiati, leggono solo la scaletta di quel gig e i brani delle sue prove." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "La scaletta in Live il giorno del gig: programma, scaletta e Indietro / Avanti." },
@@ -2120,7 +2121,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Riceve la stessa domanda la prima volta, e vede anche chi nella band è pronto: vedi [[offline-members-ready]]." },
             { role: "member", text: "Dice sì una volta; dopo, le scalette si scaricano da sole." },
-            { role: "deputy", text: "I sostituti non hanno le scalette della band, quindi per loro non viene salvato niente." },
+            { role: "deputy", text: "Per i sostituti non viene salvato niente: chi è confermato legge la scaletta del gig con la connessione." },
           ],
         },
         {
@@ -2223,7 +2224,7 @@ const music: AreaText = {
           title: "Cosa vedi",
           items: [
             "Una barra in alto conta tutto ciò che aspetta su questo telefono, per esempio **Sei offline · 2 modifiche in attesa di segnale** (con una sola, **Sei offline · 1 modifica in attesa di segnale**). Se non c’è niente in attesa dice quando l’app si è aggiornata l’ultima volta, per esempio “Offline · aggiornato 19:05”, oppure **Sei offline · dati in cache** quando non lo sa. Compare anche sopra Live.",
-            "La barra conta queste modifiche insieme a gig e prove creati, modificati o eliminati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
+            "La barra conta queste modifiche insieme a gig e prove creati o modificati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
             "Un’etichetta conta solo la parte di Live e prove, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo telefono**, poi **Salvato** quando arriva alla scaletta della band.",
             "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",

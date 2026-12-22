@@ -15,7 +15,7 @@
  * Screens with their own local layers (a help sheet, the song viewer, a
  * search) close them when the section changes with `useCloseOnNavigate`.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type MutableRefObject } from 'react';
 import type { TabName } from '@/app/types';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { backDepth } from '@/lib/backStack';
@@ -34,8 +34,11 @@ import {
   type LayerId,
   type NavAction,
   type NavState,
+  type CarriedPage,
   type Place,
   type Section,
+  openedSince,
+  placeKey,
 } from './navModel';
 
 export interface Nav {
@@ -44,9 +47,11 @@ export interface Nav {
   lit: Section;
   /** The menu item: everything else closes. Unsaved edits are asked about first (unless `force`). */
   go: (section: Section | TabName, opts?: { force?: boolean }) => void;
+  /** A tab in front of the place on screen (a notification): Back returns there. */
+  openTab: (tab: TabName, opts?: { again?: boolean; carries?: CarriedPage }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
-  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
-  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => void;
+  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean; step?: boolean }) => void;
+  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) => void;
   close: (id: LayerId) => void;
   /** One step back; false when there is nowhere to go. */
   back: () => boolean;
@@ -57,6 +62,13 @@ export interface Nav {
   now: () => NavState;
   /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
   backFloor: () => number;
+  /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
+  inFront: (open: () => void, opts?: { again?: boolean; own?: boolean }) => void;
+  /** How many times a menu item opened a fresh section: what waited for a Back before it is gone. */
+  goes: { current: number };
+  isInFront: () => false | 'front' | 'again' | 'own';
+  /** Two columns on screen: a hub beside its detail is in front already. AuthenticatedApp keeps it. */
+  twoPane: MutableRefObject<boolean>;
 }
 
 const NavContext = createContext<Nav | null>(null);
@@ -86,6 +98,24 @@ export function useCloseOnNavigate(open: boolean, close: () => void): void {
   }, [open]);
 }
 
+/**
+ * A "Tell Sam" sheet holds a message kept nowhere else, so a notification does not close it: the sheet waits
+ * (true: draw nothing) while what opened is in front, and shows again on Back or in another section.
+ * `front`: a form or sheet outside the model (the new gig form, a poll) that the notification opened.
+ */
+export function useWaitsBehind(nav: Nav | null, open: boolean, front = false): boolean {
+  const [from, setFrom] = useState<{ seq: number; place: string } | null>(null);
+  useCloseOnNavigate(open, () => {
+    if (nav) setFrom({ seq: nav.now().seq, place: placeKey(topOf(nav.now())) });
+  });
+  useEffect(() => {
+    if (!open) setFrom(null);
+  }, [open]);
+  if (!nav || !open || !from) return false;
+  const { stack } = nav.state;
+  return front || openedSince(nav.state, from.seq) || (placeKey(topOf(nav.state)) !== from.place && stack.some((p) => placeKey(p) === from.place));
+}
+
 /** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */
 export function useNavStore(initialTab: TabName = 'Home'): Nav {
   const [state, rawDispatch] = useReducer(navReducer, initialTab, initialNav);
@@ -108,9 +138,11 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     return floors.current.get(Math.max(...keys)) ?? 0;
   }, []);
 
+  const goes = useRef(0);
   const go = useCallback(
     (section: Section | TabName, opts?: { force?: boolean }) => {
       const run = () => {
+        goes.current += 1;
         dispatch({ type: 'go', section });
         emitNavigate(section === 'More' ? 'Settings' : section);
       };
@@ -119,12 +151,17 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     },
     [dispatch],
   );
+  const openTab = useCallback(
+    (tab: TabName, opts?: { again?: boolean; carries?: CarriedPage }) => dispatch({ type: 'openTab', tab, again: opts?.again, carries: opts?.carries }),
+    [dispatch],
+  );
   const openHub = useCallback(
-    (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again }),
+    (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean; step?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again, step: opts?.step }),
     [dispatch],
   );
   const openDetail = useCallback(
-    (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => dispatch({ type: 'openDetail', id, arg, from }),
+    (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) =>
+      dispatch({ type: 'openDetail', id, arg, from, again: opts?.again, own: opts?.own }),
     [dispatch],
   );
   const close = useCallback((id: LayerId) => dispatch({ type: 'close', id }), [dispatch]);
@@ -138,6 +175,17 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const now = useCallback(() => latest.current, []);
+  const twoPane = useRef(false);
+  const front = useRef<false | 'front' | 'again' | 'own'>(false);
+  const inFront = useCallback((open: () => void, opts?: { again?: boolean; own?: boolean }) => {
+    front.current = opts?.own ? 'own' : opts?.again ? 'again' : 'front';
+    try {
+      open();
+    } finally {
+      front.current = false;
+    }
+  }, []);
+  const isInFront = useCallback(() => front.current, []);
 
   return useMemo(() => {
     const prev = backPlace(state);
@@ -146,16 +194,21 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       top: topOf(state),
       lit: litSection(state),
       go,
+      openTab,
       openHub,
       openDetail,
       close,
       back,
       update,
+      twoPane,
+      inFront,
+      isInFront,
+      goes,
       backName: prev ? placeName(prev) : null,
       now,
       backFloor,
     };
-  }, [state, go, openHub, openDetail, close, back, update, now, backFloor]);
+  }, [state, go, openTab, openHub, openDetail, close, back, update, now, backFloor, inFront, isInFront]);
 }
 
 export const NavProvider: React.FC<{ value: Nav; children: React.ReactNode }> = ({ value, children }) => (
@@ -173,6 +226,19 @@ export function useNav(): Nav {
   return nav;
 }
 
+/** On the open Duo a gig's chat takes both columns, the thread and the gig's times (on a tablet it keeps the list beside it). */
+const chatOverBoth = () => {
+  const root = document.documentElement;
+  return root.hasAttribute('data-bw-chat-context') && !root.hasAttribute('data-bw-wide');
+};
+
+/** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside or is a chat over both). */
+function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
+  if (top.over) return top.over.id !== id;
+  return top.hub?.id === id && !!top.detail
+    && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));
+}
+
 type SetState<T> = (v: T | ((prev: T) => T)) => void;
 
 /**
@@ -183,12 +249,15 @@ export function useLayerFlag(nav: Nav, id: LayerId): [boolean, SetState<boolean>
   const open = !!layerIn(nav.top, id);
   const set = useCallback<SetState<boolean>>(
     (v) => {
-      const cur = !!layerIn(topOf(nav.now()), id);
+      const top = topOf(nav.now());
+      const cur = !!layerIn(top, id);
       const next = typeof v === 'function' ? (v as (p: boolean) => boolean)(cur) : v;
-      if (next === cur) return;
+      // Asked for while it waits beneath a gig or a chat: it comes to the front (12-21).
+      const again = cur && next && isHubId(id) && hubCovered(nav, top, id);
+      if (next === cur && !again) return;
       if (!next) nav.close(id);
-      else if (isHubId(id)) nav.openHub(id);
-      else nav.openDetail(id, true, topOf(nav.now()).detail ? 'detail' : 'list');
+      else if (isHubId(id)) nav.openHub(id, undefined, { again });
+      else nav.openDetail(id, true, top.detail ? 'detail' : 'list');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
     [id],
@@ -226,14 +295,28 @@ export function useLayerValue<T>(
         if (cur !== null) nav.close(id);
         return;
       }
-      if (cur !== null && (v === cur || optsRef.current.same?.(cur, v))) {
+      if (nav.isInFront() === 'own' && !isHubId(id)) {
+        nav.openDetail(id, v, 'list', { own: true });
+        return;
+      }
+      if (nav.isInFront() && !isHubId(id)) {
+        const shown = top.detail?.id === id ? (top.detail.arg as T) : null;
+        const same = shown !== null && (v === shown || !!optsRef.current.same?.(shown, v));
+        if (same && nav.isInFront() === 'again') nav.openDetail(id, v, 'detail', { again: true });
+        else if (same) nav.update(id, v);
+        else nav.openDetail(id, v, 'detail');
+        return;
+      }
+      const same = cur !== null && (v === cur || !!optsRef.current.same?.(cur, v));
+      if (same && !(isHubId(id) && hubCovered(nav, top, id))) {
         // Kept aside (the gig a chat was opened from): asking for it again
         // goes back to it, on one pane too (12-20 case 6, review H3).
         if (top.aside?.id === id && top.detail && top.detail.id !== id) nav.close(top.detail.id);
         if (v !== cur) nav.update(id, v);
         return;
       }
-      if (isHubId(id)) nav.openHub(id, v);
+      // Over the gig or chat on screen, also when this hub waits beneath it (12-21).
+      if (isHubId(id)) nav.openHub(id, v, { again: true, step: nav.isInFront() === 'again' });
       else nav.openDetail(id, v, optsRef.current.from?.(top));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable

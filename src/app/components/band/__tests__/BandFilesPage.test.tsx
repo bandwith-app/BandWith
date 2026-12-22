@@ -305,6 +305,26 @@ describe('Band files (D-20)', () => {
     expect((screen.getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('a file that fails after the page closed (a notification, Back) is said over the app', async () => {
+    who.role = 'admin';
+    const { unmount } = render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    let release!: () => void;
+    svc.uploadGate = new Promise<void>((r) => (release = r));
+    svc.outcome = { 'C.pdf': 'failed' };
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', hear);
+    fireEvent.change(screen.getByTestId('band-files-input'), { target: { files: [new File(['%PDF'], 'C.pdf', { type: 'application/pdf' })] } });
+    unmount();
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    window.removeEventListener('bw:toast', hear);
+    expect(said).toEqual([expect.stringContaining('C.pdf wasn’t added')]);
+  });
+
   it('a screen closed during an unconfirmed upload reads nothing after', async () => {
     who.role = 'admin';
     const { unmount } = render(<FilesScreen bandId="b1" />);
@@ -574,11 +594,29 @@ describe('Band files (D-20)', () => {
     expect(alert.textContent).toContain('Not renamed.');
     expect(alert.textContent).not.toMatch(/row-level/);
     expect(screen.queryByText(/The new name wasn’t saved/)).toBeNull();
+    // Not theirs to rename any more (219)? Only a refusal shows the saved name, read-only.
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Rider 2027.pdf');
     svc.renameError = null;
     // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
     expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
     expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('a rename that changed no row (no longer an admin, 219): the saved name, read-only, no Save', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename The Loft load-in.pdf' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rider 2027.pdf' } });
+    svc.renameError = 'not allowed';
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const sheet = screen.getByRole('dialog', { name: 'Rename file' });
+    expect((await within(sheet).findByRole('alert')).textContent).toContain('You can’t change this anymore');
+    const name = screen.getByLabelText('Name') as HTMLInputElement;
+    expect(name.value).toBe('The Loft load-in.pdf');
+    expect(name.readOnly).toBe(true);
+    expect(within(sheet).queryByRole('button', { name: 'Save' })).toBeNull();
+    svc.renameError = null;
   });
 
   it('the rename sheet asks before losing a typed name; untouched it closes at once', async () => {

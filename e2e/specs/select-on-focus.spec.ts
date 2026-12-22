@@ -23,6 +23,8 @@ test('typing into a filled number field replaces its value', async ({ app }) => 
   await other.fill('240');
   await other.blur();
   await other.click();
+  // The value is selected just after the tap: a loaded runner typed 13 ms later, before it.
+  await app.page.waitForTimeout(150);
   await app.page.keyboard.type('500');
   await expect(other).toHaveValue('500');
   // A second tap inside the focused field places the caret: typing adds.

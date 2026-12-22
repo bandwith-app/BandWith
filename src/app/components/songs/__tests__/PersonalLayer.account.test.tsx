@@ -29,6 +29,7 @@ vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FIL
 vi.mock('@/lib/services/songSuggestions', () => ({ openSuggestChange: vi.fn() }));
 
 import { openNoteFor, PersonalLayerSheets } from '../PersonalLayer';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 const song = { id: 's1', band_id: 'b1', title: 'Hudson Line', lyrics: '# Verse 1\nUptown lights' };
 const note = {
@@ -97,5 +98,37 @@ describe('My notes: an open note belongs to the account that opened it', () => {
     expect(notes.save.mock.calls[notes.save.mock.calls.length - 1]?.[4]).toBe('user-a');
     await act(async () => finish({ error: null, queued: false }));
     expect(screen.getByText(/note saved on the whole song/i)).toBeTruthy();
+  });
+});
+
+// Audit Dec 22 (M1): a notification tapped over the note closed it with the words changed.
+describe('My notes: another page opened over a changed note', () => {
+  const change = () => {
+    render(<PersonalLayerSheets />);
+    act(() => openNoteFor(song, null, note as never));
+    fireEvent.change(screen.getByDisplayValue(note.body), { target: { value: 'My cue: watch Marta' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.getByText('Save your changes?')).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+    return go;
+  };
+
+  it('Save saves the note, then goes', async () => {
+    notes.save.mockResolvedValueOnce({ error: null, queued: false });
+    const go = change();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(notes.save.mock.calls[notes.save.mock.calls.length - 1]?.[2]).toBe('My cue: watch Marta');
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.queryByDisplayValue('My cue: watch Marta')).toBeNull();
+  });
+
+  it('not saved: the question stays with the reason, nothing goes', async () => {
+    notes.save.mockResolvedValueOnce({ error: new Error('boom'), queued: false });
+    const go = change();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/Couldn’t save the note/).length).toBeGreaterThan(0);
+    expect(screen.getByDisplayValue('My cue: watch Marta')).toBeTruthy();
   });
 });

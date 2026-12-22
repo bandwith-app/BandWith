@@ -29,7 +29,7 @@ export const liveV2Articles: Article[] = [
           "Under the title, **Next** and the title of the next song, or **Last song**. Songs struck off for tonight are skipped.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
-          "The round button at the right is **Options**.",
+          "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
           "With no internet, a tag says **Offline**, **Offline · band via Bluetooth**, or “Offline · content from …” with the time the songs were saved on the device.",
         ],
       },
@@ -536,7 +536,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says “Needs the lyrics (Lyrics & chords).”",
+        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says “Needs the lyrics: add them in Words.”",
       },
       {
         type: "note",

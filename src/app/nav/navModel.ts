@@ -55,7 +55,11 @@ export interface Layer<I extends LayerId = LayerId> {
   arg?: unknown;
   /** Unique per opening: tells two openings of the same kind apart. */
   key: number;
+  /** Shown by the app itself (Home's next gig), not opened by the user: part of its place, never a step of Back. */
+  own?: true;
 }
+
+export type CarriedPage = 'bandFiles' | 'newGig';
 
 export interface Place {
   tab: TabName;
@@ -71,6 +75,8 @@ export interface Place {
   over?: Layer<HubId> | null;
   /** The page that was over this place when another opened over it (the plan over pricing over a gig): kept mounted too. */
   under?: Layer<HubId> | null;
+  /** A tab opened only to carry this page, drawn over it outside the model: it leaves with that page. */
+  carries?: CarriedPage;
 }
 
 export interface NavState {
@@ -176,17 +182,25 @@ export type NavAction =
   /** A menu item: a fresh section, everything else closed. */
   | { type: 'go'; section: Section | TabName }
   /**
+   * A tab opened by a notification: in front of the place on screen, and Back returns there.
+   * `again`: also when that tab is the place (a page drawn over it was in front).
+   */
+  | { type: 'openTab'; tab: TabName; again?: boolean; carries?: CarriedPage }
+  /**
    * A page in the list column, in front; Back returns here. Same hub: only its arg changes.
    * `again`: opened from inside a thing that is over that same hub (a song from a gig opened over
    * the Repertoire): in front too, and Back returns to that thing.
+   * `step`: a page of the same hub (Money flow, or the list of quotes, over an open quote) is a place of its own too.
    */
-  | { type: 'openHub'; id: HubId; arg?: unknown; over?: boolean; again?: boolean }
+  | { type: 'openHub'; id: HubId; arg?: unknown; over?: boolean; again?: boolean; step?: boolean }
   /**
    * A thing in the detail column. From the list (default) it replaces the
    * detail open (one detail per hub); `from: 'detail'` opens it from inside
    * the detail on screen (a gig's chat), and Back returns to that one.
+   * `again`: the same thing, in front of a page drawn over it: a step of its own, so Back returns to that page.
+   * `own`: the app shows it by itself, beside the place on screen: no step of its own.
    */
-  | { type: 'openDetail'; id: DetailId; arg?: unknown; from?: 'list' | 'detail' }
+  | { type: 'openDetail'; id: DetailId; arg?: unknown; from?: 'list' | 'detail'; again?: boolean; own?: boolean }
   /** Closes the layer on screen with this id: back to where it was opened from. No-op when not on screen. */
   | { type: 'close'; id: LayerId }
   /** One step back (Android Back, Escape, the ← button). */
@@ -205,6 +219,9 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       }
       return { ...s, stack: [emptyPlace(a.section)] };
     }
+    case 'openTab':
+      if (!a.again && top.tab === a.tab && !top.hub && !top.detail && !top.over) return s;
+      return { ...push(s, a.carries ? { ...emptyPlace(a.tab), carries: a.carries } : emptyPlace(a.tab)), seq: s.seq + 1 };
     case 'openHub': {
       if (top.over?.id === a.id) {
         if (top.over.arg === a.arg) return s;
@@ -216,7 +233,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // Over a page that is itself over it: that one stays mounted beneath (review 2 M2).
         return { seq, stack: [...s.stack, { ...top, over: { id: a.id, arg: a.arg, key: seq }, under: top.over ?? top.under ?? null }] };
       }
-      if (top.hub?.id === a.id && !top.over && !(a.again && top.detail)) {
+      if (top.hub?.id === a.id && !top.over && !(a.again && top.detail) && !a.step) {
         if (top.hub.arg === a.arg && !top.detail) return s;
         // The same hub on another page (Settings → the plan): it replaces the
         // page and leaves its detail.
@@ -232,12 +249,18 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // From a page over another (a notification over the plan): a page of its own, in front.
         return { ...push(s, { tab: top.tab, hub: null, detail: layer, aside: null }), seq };
       }
+      // Over something the user has open (a chat from a push at a cold start) it never shows.
+      if (a.own && top.detail) return s;
+      if (a.own) return { ...replaceTop(s, { ...top, detail: { ...layer, own: true }, aside: null }), seq };
+      if (a.again && top.detail) return { ...push(s, { ...top, detail: layer }), seq };
       if (a.from === 'detail' && top.detail) {
         return { ...push(s, { ...top, detail: layer, aside: top.detail }), seq };
       }
       if (top.detail) {
         // The same thing again (a reload, a second tap): only its data.
         if (top.detail.id === a.id && top.detail.arg === a.arg) return s;
+        // In place of the one the app showed: this one is the user's, a step over that place.
+        if (top.detail.own) return { ...push(replaceTop(s, { ...top, detail: null, aside: null }), { ...top, detail: layer, aside: null }), seq };
         return { ...replaceTop(s, { ...top, detail: layer, aside: null }), seq };
       }
       return { ...push(s, { ...top, detail: layer, aside: null }), seq };
@@ -275,6 +298,16 @@ export function navReducer(s: NavState, a: NavAction): NavState {
     }
   }
 }
+
+/** The user opened a page after `seq` was handed out, and it is still in front (Home's own next gig is not one). */
+export function openedSince(s: NavState, seq: number): boolean {
+  const { over, detail, hub } = topOf(s);
+  const front = over ?? (detail && !detail.own ? detail : hub);
+  return !!front && front.key > seq;
+}
+
+/** Tells a place from another, whatever its data: the tab and the layers the user opened there. */
+export const placeKey = (p: Place): string => [p.tab, p.hub?.key, p.detail?.own ? undefined : p.detail?.key, p.aside?.key, p.over?.key].join('|');
 
 /** Where one Back goes, or null at the very start (Home, nothing open). */
 export function backOf(s: NavState): NavState | null {

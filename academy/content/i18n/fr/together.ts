@@ -50,7 +50,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Sans connexion, la répétition est gardée sur ton appareil (« Enregistré hors ligne • Synchro dès la connexion ») et envoyée dès que tu es de nouveau en ligne.",
+          text: "Sans connexion, la répétition est gardée sur ton appareil (« Enregistré hors ligne · Synchro dès la connexion ») et envoyée dès que tu es de nouveau en ligne.",
         },
         {
           type: "p",
@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "L’assistant de répétition, étape 1 : type de séance et effectif." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Étape 1 de l’assistant de répétition : le type de séance." },
         {
           type: "roles",
           rows: [
@@ -142,7 +142,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer les modifications**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
+          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
         },
         {
           type: "list",
@@ -202,7 +202,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Dans l’assistant, touche **Annuler** ou le bouton de fermeture après avoir saisi quelque chose.",
-            "Dans **Enregistrer cette répétition comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** l’efface, **Continuer à modifier** te ramène à l’assistant.",
+            "Dans **Enregistrer cette répétition comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** l’efface, :x: (**Continuer à modifier**) te ramène à l’assistant.",
             "Pour la terminer, ouvre le brouillon depuis Brouillons sur l’accueil, ou depuis son jour dans le calendrier.",
             "Pour jeter un brouillon que tu as rouvert, ferme l’assistant et touche **Supprimer le brouillon**.",
           ],
@@ -310,7 +310,7 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition depuis la notification « Nouvelle répétition » ou depuis le **Calendrier**.",
             "Sur la carte **Tu viens ?**, touche **PRÉSENT** ou **ABSENT**. La carte indique avant quand répondre (« Réponds d’ici le … pour que l’admin puisse confirmer la salle. »).",
-            "Pour changer plus tard, touche **Changer** sur la carte **Ta réponse** et choisis de nouveau.",
+            "Pour changer plus tard, touche **Changer** sur la carte **Ta réponse** et choisis de nouveau. Si l’app dit que les admins ne sont pas encore prévenus, ta réponse est enregistrée : touche **Réessayer** pour envoyer l’avis.",
             "Si tu avais répondu peut-être, la carte affiche « Ta réponse était Peut-être. Choisis PRÉSENT ou ABSENT. » : choisis l’une des deux.",
           ],
         },
@@ -320,7 +320,7 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition et touche **Options** (le bouton … en haut).",
             "Touche **Me retirer de cette répétition**.",
-            "À **Tu te retires ?**, touche **Confirmer**. L’admin est prévenu.",
+            "À **Tu te retires ?**, touche **Confirmer**. Les admins du groupe sont prévenus.",
           ],
         },
         {
@@ -356,7 +356,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins du groupe reçoivent une notification « Nouvelle proposition de répétition » et un push. Dans le **Calendrier**, la proposition apparaît comme **Ta proposition de répétition** avec **Attente admin** et **Ouverte jusqu’au** son dernier jour : le dernier de tes jours préférés dans la semaine qui suit, ou 7 jours sans jour choisi. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou que ce jour passe : elle quitte alors toutes les listes.",
+          text: "Les admins du groupe reçoivent une notification « Nouvelle proposition de répétition » et un push. Dans le **Calendrier**, la proposition apparaît comme **Ta proposition de répétition** avec **Attente admin** et **Ouverte jusqu’au** son dernier jour : le dernier de tes jours préférés dans la semaine qui suit, ou 7 jours sans jour choisi. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou que ce jour passe : elle quitte alors toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer une seconde proposition.",
         },
         {
           type: "note",
@@ -443,6 +443,7 @@ const together: AreaText = {
             "Le même jour et la même heure de début ajoutés deux fois : « Ce créneau est déjà ajouté. »",
           ],
         },
+        { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer un second sondage." },
         {
           type: "devices",
           rows: [
@@ -575,7 +576,7 @@ const together: AreaText = {
           title: "Ce qui se passe",
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
-            "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist.",
+            "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
             "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
             "Si la répétition revient, un vote n’est pas un oui pour toute la série : tout le monde sauf toi est sollicité une fois pour toutes les dates, et la notification dit à quel rythme elle revient et jusqu’à quand.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
@@ -649,7 +650,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Publie les sondages, transforme les propositions en sondages, valide les dates, refuse et supprime. N’importe quel admin du groupe peut le faire, pas seulement celui qui a publié." },
             { role: "member", text: "Propose (une fois par semaine), vote, répond **Pas dispo** et voit qui a voté pour quoi." },
-            { role: "deputy", text: "Ne participe pas aux sondages du groupe." },
+            { role: "deputy", text: "Ne participe pas au vote du groupe. Quand un sondage prépare un concert, on demande aussi leurs dates aux remplaçants réservés." },
           ],
         },
         {
@@ -688,7 +689,7 @@ const together: AreaText = {
             "Un point vert sur une discussion privée veut dire que la personne est en ligne.",
             "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche un message pour ouvrir sa discussion à ce message, mis en évidence, même s’il est loin. Touche **Effacer la recherche** pour revenir.",
             "Fais glisser une discussion vers la gauche et touche **Retirer** pour l’enlever de ta liste. Les autres gardent la conversation ([[delete-a-chat]]).",
-            "Lance une nouvelle discussion avec le + (**Nouvelle discussion**) en haut ([[start-a-chat]]).",
+            "Lance une nouvelle discussion avec le bouton crayon (**Nouvelle discussion**) en haut ([[start-a-chat]]).",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "La liste des discussions avec les filtres par type." },
@@ -718,7 +719,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Chat**, touche le + (**Nouvelle discussion**) en haut.",
+            "Dans **Chat**, touche le bouton crayon (**Nouvelle discussion**) en haut.",
             "Choisis le **Type de discussion** : **PRIVÉS**, **GROUPE** ou **ÉVÉNEMENT**. La feuille s’ouvre sur **GROUPE**.",
             "Cherche et choisis une personne (**Rechercher des admins…** ou **Rechercher des membres…**), un groupe (**Rechercher des groupes…**) ou un événement (**Rechercher des événements…**).",
             "Touche le bouton en bas : **Écrire à …** ou **Ouvrir la discussion …**.",
@@ -981,10 +982,11 @@ const together: AreaText = {
             ["Une date est validée", "Les personnes mises sur la répétition", "Oui"],
             ["Un sondage ouvert est supprimé", "Ceux qui ont voté ou étaient invités à voter", "Oui"],
             ["Une répétition est créée, ou tu y es ajouté", "Les membres invités", "Oui"],
-            ["La date, l’heure ou le lieu change", "Les personnes de la répétition", "Oui"],
-            ["Une répétition est supprimée", "Les personnes de la répétition", "Oui"],
+            ["La date, l’heure ou le lieu change", "Les personnes de la répétition et les admins du groupe", "Oui"],
+            ["Seuls le nom ou les notes changent", "Les personnes de la répétition et les admins du groupe", "Non, seulement dans la boîte de réception"],
+            ["Une répétition est supprimée", "Les personnes de la répétition et les admins du groupe", "Oui"],
             ["La veille, à partir de 10:00 dans le fuseau horaire du groupe : « Répétition demain : {title} » avec l’heure de début et le lieu", "Ceux qui n’ont pas dit non (sans effectif, tout le groupe) ; pour une répétition qui se répète, à chaque date", "Oui"],
-            ["Un membre se retire ou répond", "L’admin qui l’a créée", "Oui pour un retrait"],
+            ["Un membre se retire ou répond", "Les admins du groupe", "Oui pour un retrait"],
             ["Un nouveau message", "Tous les autres membres de la discussion", "Oui"],
           ],
         },

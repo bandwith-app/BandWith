@@ -78,7 +78,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
     if (!open) setPicked(null);
   }, [open]);
   const [busy, setBusy] = useState<BusyDay[]>([]);
-  // Per week: the first good read, and a failed read (kept through Try again).
+  // Per band and week: the first good read, and a failed read (kept through Try again).
   const [loadedWeek, setLoadedWeek] = useState<string | null>(null);
   const [failedWeek, setFailedWeek] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -92,7 +92,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
   useEffect(() => {
     if (!open || !memberIds.length) return;
     let live = true;
-    const week = days[0];
+    const week = `${bandId} ${days[0]}`;
     listBusyDays(days[0], days[6], memberIds)
       .then((rows) => {
         if (!live) return;
@@ -105,10 +105,10 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
     return () => {
       live = false;
     };
-  }, [open, days, memberIds, attempt]);
-  const failed = failedWeek === days[0];
+  }, [open, bandId, days, memberIds, attempt]);
+  const failed = failedWeek === `${bandId} ${days[0]}`;
   // Until the first good read of this week there is no table: not read is not "everyone free".
-  const loaded = !memberIds.length || loadedWeek === days[0];
+  const loaded = !memberIds.length || loadedWeek === `${bandId} ${days[0]}`;
   const grid = useMemo(() => whoIsFreeGrid({ bandId, memberIds, days, busy, events }), [bandId, memberIds, days, busy, events]);
   // The totals count every calendar (other bands, personal gigs): the server's
   // counts, never per person (audit 12-17 02 #12). The grid's own count is the

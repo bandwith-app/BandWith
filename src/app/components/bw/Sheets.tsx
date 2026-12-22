@@ -166,6 +166,8 @@ export interface ConfirmSheetProps {
   /** Red confirm: deleting the band, the account, an event with a contract. */
   destructive?: boolean;
   busy?: boolean;
+  /** Staying is the main answer (leaving Live, 243): Cancel is the lime button on top, the way out the outline one under it. */
+  stayFirst?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   zIndex?: number;
@@ -180,11 +182,17 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
   cancelLabel,
   destructive = false,
   busy = false,
+  stayFirst = false,
   onConfirm,
   onCancel,
   zIndex = 180,
 }) => {
   const t = useT();
+  const stay = (
+    <PillButton variant={stayFirst ? 'primary' : 'outline'} onClick={onCancel} disabled={busy}>
+      {cancelLabel ?? t('Cancel')}
+    </PillButton>
+  );
   return (
     <BwSheet
       open={open}
@@ -192,15 +200,20 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
       title={title}
       tone="light"
       zIndex={zIndex}
-      closeLabel={typeof cancelLabel === 'string' ? cancelLabel : t('Cancel')}
+      // One "Stay", the lime one: the X is Close, for screen readers too.
+      closeLabel={stayFirst ? t('Close') : typeof cancelLabel === 'string' ? cancelLabel : t('Cancel')}
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton onClick={onConfirm} loading={busy} className={destructive ? 'bg-destructive-solid text-white' : undefined}>
+          {stayFirst && stay}
+          <PillButton
+            variant={stayFirst ? 'outline' : 'primary'}
+            onClick={onConfirm}
+            loading={busy}
+            className={destructive ? 'bg-destructive-solid text-white' : undefined}
+          >
             {confirmLabel}
           </PillButton>
-          <PillButton variant="outline" onClick={onCancel} disabled={busy}>
-            {cancelLabel ?? t('Cancel')}
-          </PillButton>
+          {!stayFirst && stay}
         </div>
       }
     >

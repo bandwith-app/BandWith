@@ -59,7 +59,7 @@ describe('Copy to my bands', () => {
     fireEvent.click(owls);
     fireEvent.click(screen.getByRole('checkbox', { name: /Brooklyn Brass/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Copy to 2 bands' }));
-    await waitFor(() => expect(svc.copy).toHaveBeenCalledWith(song, ['owls', 'brass']));
+    await waitFor(() => expect(svc.copy).toHaveBeenCalledWith(song, ['owls', 'brass'], expect.any(Map)));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith('Copied to 2 bands.', 'success');
   });
@@ -92,7 +92,9 @@ describe('Copy to my bands', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('checkbox', { name: /Night Owls/ }).textContent).toContain('Copied');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(svc.copy).toHaveBeenLastCalledWith(song, ['brass']));
+    await waitFor(() => expect(svc.copy).toHaveBeenLastCalledWith(song, ['brass'], expect.any(Map)));
+    // The same ids both times: a copy that went in is found, not made again (audit of #725, M2).
+    expect((svc.copy.mock.calls as unknown[][])[1][2]).toBe((svc.copy.mock.calls as unknown[][])[0][2]);
   });
 
   it('the option shows only for an admin with another band to copy to', () => {

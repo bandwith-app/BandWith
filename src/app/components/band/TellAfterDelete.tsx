@@ -3,6 +3,7 @@ import { latestSubEmails, listDeputyRequests } from '@/lib/services/deputies';
 import { getEvent } from '@/lib/services/events';
 import { dateName, t } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
+import { useNavOptional, useWaitsBehind } from '@/app/nav/useNav';
 import { formatTime12 } from '@/app/components/event/format';
 import type { DeputyRequestContext } from './AskDeputySheet';
 import { TellSubsSheet, notEmailed, subsNotEmailed, subsToTell, type SubToTell, type TellReason } from './TellSubsSheet';
@@ -135,14 +136,16 @@ export async function subsOfNightsOff(
   return [...byDeputy.values()];
 }
 
-export const TellAfterDeleteHost: React.FC = () => {
+/** `front`: see useWaitsBehind. */
+export const TellAfterDeleteHost: React.FC<{ front?: boolean }> = ({ front }) => {
   const [pending, setPending] = React.useState<Pending | null>(null);
+  const waits = useWaitsBehind(useNavOptional(), !!pending, front);
   React.useEffect(() => {
     show = setPending;
     return () => {
       show = null;
     };
   }, []);
-  if (!pending) return null;
+  if (!pending || waits) return null;
   return <TellSubsSheet open onClose={() => setPending(null)} ctx={pending.ctx} subs={pending.subs} reason={pending.reason ?? 'called_off'} notEmailed />;
 };

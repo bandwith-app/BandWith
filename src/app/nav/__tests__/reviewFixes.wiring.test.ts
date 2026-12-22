@@ -121,7 +121,7 @@ describe('review 2', () => {
 
   it('M3: Home’s next gig waits for a gig asked for by id', () => {
     // The visit counts as done only once Home's gig opens: one that can't open leaves Home its own (review 3 L4).
-    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next);');
+    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next)');
     expect(effect).toMatch(/if \(open && \(Date\.now\(\) < eventPendingUntilRef\.current \|\| eventLoadError\)\) return;\s*homeAutoDetailRef\.current = done;/);
     // The gig that opened is this visit's; the one that couldn't stops the wait.
     expect(block(app, 'const openAt = (item: EventData) => {', '};')).toContain('homeAutoDetailRef.current = true;');
@@ -164,7 +164,7 @@ describe('local e2e 12-21', () => {
     expect(app).toMatch(/const isNotificationsOpen = inboxOpen \|\| nav\.top\.detail\?\.id === 'notification'\s*\|\| \(!inboxInStack && \(!!selectedNotification \|\| selectedNotifications\.length > 0\)\);/);
     expect(app).toMatch(/behind=\{inboxPageInFront\}/);
     // The pages mounted over the whole app close too: To practice, Band files, the lyrics reader.
-    const fronts = app.slice(app.indexOf('closeFrontsRef.current = () => {'), app.indexOf('emitNavigate(nav.lit);'));
+    const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
     for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyrics', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
     const quoteOpens = [...app.matchAll(/(.{0,24})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
@@ -182,10 +182,10 @@ describe('local e2e 12-21', () => {
 
 describe('b2-forms review 12-21', () => {
   it('a notification tap asks about unsaved changes before closing or opening anything', () => {
-    expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\);/);
+    expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => askToLeaveLive\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\)\);/);
     // The push path (the Inbox's rows, system notifications) waits for the same answer first.
-    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'closeLayersFor(');
-    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);/);
+    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'reopen = pageInFrontRef');
+    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);[^;]*await new Promise<void>\(\(resolve\) => askToLeaveLive\(resolve\)\);/);
   });
 });
 
@@ -256,5 +256,16 @@ describe('merge with #720 and #741', () => {
     expect(row).toMatch(/else if \(editingSetlistId\) guardEditor\(\(\) => \{\s*closeSetlistEditor\(\);\s*setOpenSongId\(song\.id\);/);
     // A song waiting to be sent opens its own sheet (#741), before any of that.
     expect(row.indexOf("state === 'waiting'")).toBeLessThan(row.indexOf('editingSetlistId'));
+  });
+});
+
+describe('a notification over a quote or the song suggestions', () => {
+  it('Back opens them again only when their page went off screen, never over what was picked meanwhile', () => {
+    expect(app).toContain('reopen = () => { if (quotePageInFrontRef.left !== quotesLeft) setQuoteFocus(quote); };');
+    expect(app).toContain('reopen = () => { if (!songSuggestionsOpen()) openSongSuggestions(suggestions); };');
+  });
+
+  it('Back closes the profile only when it is on top, not beneath the gig or chat opened from it', () => {
+    expect(app).toContain("if (s.showEditProfile && topOf(nav.now()).detail?.id === 'profile') {");
   });
 });

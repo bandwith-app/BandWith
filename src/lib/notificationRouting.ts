@@ -127,10 +127,6 @@ export function pushTarget(
   return notificationTarget(type, data);
 }
 
-/** A tapped push marks its notice read at once, except where the notice itself opens: read once it is on screen. */
-export const readOnTap = (type: string | undefined | null, data?: Record<string, unknown> | null): boolean =>
-  pushTarget(type, data)?.screen !== 'notice';
-
 /** Button label for the detail page's "open" action. */
 export function notificationTargetLabel(target: NotificationTarget): string {
   switch (target.screen) {

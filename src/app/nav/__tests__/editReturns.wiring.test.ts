@@ -28,13 +28,41 @@ describe('an edit returns to what was edited', () => {
 
   it('a gig’s quote: saved or cancelled, the gig opens again', () => {
     const save = block(app, 'const handleLinkedQuoteSave = async', 'republishClientQuote(');
-    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*void navigateToEvent\(editing\.eventId\)/);
+    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*returnToEvent\(editing\.eventId\)/);
     const wizard = block(app, "key={`linked-quote-wizard-", 'onCreate={handleLinkedQuoteSave}');
-    expect(wizard).toMatch(/void navigateToEvent\(back\)/);
+    expect(wizard).toMatch(/returnToEvent\(back\)/);
   });
 
   it('a personal gig: saved or cancelled, the gig opens again', () => {
     const modal = block(app, '<PersonalGigModal key="personal-gig-modal"', 'userId={user.id}');
-    expect(modal).toMatch(/const back = editingPersonalGig\?\.id;[\s\S]*if \(back\) void navigateToEvent\(back\)/);
+    expect(modal).toMatch(/const back = editingPersonalGig\?\.id;[\s\S]*if \(back\) returnToEvent\(back, savedPersonalGigRef\.current\)/);
+  });
+
+  it('the way back waits for the form to be gone, then opens the gig on its date (111)', () => {
+    const back = block(app, 'const handOver = useHandOver', 'const closeSelectedEventRef');
+    expect(back).toMatch(/=> void navigateToEvent\(id, date, undefined, undefined, saved\)/);
+    expect(back).toMatch(/handOver\(\{ id, date: openDateFor\(id, null, editReturnRef\.current\), saved, token: eventOpenSeqRef\.current \}\)/);
+    // Somewhere else by then (a notification tapped over the form): not taken back.
+    expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\} \$\{topOf\(nav\.now\(\)\)\.tab\}/);
+  });
+
+  // #743 × the notification PR: only the form's own close cleared it, so after a save or a notification the next one opened filled in.
+  it('"Add a rehearsal" on a gig fills only that form: closed any way, the next New rehearsal starts empty', () => {
+    expect(app).toMatch(/if \(!isCreateEventOpen\) setCreateRehearsalForGig\(null\);\s*\}, \[isCreateEventOpen\]\)/);
+  });
+
+  it('Contracts left any way: the quote it was opened from does not wait for the next opening', () => {
+    const left = block(app, 'const [contractForEvent, setContractForEvent]', 'const calendarCovered');
+    expect(left).toMatch(/if \(showContracts\) return;\s*setContractForEvent\(null\);[\s\S]*setContractPrefill\(null\);\s*\}, \[showContracts\]\)/);
+  });
+
+  it('"Add a rehearsal" still reading its gig when a notification is tapped: the form does not come over it', () => {
+    const add = block(app, 'const handleAddRehearsalForGig', 'const handleCreateEvent');
+    expect(add).toMatch(/const asked = place\(\);\s*const seed = await[^;]*;[^;]*if \(place\(\) !== asked\) return;/);
+  });
+
+  it('The "Tell …" sheet of a rehearsal waits behind what a notification opens, with its notices', () => {
+    expect(app).toMatch(/const rehearsalTell = tellWaits \? null : rehearsalTellNext;\s*const noNotice = useNoNoticeOverTell\(rehearsalTell/);
+    expect(app).toMatch(/<TellAfterDeleteHost front=\{frontOfTell\} \/>/);
   });
 });

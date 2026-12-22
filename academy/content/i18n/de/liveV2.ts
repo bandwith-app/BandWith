@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Unter dem Titel **Weiter** und der Titel des nächsten Songs, oder **Letzter Song**. Für heute gestrichene Songs werden übersprungen.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
-          "Die runde Taste rechts ist **Optionen**.",
+          "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
           "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
         ],
       },
@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Das Timing zählt ab Takt 1 und folgt den Tempowechseln: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempowechsel** fest. Ein späterer Tempowechsel behält das Timing, und auch das Ändern des Textes: Beim Sichern sagt die App „Gespeichert. Timing bleibt“ oder nennt die neuen Zeilen, die neu getippt werden müssen. Der Schritt braucht den Songtext: Ohne ihn zeigt er „Braucht den Text (Text & Akkorde).“",
+        text: "Das Timing zählt ab Takt 1 und folgt den Tempowechseln: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempowechsel** fest. Ein späterer Tempowechsel behält das Timing, und auch das Ändern des Textes: Beim Sichern sagt die App „Gespeichert. Timing bleibt“ oder nennt die neuen Zeilen, die neu getippt werden müssen. Der Schritt braucht den Songtext: Ohne ihn zeigt er „Braucht den Text: Füge ihn unter Wörter hinzu.“",
       },
       {
         type: "note",

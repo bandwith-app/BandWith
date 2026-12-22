@@ -224,7 +224,7 @@ describe('contract writes', () => {
     handler = () => ({ error: { message: 'new row violates row-level security policy' } });
     const { data, error } = await createContract({ bandId: 'b1', type: 'contract', title: 'T', clientName: 'C' });
     expect(data).toBeNull();
-    expect(error?.message).toBe('Could not create the document.');
+    expect(error?.message).toBe('Could not create the document. Only band admins can do this.');
     expect(error?.message).not.toMatch(/row-level security/);
   });
 

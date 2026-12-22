@@ -11,7 +11,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@/*": ["../src/*"] }
   },
   "include": ["**/*.ts", "../src/lib/i18n/locales/*.ts", "../src/lib/i18n/index.ts"]
 }

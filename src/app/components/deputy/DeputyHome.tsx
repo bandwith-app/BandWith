@@ -1,6 +1,7 @@
 import React from 'react';
 import { DuoAuthLayout } from '@/app/components/onboarding/DuoAuthLayout';
 import { usePushNotifications } from '@/app/hooks/usePushNotifications';
+import { markAsRead } from '@/lib/services/notifications';
 import { useAuth } from '@/lib/AuthContext';
 import { DeputyGigsScreen, DeputyHomeFooter } from './DeputyGigsScreen';
 import { GuidedTour } from '@/app/components/onboarding/GuidedTour';
@@ -27,8 +28,9 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
   // A push tapped while here: this is already the screen, just refresh.
   React.useEffect(() => {
     const onNavigate = (ev: Event) => {
-      const d = (ev as CustomEvent).detail as { requestId?: string } | undefined;
+      const d = (ev as CustomEvent).detail as { requestId?: string; notificationId?: string } | undefined;
       setFocusId(d?.requestId ?? null);
+      if (d?.notificationId) void markAsRead(d.notificationId);
       window.dispatchEvent(new CustomEvent('bw:refresh-deputy-gigs'));
     };
     window.addEventListener('push-navigate', onNavigate);

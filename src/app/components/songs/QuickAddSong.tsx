@@ -1,7 +1,7 @@
 import React from 'react';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -818,8 +818,13 @@ export const AddSongSheet: React.FC<{
     if (open) form.reset(initialTitle, waiting);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
-  // The backdrop, a swipe, the X or Android Back with work in the sheet: ask first.
-  const [asking, setAsking] = React.useState(false);
+  // The backdrop, a swipe, the X, Android Back or a notification tapped, with work in the sheet: ask first.
+  const guard = useLeaveGuard({
+    dirty: open && form.dirty && !form.saving && !form.importing,
+    title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
+    body: form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.'),
+    onLeave: onClose,
+  });
   const close = () => {
     // 317: Add was tapped: closing never traps you (weak signal) and doesn't drop it.
     if (form.saving || form.importing) {
@@ -828,8 +833,7 @@ export const AddSongSheet: React.FC<{
       return;
     }
     if (form.reportImported()) return;
-    if (form.dirty) setAsking(true);
-    else onClose();
+    guard.leave(onClose);
   };
   return (
     <>
@@ -858,16 +862,7 @@ export const AddSongSheet: React.FC<{
     >
       <div data-testid="add-song-sheet">{form.fields}</div>
     </BwSheet>
-    <UnsavedChangesSheet
-      open={asking}
-      title={form.waitingId ? t('Discard your changes?') : t('Discard this song?')}
-      body={form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.')}
-      onDiscard={() => {
-        setAsking(false);
-        onClose();
-      }}
-      onKeepEditing={() => setAsking(false)}
-    />
+    {guard.sheet}
     </>
   );
 };

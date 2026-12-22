@@ -70,6 +70,15 @@ describe('invite link with no connection (204)', () => {
     expect(mocks.loadInviteData).toHaveBeenCalledTimes(2);
   });
 
+  it('Duo laptop pose: the title holds the Display; Try again and Back start on the Deck', async () => {
+    mocks.loadInviteData.mockResolvedValueOnce('network');
+    render(<OnboardingFlow onComplete={() => {}} inviteToken={TOKEN} />);
+    await screen.findByRole('alert');
+    const display = document.querySelector('.bw-fold-form > :first-child') as HTMLElement;
+    expect(display.contains(screen.getByRole('heading', { name: 'Join a band' }))).toBe(true);
+    for (const name of ['Try again', 'Back']) expect(display.contains(screen.getByRole('button', { name }))).toBe(false);
+  });
+
   it('a real "not valid" answer still says so', async () => {
     mocks.loadInviteData.mockResolvedValueOnce('invalid');
     render(<OnboardingFlow onComplete={() => {}} inviteToken={TOKEN} />);

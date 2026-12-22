@@ -13,6 +13,7 @@ import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
+import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
 import { supabase } from '@/lib/supabase';
 import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
@@ -34,16 +35,18 @@ import {
   type SuggestionStatus,
 } from '@/lib/songSuggestions';
 import {
+  type SuggestionsScreen,
   closeSongSuggestions,
   countSongSuggestions,
   getSongSuggestion,
   listSongSuggestions,
   reviewSongSuggestion,
+  type SongTexts,
   SUGGESTIONS_CHANGED,
   useSongSuggestionsScreen,
   withdrawSongSuggestion,
 } from '@/lib/services/songSuggestions';
-import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
+import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import { useVoiceSafeText } from './VoiceSafeText';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
@@ -64,13 +67,15 @@ const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
  * page beside the repertoire on the open Duo and iPad. Mounted once
  * (AuthenticatedApp), opened with openSongSuggestions().
  */
-export const SongSuggestionsView: React.FC = () => {
+export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null; /** What this page shows while it is what the user sees, else false. */ pageInFrontRef?: React.MutableRefObject<false | SuggestionsScreen> }> = ({ frontKey, pageInFrontRef }) => {
   const t = useT();
   const screen = useSongSuggestionsScreen();
   const { selectedBand, isAdmin } = useBand();
   const { user } = useAuth();
   const bandId = selectedBand?.id;
   const open = !!screen && !!bandId;
+  const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
+  usePageInFront(pageInFrontRef, shownNow && !!screen && screen);
 
   const [tab, setTab] = React.useState<Tab>('pending');
   const [songs, setSongs] = React.useState<Record<string, SongRow>>({});
@@ -325,7 +330,7 @@ export const SongSuggestionsView: React.FC = () => {
     if (selected && detailLeave.current?.()) return;
     back();
   };
-  useSystemBack(open, () => {
+  useSystemBack(shownNow, () => {
     systemBack();
     return true;
   });
@@ -340,7 +345,7 @@ export const SongSuggestionsView: React.FC = () => {
 
   return createPortal(
     <AnimatePresence>
-      {open && (
+      {shownNow && (
         <motion.div
           key="song-suggestions"
           initial={{ x: '100%' }}
@@ -482,6 +487,15 @@ type View = 'changes' | 'before' | 'after';
 /** The suggestion's song: shown, still loading, its read failed, or really gone (60). */
 type SongStatus = 'ok' | 'loading' | 'failed' | 'gone';
 
+/** My text over the song as it is now: its parts (another admin's too), and mine on the lines it has none for. */
+const partsOfBoth = (now: string | null | undefined, mine: string) => {
+  const my = mine.split('\n');
+  return keepVoiceParts(now, stripVoiceMarkers(mine))
+    .split('\n')
+    .map((line, i) => (hasVoiceMarkers(line) || !hasVoiceMarkers(my[i]) ? line : my[i]))
+    .join('\n');
+};
+
 export const SuggestionDetail: React.FC<{
   s: SongSuggestion;
   song?: SongRow;
@@ -494,8 +508,13 @@ export const SuggestionDetail: React.FC<{
   onDone: () => void;
   /** The screen's system Back asks here first: true when it was held (edits to keep or discard). */
   leaveRef?: React.MutableRefObject<(() => boolean) | null>;
-}> = ({ s, song, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
+}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
   const t = useT();
+  /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
+  const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts } | null>(null);
+  const song = React.useMemo(() => (loadedSong && latest?.over === loadedSong ? { ...loadedSong, ...latest.texts } as SongRow : loadedSong), [loadedSong, latest]);
+  /** Accepting stopped because the song changed: both versions, to choose. */
+  const [conflict, setConflict] = React.useState<null | 'accept' | 'edit'>(null);
   const songState: SongStatus = song ? 'ok' : songStatus ?? 'gone';
   const [retryingSong, setRetryingSong] = React.useState(false);
   const retrySong = async () => {
@@ -513,6 +532,11 @@ export const SuggestionDetail: React.FC<{
   const [edited, setEdited] = React.useState('');
   /** The text "Accept with changes" opened on: edits are what differ from it. */
   const [editStart, setEditStart] = React.useState('');
+  /**
+   * The song my edited text was written against (R1 of the review of #765): the list can reload with
+   * another admin's text while I type. `rebased`: replaced by the newer one after both were shown.
+   */
+  const [editFrom, setEditFrom] = React.useState<(SongTexts & { rebased?: boolean }) | null>(null);
   /** Back with edits made (case 61): "Keep your edits?" */
   const [askLeave, setAskLeave] = React.useState(false);
   /** The move that asked (a notification, a menu item), run once the edits are discarded. */
@@ -601,17 +625,29 @@ export const SuggestionDetail: React.FC<{
         : kind === 'edit' && text
         ? s.kind === 'note'
           ? { notes: edited }
-          : { lyrics: edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
+          : { lyrics: editFrom?.rebased ? partsOfBoth(editFrom.lyrics, edited) : edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
         : kept != null && kept !== s.proposed.lyrics
           ? { lyrics: kept, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
           : undefined;
-    const { error: e } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
+    // The texts this writes over, as shown here: changed since, nothing is written (304).
+    const over = kind !== 'accept' && kind !== 'edit' ? null : isLyrics ? 'lyrics' : kind === 'edit' && s.kind === 'note' ? 'notes' : null;
+    const from: SongTexts | null | undefined = kind === 'edit' ? editFrom : song;
+    const seen = from && over ? { [over]: from[over] ?? null, ...(over === 'lyrics' && hasChartChange ? { chord_chart: from.chord_chart ?? null } : {}) } : undefined;
+    const { error: e, conflict: now } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
       reason,
       applied,
       edited: kind === 'edit' || kind === 'apply',
       song: song ? { audio_url: song.audio_url, chart_url: song.chart_url } : null,
+      ...(seen ? { seen } : {}),
     });
     setBusy(null);
+    if (now && loadedSong) {
+      setLatest({ over: loadedSong, texts: now });
+      if (kind === 'edit') setEditFrom({ ...now, rebased: true });
+      setConflict(kind as 'accept' | 'edit');
+      return;
+    }
+    setConflict(null);
     if (e) return setError(userMessage(e, t('Could not save the review.')));
     setEditing(false);
     onDone();
@@ -636,6 +672,7 @@ export const SuggestionDetail: React.FC<{
     const start = isLyrics && text ? keepVoiceParts(text.before, text.after) : text?.after ?? '';
     setEdited(start);
     setEditStart(start);
+    setEditFrom({ lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null, notes: song?.notes ?? null });
     setEditing(true);
   };
 
@@ -672,6 +709,17 @@ export const SuggestionDetail: React.FC<{
       >
         <p className="bw-body-md text-muted-foreground">{t('Your changes to this suggestion are not accepted yet. Discard them, or keep editing.')}</p>
       </BwSheet>
+      {conflict && text && (
+        <SongChangedSheet
+          now={words(text.before)}
+          mine={words(conflict === 'edit' ? edited : text.after)}
+          edited={conflict === 'edit'}
+          chart={hasChartChange}
+          busy={!!busy}
+          onUse={() => void run(conflict)}
+          onKeep={() => setConflict(null)}
+        />
+      )}
       <div className="flex flex-col gap-4 px-4 pt-2 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="bw-body-sm text-muted-foreground">
@@ -860,6 +908,58 @@ export const SuggestionDetail: React.FC<{
         />
       )}
     </>
+  );
+};
+
+/**
+ * Another admin saved the song while this suggestion was open: nothing was
+ * accepted. Both versions, to choose (audit of #725, M5).
+ */
+const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; chart: boolean; busy: boolean; onUse: () => void; onKeep: () => void }> = ({
+  now, mine, edited, chart, busy, onUse, onKeep,
+}) => {
+  const t = useT();
+  const [view, setView] = React.useState<'now' | 'mine' | 'changes'>('now');
+  const mineLabel = edited ? t('Your version') : t('The suggestion');
+  return (
+    <BwSheet
+      open
+      onClose={() => !busy && onKeep()}
+      overline={t('Nothing accepted yet')}
+      title={t('The song changed meanwhile')}
+      closeLabel={t('Close')}
+      tone="light"
+      zIndex={170}
+      portal
+      footer={
+        // Side by side where they fit (a phone on its side): the lyrics to compare keep their room.
+        <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_18rem]">
+          <PillButton onClick={onKeep} disabled={busy}>{t('Keep the song as it is now')}</PillButton>
+          <PillButton variant="outline" onClick={onUse} loading={busy}>
+            {edited ? t('Use your version') : t('Use the suggestion')}
+          </PillButton>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="bw-body-md text-muted-foreground">
+          {t('Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.')}
+        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('The two versions')}>
+          <Selector size="md" selected={view === 'now'} onClick={() => setView('now')}>{t('The song now')}</Selector>
+          <Selector size="md" selected={view === 'mine'} onClick={() => setView('mine')}>{mineLabel}</Selector>
+          <Selector size="md" selected={view === 'changes'} onClick={() => setView('changes')}>{t('Changes')}</Selector>
+        </div>
+        {view === 'changes' ? (
+          <DiffView diff={diffLines(now, mine)} />
+        ) : (
+          <pre className="rounded-[24px] bg-card text-card-foreground p-4 font-mono text-[14px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {(view === 'now' ? now : mine) || <span className="text-muted-foreground">{t('Empty')}</span>}
+          </pre>
+        )}
+        {chart && <p className="bw-body-sm text-muted-foreground">{t('Also replaces the song’s chord chart.')}</p>}
+      </div>
+    </BwSheet>
   );
 };
 

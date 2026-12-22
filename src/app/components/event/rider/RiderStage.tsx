@@ -113,7 +113,7 @@ interface FoldParts {
   controls: React.ReactNode;
 }
 
-type PlotAsk = { kind: 'leave'; go: () => void } | { kind: 'new' } | { kind: 'tab'; id: string };
+type PlotAsk = { kind: 'leave'; go: () => void; cancel?: () => void } | { kind: 'new' } | { kind: 'tab'; id: string };
 interface DeletedLayout {
   plot: StagePlot;
   index: number;
@@ -198,7 +198,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     else setEditingPlot(null);
     return true;
   });
-  useUnsavedGuard(plotDirty, (proceed) => setPlotAsk({ kind: 'leave', go: proceed }));
+  useUnsavedGuard(plotDirty, (proceed, cancel) => {
+    if (plotAsk?.kind === 'leave') plotAsk.cancel?.();
+    setPlotAsk({ kind: 'leave', go: proceed, cancel });
+  });
   /** Saves the layout being edited; the stage as saved, or null. */
   const savePlot = async (): Promise<StageData | null> => {
     if (!editingPlot) return base;
@@ -789,6 +792,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         saving={busy === 'plot'}
         error={plotSaveError}
         onKeepEditing={() => {
+          if (plotAsk?.kind === 'leave') plotAsk.cancel?.();
           setPlotAsk(null);
           setPlotSaveError(null);
         }}

@@ -4,6 +4,14 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { SaveState } from '@/lib/saveAction';
+import { withoutRetryWords } from '@/lib/userError';
+
+/**
+ * What "Ask an admin" does inside a screen that lists the admins itself
+ * (Members, 219). Anywhere else the app opens Members.
+ */
+export const AskAdminHere = React.createContext<(() => void) | null>(null);
+const openMembers = () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } }));
 
 /**
  * An action that did not work, said next to its button (Dec 20 feedback
@@ -17,9 +25,12 @@ export const ActionError: React.FC<{
   /** Replaces Try again, e.g. "See Marta" with what opens her page. */
   action?: { label: string; onClick: () => void };
   retrying?: boolean;
+  /** Refused for good (219): Ask an admin, whatever the words, never Try again. */
+  refused?: boolean;
   className?: string;
-}> = ({ message, onRetry, action, retrying, className }) => {
+}> = ({ message, onRetry, action, retrying, refused = false, className }) => {
   const t = useT();
+  const askHere = React.useContext(AskAdminHere);
   // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -27,13 +38,20 @@ export const ActionError: React.FC<{
   }, [message]);
   // Hub review of 316: a permission refusal never helps on Try again; the way
   // forward is an admin, so it opens the band's members (admins listed there).
-  const adminOnly = !action && message.includes(t('Only band admins can do this.'));
+  // The same for who stopped being one (219).
+  const adminOnly = !action && (refused || [
+    t('Only band admins can do this.'),
+    t('Not saved: you’re not an admin anymore.'),
+    t('Not saved. You can’t change this anymore: ask a band admin.'),
+    t('Only band admins can change gear kits.'),
+  ].some((m) => message.includes(m)));
   const act = action
     ?? (adminOnly
-      ? { label: t('Ask an admin'), onClick: () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } })) }
+      ? { label: t('Ask an admin'), onClick: askHere ?? openMembers }
       : onRetry
         ? { label: t('Try again'), onClick: onRetry }
         : null);
+  const text = !action && !adminOnly && onRetry ? withoutRetryWords(message) : message;
   return (
     <div
       ref={box}
@@ -43,7 +61,7 @@ export const ActionError: React.FC<{
     >
       <div className="flex items-start gap-3">
         <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
-        <p className="text-[14px] leading-[1.4] font-medium [overflow-wrap:anywhere]">{message}</p>
+        <p className="text-[14px] leading-[1.4] font-medium [overflow-wrap:anywhere]">{text}</p>
       </div>
       {act && (
         <PillButton variant="outline" size="md" fullWidth={false} className="self-start" onClick={act.onClick} loading={retrying}>
@@ -81,7 +99,7 @@ export const SaveStatus: React.FC<{
           </>
         )}
       </span>
-      {state.status === 'error' && <ActionError message={state.message} onRetry={retry} action={action} />}
+      {state.status === 'error' && <ActionError message={state.message} refused={state.refused} onRetry={retry} action={action} />}
     </div>
   );
 };

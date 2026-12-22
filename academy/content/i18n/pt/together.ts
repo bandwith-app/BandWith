@@ -50,7 +50,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Sem conexão, o ensaio fica guardado no seu dispositivo (“Salvo offline • Sincroniza quando conectar”) e é enviado quando você volta a ficar online.",
+          text: "Sem conexão, o ensaio fica guardado no seu dispositivo (“Salvo offline · Sincroniza quando conectar”) e é enviado quando você volta a ficar online.",
         },
         {
           type: "p",
@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "O assistente de ensaio, etapa 1: tipo de sessão e elenco." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Etapa 1 do assistente de ensaio: o tipo de sessão." },
         {
           type: "roles",
           rows: [
@@ -142,7 +142,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
+          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
         },
         {
           type: "list",
@@ -202,7 +202,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "No assistente, depois de digitar alguma coisa, toque em **Cancelar** ou no botão de fechar.",
-            "Em **Salvar este ensaio como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora, **Continuar editando** volta ao assistente.",
+            "Em **Salvar este ensaio como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora, :x: (**Continuar editando**) volta ao assistente.",
             "Para terminar, abra o rascunho em Rascunhos na tela Início ou pelo dia dele no calendário.",
             "Para jogar fora um rascunho que você reabriu, feche o assistente e toque em **Excluir rascunho**.",
           ],
@@ -310,7 +310,7 @@ const together: AreaText = {
           items: [
             "Abra o ensaio pela notificação “Novo ensaio” ou pelo **Calendário**.",
             "No cartão **Você vem?**, toque em **VOU** ou **NÃO POSSO**. O cartão diz até quando responder (“Responda até … para o admin confirmar a sala.”).",
-            "Para mudar depois, toque em **Trocar** no cartão **Sua resposta** e escolha de novo.",
+            "Para mudar depois, toque em **Trocar** no cartão **Sua resposta** e escolha de novo. Se o app disser que os admins ainda não foram avisados, a sua resposta está salva: toque em **Tentar de novo** para enviar o aviso.",
             "Se antes você respondeu talvez, o cartão diz “Sua resposta era Talvez. Escolha VOU ou NÃO POSSO.”: escolha uma.",
           ],
         },
@@ -320,7 +320,7 @@ const together: AreaText = {
           items: [
             "Abra o ensaio e toque em **Opções** (o botão … no alto).",
             "Toque em **Desistir deste ensaio**.",
-            "Em **Desistir?**, toque em **Confirmar**. O admin é avisado.",
+            "Em **Desistir?**, toque em **Confirmar**. Os admins da banda são avisados.",
           ],
         },
         {
@@ -356,7 +356,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins da banda recebem uma notificação “Nova proposta de ensaio” e um push. No **Calendário**, a proposta aparece como **Sua proposta de ensaio** com **Aguarda admin** e **Aberta até** o seu último dia: o último dos seus dias preferidos na semana seguinte, ou 7 dias se você não escolheu nenhum. Ela fica até um admin transformá-la em enquete ou recusá-la, ou até esse dia passar: aí sai de todas as listas.",
+          text: "Os admins da banda recebem uma notificação “Nova proposta de ensaio” e um push. No **Calendário**, a proposta aparece como **Sua proposta de ensaio** com **Aguarda admin** e **Aberta até** o seu último dia: o último dos seus dias preferidos na semana seguinte, ou 7 dias se você não escolheu nenhum. Ela fica até um admin transformá-la em enquete ou recusá-la, ou até esse dia passar: aí sai de todas as listas. Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra proposta.",
         },
         {
           type: "note",
@@ -443,6 +443,7 @@ const together: AreaText = {
             "Adicionar o mesmo dia e horário de início duas vezes: “Esse horário já foi adicionado.”",
           ],
         },
+        { type: "p", text: "Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra enquete." },
         {
           type: "devices",
           rows: [
@@ -575,7 +576,7 @@ const together: AreaText = {
           title: "O que acontece",
           items: [
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
-            "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele.",
+            "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele. Se as músicas não puderam ser salvas, a página do ensaio diz quantas faltam, com **Tentar de novo**.",
             "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
             "Se o ensaio se repete, um voto não é um sim para a série inteira: todos menos você são consultados uma vez para todas as datas, e a notificação diz com que frequência ele se repete e até quando.",
             "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
@@ -649,7 +650,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Publica enquetes, transforma propostas em enquetes, fixa datas, recusa e exclui. Qualquer admin da banda pode fazer isso, não só quem publicou." },
             { role: "member", text: "Propõe (uma por semana), vota, responde **Nenhuma dá** e vê quem votou em quê." },
-            { role: "deputy", text: "Não participa das enquetes da banda." },
+            { role: "deputy", text: "Não participa da votação da banda. Quando uma enquete é para um show, as datas também são pedidas aos substitutos reservados." },
           ],
         },
         {
@@ -688,7 +689,7 @@ const together: AreaText = {
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
             "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em uma mensagem para abrir a conversa nessa mensagem, destacada, mesmo que esteja bem para trás. Toque em **Limpar busca** para voltar.",
             "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
-            "Comece uma nova conversa com o + (**Nova conversa**) no alto ([[start-a-chat]]).",
+            "Comece uma nova conversa com o botão de lápis (**Nova conversa**) no alto ([[start-a-chat]]).",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "A caixa de conversas com os filtros por tipo." },
@@ -718,7 +719,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Chat**, toque no + (**Nova conversa**) no alto.",
+            "Em **Chat**, toque no botão de lápis (**Nova conversa**) no alto.",
             "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
             "Busque e selecione uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
             "Toque no botão embaixo: **Enviar mensagem a …** ou **Abrir conversa …**.",
@@ -981,10 +982,11 @@ const together: AreaText = {
             ["Uma data é fixada", "As pessoas incluídas no ensaio", "Sim"],
             ["Uma enquete aberta é excluída", "Quem votou ou foi chamado a votar", "Sim"],
             ["Um ensaio é criado ou você é adicionado a um", "Os membros convidados", "Sim"],
-            ["Muda a data, o horário ou o lugar", "As pessoas do ensaio", "Sim"],
-            ["Um ensaio é excluído", "As pessoas do ensaio", "Sim"],
+            ["Muda a data, o horário ou o lugar", "As pessoas do ensaio e os admins da banda", "Sim"],
+            ["Só o nome ou as notas mudam", "As pessoas do ensaio e os admins da banda", "Não, só na caixa de entrada"],
+            ["Um ensaio é excluído", "As pessoas do ensaio e os admins da banda", "Sim"],
             ["Na véspera, a partir das 10:00 no fuso horário da banda: “Ensaio amanhã: {title}” com horário de início e local", "Quem não disse não (sem elenco, a banda toda); num ensaio que se repete, para cada data", "Sim"],
-            ["Um membro desiste ou responde", "O admin que o criou", "Sim, quando desiste"],
+            ["Um membro desiste ou responde", "Os admins da banda", "Sim, quando desiste"],
             ["Uma nova mensagem no chat", "Todos os outros da conversa", "Sim"],
           ],
         },

@@ -316,3 +316,29 @@ describe('useLeaveGuard: Save closes the form before it answers', () => {
     expect(go).not.toHaveBeenCalled();
   });
 });
+
+describe('a move made while the form saves, and the save is refused for good (219)', () => {
+  // Refused: the form shows the saved values again, so it is clean in the same render.
+  const Form: React.FC<{ state: 'typed' | 'saving' | 'refused' | 'saved'; onLeave: () => void }> = ({ state, onLeave }) => {
+    const guard = useLeaveGuard({
+      dirty: state === 'typed' || state === 'saving',
+      busy: state === 'saving',
+      saveError: state === 'refused' ? 'Not saved: you’re not an admin anymore.' : null,
+      onLeave,
+    });
+    return guard.sheet;
+  };
+  it.each([
+    ['refused', 0, 1],
+    ['saved', 1, 0],
+  ] as const)('%s: goes on %i times, cancelled %i times', async (end, went, cancelled) => {
+    const [go, cancel, onLeave] = [vi.fn(), vi.fn(), vi.fn()];
+    const { rerender } = render(<Form state="saving" onLeave={onLeave} />);
+    act(() => runGuarded(go, cancel));
+    rerender(<Form state={end} onLeave={onLeave} />);
+    await waitFor(() => expect(go.mock.calls.length + cancel.mock.calls.length).toBe(1));
+    expect(go).toHaveBeenCalledTimes(went);
+    expect(onLeave).toHaveBeenCalledTimes(went);
+    expect(cancel).toHaveBeenCalledTimes(cancelled);
+  });
+});

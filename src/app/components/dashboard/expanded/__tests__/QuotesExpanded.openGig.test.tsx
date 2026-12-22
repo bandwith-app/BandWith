@@ -108,3 +108,29 @@ describe('Review 4 · Open gig from the quote page', () => {
     expect(screen.getByTestId('detail')).toBeTruthy();
   });
 });
+
+describe('A gig from a notification over an open quote', () => {
+  it('the quote waits beneath; asked for again, or on Back, it is in front', async () => {
+    const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
+    const view = (frontKey: number | undefined, focusQuoteId: string | null) => (
+      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} onFocusConsumed={vi.fn()} />
+    );
+    const { rerender, unmount } = render(view(1, QUOTE));
+    await screen.findByTestId('detail');
+    expect(pageInFrontRef.current).toBe(QUOTE);
+    rerender(view(2, null));
+    await waitFor(() => expect(screen.queryByTestId('detail')).toBeNull(), { timeout: 5000 });
+    expect(pageInFrontRef.current).toBe(false);
+    rerender(view(1, null));
+    await screen.findByTestId('detail');
+    rerender(view(3, null));
+    await waitFor(() => expect(screen.queryByTestId('detail')).toBeNull(), { timeout: 5000 });
+    rerender(view(3, QUOTE));
+    await screen.findByTestId('detail');
+    expect(pageInFrontRef.current).toBe(QUOTE);
+    // Beneath, the page was there all along; once Quotes closes, whoever comes back opens the quote again.
+    expect(pageInFrontRef.left).toBeUndefined();
+    unmount();
+    expect(pageInFrontRef.left).toBe(1);
+  });
+});

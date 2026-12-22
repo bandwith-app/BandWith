@@ -237,15 +237,15 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "founding-band",
     title: "Gründungsbands",
-    summary: "Bands, die in der Beta gespielt oder geprobt haben, bekommen Pro für eine Weile und behalten einen niedrigeren Preis.",
+    summary: "Bands, die vor dem Start der Tarife eine Probe oder einen Gig angelegt haben, bekommen Pro für eine Weile und behalten einen niedrigeren Preis.",
     roles: ["admin"],
     kind: "reference",
-    keywords: ["gründungsband", "gründer", "beta", "früh", "rabatt", "gründungspreis"],
+    keywords: ["gründungsband", "gründer", "früh", "rabatt", "gründungspreis"],
     related: ["plans-overview", "choose-a-plan"],
     body: [
       {
         type: "p",
-        text: "Eine Band, die in der Beta mindestens eine Probe oder einen Gig angelegt hat, ist eine Gründungsband. Wenn die Tarife starten, ist sie ein paar Monate lang kostenlos auf Pro, und ihre Admins sehen in **Tarif** die Karte **Gründungsband** mit dem Enddatum.",
+        text: "Eine Band, die vor dem Start der Tarife mindestens eine Probe oder einen Gig angelegt hat, ist eine Gründungsband. Ab dem Start ist sie ein paar Monate lang kostenlos auf Pro, und ihre Admins sehen in **Tarif** die Karte **Gründungsband** mit dem Enddatum.",
       },
       {
         type: "list",

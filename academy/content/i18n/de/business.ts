@@ -73,7 +73,7 @@ const business: AreaText = {
           type: "table",
           head: ["Zeile", "Wo du sie im Angebot festlegst"],
           rows: [
-            ["Grundpreis der Besetzung", "Schritt 1, **Besetzungspaket**. Bei Pauschalpaketen wählst du **Solo**, **Duo**, **Trio**, **Ganze Band** oder eines deiner Pakete. Bei Preisen pro Musiker tippst du auf **Anpassen**, um Musiker hinzuzufügen oder zu entfernen, und gibst jede **Gage für {name}** ein."],
+            ["Grundpreis der Besetzung", "Schritt 1, **Besetzungspaket**. Bei Pauschalpaketen wählst du **Solo**, **Duo**, **Trio**, **Ganze Band** oder eines deiner Pakete. Bei Preisen pro Musiker tippst du auf **Anpassen**, um Musiker hinzuzufügen oder zu entfernen, und gibst jede **Gage für {name}** ein. Ein Preis, den du selbst eingegeben hast, bleibt, wenn du die Besetzung änderst: Eine Zeile sagt, was die neue Besetzung ergibt, und **Neu berechnen** übernimmt diesen Preis."],
             ["Grundgage manuell", "Bereich **Abrechnung, Rabatte, MwSt. & Anzahlung**, Feld **Grundgage manuell**: ersetzt den berechneten Grundpreis der Besetzung."],
             ["Extra-Sets & Add-ons", "Chips aus deinem Katalog in Schritt 1. Posten pro Person folgen der Besetzungsgröße, Posten pro km der Fahrstrecke."],
             ["Eigene Positionen", "Schritt 1, **Individueller Wunsch** unter **Extra-Sets & Add-ons**: Gib **Name des Wunsches**, **Preis** und **Menge** ein und tippe auf **Hinzufügen**; tippe auf den neuen Chip, um ihn zu ändern, oder auf **Entfernen**. Oder im Bereich **Produktion & Anfahrt**, **Gewählte Sets & eigene Posten**: Tippe auf **Posten hinzufügen**. Die neue Zeile ist leer, ohne Namen und mit Preis 0: Gib **Name des Postens**, **Menge** und **Preis** ein. **Posten entfernen** löscht ihn."],
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Achte darauf, dass das Angebot eine **E-Mail des Kunden** hat (sonst bearbeite das Angebot).",
             "Öffne das Teilen-Fenster und wähle die **Sprache des Kunden**.",
-            "Tippe unter **An Kunden senden** auf **E-Mail** („An {email}, mit dem PDF“).",
+            "Tippe auf dem Sendebildschirm (**An {name} senden**) auf **E-Mail** („An {email}, mit dem PDF“).",
           ],
         },
         {
@@ -441,7 +441,7 @@ const business: AreaText = {
             "Tippe unter **Hat der Kunde telefonisch oder persönlich geantwortet?** auf **Angenommen** oder **Abgelehnt**.",
           ],
         },
-        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot **Gig: Noch nicht bestätigt** mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Benachrichtigung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, solange es diese Antwort zeigt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
+        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot **Gig: Noch nicht bestätigt** mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Benachrichtigung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, 10 Minuten lang, bis du die Angebote verlässt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
         { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts, und **Rückgängig** in der folgenden Meldung macht es wieder zum Entwurf." },
       ],
     },
@@ -621,12 +621,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplizieren",
-          items: ["Öffne das Angebot und tippe unten auf **Duplizieren**. Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Einen Kundenlink hat sie noch nicht.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum & Location** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
+          items: ["Öffne das Angebot und tippe unten auf **Duplizieren** (bei einem angenommenen oder abgelehnten Angebot auf **Kopie erstellen**). Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Einen Kundenlink hat sie noch nicht.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum & Location** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
         },
         {
           type: "steps",
           title: "Löschen",
-          items: ["Öffne das Angebot, tippe auf **Dieses Angebot löschen** und bestätige „{label} löschen? Das lässt sich nicht rückgängig machen.“"],
+          items: ["Öffne das Angebot und tippe auf **Dieses Angebot löschen**. Die Frage sagt, was mit gelöscht wird: Tippe zum Bestätigen auf **Angebot löschen**."],
         },
         { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen. Sein Kundenlink funktioniert nicht mehr, und auch sein vorläufiger Termin verschwindet aus dem Kalender. Ein Gig, der daraus schon bestätigt wurde, bleibt." },
       ],
@@ -825,7 +825,7 @@ const business: AreaText = {
     {
       id: "contract-statuses",
       title: "Status von Verträgen und Ridern",
-      summary: "Entwurf, Gesendet, Signiert und Abgelaufen.",
+      summary: "Entwurf, Gesendet, Angesehen, Signiert und Abgelaufen.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["Vertragsstatus", "abgelaufener Vertrag", "offen", "unterschrieben", "signiert"],
@@ -837,6 +837,7 @@ const business: AreaText = {
           rows: [
             ["**Entwurf**", "Erstellt, noch nicht gesendet."],
             ["**Gesendet**", "Mit dem Kunden geteilt."],
+            ["**Angesehen**", "Der Kunde hat den Link zum Vertrag geöffnet. Nur bei Verträgen: Ein Rider bleibt auf **Gesendet**."],
             ["**Signiert**", "Du hast auf **Als signiert markieren** getippt. Endgültig: Er lässt sich ansehen, herunterladen oder löschen, aber nicht bearbeiten."],
             ["**Abgelaufen**", "Wird angezeigt, wenn das Datum **Gültig bis** überschritten ist oder das Eventdatum vorbei ist, während er noch nicht unterschrieben war. Am Dokument ändert sich nichts; es ist nur die Anzeige."],
           ],
@@ -892,7 +893,7 @@ const business: AreaText = {
             "Tippe auf **Einnahme hinzufügen** oder **Ausgabe hinzufügen**.",
           ],
         },
-        { type: "p", text: "Die Summen und **Letzte Aktivität** aktualisieren sich sofort. Jede eingetragene Einnahme schickt den Admins der Band die Mitteilung „Zahlung erhalten“. Die Musiker dieses Gigs sehen „Der Kunde hat“ den Gig „bezahlt“, mit **Gig öffnen**: Ihre eigene Auszahlung rechnet weiterhin der Admin ab." },
+        { type: "p", text: "Die Summen und **Letzte Aktivität** aktualisieren sich sofort. Jede eingetragene Einnahme schickt den Admins der Band die Mitteilung „Zahlung erhalten“. Die Musiker dieses Gigs sehen „Der Kunde hat“ den Gig „bezahlt“, mit **Gig öffnen**: Ihre eigene Auszahlung rechnet weiterhin der Admin ab. Ein Fehler in einer Buchung? Tippe sie unter **Letzte Aktivität** an, um **Buchung bearbeiten** zu öffnen und sie zu korrigieren. **Löschen** fragt dort vorher nach." },
       ],
     },
     {
@@ -916,7 +917,7 @@ const business: AreaText = {
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Das Blatt Gage & Auszahlungen: die Band-Gage, die offenen Auszahlungen und Bezahlen für jeden Musiker, der noch Geld bekommt." },
-        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **Alle als gesendet markieren** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt." },
+        { type: "p", text: "Die Statistiken haben dieselbe Liste mit **Alle als gesendet markieren** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt. In den Statistiken zeigt **Alle als gesendet markieren** zuerst, wer was bekommt, und fragt nach dem Wie und Wann: **Bestätigen und Bescheid geben** hält es fest, und die Meldung danach hat **Rückgängig**." },
         {
           type: "roles",
           rows: [
@@ -1005,7 +1006,7 @@ const business: AreaText = {
           items: [
             "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
             "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NICHT BESTÄTIGT**, solange eine Zahlung auf deine Bestätigung wartet.",
-            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Benachrichtigung.", "**SO WERDE ICH BEZAHLT**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
+            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Benachrichtigung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.", "**SO WERDE ICH BEZAHLT**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
             "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
           ],
         },
@@ -1304,6 +1305,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Eine Aufgabe, die beim Speichern noch im Feld steht, wird mitgespeichert. Um eine Liste zu ändern, tippe auf **⋯** > **Ändern** (oder öffne sie und tippe auf **Ändern**): Tippe auf den Text einer Aufgabe, um ihn zu korrigieren, halte eine Aufgabe gedrückt und ziehe sie, um die Reihenfolge zu ändern (oder fokussiere ihren Griff und nutze die Pfeiltasten), dann **Änderungen sichern**. **⋯** > **Duplizieren** kopiert sie." },
         { type: "note", tone: "warning", text: "**Löschen** entfernt die Liste für die ganze Band. „Bereits erstellte Termine behalten ihre Aufgaben.“" },
+        { type: "p", text: "Schließt du eine Liste mit ungespeicherten Änderungen, fragt die App zuerst: **Diese Liste speichern?** bei einer neuen, **Änderungen speichern?** bei einer, die du bearbeitest." },
       ],
     },
     {

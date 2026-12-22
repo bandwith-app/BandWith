@@ -8,8 +8,11 @@ import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeBackOn, readSub
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
-import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
-import { layerIn, topOf } from '@/app/nav/navModel';
+import { askToLeaveLive } from '@/lib/liveAsk';
+import { useHandOver } from '@/app/hooks/useHandOver';
+import { savedOverList } from '@/lib/savedOverList';
+import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
+import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -94,13 +97,14 @@ import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
 import { BandFilesPage } from "@/app/components/band/BandFilesPage";
-import { closeBandFiles, openBandFiles } from "@/lib/bandFilesPage";
-import { closeToPractise, useToPractisePage } from "@/lib/toPractisePage";
+import { closeBandFiles, openBandFiles, useBandFilesPage } from "@/lib/bandFilesPage";
+import { closeToPractise, openToPractise, useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
-import { openSongSuggestions, closeSongSuggestions, closeSuggestChange } from "@/lib/services/songSuggestions";
-import { openSongAt } from "@/lib/songEdit";
+import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
+import type { PageInFrontRef } from "@/app/nav/useBeneath";
+import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -524,6 +528,9 @@ export default function AuthenticatedApp() {
   const eventPendingUntilRef = useRef(0);
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
+  nav.twoPane.current = twoPane;
+  // The gig or chat the user opened, for a hub's own page beside it (useBeneath): never Home's next gig, which the app shows by itself.
+  const frontKey = nav.top.detail?.own ? null : nav.top.detail?.key;
   // One pane: a page opened from a hub (a gig from a Home card, Gear, a
   // residency) is in front of it; the hub stays mounted, not drawn (case 10).
   const detailFront = !twoPane && !!nav.top.detail && !!nav.top.hub && !nav.top.over;
@@ -653,9 +660,6 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
-  // 284: the rehearsal's subs who could not be emailed: the message is ready.
-  const rehearsalTell = useRehearsalTell();
-  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -1723,8 +1727,10 @@ export default function AuthenticatedApp() {
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    * `notOpened`: the user opened something else while it loaded, so its page
    * does not come and what it had to say is said another way (#742 T2).
+   * `inFront`: from a notification: in front of the page on screen, once `ask` lets it.
+   * `saved`: the row a form just saved, shown over what the list still has (111).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, notOpened?: () => void) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, notOpened?: () => void, inFront?: { again: boolean; ask: (go: () => boolean) => void }, saved?: Event | null) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1748,10 +1754,20 @@ export default function AuthenticatedApp() {
     const openAt = (item: EventData) => {
       if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (!isCurrent()) { passedOver(); return; }
-      settled = true;
-      // Home showed a gig on this visit: closing it doesn't bring Home's next one.
-      homeAutoDetailRef.current = true;
-      handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
+      const open = () => handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
+      const show = () => {
+        // Asked first (text typed meanwhile): something else may be open by the answer.
+        if (!isCurrent()) { passedOver(); return false; }
+        settled = true;
+        // Home showed a gig on this visit: closing it doesn't bring Home's next one.
+        homeAutoDetailRef.current = true;
+        if (inFront) nav.inFront(open, { again: inFront.again });
+        else open();
+        unreadGigRef.current = null;
+        return true;
+      };
+      if (inFront) inFront.ask(show);
+      else show();
     };
     // The gig opens in front of the page on screen, which stays beneath it
     // (Home stays Home, 4): closing it returns there (src/app/nav).
@@ -1759,7 +1775,9 @@ export default function AuthenticatedApp() {
     setTimeout(async () => {
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
       if (ev) {
-        openAt(ev);
+        // Just saved: shown as saved, not as the list still has it (111).
+        if (saved) openAt(savedOverList<EventData>(ev, eventToEventItem(saved) as Partial<EventData>));
+        else openAt(ev);
       } else {
         // No signal ("Go live" at a venue): open the event from its live
         // pack instead of fetching the list (plan §3.4).
@@ -1791,6 +1809,20 @@ export default function AuthenticatedApp() {
       }
     }, 200);
   }, [refetchEvents, explainMissingEvent]);
+  // What the personal gig's form just saved: its page shows that at once.
+  const savedPersonalGigRef = useRef<Event | null>(null);
+  // A form opened from a gig goes back to it once the form is off the screen (111).
+  const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null; token: number }>(
+    ({ id, date, saved }) => void navigateToEvent(id, date, undefined, undefined, saved),
+    () => `${eventOpenSeqRef.current} ${nav.now().seq} ${topOf(nav.now()).tab}`,
+    // The user went elsewhere: this gig is not on its way any more (another one has its own wait).
+    ({ token }) => { if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0; },
+  );
+  const returnToEvent = (id: string, saved?: Event | null) => {
+    // Its gig is on the way already: nothing else opens in its place meanwhile.
+    eventPendingUntilRef.current = Date.now() + 8000;
+    handOver({ id, date: openDateFor(id, null, editReturnRef.current), saved, token: eventOpenSeqRef.current });
+  };
 
   // Closing a gig returns where it was opened from: the stack does that
   // (a tab, a chat, a residency, a notification).
@@ -1903,20 +1935,48 @@ export default function AuthenticatedApp() {
   // only the sheets and forms in front that would cover it (15, 16, 315).
   // Unsaved edits were asked about first (runGuarded). Set below, once
   // every sheet's state exists.
-  const closeFrontsRef = useRef<() => void>(() => {});
-  const closeLayersFor = useCallback((_target?: "chat" | "card" | "view") => closeFrontsRef.current(), []);
+  const closeFrontsRef = useRef<(sheet?: boolean) => void>(() => {});
+  /** A notification asked for since: a slower earlier one (another band, a notice being read) opens nothing. */
+  const notificationTapRef = useRef(0);
+  // Any later move (a menu item, a notification) cancels a gig still loading, its error too.
+  useCloseOnNavigate(true, () => {
+    eventOpenSeqRef.current += 1;
+    eventPendingUntilRef.current = 0;
+  });
+  // To practice and Band files are outside the model (src/app/nav): closed for a
+  // notification's page, Back from it opens them again. Set below, with their state.
+  const pageInFrontRef = useRef<(() => void) | null>(null);
+  /** A quote (its id) or a new quote's editor is on screen, over the gig beside Quotes: set by QuotesExpanded. */
+  const quotePageInFrontRef: PageInFrontRef<boolean | string> = useRef<boolean | string>(false);
+  /** The song suggestions are on screen, over the song or gig beside the Repertoire. */
+  const suggestionsInFrontRef = useRef<false | SuggestionsScreen>(false);
+  const reopensRef = useRef<Array<{ depth: number; place: string; goes: number; left: boolean; open: () => void }>>([]);
+  /** Marks the notification of a gig still loading as read, for when it can't open. */
+  const unreadGigRef = useRef<(() => void) | null>(null);
+  /** Stops watching for text typed while the last gig asked for loads. */
+  const stopAskingRef = useRef<() => void>(() => {});
+  const closeLayersFor = useCallback((target?: "chat" | "card" | "view" | "sheet") => closeFrontsRef.current(target === "sheet"), []);
   // Set below, with the Inbox: opens it with its list, as the bell does.
   const openInboxRef = useRef<() => void>(() => {});
   useEffect(() => {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
+      const tap = ++notificationTapRef.current;
+      unreadGigRef.current = null;
       // UX audit B-16: an inbox row is marked read once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
+      /** To practice, Band files, a quote or the song suggestions, in front at the tap: Back opens it again. */
+      let reopen: (() => void) | null = null;
+      let waiting: (typeof reopensRef.current)[number] | null = null;
+      /** Home in front of the page on screen; Back returns to that page. */
+      const openHome = () => { closeLayersFor("view"); nav.openTab("Home", { again: !!reopen }); };
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
       const answered = new Set<Guard>();
       await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
+      // Live is never closed or covered without asking, also with nothing running (Stay: it stays unread).
+      await new Promise<void>((resolve) => askToLeaveLive(resolve));
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
@@ -1927,15 +1987,28 @@ export default function AuthenticatedApp() {
           viewable ? "act on it" : "open it",
           viewable,
         );
-        if (choice === "cancel") return;
+        if (choice === "cancel" || tap !== notificationTapRef.current) return;
         // Let the switched band render before opening a band screen.
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
+      reopen = pageInFrontRef.current;
+      // Another page takes Quotes or the Repertoire off screen: Back opens the quote, or the suggestions, again.
+      // One that only waited beneath is there as it was left.
+      const quotesLeft = quotePageInFrontRef.left;
+      const quote = quotePageInFrontRef.current;
+      const suggestions = suggestionsInFrontRef.current;
+      if (!reopen && typeof quote === "string") reopen = () => { if (quotePageInFrontRef.left !== quotesLeft) setQuoteFocus(quote); };
+      if (!reopen && suggestions) reopen = () => { if (!songSuggestionsOpen()) openSongSuggestions(suggestions); };
+      /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
+      const again = !!reopen || !!quote || !!suggestions;
+      const from = nav.now();
+      const goes = nav.goes.current;
+      eventOpenSeqRef.current += 1;
       if (d.screen === "chat" && d.chatId) {
         closeLayersFor("chat");
         // A chat already in the inbox opens with its real type and name; otherwise the chat screen looks it up.
         const known = convertedChatsRef.current.find((c) => c.uuid === String(d.chatId));
-        setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" });
+        nav.inFront(() => setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" }), { again });
       } else if (d.screen === "event" && d.eventId) {
         if (d.livePack && isFlagOn("live_pack")) {
           const id = String(d.eventId);
@@ -1943,32 +2016,55 @@ export default function AuthenticatedApp() {
           window.setTimeout(() => setLivePackOnOpen((cur) => (cur === id ? null : cur)), 5000);
         }
         closeLayersFor("view");
+        // Text typed while it loads asks before the gig comes over it (not the form just answered), and so does Live.
+        stopAskingRef.current();
+        const stopAsking = askAgainIfTyped(answered);
+        stopAskingRef.current = stopAsking;
+        const ask = (go: () => boolean) => {
+          stopAsking();
+          // Keep editing, or Stay: the gig stays closed, its notification unread, and nothing waits for a Back.
+          const stay = () => {
+            if (tap === notificationTapRef.current) unreadGigRef.current = null;
+            reopensRef.current = reopensRef.current.filter((r) => r !== waiting);
+          };
+          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }, stay), stay, answered);
+        };
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null);
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, undefined, { again, ask });
       } else if (d.screen === "poll" && d.pollId) {
-        closeLayersFor("view");
+        // A sheet: the page on screen stays beneath it.
+        closeLayersFor("sheet");
         setVotePollId(String(d.pollId));
       } else if (d.screen === "event") {
-        setActiveTab("Events");
+        closeLayersFor("view");
+        nav.openTab("Events", { again: !!reopen });
       } else if (d.screen === "quotes") {
         if (isAdminRef.current) {
           closeLayersFor("card");
           setQuoteFocus(d.quoteId ?? null);
-          setExpandedCard("quotes");
+          // One pane: the list asked for over an open quote is a step of its own (it would stay behind it); beside it on two.
+          if (!d.quoteId && quote && !nav.twoPane.current) nav.openHub("card", "quotes", { step: true });
+          else setExpandedCard("quotes");
         }
-        else setActiveTab("Home");
+        else openHome();
       } else if (d.screen === "finance") {
         if (isAdminRef.current) {
           closeLayersFor("card");
-          setExpandedCard("finance");
-        } else setActiveTab("Home");
+          // From a quote: Quotes and Money flow are pages of the same hub, and Back returns to that quote.
+          nav.inFront(() => setExpandedCard("finance"), { again: !!reopen });
+        } else openHome();
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
         const stopListening = askAgainIfTyped(answered);
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
         stopListening();
-        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again).
-        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
+        // Tapped or opened something else meanwhile: that stays in front.
+        if (tap !== notificationTapRef.current || goes !== nav.goes.current || nav.now().stack.length !== from.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(from))) return;
+        if (row || error) {
+          // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again), or Live.
+          await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
+          await new Promise<void>((resolve) => askToLeaveLive(resolve));
+        }
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
           // (a lyrics correction) leaves with its section, so nothing covers the notice.
@@ -1980,11 +2076,10 @@ export default function AuthenticatedApp() {
           closeLayersFor("view");
           openInboxRef.current();
           return;
-        } else setActiveTab("Home");
+        } else openHome();
       } else if (d.screen === "invites") {
         // Home in front, everything else closed: the invite is on top of it (16, 297).
-        closeLayersFor("view");
-        setActiveTab("Home");
+        openHome();
         openInviteNotice(d.bandId);
       } else if (d.screen === "bandMembers") {
         closeLayersFor("view");
@@ -1992,15 +2087,19 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
+        // Its list, not the song or setlist left open there.
+        window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
           closeLayersFor("view");
+          // The form opens over a tab: a page or a gig (the Inbox, Options) would cover it.
+          nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'newGig' });
           setEditingEventData(null);
           setCreateEventInitialDate(null);
           setCreateEventType("gig");
           setIsCreateEventOpen(true);
-        } else setActiveTab("Home");
+        } else openHome();
       } else if (d.screen === "songSuggestions") {
         // The repertoire beneath (the leading page on the open Duo / iPad),
         // the suggestion on top.
@@ -2015,20 +2114,26 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "bandFiles") {
         // New band files (b8 12-20 #292): that band's files, no band switch.
         closeLayersFor("view");
+        // The page is drawn over a tab: a gig, a chat or a hub on screen would cover it.
+        nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'bandFiles' });
         openBandFiles(d.bandId ? String(d.bandId) : null);
       } else if (d.screen === "home") {
-        closeLayersFor("view");
-        setActiveTab("Home");
+        openHome();
         // A date on hold (178): that hold's sheet, over Home (on the Duo
         // Laptop pose Home sits under the desk). A hold that just arrived
         // shows once the list reloads.
         if (d.holdEventId) {
-          closeLayersFor("view");
           setHoldSheetEventId(String(d.holdEventId));
           window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
         }
       }
-      done();
+      const left = nav.now().stack.length > from.stack.length;
+      // A gig still loads: the page comes back also when it can't open. Nothing opened over that place: nothing to come back from.
+      if (reopen && d.screen !== "poll" && (left || (d.screen === "event" && d.eventId)))
+        reopensRef.current.push((waiting = { depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen }));
+      // A gig is read once it opens (ask, above), or its message says why it can't.
+      if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
+      else done();
     };
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
@@ -2183,7 +2288,10 @@ export default function AuthenticatedApp() {
   // menu), the next time starts from the list.
   const [contractForEvent, setContractForEvent] = useState<string | null>(null);
   useEffect(() => {
-    if (!showContracts) setContractForEvent(null);
+    if (showContracts) return;
+    setContractForEvent(null);
+    // A quote's client never waits for the next opening, maybe in another band.
+    setContractPrefill(null);
   }, [showContracts]);
   // The calendar's search stays under a gig opened from it, and under
   // Contracts & docs opened from that gig: Back closes those first.
@@ -2233,6 +2341,13 @@ export default function AuthenticatedApp() {
 
   const [showEditProfile, setShowEditProfile] = useLayerFlag(nav, 'profile');
   const [votePollId, setVotePollId] = useState<string | null>(null);
+  // 284: the rehearsal's subs who could not be emailed: the message is ready.
+  const rehearsalTellNext = useRehearsalTell();
+  // A notification's page comes in front of a "Tell …" sheet; the forms and sheets it opens too.
+  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError;
+  const tellWaits = useWaitsBehind(nav, !!rehearsalTellNext, frontOfTell);
+  const rehearsalTell = tellWaits ? null : rehearsalTellNext;
+  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   const [showCreateBand, setShowCreateBand] = useState(false);
   // Closing it returns where it was opened from (the stack), Settings or a gig.
   const [showPricingModal, setShowPricingModal] = useLayerFlag(nav, 'pricing');
@@ -2485,20 +2600,23 @@ export default function AuthenticatedApp() {
   inboxNotificationsRef.current = inboxNotifications;
   // Set below, once the Inbox's list helpers exist (closeFrontsRef runs it).
   const keepInboxListRef = useRef<() => void>(() => {});
-  const handleOpenNotifications = useCallback(() => {
+  const openInbox = useCallback((again: boolean) => {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
+    // In front, also when it already waits beneath a page opened from it (Back returns to that page).
+    nav.openHub('inbox', undefined, { again });
+    // After it: a notice kept beside the gig on screen would close with that gig.
     setSelectedNotification(null);
-    // In front, also when it already waits beneath a page opened from it.
-    nav.openHub('inbox');
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
     inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once
     // its detail is opened or acted on; unanswered invites and polls stay
     // unread (and pinned under "Needs your answer") until answered.
   }, [inboxNotifications]);
-  openInboxRef.current = handleOpenNotifications;
+  const handleOpenNotifications = useCallback(() => openInbox(!nav.twoPane.current), [openInbox]);
+  // A notice's push: always a step of its own, also on two columns (the gig opened over an earlier notice stays beneath).
+  openInboxRef.current = () => openInbox(true);
 
   // Computed values
   const notificationGroups = useMemo(() => {
@@ -3062,7 +3180,7 @@ export default function AuthenticatedApp() {
   // A notification tapped (the header's list): a form with unsaved changes asks
   // first, before anything closes or opens (b2-forms review, 12-21).
   const handleNotificationClick = (ids: number[], actionType: string) =>
-    runGuarded(() => { void handleNotificationClickNow(ids, actionType); });
+    runGuarded(() => askToLeaveLive(() => { void handleNotificationClickNow(ids, actionType); }));
   const handleNotificationClickNow = async (ids: number[], actionType: string) => {
     const clicked = notifications.filter((n) => ids.includes(n.id));
     const first = clicked[0];
@@ -3175,14 +3293,22 @@ export default function AuthenticatedApp() {
   closeCreateEventRef.current = () => {
     // Cancelling an edit returns to the event it was opened from (saving has its own path).
     const back = editingEventData?.eventId;
-    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); setCreateRehearsalForGig(null);
-    if (back) void navigateToEvent(back);
+    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null);
+    if (back) returnToEvent(back);
   };
   // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
   const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
+  // Closed any way (saved, a notification, a tab): the next New rehearsal starts empty.
+  useEffect(() => {
+    if (!isCreateEventOpen) setCreateRehearsalForGig(null);
+  }, [isCreateEventOpen]);
   const handleAddRehearsalForGig = async (gigEventId: string) => {
     const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
+    const place = () => `${eventOpenSeqRef.current} ${nav.now().seq} ${placeKey(topOf(nav.now()))}`;
+    const asked = place();
     const seed = await loadRehearsalGigSeed(gigEventId, gig?.title || '', gig?.date || '');
+    // Somewhere else by then (a notification tapped on a slow connection): the form does not come over it.
+    if (place() !== asked) return;
     setCreateRehearsalForGig(seed);
     setEditingEventData(null);
     setCreateEventType('rehearsal');
@@ -3320,7 +3446,7 @@ export default function AuthenticatedApp() {
   // (closeLayersFor): the sheets and forms in front, which are not pages of the
   // navigation model. Their unsaved changes were asked about first
   // (runGuarded); the gig and rehearsal forms keep a draft (wizardDrafts).
-  closeFrontsRef.current = () => {
+  closeFrontsRef.current = (sheet) => {
     setRsvpNotification(null);
     setPollNotification(null);
     setVotePollId(null);
@@ -3346,12 +3472,14 @@ export default function AuthenticatedApp() {
     setEditingLinkedQuote(null);
     setSharingQuote(null);
     // Pages mounted once over the whole app, outside the navigation model (#736 review):
-    // left open they would cover what opens now.
-    closeToPractise();
-    closeBandFiles();
-    closeLyrics();
-    closeChordEditor();
-    closeSuggestChange();
+    // left open they would cover what opens now (a sheet opens over them).
+    if (!sheet) {
+      closeToPractise();
+      closeBandFiles();
+      closeLyrics();
+      closeChordEditor();
+      closeSuggestChange();
+    }
     window.dispatchEvent(new Event('bw:close-event-search'));
     // Local layers of screens (a help sheet, the song viewer…): useCloseOnNavigate.
     emitNavigate(nav.lit);
@@ -3511,7 +3639,8 @@ export default function AuthenticatedApp() {
         setShowNewChat(false);
         return true;
       }
-      if (s.showEditProfile) {
+      // Beneath a gig or a chat opened from it, it stays: that one closes, below.
+      if (s.showEditProfile && topOf(nav.now()).detail?.id === 'profile') {
         setShowEditProfile(false);
         return true;
       }
@@ -3942,7 +4071,7 @@ export default function AuthenticatedApp() {
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
       // 12-20 case 7: saved, its gig shows again (updated as the list catches up).
-      void navigateToEvent(editing.eventId);
+      returnToEvent(editing.eventId);
       setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack }, t));
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
@@ -4402,7 +4531,53 @@ export default function AuthenticatedApp() {
   // the trailing page, next to the dashboard. Once per visit to Home (see
   // homeAutoDetail), so a closed detail stays closed.
   const homeAutoDetailRef = useRef(false);
-  const toPractiseOpen = !!useToPractisePage();
+  const toPractise = useToPractisePage();
+  const toPractiseOpen = !!toPractise;
+  const bandFiles = useBandFilesPage();
+  pageInFrontRef.current = bandFiles
+    ? () => openBandFiles(bandFiles.bandId)
+    : toPractise
+      ? () => openToPractise(toPractise.filter, toPractise.bandId)
+      : null;
+  // The gig of a notification can't open: its message has been seen, so the notification is read.
+  useEffect(() => {
+    if (!eventLoadError) return;
+    unreadGigRef.current?.();
+    unreadGigRef.current = null;
+  }, [eventLoadError]);
+  // Closed (its own ←, a form's Cancel, Back): the tab that only carried it goes too,
+  // and the user is where they were. Before the next effect, which may bring it back.
+  useEffect(() => {
+    const { top } = nav;
+    // A page opened since, not drawn yet: this place is no longer the one on screen.
+    if (nav.now() !== nav.state) return;
+    if (!top.carries || top.hub || top.over || (top.detail && !top.detail.own)) return;
+    if (top.carries === 'bandFiles' ? bandFiles : isCreateEventOpen) return;
+    const waiting = reopensRef.current[reopensRef.current.length - 1];
+    if (waiting?.depth === nav.state.stack.length && waiting.goes === nav.goes.current) return;
+    nav.back();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
+  }, [nav.state, bandFiles, isCreateEventOpen]);
+  // Back at the place a notification left: the page it closed is there again.
+  useEffect(() => {
+    const list = reopensRef.current;
+    const { stack } = nav.state;
+    for (let r = list[list.length - 1]; r; r = list[list.length - 1]) {
+      if (stack.length > r.depth && r.goes === nav.goes.current) {
+        r.left = true;
+        return;
+      }
+      const here = stack.length === r.depth && r.goes === nav.goes.current && placeKey(topOf(nav.state)) === r.place;
+      // Still loading: or it could not open, and its message is closed.
+      if (here && !r.left && (eventLoadError || eventPendingUntilRef.current !== 0)) return;
+      list.pop();
+      if (here) {
+        r.open();
+        return;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's refs are stable
+  }, [nav.state, eventLoadError]);
   // The dashboard is the selected band's: so is the gig beside it. Switching
   // band is a new visit, so that band's next gig shows.
   const autoDetailBandRef = useRef(shownBandId);
@@ -4420,7 +4595,8 @@ export default function AuthenticatedApp() {
       // A hub (members, settings…) covers Home: don't open a gig behind it.
       // The account hub too: its trailing page is the profile, not a gig.
       onHome: activeTab === 'Home' && !hubOpen && !isIdentityOpen,
-      hasSelected: !!selectedEvent,
+      // A chat opened while Home still loaded, too (its push at a cold start): it stays.
+      hasSelected: !!selectedEvent || !!nav.top.detail,
       // The inbox, the band switcher, Create band or a composer covers Home:
       // no gig opens behind it (its Back would take the Duo rail from them).
       covered: homeCovered({
@@ -4432,6 +4608,7 @@ export default function AuthenticatedApp() {
         proposeRehearsal: showProposeRehearsalModal,
         newChat: showNewChat,
         toPractise: toPractiseOpen,
+        bandFiles: !!bandFiles,
       }),
       // Bands still loading: which band's gig is not known yet (cold launch).
       loading: eventsLoading || bandsLoading,
@@ -4442,9 +4619,10 @@ export default function AuthenticatedApp() {
     if (open && (Date.now() < eventPendingUntilRef.current || eventLoadError)) return;
     homeAutoDetailRef.current = done;
     if (!open || !next) return;
-    handleEventCardClick(next);
+    // Not the user's: Back from Home never stops at it.
+    nav.inFront(() => handleEventCardClick(next), { own: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, bandFiles, eventLoadError, nav.top.detail]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not
@@ -4925,7 +5103,10 @@ export default function AuthenticatedApp() {
       return false;
     }
 
+    // Where the user was as the form closed: a tap that waited for the save opens its page then, before the rest is saved.
+    let closedAt = { seq: 0, opens: 0 };
     const closeWizard = () => {
+      closedAt = { seq: nav.now().seq, opens: eventOpenSeqRef.current };
       setEditingEventData(null);
       setIsCreateEventOpen(false);
       setCreateEventInitialDate(null);
@@ -5174,11 +5355,11 @@ export default function AuthenticatedApp() {
       // Dec 20 feedback 79: what did not save is named on the event's page. The user
       // opened something else meanwhile: said here, with Open (#742 T2).
       const openUnsaved = (id: string, said: { message: string; type: 'success' | 'error' | 'info' }) => {
+        const say = () => setSaveToast({ ...said, action: { label: t('OPEN'), onClick: () => void navigateToEvent(id, date) } });
+        if (closedAt.opens !== eventOpenSeqRef.current || openedSince(nav.now(), closedAt.seq)) { say(); return; }
         // The page does not name the fees someone else changed meanwhile: said over it.
         if (staleMoney) setSaveToast(said);
-        void navigateToEvent(id, date, () =>
-          setSaveToast({ ...said, action: { label: t('OPEN'), onClick: () => void navigateToEvent(id, date) } }),
-        );
+        void navigateToEvent(id, date, say);
       };
       const taskTitles = (): string[] => taskDrafts().map((d) => d.title).filter((title) => title.trim());
       /** `only`: some were saved by hand since; just the new ones left are added. */
@@ -6211,7 +6392,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -6412,7 +6593,7 @@ export default function AuthenticatedApp() {
             />
           )}
 
-          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
+          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile && (!nav.top.detail || nav.top.detail.id === 'profile')} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
           {showPricingModal && isAdmin && (
             <BandPricingModal
               key="band-pricing"
@@ -6480,11 +6661,13 @@ export default function AuthenticatedApp() {
                 const back = editingPersonalGig?.id;
                 setShowPersonalGigModal(false);
                 setEditingPersonalGig(null);
-                if (back) void navigateToEvent(back);
+                if (back) returnToEvent(back, savedPersonalGigRef.current);
+                savedPersonalGigRef.current = null;
               }}
               userId={user.id}
               initialData={editingPersonalGig}
-              onSaved={() => {
+              onSaved={(saved) => {
+                savedPersonalGigRef.current = saved;
                 haptic.confirm();
                 refetchEvents();
                 refetchDashboard?.();
@@ -6635,7 +6818,7 @@ export default function AuthenticatedApp() {
                 onClose={() => {
                   const back = editingLinkedQuote.eventId;
                   setEditingLinkedQuote(null);
-                  void navigateToEvent(back);
+                  returnToEvent(back);
                 }}
                 onCreate={handleLinkedQuoteSave}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
@@ -7139,7 +7322,7 @@ export default function AuthenticatedApp() {
       <LeadingCompanionSlot />
       <MiniPlayer />
       <LyricsViewer />
-      <SongSuggestionsView />
+      <SongSuggestionsView frontKey={frontKey} pageInFrontRef={suggestionsInFrontRef} />
       <ToPractisePage />
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
       <BandFilesPage />
@@ -7150,7 +7333,7 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
-      <TellAfterDeleteHost />
+      <TellAfterDeleteHost front={frontOfTell} />
       {/* Toasts read aloud (case 311): the toast shows inside a live region
           that is always there, so screen readers announce it as it appears;
           errors at once. Its words are on screen once, not copied. */}

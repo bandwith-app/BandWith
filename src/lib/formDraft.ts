@@ -64,10 +64,13 @@ export function readFormDraft<T>(key: string | null | undefined): FormDraft<T> |
   }
 }
 
-/** False: not stored on the device (no key, or its storage is full or blocked). */
-export function writeFormDraft<T>(key: string | null | undefined, value: T): boolean {
+/**
+ * False: not stored on the device (no key, or its storage is full or blocked).
+ * `savedAt`: when it was typed, for a draft written again; now if left out.
+ */
+export function writeFormDraft<T>(key: string | null | undefined, value: T, savedAt = new Date().toISOString()): boolean {
   if (!key) return false;
-  const raw = JSON.stringify({ value, savedAt: new Date().toISOString() } satisfies FormDraft<T>);
+  const raw = JSON.stringify({ value, savedAt } satisfies FormDraft<T>);
   let stored = true;
   try {
     localStorage.setItem(PREFIX + key, raw);
