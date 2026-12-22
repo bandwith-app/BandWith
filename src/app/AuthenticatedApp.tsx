@@ -1,6 +1,7 @@
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
-import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
+import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
+import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -56,7 +57,6 @@ import {
 } from "@/lib/services/notifications";
 import {
   getUserEventMembership,
-  getEventMembers,
   inviteToEvent,
   createEvent,
   updateEvent,
@@ -77,7 +77,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
-import { userMessage } from "@/lib/userError";
+import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -128,6 +128,8 @@ import { EventsView } from "@/app/views/EventsView";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
+import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
+import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
@@ -146,7 +148,7 @@ import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newOfflineId, newUuid } from "@/lib/uuid";
-import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
+import { feeAfterChange, replayEventExtras, takeOutRemoved, type QueuedEventExtras, type QueuedFeeChange } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { onAppResume } from '@/lib/appResume';
@@ -243,6 +245,8 @@ import { directChatName } from "@/lib/formerMember";
 import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
+import { onlineLineup, readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
+import { changeGigStatus } from "@/lib/services/gigStatus";
 import { newEventInvites } from "@/lib/eventLineup";
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from "@/lib/services/eventPrivate";
 import { bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
@@ -267,18 +271,7 @@ import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSave
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
-
-const mapEventStatus = (event: Event): EventStatus => {
-  // event_type is the primary classifier
-  if (event.event_type === "rehearsal") return "REHEARSAL";
-  const s = event.status?.toLowerCase();
-  if (s === "confirmed" || s === "completed") return "CONFIRMED";
-  if (event.quote_id || (event.event_type as string) === "quote" || s === "tentative" || s === "quoted" || s === "quote") return "QUOTE";
-  // Fall back to event status for legacy events
-  if (s === "draft") return "DRAFT";
-  if (s === "cancelled") return "DRAFT";
-  return "CONFIRMED";
-};
+import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
 
 /** persistMembers' answer: the lineup was not written (Dec 20 feedback 78). */
 const lineupSaveFailed = (result: string): boolean =>
@@ -328,7 +321,7 @@ const eventToEventItem = (event: Event): EventItem => {
     is_recurring: (event as any).is_recurring || false,
     recurrence_rule: (event as any).recurrence_rule || undefined,
     parentEventId: (event as any).parent_event_id || undefined,
-    cancelled: ['cancelled', 'canceled'].includes(String(event.status ?? '').trim().toLowerCase()) || undefined,
+    cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
@@ -1199,9 +1192,8 @@ export default function AuthenticatedApp() {
         list = list.filter(e => {
           if (isAdminOfBand(e.band_id)) return true;
           if (!e.band_id && e.created_by === user?.id) return true;
-          const s = e.status?.toLowerCase();
-          const isQuote = (e.quote_id || (e.event_type as string) === 'quote' || s === 'tentative' || s === 'quoted' || s === 'quote') && s !== 'confirmed' && s !== 'completed';
-          if (isQuote) return false;
+          // A cancelled gig made from a quote is the gig: its lineup keeps seeing it (#75).
+          if (isQuoteRow(e)) return false;
           if (user?.id) {
             const members = eventMembersMap[e.id] || [];
             const myMembership = members.find(m => m.userId === user.id);
@@ -1286,7 +1278,7 @@ export default function AuthenticatedApp() {
   const templateTargetEvents = useMemo(() => {
     const today = todayLocal();
     return (events || [])
-      .filter((e: any) => (!realBand?.id || e.band_id === realBand.id) && !e._isPendingSync)
+      .filter((e: any) => (!realBand?.id || e.band_id === realBand.id) && !e._isPendingSync && !isCancelledGig(e))
       .map((e: any) => {
         const id = String(e.eventId || e.id || '');
         const date = String(e.date || '').slice(0, 10);
@@ -1335,10 +1327,11 @@ export default function AuthenticatedApp() {
       const s = e.status?.toUpperCase();
       let mf = eventFilter === "All" || eventFilter === "ALL";
       if (!mf) {
-        if (eventFilter === "GIGS" || eventFilter === "Confirmed") mf = s === "CONFIRMED" || s === "COMPLETED";
+        if (eventFilter === "GIGS" || eventFilter === "Confirmed") mf = s === "CONFIRMED" || s === "COMPLETED" || isCancelledGig(e);
         else if (eventFilter === "REHEARSALS" || eventFilter === "REHEARSAL" || eventFilter === "Rehearsal") mf = s === "REHEARSAL";
         else if (eventFilter === "QUOTES" || eventFilter === "QUOTE") mf = s === "QUOTE" || s === "QUOTED";
-        else if (eventFilter === "DRAFTS" || eventFilter === "DRAFT") mf = s === "DRAFT" || s === "PENDING";
+        // A cancelled gig is listed with the gigs, never as a draft.
+        else if (eventFilter === "DRAFTS" || eventFilter === "DRAFT") mf = (s === "DRAFT" || s === "PENDING") && !isCancelledGig(e);
       }
       return mf;
     });
@@ -1599,9 +1592,8 @@ export default function AuthenticatedApp() {
       });
       return;
     }
-    const s = String(row.status || '').toLowerCase();
-    const asQuote =
-      (row.quote_id || row.event_type === 'quote' || ['tentative', 'quoted', 'quote'].includes(s)) && s !== 'confirmed' && s !== 'completed';
+    // A cancelled gig with quote_id is the gig, not a quote (review B1).
+    const asQuote = isQuoteRow(row);
     const admin = adminOf(row.band_id);
     const mine = userId ? (membersMap[row.id] || []).find((m) => m.userId === userId) : undefined;
     if (!admin && row.band_id && asQuote) {
@@ -1634,7 +1626,7 @@ export default function AuthenticatedApp() {
         .eq('user_id', userId)
         .maybeSingle();
       if (!meErr && !me) {
-        const rehearsal = row.event_type === 'rehearsal' || s === 'rehearsal';
+        const rehearsal = row.event_type === 'rehearsal' || String(row.status || '').toLowerCase() === 'rehearsal';
         const { data: admins } = await supabase
           .from('band_members')
           .select('user_id')
@@ -2121,6 +2113,8 @@ export default function AuthenticatedApp() {
   };
   // A quote notification opens that quote in Quotes.
   const [quoteFocus, setQuoteFocus] = useState<string | null>(null);
+  // Dec 20 feedback #114: the quote left in Quotes after its date was deleted.
+  const [quoteLeft, setQuoteLeft] = useState<string | null>(null);
   const [showTaskTemplates, setShowTaskTemplates] = useLayerFlag(nav, 'templates');
   const [showPastEvents, setShowPastEvents] = useLayerFlag(nav, 'past');
   /** A residency's page (250), by series id. */
@@ -3571,32 +3565,11 @@ export default function AuthenticatedApp() {
       }
     }
 
-    let memberUserIds: string[] = [];
-    let memberFeeMap: Record<string, string> = {};
-    if (selectedEvent.eventId) {
-      // Try getEventMembers (has profile join)
-      const { data: members } = await getEventMembers(selectedEvent.eventId);
-      if (members?.length) {
-        memberUserIds = members.map(m => m.user_id);
-        members.forEach(m => { memberFeeMap[m.user_id] = m.fee?.toString() || '0'; });
-      } else {
-        // Fallback 1: simple query without profile join
-        const { data: rawMembers } = await getEventMemberMoney([selectedEvent.eventId]);
-        if (rawMembers?.length) {
-          memberUserIds = rawMembers.map((m: any) => m.user_id);
-          rawMembers.forEach((m: any) => { memberFeeMap[m.user_id] = m.fee?.toString() || '0'; });
-        } else {
-          // Fallback 2: use cached eventMembersMap
-          const cached = eventMembersMap[selectedEvent.eventId];
-          if (cached?.length) {
-            memberUserIds = cached.map(m => m.userId);
-            cached.forEach(m => { memberFeeMap[m.userId] = m.fee?.toString() || '0'; });
-          }
-        }
-      }
-    }
+    const lineup = selectedEvent.eventId
+      ? await readEditLineup(selectedEvent.eventId, eventMembersMap[selectedEvent.eventId])
+      : { memberUserIds: [], memberFeeMap: {}, lineupKnown: true };
 
-    setEditingEventData({ ...selectedEvent, memberUserIds, memberFeeMap });
+    setEditingEventData({ ...selectedEvent, ...lineup } as typeof selectedEvent);
     setSelectedEvent(null);
     setSelectedEventMembership(null);
     setCreateEventType(evType);
@@ -3957,36 +3930,23 @@ export default function AuthenticatedApp() {
         const { error } = await deletePersonalGig(selectedEvent.eventId, user?.id);
         if (error) throw error;
       } else {
-        const { data: deleted, error } = await supabase
-          .from('events')
-          .delete()
-          .eq('id', selectedEvent.eventId)
-          .select('id');
-        if (error) throw error;
-        if (!deleted?.length) throw new Error(t('Only band admins can delete this event.'));
-        // The quote that holds this date: deleting a quote deletes it too (no
-        // orphan draft left in Quotes); deleting a gig keeps the quote as a
-        // record but drops its link to the gone event.
-        const linkFilter = `converted_to_event_id.eq.${selectedEvent.eventId}${
-          selectedEvent.quoteId ? `,id.eq.${selectedEvent.quoteId}` : ''
-        }`;
-        if (String(selectedEvent.status).toUpperCase() === 'QUOTE') {
-          await supabase.from('quotes').delete().or(linkFilter);
-          refetchExpandedQuotes?.();
-        } else {
-          await supabase.from('quotes').update({ converted_to_event_id: null }).eq('converted_to_event_id', selectedEvent.eventId);
-        }
-        // Every gig and rehearsal gets its own setlist when it is saved: drop
-        // it with the event (unless another event still uses it), so it does
-        // not linger in the band's setlists and the wizard's saved setlists.
-        const setlistId = selectedEvent.setlistId;
-        if (setlistId) {
-          try {
-            const { data: others } = await supabase.from('events').select('id').eq('setlist_id', setlistId).limit(1);
-            if (others && others.length === 0) await deleteSetlist(setlistId);
-          } catch (setlistErr) {
-            console.warn('[handleEventDelete] Setlist cleanup failed:', setlistErr);
-          }
+        // The quote that holds a quote date goes with it; a gig keeps its quote
+        // as a record. Dec 20 feedback #114: a quote that could not go is said.
+        const { quoteLeft: left } = await deleteBandEvent({
+          eventId: selectedEvent.eventId,
+          status: selectedEvent.status,
+          quoteId: selectedEvent.quoteId,
+          setlistId: selectedEvent.setlistId,
+        });
+        if (String(selectedEvent.status).toUpperCase() === 'QUOTE') refetchExpandedQuotes?.();
+        if (left) {
+          refetchEvents();
+          refetchDashboard?.();
+          // The sheet opens over the detail, then the detail goes beneath it.
+          setQuoteLeft(left);
+          setSelectedEvent(null);
+          setSelectedEventMembership(null);
+          return;
         }
       }
       setSaveToast({ message: t('Event deleted'), type: 'success' });
@@ -4006,6 +3966,68 @@ export default function AuthenticatedApp() {
     }
     setSelectedEvent(null);
     setSelectedEventMembership(null);
+  };
+
+  // Dec 20 feedback #75: "Cancel gig" keeps the gig, its lineup, money and
+  // notes; the lineup is told (178/290). Undo, or "Put the gig back", sets it
+  // on again and the lineup is told it is back on (290).
+  /** The open gig and the lists, cancelled or on again. */
+  const showGigAs = (eventId: string, cancelled: boolean) => {
+    setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
+    refetchEvents();
+    refetchDashboard?.();
+  };
+  const setGigStatus = async (eventId: string, to: 'confirmed' | 'cancelled') => {
+    const outcome = await changeGigStatus(eventId, to);
+    if (outcome === 'done') return;
+    if (outcome === 'changed') {
+      // The row is something else now (a quote again): the open page is stale.
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      refetchEvents();
+      refetchDashboard?.();
+      throw new UserError(t('This gig changed meanwhile. Open it again.'));
+    }
+    if (outcome === 'already') {
+      showGigAs(eventId, to === 'cancelled');
+      throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already cancelled.'));
+    }
+    throw new UserError(t('Only band admins can do this.'));
+  };
+  const handleGigRestore = async (eventId: string) => {
+    try {
+      await setGigStatus(eventId, 'confirmed');
+      showGigAs(eventId, false);
+      setSaveToast({ message: t('Gig back on. The lineup is told.'), type: 'success' });
+    } catch (err) {
+      setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
+    }
+  };
+  const handleGigCancel = async (ctx?: DeputyRequestContext) => {
+    const ev = selectedEvent;
+    if (!ev?.eventId || !ev.band_id) return;
+    const eventId = ev.eventId;
+    const tellSubs = ctx ? await readSubsBeforeCancel(ctx) : null;
+    try {
+      await setGigStatus(eventId, 'cancelled');
+    } catch (err) {
+      setSaveToast({ message: userMessage(err, t('Could not cancel the gig.')), type: 'error' });
+      return;
+    }
+    haptic.confirm();
+    showGigAs(eventId, true);
+    // The booked subs our email doesn't reach (case 194): their sheet, with no toast over it.
+    const told = tellSubs ? await tellSubs() : 'none';
+    if (told === 'asked') return;
+    if (told === 'unread') {
+      setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
+      return;
+    }
+    setSaveToast({
+      message: t('Gig cancelled'),
+      type: 'success',
+      action: { label: t('Undo'), onClick: () => handleGigRestore(eventId) },
+    });
   };
 
   // Opens (or creates) the event's own chat with its lineup.
@@ -4858,6 +4880,17 @@ export default function AuthenticatedApp() {
         eventData.recurrence_rule = null;
       }
 
+      // An edit made on this phone's copy of the lineup (#118): only the changes
+      // against it are written, and the total moves by their difference.
+      const copyEdit: LineupChanges | null = data._editing && data._lineupChanges ? data._lineupChanges : null;
+      const copyLineup = copyEdit && (copyEdit.rows.length || copyEdit.base.length) ? { lineup: copyEdit.rows, lineupBase: copyEdit.base } : null;
+      let money: QueuedFeeChange | undefined;
+      // "Fee TBD" switched on here: the total is 0, not a difference.
+      if (copyEdit && !isRehearsalWizard && !(data.feeTbd && !data._wasFeeTbd)) {
+        delete eventData.fee;
+        if (copyLineup || copyEdit.extra) money = { extra: copyEdit.extra };
+      }
+
       // Event to-dos (create modal, template or rehearsal wizard). Ids count
       // as saved only when the form loaded them from this event.
       const originalTaskIds: string[] = Array.isArray(data._originalTaskIds) ? data._originalTaskIds : [];
@@ -4908,6 +4941,9 @@ export default function AuthenticatedApp() {
       let takenOffOnEdit: string[] = [];
       /** The lineup this save writes, or why none is written. */
       const lineupToSave = (isEdit?: boolean): { members: any[] } | { skip: string } => {
+        if (isEdit && copyEdit) {
+          return copyLineup ? { members: copyEdit.rows.map((r) => ({ id: r.user_id })) } : { skip: 'no lineup change' };
+        }
         // Editing a gig down to nobody (the admin took themselves off too).
         const clearing = !!(isEdit && data._lineupCleared && !data.members?.length);
         if (!data.members?.length && !clearing) return { skip: 'no members in payload' };
@@ -4923,11 +4959,22 @@ export default function AuthenticatedApp() {
       // lineup as read then is the one persistMembers diffs against. Not done (no signal, an
       // error): persistMembers reads and removes after the update, as before.
       let lineupReadFirst: Map<string, string> | null = null;
+      // Dec 20 feedback #118: the lineup this form was opened with. Only who
+      // was taken off it leaves; who another admin added meanwhile stays.
+      const lineupBase: string[] | null = copyEdit ? copyEdit.base : Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
+      let keptMeanwhile = 0;
+      let keptIds: string[] = [];
+      let goneMeanwhile: string[] = [];
       const takeOutFirst = async (eventId: string): Promise<void> => {
         const plan = lineupToSave(true);
         if ('skip' in plan) return;
         try {
-          const { before, removed } = await takeOutRemoved(eventId, plan.members.map((m: any) => m.id));
+          const wantedIds: string[] = plan.members.map((m: any) => m.id);
+          const { before, removed } = await takeOutRemoved(eventId, wantedIds, lineupBase);
+          if (lineupBase && !copyEdit) {
+            keptIds = before.filter((r) => !wantedIds.includes(r.user_id) && !lineupBase.includes(r.user_id)).map((r) => r.user_id);
+            keptMeanwhile = keptIds.length;
+          }
           const statusOf = new Map(before.map((r) => [r.user_id, String(r.status ?? '')]));
           takenOffOnEdit = removed;
           removedOnEdit = removed.filter((id) => id !== user?.id && statusOf.get(id) !== 'declined');
@@ -4940,6 +4987,11 @@ export default function AuthenticatedApp() {
         const plan = lineupToSave(isEdit);
         if ('skip' in plan) return plan.skip;
         const membersToInvite = plan.members;
+        if (isEdit && copyLineup) {
+          const failed = await replayEventExtras(eventId, copyLineup);
+          addedOnEdit = copyLineup.lineup.map((r) => r.user_id).filter((id) => !copyLineup.lineupBase.includes(id) && id !== user?.id);
+          return failed.length ? 'insert errors: lineup' : 'OK';
+        }
         const readFirst: Map<string, string> | null = isEdit ? lineupReadFirst : null;
 
         // Edit = diff: keep everyone's RSVP (status, responded_at, reason),
@@ -4951,8 +5003,15 @@ export default function AuthenticatedApp() {
         const existingStatus = readFirst ?? new Map((existingRows || []).map((r: any) => [r.user_id, r.status]));
         const wanted = new Set(membersToInvite.map((m: any) => m.id));
 
-        // Taken out before the update already (takeOutFirst).
-        const removed = readFirst ? [] : [...existingStatus.keys()].filter((id) => !wanted.has(id));
+        // Taken out before the update already (takeOutFirst). Only who was on
+        // the lineup this form opened with (#118: not who was added meanwhile).
+        const removed = readFirst
+          ? []
+          : [...existingStatus.keys()].filter((id) => !wanted.has(id) && (!lineupBase || lineupBase.includes(id)));
+        if (isEdit && lineupBase) {
+          keptIds = [...existingStatus.keys()].filter((id) => !wanted.has(id) && !lineupBase.includes(id));
+          keptMeanwhile = keptIds.length;
+        }
         if (removed.length > 0) {
           const { error: delErr } = await supabase
             .from('event_members')
@@ -4965,20 +5024,11 @@ export default function AuthenticatedApp() {
         }
 
         const errors: string[] = [];
-        const rows = membersToInvite.map((m: any) => ({
-          event_id: eventId,
-          user_id: m.id,
-          role: m.role || null,
-          fee: parseFloat(m.fee) || 0,
-          status: existingStatus.get(m.id) || (m.id === user?.id ? 'confirmed' : 'pending'),
-        }));
+        const { rows, added, gone } = onlineLineup(eventId, membersToInvite, existingStatus, isEdit ? lineupBase : null, user?.id);
         const { error: upErr } = await saveEventLineup(eventId, rows);
         if (upErr) errors.push(upErr.message);
-        if (isEdit) {
-          addedOnEdit = membersToInvite
-            .map((m: any) => m.id)
-            .filter((id: string) => !existingStatus.has(id) && id !== user?.id);
-        }
+        if (isEdit) addedOnEdit = added;
+        goneMeanwhile = gone;
 
         if (errors.length > 0) return `insert errors: ${errors.join('; ')}`;
 
@@ -5102,7 +5152,9 @@ export default function AuthenticatedApp() {
         if (drafts.length > 0 || originalTaskIds.length > 0) {
           extras.tasks = { drafts, originalIds: originalTaskIds, eventDate: date || null };
         }
-        if (isEdit && queuedMembers.length > 0) {
+        if (isEdit && copyEdit) {
+          Object.assign(extras, copyLineup);
+        } else if (isEdit && queuedMembers.length > 0) {
           extras.lineup = queuedMembers.map((m: any) => ({ user_id: m.id, role: m.role, fee: m.fee, status: m.status }));
           // Only the change from the lineup the wizard opened with (A3).
           if (Array.isArray(data._loadedMemberIds)) extras.lineupBase = data._loadedMemberIds;
@@ -5137,6 +5189,7 @@ export default function AuthenticatedApp() {
             eventId: editingId,
             updates: { ...eventData, _isPendingSync: true },
             extras: offlineExtras(true),
+            ...(money ? { money } : {}),
           });
           if (queuedMembers.length > 0) dropUnsavedPart(editingId, 'lineup');
           if (optimisticMembers.length > 0) {
@@ -5205,6 +5258,13 @@ export default function AuthenticatedApp() {
       if (data._editing && data._editingEventId) {
         // A date just moved on its own has its edits saved: only a setlist
         // made now is linked (no date/time/venue change, so no second notice).
+        if (money) {
+          const fee = await withFastTimeout(
+            feeAfterChange(data._editingEventId, { lineup: copyLineup?.lineup ?? [], base: copyLineup?.lineupBase ?? [] }, money),
+            4500,
+          );
+          if (fee !== undefined) eventData.fee = fee;
+        }
         if (!movedHere) await withFastTimeout(takeOutFirst(data._editingEventId), 4500).catch(() => undefined);
         // Taken off before an update that then failed: off they stay, so they hear it now.
         const tellTakenOff = () => {
@@ -5221,7 +5281,7 @@ export default function AuthenticatedApp() {
           const memberResult = await persistMembers(data._editingEventId, true);
           const tasksSaved = await persistTasks(data._editingEventId);
           if (optimisticMembers.length > 0) {
-            setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers }));
+            setEventMembersMap(prev => ({ ...prev, [data._editingEventId]: optimisticMembers.filter((m: any) => !goneMeanwhile.includes(m.userId)) }));
           }
           // Dec 20 feedback 78: who was added is invited only once the lineup is saved.
           const lineupSaved = !lineupSaveFailed(memberResult);
@@ -5283,6 +5343,21 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });
           } else if (setlistFailed) {
             setSaveToast({ message: t('Event updated, but the setlist was not saved.'), type: 'error' });
+          } else if (keptMeanwhile > 0 && data._lineupKnown !== false) {
+            // #118: someone added by another admin while this form was open stays on.
+            // Review L5: names who was added meanwhile (and stays).
+            const names = keptIds
+              .map((id) => (realBand?.members ?? []).find((m) => m.user_id === id))
+              .map((m) => (m ? personName(m.profile) : ''))
+              .filter(Boolean);
+            setSaveToast({
+              message: names.length === 1 && keptIds.length === 1
+                ? t('Saved. {name} was added meanwhile and stays on the lineup.', { name: names[0] })
+                : names.length > 1 && names.length === keptIds.length
+                  ? t('Saved. {names} were added meanwhile and stay on the lineup.', { names: names.join(', ') })
+                  : t('Saved, with the changes made meanwhile.'),
+              type: 'success',
+            });
           } else {
             setSaveToast({ message: t('Event updated!'), type: 'success' });
           }
@@ -6019,8 +6094,10 @@ export default function AuthenticatedApp() {
                 // In front of the residency, which closing the night shows again (10).
                 void navigateToEvent(eventId);
               }}
-              onNotify={(m) => {
-                showAppToast(m, 'success');
+              onNotify={(m, action) => {
+                // Dec 20 feedback #99: a night cancelled says so, with Undo.
+                if (action) setSaveToast({ message: m, type: 'success', action: { label: action.label, onClick: () => void action.onClick() } });
+                else showAppToast(m, 'success');
                 refetchEvents();
                 if (refetchDashboard) refetchDashboard();
               }}
@@ -6520,6 +6597,8 @@ export default function AuthenticatedApp() {
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
+            onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}
+            onRestoreGig={() => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id)); }}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
             onOpenSeriesDate={handleOpenSeriesDate}
             onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}
@@ -6690,6 +6769,27 @@ export default function AuthenticatedApp() {
           />
         )}
       </AnimatePresence>
+
+      <QuoteLeftSheet
+        open={!!quoteLeft}
+        onRetry={async () => {
+          if (!quoteLeft) return true;
+          const left = await deleteLinkedQuotes([quoteLeft]);
+          if (left.length) return false;
+          setQuoteLeft(null);
+          refetchExpandedQuotes?.();
+          setSaveToast({ message: t('Quote deleted'), type: 'success' });
+          return true;
+        }}
+        onOpenQuote={() => {
+          const id = quoteLeft;
+          setQuoteLeft(null);
+          closeLayersFor("card");
+          setQuoteFocus(id);
+          setExpandedCard("quotes");
+        }}
+        onClose={() => setQuoteLeft(null)}
+      />
 
       <AnimatePresence>
         {showFinanceAttention && (

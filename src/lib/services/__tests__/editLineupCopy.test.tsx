@@ -1,0 +1,285 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
+
+/**
+ * #118: the lineup read fails but this phone has a copy with its fees. The
+ * form works on the copy, and only what the admin changed is sent. Server:
+ * Ada 300, Bo 400 (the copy still says 250), the gig's total 1200.
+ */
+type Row = { event_id: string; user_id: string; fee: number; role: string | null; status: string };
+const h = vi.hoisted(() => ({
+  lineup: [] as Row[],
+  fee: 1200,
+  down: false,
+  lostAnswers: 0,
+  lineupWrites: [] as Row[][],
+}));
+vi.mock('@/lib/supabase', () => {
+  const failed = { data: null, error: { message: 'timeout' } };
+  const table = (name: string) => {
+    let op = 'select';
+    let ids: string[] = [];
+    const q: any = new Proxy(function () {}, {
+      get: (_t, k) => {
+        if (k === 'then') {
+          const run = () => {
+            if (name !== 'event_members') return { data: null, error: null };
+            if (h.down) return failed;
+            if (op === 'delete') h.lineup = h.lineup.filter((r) => !ids.includes(r.user_id));
+            return { data: h.lineup.map(({ fee: _fee, ...r }) => r), error: null };
+          };
+          return (ok: (v: unknown) => void, no: (e: unknown) => void) => Promise.resolve().then(run).then(ok, no);
+        }
+        return (...a: any[]) => {
+          if (k === 'delete') op = 'delete';
+          if (k === 'in') ids = a[1];
+          return q;
+        };
+      },
+    });
+    return q;
+  };
+  return {
+    isDemoMode: false,
+    supabase: {
+      from: table,
+      rpc: async (name: string, args: any) => {
+        if (h.down) return failed;
+        if (name === 'bw_event_member_money') return { data: h.lineup.map((r) => ({ ...r })), error: null };
+        if (name === 'bw_event_private') return { data: [{ event_id: 'evt-3', private: { fee: h.fee } }], error: null };
+        if (name === 'bw_save_event_lineup') {
+          h.lineupWrites.push(args.p_rows);
+          for (const r of args.p_rows) {
+            const at = h.lineup.find((x) => x.user_id === r.user_id);
+            if (at) Object.assign(at, { fee: r.fee, role: r.role });
+            else h.lineup.push({ event_id: 'evt-3', ...r });
+          }
+        }
+        return { data: [], error: null };
+      },
+      auth: {
+        getSession: async () => ({ data: { session: null } }),
+        getUser: async () => ({ data: { user: { id: 'me' } } }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      },
+      channel: () => table('channel'),
+    },
+  };
+});
+vi.mock('@/lib/services/events', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/events')>()),
+  updateEvent: vi.fn(async (_id: string, updates: { fee?: number }) => {
+    if (h.down) return { data: null, error: { message: 'Failed to fetch' } };
+    if (updates.fee !== undefined) h.fee = updates.fee;
+    // Written, and the answer lost on the way back.
+    if (h.lostAnswers-- > 0) return { data: null, error: { message: 'Failed to fetch' } };
+    return { data: {}, error: null };
+  }),
+}));
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'me', newLocalId: () => 'id-1' }));
+// One object: the rehearsal page reads its roster from it.
+const BAND = vi.hoisted(() => ({
+  id: 'band-1',
+  name: 'Testcento',
+  members: [['me', 'Ada Admin'], ['u2', 'Bo Bass'], ['u3', 'Cy Keys']].map(([user_id, full_name]) => ({ user_id, role: 'member', profile: { full_name } })),
+}));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: BAND, bands: [], isAdmin: true }),
+  useOptionalBand: () => null,
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/services/songs', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/songs')>()),
+  getSongs: vi.fn(async () => ({ data: [], error: null })),
+  getSetlists: vi.fn(async () => ({ data: [], error: null })),
+  getSetlist: vi.fn(async () => ({ data: null, error: null })),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({
+  listEventTasks: vi.fn(async () => ({ data: [], error: null })),
+  syncEventTasks: vi.fn(async () => ({ error: null })),
+  withTaskClientIds: (d: unknown) => d,
+}));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: vi.fn(() => new Promise(() => {})),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { CreateEventModal } from '@/app/components/dashboard/CreateEventModal';
+import { readEditLineup } from '../editLineup';
+import { updateEvent } from '@/lib/services/events';
+import { feeAfterChange, replayEventExtras, takeOutRemoved } from '@/lib/offline/eventExtras';
+
+const row = (user_id: string, fee: number, role: string): Row => ({ event_id: 'evt-3', user_id, fee, role, status: 'confirmed' });
+const SERVER = [row('me', 300, 'Vocals'), row('u2', 400, 'Bass')];
+const COPY = [{ userId: 'me', fee: 300 }, { userId: 'u2', fee: 250 }];
+const gig = {
+  id: 3, eventId: 'evt-3', title: 'Rooftop Session', status: 'CONFIRMED', eventType: 'club',
+  date: '2099-11-13', time: '21:00', location: 'Terrazza Aurora', price: '1200',
+};
+const roster = [
+  { id: 'm1', user_id: 'me', name: 'Ada Admin', role: 'admin', fee: '', initials: 'AA' },
+  { id: 'm2', user_id: 'u2', name: 'Bo Bass', role: 'member', fee: '', initials: 'BB' },
+  { id: 'm3', user_id: 'u3', name: 'Cy Keys', role: 'Keys', fee: '', initials: 'CK' },
+];
+
+let q: typeof import('@/lib/offline/syncQueue');
+beforeEach(async () => {
+  localStorage.clear();
+  h.lineup = SERVER.map((r) => ({ ...r }));
+  h.fee = 1200;
+  h.down = false;
+  h.lostAnswers = 0;
+  h.lineupWrites = [];
+  q = await import('@/lib/offline/syncQueue');
+  q.setOfflineQueueUser('me');
+});
+afterEach(cleanup);
+
+/** Opens the form as AuthenticatedApp does with no lineup read and a copy on the phone. */
+async function openOnCopy() {
+  h.down = true;
+  const lineup = await readEditLineup('evt-3', COPY);
+  const onCreate = vi.fn(async () => true);
+  render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, ...lineup }} currentUserId="me" bandMembers={roster} />);
+  await act(async () => {});
+  return onCreate;
+}
+const openLineup = () => fireEvent.click(screen.getByText('Band & compensation'));
+const box = (name: RegExp) => screen.getAllByRole('checkbox').find((el) => name.test(el.textContent || ''))!;
+const addCy = () => {
+  fireEvent.click(box(/Cy Keys/));
+  fireEvent.change(screen.getByLabelText('Fee for Cy Keys'), { target: { value: '150' } });
+};
+async function formSave(onCreate: ReturnType<typeof vi.fn>) {
+  fireEvent.click(screen.getByText('Save changes'));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+  return (onCreate.mock.calls[0] as unknown[])[0] as any;
+}
+
+/** What AuthenticatedApp does with it: queued with no signal, or written now. */
+async function send(sent: any, offline: boolean) {
+  const { rows, base, extra } = sent._lineupChanges;
+  const extras = rows.length || base.length ? { lineup: rows, lineupBase: base } : undefined;
+  const money = rows.length || base.length || extra ? { extra } : undefined;
+  if (offline) {
+    await q.enqueueMutation('update_event', { eventId: 'evt-3', updates: { title: 'New title' }, extras, money });
+    h.down = false;
+    await q.processSyncQueue(undefined, { force: true });
+    return;
+  }
+  h.down = false;
+  const fee = money ? await feeAfterChange('evt-3', { lineup: rows, base }, money) : undefined;
+  if (extras) await takeOutRemoved('evt-3', rows.map((r: Row) => r.user_id), base);
+  await updateEvent('evt-3', { title: 'New title', ...(fee !== undefined ? { fee } : {}) });
+  if (extras) await replayEventExtras('evt-3', extras);
+}
+const server = () => Object.fromEntries(h.lineup.map((r) => [r.user_id, r.fee]));
+
+describe('#118: an edit on the copy of the lineup sends only what changed', () => {
+  it('opens on the copy, and says it is one', async () => {
+    await openOnCopy();
+    openLineup();
+    expect(box(/Bo Bass/).getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByLabelText('Fee for Bo Bass') as HTMLInputElement).value).toBe('250');
+    expect(document.querySelector('[data-bw-stale-copy]')?.textContent).toMatch(/saved copy/i);
+  });
+
+  for (const offline of [true, false]) {
+    const how = offline ? 'no signal' : 'online';
+    it(`${how}: a person added with 150; the others keep the server's fees; the total is up 150`, async () => {
+      const onCreate = await openOnCopy();
+      openLineup();
+      addCy();
+      await send(await formSave(onCreate), offline);
+      expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+      expect(h.lineupWrites.flat().map((r) => r.user_id)).toEqual(['u3']);
+      expect(h.fee).toBe(1350);
+    });
+
+    it(`${how}: a person taken off; the others are untouched; the total is down by their fee on the server`, async () => {
+      const onCreate = await openOnCopy();
+      openLineup();
+      fireEvent.click(box(/Bo Bass/));
+      await send(await formSave(onCreate), offline);
+      expect(server()).toEqual({ me: 300 });
+      expect(h.lineupWrites.flat()).toEqual([]);
+      expect(h.fee).toBe(800);
+    });
+
+    it(`${how}: only the title: no lineup row is sent and the total stays`, async () => {
+      const onCreate = await openOnCopy();
+      const sent = await formSave(onCreate);
+      expect(sent._lineupChanges).toEqual({ rows: [], base: [], extra: 0 });
+      await send(sent, offline);
+      expect(server()).toEqual({ me: 300, u2: 400 });
+      expect(h.lineupWrites).toEqual([]);
+      expect(h.fee).toBe(1200);
+    });
+  }
+
+  it('a fee typed over the copy is sent alone, keeps the part, and the total moves by the difference from the server', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.change(screen.getByLabelText('Fee for Bo Bass'), { target: { value: '450' } });
+    await send(await formSave(onCreate), true);
+    expect(server()).toEqual({ me: 300, u2: 450 });
+    expect(h.lineup.find((r) => r.user_id === 'u2')!.role).toBe('Bass');
+    expect(h.fee).toBe(1250);
+  });
+
+  it('the event written but its answer lost: sent again, the total is not moved twice', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    addCy();
+    h.lostAnswers = 1;
+    await send(await formSave(onCreate), true);
+    await q.processSyncQueue(undefined, { force: true });
+    expect(h.fee).toBe(1350);
+    expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+  });
+
+  it('Try again reads the lineup and keeps what the admin had changed', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    addCy();
+    h.down = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect((screen.getByLabelText('Fee for Bo Bass') as HTMLInputElement).value).toBe('400'));
+    expect((screen.getByLabelText('Fee for Cy Keys') as HTMLInputElement).value).toBe('150');
+    expect(document.querySelector('[data-bw-stale-copy]')).toBeNull();
+    const sent = await formSave(onCreate);
+    expect(sent._lineupChanges).toBeUndefined();
+    expect(sent.members.map((m: any) => [m.id, m.fee])).toEqual([['me', '300'], ['u2', '400'], ['u3', '150']]);
+    expect(sent.details.pay).toBe('1350');
+  });
+
+  for (const takeOff of [false, true]) {
+    it(`a rehearsal on the copy: ${takeOff ? 'only who was taken off is sent' : 'untouched, nothing is sent'}`, async () => {
+      h.down = true;
+      const lineup = await readEditLineup('evt-3', COPY);
+      const onCreate = vi.fn(async () => true);
+      const rehearsal = { ...gig, eventType: 'rehearsal', status: 'REHEARSAL', price: '0' };
+      render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...rehearsal, ...lineup }} currentUserId="me" bandMembers={roster} />);
+      await act(async () => {});
+      if (takeOff) {
+        fireEvent.click(screen.getByText('Band roster'));
+        expect(document.querySelector('[data-bw-stale-copy]')).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Bo Bass/, pressed: true }));
+      }
+      fireEvent.click(screen.getAllByRole('button', { name: /Save rehearsal|Save changes/i }).slice(-1)[0]);
+      await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+      const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
+      expect(sent._lineupChanges).toEqual({ rows: [], base: takeOff ? ['u2'] : [], extra: 0 });
+    });
+  }
+});

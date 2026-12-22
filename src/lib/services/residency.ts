@@ -5,6 +5,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
+import { personName } from '@/lib/personName';
 
 export interface GigSeries {
   id: string;
@@ -295,6 +296,11 @@ export interface LoadedResidency {
   time_zone: string | null;
   /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults), sent with edit all. */
   defaults_key?: string | null;
+  /**
+   * Dec 20 feedback #100: the names of the residency's own band's members
+   * (user id → name), whatever band is selected in the app.
+   */
+  names?: Record<string, string>;
 }
 
 /** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
@@ -303,7 +309,7 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   if (error) return fail(error);
   if (!s) return fail({ message: 'residency_not_found' });
   const series = { ...(s as any), weekdays: ((s as any).weekdays || []).map(Number) } as GigSeries;
-  const [m, f, ev, band] = await Promise.all([
+  const [m, f, ev, band, people] = await Promise.all([
     supabase.from('gig_series_members').select('series_id, user_id, role').eq('series_id', seriesId),
     getGigSeriesFees([seriesId]),
     supabase
@@ -315,7 +321,14 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       .order('event_date', { ascending: true }),
     // Codex round 4 (#701): the band's today, as the server counts it.
     supabase.from('bands').select('time_zone').eq('id', series.band_id).maybeSingle(),
+    // Dec 20 feedback #100: the names of the band that plays it.
+    supabase.from('band_members').select('user_id, profile:profiles (id, email, full_name)').eq('band_id', series.band_id).eq('is_active', true),
   ]);
+  if ((people as any)?.error) return fail((people as any).error);
+  const names: Record<string, string> = {};
+  for (const r of ((people as any)?.data || []) as any[]) {
+    if (r.user_id) names[r.user_id] = personName(r.profile);
+  }
   if (m.error) return fail(m.error);
   // Codex round 6 (#701): a band that can't be read is an error, never New York's today.
   if ((band as any)?.error) return fail((band as any).error);
@@ -393,7 +406,7 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     members = people.map((p) => ({ series_id: seriesId, user_id: p.user_id, role: p.role ?? null })) as GigSeriesMember[];
     fees = { series_id: seriesId, night_fee: snap.night_fee == null ? null : Number(snap.night_fee), fees: people.map((p) => ({ user_id: p.user_id, fee: p.fee == null ? null : Number(p.fee) })) } as GigSeriesFees;
   }
-  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
+  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey, names }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
@@ -406,10 +419,30 @@ export async function markNightsPaid(eventIds: string[], paid: boolean, today: s
   return { error: error ? new Error(error.message) : null };
 }
 
+/**
+ * Admins: a night cancelled by mistake, back on (Dec 20 feedback #99). Only a
+ * cancelled night; 0 rows (not an admin, or not cancelled any more) is an
+ * error, never "back on". The lineup is told it is on again (290).
+ */
+export async function restoreNight(eventId: string): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from('events')
+    .update({ status: 'confirmed' })
+    .eq('id', eventId)
+    .eq('status', 'cancelled')
+    .select('id');
+  if (error) return { error: error as unknown as Error };
+  if (!data?.length) return { error: new Error('night_not_restored') };
+  return { error: null };
+}
+
 /** Admins: cancel one night (the band is told as for any gig). */
 export async function cancelNight(eventId: string): Promise<{ error: Error | null }> {
-  const { error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId);
-  return { error: error ? new Error(error.message) : null };
+  // Read back: a refused write (0 rows) is not "cancelled".
+  const { data, error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId).select('id');
+  if (error) return { error: error as unknown as Error };
+  if (!data?.length) return { error: new Error('night_not_cancelled') };
+  return { error: null };
 }
 
 /**

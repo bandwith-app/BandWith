@@ -13,6 +13,7 @@ import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/curre
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { isBillableEvent as isBillable, pastPayKinds, pastPayState, pastYearMoney } from '@/lib/pastPayment';
 import { usePastReceived } from '@/app/hooks/usePastReceived';
+import { isCancelledGig } from '@/lib/eventStatus';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -268,7 +269,9 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // Client payment (who manages the gig) or own payout (members).
                 const pay = payStateOf(event);
                 const isPaid = !!pay?.paid;
-                const statusLabel = pay
+                const statusLabel = isCancelledGig(event)
+                  ? t('CANCELLED')
+                  : pay
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
                     : (pay.paid ? t('Paid to you') : t('Not paid yet'))
@@ -312,7 +315,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                         </span>
                       )}
                     </span>
-                    {pay ? (
+                    {pay && !isCancelledGig(event) ? (
                       <span className="flex items-center gap-1.5 shrink-0">
                         <span className={cn('w-2 h-2 rounded-full', isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
                         <span className="bw-label-xs">{statusLabel}</span>

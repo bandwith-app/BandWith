@@ -141,6 +141,9 @@
 -- re-creates; its two columns and two triggers),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
+-- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
+-- put back tells its lineup and subs; a line of 178's event trigger and of 086's subs trigger it
+-- re-creates, and of its new bw_event_over),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -425,6 +428,10 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
   ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
+  ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
+  ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
+  ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -521,6 +528,7 @@ source(m, pr) AS (VALUES
   ('281', '#720'),
   ('299', '#726'),
   ('300', '#726'),
+  ('290', '#731'),
   ('292', '#736')
 ),
 marked(m, ok, fns) AS (
@@ -1022,7 +1030,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
-          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee')
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+  -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
+  -- gig put back tells its lineup and subs (the proof is its lines, markers above).
+  ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #75') > 0)
+          AND to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)') IS NOT NULL
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)'), 'EXECUTE'),
+          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: its subs asked again; bw_event_over, not callable by users')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

@@ -72,20 +72,29 @@ export function moneyLookup(rows: EventMemberMoney[]) {
 
 /**
  * Adds `fee` and `paid_at` to lineup rows read from event_members. Rows the
- * caller may not see the money of get `fee: undefined`.
+ * caller may not see the money of get `fee: undefined`. `error`: the money
+ * read failed, so the fees are not known (not the same as none).
  */
-export async function withMoney<T extends { event_id?: string; user_id: string }>(
+export async function readWithMoney<T extends { event_id?: string; user_id: string }>(
   rows: T[],
   eventId?: string,
-): Promise<(T & { fee?: number | null; paid_at?: string | null })[]> {
+): Promise<{ rows: (T & { fee?: number | null; paid_at?: string | null })[]; error: Error | null }> {
   const ids = [...new Set(rows.map((r) => r.event_id || eventId).filter(Boolean) as string[])];
-  if (rows.length === 0 || ids.length === 0) return rows;
-  const { data } = await getEventMemberMoney(ids);
+  if (rows.length === 0 || ids.length === 0) return { rows, error: null };
+  const { data, error } = await getEventMemberMoney(ids);
   const find = moneyLookup(data);
-  return rows.map((r) => {
-    const m = find((r.event_id || eventId) as string, r.user_id);
-    return m ? { ...r, fee: m.fee, paid_at: m.paid_at } : r;
-  });
+  return {
+    error,
+    rows: rows.map((r) => {
+      const m = find((r.event_id || eventId) as string, r.user_id);
+      return m ? { ...r, fee: m.fee, paid_at: m.paid_at } : r;
+    }),
+  };
+}
+
+/** readWithMoney() for readers that only show what they got. */
+export async function withMoney<T extends { event_id?: string; user_id: string }>(rows: T[], eventId?: string) {
+  return (await readWithMoney(rows, eventId)).rows;
 }
 
 /**

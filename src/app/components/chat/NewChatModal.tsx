@@ -21,6 +21,7 @@ import { useT, intlLocale } from '@/lib/i18n';
 import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
+import { isCancelledGig, isQuoteRow } from '@/lib/eventStatus';
 
 interface NewChatModalProps {
   onClose: () => void;
@@ -566,7 +567,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                             </p>
                           </div>
                           <Tag variant="subtle" className="bg-foreground/[0.12]">
-                            {event.event_type === 'rehearsal' ? t('Rehearsal') : !event.band_id ? t('Personal') : ((event as { quote_id?: string | null }).quote_id || ['tentative', 'quoted', 'quote'].includes(String((event as { status?: string }).status ?? '').toLowerCase())) ? t('Quote') : t('Gig')}
+                            {event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('CANCELLED') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}
                           </Tag>
                         </motion.button>
                       );

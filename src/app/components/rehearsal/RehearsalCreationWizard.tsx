@@ -56,6 +56,9 @@ import { fitsSession, sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
+import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { defaultSeriesEnd, readSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
@@ -136,6 +139,9 @@ interface EditingEvent {
   eventType?: string;
   memberUserIds?: string[];
   memberFeeMap?: Record<string, string>;
+  /** false: the lineup could not be read as the form opened (#118). */
+  lineupKnown?: boolean;
+  lineupFromCopy?: boolean;
 }
 
 interface Props {
@@ -543,18 +549,54 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     type: data.type !== 'full_band' ? data.type : undefined,
   });
 
+  // #118: the lineup could not be read as the form opened. It stays closed,
+  // and the save writes nothing on it, until "Try again" reads it.
+  const [reread, setReread] = useState<EditLineup | null>(null);
+  const [rereading, setRereading] = useState(false);
+  const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
+  // The read failed and this phone had a copy (see the gig form).
+  const opened = reread ?? editingEvent;
+  const fromCopy = isEditing && !!opened?.lineupFromCopy;
+  const changesOnCopy = () => {
+    const ids = data.audienceIds.length ? data.audienceIds : data.members.map(m => m.id);
+    return lineupChanges(
+      opened!,
+      ids.map(id => {
+        const m = data.members.find(x => x.id === id);
+        // No fee field here: who was on it keeps theirs.
+        return { id, role: m?.role, fee: opened?.memberUserIds?.includes(id) ? opened.memberFeeMap?.[id] : m?.fee };
+      }),
+      0,
+      currentUserId ?? undefined,
+    );
+  };
+  const retryLineup = async () => {
+    if (!editingEvent?.eventId) return;
+    setRereading(true);
+    const next = await readEditLineup(editingEvent.eventId);
+    setRereading(false);
+    if (!next.lineupKnown) return;
+    const mine = fromCopy ? changesOnCopy() : null;
+    const off = new Set(mine?.base);
+    const added = mine?.rows.map(r => r.user_id).filter(id => !next.memberUserIds.includes(id)) ?? [];
+    setData(prev => ({ ...prev, audienceIds: [...next.memberUserIds.filter(id => !off.has(id)), ...added] }));
+    setReread(next);
+  };
+  const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
+
   useEffect(() => {
     if (realMembers.length > 0) {
       let members = realMembers;
-      if (isEditing && editingEvent?.memberFeeMap) {
+      const feeMap = reread?.memberFeeMap ?? editingEvent?.memberFeeMap;
+      if (isEditing && feeMap) {
         members = realMembers.map(m => ({
           ...m,
-          fee: editingEvent.memberFeeMap?.[m.id] || m.fee,
+          fee: feeMap[m.id] || m.fee,
         }));
       }
       setData(prev => ({ ...prev, members }));
     }
-  }, [realMembers, isEditing, editingEvent]);
+  }, [realMembers, isEditing, editingEvent, reread]);
 
   useEffect(() => {
     if (data.time && endTime) {
@@ -630,6 +672,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         ...(editingEvent.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
+      // Unread: nothing about the lineup is sent (an empty pick would mean everyone).
+      ...(lineupUnread ? { members: [], audienceIds: [], _lineupKnown: false } : {}),
+      ...(fromCopy ? { _lineupChanges: changesOnCopy() } : {}),
     };
     let saved: boolean | void;
     try {
@@ -781,7 +826,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     return {
       basics: false,
       when_where: true,
-      roster: false,
+      roster: editingEvent?.lineupKnown === false,
       setlist: false,
       prep_tasks: false,
     };
@@ -1796,8 +1841,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('roster')}
           stepNumber="03"
           title={t('Band roster')}
-          summary={t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          summary={lineupUnread ? t('Not loaded') : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          hasWarning={lineupUnread}
         >
+          {lineupUnread ? (
+            <LoadFailed compact message={couldNotLoadLineup} onRetry={retryLineup} retrying={rereading} />
+          ) : (
+          <>
+          {fromCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={retryLineup} />}
           <div className="flex gap-2">
             <Selector size="md" selected={isAllSelected} onClick={() => setData(prev => ({ ...prev, audienceIds: [], audienceNone: false }))}>
               {t('Select all')} · {totalAvailable}
@@ -1816,6 +1867,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </div>
           {audienceNote}
           <ul className="flex flex-col">{data.members.map(renderMemberRow)}</ul>
+          </>
+          )}
         </RehearsalAccordionCard>
 
         {/* Section 4: Setlist */}

@@ -229,7 +229,7 @@
   <ul>
     <li>Each musician gets one invite and answers once: <b class="ui">I'm in for all nights</b> or <b class="ui">Some nights I can't</b>. Those nights go to the sub flow (<a data-ref="find-a-deputy">find a sub</a>).</li>
     <li>The calendar list shows the residency as one card (its days with the repeat icon, the next night and the two after it); Home lists only the next night; a night that needs a sub shows on its own. <b class="ui">Part of a residency: see every night</b> opens the residency page.</li>
-    <li>On the page (admins): <b class="ui">Edit all upcoming nights</b> (says how many change; nights edited on their own keep their values), <b class="ui">Cancel</b> one night, <b class="ui">End early</b>, <b class="ui">Extend</b>; per month the venue’s total, <b class="ui">Mark paid</b> per night or for the month.</li>
+    <li>On the page (admins): <b class="ui">Edit all upcoming nights</b> (says how many change; nights edited on their own keep their values), <b class="ui">Cancel</b> one night (then <b class="ui">Undo</b>, or <b class="ui">Put it back</b> on its row), <b class="ui">End early</b> (pick the <b class="ui">Last night</b>; it says how many nights are cancelled and how many people are told, then <b class="ui">End residency</b>), <b class="ui">Extend</b>; fees take a comma or a point, and the confirmation shows old → new; per month the venue’s total, <b class="ui">Mark paid</b> per night or for the month.</li>
     <li>Two weeks before the last night, Your turn on Home asks whether to extend. One notice per person for any bulk change.</li>
   </ul>
   <aside class="note privacy">Members see only their own fee and the logistics; what the venue pays and who was paid stay with the admins.</aside>
@@ -259,18 +259,18 @@
   <aside class="note tip">Past gigs are edited the same way. Members see the page without the pencils and without <b class="ui">EDIT</b>.</aside>
   <p>A quote opens the <a data-ref="create-a-quote">quote</a> editor instead; a personal gig opens its own form (<a data-ref="personal-gigs">personal gigs</a>).</p>
 
-  <h3 id="art-delete-a-gig" data-roles="admin">Delete a gig</h3>
+  <h3 id="art-delete-a-gig" data-roles="admin">Cancel or delete a gig</h3>
   <ol class="steps">
-    <li><b class="ui">Options</b> (the … button at the top) → <b class="ui">Delete this gig</b> (on a past gig: <b class="ui">Remove from archive</b>).</li>
-    <li><b class="ui">Confirm delete</b>, or <b class="ui">Cancel</b>.</li>
+    <li>To call it off and keep it: <b class="ui">Options</b> (the … button at the top) → <b class="ui">Cancel gig</b> (the row says how many people are told). <b class="ui">Gig cancelled</b> comes with <b class="ui">Undo</b>; the gig stays, marked <b class="ui">CANCELLED</b>, with its lineup, fees, payouts and notes. <b class="ui">Put the gig back</b> sets it on again.</li>
+    <li>To remove it: <b class="ui">Options</b> → <b class="ui">Delete this gig</b> (on a past gig: <b class="ui">Remove from archive</b>), then <b class="ui">Confirm delete</b> (past gig: <b class="ui">Delete</b>, or <b class="ui">Keep it</b>).</li>
   </ol>
   <ul>
-    <li>The gig leaves every calendar; you see <b class="ui">Event deleted</b>.</li>
-    <li>Everyone on the lineup who had not declined gets <b class="ui">Gig cancelled</b>; subs who were asked are told too.</li>
+    <li>Cancelled or deleted, an upcoming gig sends everyone on the lineup who had not declined <b class="ui">Gig cancelled</b>; subs who were asked are told too. Put back, they hear it is on again.</li>
+    <li>A past gig removed from the archive goes quietly: nobody is told.</li>
     <li>The gig’s own setlist is deleted with it, unless another event uses it; the songs stay in the library.</li>
-    <li>A quote the gig came from stays in Quotes as a record, without the link to the gig.</li>
+    <li>A quote the gig came from stays in Quotes as a record, without the link to the gig. A date still a quote takes its quote with it; if that fails: <b class="ui">Date deleted. The quote is still in Quotes.</b> with <b class="ui">Try again</b> and <b class="ui">Open the quote</b>.</li>
   </ul>
-  <aside class="note warning">Deleting can’t be undone. There is no separate "canceled" status: deleting is how you call off a gig.</aside>
+  <aside class="note warning">Deleting can’t be undone. To call off a gig and keep its money and notes, use <b class="ui">Cancel gig</b>.</aside>
   <aside class="note tip">If the gig goes back to negotiation, <b class="ui">Revert to quote</b> in <b class="ui">Options</b> takes it off the musicians’ calendars but keeps their answers (<a data-ref="create-a-quote">quotes</a>).</aside>
   <p>Without a connection the delete fails with <b class="ui">No connection. Try again when you are online.</b> and the gig stays open.</p>
 

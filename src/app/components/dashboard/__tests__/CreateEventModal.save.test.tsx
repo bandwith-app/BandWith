@@ -231,3 +231,21 @@ describe('the admin on the lineup', () => {
     expect(sent._lineupCleared).toBe(true);
   });
 });
+
+// Re-review M1: both lineup reads failed as the form opened. What the form
+// started with is still sent, so a save removes only who was taken off it;
+// without it the save removed everyone not in the form.
+describe('editing when the lineup could not be read (#118)', () => {
+  it('sends the lineup the form started with, and says it was not read', async () => {
+    for (const memberUserIds of [[], ['u-2']]) {
+      const onCreate = vi.fn(async () => true);
+      render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, memberUserIds, lineupKnown: false }} currentUserId="me" />);
+      fireEvent.click(screen.getByText('Save changes'));
+      await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+      const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
+      expect(sent._loadedMemberIds).toEqual(memberUserIds);
+      expect(sent._lineupKnown).toBe(false);
+      cleanup();
+    }
+  });
+});
