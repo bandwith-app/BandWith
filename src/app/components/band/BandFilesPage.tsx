@@ -13,7 +13,7 @@ import { useT } from '@/lib/i18n';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { RefusedError, useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
-import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
+import { raiseAsPanesArrive } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -139,11 +139,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     void load();
   }, [load, online]);
 
-  // Above an event already open in the trailing pane (open Duo, iPad).
+  // Above an event already open in the trailing pane (open Duo, iPad), and the profile
+  // editor that is back there a moment later, with Settings (a notification's Back).
   const probe = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    raiseAboveOpenPanes(probe.current);
-  }, []);
+  useEffect(() => raiseAsPanesArrive(probe.current), []);
 
   const pick = async (list: FileList | null) => {
     // Adding waits for the first list read: its failing answer would

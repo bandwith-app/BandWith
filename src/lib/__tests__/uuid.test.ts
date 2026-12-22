@@ -11,6 +11,8 @@ import skipService from '@/lib/services/rehearsalSkip.ts?raw';
 import pollService from '@/lib/services/rehearsalPolls.ts?raw';
 import app from '@/app/AuthenticatedApp.tsx?raw';
 import personalGig from '@/app/components/modals/PersonalGigModal.tsx?raw';
+import gigForm from '@/app/components/dashboard/CreateEventModal.tsx?raw';
+import setlistSets from '@/lib/setlistSets.ts?raw';
 import syncQueue from '@/lib/offline/syncQueue.ts?raw';
 
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -61,10 +63,11 @@ describe('newOfflineId (CodeQL js/insecure-randomness on #744)', () => {
   ])('comes from crypto.%s, never from Math.random', async (_name, crypto) => {
     Object.defineProperty(globalThis, 'crypto', { value: crypto, configurable: true, writable: true });
     const random = vi.spyOn(Math, 'random');
-    const { newOfflineId } = await import('../uuid');
+    const { newOfflineId, newRowKey } = await import('../uuid');
     // The prefix is how the app and the queue know a row that is not on the server yet.
     expect(newOfflineId('offline_ev_')).toMatch(/^offline_ev_[0-9a-f-]{32,36}$/);
     expect(newOfflineId()).toMatch(/^offline_[0-9a-f-]{32,36}$/);
+    expect(newRowKey('song')).toMatch(/^song-[0-9a-f-]{32,36}$/);
     expect(random).not.toHaveBeenCalled();
     random.mockRestore();
   });
@@ -74,5 +77,12 @@ describe('newOfflineId (CodeQL js/insecure-randomness on #744)', () => {
       expect(src, f).not.toMatch(/`offline_[^`]*Math\.random/);
       expect(src, f).toMatch(/newOfflineId\(/);
     }
+  });
+
+  it('the rows of the gig form get their keys there too', () => {
+    expect(gigForm).not.toMatch(/Math\.random/);
+    expect(gigForm.match(/newRowKey\(/g)).toHaveLength(3);
+    expect(setlistSets).not.toMatch(/Math\.random/);
+    expect(setlistSets).toMatch(/newRowKey\(/);
   });
 });

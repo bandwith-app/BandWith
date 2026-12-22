@@ -13,7 +13,7 @@ export interface SubToTell {
   deputy: Deputy;
   request: DeputyRequest;
   /** Several nights called off together (End a residency early): one message names them all. */
-  gigs?: { title: string; dateLabel: string }[];
+  gigs?: { title: string; dateLabel: string; eventId?: string }[];
   /** An "off" email of theirs that is not about this time (oldOffEmails). Null: unread. */
   offBefore?: string | null;
   /** They have an email address, but our email about this change does not go to them. */

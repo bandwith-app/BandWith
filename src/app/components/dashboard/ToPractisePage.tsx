@@ -7,7 +7,7 @@ import { ChevronRight, Eye, EyeOff, StickyNote } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
-import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
+import { raiseAsPanesArrive } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { markPlaceSeen } from '@/lib/whatsNew';
@@ -74,21 +74,8 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
   };
   // On the open Duo and iPad, Home opens the first event in the trailing pane
   // once it has loaded: a page opened in that moment would end up under it.
-  // Lifted again when a pane shows up in the first moments (later, a pane the
-  // person opens is the newer one and stays on top).
   const probe = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const lift = () => raiseAboveOpenPanes(probe.current);
-    lift();
-    if (typeof MutationObserver === 'undefined') return;
-    const mo = new MutationObserver(lift);
-    mo.observe(document.body, { childList: true, subtree: true });
-    const stop = window.setTimeout(() => mo.disconnect(), 1500);
-    return () => {
-      mo.disconnect();
-      window.clearTimeout(stop);
-    };
-  }, []);
+  useEffect(() => raiseAsPanesArrive(probe.current), []);
   const openSong = (g: PractiseGroup) => {
     if (!bandId) return;
     // The song opens over this list at once (loading, then the song; offline, the copy on this

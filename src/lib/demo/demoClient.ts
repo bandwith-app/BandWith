@@ -448,12 +448,13 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
  * 'zero': no error and no row changed (how a real update answers a quiet
  * refusal, Dec 20 feedback 219); 'keep': an update answers the row as it
  * was (the server kept the detail, 276). Nothing is written.
+ * 'slow': written, and answered, only after 2.5 s (a tap while it saves).
  */
-const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | 'keep' | null => {
+const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | 'keep' | 'slow' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const w = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites;
   const f = w?.[`${table}.${op}`] ?? w?.[table];
-  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' ? f : null;
+  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' || f === 'slow' ? f : null;
 };
 
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
@@ -826,6 +827,10 @@ class DemoQuery implements PromiseLike<Result> {
       // The update becomes a read of the same rows: they come back unchanged.
       if (this.op === 'update') this.op = 'select';
       writeFault = null;
+    }
+    if (writeFault === 'slow') {
+      const real = () => { try { return this.run(); } catch (e: any) { return { data: null, error: { message: String(e?.message ?? e), code: '500' }, status: 500, statusText: 'Error' } as Result; } };
+      return new Promise<Result>((r) => setTimeout(() => r(real()), 2500)).then(onFulfilled, onRejected);
     }
     if (writeFault) {
       const out: Result =

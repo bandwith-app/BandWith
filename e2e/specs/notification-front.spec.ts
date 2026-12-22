@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import type { NotificationTarget } from '../../src/lib/notificationRouting';
-import { keepEditing, question } from '../support/b2';
+import { keepEditing, question, setWriteFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack, toGigCheckStep } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
@@ -251,16 +251,17 @@ for (const tag of ['', ' @duo-book'])
     await pickGigDate(app);
     await toGigCheckStep(app);
     const events = (await app.readDb()).events.length;
-    await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 2500 })));
+    await setWriteFaults(app, { 'events.insert': 'slow' });
     await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
     await push(app, gig);
-    await expect(eventDetail(app).filter({ hasText: SEED.wedding }), 'the save goes first').toHaveCount(0);
     await expect.poll(async () => {
       expect(await question(app, 'Save as a draft?').count(), 'no question while it saves').toBe(0);
-      return inFront(wedding);
+      // The save goes first: the gig tapped is never there before the new one is saved.
+      const there = await inFront(wedding);
+      if (there) expect((await app.readDb()).events.length, 'the new gig is saved').toBe(events + 1);
+      return there;
     }, { message: 'the gig tapped during the save', timeout: 20_000 }).toBe(true);
-    await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
-    expect((await app.readDb()).events.length, 'the new gig is saved').toBe(events + 1);
+    await setWriteFaults(app, {});
     await app.settle();
     await systemBack(app);
     await front(home(app), 'Back: Home');

@@ -15,7 +15,6 @@ import { Segmented } from '@/app/components/composer/Composer';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { cn } from '@/app/components/ui/utils';
-import { useNavOptional, useWaitsBehind } from '@/app/nav/useNav';
 import { clockLabel } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
@@ -46,8 +45,8 @@ import {
   type ResidencyNightRow,
 } from '@/lib/services/residency';
 import { listDeputyRequests, listDeputyRequestsOf } from '@/lib/services/deputies';
-import { subsNotToldBackOn, subsOfNightsOff } from '@/app/components/band/TellAfterDelete';
-import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { subsNotToldBackOn, subsOfNightsOff, tellSubsNow } from '@/app/components/band/TellAfterDelete';
+import { subsNotEmailed, subsToTell } from '@/app/components/band/TellSubsSheet';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { todayLocal } from '@/lib/dates';
 import { amountField } from '@/lib/amount';
@@ -93,8 +92,6 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
   // Security review of #736, M3: the subs of a night just called off whom our email did not reach.
-  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[]; reason?: 'back_on' } | null>(null);
-  const tellWaits = useWaitsBehind(useNavOptional(), !!tell);
 
   // System Back closes an open sheet first, then the page.
   useSystemBack(true, () => {
@@ -172,7 +169,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     // A booked sub our email doesn't reach would go on believing it is off.
     const subs = await notTold();
     if (!subs) subsUnread();
-    else if (subs.length > 0) setTell({ subs, ctx: nightCtx(n), reason: 'back_on' });
+    else if (subs.length > 0) tellSubsNow({ subs, ctx: nightCtx(n), reason: 'back_on' });
     else if (!quiet) onNotify?.(t('{date} is back on. The lineup is told.', { date: shortDay(n.date) }));
     onChanged?.();
     await reload();
@@ -374,7 +371,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
             if (!subs) subsUnread();
             else if (subs.length > 0) {
               const days = off.map((n) => n.date).sort();
-              setTell({ subs, ctx: { ...nightCtx(off[0]), eventTitle: s.title, dateLabel: [...new Set([days[0], days[days.length - 1]])].map(shortDay).join(' – ') } });
+              tellSubsNow({ subs, ctx: { ...nightCtx(off[0]), eventTitle: s.title, dateLabel: [...new Set([days[0], days[days.length - 1]])].map(shortDay).join(' – ') } });
             } else onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
             return null;
           }}
@@ -429,7 +426,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 const off = subs && !subs.error ? await subsNotEmailed(subs) : null;
                 if (!off) subsUnread();
                 else if (off.length > 0) {
-                  setTell({ subs: off, ctx: nightCtx(night) });
+                  tellSubsNow({ subs: off, ctx: nightCtx(night) });
                 } else {
                   onNotify?.(t('{date} cancelled', { date: shortDay(night.date) }), {
                     label: t('Undo'),
@@ -446,7 +443,6 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           </div>
         </BwSheet>
       )}
-      {tell && !tellWaits && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason={tell.reason ?? 'called_off'} notEmailed />}
     </Shell>
   );
 };
