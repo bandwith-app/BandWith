@@ -434,8 +434,9 @@ function answerCard(v: View): HTMLElement | null {
       busy = true;
       send.setAttribute('disabled', '');
       try {
-        if (unsure) {
-          // Look before sending again: an answer must be for the page the venue is reading.
+        {
+          // Look before every send: an answer must be for the page the venue is
+          // reading, and the stage changes without a new version.
           const [now, latest] = await Promise.all([
             rpc<View | null>('bw_rider_view', { p_token: token }),
             rpc<unknown>('bw_rider_answer_view', { p_token: token }),
@@ -447,7 +448,7 @@ function answerCard(v: View): HTMLElement | null {
           const changed = readsAs(now) !== readsAs(v);
           const a = latest.answer;
           // Recorded by the lost send, not the same answer the page already had.
-          const landed = !!a && a.at !== given?.at && a.answer === choice && a.name === oneLine(name) && a.role === oneLine(role) && (a.note ?? '') === text;
+          const landed = unsure && !!a && a.at !== given?.at && a.answer === choice && a.name === oneLine(name) && a.role === oneLine(role) && (a.note ?? '') === text;
           if (changed || landed) {
             staleNotice = !changed ? '' : now.version !== v.version ? S.riderStale : S.riderEdited;
             if (changed) kept = { choice, ...draft };

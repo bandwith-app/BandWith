@@ -227,6 +227,19 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/DO \$c\$[\s\S]*?\$c\$;/, ''));
   ok((await q(`SELECT 1 FROM notifications WHERE type = 'rehearsal_poll_cancelled' AND reference_id = '${PROP}'`)).length === 0,
      'a declined proposal sends no "Poll cancelled"');
 
+  // Audit 12-21 (4): who made it is told too, when somebody else deletes it.
+  const gone = async (p, u) => q(`SELECT * FROM notifications WHERE user_id = '${u}' AND type = 'rehearsal_poll_cancelled' AND reference_id = '${p}'`);
+  const MINE = id(61), IDEA = id(62), LEFT = id(63);
+  await q(`INSERT INTO rehearsal_polls VALUES ('${MINE}', '${BAND}', '${MARTA}', 'Marta’s poll', 'polling')`);
+  await as(JONAH, `DELETE FROM rehearsal_polls WHERE id = $1`, [MINE]);
+  ok((await gone(MINE, MARTA)).length === 1, 'Marta made the poll, voted nothing: told when Jonah deletes it');
+  await q(`INSERT INTO rehearsal_polls VALUES ('${IDEA}', '${BAND}', '${LEO}', 'Leo’s idea', 'proposed')`);
+  await as(JONAH, `DELETE FROM rehearsal_polls WHERE id = $1`, [IDEA]);
+  ok((await gone(IDEA, LEO)).length === 1, 'Leo’s proposal deleted, not declined: he is told');
+  await q(`INSERT INTO rehearsal_polls VALUES ('${LEFT}', '${BAND}', '${JONAH}', 'His own', 'polling')`);
+  await as(JONAH, `UPDATE rehearsal_polls SET status = 'cancelled' WHERE id = $1`, [LEFT]);
+  ok((await gone(LEFT, JONAH)).length === 0, 'who cancels their own poll is not told');
+
   // A poll already locked in, deleted later: nobody is told it is cancelled.
   await q(`INSERT INTO rehearsal_polls VALUES ('${POLL2}', '${BAND}', '${JONAH}', 'Locked', 'confirmed')`);
   await q(`INSERT INTO rehearsal_poll_options VALUES ('${OPT2}', '${POLL2}')`);

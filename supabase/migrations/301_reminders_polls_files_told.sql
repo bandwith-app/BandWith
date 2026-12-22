@@ -180,6 +180,9 @@ BEGIN
     SELECT DISTINCT x.u FROM (
       SELECT v.user_id AS u FROM public.rehearsal_poll_votes v WHERE v.poll_id = p_poll
       UNION
+      -- Who made it, voted or not (the row is still there: BEFORE DELETE).
+      SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll
+      UNION
       SELECT n.user_id FROM public.notifications n
        WHERE n.type IN ('rehearsal_poll', 'rehearsal_proposal') AND n.data ->> 'poll_id' = p_poll::text) x
      WHERE x.u IS NOT NULL AND x.u IS DISTINCT FROM v_actor AND public.bw_is_band_member(p_band, x.u)

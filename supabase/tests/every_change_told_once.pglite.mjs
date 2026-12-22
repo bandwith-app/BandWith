@@ -450,6 +450,72 @@ await db.exec(readFileSync(MIG, 'utf8'));
      `the time, then the day: "New date", Jan 24 at 9 PM (${leo3.map((n) => `${n.title} / ${n.body}`).join(' | ')})`);
 }
 
+// Audit 12-21 (2): moved by mistake and put back within two minutes: it says it is back
+// as it was, never "moved from 8 PM to 8 PM" or "new time".
+{
+  const said = (l) => l.map((n) => `${n.type}: ${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
+  const leo = await notices(LEO, ev);
+  ok(leo.length === 1 && leo[0]?.type === 'event_invite' && leo[0]?.title === 'Back as planned: Rooftop Session'
+     && /back to .*Jan 22 · 8 PM\. Your answer was cleared: are you still in\?$/.test(leo[0]?.body ?? '') && leo[0]?.data?.event_time === '20:00',
+     `the time put back, Leo (was going) (${said(leo)})`);
+  const emma = await notices(EMMA, ev);
+  ok(emma.length === 1 && emma[0]?.title === 'Back as planned: Rooftop Session' && /Jan 22 · 8 PM, as before\.$/.test(emma[0]?.body ?? '') && changesOf(emma[0]) === '[]',
+     `Emma (admin, not asked) (${said(emma)})`);
+  const marta = await notices(MARTA, ev);
+  ok(marta.length === 1 && marta[0]?.title === 'Come previsto: Rooftop Session' && / · 20:00, come prima\.$/.test(marta[0]?.body ?? ''), `Marta, in Italian (${said(marta)})`);
+  // Moved again after all: the ordinary question, from the first time.
+  await as(JONAH, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [ev]);
+  const again = await notices(LEO, ev);
+  ok(again.length === 1 && /from 8 PM to 10 PM/.test(again[0]?.body ?? ''), `then moved for real (${said(again)})`);
+  const emma2 = await notices(EMMA, ev);
+  ok(emma2.length === 1 && emma2[0]?.title === 'New time: Rooftop Session' && /Was 8 PM · now 10 PM/.test(emma2[0]?.body ?? ''), `Emma too (${said(emma2)})`);
+
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET event_date = '2099-01-23' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET event_date = '${FUTURE}', venue_name = 'Union Pool' WHERE id = $1`, [ev2]);
+  const leo2 = await notices(LEO, ev2);
+  ok(leo2.length === 1 && leo2[0]?.title === 'Back as planned: Rooftop Session' && /are you still in\? Also new: venue\.$/.test(leo2[0]?.body ?? ''),
+     `the date put back with a new place, Leo (${said(leo2)})`);
+  const emma3 = await notices(EMMA, ev2);
+  ok(emma3.length === 1 && /as before\. Also new: venue\.$/.test(emma3[0]?.body ?? '') && changesOf(emma3[0]) === '["venue"]', `Emma (${said(emma3)})`);
+
+  // Only the start is back: the end did change, and is still told.
+  const ev3 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00', end_time = '23:59' WHERE id = $1`, [ev3]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev3]);
+  const leo3 = await notices(LEO, ev3);
+  ok(leo3.length === 1 && !/from 8 PM to 8 PM/.test(leo3[0]?.body ?? '') && /Also new: time\.$/.test(leo3[0]?.body ?? ''), `the end stays moved, Leo (${said(leo3)})`);
+  const emma4 = await notices(EMMA, ev3);
+  ok(emma4.length === 1 && changesOf(emma4[0]) === '["time"]' && !/Back as/.test(emma4[0]?.title ?? ''), `Emma (${said(emma4)})`);
+
+  // The end alone, moved twice: a change like any other.
+  const ev4 = await gig();
+  await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [ev4]);
+  await as(JONAH, `UPDATE events SET end_time = '23:45' WHERE id = $1`, [ev4]);
+  const emma5 = await notices(EMMA, ev4);
+  ok(emma5.length === 1 && changesOf(emma5[0]) === '["time"]' && !/Back as/.test(emma5[0]?.title ?? ''), `the end alone, twice (${said(emma5)})`);
+}
+
+// Audit 12-21 (3): the phone replaces a notice only with the one that took its place:
+// a burst shares data.push_key, a later change has its own.
+{
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+  const first = (await notices(EMMA, ev))[0];
+  await as(JONAH, `UPDATE events SET load_in_time = '18:00' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET venue_city = 'Queens' WHERE id = $1`, [ev]);
+  const third = (await notices(EMMA, ev))[0];
+  ok(first && first.data?.push_key === undefined && third?.id !== first.id && third?.data?.push_key === first.id,
+     `three changes in a burst keep the first one's key (${first?.id} → ${third?.data?.push_key})`);
+  await db.query(`UPDATE notifications SET created_at = created_at - interval '3 hours' WHERE reference_id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET load_in_time = '17:00' WHERE id = $1`, [ev]);
+  const later = await notices(EMMA, ev);
+  ok(later.length === 2 && later[1]?.data?.push_key === undefined, `three hours later: its own (${later.map((n) => n.data?.push_key).join(' | ')})`);
+}
+
 // Review 12-21 r2 (H2): a private quote's subs are not told its notes, changes or cancel.
 {
   const ev = await gig();

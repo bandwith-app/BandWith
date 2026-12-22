@@ -57,19 +57,18 @@ export const localizePushLabel = (subtitle: string | null | undefined, lang: Pus
 
 /**
  * Collapse id for APNs / tag for Android: a newer push with the same id
- * replaces the older one. Duplicate invites to the same event collapse; so do
- * a gig's change notices (b8 12-20 #279: the second change within two minutes
- * is sent again with both changes, and replaces the first on the phone) and a
+ * replaces the older one. Duplicate invites to the same event collapse; so does
+ * a burst of a gig's changes (b8 12-20 #279: the second change within two
+ * minutes is sent again with both, and 298 gives it the first one's id in
+ * data.push_key; a change hours later leaves the first on the phone) and a
  * poll's notices (#287: "Poll cancelled" replaces "Vote"). Chat messages and
  * alerts (two dropouts, two DMs) each stay visible.
  */
 export const pushCollapseId = (type: string | null | undefined, data?: Record<string, unknown> | null): string | undefined => {
   const eventId = data?.event_id ?? data?.eventId;
   if (type === 'event_invite' && eventId) return `invite:${String(eventId)}`.slice(0, 64);
-  if (type === 'event_update' && eventId) return `update:${String(eventId)}`.slice(0, 64);
-  // A sub's notice is keyed on their request (086's data has no event id).
-  const requestId = data?.deputy_request_id ?? eventId;
-  if (type === 'deputy_gig_changed' && requestId) return `sub:${String(requestId)}`.slice(0, 64);
+  const burst = data?.push_key ?? data?.notification_id;
+  if ((type === 'event_update' || type === 'deputy_gig_changed') && burst) return `update:${String(burst)}`.slice(0, 64);
   const pollId = data?.poll_id ?? data?.pollId;
   if ((type === 'rehearsal_poll' || type === 'rehearsal_poll_cancelled' || type === 'rehearsal_poll_finalized') && pollId) {
     return `poll:${String(pollId)}`.slice(0, 64);
