@@ -85,6 +85,7 @@ vi.mock('@/app/components/event/rider/RiderStage', () => ({
 
 import { CreateEventModal } from '../CreateEventModal';
 import { runGuarded } from '@/lib/unsavedGuard';
+import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 
 const members = [
   { id: 'm1', user_id: 'u-me', name: 'Ada Admin', role: 'admin', fee: '0', initials: 'AA', instrument: 'Vocals' },
@@ -95,13 +96,8 @@ const open = (extra: Record<string, unknown> = {}) => {
   render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" {...extra} />);
   return onClose;
 };
-// Step 2 (the client field) through a draft at that step: its own state is the starting point.
-const atStep2 = { draft: { id: 'd0', userId: 'u-me', bandId: 'band-1', title: '', savedAt: '2026-12-20T00:00:00Z', state: { step: 1 } } };
-const client = () => {
-  const fold = screen.queryAllByRole('button', { name: /Name, client & type/ })[0];
-  if (fold && !screen.queryAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl').length) fireEvent.click(fold);
-  return screen.getAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')[0];
-};
+// The client field is on the first step, What (Dec 20 feedback 96).
+const client = () => screen.getAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')[0];
 const saveDraft = () =>
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Save this gig as a draft?' })).getByRole('button', { name: 'Save draft' }));
 const lastSaved = () => drafts.save.mock.calls[drafts.save.mock.calls.length - 1][0] as { state: Record<string, any> };
@@ -115,14 +111,16 @@ afterEach(() => {
 
 describe('New gig keeps a draft while typing (24)', () => {
   it('a moment after typing, the draft is stored without asking', async () => {
-    open(atStep2);
+    open();
     fireEvent.change(client(), { target: { value: 'Half typed gig' } });
     await waitFor(() => expect(drafts.save).toHaveBeenCalled(), { timeout: 3000 });
     expect(JSON.stringify(lastSaved().state)).toContain('Half typed gig');
+    // With the wizard's layout, or it would open on another step (96).
+    expect(lastSaved().state).toMatchObject({ step: 0, wizard: CREATE_WIZARD_LAYOUT });
   });
 
   it('a reload while typed: the browser asks, and the draft is stored at once', () => {
-    open(atStep2);
+    open();
     fireEvent.change(client(), { target: { value: 'Half typed gig' } });
     const e = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(e);
@@ -140,7 +138,7 @@ describe('New gig keeps a draft while typing (24)', () => {
   });
 
   it('the tab bar (runGuarded) asks "Save this gig as a draft?" first', async () => {
-    open(atStep2);
+    open();
     fireEvent.change(client(), { target: { value: 'Half typed gig' } });
     const go = vi.fn();
     act(() => runGuarded(go));
