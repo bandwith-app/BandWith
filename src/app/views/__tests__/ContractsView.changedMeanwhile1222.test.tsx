@@ -361,9 +361,11 @@ describe('M3 an email with no clear answer', () => {
     const box = await within(sheet).findByTestId('contract-email-unconfirmed');
     expect(box.textContent).toContain('emma@example.com may or may not have received it');
     expect(screen.queryByText(/could not be sent/)).toBeNull();
-    // The client says it arrived: the contract is marked, no second email.
+    // The client says it arrived: the contract is marked, no second email, and an address corrected since stays.
+    elsewhere('c-1', { client_email: 'new@example.com' });
     fireEvent.click(within(box).getByRole('button', { name: 'Mark as sent' }));
     await waitFor(() => expect(row().status).toBe('sent'));
+    expect(row().client_email).toBe('new@example.com');
   });
 
   it('the server marked it Sent before the answer was lost: it went out', async () => {

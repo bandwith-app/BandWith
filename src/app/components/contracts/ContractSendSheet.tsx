@@ -349,7 +349,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     if (!contract || busy) return;
     setBusy('confirm');
     setError(null);
-    await finish(contract, unconfirmed ?? (handedTo === 'email' || emailedNotMarked ? email.trim() : null));
+    // By link, the address was saved on the contract before the email: written again, it could undo a correction.
+    await finish(contract, !byLink && handedTo === 'email' ? email.trim() : null);
     setBusy(null);
   };
 

@@ -441,7 +441,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']);
     // The email is not sent a second time: only the mark is retried.
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1', 'sent:emma.parker@example.com']));
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1', 'sent:']));
     await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
   });
 
