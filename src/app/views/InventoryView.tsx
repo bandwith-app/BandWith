@@ -615,7 +615,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             data-testid="gear-item-detail"
           >
             <ScreenHeader pane onBack={requestClose} overline={t('Gear & inventory')} title={formTitle} titleSize="h1" />
-            <div className="flex-1 px-4 pt-2 pb-4 w-full">{itemForm(true)}</div>
+            <div className="flex-1 px-4 pt-5 pb-4 w-full">{itemForm(true)}</div>
             <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {itemActions(true)}
             </div>
@@ -791,7 +791,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   data-just-added={justAdded === item.id ? 'true' : undefined}
                   ref={justAdded === item.id ? scrollToJustAdded : undefined}
                   className={cn(
-                    'relative flex items-center gap-3 p-4 pr-2 rounded-[24px]',
+                    // isolate: its "…" is above the row's own tap area, never above Add gear over the list.
+                    'relative isolate flex items-center gap-3 p-4 pr-2 rounded-[24px]',
                     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
                   )}
                 >
@@ -847,7 +848,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       size="sm"
                       icon={<MoreHorizontal />}
                       aria-haspopup="dialog"
-                      className={cn('relative z-10', !selected && 'text-muted-foreground')}
+                      className={cn('relative z-10', selected ? 'text-surface-inverse-foreground' : 'text-muted-foreground')}
                       onClick={() => setRowOptions(item)}
                     />
                   ) : (

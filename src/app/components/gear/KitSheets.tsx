@@ -264,7 +264,7 @@ export const KitEditorSheet: React.FC<{
                 }}
                 label={t('Find or add gear')}
                 placeholder={t('Find or add gear')}
-                className="bg-white/10 text-white"
+                className="bg-white/10 text-white border-white/20 focus-within:border-white [&_button]:text-white/70 [&_input]:placeholder:text-white/60"
               />
               <p role="status" className="sr-only">{said}</p>
               {inventory.length === 0 && !q && (

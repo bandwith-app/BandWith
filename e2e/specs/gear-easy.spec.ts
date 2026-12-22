@@ -23,6 +23,14 @@ async function addSome(app: App) {
   await openHubPage(app, 'Gear & inventory');
   await shot(app, 'gear-01-list');
   await app.check('Gear list');
+  // Nothing of the rows scrolling beneath shows, or is tapped, over Add gear.
+  const covered = await seen(app.button('Add gear')).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return Array.from({ length: 60 }, (_, i) => document.elementFromPoint(r.left + r.height / 2 + ((r.width - r.height) * i) / 59, r.top + r.height / 2))
+      .filter((hit) => !el.contains(hit))
+      .map((hit) => hit?.closest('button')?.getAttribute('aria-label') ?? hit?.tagName);
+  });
+  expect(covered).toEqual([]);
   const { form, field } = await openAddGear(app);
   await shot(app, 'gear-02-add');
   // How the line was read shows, and one tap puts it back.

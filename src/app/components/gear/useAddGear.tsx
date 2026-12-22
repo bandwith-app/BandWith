@@ -343,7 +343,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
       </span>
     );
     return (
-      <div className={cn('flex flex-col gap-6', light && 'pt-3')}>
+      <div className="flex flex-col gap-6">
         {list ? (
           <section className="flex flex-col gap-3" aria-labelledby="gear-list-head">
             <h3 id="gear-list-head" ref={listHead} tabIndex={-1} className="bw-label-md outline-none">
