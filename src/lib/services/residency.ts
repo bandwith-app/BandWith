@@ -161,8 +161,37 @@ export async function updateResidency(seriesId: string, changes: ResidencyChange
   return { data: data as ResidencyUpdateCount, error: null };
 }
 
+/**
+ * Case 103 (Dec 20 feedback): a night that moved while I was answering. `seen` is the day each
+ * night had on my screen (event id → YYYY-MM-DD); 289's bw_answer_gig_series_seen writes nothing
+ * when one of them is on another day now, and says which (`moved`): the screen shows the new day
+ * and asks again. A database before 289 is answered as before.
+ */
+export type ResidencySeen = Record<string, string>;
+export interface ResidencyMovedNight { id: string; date: string; was: string }
+export type ResidencyAnswer = { nights: number; in: number; out: number; moved?: ResidencyMovedNight[] };
+
+async function answerSeen(seriesId: string, scope: string[] | null, cant: string[], today: string, seen: ResidencySeen): Promise<Result<ResidencyAnswer> | null> {
+  const { data, error } = await supabase.rpc('bw_answer_gig_series_seen', {
+    p_series_id: seriesId,
+    p_event_ids: scope,
+    p_cant: cant,
+    p_today: today,
+    p_seen: seen,
+  });
+  if (error && (error as { code?: string }).code === 'PGRST202') return null;
+  if (error) return fail(error);
+  const out = (data || {}) as ResidencyAnswer & { moved?: ResidencyMovedNight[] | null };
+  if (Array.isArray(out.moved) && out.moved.length > 0) return { data: { nights: 0, in: 0, out: 0, moved: out.moved }, error: null };
+  return { data: { nights: out.nights, in: out.in, out: out.out }, error: null };
+}
+
 /** A member answers once: in for every night but the ones listed. */
-export async function answerResidency(seriesId: string, cantMakeEventIds: string[], today: string): Promise<Result<{ nights: number; in: number; out: number }>> {
+export async function answerResidency(seriesId: string, cantMakeEventIds: string[], today: string, seen?: ResidencySeen): Promise<Result<ResidencyAnswer>> {
+  if (seen && Object.keys(seen).length > 0) {
+    const r = await answerSeen(seriesId, null, cantMakeEventIds, today, seen);
+    if (r) return r;
+  }
   const { data, error } = await supabase.rpc('bw_answer_gig_series', { p_series_id: seriesId, p_cant: cantMakeEventIds, p_today: today });
   if (error) return fail(error);
   return { data: data as { nights: number; in: number; out: number }, error: null };
@@ -171,14 +200,19 @@ export async function answerResidency(seriesId: string, cantMakeEventIds: string
 /**
  * One invite's answer (263, Codex delta 12-17 H10): only the invite's nights
  * (`eventIds`, its data.event_ids) change; those in `cant` are out, the others
- * still waiting are in. The whole series is answerResidency.
+ * still waiting are in. The whole series is answerResidency. `seen`: case 103.
  */
 export async function answerResidencyInvite(
   seriesId: string,
   eventIds: string[],
   cantMakeEventIds: string[],
   today: string,
-): Promise<Result<{ nights: number; in: number; out: number }>> {
+  seen?: ResidencySeen,
+): Promise<Result<ResidencyAnswer>> {
+  if (seen && Object.keys(seen).length > 0) {
+    const r = await answerSeen(seriesId, eventIds, cantMakeEventIds, today, seen);
+    if (r) return r;
+  }
   const { data, error } = await supabase.rpc('bw_answer_gig_series_invite', {
     p_series_id: seriesId,
     p_event_ids: eventIds,

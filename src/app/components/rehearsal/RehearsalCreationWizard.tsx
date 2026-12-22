@@ -2484,11 +2484,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const rsvpCard = (
       <div className="rounded-[20px] bg-background p-4 flex flex-col gap-3">
         <span className="bw-label-xs text-muted-foreground">{t('Each member gets an RSVP')}</span>
-        <div className="grid grid-cols-3 gap-2" aria-hidden>
+        {/* The two answers the band really gets (EventRSVPSheet, RsvpChoiceCard): no Maybe (case 310). */}
+        <div className="grid grid-cols-2 gap-2" data-testid="rehearsal-preview-answers">
           {[
-            { icon: <Check className="w-4 h-4" />, label: t('Going') },
-            { icon: <Clock className="w-4 h-4" />, label: t('Maybe') },
-            { icon: <X className="w-4 h-4" />, label: t("Can't") },
+            { icon: <Check className="w-4 h-4" aria-hidden />, label: t('Going') },
+            { icon: <X className="w-4 h-4" aria-hidden />, label: t("Can't make it") },
           ].map(x => (
             <span key={x.label} className="h-10 rounded-full bg-foreground/[0.06] flex items-center justify-center gap-1.5 bw-label-sm truncate px-2">
               {x.icon}

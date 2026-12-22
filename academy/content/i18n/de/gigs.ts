@@ -1365,7 +1365,7 @@ const gigs: AreaText = {
           title: "Im Gig",
           items: [
             "Öffne den Gig über die Mitteilung oder den Kalender. Der Kopfbereich zeigt **EINLADUNG OFFEN**.",
-            "Tippe in der Leiste am unteren Bildschirmrand, **Bist du dabei?**, auf **ZUSAGEN** oder **ABSAGEN**.",
+            "Tippe in der Leiste am unteren Bildschirmrand, **Bist du dabei?**, auf **ZUSAGEN** oder **ABSAGEN**. Nach **ZUSAGEN** bleibt der Gig offen, mit **Deine Antwort · Dabei**, damit du die Details lesen kannst.",
             "Hattest du vorher vielleicht geantwortet, steht auf der Karte „Deine Antwort war Vielleicht. Wähle DABEI oder KANN NICHT.“: wähle eins davon.",
           ],
         },
@@ -1376,7 +1376,9 @@ const gigs: AreaText = {
             "Öffne die Glocke und tippe auf die **Gig-Einladung**.",
             "Prüfe die **Einladungsdetails**: Datum, **Zeiten**, Location und **Deine Gage**.",
             "Prüfe **Terminkonflikt** oder **Keine Terminkonflikte in deinem Kalender**.",
-            "Tippe auf **Dabei** oder **Kann nicht**: Das Antwortfenster öffnet sich mit deiner Auswahl, sodass du vor dem Senden eine Notiz ergänzen kannst. **Zum Kalender hinzufügen** trägt den Termin in deinen Kalender ein.",
+            "Tippe auf **Dabei**: ein Tippen antwortet, und die Einladung bleibt offen mit deiner Antwort, **Notiz hinzufügen** und **Antwort ändern**. Hast du am selben Tag ein anderes Event, öffnet sich stattdessen das Antwortblatt, damit du es zuerst prüfst.",
+            "Tippe auf **Kann nicht**: Das Antwortblatt öffnet sich mit deiner Wahl, damit du vor dem Senden eine Notiz hinzufügen kannst. **Zum Kalender hinzufügen** trägt das Datum in deinen Kalender ein.",
+            "Antwortest du ohne Verbindung, steht die Einladung unter **Wird gesendet** mit „Deine Antwort: …“, bis sie gesendet ist, und ihre Seite sagt, dass sie **gesendet wird, sobald du online bist**.",
           ],
         },
         {
@@ -1386,14 +1388,15 @@ const gigs: AreaText = {
             "Prüfe bei **Bist du dabei?** Datum, Uhrzeit, **Zeiten**, Location und **Deine Gage**.",
             "Sieh dir **Besetzung bisher · {count} von {total} dabei** an: wer sonst spielt, mit Instrument und Antwort.",
             "Wähle **DABEI** oder **KANN NICHT**.",
-            "Füge eine **Notiz für die Band (optional)** hinzu und tippe auf **Antwort senden**.",
+            "Füge eine **Notiz für die Band (optional)** hinzu und tippe auf **Antwort senden**. Offline bleiben deine Antwort und deine Notiz auf dem Gerät und werden zusammen gesendet, sobald du wieder online bist.",
           ],
         },
         {
           type: "list",
           title: "Was passiert",
           items: [
-            "Nach einer Zusage erscheint **Du bist dabei!** und die Person, die den Gig erstellt hat, wird informiert.",
+            "Nach dem Zusagen erscheint **Du bist dabei** (aus dem Posteingang: **Du kommst**), und die Admins der Band werden benachrichtigt.",
+            "Hast du abgesagt und der Gig wird verschoben, zeigt seine Mitteilung den neuen und den alten Tag („Vorher …“): Tippe auf **Ich kann spielen**, um mit einem Tippen zuzusagen, oder auf **Immer noch nicht**.",
             "Eine Absage entfernt den Gig aus deinem Kalender. Hattest du noch nicht zugesagt, bekommen die Admins eine ruhige Mitteilung **Abgelehnt**, dass du nicht kannst, mit deiner Notiz. Hattest du Dabei gewählt, erfahren sie, dass du ausgestiegen bist und Ersatz nötig ist.",
           ],
         },
@@ -1489,7 +1492,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Öffne den Gig und tippe auf die Karte **BESETZUNG**, um **Besetzung · {count}** zu öffnen.",
-            "Tippe neben einem Musiker, der abgesagt hat, auf **Vertretung finden**.",
+            "Tippe neben einem Musiker, der abgesagt hat, auf **Vertretung finden**. Es gibt ihn auch unter **ÄNDERN** in der Besetzung, wo jeder Name seine Antwort zeigt und wer nicht kann, **Kann nicht** anzeigt.",
             "Das Fenster **Ersatz für {name}** listet die Vertretungen der Band auf, das gleiche Instrument zuerst, mit ihrer üblichen Gage.",
             "Für eine Vertretung mit BandWith tippe auf **In der App anfragen**: Sie bekommt eine Mitteilung.",
             "Allen anderen schickst du die Anfrage per Nachricht (WhatsApp, Nachrichten oder Mail, mit ausgefüllten Details) oder per **Link kopieren**. Die Vertretung antwortet mit einem Tipp, ganz ohne App, und du bekommst eine Mitteilung.",

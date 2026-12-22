@@ -799,6 +799,26 @@ export const answerOwnInvite = async (
   }
 };
 
+/**
+ * Case 116: the note a member wrote with their answer, on their own row. `error` when it wasn't
+ * written (0 rows: not on the event any more).
+ */
+export const saveOwnAnswerNote = async (eventId: string, userId: string, note: string): Promise<{ error: any }> => {
+  try {
+    const { data, error } = await supabase
+      .from('event_members')
+      .update({ notes: note })
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) return { error };
+    if (!Array.isArray(data) || data.length === 0) return { error: new Error('BW_RSVP_REFUSED') };
+    return { error: null };
+  } catch (error: any) {
+    return { error };
+  }
+};
+
 export const respondToEventInvite = async (
   eventMemberId: string,
   status: 'confirmed' | 'declined' | 'maybe'

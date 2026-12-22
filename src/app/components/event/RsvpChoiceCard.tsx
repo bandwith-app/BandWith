@@ -30,7 +30,9 @@ export const RsvpChoiceCard: React.FC<{
    * answer bar (title on one line, no overline); the bar draws the surface.
    */
   variant?: 'card' | 'bar';
-}> = ({ title, current, onChoose, caption, variant = 'card' }) => {
+  /** The answer is still waiting on this phone: said so, never as a saved pill. */
+  sending?: string | null;
+}> = ({ title, current, onChoose, caption, variant = 'card', sending }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,10 +67,14 @@ export const RsvpChoiceCard: React.FC<{
         aria-label={t('Your RSVP')}
       >
         <span className="bw-label-sm shrink-0">{t('Your RSVP')}</span>
-        <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm ${tone}`}>
-          {answered.value === 'confirmed' && <Check className="w-4 h-4" aria-hidden />}
-          {answered.value === 'confirmed' ? t('Going') : t("Can't make it")}
-        </span>
+        {sending ? (
+          <span className="bw-body-sm min-w-0">{sending}</span>
+        ) : (
+          <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm ${tone}`}>
+            {answered.value === 'confirmed' && <Check className="w-4 h-4" aria-hidden />}
+            {answered.value === 'confirmed' ? t('Going') : t("Can't make it")}
+          </span>
+        )}
         <span className="flex-1" />
         <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setEditing(true)}>
           {t('Change')}

@@ -51,6 +51,7 @@ import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
 import { UnsavedPartsCard } from '@/app/components/event/UnsavedPartsCard';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
+import { measureToastClear, useToastClear } from '@/app/hooks/useToastClear';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
@@ -92,7 +93,6 @@ import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { audioAutoFor, inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { RehearsalSessionCard } from './RehearsalSession';
-import { measureAnswerBar, useAnswerBarHeight } from './useAnswerBarHeight';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
@@ -1484,8 +1484,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+  // The app's messages show above the bar at the bottom: the answers, or the main action (115).
+  const answerBarRef = useToastClear();
+  const primaryBarRef = useToastClear();
 
-  const answerBarRef = useAnswerBarHeight();
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
   }
@@ -1550,11 +1552,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       haptic.confirm();
       setIsSubmitting(true);
       try {
-        const closedBefore = closedCount.current;
-        // Dec 20 feedback 271: `false` = not saved (refused, still sending):
-        // the gig stays open with its error.
-        const done = await onAccept();
-        if (done !== false && closedCount.current === closedBefore) onCloseProp();
+        // Case 77: the page stays open on the answer (it closed right after ACCEPT);
+        // a refused one goes back to the question, with its error (271).
+        await onAccept();
       } catch (err) {
         console.error('Action failed, keeping modal open', err);
       } finally {
@@ -2008,6 +2008,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  // An answer still waiting on this phone is said as sending, never as saved.
+  const sendingAnswer = rsvpWaiting
+    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t('Going') : t("Can't make it") })
+    : null;
+  // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
+  // are in the lineup too. One waiting to be sent shows on any page without the rehearsal card.
+  const showGigAnswered =
+    !isPast &&
+    !isPersonalGig &&
+    (isAdmin ? canRespond === true : canRespond !== false) &&
+    (sendingAnswer ? !showRehearsalRsvp : eventType === 'gig' && !isQuote && !event.seriesId && userResponse === 'accepted');
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
@@ -2259,7 +2270,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 32 }}
         transition={springs.smooth}
-        onAnimationComplete={measureAnswerBar}
+        onAnimationComplete={measureToastClear}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}
@@ -2546,11 +2557,32 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
+              {/* ─── RSVP (gig, once said yes: one line with Change; case 77) ─── */}
+              {showGigAnswered && (
+                // Dropping out stays in the options (it asks first): this line only says the answer.
+                <section
+                  data-testid="ed-gig-answered"
+                  aria-label={t('Your RSVP')}
+                  className="dark bg-sheet text-sheet-foreground rounded-[16px] px-5 py-3 flex items-center gap-3"
+                >
+                  <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
+                  <span className="flex-1" />
+                  {sendingAnswer ? (
+                    <span className="bw-body-sm text-right min-w-0">{sendingAnswer}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
+                      <Check className="w-4 h-4" aria-hidden />
+                      {t('Going')}
+                    </span>
+                  )}
+                </section>
+              )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
               {showRehearsalRsvp && !rehearsalPending && (
                 <RsvpChoiceCard
                   title={t('Are you coming?')}
                   current={userResponse}
+                  sending={sendingAnswer}
                   onChoose={handleRespond}
                   caption={rsvpCaption}
                 />
@@ -3335,6 +3367,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <ResidencyAnswerBar
                       seriesId={event.seriesId}
                       currentUserId={currentUserId}
+                      // Case 103: the night on this page goes with the answer (moved since: asked again).
+                      shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
+                      onMoved={() => onEventUpdated?.()}
                       onAnswered={({ cant }) => {
                         setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
                         onEventUpdated?.();
@@ -3368,6 +3403,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
             {primary && primaryText && (
               <section
+                ref={primaryBarRef}
                 data-testid="ed-primary-bar"
                 data-primary={primary.kind}
                 aria-label={t('Next step')}
@@ -4182,6 +4218,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           allEvents={allEvents}
           currentUserId={currentUserId}
           agreed={agreed}
+          // Case 80: opened over the lineup sheet, which stays beneath (b2-nav: never close the page beneath).
+          onFindSub={canFindDeputy ? setDeputyFor : undefined}
         />
       )}
       {!isPersonalGig && !isQuote && !!event.band_id && (

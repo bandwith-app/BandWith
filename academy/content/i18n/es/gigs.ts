@@ -1362,7 +1362,7 @@ const gigs: AreaText = {
           title: "Desde el concierto",
           items: [
             "Abre el concierto desde la notificación o desde el calendario. La cabecera muestra **INVITACIÓN PENDIENTE**.",
-            "En la barra de la parte de abajo de la pantalla, **¿Te apuntas?**, toca **ACEPTAR** o **RECHAZAR**.",
+            "En la barra de la parte de abajo de la pantalla, **¿Te apuntas?**, toca **ACEPTAR** o **RECHAZAR**. Después de **ACEPTAR**, el concierto sigue abierto, con **Tu respuesta · Voy**, para que leas los detalles.",
             "Si antes respondiste quizás, la tarjeta dice «Tu respuesta era Quizás. Elige VOY o NO PUEDO.»: elige una.",
           ],
         },
@@ -1373,7 +1373,9 @@ const gigs: AreaText = {
             "Abre la campana y toca la **Invitación a concierto**.",
             "Revisa los **Detalles de la invitación**: fecha, **Horarios**, lugar y **Tu caché**.",
             "Revisa el **Conflicto de agenda**, o **Sin conflictos en tu calendario**.",
-            "Toca **Voy** o **No puedo ir**: se abre la hoja de respuesta con tu opción ya elegida, para que añadas una nota antes de enviarla. **Añadir al calendario** añade la fecha a tu calendario.",
+            "Toca **Voy**: un toque responde, y la invitación sigue abierta con tu respuesta, **Añadir una nota** y **Cambiar tu respuesta**. Si ese mismo día tienes otro evento, se abre la hoja de respuesta, para que lo revises antes.",
+            "Toca **No puedo ir**: se abre la hoja de respuesta con tu opción ya elegida, para que añadas una nota antes de enviarla. **Añadir al calendario** añade la fecha a tu calendario.",
+            "Si respondes sin conexión, la invitación queda en **Enviando** con «Tu respuesta: …» hasta que se envía, y su página dice que **se envía cuando tengas conexión**.",
           ],
         },
         {
@@ -1383,14 +1385,15 @@ const gigs: AreaText = {
             "En **¿Puedes ir?**, revisa la fecha, la hora, los **Horarios**, el lugar y **Tu caché**.",
             "Mira **Formación hasta ahora · {count} de {total} van**: quién más toca, con su instrumento y su respuesta.",
             "Elige **VOY** o **NO PUEDO IR**.",
-            "Añade una **Nota para la banda (opcional)** y toca **Enviar respuesta**.",
+            "Añade una **Nota para la banda (opcional)** y toca **Enviar respuesta**. Sin conexión, tu respuesta y tu nota se guardan en el dispositivo y se envían juntas cuando vuelvas a tener conexión.",
           ],
         },
         {
           type: "list",
           title: "Qué pasa",
           items: [
-            "Al aceptar aparece **¡Estás confirmado!** y se avisa a quien creó el concierto.",
+            "Al aceptar aparece **Estás dentro** (desde el buzón: **Vas a ir**) y se avisa a los admins de la banda.",
+            "Si dijiste que no puedes ir y luego el concierto cambia de fecha, su notificación muestra el nuevo día y el anterior («Era el …»): toca **Puedo tocar** para decir que sí con un toque, o **Sigo sin poder**.",
             "Al rechazar, el concierto desaparece de tu calendario. Si aún no lo habías aceptado, los admins reciben un aviso tranquilo **Rechazado** de que no puedes ir, con tu nota. Si habías dicho Voy, se les avisa de que te has retirado y de que hace falta un sustituto.",
           ],
         },
@@ -1486,7 +1489,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Abre el concierto y toca la tarjeta **FORMACIÓN** para abrir **Formación · {count}**.",
-            "Junto a un músico marcado como rechazado, toca **Buscar sustituto**.",
+            "Junto a un músico marcado como rechazado, toca **Buscar sustituto**. También está en **EDITAR** en la formación, donde cada nombre muestra su respuesta y quien no puede ir indica **No puedo ir**.",
             "La hoja **En lugar de {name}** muestra los sustitutos de la banda, primero los del mismo instrumento, con su caché habitual.",
             "Si el sustituto usa BandWith, toca **Pedir en la app**: recibe una notificación.",
             "Para cualquier otro, envía la petición por mensaje (WhatsApp, Mensajes o Mail, con los datos ya puestos) o toca **Copiar enlace**. El sustituto responde con un toque, sin necesidad de app, y tú recibes una notificación.",

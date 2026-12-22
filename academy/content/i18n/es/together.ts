@@ -410,7 +410,7 @@ const together: AreaText = {
           type: "steps",
           title: "Desde la tarjeta de la encuesta",
           items: [
-            "En Inicio, en **Te toca**, toca **Elige la fecha del ensayo** (o su botón **Votar**); o busca la tarjeta **Encuesta · Activa** en el **Calendario**. Una etiqueta dice **Vota ya**, **Votado** o **Ninguna va**.",
+            "En Inicio, en **Te toca**, toca **Elige la fecha del ensayo** (o su botón **Votar**); o busca la tarjeta **Encuesta · Activa** en el **Calendario** y toca **Vota ya**: se abre la votación. Cuando ya respondiste, una etiqueta dice **Votado** o **Ninguna va**.",
             "Toca cada botón de fecha que te vaya bien. Tócalo otra vez para quitar el voto. Puedes elegir varias fechas.",
             "Toca **Detalles** para ver cada fecha con «{count}/{total} disponibles», la **Favorita** y quién ha votado. Después de votar, los detalles se cierran solos («Se cierra en …s»); toca **No cerrar** para evitarlo.",
             "Si has votado y al final no te va ninguna fecha, toca **Ninguna va** en los detalles.",
@@ -425,7 +425,7 @@ const together: AreaText = {
             "Toca **Listo**. Si no te va ninguna fecha, toca **Ninguna va**.",
           ],
         },
-        { type: "p", text: "**Ninguna va** borra tus votos y avisa al admin de que no te va ninguna fecha: los admins ven «Ninguna fecha le va bien a …». Si luego votas una fecha, esa respuesta se sustituye." },
+        { type: "p", text: "**Ninguna va** borra tus votos y avisa al admin de que no te va ninguna fecha: los admins ven «Ninguna fecha le va bien a …». Si luego votas una fecha, esa respuesta se sustituye. Si no se puede enviar, tus votos se quedan como estaban: «No enviado. Tus votos siguen aquí.» con **Reintentar**." },
         {
           type: "list",
           title: "Qué ves mientras votas",
@@ -491,6 +491,7 @@ const together: AreaText = {
             "Abre **Detalles · Fijar** de la encuesta, o ábrela desde su notificación.",
             "Toca **Borrar encuesta**.",
             "En **¿Borrar la encuesta de ensayo?**, toca **Borrar encuesta** otra vez, o **Cancelar**.",
+            "Si no se puede borrar (sin conexión), no se pierde nada: «No eliminada. Los votos están a salvo.» Las fechas y los votos se quedan; vuelve a intentarlo.",
           ],
         },
         { type: "note", tone: "warning", text: "Todas las fechas propuestas y los votos de los miembros se borran para siempre. No se puede deshacer, y no se avisa a los miembros." },

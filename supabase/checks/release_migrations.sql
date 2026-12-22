@@ -128,6 +128,8 @@
 -- 20:00; a line of 090's text trigger it re-creates),
 -- 288 (Dec 20 feedback 72 and 104: that invite says "(time TBD)" in the reader's language; a line of
 -- 273's text trigger it re-creates; the column rehearsal_polls.carry),
+-- 289 (Dec 20 feedback #103: a residency answer saved only for the nights as the member saw them;
+-- a line of its new answer function),
 -- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
@@ -377,6 +379,8 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('289', 'bw_answer_gig_series_seen', 'RETURN jsonb_build_object(''nights'', 0, ''in'', 0, ''out'', 0, ''moved'', v_moved);'),
+  ('289', 'bw_answer_gig_series_seen', 'ORDER BY e.id FOR NO KEY UPDATE;'),
   ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
   ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
   ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
@@ -512,6 +516,7 @@ source(m, pr) AS (VALUES
   ('269', '#710'),
   ('270', '#718'),
   ('271', '#718'),
+  ('289', '#734'),
   ('280', '#720'),
   ('281', '#720'),
   ('299', '#726'),
@@ -959,6 +964,10 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 289 (Dec 20 feedback #103): a residency answer only for the nights as the member saw them (the proof is its line, markers above).
+  ('289', EXISTS (SELECT 1 FROM body WHERE n = 'bw_answer_gig_series_seen' AND strpos(src, 'Dec 20 feedback #103') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_answer_gig_series_seen(uuid,uuid[],uuid[],date,jsonb)'), 'EXECUTE'), false),
+          'bw_answer_gig_series_seen (no anon): a night on another day than the one shown writes nothing'),
   -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
   ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_sole_admin')

@@ -506,7 +506,7 @@ const together: AreaText = {
           type: "steps",
           title: "Pelo cartão da enquete",
           items: [
-            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
+            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário** e toque em **Vote já**: a votação abre. Depois que você respondeu, um selo indica **Votou** ou **Nenhuma dá**.",
             "Toque em cada data em que você pode. Toque de novo para retirar o voto. Você pode escolher várias datas.",
             "Toque em **Detalhes** para ver cada data com “{count}/{total} disponíveis”, a **Favorita** e quem votou. Depois que você vota, os detalhes fecham sozinhos (“Fecha em …s”); toque em **Manter aberto** para impedir isso.",
             "Se você votou e afinal nenhuma data dá, toque em **Nenhuma dá** nos detalhes.",
@@ -523,7 +523,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Nenhuma dá** apaga os seus votos e avisa o admin que nenhuma data serve para você: os admins veem “Nenhuma data funciona para …”. Se depois você votar numa data, essa resposta é substituída.",
+          text: "**Nenhuma dá** apaga os seus votos e avisa o admin que nenhuma data serve para você: os admins veem “Nenhuma data funciona para …”. Se depois você votar numa data, essa resposta é substituída. Se não for possível enviar, seus votos ficam como estavam: “Não enviado. Seus votos continuam aqui.” com **Tentar de novo**.",
         },
         {
           type: "list",
@@ -601,6 +601,7 @@ const together: AreaText = {
             "Abra **Detalhes · Fixar** da enquete ou abra-a pela notificação.",
             "Toque em **Excluir enquete**.",
             "Em **Excluir a enquete de ensaio?**, toque de novo em **Excluir enquete** ou em **Cancelar**.",
+            "Se não for possível excluí-la (sem conexão), nada se perde: “Não excluída. Os votos estão seguros.” As datas e os votos ficam; tente de novo.",
           ],
         },
         {

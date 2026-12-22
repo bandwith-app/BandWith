@@ -1048,6 +1048,11 @@ const insertAnswerNotices = async (rows: Record<string, any>[], answerRequest?: 
 
 /** The answer a notice is for (265's request id): told once. */
 export interface AnswerNoticeOnce { answerRequest?: string }
+/** With the note written with the answer, when there is one. */
+type AnswerNoticeWithNote = AnswerNoticeOnce & { note?: string };
+
+/** A member's note under the notice's own line (cases 115, 116). */
+const withNote = (body: string, note?: string) => (note ? `${body}\n“${note}”` : body);
 
 // Notify admin when a member responds to an event
 export const notifyEventResponse = async (
@@ -1059,7 +1064,7 @@ export const notifyEventResponse = async (
   memberName: string,
   response: 'confirmed' | 'declined' | 'tentative',
   alternativeDate?: string,
-  once: AnswerNoticeOnce = {},
+  once: AnswerNoticeWithNote = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const config = EVENT_TYPE_CONFIG[eventType] || EVENT_TYPE_CONFIG.other;
@@ -1084,9 +1089,10 @@ export const notifyEventResponse = async (
       user_id: adminId,
       type: notifType,
       title: responseTitle[response],
-      body: responseText[response],
+      body: withNote(responseText[response], once.note),
       band_id: bandId,
       data: { 
+        ...(once.note ? { note: once.note } : {}),
         event_id: eventId, 
         event_title: eventTitle,
         event_type: eventType,
@@ -1162,7 +1168,7 @@ export const notifyAdminsOfAnswer = async (
   memberName: string,
   memberUserId: string,
   response: 'confirmed' | 'tentative',
-  once: AnswerNoticeOnce = {},
+  once: AnswerNoticeWithNote = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
@@ -1222,6 +1228,43 @@ export const notifyMemberDeclined = async (
   }
 };
 
+/**
+ * Cases 115, 116: a note written after the answer was told (the answer unchanged). One short notice
+ * to the admins, an 'event_update' (a type members may send admins, 194; 273 leaves it as written),
+ * once per admin for the answer's request.
+ */
+export const notifyMemberNote = async (
+  bandId: string,
+  eventId: string,
+  eventTitle: string,
+  eventDate: string | undefined,
+  memberName: string,
+  memberUserId: string,
+  status: 'confirmed' | 'declined',
+  note: string,
+  once: AnswerNoticeOnce = {},
+): Promise<{ error: Error | null }> => {
+  try {
+    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    if (recipients.length === 0) return { error: null };
+    const day = noticeDay(eventDate);
+    const { error } = await insertAnswerNotices(recipients.map((adminId) => ({
+      user_id: adminId,
+      type: 'event_update' as NotificationType,
+      title: `Note from ${memberName}${day ? ` · ${day}` : ''}`,
+      body: `“${note}”\n${status === 'confirmed' ? 'Going' : "Can't make it"}: ${eventTitle}`,
+      band_id: bandId,
+      data: { kind: 'answer_note', event_id: eventId, event_title: eventTitle, event_date: eventDate, member_name: memberName, note, subtitle: eventTitle },
+      read: false,
+    })), once.answerRequest);
+    if (error) throw error;
+    return { error: null };
+  } catch (error: any) {
+    console.error('Error sending a member\'s note to the admins:', error);
+    return { error };
+  }
+};
+
 // Explicit notification when a band member drops out of a gig
 export const notifyMemberDroppedOut = async (
   bandId: string,
@@ -1230,7 +1273,7 @@ export const notifyMemberDroppedOut = async (
   eventDate: string | undefined,
   memberName: string,
   memberUserId: string,
-  once: AnswerNoticeOnce = {},
+  once: AnswerNoticeWithNote = {},
 ): Promise<{ error: Error | null }> => {
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
@@ -1245,13 +1288,15 @@ export const notifyMemberDroppedOut = async (
       user_id: adminId,
       type: 'member_dropped_out' as NotificationType,
       title,
-      body,
+      body: withNote(body, once.note),
       band_id: bandId,
       data: {
         event_id: eventId,
         event_title: eventTitle,
         event_date: eventDate,
         member_name: memberName,
+        // 'dropout' keeps the translator's dropout line (273); it marks the note as the answer's.
+        ...(once.note ? { note: once.note, response: 'dropout' } : {}),
         subtitle,
         tag: 'Gig Alert',
       },

@@ -438,14 +438,16 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
 
 /**
  * The e2e suite makes writes to a table fail (dev builds only): window.__bwDemoWrites =
- * { gear_items: 'fail' | 'refuse' | 'zero' }. 'fail': a server error;
+ * { gear_items: 'fail' | 'refuse' | 'zero' }, or for one kind of write only
+ * { 'rehearsal_polls.delete': 'fail' }. 'fail': a server error;
  * 'refuse': a row-level security refusal (42501, as a real insert answers);
  * 'zero': no error and no row changed (how a real update answers a quiet
  * refusal, Dec 20 feedback 219). Nothing is written.
  */
-const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
+const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
-  const f = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table];
+  const w = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites;
+  const f = w?.[`${table}.${op}`] ?? w?.[table];
   return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
 };
 
@@ -775,6 +777,13 @@ class DemoQuery implements PromiseLike<Result> {
             if (ids.has(r.deputy_id)) r.deputy_id = null;
           }
         }
+        // A poll's dates, votes and "none work" go with it (038, 102: on delete cascade).
+        if (this.name === 'rehearsal_polls') {
+          const ids = new Set(rows.map((r) => r.id));
+          for (const child of ['rehearsal_poll_options', 'rehearsal_poll_votes', 'rehearsal_poll_unavailable']) {
+            if (getDB()[child]) getDB()[child] = table(child).filter((r) => !ids.has(r.poll_id));
+          }
+        }
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'DELETE', new: null, old: clone(r) }));
         persist();
         return this.shape(rows);
@@ -795,7 +804,7 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
-    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name);
+    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name, this.op);
     if (writeFault) {
       const out: Result =
         writeFault === 'zero'
@@ -1724,7 +1733,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
       // The answer is a write to event_members: its simulated faults hold here too (271).
-      const fault = demoWriteFault('event_members');
+      const fault = demoWriteFault('event_members', 'update');
       if (fault) {
         if (fault === 'zero') data = { result: 'not_on_event' };
         else error = fault === 'refuse'

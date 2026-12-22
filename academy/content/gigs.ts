@@ -1379,7 +1379,7 @@ const gigs: AreaModule = {
           title: 'From the gig',
           items: [
             'Open the gig from the notification or the calendar. The header shows **INVITE PENDING**.',
-            'In the bar at the bottom of the screen, **Are you in?**, tap **ACCEPT** or **DECLINE**.',
+            'In the bar at the bottom of the screen, **Are you in?**, tap **ACCEPT** or **DECLINE**. After **ACCEPT** the gig stays open, with **Your answer · Going**, so you can read the details.',
             'If you answered maybe before, the card says "Your answer was Maybe. Choose GOING or CAN\'T.": pick one.',
           ],
         },
@@ -1390,7 +1390,9 @@ const gigs: AreaModule = {
             'Open the bell and tap the **Gig invitation**.',
             'Check **Invitation details**: date, **Timings**, venue and **Your fee**.',
             'Check **Schedule conflict**, or **No schedule conflicts in your calendar**.',
-            'Tap **Going** or **Can\'t make it**: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. **Add to calendar** adds the date to your calendar.',
+            'Tap **Going**: one tap answers, and the invitation stays open with your answer, **Add a note** and **Change your answer**. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.',
+            'Tap **Can\'t make it**: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. **Add to calendar** adds the date to your calendar.',
+            'Answered with no connection, the invitation sits under **Sending** with "Your answer: …" until it is sent, and its page says it **sends when you’re online**.',
           ],
         },
         {
@@ -1400,14 +1402,15 @@ const gigs: AreaModule = {
             'In **Can you make it?**, check the date, time, **Timings**, venue and **Your fee**.',
             'Look at **Lineup so far · {count} of {total} in**: who else plays, with their instrument and answer.',
             'Choose **GOING** or **CAN’T MAKE IT**.',
-            'Add a **Note for the band (optional)** and tap **Send RSVP**.',
+            'Add a **Note for the band (optional)** and tap **Send RSVP**. Offline, your answer and your note are kept on the device and sent together when you are back online.',
           ],
         },
         {
           type: 'list',
           title: 'What happens',
           items: [
-            'Accepting shows **You’re confirmed!** and tells the gig’s creator.',
+            'Accepting shows **You’re in** (from the inbox: **You’re going**) and tells the band’s admins.',
+            'If you said you can’t make it and the gig then moves, its notification shows the new day and the old one ("Was …"): tap **I can play** to say yes in one tap, or **Still can’t**.',
             'Declining removes the gig from your calendar. If you had not accepted it yet, the admins get a calm **Declined** notice that you can\'t make it, with your note. If you had said Going, they are told you dropped out and a replacement is needed.',
           ],
         },
@@ -1503,7 +1506,7 @@ const gigs: AreaModule = {
           type: 'steps',
           items: [
             'Open the gig and tap the **LINEUP** card to open **Lineup · {count}**.',
-            'Next to a musician marked declined, tap **Find a sub**.',
+            'Next to a musician marked declined, tap **Find a sub**. It is also in **EDIT** on the lineup, where each name shows its answer and whoever can’t make it reads **Can’t make it**.',
             'The sheet **Replacing {name}** lists the band’s subs, the same instrument first, with their usual fee.',
             'For a sub on BandWith, tap **Ask in the app**: they get a notification.',
             'For anyone else, send the request by message (WhatsApp, Messages or Mail, with the details filled in) or **Copy link**. The sub answers in one tap, with no app needed, and you get a notification.',

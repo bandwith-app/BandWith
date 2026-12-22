@@ -51,7 +51,7 @@ export const UndoDeleteToast: React.FC = () => {
           role="status"
           data-testid="undo-delete-toast"
           className="bw-toast bw-pane-float animate-in fade-in slide-in-from-bottom-2 duration-200 fixed left-4 right-4 max-w-[500px] mx-auto z-[250] pl-4 pr-2 py-2 min-h-14 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/15 backdrop-blur-md bg-zinc-900/95 text-white"
-          style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
+          style={{ bottom: 'var(--bw-toast-bottom)' }}
         >
           <span className="flex-1 min-w-0 bw-label-md line-clamp-2 [overflow-wrap:anywhere]">
             {latest.message ?? t('Deleted “{name}”', { name: latest.label })}
@@ -76,7 +76,7 @@ export const UndoDeleteToast: React.FC = () => {
           key="failure"
           role="alert"
           className="bw-toast bw-pane-float animate-in fade-in slide-in-from-bottom-2 duration-200 fixed left-4 right-4 max-w-[500px] mx-auto z-[250] pl-4 pr-2 py-2 min-h-14 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/10 backdrop-blur-md bg-destructive-solid text-white"
-          style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
+          style={{ bottom: 'var(--bw-toast-bottom)' }}
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
           <span className="flex-1 min-w-0 bw-label-md line-clamp-3 [overflow-wrap:anywhere]">

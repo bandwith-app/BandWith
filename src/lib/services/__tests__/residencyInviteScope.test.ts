@@ -61,3 +61,30 @@ describe("a residency invite's answer covers the invite's nights only", () => {
     await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2', 'n3'], [], '2026-12-17')).resolves.toEqual({ nights: 3, in: 2, out: 1 });
   });
 });
+
+// Case 103 (Dec 20 feedback): the night shown goes with the answer (289); moved since, nothing is
+// saved and the member is asked again. A database before 289 is answered as before.
+describe('a residency answer for the night as it was shown', () => {
+  it('sends the day shown; a moved night comes back as "the date changed"', async () => {
+    db.rpc.mockResolvedValue({ data: { nights: 0, in: 0, out: 0, moved: [{ id: 'n1', date: '2027-01-16', was: '2027-01-15' }] }, error: null });
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2'], [], '2026-12-17', 'notif-1', { n1: '2027-01-15' })).rejects.toThrow(
+      'The date changed. Check it and answer again.',
+    );
+    expect(db.rpc).toHaveBeenCalledWith('bw_answer_gig_series_seen', {
+      p_series_id: 's1', p_event_ids: ['n1', 'n2'], p_cant: [], p_today: '2026-12-17', p_seen: { n1: '2027-01-15' },
+    });
+    expect(db.markRead).not.toHaveBeenCalled();
+  });
+
+  it('the days as shown: saved', async () => {
+    db.rpc.mockResolvedValue({ data: { nights: 2, in: 2, out: 0 }, error: null });
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2'], [], '2026-12-17', undefined, { n1: '2027-01-16' })).resolves.toEqual({ nights: 2, in: 2, out: 0 });
+  });
+
+  it('no 289 on the database (PGRST202): answered as before', async () => {
+    db.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'no function' } });
+    db.rpc.mockResolvedValueOnce({ data: { nights: 2, in: 2, out: 0 }, error: null });
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2'], [], '2026-12-17', undefined, { n1: '2027-01-16' })).resolves.toEqual({ nights: 2, in: 2, out: 0 });
+    expect(db.rpc).toHaveBeenLastCalledWith('bw_answer_gig_series_invite', { p_series_id: 's1', p_event_ids: ['n1', 'n2'], p_cant: [], p_today: '2026-12-17' });
+  });
+});

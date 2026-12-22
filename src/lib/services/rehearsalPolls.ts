@@ -1013,17 +1013,22 @@ export const markPollUnavailable = async (
   pollId: string,
   userId: string
 ): Promise<{ stored: boolean; error: Error | null }> => {
-  const { error: clearError } = await clearUserVotesForPoll(pollId, userId);
-  if (clearError) return { stored: false, error: clearError };
+  // Case 274: the answer first, the votes after it. A failure on the way leaves the votes as
+  // they were (the answer stored is taken back), never no votes and no answer.
   const { error } = await supabase
     .from(UNAVAILABLE_TABLE)
     .upsert({ poll_id: pollId, user_id: userId }, { onConflict: 'poll_id,user_id', ignoreDuplicates: true });
-  if (error && isMissingTable(error)) return { stored: false, error: null };
-  if (error) {
+  const missing = !!error && isMissingTable(error);
+  if (error && !missing) {
     console.error('Failed to store "none work":', error);
     return { stored: false, error };
   }
-  return { stored: true, error: null };
+  const { error: clearError } = await clearUserVotesForPoll(pollId, userId);
+  if (clearError) {
+    if (!missing) await clearPollUnavailable(pollId, userId);
+    return { stored: false, error: clearError };
+  }
+  return { stored: !missing, error: null };
 };
 
 /**
@@ -1314,23 +1319,28 @@ export const declineProposal = async (pollId: string): Promise<{ declined: boole
 
 /**
  * Permanently delete or cancel a rehearsal poll.
+ *
+ * Case 273 (Dec 20 feedback): one request, the poll row. Its dates and votes go with it in the
+ * same statement (ON DELETE CASCADE, 038 / 102: all or nothing), so a failure leaves the poll
+ * as it was, votes and dates included. It used to delete the votes, then the dates, then the
+ * poll in three requests: the last one failing left a poll with nothing in it. A delete the
+ * database refuses quietly (0 rows) is not a success: the poll is cancelled instead, and if that
+ * is refused too the error comes back.
  */
 export const deletePoll = async (pollId: string): Promise<{ error: Error | null }> => {
   try {
-    // 1. Delete dependent votes and options
-    await supabase.from('rehearsal_poll_votes').delete().eq('poll_id', pollId);
-    await supabase.from('rehearsal_poll_options').delete().eq('poll_id', pollId);
-
-    // 2. Delete the poll itself
-    const { error } = await supabase.from('rehearsal_polls').delete().eq('id', pollId);
-    if (error) {
-      // If hard delete is restricted, soft delete by setting status = 'cancelled'
-      const { error: cancelErr } = await supabase
-        .from('rehearsal_polls')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-        .eq('id', pollId);
-      if (cancelErr) throw cancelErr;
-    }
+    const { data, error } = await supabase.from('rehearsal_polls').delete().eq('id', pollId).select('id');
+    // A failed request (offline, the server): nothing to fall back on, the poll is untouched.
+    if (error) throw error;
+    if (Array.isArray(data) && data.length > 0) return { error: null };
+    // Hard delete refused (RLS: 0 rows): soft delete by setting status = 'cancelled'
+    const { data: cancelled, error: cancelErr } = await supabase
+      .from('rehearsal_polls')
+      .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+      .eq('id', pollId)
+      .select('id');
+    if (cancelErr) throw cancelErr;
+    if (!Array.isArray(cancelled) || cancelled.length === 0) throw new Error('poll_not_deleted');
     return { error: null };
   } catch (error: any) {
     console.error('Failed to delete poll:', error);
