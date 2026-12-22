@@ -11,7 +11,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
-import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
+import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
@@ -659,9 +659,6 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
-  // 284: the rehearsal's subs who could not be emailed: the message is ready.
-  const rehearsalTell = useRehearsalTell();
-  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -2343,6 +2340,13 @@ export default function AuthenticatedApp() {
 
   const [showEditProfile, setShowEditProfile] = useLayerFlag(nav, 'profile');
   const [votePollId, setVotePollId] = useState<string | null>(null);
+  // 284: the rehearsal's subs who could not be emailed: the message is ready.
+  const rehearsalTellNext = useRehearsalTell();
+  // A notification's page comes in front of a "Tell …" sheet; the forms and sheets it opens too.
+  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError;
+  const tellWaits = useWaitsBehind(nav, !!rehearsalTellNext, frontOfTell);
+  const rehearsalTell = tellWaits ? null : rehearsalTellNext;
+  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   const [showCreateBand, setShowCreateBand] = useState(false);
   // Closing it returns where it was opened from (the stack), Settings or a gig.
   const [showPricingModal, setShowPricingModal] = useLayerFlag(nav, 'pricing');
@@ -3299,7 +3303,11 @@ export default function AuthenticatedApp() {
   }, [isCreateEventOpen]);
   const handleAddRehearsalForGig = async (gigEventId: string) => {
     const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
+    const place = () => `${eventOpenSeqRef.current} ${nav.now().seq} ${placeKey(topOf(nav.now()))}`;
+    const asked = place();
     const seed = await loadRehearsalGigSeed(gigEventId, gig?.title || '', gig?.date || '');
+    // Somewhere else by then (a notification tapped on a slow connection): the form does not come over it.
+    if (place() !== asked) return;
     setCreateRehearsalForGig(seed);
     setEditingEventData(null);
     setCreateEventType('rehearsal');
@@ -7324,7 +7332,7 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
-      <TellAfterDeleteHost />
+      <TellAfterDeleteHost front={frontOfTell} />
       {/* Toasts read aloud (case 311): the toast shows inside a live region
           that is always there, so screen readers announce it as it appears;
           errors at once. Its words are on screen once, not copied. */}

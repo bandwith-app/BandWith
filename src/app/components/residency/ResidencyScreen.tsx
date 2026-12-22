@@ -15,6 +15,7 @@ import { Segmented } from '@/app/components/composer/Composer';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { cn } from '@/app/components/ui/utils';
+import { useNavOptional, useWaitsBehind } from '@/app/nav/useNav';
 import { clockLabel } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
@@ -93,6 +94,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const [showPast, setShowPast] = useState(false);
   // Security review of #736, M3: the subs of a night just called off whom our email did not reach.
   const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[]; reason?: 'back_on' } | null>(null);
+  const tellWaits = useWaitsBehind(useNavOptional(), !!tell);
 
   // System Back closes an open sheet first, then the page.
   useSystemBack(true, () => {
@@ -444,7 +446,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           </div>
         </BwSheet>
       )}
-      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason={tell.reason ?? 'called_off'} notEmailed />}
+      {tell && !tellWaits && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason={tell.reason ?? 'called_off'} notEmailed />}
     </Shell>
   );
 };

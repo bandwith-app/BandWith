@@ -55,4 +55,14 @@ describe('an edit returns to what was edited', () => {
     const left = block(app, 'const [contractForEvent, setContractForEvent]', 'const calendarCovered');
     expect(left).toMatch(/if \(showContracts\) return;\s*setContractForEvent\(null\);[\s\S]*setContractPrefill\(null\);\s*\}, \[showContracts\]\)/);
   });
+
+  it('"Add a rehearsal" still reading its gig when a notification is tapped: the form does not come over it', () => {
+    const add = block(app, 'const handleAddRehearsalForGig', 'const handleCreateEvent');
+    expect(add).toMatch(/const asked = place\(\);\s*const seed = await[^;]*;[^;]*if \(place\(\) !== asked\) return;/);
+  });
+
+  it('The "Tell …" sheet of a rehearsal waits behind what a notification opens, with its notices', () => {
+    expect(app).toMatch(/const rehearsalTell = tellWaits \? null : rehearsalTellNext;\s*const noNotice = useNoNoticeOverTell\(rehearsalTell/);
+    expect(app).toMatch(/<TellAfterDeleteHost front=\{frontOfTell\} \/>/);
+  });
 });

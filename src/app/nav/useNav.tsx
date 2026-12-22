@@ -15,7 +15,7 @@
  * Screens with their own local layers (a help sheet, the song viewer, a
  * search) close them when the section changes with `useCloseOnNavigate`.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type MutableRefObject } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type MutableRefObject } from 'react';
 import type { TabName } from '@/app/types';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { backDepth } from '@/lib/backStack';
@@ -37,6 +37,8 @@ import {
   type CarriedPage,
   type Place,
   type Section,
+  openedSince,
+  placeKey,
 } from './navModel';
 
 export interface Nav {
@@ -94,6 +96,24 @@ export function useCloseOnNavigate(open: boolean, close: () => void): void {
       navigateListeners.delete(l);
     };
   }, [open]);
+}
+
+/**
+ * A "Tell Sam" sheet holds a message kept nowhere else, so a notification does not close it: the sheet waits
+ * (true: draw nothing) while what opened is in front, and shows again on Back or in another section.
+ * `front`: a form or sheet outside the model (the new gig form, a poll) that the notification opened.
+ */
+export function useWaitsBehind(nav: Nav | null, open: boolean, front = false): boolean {
+  const [from, setFrom] = useState<{ seq: number; place: string } | null>(null);
+  useCloseOnNavigate(open, () => {
+    if (nav) setFrom({ seq: nav.now().seq, place: placeKey(topOf(nav.now())) });
+  });
+  useEffect(() => {
+    if (!open) setFrom(null);
+  }, [open]);
+  if (!nav || !open || !from) return false;
+  const { stack } = nav.state;
+  return front || openedSince(nav.state, from.seq) || (placeKey(topOf(nav.state)) !== from.place && stack.some((p) => placeKey(p) === from.place));
 }
 
 /** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */

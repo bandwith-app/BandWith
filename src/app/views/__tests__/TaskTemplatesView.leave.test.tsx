@@ -137,6 +137,9 @@ describe('a list this person may no longer change (219)', () => {
     expect(name().value).toBe('Club gig');
     expect(name().matches(':disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    // Nor its order: the drag was not a control the read-only form stops.
+    expect(screen.getByLabelText('Task 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Reorder/ })).toBeNull();
     back();
     await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
   });

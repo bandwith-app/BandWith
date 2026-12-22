@@ -393,6 +393,30 @@ describe('M5 a draft from before the document changed', () => {
     expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
   });
 
+  it('a device with room for one copy: loading the latest version keeps what was typed on it, not just in memory', async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    save();
+    const real = localStorage.setItem.bind(localStorage);
+    const held = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) => k.startsWith('bw:form-draft:'));
+    const kept = () => held().map((k) => localStorage.getItem(k)).join('');
+    const load = await screen.findByRole('button', { name: 'Load the latest version' });
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(kept()).toContain('Three sets, load-in at 3 PM.');
+    const oneCopy = vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (held().some((h) => h !== k)) throw new DOMException('full', 'QuotaExceededError');
+      real(k, v);
+    });
+    try {
+      fireEvent.click(load);
+    } finally {
+      oneCopy.mockRestore();
+    }
+    expect(kept()).toContain('Three sets, load-in at 3 PM.');
+  });
+
   it('storage full when the form opens: typing and saving the new version still keeps the older draft', async () => {
     await keepDraft();
     elsewhere('c-1', { content: 'Two sets, May 29.' });

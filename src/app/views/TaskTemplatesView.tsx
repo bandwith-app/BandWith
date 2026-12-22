@@ -652,7 +652,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 {formTasks.length > 0 && (
                   <SortableSongList
                     songs={formTasks.map((task) => ({ ...task, uid: task.id }))}
-                    canReorder
+                    canReorder={!refused}
                     label={t('Tasks')}
                     className="gap-2"
                     rowClassName="p-3 pr-1 rounded-[16px] bg-card"

@@ -588,9 +588,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     editDocument(conflict);
     setFormBase(formOf(conflict));
     setForm(formOf(conflict));
-    // What was typed stays, as a draft of the version it was typed over.
-    offerDraft({ value: inFront(draftValue, offeredDraft), savedAt: new Date().toISOString() });
+    // What was typed stays, as a draft of the version it was typed over. Its first copy goes
+    // before: on a full device it makes the room.
     formDraft.clear();
+    offerDraft({ value: inFront(draftValue, offeredDraft), savedAt: new Date().toISOString() });
   };
   /** ...or what was typed goes over it. */
   const saveMineInstead = () => {
