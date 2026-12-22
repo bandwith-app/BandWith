@@ -137,8 +137,10 @@
 -- 299 (feedback 12-20 #223, #225: files in the chat; a line of its new message trigger, with its
 -- columns, its bucket and the bucket's policies),
 -- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
--- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
--- re-creates; its two columns and two triggers),
+-- read; a line of each of its three new functions and of 210's bw_rider_answer and
+-- bw_rider_answer_view, which it re-creates; its two columns and two triggers),
+-- 303 (audit of block 8, 12-21: a chat whose creator is gone is joined only by who is in it; a line of
+-- 104's bw_can_add_chat_participant, which it re-creates),
 -- 294 (12-20 #142 #144 #161: Accepted / Declined as one server step with each result and an Undo,
 -- "Date confirmed" only for a confirmed gig, "Revert to quote" that says why not; a line of 246's
 -- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs, and its Undo's server-side table),
@@ -448,6 +450,9 @@ marker(m, f, txt) AS (VALUES
   ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
   ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
   ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  ('300', 'bw_rider_answer', 'IF p_seen <> public.bw_rider_seen_key(v_c.id) THEN'),
+  ('300', 'bw_rider_answer_view', '|| jsonb_build_object(''seen'', public.bw_rider_seen_key(v_id));'),
+  ('303', 'bw_can_add_chat_participant', 'coalesce(c.created_by = actor, false)'),
   ('294', 'bw_trg_quote_accepted_notify', 'PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);'),
   ('294', 'bw_my_quote_reminders', 'AND (p.k <> ''date_confirmed'' OR coalesce(p.gstatus, '''') IN (''confirmed'', ''completed''))'),
   ('294', 'bw_trg_quote_gig_confirmed_notify', 'PERFORM public.bw_quote_tell_date_confirmed(r.id, auth.uid());'),
@@ -520,8 +525,13 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''changed'');'),
   ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
+  ('298', 'bw_trg_notification_merge', 'IF (v_mark ->> ''over'')::boolean THEN RETURN NULL; END IF;'),
+  ('298', 'bw_b8_event_past', 'AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date'),
+  ('298', 'bw_trg_event_b8_put_back', 'v_answer := nullif(v_answers -> r.user_id::text, ''null''::jsonb);'),
+  ('298', 'bw_trg_event_b8_put_back', 'v_end := coalesce(v_end, b -> ''end_was'');'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
+  ('301', 'bw_poll_gone_notify', 'SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll AND v_actor IS NOT NULL'),
   ('301', 'bw_trg_band_file_added', 'b8 12-20 #292: new band files, one inbox line.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
@@ -619,7 +629,8 @@ source(m, pr) AS (VALUES
   ('280', '#720'),
   ('281', '#720'),
   ('299', '#726'),
-  ('300', '#726'),
+  ('300', '#767'),
+  ('303', '#767'),
   ('294', '#754'),
   ('295', '#754'),
   ('297', '#754'),
@@ -627,8 +638,8 @@ source(m, pr) AS (VALUES
   ('292', '#736'),
   ('284', '#725'),
   ('285', '#725'),
-  ('298', '#740'),
-  ('301', '#740'),
+  ('298', '#767'),
+  ('301', '#767'),
   ('290', '#731'),
   ('302', '#762')
 ),
@@ -1112,6 +1123,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'event_stage_version' AND tg.tgrelid = to_regclass('public.event_stage'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_unmark' AND tg.tgrelid = to_regclass('public.contracts')),
           'columns event_stage.revision and agreed_reset_at, trigger event_stage_version on event_stage, trigger bw_contracts_rider_version_unmark on contracts, function bw_save_event_stage'),
+  -- 303 (audit of block 8, 12-21): the proof is its line (markers above), and 175's grants.
+  ('303', EXISTS (SELECT 1 FROM body WHERE n = 'bw_can_add_chat_participant' AND strpos(src, '303: a chat whose creator is gone') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_can_add_chat_participant(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_can_add_chat_participant(uuid,uuid)'), 'EXECUTE'), false),
+          'bw_can_add_chat_participant: a chat with no creator is joined only by who is already in it; signed-in users only'),
   -- 294 (12-20 #142 #144 #161): the band's record of an answer in one step with an Undo, the members
   -- told only for a confirmed gig, a revert that says why not (the proof is its lines, markers above).
   ('294', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_mark_outcome' AND strpos(src, '12-20 #142 #144') > 0)
@@ -1198,8 +1214,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_dates_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_01_b8_put_back' AND tg.tgrelid = to_regclass('public.events'))
           AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')),
-          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice and bw_event_dates_sub_email on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
+          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice, bw_event_dates_sub_email and bw_event_01_b8_put_back on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
   -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
   ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))

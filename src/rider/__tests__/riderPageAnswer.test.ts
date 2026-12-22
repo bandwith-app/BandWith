@@ -302,4 +302,59 @@ describe('venue rider page, a send with no reply', () => {
     button('Send answer')!.click();
     await vi.waitFor(() => expect(sent).toEqual([4, 4]));
   });
+
+  // Audit 12-21 (1): not only after a send that got lost.
+  it('the stage changed while the page was open: the first press shows it, the next one answers it', async () => {
+    const calls = stub(none, { ...none, answer: ok });
+    let now: object = { ...view, stage };
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) =>
+      url.endsWith('/bw_rider_view') ? Promise.resolve(new Response(JSON.stringify(now), { status: 200 })) : answer(url, init)));
+    const sends = () => calls.filter((c) => c.fn === 'bw_rider_answer').length;
+    await open();
+    await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
+    now = { ...view, stage: { ...stage, band_brings: ['Backline', 'Lights'] } };
+    button('Looks good')!.click();
+    type('Your name', 'Jane Doyle');
+    type('Your role', 'Production manager');
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('The band just updated the rider. Take a look, then send your answer again.'));
+    expect(document.body.textContent).toContain('Lights');
+    expect(sends()).toBe(0);
+    expect(field('Your name').value).toBe('Jane Doyle');
+    button('Send answer')!.click();
+    await shownAsSent();
+    expect(sends()).toBe(1);
+  });
+
+  it('sends the key of the rider it shows; refused as stale, it shows the rider again and keeps what was typed', async () => {
+    const calls = stub({ ...none, seen: 'k1' }, { ...none, stale: true });
+    await open();
+    await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
+    button('Looks good')!.click();
+    type('Your name', 'Jane Doyle');
+    type('Your role', 'Production manager');
+    const before = calls.length;
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(card()).toContain('The band just updated the rider. Take a look, then send your answer again.'));
+    // The key first, then the rider: a change in between shows on the page or is refused.
+    expect(calls.slice(before, before + 3).map((c) => c.fn)).toEqual(['bw_rider_answer_view', 'bw_rider_view', 'bw_rider_answer']);
+    expect(calls.find((c) => c.fn === 'bw_rider_answer')!.body.p_seen).toBe('k1');
+    expect(field('Your name').value).toBe('Jane Doyle');
+  });
+
+  it('it can’t look: nothing is sent, and it says so', async () => {
+    const calls = stub(none);
+    await open();
+    await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
+    const rest = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit) =>
+      url.endsWith('/bw_rider_view') ? Promise.reject(new TypeError('Failed to fetch')) : rest(url, init)));
+    button('Looks good')!.click();
+    type('Your name', 'Jane Doyle');
+    type('Your role', 'Production manager');
+    button('Send answer')!.click();
+    await vi.waitFor(() => expect(alertText()).toContain('Your answer wasn’t sent.'));
+    expect(calls.some((c) => c.fn === 'bw_rider_answer')).toBe(false);
+  });
 });
