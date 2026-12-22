@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openEvent, openEventOptions, SEED } from '../support/flows';
+import { eventDetail, openEvent, openEventOptions, escapeRe, SEED } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 4 E3: cancelling and residencies. On every device
@@ -400,7 +400,7 @@ for (const offline of [false, true]) {
       const others = Object.keys(opened.fees).filter((id) => names[id] !== 'Leo M.' && id !== SAM);
       expect(others.length).toBeGreaterThan(1);
       const [off, repriced] = others;
-      const checkbox = (id: string) => app.page.getByRole('checkbox', { name: new RegExp(names[id].replace(/\./g, '\\.')) }).filter({ visible: true }).first();
+      const checkbox = (id: string) => app.page.getByRole('checkbox', { name: new RegExp(escapeRe(names[id])) }).filter({ visible: true }).first();
       if (change === 'take a person off') await checkbox(off).click();
       if (change === 'add a person') {
         await checkbox(SAM).click();
