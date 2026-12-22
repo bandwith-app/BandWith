@@ -293,8 +293,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!memberAsk) return;
     setMemberTab('band');
     setMemberFind('');
-    // On one column an open person covers the list (a fee typed there asks first).
-    if (detailId && !hubShell) runGuarded(() => setDetailId(null));
+    // Beside the list (landscape, the open Duo) an open person stays; elsewhere they cover it (a fee typed there asks first).
+    if (detailId && hubShell !== 'rail' && hubShell !== 'book') runGuarded(() => setDetailId(null));
   }, [memberAsk]);
 
   const [pendingRemoval, setPendingRemoval] = useState<BandMember | null>(null);
