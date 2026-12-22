@@ -65,7 +65,7 @@ const stage = (updated_at: string | null, revision = 0) => ({
 });
 const show = (notNeeded?: string[], isAdmin = true) => render(<EventDetail onClose={vi.fn()} isAdmin={isAdmin} currentUserId="u-1" event={gig(notNeeded)} />);
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
-const section = () => screen.queryByRole('heading', { name: 'RIDER & STAGE' });
+const section = () => screen.queryByRole('button', { name: 'OPEN: RIDER & STAGE', hidden: true });
 const folded = () => screen.queryByTestId('rider-folded');
 const check = () => document.querySelector<HTMLElement>('[data-readiness="rider"]');
 
@@ -142,8 +142,11 @@ describe('Rider & stage on a gig that goes without', () => {
     await settle();
     Object.assign(server, { down: false, stageDown: false });
     let made!: () => void;
-    createContract.mockImplementation(() => new Promise((r) => (made = () => r({ data: { id: 'r1' }, error: null }))));
-    await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'CREATE RIDER' })[0]));
+    createContract.mockReset().mockImplementation(() => new Promise((r) => (made = () => r({ data: { id: 'r1' }, error: null }))));
+    // A phone opens it in its own page.
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'OPEN: RIDER & STAGE' })));
+    await act(async () => void fireEvent.click((await screen.findAllByRole('button', { name: 'CREATE RIDER' }))[0]));
+    expect(createContract).toHaveBeenCalledTimes(1);
     expect(section()).not.toBeNull();
     server.rider = { id: 'r1', title: 'Technical rider', version: 1, status: 'draft' };
     await act(async () => made());
