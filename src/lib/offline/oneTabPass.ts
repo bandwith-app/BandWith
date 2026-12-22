@@ -10,6 +10,13 @@ const PASS_LOCK = 'bw:offline_pass';
 /** Refused by the same tab for this long, that tab is stuck (a send with no answer, a suspended page). */
 export const STUCK_PASS_MS = 120_000;
 
+export interface Pass {
+  release: () => void;
+  /** Another tab took it over: nothing more is sent from here. */
+  lost: () => boolean;
+}
+const free: Pass = { release: () => {}, lost: () => false };
+
 const lockManager = (): LockManager | null => {
   try {
     return (typeof navigator !== 'undefined' && navigator.locks) || null;
@@ -31,51 +38,55 @@ const holder = async (locks: LockManager): Promise<string | undefined> => {
   }
 };
 
-/** Asks for the lock and answers as soon as it is known: its release, or null when another tab has it. */
-const ask = (locks: LockManager, options: LockOptions): Promise<(() => void) | null> =>
+/** Asks for the lock and answers as soon as it is known: the pass, or null when another tab has it. */
+const ask = (locks: LockManager, options: LockOptions): Promise<Pass | null> =>
   new Promise((resolve, reject) => {
+    let lost = false;
     locks
       .request(PASS_LOCK, options, (lock) => {
         if (!lock) {
           resolve(null);
           return undefined;
         }
-        return new Promise<void>((release) => resolve(release));
+        return new Promise<void>((release) => resolve({ release, lost: () => lost }));
       })
-      // After the answer: taken over by another tab (this one was stuck). Nothing to do.
-      .catch(reject);
+      // After the answer: taken over by another tab (this one was stuck, or very slow).
+      .catch((error) => {
+        lost = true;
+        reject(error);
+      });
   });
 
 /**
- * The release of the pass lock, or null: another tab is sending. `waitMs`: wait
+ * The pass, or null: another tab is sending. `waitMs`: wait
  * for it that long. Without the browser's locks a pass runs as it always did.
  */
-export async function takePass(waitMs = 0): Promise<(() => void) | null> {
+export async function takePass(waitMs = 0): Promise<Pass | null> {
   const locks = lockManager();
-  if (!locks) return () => {};
+  if (!locks) return free;
   try {
-    let release = await ask(locks, { ifAvailable: true });
-    if (!release && waitMs > 0) {
+    let pass = await ask(locks, { ifAvailable: true });
+    if (!pass && waitMs > 0) {
       const over = new AbortController();
       const timer = setTimeout(() => over.abort(), waitMs);
-      release = await ask(locks, { signal: over.signal }).catch((error) => {
+      pass = await ask(locks, { signal: over.signal }).catch((error) => {
         if (over.signal.aborted) return null;
         throw error;
       });
       clearTimeout(timer);
     }
-    if (!release) {
+    if (!pass) {
       const tab = await holder(locks);
       const now = Date.now();
       const waiting = refusedBy && refusedBy.tab === tab && now - refusedBy.last <= SAME_WAIT_MS ? refusedBy.since : now;
       refusedBy = { tab, since: waiting, last: now };
       // Taken over: what it was sending may go twice, which the server's ids make harmless.
-      if (now - waiting >= STUCK_PASS_MS) release = await ask(locks, { steal: true });
+      if (now - waiting >= STUCK_PASS_MS) pass = await ask(locks, { steal: true });
     }
-    if (release) refusedBy = null;
-    return release;
+    if (pass) refusedBy = null;
+    return pass;
   } catch (error) {
     console.warn('[SyncQueue] no lock across tabs:', error);
-    return () => {};
+    return free;
   }
 }

@@ -2,7 +2,7 @@
 // Final audit H2: two tabs sent the same waiting gig at once, and the slower one deleted it from the server.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const s = vi.hoisted(() => ({ created: [] as string[], hold: null as null | Promise<void> }));
+const s = vi.hoisted(() => ({ created: [] as string[], rows: [] as { for_event_id?: string }[], hold: null as null | Promise<void> }));
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
@@ -11,8 +11,9 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 vi.mock('@/lib/services/events', () => ({
-  createEvent: async (e: { id: string }) => {
+  createEvent: async (e: { id: string; for_event_id?: string }) => {
     s.created.push(e.id);
+    s.rows.push(e);
     await s.hold;
     return { data: { id: e.id }, error: null };
   },
@@ -65,7 +66,7 @@ const GIG = '33333333-3333-4333-8333-333333333333';
 const keepGig = (q: Awaited<ReturnType<typeof tab>>) =>
   q.enqueueMutation('create_event', { eventData: { id: 'offline_ev_1', band_id: 'b1', title: 'Loft', created_by: 'u1' }, memberIds: [], clientId: GIG }, 'offline_ev_1');
 
-beforeEach(() => { localStorage.clear(); s.created = []; s.hold = null; locks = new Locks(); useLocks(locks); });
+beforeEach(() => { localStorage.clear(); s.created = []; s.rows = []; s.hold = null; locks = new Locks(); useLocks(locks); });
 afterEach(() => { vi.useRealTimers(); useLocks(undefined); });
 
 describe('one pass at a time across tabs', () => {
@@ -129,7 +130,32 @@ describe('one pass at a time across tabs', () => {
     const { takePass } = await import('../oneTabPass');
     useLocks({ request: () => { throw new Error('SecurityError'); } });
     vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
-    expect(await takePass()).toBeTypeOf('function');
+    expect(await takePass()).toMatchObject({ release: expect.any(Function) });
+  });
+
+  it('taken over while it sends: the rest is left to the other tab', async () => {
+    const a = await tab();
+    await keepGig(a);
+    const second = '44444444-4444-4444-8444-444444444444';
+    await a.enqueueMutation('create_event', { eventData: { id: 'offline_ev_2', band_id: 'b1', title: 'Pier', created_by: 'u1' }, memberIds: [], clientId: second }, 'offline_ev_2');
+    let go = () => {};
+    s.hold = new Promise<void>((r) => (go = r));
+    const first = a.processSyncQueue();
+    await vi.waitFor(() => expect(s.created).toEqual([GIG]));
+    void locks.request('bw:offline_pass', { steal: true }, () => new Promise(() => {}));
+    await new Promise((r) => setTimeout(r, 0));
+    go();
+    await first;
+    expect(s.created).toEqual([GIG]);
+    expect((await a.getPendingMutations()).map((m) => m.payload.clientId)).toEqual([second]);
+  });
+
+  it('a rehearsal for a gig made with no signal too keeps its gig', async () => {
+    const a = await tab();
+    await keepGig(a);
+    await a.enqueueMutation('create_event', { eventData: { id: 'offline_ev_2', band_id: 'b1', title: 'Run-through', created_by: 'u1', for_event_id: 'offline_ev_1' }, memberIds: [], clientId: '44444444-4444-4444-8444-444444444444' }, 'offline_ev_2');
+    await a.processSyncQueue();
+    expect(s.rows.map((r) => r.for_event_id)).toEqual([undefined, GIG]);
   });
 });
 
@@ -138,7 +164,7 @@ describe('takePass', () => {
 
   it('waits no longer than asked', async () => {
     const a = await load();
-    expect(await a.takePass()).toBeTypeOf('function');
+    expect(await a.takePass()).toMatchObject({ release: expect.any(Function) });
     const b = await load();
     expect(await b.takePass(30)).toBeNull();
   });
@@ -155,7 +181,7 @@ describe('takePass', () => {
     expect(await b.takePass()).toBeNull();
     at(1_000 + b.STUCK_PASS_MS - 1);
     expect(await b.takePass()).toBeNull();
-    release!();
+    release!.release();
     await vi.waitFor(() => expect(locks.held.size).toBe(0));
     locks.tab = 'c';
     const c = await load();
@@ -165,7 +191,7 @@ describe('takePass', () => {
     at(61_000 + b.STUCK_PASS_MS);
     expect(await b.takePass()).toBeNull();
     at(1_000 + 2 * b.STUCK_PASS_MS);
-    expect(await b.takePass()).toBeTypeOf('function');
+    expect(await b.takePass()).toMatchObject({ release: expect.any(Function) });
     now.mockRestore();
   });
 

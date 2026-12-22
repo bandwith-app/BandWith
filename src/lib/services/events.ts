@@ -396,7 +396,7 @@ export const createEvent = async (
         // Rollback: delete the event if member insertion fails
         console.error('Event member insertion failed, rolling back event creation:', membersError);
         if (await mayTakeBack(newEvent.id, membersError, !!sanitizedPayload.id)) await supabase.from('events').delete().eq('id', newEvent.id);
-        throw Object.assign(new Error(`Failed to add event members: ${membersError.message}`), { code: membersError.code });
+        throw Object.assign(new Error(`Failed to add event members: ${membersError.message}`), membersError.code === '23505' ? {} : { code: membersError.code }); // 23505 is the event's own: "it is there already"
       }
     }
 

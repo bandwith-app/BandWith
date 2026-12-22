@@ -136,6 +136,12 @@ describe('createEvent: a lineup that is there already, or not saved', () => {
     expect(calls).toEqual(['events.insert', 'event_members.insert', 'event_members.upsert']);
   });
 
+  it('a duplicate that is not the event’s own is never told as one (the queue would take it for sent)', async () => {
+    const dup = { code: '23505', message: 'duplicate key value violates unique constraint' };
+    server([dup, dup]);
+    expect((await create(ID)).error).not.toHaveProperty('code');
+  });
+
   it('no answer: kept, its next send completes the lineup', async () => {
     server([{ message: 'TypeError: Failed to fetch' }]);
     expect((await create(ID)).error?.message).toMatch(/Failed to fetch/);

@@ -975,6 +975,8 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     } else {
       // Clean temporary offline flags from DB payload
       const { _isPendingSync, _tempId, id, eventId, ...cleanEventData } = eventData || {};
+      // A rehearsal for a gig made with no signal too: that gig's id on the server, now it is there.
+      if (cleanEventData.for_event_id) cleanEventData.for_event_id = realEventId(cleanEventData.for_event_id);
       const normalizedMembers = Array.isArray(memberIds)
         ? memberIds
             .map((m: any) => ({
@@ -1256,8 +1258,8 @@ export const processSyncQueue = async (
 
   isProcessing = true;
   const result = emptyResult();
-  const release = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
-  if (!release) {
+  const pass = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
+  if (!pass) {
     isProcessing = false;
     lookAgainSoon();
     return result;
@@ -1404,6 +1406,8 @@ export const processSyncQueue = async (
       // (or this one signed out): nothing more is sent, it would go out under
       // the new session. What is left stays in `userId`'s queue (`key`).
       if (currentUserId !== userId) break;
+      // Another tab took the queue over (this one took too long): it sends the rest.
+      if (pass.lost()) break;
       if (mutation.type === 'rsvp') {
         // An answer this app is sending right now: its reply decides (rev4 #6). One taken out since
         // the pass began (its reply came, a newer answer replaced it, another tab sent it): not
@@ -1628,7 +1632,7 @@ export const processSyncQueue = async (
     }
   } finally {
     isProcessing = false;
-    release();
+    pass.release();
   }
 
   return result;
