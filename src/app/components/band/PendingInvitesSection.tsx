@@ -6,6 +6,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { dateName, useT } from '@/lib/i18n';
 import {
+  AlreadyInBandError,
   cancelInvitation,
   inviteLink,
   inviteToBand,
@@ -109,8 +110,15 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
         setNotSent(inv);
       }
       await load();
-    } catch {
-      setError(t('We couldn’t send the invite. Try again.'));
+    } catch (e) {
+      // Joined meanwhile: nothing to send again (review L1).
+      if (e instanceof AlreadyInBandError) {
+        setOpenId(null);
+        setNotSent(null);
+        setError(t('{name} is already in this band', { name: whoOf(inv) }));
+      } else {
+        setError(t('We couldn’t send the invite. Try again.'));
+      }
     } finally {
       setBusyId(null);
     }

@@ -68,6 +68,7 @@ globalThis.ResizeObserver = class {
 
 import { BandMembersView } from '../BandMembersView';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { AlreadyInBandError } from '@/lib/services/invitations';
 
 const setRoster = (rows: Row[]) => {
   ctx.server = rows;
@@ -128,17 +129,36 @@ describe('Band members: invites say what happened (H3)', () => {
     expect(screen.queryByText(/non-2xx/)).toBeNull();
   });
 
-  // Re-review N1: invite-member's refusals are worded (the status is on error.context).
+  // Re-review N1: invite-member's refusals are worded, in the shapes inviteToBand throws
+  // (AlreadyInBandError, or a plain {message, status, code, hint}).
   it.each([
-    [409, 'ana@example.com is already in the band.'],
-    [403, 'We couldn’t send the invite. Only band admins can do this.'],
-  ])('an invite refused with %i says why', async (status, message) => {
-    svc.inviteToBand.mockRejectedValue(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: { status } }));
+    ['already in the band', new AlreadyInBandError(), 'ana@example.com is already in this band'],
+    ['not an admin (403)', { message: 'Forbidden', status: 403 }, 'We couldn’t send the invite. Only band admins can do this.'],
+    [
+      'the caller’s account being deleted (409)',
+      { message: 'Your account is being deleted.', status: 409, code: 'account_being_deleted', hint: 'account_being_deleted' },
+      'We couldn’t send the invite. Your account is being deleted.',
+    ],
+  ])('an invite refused: %s says why', async (_why, refusal, message) => {
+    svc.inviteToBand.mockRejectedValue(refusal);
     render(<BandMembersView onClose={() => {}} />);
     await openSheet();
     await type('ana@example.com');
     fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
     expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^See / })).toBeNull();
+  });
+
+  // 207: someone on the list: their name and the way to their page.
+  it('an invite for a member says who, with "See Sam"', async () => {
+    svc.inviteToBand.mockRejectedValue(new AlreadyInBandError());
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('Sam Lee');
+    await openSheet();
+    await type('sam@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite sam@example.com' }));
+    expect(await screen.findByText('Sam Lee is already in this band')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See Sam' })).toBeTruthy();
   });
 
   // Re-review N4: a second invite within 10 minutes: the first email went.

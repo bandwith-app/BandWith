@@ -307,7 +307,7 @@ const InvitedRow: React.FC<{
 const InviteSheet: React.FC<{
   band?: string;
   onClose: () => void;
-  onInvite: (email: string) => Promise<{ inviteUrl: string | null; emailSent: boolean }>;
+  onInvite: (email: string) => Promise<{ inviteUrl: string | null; emailSent: boolean; emailRecent?: boolean }>;
 }> = ({ band, onClose, onInvite }) => {
   const t = useT();
   const drag = useSheetDrag(onClose);
@@ -315,7 +315,7 @@ const InviteSheet: React.FC<{
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ email: string; url: string | null; emailSent: boolean } | null>(null);
+  const [sent, setSent] = useState<{ email: string; url: string | null; emailSent: boolean; emailRecent?: boolean } | null>(null);
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   const send = async () => {
@@ -325,7 +325,7 @@ const InviteSheet: React.FC<{
     const address = email.trim().toLowerCase();
     try {
       const result = await onInvite(address);
-      setSent({ email: address, url: result.inviteUrl, emailSent: result.emailSent });
+      setSent({ email: address, url: result.inviteUrl, emailSent: result.emailSent, emailRecent: result.emailRecent });
       setEmail('');
     } catch {
       setError(t('We couldn’t send the invite. Check your connection and try again.'));
@@ -362,7 +362,9 @@ const InviteSheet: React.FC<{
                   ) : (
                     <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
                   )}
-                  {sent.emailSent
+                  {sent.emailRecent
+                    ? t('Email already sent to {name} a few minutes ago.', { name: sent.email })
+                    : sent.emailSent
                     ? t('Invite sent to {email}.', { email: sent.email })
                     : t('Email not sent to {email}. Share the link so they can join.', { email: sent.email })}
                 </span>

@@ -36,6 +36,7 @@ vi.mock('@/lib/AuthContext', () => ({
 import { PendingInvitesPrompt } from '../PendingInvitesPrompt';
 import InviteLinkNotice from '../InviteLinkNotice';
 import { InviteNoticeActions } from '../InviteNoticeActions';
+import { AlreadyInBandError } from '@/lib/services/invitations';
 
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
@@ -131,6 +132,17 @@ describe('291: a declined invite offers the next step', () => {
     render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
     expect(await screen.findByText('This invite was cancelled. Invite them again from Band members.')).toBeTruthy();
+  });
+
+  // Review L1: "Try again" can never work for someone who joined meanwhile.
+  it('Send again for someone already in the band says so, with no retry', async () => {
+    svc.invite.mockRejectedValue(new AlreadyInBandError());
+    render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByText('Ana Ruiz is already in this band')).toBeTruthy();
+    expect(screen.queryByText(/Try again/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to list' })).toBeTruthy();
   });
 
   it('Invite someone else opens Band members with its Invite sheet', () => {

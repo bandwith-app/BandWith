@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 
@@ -287,4 +288,56 @@ test('205: an invite for another email can be asked for with this one @smoke', a
   const db = (await app.readDb()) as Db;
   expect(db.band_join_requests).toMatchObject([{ band_id: BAND_ID, user_id: DEMO_USER_ID, status: 'pending' }]);
   expect(db.notifications.filter((n) => (n.data as { kind?: string } | null)?.kind === 'join_request')).toHaveLength(1);
+});
+
+/** The computed layer of an invite card, and whether a press at its middle lands on it. */
+const layer = (card: Locator) =>
+  card.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { z: getComputedStyle(el).zIndex, onTop: !!at && el.contains(at) };
+  });
+const twoPane = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
+const go = async (app: App, detail: Record<string, string>) => {
+  await app.page.evaluate((d) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: d })), detail);
+  await app.settle();
+};
+
+test('206: on two panes the join request card lies over the open gig, and under an open chat @smoke', async ({ app }) => {
+  test.skip(!(await twoPane(app)), 'two panes only: on one pane an open gig hides the card');
+  await app.editDb((db) => {
+    const band = db.bands[0];
+    db.band_join_requests = [{
+      id: 'e2e00000-0000-4000-8000-0000000e1000', invitation_id: 'e2e00000-0000-4000-8000-0000000b1000', band_id: band.id,
+      user_id: 'e2e00000-0000-4000-8000-0000000f1000', invited_email: 'sam.lee@example.com', accepted_email: 'sam.work@example.com',
+      status: 'pending', expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(), created_at: new Date().toISOString(),
+    }];
+  });
+  const request = app.page.getByRole('dialog').filter({ hasText: 'sam.work@example.com' });
+  await expect(request).toBeVisible({ timeout: 30_000 });
+
+  const db = (await app.readDb()) as Db;
+  const today = await app.page.evaluate(() => new Date().toISOString().slice(0, 10));
+  const gig = db.events.find((e) => e.band_id === db.bands[0].id && String(e.date) >= today)!;
+  await go(app, { screen: 'event', eventId: String(gig.id) });
+  await expect(app.page.locator('.bw-event-detail').first()).toBeVisible();
+  await expect.poll(() => layer(request)).toEqual({ z: '91', onTop: true });
+  await shot(app, '206-card-over-gig');
+
+  const chat = db.chats.find((c) => c.band_id === db.bands[0].id)!;
+  await go(app, { screen: 'chat', chatId: String(chat.id) });
+  await expect(app.page.locator('.bw-chat-detail')).toBeVisible();
+  await expect.poll(async () => (await layer(request)).z).not.toBe('91');
+  await shot(app, '206-card-under-chat');
+});
+
+test('203: on two panes the "This invite expired" card can be pressed @smoke', async ({ app }) => {
+  test.skip(!(await twoPane(app)), 'two panes only (b2-load covers every screen)');
+  await go(app, { screen: 'invites', bandId: 'e2e00000-0000-4000-8000-00000000dead' });
+  const expired = app.page.getByRole('dialog', { name: app.t('This invite expired') });
+  await expect(expired).toBeVisible();
+  await expect.poll(() => layer(expired)).toEqual({ z: '91', onTop: true });
+  await shot(app, '203-two-pane');
+  await expired.getByRole('button', { name: app.t('OK'), exact: true }).click({ timeout: 5000 });
+  await expect(expired).toHaveCount(0);
 });

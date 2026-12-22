@@ -2,7 +2,7 @@ import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
-import { decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
+import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
 export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknown> }): 'join_request' | 'invite_declined' | null => {
@@ -134,6 +134,11 @@ export const InviteNoticeActions: React.FC<{
           : { text: t('Invite renewed for {name}. Email not sent: share the link from Band members.', { name }), warn: true },
       );
     } catch (e) {
+      // Joined meanwhile: nothing to send again (review L1).
+      if (e instanceof AlreadyInBandError) {
+        setDone({ text: t('{name} is already in this band', { name }) });
+        return;
+      }
       // Cancelled meanwhile (invite-member: 404 Invitation not found).
       const status = (e as { status?: number; context?: { status?: number } } | null);
       setError(

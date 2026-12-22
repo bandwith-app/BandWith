@@ -6889,7 +6889,6 @@ const dict: Dictionary = {
   "You’re signed in as {account}. Ask to join {band} with this account, or sign out and open the invite with {email}.": "Hai fatto l’accesso come {account}. Chiedi di entrare in {band} con questo account, oppure esci e apri l’invito con {email}.",
   "An admin of {band} approves it. You’ll get a notification.": "Un admin di {band} la approva. Riceverai una notifica.",
   "Ask to join with this email": "Chiedi di entrare con questa email",
-  "{name} is already in the band.": "{name} fa già parte della band.",
   "We couldn’t send the invite.": "Non siamo riusciti a inviare l’invito.",
   "1 song not saved": "1 brano non salvato",
   "{count} songs not saved": "{count} brani non salvati",

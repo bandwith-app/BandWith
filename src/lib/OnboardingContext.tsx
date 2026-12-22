@@ -528,7 +528,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       // too (it still sees the invite in the app; the link is there to share).
       const sent: SentInvite = {
         inviteUrl: result.inviteUrl,
-        emailSent: result.emailSent,
+        // Refused as sent minutes ago: that email went (review M2).
+        emailSent: result.emailSent || !!result.emailRecent,
+        ...(result.emailRecent ? { emailRecent: true } : {}),
         ...(result.detailsSaved === false ? { detailsSaved: false } : {}),
       };
       const ok = (list: string[]) => list.filter((e) => e !== invite.email);

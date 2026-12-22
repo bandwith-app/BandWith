@@ -744,8 +744,8 @@
   z-index: 71;
 }
 /* On two panes they lie over the gig beside Home (z 90), which drew over them
-   (202/205), and stay under the sheets. */
-:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card)) .bw-tab-float {
+   (202/205), and stay under the sheets and an open chat (z 80). */
+:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card, .bw-chat-detail)) .bw-tab-float {
   z-index: 91;
 }
 
