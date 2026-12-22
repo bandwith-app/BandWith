@@ -401,29 +401,37 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 /** Into the part of the page no header or bar covers. Left alone when it is all there already. */
 function bringIntoView(el: HTMLElement) {
   const GAP = 16;
+  const scroller = scrollerOf(el);
+  // The part of the screen it scrolls in: half of it in the Duo's Laptop pose.
+  const room = () => {
+    const box = scroller?.getBoundingClientRect();
+    return box?.height ? { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) } : { top: 0, bottom: window.innerHeight };
+  };
   const covers = () => {
+    const { top, bottom } = room();
     const r = el.getBoundingClientRect();
     // The middle and both ends, at its top and its bottom: a player in a corner covers only one of them.
     const over = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2]
       .flatMap((y) => [0.5, 0.06, 0.94].map((x) => coverAt(el, r.left + r.width * x, y)))
       .filter((c) => c !== null);
     // A bar as tall as the row covers both: which side it is on is the bar's own place on screen.
-    const high = (c: DOMRect) => c.top + c.bottom < window.innerHeight;
+    const high = (c: DOMRect) => c.top + c.bottom < top + bottom;
     const above = over.filter(high).sort((a, b) => b.bottom - a.bottom);
     const below = over.filter((c) => !high(c)).sort((a, b) => a.top - b.top);
-    return { r, above: above[0], below: below[0] };
+    return { r, top, bottom, above: above[0], below: below[0] };
   };
   const now = covers();
-  if (now.r.top >= 0 && now.r.bottom <= window.innerHeight && !now.above && !now.below) return;
-  const tall = now.r.height > window.innerHeight * 0.55;
+  const { top, bottom } = now;
+  if (now.r.top >= top && now.r.bottom <= bottom && !now.above && !now.below) return;
+  const tall = now.r.height > (bottom - top) * 0.55;
   // Tall and already at its top: nothing better to show.
-  if (tall && now.r.top >= 0 && now.r.top < window.innerHeight / 3 && !now.above) return;
+  if (tall && now.r.top >= top && now.r.top < top + (bottom - top) / 3 && !now.above) return;
   el.scrollIntoView?.({ block: tall ? 'start' : 'center', behavior: 'instant' as ScrollBehavior });
-  const scroller = scrollerOf(el);
   if (!scroller) return;
-  const { r, above, below } = covers();
-  if (above) scroller.scrollTop -= above.bottom + GAP - r.top;
-  else if (below && !tall) scroller.scrollTop += r.bottom - (below.top - GAP);
+  // Measured again: an outer page may have moved the area itself.
+  const { r, above, below, ...area } = covers();
+  if (above) scroller.scrollTop -= Math.max(above.bottom, area.top) + GAP - r.top;
+  else if (below && !tall) scroller.scrollTop += r.bottom - (Math.min(below.top, area.bottom) - GAP);
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';

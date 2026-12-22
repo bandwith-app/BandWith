@@ -340,6 +340,44 @@ describe('spotlight', () => {
     }
   });
 
+  it('Laptop pose: what is taller than the half that scrolls starts at its top, no first lines under the head', async () => {
+    const H = window.innerHeight;
+    const [from, room] = [H * 0.52, H * 0.34];
+    let y = 0;
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    render(
+      <>
+        <div id="head"><p id="tabs">Lyrics</p></div>
+        <div id="scroller" style={{ overflowY: 'auto' }}><div id="item" {...spot('todo', 'a')}>words</div></div>
+      </>,
+    );
+    const [head, tabs, scroller, item] = ['head', 'tabs', 'scroller', 'item'].map((id) => document.getElementById(id)!);
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 2000 },
+      clientHeight: { value: room },
+      scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+    });
+    head.getBoundingClientRect = () => rect(0, from);
+    // The tabs end a little above the head's own edge.
+    tabs.getBoundingClientRect = () => rect(from - 100, 60);
+    scroller.getBoundingClientRect = () => rect(from, room);
+    const height = H * 0.45;
+    const at = () => from + 200 - y;
+    item.getBoundingClientRect = () => rect(at(), height);
+    item.scrollIntoView = (o) => { y = (o as ScrollIntoViewOptions).block === 'start' ? 200 : 200 + height / 2 - room / 2; };
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (_x: number, py: number) => (py < from - 40 ? tabs : py < from ? head : py >= at() && py < at() + height ? item : scroller);
+    try {
+      act(() => askSpot({ kind: 'todo', id: 'a' }));
+      await wait(700);
+      expect(lit()).toEqual(['words']);
+      expect(Math.round(at() - from)).toBeGreaterThanOrEqual(0);
+      expect(at()).toBeLessThan(from + room / 3);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
   it('a list that could not be read is read again, and then says it is gone', async () => {
     let ok = false;
     const Files = () => {
