@@ -543,7 +543,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/tg\.tgname = 'bw_band_files_added_notify' AND tg\.tgrelid = to_regclass\('public\.band_files'\)/);
     expect(checkSql).toMatch(/strpos\(pg_get_expr\(pl\.polqual, pl\.polrelid\), 'sub_not_emailed'\) > 0/);
     // Final audit: S1 (306 and 291), S2 (291), S5 (297).
-    for (const [m, fn, txt] of [['306', 'bw_guard_rehearsal_task_update', 'NEW.event_id'], ['291', 'bw_guard_task_people', 'NEW.event_id'], ['291', 'bw_deputy_request_rehearsal', 's.band_id = v_ev.band_id'], ['297', 'bw_contract_view', 'view_token_email <>'], ['297', 'bw_contract_share_link', 'v_emailed <> v_email']])
+    for (const [m, fn, txt] of [['306', 'bw_guard_rehearsal_task_update', 'NEW.event_id'], ['291', 'bw_guard_task_people', 'NEW.event_id'], ['291', 'bw_deputy_request_rehearsal', 's.band_id = v_ev.band_id'], ['298', 'bw_deputy_request_extras', 's.band_id = v_row.band_id'], ['297', 'bw_contract_view', 'view_token_email <>'], ['297', 'bw_contract_share_link', 'v_emailed <> v_email']])
       expect(markers.some((k) => k.m === m && k.fn === fn && k.txt.includes(txt)), `${m} ${fn}`).toBe(true);
     // 302 (follow-up of 12-20 #118): a deposit given back comes off a cancelled gig.
     expect(markers.some((k) => k.m === '302' && k.fn === 'bw_quote_deposit_received')).toBe(true);
