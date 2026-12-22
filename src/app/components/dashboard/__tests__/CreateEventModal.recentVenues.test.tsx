@@ -97,6 +97,8 @@ describe('venue chips on When & where (step 1)', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(0, { details: { title: '', clientName: '', date: '2099-12-01', startTime: '21:00', endTime: '23:30', venue: '' } }) as any} currentUserId="me" bandMembers={roster} />);
     fireEvent.click(await screen.findByRole('button', { name: /Blue Note/ }));
     expect(screen.getByRole('button', { name: /Blue Note/ }).getAttribute('aria-pressed')).toBe('true');
+    // Who and fees, then Check and create (Dec 20 feedback 96).
+    fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(await screen.findByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));

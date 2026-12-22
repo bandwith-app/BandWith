@@ -210,4 +210,43 @@ describe('158 review', () => {
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(within(sheet).queryByText(/Not saved\. You can’t change this anymore/)).toBeNull());
   });
+
+  it('audit M2: Try again after a lost answer is the same row, never a second one', async () => {
+    svc.create.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    // The first try had been written: its id is taken.
+    svc.create.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    svc.update.mockImplementation(async (id: string) => ({ data: { id }, error: null }));
+    renderMoney();
+    const sheet = await addIncome();
+    await within(sheet).findByRole('alert');
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '999' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add income' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add transaction' })).toBeNull());
+    const [first, second] = svc.create.mock.calls.map((c) => c[0].id);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    // Its row takes what is typed now.
+    expect(svc.update).toHaveBeenCalledWith(first, expect.objectContaining({ amount: 999, title: 'Year-End Gala' }));
+    // The next movement is another row.
+    await addIncome();
+    await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(3));
+    expect(svc.create.mock.calls[2][0].id).not.toBe(first);
+  });
+
+  it('audit M2: after a failed try, another movement typed in a new opening is another row', async () => {
+    svc.create.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderMoney();
+    let sheet = await addIncome();
+    await within(sheet).findByRole('alert');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    const leave = screen.queryByRole('button', { name: /Keep it for later|Leave|Close without saving/ });
+    if (leave) fireEvent.click(leave);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    sheet = await screen.findByRole('dialog', { name: 'Add transaction' });
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'Merch table' } });
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '80' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add income' }));
+    await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(2));
+    expect(svc.create.mock.calls[1][0].id).not.toBe(svc.create.mock.calls[0][0].id);
+  });
 });

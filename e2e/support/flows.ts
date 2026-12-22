@@ -180,7 +180,8 @@ export async function eventOptionRows(app: App): Promise<string[]> {
 /** Options → one of its rows ("Revert to quote", "Delete this rehearsal"…). */
 export async function eventOption(app: App, row: string) {
   const sheet = await openEventOptions(app);
-  await sheet.getByRole('button', { name: app.t(row), exact: true }).click();
+  // A row can carry a hint under its label ("Removes everything").
+  await sheet.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(row))}`) }).first().click();
   await expect(sheet).toBeHidden();
 }
 
@@ -195,13 +196,35 @@ export const isWide = (app: App) => app.page.evaluate(() => document.documentEle
  * beside it rendered for the slide. No calendar on screen: nothing to do.
  */
 export async function pickGigDate(app: App) {
-  const next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
+  let next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
+  // The phone wizard opens on What (Dec 20 feedback 96): the date is on step 2.
+  if (!(await next.count()) && (await atGigWhatStep(app))) {
+    await app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last().click();
+    await app.settle();
+    next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
+  }
   if (!(await next.count())) return;
   const header = ((await next.locator('xpath=..').locator('span[aria-live]').first().textContent()) || '').trim();
   const [month, year] = [header.replace(/\s*\d{4}.*$/, '').trim(), (header.match(/\d{4}/) || [''])[0]];
   const days = app.page.getByRole('button', { name: new RegExp(`${escapeRe(month)}.*${year}|${year}.*${escapeRe(month)}`, 'i') });
   await days.last().click();
   await app.settle();
+}
+
+/** The phone gig wizard on its first step, What: the event title shows, the date does not. */
+async function atGigWhatStep(app: App): Promise<boolean> {
+  const title = app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true });
+  return (await title.count()) > 0 && (await app.page.locator('[data-bw-composer]').filter({ visible: true }).count()) === 0;
+}
+
+/** Phone and Duo gig wizards: Next until the last step, Check and create (a no-op on the tablet composer). */
+export async function toGigCheckStep(app: App) {
+  const create = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last();
+  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
+  for (let i = 0; i < 4 && !(await create.isVisible().catch(() => false)); i++) {
+    await next.click();
+    await app.settle();
+  }
 }
 
 export async function openCreate(app: App, item: string) {

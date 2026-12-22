@@ -1141,7 +1141,7 @@ const basics: AreaText = {
           items: [
             "Touche **+** au milieu de la barre d’onglets, puis **Nouveau concert** ([[create-a-gig]]).",
             "Sur **Quand et où**, indique la date, les horaires et le **Nom de la salle**.",
-            "Sur **Qui joue**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
+            "Sur **Qui et cachets**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
             "Ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
           ],
         },
@@ -1307,7 +1307,7 @@ const basics: AreaText = {
           head: ["Écran", "Display (moitié haute)", "Deck (moitié basse)"],
           rows: [
             ["Accueil : bureau du groupe", "Le prochain concert en affiche (la prochaine répétition si aucun concert n’est confirmé)", "À vous, comme sur l’accueil (votes, paiements, réponses), boutons de création, Voir les stats (admins), onglets"],
-            ["Calendrier : planning", "Le mois avec un point par type d’événement et les totaux du mois", "L’agenda du jour sélectionné, **+ Concert** / **+ Répétition**"],
+            ["Calendrier : planning", "Le mois avec un point par type d’événement et les totaux du mois", "L’agenda du jour sélectionné, **+ Concert** / **+ Répétition** (membres : **Concert perso** / **Proposer une répétition**), **Je ne suis pas dispo ce jour-là**, **Qui est libre**"],
             ["Sondage de répétition : trouver une date", "Membres × jours proposés, le meilleur jour en surbrillance, combien ont voté", "Tes propres pavés de jours, puis Verrouiller (admin) ou OK (membre)"],
             ["Live : retour de scène", "Numéro du morceau, titre, tonalité, BPM, morceau suivant, temps écoulé sur fond noir", "Grands pavés PRÉC. / SUIV. et la progression du set"],
             ["Devis : bureau des devis", "Le devis tel que le client le lit", "Lignes avec sélecteurs de quantité, remise, TVA et Envoyer"],

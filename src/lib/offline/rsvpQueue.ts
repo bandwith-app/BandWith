@@ -49,6 +49,8 @@ export interface RsvpMeta {
   invitedAt?: string;
   /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
   series?: SeriesSeen;
+  /** Case 116: a note written with an answer kept on this phone; sent with it. */
+  note?: string;
 }
 
 /** A new id for one answer (265's p_request). */
@@ -308,6 +310,13 @@ export const forgetAnswers = async (ids: string[]): Promise<void> => {
 };
 
 /**
+ * Is an answer for this event kept on this phone, not sent yet (case 298: not asked again, after
+ * the app is reopened too)? An unreadable queue: no.
+ */
+export const answerWaits = async (eventId: string): Promise<boolean> =>
+  (await pendingRsvps().catch(() => [] as QueuedRsvp[])).some((r) => r.eventId === eventId);
+
+/**
  * The answers waiting now, for a lineup read begun at `since` (answersLeftCount()): null when an
  * answer left the queue meanwhile (Codex rev5 of #703 #6). The read is from before that answer was
  * sent or refused: it is read again rather than shown with answers that wait no more.
@@ -357,6 +366,23 @@ export const rollBackUnsentAnswers = <M extends { userId: string; status?: strin
     if (next[eventId]) next[eventId] = next[eventId].map((m) => (m.userId === userId ? { ...m, status } : m));
   }
   return next;
+};
+
+/**
+ * The open gig page's own answer when a sync pass dropped one for it (never written): the answer
+ * before it, to show again. Null: none of the dropped ones was for this event.
+ */
+export const pageAnswerAfterDropped = (dropped: DroppedMutation[], eventId: string | undefined): 'pending' | 'confirmed' | 'declined' | 'maybe' | null => {
+  const mine = eventId
+    ? dropped.find((d) => d.mutation.type === 'rsvp' && (d.mutation.payload as QueuedRsvp | undefined)?.eventId === eventId)
+    : undefined;
+  return mine ? (((mine.mutation.payload as QueuedRsvp).previousStatus || 'pending') as 'pending') : null;
+};
+
+/** The open gig page's own answer as the server has it after a sync pass, unless one still waits. */
+export const pageAnswerFromServer = (rows: AnswerRow[], eventId: string | undefined, waiting: string[]): 'pending' | 'confirmed' | 'declined' | 'maybe' | null => {
+  if (!eventId || waiting.includes(eventId)) return null;
+  return ((rows.find((r) => r.eventId === eventId)?.status as 'pending' | undefined) ?? null);
 };
 
 /**

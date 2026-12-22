@@ -200,4 +200,17 @@ describe('PendingInvitesSection', () => {
     rerender(<PendingInvitesSection bandId="b1" reloadKey={1} />);
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
+
+  // Re-check of #756: an error from before stayed over a list read again.
+  it('the list read again: an older error goes', async () => {
+    list.mockResolvedValue({ invites: [waiting], unavailable: false });
+    invite.mockRejectedValue(new Error('boom'));
+    const { rerender } = render(<PendingInvitesSection bandId="b1" reloadKey={0} />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    expect(await screen.findByText(/We couldn’t send the invite/)).toBeTruthy();
+    rerender(<PendingInvitesSection bandId="b1" reloadKey={1} />);
+    await waitFor(() => expect(screen.queryByText(/We couldn’t send the invite/)).toBeNull());
+  });
 });

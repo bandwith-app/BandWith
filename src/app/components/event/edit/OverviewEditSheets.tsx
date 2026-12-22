@@ -520,9 +520,8 @@ const VenueSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
           <div className="flex flex-col gap-2">
             <Label>{t('Setting')}</Label>
             <div className="flex gap-2">
-              {/* No setting saved reads as indoor, as on the calendar card and
-                  the old Edit page; only a tap saves one. */}
-              <Selector size="md" selected={(v.setting || 'indoor') === 'indoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'indoor' }))}>
+              {/* No setting saved: neither is picked (Dec 20 feedback 92); only a tap saves one. */}
+              <Selector size="md" selected={v.setting === 'indoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'indoor' }))}>
                 {t('Indoor')}
               </Selector>
               <Selector size="md" selected={v.setting === 'outdoor'} onClick={() => setV((prev) => ({ ...prev, setting: 'outdoor' }))}>
@@ -625,7 +624,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 const money = (n: number) => `${sym()}${(Math.round(n * 100) / 100).toLocaleString(intlLocale())}`;
 
-const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string }> = ({
+const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string; onFindSub?: (m: ResolvedMember) => void }> = ({
   open,
   onClose,
   event,
@@ -633,6 +632,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   api,
   lineup,
   currentUserId,
+  onFindSub,
 }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
@@ -718,6 +718,11 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   };
 
   const known = new Set(openedIds.current);
+  // Case 80: each person's answer stays visible while the lineup is edited ("Can't make it" is
+  // not ticked like a yes), with Find a sub next to who can't make it.
+  const answerOf = (userId: string) => lineup.find((m) => m.userId === userId)?.status;
+  const answerWord = (status: ResolvedMember['status'] | undefined) =>
+    status === 'confirmed' ? t('Going') : status === 'declined' ? t("Can't make it") : status === 'maybe' ? t('Maybe') : status === 'pending' ? t('Not answered') : null;
   const feesUnknown = lineup.some((m) => m.feeUnknown);
   // 05 #5: the real fees came in while the sheet was open (back online):
   // the musicians already on the lineup start from them, not the zeros shown.
@@ -823,8 +828,12 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       <div className="flex flex-col">
         {people.map((p) => {
           const on = selected.includes(p.userId);
+          // Only someone already on it has an answer (a person just ticked is asked on save).
+          const answer = on && known.has(p.userId) ? answerOf(p.userId) : undefined;
+          const cant = answer === 'declined';
+          const member = cant ? lineup.find((m) => m.userId === p.userId) : undefined;
           return (
-            <div key={p.userId} className="flex items-center gap-3 py-2 min-h-[57px]">
+            <div key={p.userId} className="flex items-center gap-3 py-2 min-h-[57px]" data-answer={answer ?? undefined}>
               <div
                 role="checkbox"
                 aria-checked={on}
@@ -847,10 +856,17 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <Avatar initials={p.initials} />
                 <span className="min-w-0 flex flex-col">
                   <span className={cn('bw-label-md truncate', on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
-                  <span className="bw-body-sm text-muted-foreground truncate">{p.label}</span>
+                  <span className={cn('bw-body-sm truncate', cant ? 'text-destructive' : 'text-muted-foreground')}>
+                    {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
               </div>
-              {kind === 'gig' && on && !tbd && (
+              {cant && member && onFindSub && (
+                <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={() => onFindSub(member)}>
+                  {t('Find a sub', { context: 'button' })}
+                </PillButton>
+              )}
+              {kind === 'gig' && on && !tbd && !(cant && member && onFindSub) && (
                 <FeeInput name={p.name} value={fees[p.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [p.userId]: val })); }} />
               )}
             </div>
@@ -1383,7 +1399,9 @@ export const OverviewEditSheets: React.FC<{
   onSwitch?: (go: boolean) => void;
   /** A gig whose quote the client accepted: the amount agreed (F1). */
   agreed?: AgreedAmount | null;
-}> = ({ card, onClose, event, kind, api, lineup, tasks, allEvents, currentUserId, switchTo, onSwitch, agreed }) => {
+  /** Case 80: Find a sub for someone on the lineup who can't make it (admins, upcoming gigs). */
+  onFindSub?: (m: ResolvedMember) => void;
+}> = ({ card, onClose, event, kind, api, lineup, tasks, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub }) => {
   const base = { onClose, event, kind, api };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
@@ -1394,7 +1412,7 @@ export const OverviewEditSheets: React.FC<{
     <SwitchRequest.Provider value={switchRequest}>
       <EventFieldsSheet {...base} open={card === 'event'} allEvents={allEvents} />
       <VenueSheet {...base} open={card === 'venue'} />
-      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} />
+      <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} />
       {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
       <TasksSheet {...base} open={card === 'tasks'} tasks={tasks} />

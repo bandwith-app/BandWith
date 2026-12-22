@@ -7,6 +7,7 @@ import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
   emailedRequests,
+  oldOffEmails,
   deputiesUnavailable,
   deputyRecapText,
   deputyReplyUrl,
@@ -28,6 +29,7 @@ import {
   whatsappUrl,
   type Deputy,
   type DeputyRequest,
+  type OldOffEmails,
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -345,14 +347,17 @@ export const AskDeputySheet: React.FC<{
     if (!e) onRequestsChange?.();
   };
 
-  const doCancel = async (r: DeputyRequest): Promise<boolean> => {
+  /** Withdrawn: the sub's older "off" emails, read just before. False: it did not go. */
+  const doCancel = async (r: DeputyRequest): Promise<{ oldOff: OldOffEmails } | false> => {
     setBusy(r.deputy_id);
+    const d = (deputies || []).find((x) => x.id === r.deputy_id);
+    const oldOff = d?.email && !d.user_id ? await oldOffEmails([r.id]) : new Map();
     const { error: e } = await cancelDeputyRequest(r.id);
     setBusy(null);
     if (e) setError(t('Could not cancel the request. Try again.'));
     await loadRequests();
     onRequestsChange?.();
-    return !e;
+    return e ? false : { oldOff };
   };
 
   /** Case 195: a booked sub (or "will confirm later", L3) asks first; a request not answered yet goes in one tap. */
@@ -365,15 +370,16 @@ export const AskDeputySheet: React.FC<{
       return;
     }
     // M3: an asked sub (a moved one is asked again) is told too, unless ours went.
-    if (await doCancel(r)) await offerMessage(r);
+    const gone = await doCancel(r);
+    if (gone) await offerMessage(r, gone.oldOff);
   };
 
   /** A request withdrawn for a sub with no account whom we did not email: the message is ready. */
-  const offerMessage = async (r: DeputyRequest) => {
+  const offerMessage = async (r: DeputyRequest, oldOff: OldOffEmails) => {
     const d = (deputies || []).find((x) => x.id === r.deputy_id);
     if (!d || d.user_id || !(d.email || d.phone)) return;
     // With an email, ask the server whether ours goes to them.
-    if (d.email && (await emailedRequests([r.id])).has(r.id)) return;
+    if (d.email && (await emailedRequests([r.id], oldOff)).has(r.id)) return;
     setTellAfter({
       deputy: d,
       text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
@@ -383,8 +389,8 @@ export const AskDeputySheet: React.FC<{
   const confirmedCancel = async () => {
     const r = confirmCancel;
     if (!r) return;
-    const ok = await doCancel(r);
-    if (ok) await offerMessage(r);
+    const gone = await doCancel(r);
+    if (gone) await offerMessage(r, gone.oldOff);
     setConfirmCancel(null);
   };
   const cancelling = confirmCancel ? (deputies || []).find((x) => x.id === confirmCancel.deputy_id) ?? null : null;

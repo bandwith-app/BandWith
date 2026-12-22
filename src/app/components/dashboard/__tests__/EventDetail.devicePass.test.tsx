@@ -71,6 +71,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+import { requestEventEdit } from '@/lib/pendingEventEdit';
 import type { EventData } from '../EventCard';
 
 /** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
@@ -258,15 +259,34 @@ describe('Venue sheet', () => {
     expect((within(dialog).getByLabelText('City') as HTMLInputElement).value).toBe('');
   });
 
-  it('a gig with no setting saved shows Indoor, as the calendar does, and saves nothing until tapped', async () => {
+  // Dec 20 feedback 92: no setting saved is not "Indoor": nothing is picked.
+  it('a gig with no setting saved picks neither Indoor nor Outdoor, and saves nothing until tapped', async () => {
     renderAdminGig();
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit venue' })[0]);
     const dialog = await sheet('Venue & location');
-    expect(within(dialog).getByRole('button', { name: 'Indoor' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog).getByRole('button', { name: 'Indoor' }).getAttribute('aria-pressed')).toBe('false');
     expect(within(dialog).getByRole('button', { name: 'Outdoor' }).getAttribute('aria-pressed')).toBe('false');
     // Untouched: closing does not ask (nothing to save).
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByText('Venue & location')).toBeNull());
     expect(screen.queryByText('Save your changes?')).toBeNull();
+  });
+});
+
+// Review M7: with two panes the gig is already open when "Missing venue" on its
+// card is tapped: the request came after the page had looked for one.
+describe('Missing info with the gig already open (91)', () => {
+  it('opens the venue editor', async () => {
+    renderAdminGig();
+    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    act(() => requestEventEdit('evt-a', 'venue'));
+    expect(await sheet('Venue & location')).toBeTruthy();
+  });
+
+  it('asks first when another editor holds typed changes', async () => {
+    renderAdminGig();
+    await editTitle();
+    act(() => requestEventEdit('evt-a', 'venue'));
+    expect(await screen.findByText('Save your changes?')).toBeTruthy();
   });
 });

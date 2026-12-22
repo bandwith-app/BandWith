@@ -1132,7 +1132,7 @@ const basics: AreaText = {
           items: [
             "Toca **+** en el centro de la barra de pestañas y luego **Nuevo concierto** ([[create-a-gig]]).",
             "En **Cuándo y dónde**, fija la fecha, los horarios y el **Nombre de la sala**.",
-            "En **Quién toca**, toca los músicos que tocan en **Ajustar** y escribe el **Caché** de cada uno, o abre **Cachés** y marca **Caché por definir** ([[gig-lineup-and-fees]]).",
+            "En **Quién y cachés**, toca los músicos que tocan en **Ajustar** y escribe el **Caché** de cada uno, o abre **Cachés** y marca **Caché por definir** ([[gig-lineup-and-fees]]).",
             "Añade canciones en **Setlist y canciones** ([[build-a-setlist]]) y toca **Crear concierto**.",
           ],
         },
@@ -1296,7 +1296,7 @@ const basics: AreaText = {
           head: ["Pantalla", "Display (mitad de arriba)", "Deck (mitad de abajo)"],
           rows: [
             ["Inicio: escritorio de la banda", "El próximo concierto como un cartel (el próximo ensayo si no hay ningún concierto confirmado)", "Te toca, como en Inicio (votos, pagos, respuestas), botones de crear, Ver estadísticas (admins), pestañas"],
-            ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo**"],
+            ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo** (miembros: **Concierto personal** / **Proponer ensayo**), **Este día no puedo**, **Quién está libre**"],
             ["Sondeo de ensayo: busca una fecha", "Miembros × días propuestos, el mejor día resaltado, cuántos han votado", "Tus propios botones de día, y luego Cerrar (admin) o Listo (miembro)"],
             ["Live: monitor de suelo", "Número de canción, título, tonalidad, BPM, siguiente canción y tiempo transcurrido sobre negro", "Grandes botones ANTERIOR / SIGUIENTE y el progreso del set"],
             ["Presupuesto: mesa de presupuestos", "El presupuesto tal como lo lee el cliente", "Líneas con selectores de cantidad, descuento, IVA y Enviar"],

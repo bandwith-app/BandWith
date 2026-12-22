@@ -8,9 +8,19 @@ import type { RehearsalCarry } from '@/app/components/rehearsal/types';
  * until the admin keeps it). Null when nothing was typed.
  */
 export function carryDraft(carry: RehearsalCarry, who: { userId?: string | null; bandId?: string | null }): EventDraft | null {
-  const data = Object.fromEntries(
+  const data: Record<string, unknown> = Object.fromEntries(
     Object.entries({ title: carry.title, location: carry.location, notes: carry.notes, date: carry.date, time: carry.start }).filter(([, v]) => !!v),
   );
+  // Dec 20 feedback 104: people, songs, tasks, the room, the repeat and the
+  // session type come back too.
+  if (carry.audienceIds?.length) data.audienceIds = carry.audienceIds;
+  if (carry.audienceNone) data.audienceNone = true;
+  if (carry.setlist?.length) data.setlist = carry.setlist;
+  if (carry.tasks?.length) data.tasks = carry.tasks;
+  if (carry.cost && carry.cost.venueType !== 'free') Object.assign(data, carry.cost);
+  if (carry.recurrence && carry.recurrence !== 'once') data.recurrence = carry.recurrence;
+  if (carry.seriesEnd) data.seriesEnd = carry.seriesEnd;
+  if (carry.type && carry.type !== 'full_band') data.type = carry.type;
   if (!Object.keys(data).length && !carry.end) return null;
   return {
     id: newDraftId(),

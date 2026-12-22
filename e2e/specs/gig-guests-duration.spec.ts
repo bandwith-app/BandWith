@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, pickGigDate } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, pickGigDate, toGigCheckStep } from '../support/flows';
 
 /**
  * Estimated guests and Performance duration are saved (247) and shown on the
@@ -8,19 +8,16 @@ import { escapeRe, eventDetail, isWide, openCreate, openEvent, pickGigDate } fro
 test('a gig keeps its estimated guests and performance duration', async ({ app }) => {
   const title = 'Guests Round Trip';
   await openCreate(app, 'New gig');
-  // A new gig has no date yet: pick one first (When & where on phones, the composer's calendar on tablets).
+  // The name first (What on phones; the composer's Event card on tablets).
+  await app.page.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill(title);
+  // A new gig has no date yet: pick one (When and where on phones, the composer's calendar on tablets).
   await pickGigDate(app);
   const wide = await isWide(app);
   if (wide) {
-    await app.page.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill(title);
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Logistics'))}`, 'i') }).filter({ visible: true }).last().click();
   } else {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-    // Who's playing: the name and the logistics are folded, optional extras.
-    await app.page.getByText(app.t('Name, client & type')).filter({ visible: true }).first().click();
-    await app.settle();
-    await app.page.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill(title);
+    // Check and create: the logistics are folded, optional extras.
+    await toGigCheckStep(app);
     await app.page.getByText(app.t('Logistics, guests & setting')).filter({ visible: true }).first().click();
   }
   await app.settle();

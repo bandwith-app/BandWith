@@ -49,10 +49,10 @@ describe('194: booked subs with no account are told of a change', () => {
     ]);
     expect(error).toBeNull();
     expect(data.map((s) => s.deputy.name)).toEqual(['Sam Okafor', 'Ivo M.']);
-    // Called off: our email goes only to a sub who answered, so an asked one is listed at once.
+    // Called off: our email goes to an asked sub too (298), so they are listed only if it did not.
     const off = await subsToTell('b1', [req({ id: 'r3', deputy_id: 'd3', deputy_name: 'Ivo M.', status: 'pending' })], 'called_off');
-    expect(off.data.map((s) => s.deputy.name)).toEqual(['Ivo M.']);
-    expect(off.byEmail).toEqual([]);
+    expect(off.data).toEqual([]);
+    expect(off.byEmail!.map((s) => s.deputy.name)).toEqual(['Ivo M.']);
   });
 
   it('a subs list that cannot be read is an error, never "nobody to tell"', async () => {

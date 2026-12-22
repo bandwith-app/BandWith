@@ -16,8 +16,8 @@ interface Wizard {
 }
 
 const WIZARDS: Wizard[] = [
-  // The gig's first text field is the venue (step 1 is When & where; the title is optional, folded on step 2).
-  { kind: 'gig', item: 'New gig', title: 'Search venue or location...', close: 'Close gig wizard' },
+  // The gig's first text field is its title (step 1 is What, Dec 20 feedback 96).
+  { kind: 'gig', item: 'New gig', title: 'Event title', close: 'Close gig wizard' },
   { kind: 'quote', item: 'New quote', title: 'Client full name', close: 'Close quote wizard' },
   { kind: 'rehearsal', item: 'New rehearsal', title: 'Rehearsal title (optional)', close: 'Close rehearsal wizard' },
 ];

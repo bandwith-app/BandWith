@@ -13,7 +13,8 @@ import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, hhmm } from '.
 /**
  * Planner (Calendar in Laptop pose). Display: the month, with a dot per kind
  * of event on each day and the month's counts. Deck: the selected day's
- * agenda and "+ Gig" / "+ Rehearsal".
+ * agenda and what this person can do on it: "+ Gig" / "+ Rehearsal", or a
+ * personal gig and a rehearsal to propose, and "I can't make this day".
  */
 
 export interface PlannerEvent {
@@ -32,6 +33,8 @@ export interface PlannerEvent {
   draft?: boolean;
   /** A date on hold (178): neutral, not counted, but the day is taken. */
   hold?: boolean;
+  /** A cancelled gig: reads CANCELLED, not counted, the day is free. */
+  cancelled?: boolean;
   /** People in several bands: whose event it is (name and dot on its agenda row). */
   band?: BandMark;
 }
@@ -45,10 +48,20 @@ export interface PlannerModeProps {
   onOpenEvent?: (id: string) => void;
   onAddGig?: (date: string) => void;
   onAddRehearsal?: (date: string) => void;
+  /** Who can't create band events: a personal gig, a rehearsal to propose (Dec 20 feedback 83). */
+  onAddPersonalGig?: (date: string) => void;
+  onProposeRehearsal?: (date: string) => void;
+  /** "I can't make this day", for today and later (82, 83). */
+  isBusy?: (date: string) => boolean;
+  onToggleBusy?: (date: string) => void;
+  /** Opens "Who's free" (110). */
+  onWhoIsFree?: () => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
   filters?: React.ReactNode;
+  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, above the agenda. */
+  polls?: React.ReactNode;
   /** Shown at the end of the Deck (e.g. the past events archive link). */
   footer?: React.ReactNode;
   /** The events could not be read (Dec 20 feedback 87): shown in place of the
@@ -83,7 +96,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const inMonth = events.filter((e) => e.date.startsWith(prefix));
-  const busy = new Set(events.map((e) => e.date.slice(0, 10)));
+  const busy = new Set(events.filter((e) => !e.cancelled).map((e) => e.date.slice(0, 10)));
   let freeWeekends = 0;
   const last = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
@@ -129,10 +142,16 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onOpenEvent,
   onAddGig,
   onAddRehearsal,
+  onAddPersonalGig,
+  onProposeRehearsal,
+  isBusy,
+  onToggleBusy,
+  onWhoIsFree,
   zIndex,
   filters,
   footer,
   unloaded,
+  polls,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -165,6 +184,10 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     cur ? `${currencySymbol(cur)}${v.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })}` : money(v);
   const cells = useMemo(() => monthCells(month), [month]);
   const agenda = byDay.get(selected) ?? [];
+  const ahead = selected >= today;
+  const busy = !!isBusy?.(selected);
+  // Two buttons side by side while their words fit, one under the other when they don't.
+  const half = 'flex-1 min-w-max';
 
   const shiftMonth = (delta: number) => {
     const target = new Date(month.getFullYear(), month.getMonth() + delta, 1);
@@ -231,7 +254,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELLED')}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -255,8 +278,9 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   );
 
   const deck = (
-    <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full">
+    <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
       {filters}
+      {polls}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-5 h-5" />
@@ -300,11 +324,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
-                    {(e.band || e.venue || e.time || e.draft || e.hold) && (
+                    {(e.band || e.venue || e.time || e.draft || e.hold || e.cancelled || e.kind !== 'past') && (
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELLED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}
@@ -318,20 +342,38 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
           </ul>
         )}
       </section>
-      {(onAddGig || onAddRehearsal) && (
-        <div className="grid grid-cols-2 gap-2">
-          {onAddGig && (
-            <DeckButton tone="accent" onClick={() => { haptic.tap(); onAddGig(selected); }}>
-              <Plus className="w-5 h-5" /> {t('Gig')}
-            </DeckButton>
-          )}
-          {onAddRehearsal && (
-            <DeckButton tone="inverse" onClick={() => { haptic.tap(); onAddRehearsal(selected); }}>
-              <Plus className="w-5 h-5" /> {t('Rehearsal')}
-            </DeckButton>
-          )}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 empty:hidden" data-testid="planner-actions">
+        {onAddGig && (
+          <DeckButton tone="accent" className={half} onClick={() => { haptic.tap(); onAddGig(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Gig')}
+          </DeckButton>
+        )}
+        {onAddRehearsal && (
+          <DeckButton tone="inverse" className={half} onClick={() => { haptic.tap(); onAddRehearsal(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Rehearsal')}
+          </DeckButton>
+        )}
+        {ahead && onAddPersonalGig && (
+          <DeckButton tone="accent" className={half} onClick={() => { haptic.tap(); onAddPersonalGig(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Personal gig')}
+          </DeckButton>
+        )}
+        {ahead && onProposeRehearsal && (
+          <DeckButton tone="inverse" className={half} onClick={() => { haptic.tap(); onProposeRehearsal(selected); }}>
+            <Plus className="w-5 h-5" /> {t('Propose rehearsal')}
+          </DeckButton>
+        )}
+        {ahead && onToggleBusy && (
+          <DeckButton tone="outline" className={half} aria-pressed={busy} onClick={() => { haptic.tap(); onToggleBusy(selected); }}>
+            {busy ? t("I'm free after all") : t("I can't make this day")}
+          </DeckButton>
+        )}
+        {onWhoIsFree && (
+          <DeckButton tone="outline" className={half} data-testid="open-who-is-free" onClick={() => { haptic.tap(); onWhoIsFree(); }}>
+            {t("Who's free")}
+          </DeckButton>
+        )}
+      </div>
       {footer}
     </div>
   );

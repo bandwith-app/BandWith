@@ -1,0 +1,61 @@
+/**
+ * The invites of a lineup saved offline (#742 R4): sent by the sync, after
+ * the lineup, from what is on the server then. Kept in the queue with the
+ * other extras, so closing the app does not lose them; the notification ids
+ * are fixed (inviteIds), so a second run adds nothing.
+ */
+import { supabase } from '@/lib/supabase';
+import { todayLocal } from '@/lib/dates';
+import { inviteFees, savedFees } from '@/lib/eventInvites';
+import { notifyEventMembersCreated } from '@/lib/services/notifications';
+
+export interface QueuedInvite {
+  bandId: string;
+  eventType: string;
+  actorId: string;
+  actorName: string;
+  /** An edit: only those it added. Missing: everyone on the lineup still to answer. */
+  ids?: string[];
+  /** A rehearsal for the whole band, with no lineup. */
+  wholeBand?: boolean;
+  memberFees?: Record<string, number>;
+  feeTbd?: boolean;
+}
+
+export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): Promise<void> {
+  const { data: row, error } = await supabase
+    .from('events')
+    .select('title, event_date, start_time, venue_name, status, is_recurring')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!row) return;
+  const ev = row as { title?: string | null; event_date: string; start_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null };
+  // Never for one cancelled, a draft, or over.
+  if (ev.status === 'cancelled' || ev.status === 'draft') return;
+  if (!ev.is_recurring && ev.event_date < todayLocal()) return;
+  const { data, error: lineupError } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
+  if (lineupError) throw lineupError;
+  const lineup = (data || []) as { user_id: string; status?: string | null }[];
+  const to = lineup
+    .filter((r) => (r.status || 'pending') === 'pending' && r.user_id !== invite.actorId && (!invite.ids || invite.ids.includes(r.user_id)))
+    .map((r) => r.user_id);
+  // An empty list is the whole band to the notifier.
+  if (to.length === 0 && !(invite.wholeBand && lineup.length === 0)) return;
+  // The fees as they are now: one changed since would contradict "Your fee changed" (#742 T3).
+  const fees = await savedFees(eventId);
+  if (!fees) throw new Error('fees not read');
+  const sent = await notifyEventMembersCreated(
+    invite.bandId,
+    eventId,
+    ev.title || 'Event',
+    ev.event_date,
+    ev.start_time ? ev.start_time.slice(0, 5) : null,
+    invite.eventType,
+    invite.actorId,
+    invite.actorName,
+    to,
+    { venue: ev.venue_name || undefined, ...inviteFees(invite.memberFees ?? {}, !!invite.feeTbd, { fees }), once: true },
+  );
+  if (sent?.error) throw sent.error;
+}

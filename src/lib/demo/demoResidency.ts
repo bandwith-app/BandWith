@@ -254,15 +254,29 @@ export function demoResidencyRpc(name: string, args: Row, ctx: DemoResidencyCtx)
       return { handled: true, data: { nights, changed, kept: kept.length, kept_event_ids: kept, plan_key: `${today}|${changedIds.join()}|${kept.join()}|${defaults}|${bits.join()}|${asked}` }, error: null };
     }
     case 'bw_answer_gig_series':
-    case 'bw_answer_gig_series_invite': {
+    case 'bw_answer_gig_series_invite':
+    case 'bw_answer_gig_series_seen': {
       const s = series(args.p_series_id);
       if (!s || !ctx.isMember(s.band_id)) return refuse('residency_not_member', '42501');
       // 263 (round 5): the band's today, whatever the phone's.
       const today = bandDay(ctx, s);
       const cant = (Array.isArray(args.p_cant) ? args.p_cant : []) as string[];
-      // 263: an invite's answer changes only that invite's nights.
-      const scope = name === 'bw_answer_gig_series_invite' ? ((Array.isArray(args.p_event_ids) ? args.p_event_ids : []) as string[]) : null;
+      // 263: an invite's answer changes only that invite's nights (289: NULL is the whole series).
+      const scope =
+        name === 'bw_answer_gig_series_invite' || (name === 'bw_answer_gig_series_seen' && args.p_event_ids != null)
+          ? ((Array.isArray(args.p_event_ids) ? args.p_event_ids : []) as string[])
+          : null;
       if (scope && scope.length === 0) return refuse('residency_invite');
+      // 289 (Dec 20 feedback #103): a night on another day than the one shown: nothing is written.
+      if (name === 'bw_answer_gig_series_seen') {
+        const seen = (args.p_seen && typeof args.p_seen === 'object' ? args.p_seen : {}) as Record<string, string>;
+        const moved = ctx
+          .table('events')
+          .filter((e) => e.series_id === s.id && e.band_id === s.band_id && e.id in seen && String(e.event_date).slice(0, 10) !== seen[e.id])
+          .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)))
+          .map((e) => ({ id: e.id, date: String(e.event_date).slice(0, 10), was: seen[e.id] }));
+        if (moved.length > 0) return { handled: true, data: { nights: 0, in: 0, out: 0, moved }, error: null };
+      }
       const now = new Date().toISOString();
       let inN = 0, out = 0, total = 0;
       for (const e of ctx.table('events').filter((x) => x.series_id === s.id && x.event_date >= today && live(x) && (!scope || scope.includes(x.id)))) {
