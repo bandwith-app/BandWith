@@ -222,7 +222,7 @@ export interface PageMoney {
   save: FeeSave;
   total?: TotalChange;
   /** With a copy: the lineup's part of the total, a save of its own (lineupTotal). */
-  lineupOnly?: { save: FeeSave; total: TotalChange };
+  lineupOnly?: { save: FeeSave; total: TotalChange; saved?: boolean };
 }
 
 /**
@@ -230,20 +230,25 @@ export interface PageMoney {
  * added or taken off (`lineupMoved`). `keep`: the totals were worked out, before they are written.
  */
 export async function sendPageMoney(eventId: string, money: PageMoney, keep: () => Promise<void> = async () => {}): Promise<FeeSaveOutcome & { lineupMoved?: boolean }> {
-  if (money.total) {
+  const part = money.lineupOnly;
+  // Tried already: the fees were refused then, and it may have been saved with its answer lost.
+  const refused = part?.total.to !== undefined;
+  if (money.total && !refused) {
     // Worked out before anyone is taken off: their fee on the server is what comes off.
     Object.assign(money, await settleTotal(eventId, money.fees, money.save, money.total));
     await keep();
   }
-  const out = await sendFeeSave(eventId, money.save, money.fees);
-  const part = money.lineupOnly;
+  const out: FeeSaveOutcome = refused ? { kind: 'stale' } : await sendFeeSave(eventId, money.save, money.fees);
   if (out.kind !== 'stale' || !part) return out;
   // Twice at most: the total may change between reading and writing it.
   for (let i = 0; i < 2; i++) {
     const settled = await settleTotal(eventId, {}, part.save, part.total);
     await keep();
     const moved = await sendFeeSave(eventId, settled.save, settled.fees);
-    if (moved.kind === 'saved') return { kind: 'stale', lineupMoved: true };
+    if (moved.kind === 'saved') {
+      part.saved = true;
+      return { kind: 'stale', lineupMoved: true };
+    }
     if (moved.kind !== 'stale') return moved;
   }
   return out;

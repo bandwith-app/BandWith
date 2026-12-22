@@ -84,6 +84,18 @@ describe('UnsavedPartsCard', () => {
     expect(retry).toHaveBeenCalledTimes(2);
   });
 
+  it('to-dos edited on a gig that was cancelled already are saved; invites never are (review 5)', async () => {
+    const tasks = vi.fn(async () => true);
+    const invites = vi.fn(async () => true);
+    act(() => keepUnsavedParts('e1', [{ key: 'tasks', count: 1, onCancelled: true, retry: tasks }, { key: 'invites', count: 2, onCancelled: true, retry: invites }]));
+    render(<UnsavedPartsCard eventId="e1" />);
+    gig.cancelled = true;
+    await tryAgain();
+    expect(tasks).toHaveBeenCalledTimes(1);
+    expect(invites).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ed-unsaved-parts').querySelectorAll('[data-part]').length).toBe(1);
+  });
+
   // Review M3: the lineup saved, its invites refused.
   it('invites not sent are said, and sent again', async () => {
     act(() => keepUnsavedParts('e1', [{ key: 'invites', count: 2, retry: async () => true }]));

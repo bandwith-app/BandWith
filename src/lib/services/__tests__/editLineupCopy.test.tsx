@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   down: false,
   lostAnswers: 0,
   rowFails: false,
+  lostLineupAnswer: false,
   saves: [] as string[],
   lineupWrites: [] as Row[][],
 }));
@@ -62,6 +63,10 @@ vi.mock('@/lib/supabase', () => {
             h.saves.push(p_request);
             if ('fee' in p_save) h.fee = p_save.fee;
             for (const m of p_save.members) of(m.user_id)!.fee = m.fee;
+          }
+          if (h.lostLineupAnswer && p_save.members.length === 0) {
+            h.lostLineupAnswer = false;
+            return { data: null, error: { message: 'Failed to fetch' }, status: 0 };
           }
           // Written, and the answer lost on the way back.
           if (h.lostAnswers-- > 0) return { data: null, error: { message: 'Failed to fetch' }, status: 0 };
@@ -159,6 +164,7 @@ beforeEach(async () => {
   h.down = false;
   h.lostAnswers = 0;
   h.rowFails = false;
+  h.lostLineupAnswer = false;
   h.saves = [];
   h.lineupWrites = [];
   q = await import('@/lib/offline/syncQueue');
@@ -188,7 +194,7 @@ async function formSave(onCreate: ReturnType<typeof vi.fn>) {
 }
 
 /** What AuthenticatedApp does with it: queued with no signal, or written now. Answers what the page has saved of its money. */
-async function send(sent: any, offline: boolean, before: PageMoneySaved | null = null): Promise<PageMoneySaved | null> {
+async function send(sent: any, offline: boolean, before: PageMoneySaved | null = null, behind?: () => Promise<void>): Promise<PageMoneySaved | null> {
   const loadedIds: string[] = sent._loadedMemberIds;
   const pageFee = parseFloat(sent.details.pay);
   const change = pageMoneyChange({
@@ -208,6 +214,7 @@ async function send(sent: any, offline: boolean, before: PageMoneySaved | null =
       undefined,
       change ? { first: { type: 'update_event', payload: { eventId: 'evt-3', updates: { ...fees }, feeSave: save, total, lineupOnly } } } : {},
     );
+    await behind?.();
     h.down = false;
     await q.processSyncQueue(undefined, { force: true });
     return null;
@@ -343,6 +350,54 @@ describe('#118: an edit on the copy of the lineup sends only what changed', () =
     await send(await formSave(onCreate), true);
     await q.processSyncQueue(undefined, { force: true });
     expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+    expect(h.fee).toBe(1350);
+  });
+
+  it('no signal: a newer fee edit behind the refused one is saved, over the total its lineup part left (review 5)', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.change(screen.getByLabelText('Fee for Bo Bass'), { target: { value: '450' } });
+    addCy();
+    await send(await formSave(onCreate), true, null, async () => {
+      const waiting = await q.waitingFees('evt-3');
+      await q.enqueueMutation('update_event', { eventId: 'evt-3', updates: { fee: 1600 }, feeSave: { requestId: 'later', expectedFee: waiting!.gig, members: [] } });
+    });
+    await q.processSyncQueue(undefined, { force: true });
+    expect(h.fee).toBe(1600);
+  });
+
+  it('the lineup part of the total saved with its answer lost, then the other fee is put back: it moves once (review 5)', async () => {
+    const money = pageMoneyChange({
+      opened: { fee: 1200, feeTbd: false, memberFees: { me: 300, u2: 250 } },
+      fee: 1550, feeTbd: false, title: 'Gig', symbol: '$',
+      members: [{ id: 'me', fee: 300 }, { id: 'u2', fee: 450 }, { id: 'u3', fee: 150 }],
+      copy: { loadedIds: ['me', 'u2'], extra: 0 },
+    })!;
+    h.lostLineupAnswer = true;
+    expect((await sendPageMoney('evt-3', money)).kind).toBe('noAnswer');
+    expect(h.fee).toBe(1350);
+    h.lineup[1].fee = 250;
+    expect(await sendPageMoney('evt-3', money)).toMatchObject({ kind: 'stale', lineupMoved: true });
+    expect(h.fee).toBe(1350);
+  });
+
+  it('"Fee TBD" saved by the page, then off again, each time with the gig refused: the total is the page’s (review 5)', async () => {
+    const opened = { fee: 1200 as number, feeTbd: false, memberFees: { me: 300, u2: 400 } as Record<string, number> };
+    let saved: PageMoneySaved | null = null;
+    const save = async (fee: number, feeTbd: boolean, members: { id: string; fee: number }[]) => {
+      const change = pageMoneyChange({
+        opened: { fee: saved?.fee ?? opened.fee, feeTbd: saved?.feeTbd ?? opened.feeTbd, memberFees: { ...opened.memberFees, ...saved?.members } },
+        fee, feeTbd, members, title: 'Gig', symbol: '$',
+        ...(feeTbd ? {} : { copy: { loadedIds: ['me', 'u2'], extra: 0, counted: saved?.counted, whole: !!saved?.feeTbd } }),
+      });
+      if (change && (await sendPageMoney('evt-3', change)).kind === 'saved') saved = moneySavedHere(saved, change, fee);
+    };
+    const two = [{ id: 'me', fee: 300 }, { id: 'u2', fee: 400 }];
+    await save(0, true, two.map((m) => ({ ...m, fee: 0 })));
+    expect(h.fee).toBe(0);
+    await save(1350, false, [...two, { id: 'u3', fee: 150 }]);
+    expect(h.fee).toBe(1350);
+    await save(1350, false, [...two, { id: 'u3', fee: 150 }]);
     expect(h.fee).toBe(1350);
   });
 

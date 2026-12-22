@@ -1266,6 +1266,18 @@ export const processSyncQueue = async (
         updated.set(next.id, next);
       }
     };
+    // An edit given up after it took someone off its lineup: they are told all the same, the date is theirs again.
+    const untoldOf = (m: OfflineMutation): Pick<QueuedEventExtras, 'removal'> => {
+      const { removal, ...others } = extrasOf(m.payload) ?? {};
+      return removal?.ids.length && (Object.keys(others).length > 0 || !m.payload?.extrasOnly) ? { removal } : {};
+    };
+    const onlyExtras = (m: OfflineMutation, extras: QueuedEventExtras): OfflineMutation => ({
+      ...m,
+      payload: { eventId: m.payload?.eventId, updates: {}, extrasOnly: true, extras },
+      retryCount: 0,
+      lastError: undefined,
+      nextRetryAt: Date.now() + retryDelayMs(1),
+    });
     for (const mutation of ordered) {
       const target = eventOf(mutation);
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
@@ -1363,12 +1375,9 @@ export const processSyncQueue = async (
         const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
-        const all = changed === 'cancelled' ? extrasOf(mutation.payload) : null;
-        const left = mutation.payload?.extrasOnly ? all : undefined;
-        // Who had left already is told all the same: the date is theirs again.
-        const untold = all?.removal?.ids.length ? { removal: all.removal } : {};
+        const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
         const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => k !== 'removal' && (k.startsWith('lineup') || k === 'invite') === ofLineup)) as QueuedEventExtras;
-        const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...untold };
+        const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...(outcome.orphaned ? {} : untoldOf(mutation)) };
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, ...(left ? { extras: part(true) } : {}) } } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
@@ -1383,8 +1392,7 @@ export const processSyncQueue = async (
           dropped.kept = true;
         }
         if (rest) {
-          const { eventId } = mutation.payload;
-          updated.set(mutation.id, { ...mutation, payload: { eventId, updates: {}, extrasOnly: true, extras: rest }, retryCount: 0, nextRetryAt: Date.now() + retryDelayMs(1) });
+          updated.set(mutation.id, onlyExtras(mutation, rest));
           if (target) extrasPending.add(target);
         } else {
           processed.add(mutation.id);
@@ -1421,7 +1429,8 @@ export const processSyncQueue = async (
           updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
           continue;
         }
-        const dropped: DroppedMutation = { mutation: retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
+        const untold = untoldOf(retried);
+        const dropped: DroppedMutation = { mutation: untold.removal ? { ...retried, id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
         if (typedFees(retried)) {
           if (!fileFees(dropped)) {
             sayFull(mutation);
@@ -1432,8 +1441,13 @@ export const processSyncQueue = async (
           dropped.kept = true;
         }
         console.warn(`[SyncQueue] Dropping mutation ${mutation.id} after ${retried.retryCount} failed attempts:`, message);
-        processed.add(mutation.id);
-        updated.delete(mutation.id);
+        if (untold.removal) {
+          updated.set(mutation.id, onlyExtras(mutation, untold));
+          if (target) extrasPending.add(target);
+        } else {
+          processed.add(mutation.id);
+          updated.delete(mutation.id);
+        }
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
         result.droppedMutations.push(dropped);
         giveUpFees(retried);

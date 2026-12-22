@@ -53,6 +53,28 @@ beforeEach(async () => {
   });
   await load();
 });
+/** The page's own save, over the same lineup: the answer to "taken off" is lost. */
+describe('taken off online, with the answer lost (review 5)', () => {
+  const page = async () => {
+    const { pageLineupSave } = await import('@/lib/services/editPageSave');
+    server.db.fail.event_members = [{ error: { message: 'Failed to fetch' }, lands: true }];
+    const save = pageLineupSave('e1', [{ id: 'me', fee: 0 }], ['me', 'sam', 'nina'], 'me');
+    await expect(save.takeOut()).rejects.toBeTruthy();
+    return save;
+  };
+  it('the rest saves: they are told', async () => {
+    const out = await (await page()).write();
+    expect(out).toMatchObject({ error: null, removed: ['sam'], takenOff: ['sam', 'nina'] });
+  });
+  it('the gig is refused: they are told, and chosen again they are new', async () => {
+    const save = await page();
+    expect(save.toldOff()).toEqual([]);
+    await save.settle();
+    expect(save.toldOff()).toEqual(['sam']);
+    expect(save.takenOff()).toEqual(['sam', 'nina']);
+  });
+});
+
 const told = () => (server.db.tables.notifications ?? []).map((n) => [n.user_id, n.data.kind]);
 const lineup = () => server.db.tables.event_members.map((m) => m.user_id);
 const sync = () => q.processSyncQueue(undefined, { force: true });
@@ -92,6 +114,24 @@ describe('who a queued lineup takes off is told', () => {
     await load();
     await sync();
     expect(told()).toEqual([['sam', 'lineup_removed']]);
+  });
+
+  it('taken off, then the gig refused for good: the edit is given up, they are told all the same (review 5)', async () => {
+    server.rowError = { message: 'permission denied', code: '42501' };
+    await takeOff();
+    for (let i = 0; i < 8; i++) await sync();
+    expect(lineup()).toEqual(['me']);
+    expect(told()).toEqual([['sam', 'lineup_removed']]);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
+  it('only the notice refused, over and over: given up once, never made again', async () => {
+    server.db.fail.notifications = Array.from({ length: 12 }, () => ({ error: { message: 'permission denied', code: '42501' } }));
+    await takeOff();
+    let dropped = 0;
+    for (let i = 0; i < 9; i++) dropped += (await sync()).droppedMutations.length;
+    expect(dropped).toBe(1);
+    expect(await q.getPendingMutations()).toEqual([]);
   });
 
   it('the notice sent and its answer lost: not twice', async () => {

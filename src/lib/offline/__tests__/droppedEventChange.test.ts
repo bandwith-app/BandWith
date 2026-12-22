@@ -139,6 +139,10 @@ describe('a refused lineup names only what was refused', () => {
     } }), t, () => 'Friday at The Loft');
     expect(op.fields).toEqual(['Cy: $150', 'lineup: Cy']);
   });
+  it('only the notices left: says it was they that were not sent (review 5)', () => {
+    const op = refusedEventChange(dropped('update_event', { eventId: 'e1', updates: {}, extrasOnly: true, extras: { removal: { bandId: 'b1', ids: ['sam'] } } }), t, () => 'Friday at The Loft');
+    expect(op.fields).toEqual(['the notice to who was taken off the lineup was not sent']);
+  });
 });
 
 describe('only gig and rehearsal changes go to "Not saved"', () => {

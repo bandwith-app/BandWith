@@ -7290,6 +7290,8 @@ const dict: Dictionary = {
   "Cancel gig": "Annuler le concert",
   "Tells {n} people. Keeps money and notes": "Prévient {n} personnes. Garde l’argent et les notes",
   "Tells 1 person. Keeps money and notes": "Prévient 1 personne. Garde l’argent et les notes",
+  "the invites to the lineup were not sent": "les invitations au line-up n’ont pas été envoyées",
+  "the notice to who was taken off the lineup was not sent": "l’avis aux personnes retirées du line-up n’a pas été envoyé",
   "Saved. Someone else added {names} meanwhile with another fee: theirs stays.": "Enregistré. Entre-temps, quelqu’un d’autre a ajouté {names} avec un autre cachet : c’est le sien qui reste.",
   "Saved. {name} was added meanwhile and stays on the lineup.": "Enregistré. {name} a été ajouté entre-temps et reste dans la formation.",
   "Saved. {names} were added meanwhile and stay on the lineup.": "Enregistré. {names} ont été ajoutés entre-temps et restent dans la formation.",

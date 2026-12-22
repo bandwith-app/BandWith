@@ -4878,7 +4878,7 @@ export default function AuthenticatedApp() {
     // offline (it used to be block-scoped → ReferenceError on timeout and the
     // event was silently lost).
     // Edit: tells who was taken off by a save that then failed.
-    let tellTakenOff = () => {};
+    let tellTakenOff = async () => {};
     let saveEventOffline: ((isEdit: boolean, editingId?: string, online?: boolean) => Promise<void>) | null = null;
 
     try {
@@ -5005,7 +5005,7 @@ export default function AuthenticatedApp() {
         for (const id of pageBefore?.off ?? []) delete memberFees[id];
         // On this phone's copy of the lineup (#118) the total moves by what was changed; "Fee TBD"
         // switched on is 0, not a difference, and switched off again after that was saved the page's own total.
-        const copy: LineupChanges | null = !isRehearsalWizard && !data.feeTbd && !saved?.feeTbd && data._lineupChanges ? data._lineupChanges : null;
+        const copy: LineupChanges | null = !isRehearsalWizard && !data.feeTbd && data._lineupChanges ? data._lineupChanges : null;
         // Still to be agreed, as it opened: the form shows no fees, so none was changed.
         const stillTbd = !isRehearsalWizard && data.feeTbd && data._wasFeeTbd;
         money = stillTbd ? null : pageMoneyChange({
@@ -5017,7 +5017,7 @@ export default function AuthenticatedApp() {
           title: title || '',
           symbol: getActiveSymbol(),
           again: addedAgain(feesWaiting, Array.isArray(data._loadedMemberIds) ? loadedMemberIds : null, members),
-          ...(copy ? { copy: { loadedIds: loadedMemberIds, extra: copy.extra, counted: saved?.counted } } : {}),
+          ...(copy ? { copy: { loadedIds: loadedMemberIds, extra: copy.extra, counted: saved?.counted, whole: !!saved?.feeTbd } } : {}),
         });
         if (money && feesWaiting && !madeOnWaiting(money.save, feesWaiting)) {
           // The page had not read the person's own waiting change (another tab made it).
@@ -5452,10 +5452,11 @@ export default function AuthenticatedApp() {
         pageLineup = lineup;
         if (lineup && !movedHere) {
           await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
-          keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()] });
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
-        tellTakenOff = () => {
+        tellTakenOff = async () => {
+          await withFastTimeout(lineup?.settle() ?? Promise.resolve(), 4500).catch(() => {});
+          if (lineup) keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()] });
           const takenOff = lineup?.toldOff() ?? [];
           if (takenOff.length === 0 || !user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
@@ -5526,7 +5527,7 @@ export default function AuthenticatedApp() {
             dropUnsavedPart(editId, 'lineup');
           }
           if (tasksSaved) tasksSavedByHand(editId, taskTitles());
-          else unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only)));
+          else unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only), edited === null));
           unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
           const keptIds = lineupSaved?.kept ?? [];
           const otherFee = (lineupSaved?.otherFee ?? []).map((id) => (data.members || []).find((m: any) => m.id === id)?.name || t('Unknown musician')).join(', ');
@@ -5566,7 +5567,7 @@ export default function AuthenticatedApp() {
           closeWizard();
           return true;
         } else {
-          tellTakenOff();
+          await tellTakenOff();
           // The page stays open, with the fees as typed.
           setSaveToast(withStale({ message: userMessage(error, t('Not saved')), type: 'error' }, feesStaleText()));
           return false;
@@ -5689,7 +5690,7 @@ export default function AuthenticatedApp() {
     } catch (err: any) {
       // The device would not store it offline (A2): the wizard stays open.
       if (err?.message === OFFLINE_SAVE_FAILED) {
-        tellTakenOff();
+        await tellTakenOff();
         setSaveToast({ message: t('Could not save the event. Please try again.'), type: 'error' });
         return false;
       }
@@ -5700,12 +5701,12 @@ export default function AuthenticatedApp() {
           return true;
         } catch (offlineErr: any) {
           console.error('Offline save failed:', offlineErr);
-          tellTakenOff();
+          await tellTakenOff();
           setSaveToast({ message: t('Could not save the event. Please try again.'), type: 'error' });
           return false;
         }
       }
-      tellTakenOff();
+      await tellTakenOff();
       setSaveToast({ message: userMessage(err, t('Not saved')), type: 'error' });
       return false;
     }

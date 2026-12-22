@@ -75,16 +75,19 @@ export const withWaitingFees = <M extends { userId?: string | null; fee: number 
 /**
  * `next` waited behind `gone`, a change of the same gig that was given up: the fees `gone` would have
  * left never came, so `next` replaces the ones `gone` was made on. Not known (an entry made before
- * 282): `next` is marked, and a refusal then is not put down to someone else.
+ * 282): `next` is marked, and a refusal then is not put down to someone else. `lineupOnly`: the lineup's
+ * part of `gone` did move the gig's fee (sendPageMoney).
  */
-export function afterGivenUp(next: FeeSave, gone: { feeSave?: FeeSave; updates?: Record<string, unknown> }): FeeSave {
+export function afterGivenUp(next: FeeSave, gone: { feeSave?: FeeSave; updates?: Record<string, unknown>; lineupOnly?: { saved?: boolean; total: { to?: number } } }): FeeSave {
   const was = gone.feeSave;
   if (!was) return { ...next, afterGivenUp: true };
   const members = new Map(was.members.map((m) => [m.user_id, m]));
   const gigLeft = gone.updates && 'fee' in gone.updates;
+  const moved = gone.lineupOnly?.saved ? gone.lineupOnly.total.to : undefined;
   return {
     ...next,
     ...(gigLeft && next.expectedFee !== undefined && was.expectedFee !== undefined ? { expectedFee: was.expectedFee } : {}),
+    ...(moved !== undefined && next.expectedFee !== undefined ? { expectedFee: moved } : {}),
     ...(was.afterGivenUp ? { afterGivenUp: true } : {}),
     members: next.members.map((m) => (members.has(m.user_id) ? { ...m, expected: members.get(m.user_id)!.expected } : m)),
   };

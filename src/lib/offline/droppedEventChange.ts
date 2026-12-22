@@ -82,6 +82,12 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   }
   const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
+  // All the rest was saved: only a notice was not sent.
+  const { invite, removal, ...rest } = (p.extras ?? {}) as QueuedEventExtras;
+  if (m.payload?.extrasOnly && Object.keys(rest).length === 0) {
+    if (invite) fields.push(t('the invites to the lineup were not sent'));
+    if (removal) fields.push(t('the notice to who was taken off the lineup was not sent'));
+  }
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };
 }

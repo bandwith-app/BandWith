@@ -62,9 +62,10 @@ export function pageMoneyChange(input: {
   /**
    * The page worked on this phone's copy of the lineup (its read failed, #118): the gig's fee moves by
    * what was changed on it. `extra`: the change to the extra band fee. `counted`: moved by an earlier
-   * save of this page, whose later step failed.
+   * save of this page, whose later step failed. `whole`: the page's own total is written, not a difference
+   * (an earlier save of it had set "Fee TBD"); the next save starts from what this one counts.
    */
-  copy?: { loadedIds: readonly string[]; extra: number; counted?: CountedOnCopy };
+  copy?: { loadedIds: readonly string[]; extra: number; counted?: CountedOnCopy; whole?: boolean };
 }): PageMoneyChange | null {
   const { opened } = input;
   const fees: Record<string, unknown> = {};
@@ -73,11 +74,11 @@ export function pageMoneyChange(input: {
   const members: MemberFeeEdit[] = input.members
     .filter((m) => m.id in opened.memberFees && !sameFee(amount(m.fee), amount(opened.memberFees[m.id])))
     .map((m) => ({ user_id: m.id, expected: amount(opened.memberFees[m.id]), fee: amount(m.fee), name: m.name }));
-  const total = input.copy ? totalChange(input.copy, input.members, members) : undefined;
+  const total = input.copy && !input.copy.whole ? totalChange(input.copy, input.members, members) : undefined;
   // To or from "Fee TBD" there is no total to move.
   const part = total && !('payment_status' in fees) ? lineupTotal(total) : null;
   // Nothing changed on the copy: the total on it is not one to write.
-  if (input.copy && !total) delete fees.fee;
+  if (input.copy && !input.copy.whole && !total) delete fees.fee;
   members.push(...(input.again ?? []));
   const gig = Object.keys(fees).length > 0;
   if (!gig && members.length === 0 && !total) return null;
@@ -90,7 +91,8 @@ export function pageMoneyChange(input: {
       symbol: input.symbol,
       lineup: lineupNames(input.members),
     }),
-    ...(total && input.copy ? { total, counted: countedOn(input.copy, input.members) } : {}),
+    ...(total ? { total } : {}),
+    ...(input.copy ? { counted: countedOn(input.copy, input.members) } : {}),
     ...(part ? { lineupOnly: { total: part, save: newFeeSave({ members: [], title: input.title, symbol: input.symbol }) } } : {}),
   };
 }
@@ -204,20 +206,37 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
   const removed = new Set<string>();
   const takenOff = new Set<string>();
   const leaving = new Set<string>();
-  const takeOut = async (): Promise<void> => {
-    const { removed: gone } = await takeOutRemoved(eventId, [...ids], loadedIds, (found, before) => {
-      for (const r of before) if (found.includes(r.user_id) && r.user_id !== editorId && r.status !== 'declined') leaving.add(r.user_id);
-    });
+  /** Asked to leave, told of it or not. */
+  const asked = new Set<string>();
+  const left = (gone: Iterable<string>) => {
     for (const id of gone) {
       takenOff.add(id);
       if (leaving.has(id)) removed.add(id);
     }
+  };
+  /** Asked to leave and not on the lineup any more: they left, also when the answer was lost. */
+  const leftOf = (existing: { user_id: string }[]) => {
+    const here = new Set(existing.map((r) => r.user_id));
+    left([...asked].filter((id) => !here.has(id)));
+  };
+  const takeOut = async (): Promise<void> => {
+    const { removed: gone } = await takeOutRemoved(eventId, [...ids], loadedIds, (found, before) => {
+      for (const id of found) asked.add(id);
+      for (const r of before) if (found.includes(r.user_id) && r.user_id !== editorId && r.status !== 'declined') leaving.add(r.user_id);
+    });
+    left(gone);
   };
   return {
     /** The lineup as the page has it. */
     wanted,
     /** Before the event row. When it fails, `write` takes them off. */
     takeOut,
+    /** Looks who left, when the answer to `takeOut` was lost. */
+    settle: async (): Promise<void> => {
+      if ([...asked].every((id) => takenOff.has(id))) return;
+      const { data, error } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
+      if (!error) leftOf((data || []) as { user_id: string }[]);
+    },
     /** Who has left so far and is to be told. */
     toldOff: () => [...removed],
     /** The same, with who was being taken off when the answer was lost: told by the queue, which looks first. */
@@ -240,6 +259,7 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
         const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
         if (error) return fail(error);
         const existing = (data || []) as { user_id: string; status?: string | null }[];
+        leftOf(existing);
         const here = new Set(existing.map((r) => r.user_id));
         const rows = lineupDiff(existing, wanted, loadedIds).rows.filter((r) => !here.has(r.user_id));
         const { error: writeErr } = await saveEventLineup(eventId, rows);
