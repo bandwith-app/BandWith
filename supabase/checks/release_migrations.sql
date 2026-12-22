@@ -510,6 +510,7 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_event_changed', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
   ('290', 'bw_trg_deputy_gig_changed', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
+  ('290', 'bw_trg_deputy_gig_changed', 'OR (public.bw_b8_event_over(NEW)'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),

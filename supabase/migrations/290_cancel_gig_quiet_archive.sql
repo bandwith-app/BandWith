@@ -368,7 +368,7 @@ BEGIN
 
   IF coalesce(NEW.status, '') = 'cancelled' THEN
     IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+       AND NOT public.bw_b8_event_over(OLD) THEN
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
                 WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
         IF r.user_id IS NOT NULL THEN
@@ -390,8 +390,8 @@ BEGIN
 
   -- Over (where the band is) or done: no change to tell.
   IF coalesce(NEW.status, '') = 'completed'
-     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
-         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+     OR (public.bw_b8_event_over(NEW)
+         AND public.bw_b8_event_over(OLD)) THEN
     -- Called off by mistake a moment ago, then marked as played: no "cancelled".
     IF coalesce(OLD.status, '') = 'cancelled' THEN
       PERFORM public.bw_sub_email_stop_gig(q.id, 'cancelled') FROM public.deputy_requests q WHERE q.event_id = NEW.id;
@@ -425,7 +425,7 @@ BEGIN
     IF cardinality(v_details) > 0 AND NOT EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
                                                    WHERE m.txid = txid_current() AND m.series_id = NEW.series_id)
        AND lower(coalesce(NEW.status::text, '')) NOT IN ('cancelled', 'canceled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+       AND NOT public.bw_b8_event_over(NEW)
        -- Its old name or notes were never theirs to see (a draft, a private quote).
        AND coalesce(OLD.status::text, '') <> 'draft'
        AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN

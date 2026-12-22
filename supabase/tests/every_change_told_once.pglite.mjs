@@ -684,10 +684,19 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
   for (const [end, told] of [['05:00', 1], ['01:00', 0]]) {
     const late = await gig();
     await db.query(`UPDATE events SET event_date = (now() AT TIME ZONE '${zone}')::date - 1, start_time = '23:00', end_time = '${end}' WHERE id = $1`, [late]);
-    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [late]);
+    await db.query(`DELETE FROM notifications WHERE reference_id IN ($1, $2)`, [late, await req(late, NINA_D)]);
     await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [late]);
     const l = await notices(LEO, late);
     ok(l.length === told, `last night's gig until ${end}, at 2 AM: ${told ? 'still told' : 'over, not told'} (${l.length})`);
+    // Nina, a sub with an account, the same: a new place, new notes, then a cancel. 290 re-creates this trigger, from this 298's body.
+    const n = await notices(NINA_U, await req(late, NINA_D), 'deputy_gig_changed');
+    ok(n.length === told, `… and its sub ${told ? 'too' : 'neither'}: a new place (${n.length})`);
+    for (const [what, set] of [['new notes', `notes = 'Side door'`], ['a cancel', `status = 'cancelled'`]]) {
+      await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [await req(late, NINA_D)]);
+      await as(JONAH, `UPDATE events SET ${set} WHERE id = $1`, [late]);
+      const heard = await notices(NINA_U, await req(late, NINA_D));
+      ok(heard.length === told, `… ${what} (${heard.length})`);
+    }
   }
   await db.query(`UPDATE bands SET time_zone = $1 WHERE id = '${BAND}'`, [tz0]);
   const ev = await gig();
