@@ -3,12 +3,12 @@
 // into a sentence for people, the queue took it for a refusal, and after five tries the to-dos were gone.
 // Here the signal is lost at each request of each kind of queued change, in turn, with the real services:
 // nothing is ever counted as refused, and once it is back everything ends as if it had never been lost.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
 
 type Row = Record<string, unknown>;
 const s = vi.hoisted(() => ({
-  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, answer: false, error: {} as Record<string, unknown>,
+  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, answer: false, error: {} as Record<string, unknown>, slow: '',
 }));
 vi.mock('@/lib/supabase', () => {
   const key: Record<string, string[]> = { event_members: ['event_id', 'user_id'], event_stage: ['event_id'], setlist_songs: ['setlist_id', 'song_id'] };
@@ -17,6 +17,8 @@ vi.mock('@/lib/supabase', () => {
   const lost = async <T,>(name: string, run: () => Promise<T>) => {
     const at = s.calls.push(name) - 1;
     const none = { data: null, error: { ...s.error }, status: 0 };
+    // The server answers this one, always: it took too long.
+    if (s.slow && name.startsWith(s.slow)) return { data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 };
     if (!s.answer) return at >= s.cut ? none : run();
     const out = await run();
     return at === s.cut ? none : out;
@@ -188,7 +190,7 @@ const outages: Record<string, Row> = {
 const pass = async (cut = Infinity) => { s.calls = []; s.cut = cut; await q.processSyncQueue(undefined, { force: true }); };
 const start = async (kind: string) => {
   localStorage.clear();
-  Object.assign(s, { t: {}, calls: [], cut: Infinity, answer: false });
+  Object.assign(s, { t: {}, calls: [], cut: Infinity, answer: false, slow: '' });
   vi.resetModules();
   q = await import('../syncQueue');
   q.setOfflineQueueUser('u1');
@@ -249,4 +251,64 @@ it.each([0, 1, 2])('to-dos saved online, the signal gone at request %i with the 
   expect(await saveTasksEdit(GIG, drafts, DAY, [TASK, NEW], 'Loft')).toMatchObject({ offline: true });
   await pass();
   expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA', 'Print setlists']);
+});
+
+// The server answers, but the same change times out every time: that is no outage, and must not hold what is
+// behind it for ever. As in the other outboxes: 10 tries over at least 15 minutes, then "Not saved".
+describe('a change the server always times out on', () => {
+  const MINUTE = 60_000;
+  const refused = async () => (await import('@/lib/liveOutbox')).readRefusedLiveOps('u1');
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-02T15:00:00Z') }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const tries = async (n: number, every: number, cut = Infinity) => {
+    for (let i = 0; i < n; i++) { await pass(cut); vi.setSystemTime(Date.now() + every); }
+  };
+
+  it('to-dos: what is behind goes at once, and they are kept in "Not saved" with their words', async () => {
+    await start('an edit of everything');
+    await kinds['a new song']();
+    s.slow = 'rehearsal_tasks';
+    await pass();
+    expect(s.t.songs).toHaveLength(1);
+    expect(await q.getPendingMutations()).toHaveLength(1);
+    // Ten quick "Try again" are not enough.
+    await tries(11, 1000);
+    expect(await refused()).toEqual([]);
+    vi.setSystemTime(Date.now() + 15 * MINUTE);
+    await pass();
+    expect(await q.getPendingMutations()).toEqual([]);
+    expect((await refused()).map((o) => (o as { fields: string[] }).fields)).toEqual([['to-dos: Rent the PA, Print setlists', 'lineup, setlist or to-dos']]);
+  });
+
+  it('it clears after a few tries: saved, nothing in "Not saved"', async () => {
+    await start('only the to-dos');
+    s.slow = 'rehearsal_tasks';
+    await tries(7, 5 * MINUTE);
+    s.slow = '';
+    await pass();
+    expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA']);
+    expect([await q.getPendingMutations(), await refused()]).toEqual([[], []]);
+  });
+
+  it.each(Object.keys(kinds))('%s: set aside in the end, never thrown away', async (kind) => {
+    await start(kind);
+    // One entry each: an edit goes in the gig that waits.
+    const queued = 1;
+    s.slow = kind === 'an answer to an invite' ? 'bw_answer' : kind === 'the fees' ? 'bw_save_event_fees' : kind.includes('song') ? 'songs' : kind.includes('new setlist') ? 'setlists' : kind.includes('setlist') ? 'bw_save_setlist' : 'events';
+    await tries(9, 2 * MINUTE);
+    expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([queued, 0]);
+    await tries(2, 2 * MINUTE);
+    // An answer to an invite has no place in "Not saved": it goes on waiting, and holds nothing.
+    const answer = kind === 'an answer to an invite';
+    expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual(answer ? [1, 0] : [0, 1]);
+  });
+
+  it.each(Object.keys(kinds))('%s: no signal for three days is never counted', async (kind) => {
+    s.error = outages['no signal'];
+    await start(kind);
+    // One entry each: an edit goes in the gig that waits.
+    const queued = 1;
+    await tries(36, 120 * MINUTE, 0);
+    expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([queued, 0]);
+  });
 });

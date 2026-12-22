@@ -406,11 +406,13 @@ export const isDefiniteRefusal = (error: unknown): boolean => {
 const STUCK_TRIES = 10;
 const STUCK_MIN_MS = 15 * 60_000;
 const STUCK_MAX_MS = 24 * 60 * 60_000;
+/** The same cap for the offline queue (syncQueue). `age`: since the first of these tries failed. */
+export const isStuck = (tries: number, age: number): boolean => (tries >= STUCK_TRIES && age >= STUCK_MIN_MS) || age >= STUCK_MAX_MS;
 function triedAgain(op: LiveOp, now = Date.now()): { op: LiveOp; stuck: boolean } {
   const failedTries = (op.failedTries ?? 0) + 1;
   const firstFailedAt = op.firstFailedAt ?? new Date(now).toISOString();
   const age = now - Date.parse(firstFailedAt);
-  return { op: { ...op, failedTries, firstFailedAt }, stuck: (failedTries >= STUCK_TRIES && age >= STUCK_MIN_MS) || age >= STUCK_MAX_MS };
+  return { op: { ...op, failedTries, firstFailedAt }, stuck: isStuck(failedTries, age) };
 }
 
 // After a server error: the next tries wait 5 s, 10 s, 20 s … up to 5 min

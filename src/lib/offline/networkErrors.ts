@@ -43,6 +43,12 @@ export const isNoAnswer = (err: any): boolean =>
   /network connection was lost|could not connect to the server|request timed out|network error|^aborterror/i.test(String(causeOf(err)?.message ?? ''));
 
 /**
+ * The server did answer: this change took too long (57014), or met another one (40xxx: deadlock,
+ * serialization). Worth trying again, but not for ever, unlike no signal or a server that is down.
+ */
+export const isAnsweredLate = (err: any): boolean => /^(57014|40[0-9A-Z]{3})$/.test(String(causeOf(err)?.code ?? ''));
+
+/**
  * PostgREST could not reach its database: PGRST000 (connect), 001 (connection
  * error), 002 (schema cache loading), 003 (pool timeout). The server's outage,
  * not a refusal of the request (every other PGRST code is about the request),
