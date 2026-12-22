@@ -26,9 +26,12 @@ describe('a chat photo: the size and name it goes with', () => {
     expect(chatPhotoSize(800, 600)).toEqual({ width: 800, height: 600 });
   });
 
-  it('a very long picture (a scrolled screenshot, a panorama) is not squeezed: unreadable at 2048', () => {
-    expect(chatPhotoSize(1290, 9000)).toBeNull();
-    expect(chatPhotoSize(16000, 3800)).toBeNull();
+  it('a very long picture (a panorama, a scrolled screenshot) gets smaller but stays readable: 1080 on its short side', () => {
+    expect(chatPhotoSize(16000, 3800)).toEqual({ width: 4547, height: 1080 });
+    expect(chatPhotoSize(1290, 9000)).toEqual({ width: 1080, height: 7535 });
+    expect(chatPhotoSize(700, 5000)).toEqual({ width: 700, height: 5000 });
+    // Longer than a phone can draw: left as it is.
+    expect(chatPhotoSize(1290, 20000)).toBeNull();
     expect(chatPhotoSize(300, 2000)).toEqual({ width: 300, height: 2000 });
   });
 

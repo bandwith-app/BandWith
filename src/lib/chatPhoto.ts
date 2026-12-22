@@ -1,6 +1,6 @@
 /**
  * A photo sent in the chat is made smaller on the device before it goes up:
- * its long side at most 2048 px, as a JPEG. A phone photo of 2 to 4 MB
+ * its long side at most 2048 px (a panorama's more), as a JPEG. A phone photo of 2 to 4 MB
  * becomes a few hundred KB and still reads well full screen. Drawing it anew
  * also leaves behind what the camera hid in it (the place, the phone).
  *
@@ -11,8 +11,14 @@ import { chatFileMime, fileExtension } from '@/lib/chatFiles';
 
 const LONG_SIDE = 2048;
 const JPEG_QUALITY = 0.8;
-/** Squeezed to 2048, a longer shape (a scrolled screenshot, a panorama) can't be read any more. */
-const LONGEST_SHAPE = 2.7;
+/**
+ * Squeezed to 2048, a longer shape (a scrolled screenshot, a panorama) can't be
+ * read any more: its short side is brought to 1080 instead, up to 8192 long
+ * (what every phone can still draw).
+ */
+const LONG_SHAPE = 2.7;
+const LONG_SHAPE_SHORT_SIDE = 1080;
+const LONG_SHAPE_LONG_SIDE = 8192;
 /** Decoded, a picture takes 4 bytes a pixel: above this a phone may run out of memory. */
 const MAX_PIXELS = 64_000_000;
 /** A phone needs a second or two for its largest photos. */
@@ -24,8 +30,8 @@ export function chatPhotoSize(width: number, height: number): { width: number; h
   const short = Math.min(width, height);
   if (short < 1 || width * height > MAX_PIXELS) return null;
   if (long <= LONG_SIDE) return { width, height };
-  if (long / short > LONGEST_SHAPE) return null;
-  const scale = LONG_SIDE / long;
+  const scale = long / short > LONG_SHAPE ? Math.min(1, LONG_SHAPE_SHORT_SIDE / short) : LONG_SIDE / long;
+  if (long * scale > LONG_SHAPE_LONG_SIDE) return null;
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
@@ -90,6 +96,31 @@ const loadImage = (url: string) =>
     img.src = url;
   });
 
+/**
+ * Sixteen pieces from all over the picture, pixel for pixel. Made smaller, the
+ * edges of a page of text blur (WebKit's more than Chromium's) and it would
+ * pass for a photo.
+ */
+function samplePieces(img: HTMLImageElement): { data: Uint8ClampedArray; width: number } | null {
+  const w = Math.min(128, Math.floor(img.naturalWidth / 4));
+  const h = Math.min(128, Math.floor(img.naturalHeight / 4));
+  if (w < 2 || h < 1) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = w * 4;
+  canvas.height = h * 4;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = false;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const x = Math.round(((img.naturalWidth - w) * col) / 3);
+      const y = Math.round(((img.naturalHeight - h) * row) / 3);
+      ctx.drawImage(img, x, y, w, h, col * w, row * h, w, h);
+    }
+  }
+  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width };
+}
+
 /** Some browsers garble what a canvas gives back, against fingerprinting: the photo would go out as noise. */
 function canvasTellsTheTruth(ctx: CanvasRenderingContext2D): boolean {
   const colour = [12, 200, 90];
@@ -114,6 +145,10 @@ async function shrink(file: File): Promise<File | null> {
     const img = await loadImage(url);
     const size = chatPhotoSize(img.naturalWidth, img.naturalHeight);
     if (!size) return null;
+    if (mime === 'image/png') {
+      const pieces = samplePieces(img);
+      if (!pieces || looksDrawn(pieces.data, pieces.width)) return null;
+    }
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext('2d');
@@ -123,7 +158,6 @@ async function shrink(file: File): Promise<File | null> {
     ctx.drawImage(img, 0, 0, size.width, size.height);
     const { data } = ctx.getImageData(0, 0, size.width, size.height);
     if (hasClearPixels(data)) return null;
-    if (mime === 'image/png' && looksDrawn(data, size.width)) return null;
     const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
     if (jpeg?.type !== 'image/jpeg') return null;
     return new File([jpeg], chatPhotoName(file.name), { type: 'image/jpeg' });

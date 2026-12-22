@@ -295,6 +295,25 @@ describe('ChatDetailModal: files and links', () => {
     expect(store.upload).not.toHaveBeenCalled();
   });
 
+  it('taken off the chat while a photo is made smaller: the composer says so and the photo doesn’t go', async () => {
+    let ready: (f: File) => void = () => {};
+    photo.prepare.mockImplementationOnce(() => new Promise<File>((res) => { ready = res; }));
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    pick(sized('Stage.jpg', 2_100_000, 'image/jpeg'));
+    await settle();
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    fireEvent.change(box, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await settle();
+    expect(screen.getByText('You no longer have access to this chat.')).toBeTruthy();
+    await act(async () => { ready(sized('Stage.jpg', 340_000, 'image/jpeg')); });
+    await settle();
+    expect(store.upload).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-chat-file]')).toBeNull();
+  });
+
   it('223: a PDF goes up, then its message carries it', async () => {
     svc.sendMessage.mockImplementation(async (chatId: string, content: string, _type: string, _r: unknown, clientId: string, _a: unknown, extra: any) => ({
       data: { ...msg(200, 'me'), id: 'saved-1', chat_id: chatId, content, client_id: clientId, file_path: extra.file.path, file_name: extra.file.name, file_size: 1200, file_mime: extra.file.mime },

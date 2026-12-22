@@ -19,14 +19,14 @@ async function openVelvetStatic(app: App) {
   await app.settle();
 }
 
-/** A made-up picture: soft light and camera noise, its top left corner red. 'sheet' is staff lines on white, 'logo' has a clear background. */
+/** A made-up picture: soft light and camera noise, its top left corner red. 'sheet' is a page of small text on white, 'logo' the photo with a clear border: as JPEGs both would be smaller. */
 async function picture(app: App, o: { w: number; h: number; type?: string; quality?: number; noise?: number; look?: 'photo' | 'sheet' | 'logo' }): Promise<Buffer> {
   const base64 = await app.page.evaluate(async ({ w, h, type = 'image/jpeg', quality = 0.92, noise = 10, look = 'photo' }) => {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const g = c.getContext('2d')!;
-    if (look === 'photo') {
+    if (look !== 'sheet') {
       const px = g.createImageData(w, h);
       let seed = 7;
       for (let y = 0; y < h; y++)
@@ -38,16 +38,15 @@ async function picture(app: App, o: { w: number; h: number; type?: string; quali
           px.data[i] = (corner ? 200 : 60 + (80 * x) / w) + n;
           px.data[i + 1] = (corner ? 40 : 70 + (90 * y) / h) + n;
           px.data[i + 2] = (corner ? 40 : 120) + n;
-          px.data[i + 3] = 255;
+          px.data[i + 3] = look === 'logo' && Math.min(x, y, w - 1 - x, h - 1 - y) < 20 ? 0 : 255;
         }
       g.putImageData(px, 0, 0);
     } else {
-      if (look === 'sheet') {
-        g.fillStyle = '#fff';
-        g.fillRect(0, 0, w, h);
-      }
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, w, h);
       g.fillStyle = '#111';
-      for (let y = 60; y < h; y += 24) g.fillRect(40, y, w - 80, 2);
+      g.font = '26px serif';
+      for (let y = 60; y < h; y += 34) g.fillText(`${y} Am7 D7(b9) Gmaj7 the last train rolls across the river and I am half asleep again, C#m7b5 F/A Bb13. `.repeat(3), 40, y, w - 80);
     }
     const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), type, quality));
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -91,6 +90,9 @@ function withCameraData(jpeg: Buffer): Buffer {
   head.writeUInt16BE(body.length + 2, 2);
   return Buffer.concat([jpeg.subarray(0, 2), head, body, jpeg.subarray(2)]);
 }
+
+/** A size as the chat says it, in the tests' English. */
+const shown = (bytes: number) => (bytes >= 1024 * 1024 ? `${Math.round((bytes / 1024 / 1024) * 10) / 10} MB` : `${Math.round(bytes / 1024).toLocaleString('en-US')} KB`);
 
 const attach = (app: App, name: string, mimeType: string, buffer: Buffer) =>
   chatDetail(app).locator('input[type="file"]').setInputFiles({ name, mimeType, buffer });
@@ -149,7 +151,7 @@ test.describe('photos in the chat', () => {
     expect(got.bytes.includes(PLACE)).toBe(false);
     expect(got.bytes.includes('SecretPhone')).toBe(false);
     // The size shown is the size sent.
-    await expect(app.page.locator('[data-chat-file]').filter({ hasText: 'IMG_2041.JPG' }).last()).toContainText(/\d (KB|MB)/);
+    await expect(app.page.locator('[data-chat-file]').filter({ hasText: 'IMG_2041.JPG' }).last()).toContainText(shown(got.bytes.length));
   });
 
   test('a photo over 5 MB goes once it is small enough; a photo in PNG becomes a .jpg', async ({ app }) => {
@@ -169,11 +171,14 @@ test.describe('photos in the chat', () => {
 
   test('a clean sheet, a logo with a clear background and a small photo go untouched', async ({ app }) => {
     await openVelvetStatic(app);
+    // Not just because a JPEG would be larger: it wouldn't.
     const sheet = await picture(app, { w: 2480, h: 3508, type: 'image/png', look: 'sheet' });
+    expect((await picture(app, { w: 1448, h: 2048, quality: 0.8, look: 'sheet' })).length).toBeLessThan(sheet.length);
     await attach(app, 'Lead sheet.png', 'image/png', sheet);
     expect((await sent(app, 'Lead sheet.png')).bytes.equals(sheet)).toBe(true);
 
     const logo = await picture(app, { w: 900, h: 900, type: 'image/png', look: 'logo' });
+    expect((await picture(app, { w: 900, h: 900, quality: 0.8 })).length).toBeLessThan(logo.length);
     await attach(app, 'Logo.png', 'image/png', logo);
     expect((await sent(app, 'Logo.png')).bytes.equals(logo)).toBe(true);
 

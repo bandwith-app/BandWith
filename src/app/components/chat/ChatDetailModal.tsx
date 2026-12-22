@@ -1344,6 +1344,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       file = await prepareChatPhoto(picked);
       markUploading(chatId, false);
       check = checkChatFile(file);
+      // Taken off the chat meanwhile: the composer says so, nothing goes.
+      if (mountedRef.current && chatIdRef.current === chatId && !canTextRef.current) return;
     }
     if (!check.ok) {
       if (!mountedRef.current || chatIdRef.current !== chatId) {
