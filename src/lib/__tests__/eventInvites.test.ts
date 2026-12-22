@@ -9,12 +9,16 @@ import { fakeDb, type FakeDb } from './fakeDb';
 const server = vi.hoisted(() => ({ db: null as unknown as FakeDb }));
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
-  supabase: { from: (t: string) => server.db.from(t) },
+  supabase: {
+    from: (t: string) => server.db.from(t),
+    // bw_event_member_money: the fees as saved now.
+    rpc: async () => (server.db.fail.fees?.shift() ? { data: null, error: { message: 'no' } } : { data: server.db.tables.fees ?? [], error: null }),
+  },
   getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
 }));
 
 import { notifyEventMembersCreated } from '@/lib/services/notifications';
-import { sendOrKeepInvites, type SendInvites } from '@/lib/eventInvites';
+import { inviteFees, sendOrKeepInvites, type SendInvites } from '@/lib/eventInvites';
 import { clearUnsavedPartsForTests, retryUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
 
 const send: SendInvites = (ids, now) =>
@@ -54,6 +58,39 @@ describe('R2: one notification per event and person', () => {
     server.db.tables.event_members = [{ ...member('sam'), id: 'em-sam-2' }];
     await send(['sam']);
     expect(told()).toEqual(['sam', 'sam']);
+  });
+});
+
+describe('T3: a late invite names the fee as it is now', () => {
+  const priced = (typed: Record<string, number>, tbd = false): SendInvites => (ids, now) =>
+    notifyEventMembersCreated('b1', 'e1', 'Club night', '2099-12-01', '20:00', 'gig', 'me', 'Ada', ids, { ...inviteFees(typed, tbd, now), once: true });
+  const invite = () => (server.db.tables.notifications ?? [])[0];
+
+  it('changed since the first try', async () => {
+    server.db.fail.notifications = [{ error: offline }];
+    expect(await sendOrKeepInvites('e1', ['sam'], priced({ sam: 100 }), 'me')).toBe(false);
+    server.db.tables.fees = [{ event_id: 'e1', user_id: 'sam', fee: 200, paid_at: null }];
+    expect(await retryUnsavedParts('e1')).toBe(true);
+    expect(invite().data.member_fee).toBe(200);
+    expect(invite().body).toContain('200');
+  });
+
+  it('decided since: no longer "to be discussed"', async () => {
+    server.db.fail.notifications = [{ error: offline }];
+    await sendOrKeepInvites('e1', ['sam'], priced({}, true), 'me');
+    server.db.tables.fees = [{ event_id: 'e1', user_id: 'sam', fee: 150, paid_at: null }];
+    await retryUnsavedParts('e1');
+    expect(invite().body).not.toContain('to be discussed');
+    expect(invite().data.fee_tbd).toBeUndefined();
+  });
+
+  it('not readable: kept, nothing sent with an old fee', async () => {
+    server.db.fail.notifications = [{ error: offline }];
+    await sendOrKeepInvites('e1', ['sam'], priced({ sam: 100 }), 'me');
+    server.db.fail.fees = [{ error: offline }];
+    expect(await retryUnsavedParts('e1')).toBe(false);
+    expect(told()).toEqual([]);
+    expect(unsavedParts('e1')).toHaveLength(1);
   });
 });
 

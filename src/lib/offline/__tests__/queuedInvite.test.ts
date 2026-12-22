@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
     from: (t: string) => server.db.from(t),
-    rpc: async () => ({ data: 1, error: null }),
+    rpc: async (fn: string) => ({ data: fn === 'bw_event_member_money' ? (server.db.tables.fees ?? []) : 1, error: null }),
     auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) },
   },
   getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
@@ -110,6 +110,7 @@ describe('R4: invites after an offline save syncs', () => {
         }
         return { error: null };
       },
+      getEventMemberMoney: async () => ({ data: server.db.tables.fees ?? [], error: null }),
     }));
     await load();
     await q.enqueueMutation('update_event', { eventId: ID, updates: {}, extrasOnly: true, extras });
@@ -117,6 +118,15 @@ describe('R4: invites after an offline save syncs', () => {
     expect(told()).toEqual([]);
     await q.processSyncQueue(undefined, { force: true });
     expect(told()).toEqual(['nina']);
+  });
+
+  it('the fee it names is the one saved now (#742 T3)', async () => {
+    server.db.tables.events = [{ ...gig, id: ID }];
+    server.db.tables.event_members = [{ id: 'em-sam', event_id: ID, user_id: 'sam', status: 'pending' }];
+    server.db.tables.fees = [{ event_id: ID, user_id: 'sam', fee: 200, paid_at: null }];
+    await q.enqueueMutation('update_event', { eventId: ID, updates: {}, extrasOnly: true, extras: { invite: { ...invite, ids: ['sam'], memberFees: { sam: 100 } } } });
+    await q.processSyncQueue();
+    expect((server.db.tables.notifications ?? []).map((n) => n.data.member_fee)).toEqual([200]);
   });
 
   it('two edits before the create synced: the people of both are invited', async () => {

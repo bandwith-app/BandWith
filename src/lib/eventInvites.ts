@@ -4,6 +4,7 @@
  * created" or "Saved" alone while someone has not been told.
  */
 import { supabase } from '@/lib/supabase';
+import { getEventMemberMoney } from '@/lib/services/eventMemberMoney';
 import { dropUnsavedPart, putUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
 
 /** The event as it is when the invites are sent again. */
@@ -12,6 +13,21 @@ export interface EventNow {
   date: string;
   time: string | null;
   venue?: string;
+  /** Each person's fee by user id: it may have changed since (#742 T3). */
+  fees: Record<string, number>;
+}
+
+/** The fees an invite names: as saved now, for one sent later. "To be discussed" only while there is none. */
+export function inviteFees(typed: Record<string, number>, feeTbd: boolean, now?: Pick<EventNow, 'fees'>): { memberFees: Record<string, number>; feeTbd: boolean } {
+  if (!now) return { memberFees: typed, feeTbd };
+  return { memberFees: now.fees, feeTbd: feeTbd && !Object.values(now.fees).some((fee) => fee > 0) };
+}
+
+/** The saved fees of an event, by user id. Null: could not be read. */
+export async function savedFees(eventId: string): Promise<Record<string, number> | null> {
+  const { data, error } = await getEventMemberMoney([eventId]);
+  if (error) return null;
+  return Object.fromEntries(data.filter((r) => r.fee).map((r) => [r.user_id, Number(r.fee)]));
 }
 
 /** Writes the invites; notifyEventMembersCreated answers { error }, it does not throw. */
@@ -60,8 +76,10 @@ const meta = new WeakMap<object, { send: SendInvites; wholeBand: boolean }>();
 async function eventNow(eventId: string): Promise<EventNow | null> {
   const { data, error } = await supabase.from('events').select('title, event_date, start_time, venue_name').eq('id', eventId).maybeSingle();
   if (error || !data) return null;
+  const fees = await savedFees(eventId);
+  if (!fees) return null;
   const e = data as { title?: string | null; event_date: string; start_time?: string | null; venue_name?: string | null };
-  return { title: e.title || 'Event', date: e.event_date, time: e.start_time ? e.start_time.slice(0, 5) : null, venue: e.venue_name || undefined };
+  return { title: e.title || 'Event', date: e.event_date, time: e.start_time ? e.start_time.slice(0, 5) : null, venue: e.venue_name || undefined, fees };
 }
 
 function keepInvites(eventId: string, ids: string[], send: SendInvites, wholeBand: boolean): void {

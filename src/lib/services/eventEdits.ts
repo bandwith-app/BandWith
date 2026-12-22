@@ -8,7 +8,7 @@
  *  - the to-dos through syncEventTasks.
  * Offline, the change is queued like the Edit page's (update_event).
  */
-import { sendOrKeepInvites } from '@/lib/eventInvites';
+import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { supabase } from '@/lib/supabase';
 import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
@@ -140,8 +140,7 @@ export async function saveLineupEdit(
       (ids, now) =>
         notifyEventMembersCreated(ctx.bandId, ctx.eventId, now?.title ?? (ctx.title || 'Event'), now?.date ?? ctx.date, now ? now.time : ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, ids, {
           venue: now ? now.venue : ctx.venue,
-          memberFees,
-          feeTbd: !!ctx.feeTbd,
+          ...inviteFees(memberFees, !!ctx.feeTbd, now),
           once: true,
         }),
       ctx.actorId,

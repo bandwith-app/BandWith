@@ -2207,6 +2207,8 @@ const dict: Dictionary = {
   "Save failed: {error}": "No se pudo guardar: {error}",
   "Event created, but there was a problem saving members.": "Evento creado, pero hubo un problema al guardar los miembros.",
   "Event created, but the setlist was not saved.": "Evento creado, pero la setlist no se guardó.",
+  "Event updated, but not everything was saved or sent.": "Evento actualizado, pero no se guardó o envió todo.",
+  "Event created, but not everything was saved or sent.": "Evento creado, pero no se guardó o envió todo.",
   "Event created, but the tasks were not saved.": "Evento creado, pero las tareas no se guardaron.",
   "Event created!": "¡Evento creado!",
   "Gig created": "Concierto creado",

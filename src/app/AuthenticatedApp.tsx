@@ -261,7 +261,7 @@ import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
 import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
-import { sendOrKeepInvites } from '@/lib/eventInvites';
+import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 
@@ -1646,8 +1646,10 @@ export default function AuthenticatedApp() {
    * picked (Home's list, a session summary). With none, a series opens on its
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
+   * `notOpened`: the user opened something else while it loaded, so its page
+   * does not come and what it had to say is said another way (#742 T2).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, notOpened?: () => void) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1658,13 +1660,20 @@ export default function AuthenticatedApp() {
     const seqAtTap = nav.now().seq;
     const isCurrent = () => token === eventOpenSeqRef.current && nav.now().seq === seqAtTap;
     eventPendingUntilRef.current = Date.now() + 8000;
+    let settled = false;
+    const passedOver = () => {
+      if (!settled) notOpened?.();
+      settled = true;
+    };
     const fail = (message?: string) => {
       if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (isCurrent()) setEventLoadError({ id: eventDbId, kind: 'error', message });
+      else passedOver();
     };
     const openAt = (item: EventData) => {
       if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
-      if (!isCurrent()) return;
+      if (!isCurrent()) { passedOver(); return; }
+      settled = true;
       // Home showed a gig on this visit: closing it doesn't bring Home's next one.
       homeAutoDetailRef.current = true;
       handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
@@ -1700,7 +1709,9 @@ export default function AuthenticatedApp() {
           const evRetry = eventsRef.current.find(e => e.eventId === eventDbId);
           if (evRetry) openAt(evRetry);
           else
-            void explainMissingEvent(eventDbId, openAt, isCurrent).catch((err: any) => fail(err?.message));
+            void explainMissingEvent(eventDbId, openAt, isCurrent)
+              .then(() => { if (!isCurrent()) passedOver(); })
+              .catch((err: any) => fail(err?.message));
         }, 500);
       }
     }, 200);
@@ -4678,6 +4689,12 @@ export default function AuthenticatedApp() {
           };
         });
       };
+      // Dec 20 feedback 79: what did not save is named on the event's page. The user
+      // opened something else meanwhile: said here, with Open (#742 T2).
+      const openUnsaved = (id: string, message: string) =>
+        void navigateToEvent(id, date, () =>
+          setSaveToast({ message, type: 'error', action: { label: t('OPEN'), onClick: () => void navigateToEvent(id, date) } }),
+        );
       const taskTitles = (): string[] => taskDrafts().map((d) => d.title).filter((title) => title.trim());
       /** `only`: some were saved by hand since; just the new ones left are added. */
       const persistTasks = async (eventId: string, only?: string[]): Promise<boolean> => {
@@ -5026,7 +5043,7 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, memberFees: perMemberFees, feeTbd: !!data.feeTbd, once: true }), user.id);
+            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id);
           };
           const invited = lineupSaved ? await tellAddedOnEdit(addedOnEdit) : true;
           if (removedOnEdit.length > 0 && user?.id) {
@@ -5067,7 +5084,7 @@ export default function AuthenticatedApp() {
           if (!tasksSaved) unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only)));
           unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
           if (unsavedOnEdit.length > 0 || !invited) {
-            void navigateToEvent(editId, date);
+            openUnsaved(editId, t('Event updated, but not everything was saved or sent.'));
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
             // Any other conflict (another setlist linked meanwhile) says so (233 review, item 5).
@@ -5121,7 +5138,7 @@ export default function AuthenticatedApp() {
               // The whole band is listed here, so who is still to be told can be kept.
               const wholeBand = invitedIds.length === 0;
               const to: string[] = wholeBand ? (realBand.members || []).map((m: any) => m.user_id).filter(Boolean) : invitedIds;
-              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, memberFees: perMemberFees, feeTbd: !!data.feeTbd, once: true }), user.id, { wholeBand });
+              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand });
               const invitedCount = invites.pendingCount;
               if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
               return told;
@@ -5178,7 +5195,7 @@ export default function AuthenticatedApp() {
           }
           unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));
           if (unsavedOnCreate.length > 0 || !invited) {
-            void navigateToEvent(createdId, date);
+            openUnsaved(createdId, t('Event created, but not everything was saved or sent.'));
           } else {
             // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
             const savedId = saved.id;

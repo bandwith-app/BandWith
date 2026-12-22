@@ -48,6 +48,35 @@ describe('saveEventStage, only if none', () => {
     expect(await saveEventStage('e1', 'b1', { ...asStageData(null), mixer: 'wizard' }, { onlyIfNone: true })).toEqual({ error: null });
     expect(server.db.tables.event_stage[0].mixer).toBe('hand');
   });
+
+  // 208: a new gig of a band with a rider starts with a copy of it, made with the gig.
+  const MADE = '2026-12-21T15:00:00.123456+00:00';
+  const wizard = { ...asStageData(null), mixer: 'wizard' };
+  const gigWith = (updated_at: string) => {
+    server.db.tables.events[0].created_at = MADE;
+    server.db.tables.event_stage = [{ event_id: 'e1', band_id: 'b1', mixer: 'band rider', updated_at }];
+  };
+
+  it("replaces the band rider's copy nobody has touched (#742 T1)", async () => {
+    gigWith(MADE);
+    expect(await saveEventStage('e1', 'b1', wizard, { onlyIfNone: true })).toEqual({ error: null });
+    expect(server.db.tables.event_stage).toHaveLength(1);
+    expect(server.db.tables.event_stage[0].mixer).toBe('wizard');
+  });
+
+  it('keeps a copy saved by hand since', async () => {
+    gigWith('2026-12-21T15:04:00+00:00');
+    expect(await saveEventStage('e1', 'b1', wizard, { onlyIfNone: true })).toEqual({ error: null });
+    expect(server.db.tables.event_stage[0].mixer).toBe('band rider');
+  });
+
+  it('refused over the copy: not saved, never "saved"', async () => {
+    gigWith(MADE);
+    // The insert finds the copy and writes nothing; the write over it is refused.
+    server.db.fail.event_stage = [undefined as never, { error: { message: 'no' } }];
+    expect((await saveEventStage('e1', 'b1', wizard, { onlyIfNone: true })).error).toBeTruthy();
+    expect(server.db.tables.event_stage[0].mixer).toBe('band rider');
+  });
 });
 
 describe('the stage saved by hand', () => {

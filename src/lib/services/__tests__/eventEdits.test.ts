@@ -17,7 +17,7 @@ vi.mock('@/lib/supabase', () => {
     maybeSingle: async () => ({ data: { title: 'Wedding', event_date: '2026-12-05', start_time: '20:30:00', venue_name: 'Villa Rosa' }, error: null }),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(existing).then(res, rej),
   };
-  return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; } } };
+  return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; }, rpc: async () => ({ data: [], error: null }) } };
 });
 
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null as unknown }));

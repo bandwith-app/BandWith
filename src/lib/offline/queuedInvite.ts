@@ -6,6 +6,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { todayLocal } from '@/lib/dates';
+import { inviteFees, savedFees } from '@/lib/eventInvites';
 import { notifyEventMembersCreated } from '@/lib/services/notifications';
 
 export interface QueuedInvite {
@@ -41,6 +42,9 @@ export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): P
     .map((r) => r.user_id);
   // An empty list is the whole band to the notifier.
   if (to.length === 0 && !(invite.wholeBand && lineup.length === 0)) return;
+  // The fees as they are now: one changed since would contradict "Your fee changed" (#742 T3).
+  const fees = await savedFees(eventId);
+  if (!fees) throw new Error('fees not read');
   const sent = await notifyEventMembersCreated(
     invite.bandId,
     eventId,
@@ -51,7 +55,7 @@ export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): P
     invite.actorId,
     invite.actorName,
     to,
-    { venue: ev.venue_name || undefined, memberFees: invite.memberFees, feeTbd: invite.feeTbd, once: true },
+    { venue: ev.venue_name || undefined, ...inviteFees(invite.memberFees ?? {}, !!invite.feeTbd, { fees }), once: true },
   );
   if (sent?.error) throw sent.error;
 }
