@@ -49,6 +49,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { GigKitSection } from '../GigKitSection';
+import { addKitToGig, createKit } from '@/lib/services/gearKits';
 
 const row = (n: number, by = 'jonah', isPacked = true) => ({ inventory_id: `i${n}`, packed: isPacked, changed_by: by, by_name: by === 'me' ? 'Alex Rivera' : 'Jonah Weiss', changed_at: new Date().toISOString() });
 const online = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(on);
@@ -173,6 +174,62 @@ describe('packing a gig’s kit', () => {
     packed.load.mockReturnValue(new Promise(() => undefined));
     await show();
     await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
+  });
+
+  it('a read asked before a tick, answered after it, never takes the tick away', async () => {
+    await show();
+    let old!: (v: unknown) => void;
+    packed.load.mockImplementationOnce(() => new Promise((r) => (old = r)));
+    act(() => void window.dispatchEvent(new Event('online')));
+    // From here on the server has it.
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1, 'me')] }, error: null });
+    fireEvent.click(box('SM58'));
+    await waitFor(() => expect(packed.pack).toHaveBeenCalled());
+    await act(async () => new Promise((r) => setTimeout(r, 30)));
+    await act(async () => old({ data: { may: true, rows: [] }, error: null }));
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('the kit: an older read never covers a newer one, or a kit just picked, which the phone keeps too', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    const kits = (name: string, uses: unknown[] = []) => ({ data: { kits: [{ ...kit, name }], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses, inventory: items }, error: null });
+    gear.load = async () => kits('Club kit');
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: /^PICK A KIT/ }));
+    gear.load = () => new Promise((r) => answers.push(r));
+    act(() => void window.dispatchEvent(new Event('online')));
+    vi.mocked(addKitToGig).mockResolvedValue({ error: null });
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /Kit for this gig/ })).getByRole('checkbox', { name: /Club kit/ }));
+    await screen.findByText('SM58');
+    await act(async () => answers[0](kits('Before')));
+    expect(screen.getByText('SM58')).toBeTruthy();
+    expect(screen.queryByText('Before')).toBeNull();
+    // Opened again with no answer: as it was left.
+    cleanup();
+    await show();
+    expect(box('SM58')).toBeTruthy();
+  });
+
+  it('a kit being made: a reload that finds it never closes the sheet with what went wrong', async () => {
+    const none = { kits: [], links: [], uses: [], inventory: items };
+    gear.load = async () => ({ data: none, error: null });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a gear kit' }));
+    fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    vi.mocked(createKit).mockResolvedValue({ data: kit as never, error: null });
+    vi.mocked(addKitToGig).mockResolvedValue({ error: new TypeError('Failed to fetch') as never });
+    fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
+    await screen.findByRole('alert');
+    gear.load = async () => ({ data: { ...none, kits: [kit] }, error: null });
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    const sheet = screen.getByRole('dialog', { name: /New kit/ });
+    vi.mocked(addKitToGig).mockResolvedValue({ error: null });
+    fireEvent.click(within(within(sheet).getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /New kit/ })).toBeNull());
+    expect(createKit).toHaveBeenCalledOnce();
   });
 
   it('each tap counts past the one before, also past what the server shows', async () => {

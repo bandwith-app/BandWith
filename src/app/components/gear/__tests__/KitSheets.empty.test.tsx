@@ -93,6 +93,62 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  const typeIn = (value: string) => fireEvent.change(screen.getByLabelText('Find or add gear'), { target: { value } });
+  const enter = () => fireEvent.keyDown(screen.getByLabelText('Find or add gear'), { key: 'Enter' });
+  const club = { id: 'k1', band_id: 'b1', name: 'Club', notes: null, created_at: '2026-11-01T00:00:00Z' };
+
+  it('Save of the leave question, and the button: what is still in the field goes in the kit too', async () => {
+    base.onAddNew.mockReset();
+    base.onAddNew.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue('new-3');
+    const onSave = vi.fn(async () => true);
+    render(<KitEditorSheet {...base} kit={club} onSave={onSave} />);
+    typeIn('DI box');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    // Not added: the kit isn't saved without it.
+    expect(await screen.findByRole('alert')).toHaveTextContent('No signal: not added yet.');
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save Club?' })).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Club', notes: '', itemIds: ['new-3'] }));
+  });
+
+  it('one that fails while the next is typed stays, with its name, until Try again or Leave out', async () => {
+    base.onAddNew.mockReset();
+    const fail: (() => void)[] = [];
+    base.onAddNew.mockImplementation(() => new Promise<string>((_, no) => fail.push(() => no(new Error('Failed to fetch')))));
+    const onForgetNew = vi.fn();
+    render(<KitEditorSheet {...base} onForgetNew={onForgetNew} />);
+    typeIn('DI box');
+    enter();
+    typeIn('Sax');
+    fail[0]();
+    const kept = await screen.findByRole('list', { name: 'Not added yet' });
+    typeIn('Sax s');
+    expect(kept).toHaveTextContent('DI box');
+    // Try again sends that one, and leaves what is being typed alone.
+    base.onAddNew.mockResolvedValueOnce('new-4');
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByText('1 selected')).toBeTruthy());
+    expect(base.onAddNew).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'DI box' }));
+    expect(screen.getByLabelText('Find or add gear')).toHaveValue('Sax s');
+    expect(screen.queryByRole('list', { name: 'Not added yet' })).toBeNull();
+    enter();
+    typeIn('Tuba');
+    fail[1]();
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave out Sax s' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onForgetNew).toHaveBeenCalledOnce();
+  });
+
+  it('with a quantity too, Enter asks when something looks like it', () => {
+    base.onAddNew.mockReset();
+    render(<KitEditorSheet {...base} inventory={[{ ...(stand as object), id: 'i2', name: 'Shure SM58' } as never]} />);
+    typeIn('SM58 x4');
+    enter();
+    expect(base.onAddNew).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: /Shure SM58/ })).toHaveFocus();
+  });
+
   it('the gear list failed to load: Couldn’t load your gear, Try again; no field to add to', () => {
     const onRetry = vi.fn();
     render(<KitEditorSheet {...base} inventoryFailed onRetryInventory={onRetry} />);

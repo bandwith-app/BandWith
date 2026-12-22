@@ -45,7 +45,7 @@ const isSpeakers = (name: string, n: number) => /(^|\s)[1-8]$/.test(name) && [5,
 const BEFORE = /^([1-9]\d{0,2})[x×]\s+(\S.*)$/;
 /** Mixers and controllers people also write with a small x: "Behringer x32", "Kontrol x1". Not "Behringer B212D x4". */
 const isModel = (name: string, n: number) =>
-  (/\b(behringer|midas)( x?air)?$/i.test(name) && [12, 16, 18, 32].includes(n)) || (/\b(traktor|kontrol)$/i.test(name) && n === 1);
+  (/\b(behringer|midas)$|\bx[ -]?air$|\b(behringer|midas) air$/i.test(name) && [12, 16, 18, 32].includes(n)) || (/\b(traktor|kontrol)$/i.test(name) && n === 1);
 
 /** A list's own marks: "- ", "• ", "[ ] ", "1. ", "1) ". */
 const unlisted = (line: string) =>

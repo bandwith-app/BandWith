@@ -20,7 +20,7 @@ describe('a line of gear (owner, Dec 22)', () => {
   });
 
   it.each([
-    'Boss RC-5', 'Triton 6x9', '2x12 cabinet', 'SM58', 'Marshall 4x12', '4 x 10 cab', 'Cab 2 x12', 'Traktor Kontrol X1', 'Behringer X32', 'behringer x32',
+    'Boss RC-5', 'Triton 6x9', '2x12 cabinet', 'SM58', 'Marshall 4x12', '4 x 10 cab', 'Cab 2 x12', 'Traktor Kontrol X1', 'Behringer X32', 'behringer x32', 'Behringer X Air x18', 'X Air x18',
     'Roland TD-17KVX', 'x12', '12x', 'Kontrol x1', '4 x12', 'Cable x0', 'Case x1000', 'Fender Deluxe x 12', 'Matrix12',
   ])('%s keeps its name, one of them', (line) => {
     expect(parseGearLine(line)).toEqual({ name: line, quantity: 1, category: guessCategory(line) });

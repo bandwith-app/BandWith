@@ -47,8 +47,8 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
   const [loaded, setLoaded] = useState(false);
   const cacheKey = getCacheKey(userId, bandId, `gig-packed:${eventId}`);
 
-  /** The gig on screen, the reads of it asked and the newest one shown, and its rows as last heard. */
-  const now = useRef({ cacheKey: '', asked: 0, shown: 0, rows: null as GigPacked | null });
+  /** The gig on screen, the reads of it asked, the newest one shown, how many have no answer yet, and its rows as last heard. */
+  const now = useRef({ cacheKey: '', asked: 0, shown: 0, open: 0, rows: null as GigPacked | null });
 
   /** The server's rows: on screen, and on the phone for when there is no signal. */
   const keep = useCallback(
@@ -63,7 +63,9 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
   const load = useCallback(async () => {
     const gig = now.current;
     const turn = ++gig.asked;
+    gig.open += 1;
     const { data } = await loadGigPacked(eventId);
+    gig.open -= 1;
     if (!alive.current || gig !== now.current) return;
     setLoaded(true);
     // No answer: what is on screen stays. An older read that comes back late says nothing.
@@ -73,7 +75,7 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
   }, [eventId, keep, alive]);
 
   useEffect(() => {
-    const gig = { cacheKey, asked: 0, shown: 0, rows: null as GigPacked | null };
+    const gig = { cacheKey, asked: 0, shown: 0, open: 0, rows: null as GigPacked | null };
     now.current = gig;
     setLoaded(false);
     setSaved(NOBODY_PACKS);
@@ -172,8 +174,12 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
             // An older tap of it, kept with no signal, has nothing left to say.
             await removeQueuedMutations((m) => m.type === 'pack_gear' && m.payload?.gigId === tick!.gigId && m.payload?.itemId === itemId);
             if (row && alive.current && now.current.cacheKey === cacheKey) {
-              const s = now.current.rows ?? { may: true, rows: [] };
+              const gig = now.current;
+              // A read asked before this tick knows nothing of it: it no longer counts, and is asked again.
+              gig.shown = ++gig.asked;
+              const s = gig.rows ?? { may: true, rows: [] };
               keep({ ...s, rows: [...s.rows.filter((r) => r.inventory_id !== row.inventory_id), row] });
+              if (gig.open > 0) void load();
             }
           }
           if (latest.current.get(itemId) !== tick) continue;

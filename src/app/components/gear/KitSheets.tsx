@@ -2,9 +2,10 @@
  * Kit sheets: create / edit a kit from the inventory, and "Use for a gig".
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Plus } from '@/app/components/icons';
+import { Check, Loader2, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, DetailsRow, PillButton, PillField, FormError, SearchField } from '@/app/components/bw';
+import { IconButton } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import type { InventoryItem } from '@/lib/services/inventory';
@@ -46,12 +47,14 @@ export const KitEditorSheet: React.FC<{
    * 264): it goes in the band's gear, and its id in the kit. Throws when it couldn't be added.
    */
   onAddNew: (line: GearLine) => Promise<string>;
+  /** What couldn't be added is given up (left out, or the sheet closed). */
+  onForgetNew?: () => void;
   /** The gear list didn't load (case 264): say so, with Try again, never "add items first". */
   inventoryFailed?: boolean;
   onRetryInventory?: () => void;
   /** Above the gig page's own sheets (case 264: a kit made from a gig). */
   zIndex?: number;
-}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, refused = false, onClose, onSave, onDelete, deleteAsks, onAddNew, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
+}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, refused = false, onClose, onSave, onDelete, deleteAsks, onAddNew, onForgetNew, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
   const t = useT();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -59,7 +62,11 @@ export const KitEditorSheet: React.FC<{
   const [query, setQuery] = useState('');
   const [more, setMore] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<{ line: GearLine; message: string } | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+  /** Not added, and put back in the field: as it was sent, until the field changes. */
+  const [again, setAgain] = useState<GearLine | null>(null);
+  /** Not added, with something else typed meanwhile: listed under the field. */
+  const [left, setLeft] = useState<GearLine[]>([]);
   const [said, setSaid] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const addErrorText = useAddGearError();
@@ -73,11 +80,18 @@ export const KitEditorSheet: React.FC<{
     setQuery('');
     setMore(false);
     setAddError(null);
+    setAgain(null);
+    setLeft([]);
     setSaid('');
     setConfirmDelete(false);
     // Reset only when the sheet opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kit?.id]);
+
+  useEffect(() => {
+    if (!open) onForgetNew?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it closes
+  }, [open]);
 
   useEffect(() => {
     if (!refused || !kit) return;
@@ -90,33 +104,57 @@ export const KitEditorSheet: React.FC<{
   const selected = useMemo(() => new Set(itemIds), [itemIds]);
   const toggle = (id: string) => setItemIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const q = query.trim().toLowerCase();
-  const shown = inventory.filter((i) => !q || i.name.toLowerCase().includes(q) || gearCategoryLabel(i.category).toLowerCase().includes(q));
-
   // What isn't there yet: as it is read ("SM58", 4), or the whole line as typed.
   const line = q ? parseGearLine(query) : null;
+  const shown = inventory.filter(
+    (i) => !q || [q, line?.name.toLowerCase()].some((x) => x && i.name.toLowerCase().includes(x)) || gearCategoryLabel(i.category).toLowerCase().includes(q),
+  );
   const isNew = (g: GearLine) => !inventory.some((i) => i.name.trim().toLowerCase() === g.name.toLowerCase());
   const offers = line ? [line, ...(line.typed ? [asTyped(line.typed)] : [])].filter(isNew) : [];
   const latestQuery = useRef(query);
   latestQuery.current = query;
-  const addNew = async (g: GearLine) => {
-    if (adding) return;
+  /** Typed and not added yet, as Enter or its button would add it. A word that only filters isn't. */
+  const pending = again ?? (offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
+  /** Its id once added, or null (said by the field). `listed`: one of `left`, the field stays as it is. */
+  const addNew = async (g: GearLine, listed = false): Promise<string | null> => {
+    if (adding) return null;
     const typed = query;
     setAdding(true);
-    setAddError(null);
-    // Free for the next one at once; put back if it isn't added and nothing else was typed.
-    setQuery('');
+    if (!listed) {
+      // Free for the next one at once; put back if it isn't added and nothing else was typed.
+      setQuery('');
+      latestQuery.current = '';
+      setAgain(null);
+    }
     search.current?.focus();
     try {
       const id = await onAddNew(g);
       setItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setLeft((l) => l.filter((x) => x !== g));
       setSaid(t('{name} added', { name: g.name }));
+      return id;
     } catch (e) {
-      if (!latestQuery.current.trim()) setQuery(typed);
-      setAddError({ line: g, message: addErrorText(e) });
+      if (!listed && !latestQuery.current.trim()) {
+        setQuery(typed);
+        setAgain(g);
+      } else if (!listed) setLeft((l) => [...l, g]);
+      setAddError(addErrorText(e));
+      return null;
     } finally {
       setAdding(false);
     }
   };
+  /** Those not added, in order, then what is still in the field. Null: one of them wasn't. */
+  const addAll = async (typed: GearLine | null): Promise<string[] | null> => {
+    const made: string[] = [];
+    for (const [g, listed] of [...left.map((x) => [x, true] as const), ...(typed ? [[typed, false] as const] : [])]) {
+      const id = await addNew(g, listed);
+      if (!id) return null;
+      made.push(id);
+    }
+    return made;
+  };
+  const failedAdd = left.length > 0 || again ? addError : null;
   const results = useRef<HTMLUListElement>(null);
   /**
    * Enter: ticks the item with this name, or adds it when nothing looks like it. "Snare" with only a
@@ -138,10 +176,16 @@ export const KitEditorSheet: React.FC<{
   // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
   const initialIds = initialItemIds.join(',');
   const dirty =
-    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds || (offers.length > 0 && shown.length === 0));
+    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds || !!pending || left.length > 0);
   const canSave = !!name.trim();
+  /** What was typed for the kit goes in it too: false when it couldn't be added, or the kit not saved. */
+  const save = async () => {
+    const made = pending || left.length > 0 ? await addAll(pending) : [];
+    if (!made) return false;
+    return (await onSave({ name, notes, itemIds: [...new Set([...itemIds, ...made])] })) !== false;
+  };
   const submit = () => {
-    if (!busy && canSave) void onSave({ name, notes, itemIds });
+    if (!busy && canSave) void save();
   };
 
   return (
@@ -155,8 +199,8 @@ export const KitEditorSheet: React.FC<{
       leaveGuard={{
         dirty,
         busy,
-        onSave: canSave ? async () => (await onSave({ name, notes, itemIds })) !== false : undefined,
-        saveError: error,
+        onSave: canSave ? save : undefined,
+        saveError: error ?? failedAdd,
         title: kit ? t('Save {name}?', { name: kit.name }) : undefined,
       }}
       footer={
@@ -209,7 +253,7 @@ export const KitEditorSheet: React.FC<{
                 value={query}
                 onChange={(v) => {
                   setQuery(v);
-                  setAddError(null);
+                  setAgain(null);
                   setSaid('');
                 }}
                 onKeyDown={(e) => {
@@ -226,7 +270,33 @@ export const KitEditorSheet: React.FC<{
               {inventory.length === 0 && !q && (
                 <p className="bw-body-sm text-sheet-foreground/70">{t('Type the first thing you take, like “Shure SM58 x4”. It goes in your gear and in this kit.')}</p>
               )}
-              {addError && <ActionError message={addError.message} onRetry={() => void addNew(addError.line)} retrying={adding} />}
+              {failedAdd && <ActionError message={failedAdd} onRetry={() => void addAll(again)} retrying={adding} />}
+              {left.length > 0 && (
+                <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                  {left.map((g, i) => (
+                    <li key={i} className="flex items-center gap-3 py-1.5 min-h-14">
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
+                          {g.name}
+                          {g.quantity > 1 && <span className="opacity-70 font-normal"> ×{g.quantity}</span>}
+                        </span>
+                        <span className="bw-label-xs opacity-70">{t('Not added yet')}</span>
+                      </span>
+                      <IconButton
+                        label={t('Leave out {name}', { name: g.name })}
+                        variant="sheet"
+                        icon={<X />}
+                        disabled={adding}
+                        onClick={() => {
+                          setLeft((l) => l.filter((x) => x !== g));
+                          onForgetNew?.();
+                          search.current?.focus();
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
               {(shown.length > 0 || offers.length > 0) && (
                 <ul ref={results} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
                   {shown.map((item) => {

@@ -356,6 +356,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   });
   const addForKit = useGearForKit(bandId, (item) => putItems([item]));
   const saving = isNew ? add.saving : persist.saving;
+  useEffect(() => {
+    if (!isNew) add.forget();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the form closes
+  }, [isNew]);
 
   const formValid = !!form.name.trim() && !!form.category.trim();
   // 219: refused for good (the item is no longer theirs to change): the saved values, read-only.
@@ -458,7 +462,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
   const deleteItemWithUndo = (item: InventoryItem) => {
     setRowOptions(null);
-    setEditing(null);
+    // Another one open beside the list, or gear being added, stays as it is.
+    setEditing((cur) => (cur && cur !== 'new' && cur.id === item.id ? null : cur));
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     scheduleDelete({
       key: `gear:${item.id}`,
@@ -928,7 +933,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         deleteAsks
         inventoryFailed={!!loadError}
         onRetryInventory={() => void fetchItems()}
-        onAddNew={addForKit}
+        onAddNew={addForKit.add}
+        onForgetNew={addForKit.forget}
       />
 
       {/* "Save PA speakers?" for the item form (sheet or the pane beside the list). */}

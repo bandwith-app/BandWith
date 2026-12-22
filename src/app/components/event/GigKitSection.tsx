@@ -51,28 +51,55 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const alive = useAlive();
   const myId = useOptionalAuth()?.user?.id ?? null;
   const packing = useGigPacked(eventId, bandId, myId);
-  const addForKit = useGearForKit(bandId, (item) => setData((prev) => (prev ? { ...prev, inventory: [...prev.inventory.filter((i) => i.id !== item.id), item] } : prev)));
+  const kept = getCacheKey(myId, bandId, `gig-kit:${eventId}`);
+  /** The reads asked, the newest one shown, how many have no answer yet, and what is on screen. */
+  const now = useRef({ asked: 0, shown: 0, open: 0, data: null as GigKits | null });
+  /** On screen, and on the phone for when there is no signal. */
+  const keep = useCallback(
+    (next: GigKits) => {
+      now.current.data = next;
+      setData(next);
+      void setOfflineItem(kept, next);
+    },
+    [kept],
+  );
 
   const load = useCallback(async () => {
-    const kept = getCacheKey(myId, bandId, `gig-kit:${eventId}`);
+    const gig = now.current;
+    const turn = ++gig.asked;
+    gig.open += 1;
     const asking = loadGigKits(eventId, bandId);
     // The van is often loaded where the signal is weak or gone: the kit as this device last saw it,
     // until the server answers.
     const before = await getOfflineItem<GigKits>(kept);
-    if (before && alive.current) {
-      setData((d) => d ?? before);
+    if (before && alive.current && gig === now.current && !gig.data) {
+      gig.data = before;
+      setData(before);
       setLoadError(false);
     }
     const { data: next, error } = await asking;
-    if (!alive.current) return;
+    gig.open -= 1;
+    // An older read that comes back late says nothing.
+    if (!alive.current || gig !== now.current || turn < gig.shown) return;
     setLoadError(!next && !(before && (isOfflineError(error) || isTransientSyncError(error))));
     if (next) {
-      setData(next);
-      void setOfflineItem(kept, next);
+      gig.shown = turn;
+      keep(next);
     }
-  }, [eventId, bandId, myId, alive]);
+  }, [eventId, bandId, kept, keep, alive]);
+  /** Changed from here and saved: a read asked before knows nothing of it, and is asked again. */
+  const change = (f: (d: GigKits) => GigKits) => {
+    const gig = now.current;
+    if (!gig.data) return;
+    gig.shown = ++gig.asked;
+    keep(f(gig.data));
+    if (gig.open > 0) void load();
+  };
+  const addForKit = useGearForKit(bandId, (item) => change((d) => ({ ...d, inventory: [...d.inventory.filter((i) => i.id !== item.id), item] })));
 
   useEffect(() => {
+    now.current = { asked: 0, shown: 0, open: 0, data: null };
+    setData(null);
     void load();
     // The kit may have changed while the phone was in a pocket or had no signal.
     const again = () => void load();
@@ -104,11 +131,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       setPickError(userMessage(error, t('Not saved')));
       return;
     }
-    setData((prev) =>
-      prev
-        ? { ...prev, uses: linked ? prev.uses.filter((u) => u.kit_id !== kitId) : [...prev.uses, { kit_id: kitId, event_id: eventId }] }
-        : prev,
-    );
+    change((d) => ({ ...d, uses: linked ? d.uses.filter((u) => u.kit_id !== kitId) : [...d.uses, { kit_id: kitId, event_id: eventId }] }));
   };
 
   // Case 264: a new kit made from this gig goes on this gig.
@@ -143,7 +166,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   };
 
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
-  if (loadError) {
+  if (loadError && !making) {
     const retry = async () => {
       setRetrying(true);
       await load();
@@ -158,7 +181,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   }
   if (!data) return null;
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
-  if (noKitYet)
+  // The kit being made stays open, also once a read finds it (or another admin's) in the band.
+  if (noKitYet || making)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
         <SectionTitle title={t('GEAR KIT')} />
@@ -190,7 +214,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
             setMakeRefused(false);
           }}
           onSave={makeKit}
-          onAddNew={addForKit}
+          onAddNew={addForKit.add}
+          onForgetNew={addForKit.forget}
         />
       </section>
     );

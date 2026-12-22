@@ -36,6 +36,12 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const shell = vi.hoisted(() => ({ rail: false }));
+vi.mock('@/app/components/bw/HubLayout', async (orig) => {
+  const real = await orig<typeof import('@/app/components/bw/HubLayout')>();
+  return { ...real, useHubShell: () => (shell.rail ? 'rail' : null) };
+});
+
 import { InventoryView } from '../InventoryView';
 import { installKeyboardDismissOnTouch } from '@/lib/keyboardDismiss';
 
@@ -43,6 +49,7 @@ const snare = { id: 'inv-2', band_id: 'band-1', name: 'Snare', category: 'Instru
 const asRow = ({ ownerId, ...i }: Input) => ({ ...i, band_id: 'band-1', owner_id: ownerId ?? null, created_at: '2026-12-01T10:00:00Z', private_loaded: true });
 
 beforeEach(() => {
+  shell.rail = false;
   toast.mockReset();
   svc.list.mockReset().mockResolvedValue({ data: [snare], error: null });
   svc.create.mockReset().mockImplementation(async (_band: string, inputs: Input[]) => ({ data: inputs.map(asRow), error: null }));
@@ -236,6 +243,74 @@ describe('add gear', { timeout: 30_000 }, () => {
     } finally {
       off();
     }
+  });
+
+  it('tablet: a row deleted beside it leaves the form, and what is on its way, alone', async () => {
+    shell.rail = true;
+    let go!: () => void;
+    svc.create.mockImplementationOnce((_b: string, i: Input[]) => new Promise((r) => (go = () => r({ data: i.map(asRow), error: null }))));
+    const { sheet, field } = await openAdd();
+    type(field, 'DI box');
+    enter(field);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Snare' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete item' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for Snare' })).toBeNull());
+    type(field, 'Mic stand');
+    enter(field);
+    go();
+    await within(sheet).findByText('Added now · 2');
+    expect(svc.create.mock.calls.map((c) => (c[1] as Input[])[0].name)).toEqual(['DI box', 'Mic stand']);
+  });
+
+  it('given up, or discarded: what the server may have saved is taken away at once', async () => {
+    svc.create.mockResolvedValue({ data: null, error: new TypeError('Failed to fetch') });
+    const { sheet, field } = await openAdd();
+    type(field, 'DI box');
+    enter(field);
+    type(field, 'Sax');
+    const id = (n: number) => (svc.create.mock.calls[n][1] as Input[])[0].id;
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Leave out DI box' }));
+    await waitFor(() => expect(svc.removeAll).toHaveBeenLastCalledWith([id(0)]));
+    enter(field);
+    await waitFor(() => expect(field).toHaveValue('Sax'));
+    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(svc.removeAll).toHaveBeenLastCalledWith([id(svc.create.mock.calls.length - 1)]));
+  });
+
+  it('a price that isn’t one stays in the form to be put right, and holds up nothing else', async () => {
+    const { sheet, field } = await openAdd();
+    type(field, 'Nord');
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Details/ }));
+    type(within(sheet).getByLabelText('Purchase price'), 'abc');
+    enter(field);
+    expect(await within(sheet).findByRole('alert')).toBeTruthy();
+    expect(field).toHaveValue('Nord');
+    expect(within(sheet).queryByRole('list', { name: 'Not added yet' })).toBeNull();
+    // Not hidden behind a list either.
+    paste(field, 'Mic stand\nDI box');
+    expect(within(sheet).getByLabelText('Purchase price')).toHaveValue('abc');
+    expect(svc.create).not.toHaveBeenCalled();
+    type(within(sheet).getByLabelText('Purchase price'), '1200');
+    paste(field, 'Mic stand\nDI box');
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
+    await within(sheet).findByText('Added now · 3');
+  });
+
+  it('a category picked by hand stays, also when a list is pasted after it', async () => {
+    render(<InventoryView onBack={() => {}} bandId="band-1" canEdit />);
+    await screen.findByText('Snare');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Category' })).getByRole('button', { name: /^Instruments/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
+    const sheet = await screen.findByRole('dialog', { name: /Add gear/ });
+    const field = within(sheet).getByLabelText('What is it?');
+    type(field, 'Old rug');
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Details/ }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Other' }));
+    paste(field, 'Thing one\nMic stand');
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
+    await within(sheet).findByText('Added now · 3');
+    expect(sent()).toEqual([['Old rug', 1, 'Other'], ['Thing one', 1, 'Instruments'], ['Mic stand', 1, 'Stands']]);
   });
 
   it('refused: the reason is the true one, with Ask an admin', async () => {

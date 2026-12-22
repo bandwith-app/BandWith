@@ -12,7 +12,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { DetailsRow, QuickAddField } from '@/app/components/bw/QuickAdd';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { asTyped, parseGearLine, parseGearList, GEAR_LIST_MAX, type GearLine } from '@/lib/gearGuess';
-import { createInventoryItems, deleteInventoryItem, deleteInventoryItems, type InventoryInput, type InventoryItem } from '@/lib/services/inventory';
+import { createInventoryItems, deleteInventoryItem, deleteInventoryItems, toInventoryRow, type InventoryInput, type InventoryItem } from '@/lib/services/inventory';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { generateClientId, isTransientSyncError } from '@/lib/offline/syncQueue';
 import { showAppToast } from '@/lib/appToast';
@@ -106,7 +106,8 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const running = useRef<Promise<void> | null>(null);
 
   const parsed = literal && line.trim() ? asTyped(line.trim()) : parseGearLine(line);
-  const categoryOf = (g: { category: string }) => (g.category === 'Other' && start.category ? start.category : g.category);
+  /** `own`: decided already, before the list came. */
+  const categoryOf = (g: { category: string; own?: OwnFields }) => (g.category === 'Other' && start.category && !g.own ? start.category : g.category);
   const item: InventoryInput = {
     ...form,
     name: parsed?.name ?? '',
@@ -138,20 +139,44 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     setError(null);
     free.current = true;
   };
+  /** Those that may be on the server and nobody wants any more. What can't be taken away now is tried again later. */
+  const sweep = async () => {
+    const gone = [...orphans.current];
+    if (gone.length === 0) return;
+    const { error: kept } = await deleteInventoryItems(gone);
+    if (kept) throw kept;
+    gone.forEach((id) => orphans.current.delete(id));
+  };
+  /** The form is closed: what wasn't added is given up. An Add still on its way goes on. */
+  const forget = () => {
+    if (running.current) return;
+    [...queue.current, back.current].forEach((s) => s?.lost && s.ids.forEach((id) => orphans.current.add(id)));
+    queued([]);
+    back.current = null;
+    void sweep().catch(() => undefined);
+  };
   /** Opened: `category` is the one the list is filtered by. */
   const begin = (category: string | null) => {
     const ownerId = canEdit ? null : myId;
     setStart({ ownerId, category });
     setAdded([]);
     setSaid('');
-    queued([]);
-    back.current = null;
+    forget();
     clear(ownerId);
   };
 
-  /** The form goes to the queue, and is empty for the next one. */
+  /** What can't be saved as it is ("abc" for a price) stays in the form, open where it was typed. */
+  const wrong = (inputs: InventoryInput[]) => {
+    const words = inputs.map((x) => toInventoryRow(x).error).find(Boolean);
+    if (!words) return false;
+    setError({ words, refused: false });
+    setOpen(true);
+    return true;
+  };
+  /** The form goes to the queue, and is empty for the next one. False: it can't be saved as it is. */
   const take = () => {
     const inputs = list ? list.map((g) => ({ ...form, ...NO_OWN, ...g.own, name: g.name, quantity: g.quantity, category: categoryOf(g) })) : [item];
+    if (wrong(inputs)) return false;
     const before = back.current;
     back.current = null;
     const same = !!before && JSON.stringify(before.inputs) === JSON.stringify(inputs);
@@ -160,6 +185,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     setStart((s) => ({ ...s, ownerId }));
     queued([...queue.current, { ids: same ? before.ids : inputs.map(() => generateClientId()), inputs, filled: { line, literal, list, cut, form, byHand, open }, lost: same && before.lost }]);
     clear(ownerId);
+    return true;
   };
   const putBack = ({ filled }: Sending) => {
     setLine(filled.line);
@@ -173,19 +199,14 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const send = async () => {
     for (let next = queue.current[0]; next; next = queue.current[0]) {
       const { ids, inputs } = next;
-      if (orphans.current.size > 0) {
-        const gone = [...orphans.current];
-        const { error: kept } = await deleteInventoryItems(gone);
-        if (kept) throw kept;
-        gone.forEach((id) => orphans.current.delete(id));
-      }
+      await sweep();
       const { data, error: failed } = await createInventoryItems(bandId, inputs.map((x, i) => ({ ...x, id: ids[i] })));
       if (failed || !data) {
         const lost = next.lost || isTransientSyncError(failed);
-        queued(queue.current.map((s, i) => (i === 0 ? { ...s, lost } : s)));
+        queued(queue.current.map((s) => (s === next ? { ...s, lost } : s)));
         throw failed ?? new Error('not saved');
       }
-      queued(queue.current.slice(1));
+      queued(queue.current.filter((s) => s !== next));
       setAdded((a) => [...[...data].reverse(), ...a]);
       setSaid(data.length === 1 ? t('{name} added. What’s next?', { name: data[0].name }) : t('{count} items added. What’s next?', { count: data.length }));
       onAdded(data);
@@ -214,12 +235,13 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     })());
   /** For the leave question: everything typed, on the server. */
   const save = async () => {
-    if (ready) take();
+    if (ready && !take()) return false;
     await run();
+    return true;
   };
   const add = async () => {
     if (!ready && queue.current.length === 0) return;
-    if (ready) take();
+    if (ready && !take()) return;
     if (list) requestAnimationFrame(() => field.current?.focus()); // drawn again first
     else field.current?.focus();
     await run().catch(() => undefined); // said by the form
@@ -231,6 +253,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     const next = queue.current.map((x) => (x === s ? without : x)).filter((x) => x.ids.length > 0);
     queued(next);
     if (next.length === 0) setError(null);
+    void sweep().catch(() => undefined);
     field.current?.focus();
   };
 
@@ -260,7 +283,8 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   };
   const pasted = (text: string) => {
     const read = parseGearList(text);
-    if (read.length === 0) return;
+    // A price that can't be saved is put right first: the list hides its field.
+    if (read.length === 0 || (parsed && wrong([item]))) return;
     // Already typed when the list came: its first line, with what was said about it.
     const { serialNumber, purchaseDate, purchasePrice, notes } = form;
     const lines: ListLine[] = parsed ? [{ name: item.name, quantity: Number(item.quantity) || 1, category: item.category, own: { serialNumber, purchaseDate, purchasePrice, notes } }, ...read] : read;
@@ -437,21 +461,38 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     </div>
   );
 
-  return { body, actions, begin, dirty, saving, added, save: ready || (waiting.length > 0 && !filledIn) ? save : undefined, error: error?.words ?? null };
+  return { body, actions, begin, forget, dirty, saving, added, save: ready || (waiting.length > 0 && !filledIn) ? save : undefined, error: error?.words ?? null };
 }
 
-/** An item made while a kit is put together: in the band's gear, and its id for the kit. Throws when it couldn't be added. */
+/**
+ * An item made while a kit is put together. `add`: in the band's gear, and its id for the kit;
+ * throws when it couldn't be added. `forget`: those that couldn't are given up.
+ */
 export function useGearForKit(bandId: string, onAdded: (item: InventoryItem) => void) {
   /** Sent again, the same line keeps its id: an answer that got lost never makes two. */
   const ids = useRef(new Map<string, string>());
-  return async ({ name, quantity, category }: GearLine): Promise<string> => {
+  /** No answer came: maybe on the server. Taken away unless it is the one sent again. */
+  const lost = useRef(new Set<string>());
+  const sweep = async (but?: string) => {
+    const gone = [...lost.current].filter((id) => id !== but);
+    if (gone.length === 0) return;
+    const { error } = await deleteInventoryItems(gone);
+    if (!error) gone.forEach((id) => lost.current.delete(id));
+  };
+  const add = async ({ name, quantity, category }: GearLine): Promise<string> => {
     const key = JSON.stringify([name, quantity]);
     const id = ids.current.get(key) ?? generateClientId();
     ids.current.set(key, id);
+    await sweep(id);
     const { data, error } = await createInventoryItems(bandId, [{ ...EMPTY_GEAR, id, name, quantity, category, ownerId: null }]);
-    if (error || !data) throw error ?? new Error('not saved');
+    if (error || !data) {
+      if (isTransientSyncError(error)) lost.current.add(id);
+      throw error ?? new Error('not saved');
+    }
     ids.current.delete(key);
+    lost.current.delete(id);
     onAdded(data[0]);
     return id;
   };
+  return { add, forget: () => void sweep() };
 }
