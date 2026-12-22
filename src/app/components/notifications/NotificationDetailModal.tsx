@@ -1038,8 +1038,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
   // Opened by a tap (not shown by itself beside the list): the answer to give is lit.
   const answerScope = detailNotif && detailNotif !== allNotifications[autoIndex ?? -1] && needsAnswer(detailNotif) ? `notice-${detailNotif.id}` : null;
+  // Once for each tap: not again when a page opened over it is closed.
+  const answerLit = useRef<string | null>(null);
   useEffect(() => {
-    if (shown && answerScope) askSpot({ kind: 'answer' }, { scope: answerScope });
+    if (!answerScope) answerLit.current = null;
+    else if (shown && answerLit.current !== answerScope) {
+      answerLit.current = answerScope;
+      askSpot({ kind: 'answer' }, { scope: answerScope });
+    }
   }, [shown, answerScope]);
   const answerSpot = answerScope ? { ...spotScope(answerScope), ...spot('answer'), 'data-spot-around': '' } : {};
   const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
