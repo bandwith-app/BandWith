@@ -80,3 +80,23 @@ describe('a rehearsal email that waited (#743, low 10)', () => {
     expect(rehearsalOff({ event_date: '2026-10-01', is_recurring: true, recurrence_rule: {} }, now)).toBe(false);
   });
 });
+
+describe('audit of #743: a repeating rehearsal, and a new date', () => {
+  it('says it repeats until when', () => {
+    const e = subRehearsalEmail({ ...row, payload: { ...row.payload, repeats: { freq: 'weekly', every: 1, until: '2027-03-12' } } }, APP, 'abc')!;
+    expect(e.vars.When).toBe('Tue, Jan 12 · 7:00 PM–9:00 PM · every week until Mar 12');
+  });
+
+  it('every two weeks, every month, and no end', () => {
+    const when = (repeats: unknown) => subRehearsalEmail({ ...row, payload: { ...row.payload, repeats } }, APP, 'abc')!.vars.When;
+    expect(when({ freq: 'weekly', every: 2, until: '2027-03-09' })).toMatch(/every 2 weeks until Mar 9$/);
+    expect(when({ freq: 'monthly', every: 1, until: null })).toMatch(/9:00 PM · every month$/);
+  });
+
+  it('says it is a new date to a sub who said no to the old one', () => {
+    const e = subRehearsalEmail({ ...row, payload: { ...row.payload, new_date: true } }, APP, 'abc')!;
+    expect(e.vars.Subject).toBe('A new date for a rehearsal');
+    expect(e.vars.Kicker).toBe('New date');
+    expect(e.vars.Intro).toMatch(/^Hi Sam, The Hudson Line has a new date for the rehearsal for Rooftop Session/);
+  });
+});

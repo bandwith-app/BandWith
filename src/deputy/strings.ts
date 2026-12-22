@@ -35,6 +35,13 @@ const en = {
   rhTitle: 'New rehearsal',
   rhFor: 'For {gig}',
   rhAsks: '{band} invites you to this rehearsal.',
+  repeats: 'Repeats',
+  everyWeek: 'Every week',
+  everyWeeks: 'Every {n} weeks',
+  everyMonth: 'Every month',
+  everyMonths: 'Every {n} months',
+  repeatsUntil: '{repeats} until {day}',
+  rhNewDate: 'This is a new date. Can you make this one?',
   rhQuestion: 'Will you be there?',
   rhYes: 'I\'ll be there',
   rhNo: 'Can\'t make it',
@@ -125,6 +132,13 @@ const it: DeputyStrings = {
   rhTitle: 'Nuova prova',
   rhFor: 'Per {gig}',
   rhAsks: '{band} ti invita a questa prova.',
+  repeats: 'Si ripete',
+  everyWeek: 'Ogni settimana',
+  everyWeeks: 'Ogni {n} settimane',
+  everyMonth: 'Ogni mese',
+  everyMonths: 'Ogni {n} mesi',
+  repeatsUntil: '{repeats} fino a {day}',
+  rhNewDate: 'È una nuova data. Questa volta ci sei?',
   rhQuestion: 'Ci sei?',
   rhYes: 'Ci sono',
   rhNo: 'Non posso',
@@ -213,6 +227,13 @@ const es: DeputyStrings = {
   rhTitle: 'Nuevo ensayo',
   rhFor: 'Para {gig}',
   rhAsks: '{band} te invita a este ensayo.',
+  repeats: 'Se repite',
+  everyWeek: 'Cada semana',
+  everyWeeks: 'Cada {n} semanas',
+  everyMonth: 'Cada mes',
+  everyMonths: 'Cada {n} meses',
+  repeatsUntil: '{repeats} hasta el {day}',
+  rhNewDate: 'Es una fecha nueva. ¿Puedes en esta?',
   rhQuestion: '¿Vienes?',
   rhYes: 'Allí estaré',
   rhNo: 'No puedo',
@@ -301,6 +322,13 @@ const fr: DeputyStrings = {
   rhTitle: 'Nouvelle répétition',
   rhFor: 'Pour {gig}',
   rhAsks: '{band} t’invite à cette répétition.',
+  repeats: 'Répétition',
+  everyWeek: 'Chaque semaine',
+  everyWeeks: 'Toutes les {n} semaines',
+  everyMonth: 'Chaque mois',
+  everyMonths: 'Tous les {n} mois',
+  repeatsUntil: '{repeats} jusqu’au {day}',
+  rhNewDate: 'C’est une nouvelle date. Tu peux cette fois ?',
   rhQuestion: 'Tu seras là ?',
   rhYes: 'Je serai là',
   rhNo: 'Je ne peux pas',
@@ -389,6 +417,13 @@ const de: DeputyStrings = {
   rhTitle: 'Neue Probe',
   rhFor: 'Für {gig}',
   rhAsks: '{band} lädt dich zu dieser Probe ein.',
+  repeats: 'Wiederholt sich',
+  everyWeek: 'Jede Woche',
+  everyWeeks: 'Alle {n} Wochen',
+  everyMonth: 'Jeden Monat',
+  everyMonths: 'Alle {n} Monate',
+  repeatsUntil: '{repeats} bis {day}',
+  rhNewDate: 'Das ist ein neuer Termin. Kannst du diesmal?',
   rhQuestion: 'Bist du dabei?',
   rhYes: 'Ich bin dabei',
   rhNo: 'Ich kann nicht',
@@ -477,6 +512,13 @@ const pt: DeputyStrings = {
   rhTitle: 'Novo ensaio',
   rhFor: 'Para {gig}',
   rhAsks: '{band} convida você para este ensaio.',
+  repeats: 'Repete',
+  everyWeek: 'Toda semana',
+  everyWeeks: 'A cada {n} semanas',
+  everyMonth: 'Todo mês',
+  everyMonths: 'A cada {n} meses',
+  repeatsUntil: '{repeats} até {day}',
+  rhNewDate: 'É uma nova data. Você pode nesta?',
   rhQuestion: 'Você vai?',
   rhYes: 'Eu vou',
   rhNo: 'Não posso',
@@ -581,6 +623,20 @@ export function closedCopy(
   const keysSent = 'calendar_token' in v || 'gig_calendar_token' in v;
   if (!keysSent && day >= today) return [S.closedTitle, S.closedBody];
   return [S.pastTitle, S.pastBody];
+}
+
+/** "Every 2 weeks until Mar 12" (291: the view's `repeats`). `day` writes a date in the page's language. */
+export function repeatsText(S: DeputyStrings, r: Repeats, day: (iso: string) => string): string {
+  const n = r.every > 1 ? r.every : 1;
+  const every = r.freq === 'monthly' ? (n > 1 ? S.everyMonths : S.everyMonth) : n > 1 ? S.everyWeeks : S.everyWeek;
+  const text = fill(every, { n: String(n) });
+  return r.until ? fill(S.repeatsUntil, { repeats: text, day: day(r.until) }) : text;
+}
+
+export interface Repeats {
+  freq: 'weekly' | 'monthly';
+  every: number;
+  until: string | null;
 }
 
 export function fill(template: string, vars: Record<string, string>): string {

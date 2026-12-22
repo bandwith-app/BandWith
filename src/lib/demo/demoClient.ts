@@ -2908,6 +2908,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = out;
       break;
     }
+    // 291: nobody in the demo said no to a date that changed since.
+    case 'bw_rehearsal_new_date_subs': {
+      data = [];
+      break;
+    }
     // 191/285: what a sub reads on a rehearsal for a gig, and its poll.
     case 'bw_deputy_request_rehearsal': {
       const g = table('demo_deputy_gigs').find((x) => x.token === args.p_token && x.event_type === 'rehearsal');

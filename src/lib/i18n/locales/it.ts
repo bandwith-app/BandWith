@@ -7416,6 +7416,7 @@ const dict: Dictionary = {
   "{name} has no account. Tell them the rehearsal is off.": "{name} non ha un account. Digli che la prova salta.",
   "\"{event}\" ({date}) is off, so there is nothing to do. Thanks for being there!": "\"{event}\" ({date}) salta, quindi non devi fare nulla. Grazie di esserci!",
   "Subs for this rehearsal": "Sostituti per questa prova",
+  'Said no to the old date': 'Ha detto no alla vecchia data',
   "Couldn’t ask {name}. Try again.": "Non siamo riusciti a chiedere a {name}. Riprova.",
   "Asked {name}": "Richiesta inviata a {name}",
   "Ask {name}": "Chiedi a {name}",

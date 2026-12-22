@@ -1238,8 +1238,30 @@ CREATE TRIGGER bw_event_000b_gig_rehearsals_delete BEFORE DELETE ON public.event
   FOR EACH ROW WHEN (OLD.event_type <> 'rehearsal')
   EXECUTE FUNCTION public.bw_trg_gig_off_rehearsals();
 
--- "Put the gig back": what that cancel closed is asked again, once. This name
--- sorts after 086's trigger: the gig's "back on" goes first.
+-- "Put the gig back" (one UPDATE): the rows the trigger below writes are held
+-- before 086/290's trigger takes 292's queue for the gig's own "back on".
+CREATE OR REPLACE FUNCTION public.bw_trg_gig_back_rehearsals_lock()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.deputy_requests q WHERE q.closed_with_gig = NEW.id) THEN
+    PERFORM 1 FROM public.deputy_requests q
+      WHERE q.event_id = NEW.id OR q.closed_with_gig = NEW.id ORDER BY q.id FOR UPDATE;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_gig_back_rehearsals_lock() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_back_lock ON public.events;
+CREATE TRIGGER bw_event_rehearsal_subs_gig_back_lock BEFORE UPDATE OF status ON public.events
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND OLD.status = 'cancelled' AND NEW.status IS DISTINCT FROM 'cancelled')
+  EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals_lock();
+
+-- What that cancel closed is asked again, once. This name sorts after
+-- 086/290's trigger: the gig's "back on" goes first.
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_back_rehearsals()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1251,8 +1273,6 @@ DECLARE
   r uuid;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.deputy_requests q WHERE q.closed_with_gig = NEW.id) THEN RETURN NEW; END IF;
-  PERFORM 1 FROM public.deputy_requests q
-    WHERE q.event_id = NEW.id OR q.closed_with_gig = NEW.id ORDER BY q.id FOR UPDATE;
   -- Only a rehearsal still coming for this gig, for a sub still on the gig and
   -- not asked anew meanwhile.
   SELECT array_agg(q.id ORDER BY q.id) INTO v_ids

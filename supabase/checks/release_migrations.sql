@@ -160,7 +160,8 @@
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
 -- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
--- 291 (block 4-5 H1: rehearsals with subs; new functions only, none redefined later: a line of
+-- 291 (block 4-5 H1: rehearsals with subs; its own functions, and the sub page, calendars and list of 182 and 253,
+-- re-created for a repeating rehearsal: a line of
 -- the invite, the change trigger, the poll answer and the task notice, its columns and triggers,
 -- and bw_poll_subs_to_tell, which only the final version has),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
@@ -398,7 +399,7 @@ marker(m, f, txt) AS (VALUES
   -- 288 re-creates 273's text trigger (the no-time line); 273's marker is its time line, which stays.
   ('273', 'bw_trg_app_notification_text', 'v_time := left(coalesce(nullif(d ->> ''event_time'', ''''), to_char(v_ev_start, ''HH24:MI'')), 5);'),
   ('288', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
-  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'');'),
+  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'', NULL,'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);'),
   ('291', 'bw_trg_sub_rehearsal_heard', 'ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;'),
   ('291', 'bw_sub_rehearsal_date', 'AND (o.claimed_at > now() - interval ''10 minutes'' OR o.attempts BETWEEN 1 AND 4)'),

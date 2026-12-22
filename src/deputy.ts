@@ -12,7 +12,7 @@ import { addressWithoutCity } from './lib/eventAddress';
 import { APP_URL as WEB_APP_URL } from './lib/appUrl';
 import { instrumentKeys } from './lib/instruments';
 import { iconNode } from './app/components/icons/glyphs';
-import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, roleLabel, type DeputyStrings } from './deputy/strings';
+import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -55,6 +55,10 @@ interface View {
   event_type?: string | null;
   /** 191 (bw_deputy_request_rehearsal): a rehearsal's gig. */
   for_title?: string | null;
+  /** 291: a repeating rehearsal (event_date is its next date). */
+  repeats?: Repeats;
+  /** 291: asked again because the date or start changed since their no. */
+  new_date?: boolean;
   /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
   notes?: string | null;
 }
@@ -181,6 +185,7 @@ function feedUrl(v: View, one: boolean) {
 function detailRows(v: View) {
   const rows: [string, string, ChangeKey | null][] = [];
   rows.push([S.date, longDate(v.event_date), 'date']);
+  if (v.repeats) rows.push([S.repeats, repeatsText(S, v.repeats, longDate), null]);
   if (v.load_in_time) rows.push([S.loadIn, hhmm(v.load_in_time), 'load_in']);
   if (v.soundcheck_time) rows.push([S.soundcheck, hhmm(v.soundcheck_time), 'soundcheck']);
   if (v.start_time) rows.push([S.show, `${hhmm(v.start_time)}${v.end_time ? `–${hhmm(v.end_time)}` : ''}`, 'start']);
@@ -284,7 +289,10 @@ function rehearsalAnswerCard(v: View) {
       ),
     );
   if (v.status === 'pending') {
-    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion), noteField(v), buttons(['available', 'unavailable'], 'available'));
+    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion));
+    const said = v.new_date ? h('p', {}, S.rhNewDate) : null;
+    if (said) card.append(said);
+    card.append(noteField(v), buttons(['available', 'unavailable'], 'available'));
     return card;
   }
   const yes = v.status === 'available';
@@ -412,7 +420,8 @@ function calendarCard(v: View) {
       'div',
       { class: 'stack' },
       file ? h('a', { class: 'btn', href: file }, S.calApple, arrow()) : null,
-      h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: S.show, role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
+      // A one-date Google entry would miss the other dates: the subscription has them.
+      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: S.show, role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
       webcal ? h('a', { class: 'btn lime', href: webcal }, S.calSubscribe, arrow()) : null,
     ),
     webcal

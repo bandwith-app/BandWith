@@ -299,7 +299,8 @@ for (const how of ['cancel', 'delete']) {
   await q(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [G]);
   await clear();
   await as(ADMIN);
-  await q(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [G]);
+  // Back on with a new day, in the one UPDATE of "Put the gig back".
+  await q(`UPDATE events SET status = 'confirmed', event_date = $2, date = $2 WHERE id = $1`, [G, day(31)]);
   await root();
   const st = async (e, d) => (await reqRow(e, d)).status;
   ok((await st(R, SUE)) === 'pending' && (await st(R, MEL)) === 'pending' && (await st(W, SUE)) === 'pending', `M1 back on: the requests the cancel closed are asked again (${[await st(R, SUE), await st(R, MEL), await st(W, SUE)]})`);

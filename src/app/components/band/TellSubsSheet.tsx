@@ -5,6 +5,7 @@ import { deputyBackOnText, deputyRehearsalOffText, deputyReplyUrl, deputyUpdateT
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
+import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
 import type { DeputyRequestContext } from './AskDeputySheet';
 import { TellSubButtons } from './TellSubButtons';
 
@@ -13,7 +14,9 @@ export interface SubToTell {
   deputy: Deputy;
   request: DeputyRequest;
   /** Several nights called off together (End a residency early): one message names them all. */
-  gigs?: { title: string; dateLabel: string }[];
+  gigs?: { title: string; dateLabel: string; rehearsals?: boolean }[];
+  /** Called off: they were asked to rehearsals for it, which go with it (291). */
+  rehearsals?: boolean;
   /** An "off" email of theirs that is not about this time (oldOffEmails). Null: unread. */
   offBefore?: string | null;
   /** They have an email address, but our email about this change does not go to them. */
@@ -60,6 +63,12 @@ export async function subsToTell(
     // Our email about a called-off gig goes to a sub still asked too (298), within its limits.
     else if (reason !== 'called_off' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
     else byEmail.push({ deputy, request });
+  }
+  // Read before the gig is off: its rehearsals close with it.
+  if (reason === 'called_off') {
+    await Promise.all([...out, ...byEmail].map(async (s) => {
+      if ((await subRehearsalsOfGigs(s.deputy.id, [s.request.event_id])).size > 0) s.rehearsals = true;
+    }));
   }
   if (byEmail.length > 0) {
     // Unread never stops the gig from being called off: they are listed after it.
@@ -229,7 +238,7 @@ export const TellSubsSheet: React.FC<{
       {note && <p className="bw-body-md text-sheet-foreground/80 mb-3">{note}</p>}
       {emailing && <p className="bw-body-md text-sheet-foreground/80 mb-3">{emailing}</p>}
       <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
-        {subs.map(({ deputy, request, gigs, notEmailed: changeNotEmailed }) => (
+        {subs.map(({ deputy, request, gigs, rehearsals, notEmailed: changeNotEmailed }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
               {ctx.rehearsal && reason !== 'back_on'
@@ -271,7 +280,7 @@ export const TellSubsSheet: React.FC<{
                 off && ctx.rehearsal
                   ? deputyRehearsalOffText({ deputyName: deputy.name, bandName: ctx.bandName, eventTitle: ctx.eventTitle, dateLabel: ctx.dateLabel, series: ctx.series })
                   : off
-                  ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
+                  ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel, rehearsals }] })
                   : (reason === 'back_on' ? deputyBackOnText : deputyUpdateText)({
                       deputyName: deputy.name,
                       bandName: ctx.bandName,

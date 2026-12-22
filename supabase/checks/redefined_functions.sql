@@ -32,7 +32,7 @@
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
--- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302.
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -185,7 +185,12 @@ FROM (VALUES
   -- 183 rewrites 099's link rotation (on main, live): the recipient guard.
   ('bw_quote_link_rotate', '183', '099', 'reassign_guard = CASE WHEN l.recipient_changed_at IS NOT NULL AND public.bw_quote_link_current(v_link)'),
   ('bw_deputy_feed', '182', '178', '(SELECT r.deputy_name FROM public.deputy_requests r WHERE r.calendar_token = p_token),'),
-  ('bw_deputy_request_view', '182', '178', 'v := v || public.bw_deputy_frozen_gig(v_snap) || jsonb_build_object(''event_updated_at'', NULL);'),
+  -- 291 (audit of #743) re-creates 182's sub page and calendars and 253's list of a sub's gigs, so a
+  -- repeating rehearsal keeps every date (182 → 291 and 253 → 291, hard: 291 last).
+  ('bw_deputy_request_view', '291', '178, 182', 'v_series := public.bw_sub_series(v_event);'),
+  ('bw_deputy_calendar_feed', '291', '182', '|| CASE WHEN x.series IS NULL THEN ''{}''::jsonb ELSE jsonb_build_object(''recurrence'', e.recurrence_rule) END'),
+  ('bw_deputy_gig_calendar', '291', '182', '|| CASE WHEN x.series IS NULL THEN ''{}''::jsonb ELSE jsonb_build_object(''recurrence'', e.recurrence_rule) END'),
+  ('bw_my_deputy_gigs', '291', '253', 'ORDER BY coalesce((x.series ->> ''next'')::date, e.event_date, e.date), coalesce(e.start_time, e.time), r.created_at)'),
   -- Re-declared unchanged by a later one (identical bodies on the 11-22 heads):
   -- either being live is right; the marker proves that body is.
   ('bw_chat_preview', '192', '194', '''New message'''),
