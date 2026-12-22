@@ -59,7 +59,7 @@ test('@smoke 60: a suggestion whose song didn’t load says so, not "no longer i
 
 test('@smoke 60: a repertoire that didn’t load says so, not "No songs in library"', async ({ app }) => {
   await setReadFaults(app, { songs: 'fail', setlists: 'fail' });
-  await openHubPage(app, 'Songs & setlists');
+  await push(app, { screen: 'repertoire' });
   const box = loadFailed(app, 'Could not load your songs and setlists');
   await expect(box).toBeVisible();
   await expect(button(app, 'Try again', box)).toBeVisible();

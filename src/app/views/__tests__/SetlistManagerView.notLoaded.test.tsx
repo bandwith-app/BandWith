@@ -183,4 +183,16 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     kept.read.mockResolvedValue(null);
   });
+
+  it('a kept copy on screen stays while a reread hangs, never a loader over it', async () => {
+    kept.read.mockResolvedValue({ songs: [song], setlists: [], savedAt: 1 });
+    const never = () => new Promise(() => {});
+    svc.getSongs.mockImplementation(never);
+    svc.getSetlists.mockImplementation(never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
+    expect(screen.getByText('Harbor Song')).toBeTruthy();
+    kept.read.mockResolvedValue(null);
+  });
 });

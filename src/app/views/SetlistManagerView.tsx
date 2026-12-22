@@ -331,7 +331,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const bandId = selectedBand?.id;
     // A late call for a band left behind (a song saved after a switch): not this screen's lists.
     if (!bandId || bandIdRef.current !== bandId) return;
-    setLoading(true);
+    // Lists already on screen stay there while they are read again.
+    const has = (what: 'songs' | 'setlists') => listOf.current[what] === bandId;
+    if (!has('songs') || !has('setlists')) setLoading(true);
     // Another band's lists never stay on screen while, or after, this one's fail to load.
     if ([listOf.current.songs, listOf.current.setlists].some((of) => of && of !== bandId)) {
       listOf.current = {};
@@ -347,13 +349,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // repertoire is there all the same (partner, 12-11).
     let answered = false;
     void asked.then(([a, b]) => (answered = !!a.data && !!b.data), () => undefined);
-    const has = { songs: listOf.current.songs === bandId, setlists: listOf.current.setlists === bandId };
-    const kept = has.songs && has.setlists ? null : await readRepertoire(user?.id, bandId);
+    const kept = has('songs') && has('setlists') ? null : await readRepertoire(user?.id, bandId);
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
-      if (!has.songs) setSongs(kept.songs);
-      if (!has.setlists) setSetlists(kept.setlists);
+      if (!has('songs')) setSongs(kept.songs);
+      if (!has('setlists')) setSetlists(kept.setlists);
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -376,7 +377,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const older = (missing.songs ? null : songsRes.error) || (missing.setlists ? null : setlistsRes.error);
     if (older && !isOfflineError(older)) {
       setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true, load: true });
-    } else setNotice((n) => (n?.load ? null : n));
+    } else if (songsRes.data && setlistsRes.data) setNotice((n) => (n?.load ? null : n));
     setLoading(false);
   };
 

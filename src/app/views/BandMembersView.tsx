@@ -51,7 +51,7 @@ import { personFirstName, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { ActionError } from '@/app/components/bw/SaveStatus';
+import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
@@ -170,16 +170,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
   useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
   // "Ask an admin" on a refused change (219): already in Members, so back to the list, where the admins are.
-  useEffect(() => {
-    const onAsk = (e: Event) => {
-      e.preventDefault();
-      runGuarded(() => {
-        setDetailId(null);
-        setMemberAlert(null);
-      });
-    };
-    window.addEventListener('bw-ask-admin', onAsk);
-    return () => window.removeEventListener('bw-ask-admin', onAsk);
+  const askAdminHere = useCallback(() => {
+    runGuarded(() => {
+      setDetailId(null);
+      setMemberAlert(null);
+    });
   }, []);
   const [members, setMembers] = useState<BandMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1214,7 +1209,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   if (hubShell) {
     return (
-      <>
+      <AskAdminHere.Provider value={askAdminHere}>
         <HubLayout
           data-testid="members-hub"
           title={t('Band members')}
@@ -1239,11 +1234,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         </HubLayout>
         {memberDetail}
         {memberOverlays}
-      </>
+      </AskAdminHere.Provider>
     );
   }
 
   return (
+    <AskAdminHere.Provider value={askAdminHere}>
     <motion.div
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
@@ -1290,5 +1286,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
       {memberOverlays}
     </motion.div>
+    </AskAdminHere.Provider>
   );
 };

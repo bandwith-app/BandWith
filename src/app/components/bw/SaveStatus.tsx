@@ -5,12 +5,12 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { SaveState } from '@/lib/saveAction';
 
-/** Members opens; when it is open already it takes the event (preventDefault) and shows its list (219). */
-const askAnAdmin = () => {
-  if (window.dispatchEvent(new Event('bw-ask-admin', { cancelable: true }))) {
-    window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } }));
-  }
-};
+/**
+ * What "Ask an admin" does inside a screen that lists the admins itself
+ * (Members, 219). Anywhere else the app opens Members.
+ */
+export const AskAdminHere = React.createContext<(() => void) | null>(null);
+const openMembers = () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } }));
 
 /**
  * An action that did not work, said next to its button (Dec 20 feedback
@@ -28,6 +28,7 @@ export const ActionError: React.FC<{
 }> = ({ message, onRetry, action, retrying, className }) => {
   const t = useT();
   // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
+  const askHere = React.useContext(AskAdminHere);
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     box.current?.scrollIntoView?.({ block: 'nearest' });
@@ -38,7 +39,7 @@ export const ActionError: React.FC<{
   const adminOnly = !action && [t('Only band admins can do this.'), t('Not saved: you’re not an admin anymore.')].some((m) => message.includes(m));
   const act = action
     ?? (adminOnly
-      ? { label: t('Ask an admin'), onClick: askAnAdmin }
+      ? { label: t('Ask an admin'), onClick: askHere ?? openMembers }
       : onRetry
         ? { label: t('Try again'), onClick: onRetry }
         : null);

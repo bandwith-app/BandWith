@@ -5,7 +5,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { ActionError } from '../SaveStatus';
+import { ActionError, AskAdminHere } from '../SaveStatus';
 
 afterEach(cleanup);
 
@@ -30,15 +30,17 @@ describe('ActionError and a permission refusal', () => {
 
   it('inside Members, which answers itself, nothing else is opened', () => {
     const seen = vi.fn();
-    const here = vi.fn((e: Event) => e.preventDefault());
+    const here = vi.fn();
     window.addEventListener('push-navigate', seen);
-    window.addEventListener('bw-ask-admin', here);
-    render(<ActionError message="Not saved. Only band admins can do this." />);
+    render(
+      <AskAdminHere.Provider value={here}>
+        <ActionError message="Not saved. Only band admins can do this." />
+      </AskAdminHere.Provider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Ask an admin' }));
     expect(here).toHaveBeenCalledTimes(1);
     expect(seen).not.toHaveBeenCalled();
     window.removeEventListener('push-navigate', seen);
-    window.removeEventListener('bw-ask-admin', here);
   });
 
   it('any other failure keeps Try again', () => {
