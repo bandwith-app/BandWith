@@ -77,6 +77,8 @@ export const SPOT_LOADING_MS = 30_000;
 export const SPOT_REST_MS = 3000;
 /** A list that is here but may be about to be read again, or to open a sheet: gone only after this. */
 export const SPOT_GRACE_MS = 2500;
+/** A list that could not be read is read again after this. */
+const SPOT_REREAD_MS = 3000;
 const TICK_MS = 100;
 
 /** Marks an element as a spot. */
@@ -109,6 +111,7 @@ const pages = new Map<symbol, { kind: SpotKind; scope?: string; loaded: boolean 
 const emit = () => listeners.forEach((l) => l());
 /** The urgent pop-up comes up by itself over the page: closing it is not touching the page. */
 const inPopup = (e: Event) => e.target instanceof Element && !!e.target.closest('[data-bw-urgent],[data-bw-urgent-backdrop]');
+const popupUp = () => !!document.querySelector('[data-bw-urgent]');
 const onTouch = (e: Event) => {
   if (!inPopup(e)) touched = true;
 };
@@ -188,11 +191,18 @@ export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise
   useEffect(() => {
     if (!at) return;
     let on = true;
-    void readNow.current().then((ok) => {
-      if (on && ok) setReadFor(at);
-    });
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // Failed, or another read took its place: once more, while it is asked for.
+    const go = () =>
+      void readNow.current().then((ok) => {
+        if (!on) return;
+        if (ok) setReadFor(at);
+        else again = setTimeout(go, SPOT_REREAD_MS);
+      });
+    go();
     return () => {
       on = false;
+      clearTimeout(again);
     };
   }, [at, key]);
   useSpotLoaded(kind, loaded && readFor >= want.current, scope);
@@ -268,7 +278,7 @@ function tick() {
   const ask = current;
   if (!ask) return stop();
   // The urgent pop-up has the page dimmed and the focus: the light waits until it is closed.
-  if (document.querySelector('[data-bw-urgent]')) {
+  if (popupUp()) {
     startedAt += TICK_MS;
     lastTop = null;
     return;
@@ -342,7 +352,12 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   show(first);
   TOUCHES.forEach((e) => window.addEventListener(e, mine, { capture: true, passive: true }));
   // Drawn again meanwhile (its list was read again): the new element is lit, and stays in sight.
+  // The urgent pop-up over it: nothing moves, and its two seconds wait until it is closed.
+  let left = SPOT_LIT_MS;
   const keep = setInterval(() => {
+    if (popupUp()) return;
+    left -= TICK_MS;
+    if (left <= 0) return turnOff?.();
     const els = lit.every((el) => el.isConnected) ? lit : again();
     if (!els.length) return;
     const redrawn = els !== lit;
@@ -352,10 +367,8 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     // The one with the focus went away with the old drawing.
     if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
   }, TICK_MS);
-  const end = setTimeout(() => turnOff?.(), SPOT_LIT_MS);
   turnOff = () => {
     clearInterval(keep);
-    clearTimeout(end);
     TOUCHES.forEach((e) => window.removeEventListener(e, mine, true));
     lit.forEach(dark);
     lit = [];
@@ -373,7 +386,9 @@ function coverAt(el: HTMLElement, x: number, y: number): DOMRect | null {
     if (/fixed|sticky|absolute/.test(getComputedStyle(hit).position)) bar = hit;
     hit = hit.parentElement;
   }
-  return bar.getBoundingClientRect();
+  const r = bar.getBoundingClientRect();
+  // Over the whole page (a sheet, a scrim): scrolling can't get out from under it.
+  return r.height >= window.innerHeight * 0.9 ? null : r;
 }
 
 function scrollerOf(el: HTMLElement): HTMLElement | null {

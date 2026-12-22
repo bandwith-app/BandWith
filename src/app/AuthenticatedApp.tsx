@@ -1093,6 +1093,8 @@ export default function AuthenticatedApp() {
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
+    // Answered now: the spot another notification asked for must not light behind the sheet.
+    clearSpot();
     // UX audit B-16: opening the sheet is not an answer. The invite leaves
     // the bell's number, and keeps "Needs your answer" (and its pop-up on the
     // next launch) until it is answered; the sheet marks it read then.

@@ -262,6 +262,67 @@ describe('spotlight', () => {
     expect(document.activeElement?.textContent).toBe('b');
   });
 
+  it('the urgent pop-up comes up while it is lit: the page stays put, and its time goes on once closed', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    const page = (popup: boolean) => (
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('todo', 'a')}>a</b></div>
+        {popup && <div id="scrim" style={{ position: 'fixed' }} data-bw-urgent-backdrop="" />}
+        {popup && <div data-bw-urgent="" />}
+      </>
+    );
+    const view = render(page(false));
+    const scroller = document.getElementById('scroller')!;
+    const item = document.getElementById('item')!;
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+    });
+    item.getBoundingClientRect = () => rect(1500 - y, 60);
+    item.scrollIntoView = () => { y = 1530 - H / 2; };
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = () => {
+      const scrim = document.getElementById('scrim');
+      if (scrim) scrim.getBoundingClientRect = () => rect(0, H);
+      return scrim ?? item;
+    };
+    try {
+      act(() => askSpot({ kind: 'todo', id: 'a' }));
+      await wait(700);
+      const at = 1500 - y;
+      expect(lit()).toEqual(['a']);
+      view.rerender(page(true));
+      await wait(4000);
+      expect(1500 - y).toBe(at);
+      view.rerender(page(false));
+      await wait(500);
+      expect(1500 - y).toBe(at);
+      expect(lit()).toEqual(['a']);
+      await wait(SPOT_LIT_MS);
+      expect(lit()).toEqual([]);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
+  it('a list that could not be read is read again, and then says it is gone', async () => {
+    let ok = false;
+    const Files = () => {
+      useSpotRead('files', true, async () => ok);
+      return null;
+    };
+    render(<Files />);
+    act(() => askSpot({ kind: 'files', parts: ['x'] }));
+    await wait(1000);
+    ok = true;
+    await wait(2500); // its answer is drawn once this wait ends
+    await wait(SPOT_GRACE_MS + 300);
+    expect(said).toEqual(['This file is no longer there.']);
+  });
+
   it('a row drawn inside a button: focus goes to the button', async () => {
     render(<button type="button" id="open"><span {...spot('lineup', 'u1')}>Marta C.</span></button>);
     act(() => askSpot({ kind: 'lineup', id: 'u1' }));
