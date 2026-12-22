@@ -4,7 +4,7 @@
  * Every change is idempotent (the note's own id), so sending one twice is
  * harmless. Kept per user under `bw:`.
  */
-import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
+import { isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
 
 /** What an edit is made on (final audit M6): only what it changed is sent. */
@@ -246,14 +246,14 @@ export function dismissRejected(userId: string, keyOrId: string) {
  * renewed). Anything else (not allowed, the note gone, invalid) is final.
  */
 export function isRetryableWriteError(error: unknown, status?: number): boolean {
-  if (isOfflineError(error)) return true;
+  if (isOfflineError(error) || isNoAnswer(error)) return true;
   const e = (error && typeof error === 'object' ? error : {}) as { status?: unknown; code?: unknown; message?: unknown };
   const http = Number(status ?? e.status);
   if (http === 401 || http === 408 || http === 425 || http === 429 || http >= 500) return true;
   const code = e.code == null ? '' : String(e.code);
   // SQLSTATE: connection, rollback (serialization, deadlock), resources, operator intervention (timeouts).
   // PGRST000–003: PostgREST could not reach its database (an outage, also without a status).
-  if (code === 'PGRST301' || isServerUnreachable(e) || /^(08|40|53|57)[0-9A-Z]{3}$/.test(code)) return true;
+  if (code === 'PGRST301' || isServerUnreachable(e) || isAnsweredLate(e) || /^(08|40|53|57)[0-9A-Z]{3}$/.test(code)) return true;
   const msg = String(e.message ?? '').toLowerCase();
   return msg.includes('jwt expired') || msg.includes('timed out') || msg.includes('timeout');
 }
@@ -415,7 +415,7 @@ export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
       }
       const { error, status } = await send(api, op);
       // No signal: everything would fail, stop here.
-      if (error && isOfflineError(error)) break;
+      if (error && (isOfflineError(error) || isNoAnswer(error))) break;
       if (error && isRetryableWriteError(error, status)) {
         failedAgain(userId, id);
         held.add(id);

@@ -145,6 +145,7 @@ import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
+import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
@@ -5943,7 +5944,8 @@ export default function AuthenticatedApp() {
               () => void navigateToEvent(savedId, date),
             ));
           }
-        } else if (isOfflineError(error)) {
+        } else if (isOfflineError(error) || isNoAnswer(error)) {
+          // It may be on the server: kept under the same id, never sent again as another gig.
           await saveEventOffline(false);
           closeWizard();
           return true;

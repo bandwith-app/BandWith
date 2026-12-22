@@ -22,7 +22,7 @@
  */
 import { getSafeUser } from './supabase';
 import { sendMessage, chatErrorMessage, type Message } from './services/chats';
-import { isOfflineError } from './offline/networkErrors';
+import { isNoAnswer, isOfflineError } from './offline/networkErrors';
 import { readChatOutbox, readChatOutboxAll, writeChatOutbox, deleteChatOutboxEntry, type ChatOutboxEntry } from './offline/storage';
 
 export type ChatOutboxItem = ChatOutboxEntry;
@@ -298,7 +298,7 @@ export function flushChatOutbox(
           break;
         }
         // No connection: everything waits for the network.
-        if (isOfflineError(error)) { stop = true; break; }
+        if (isOfflineError(error) || isNoAnswer(error)) { stop = true; break; }
         if (tries >= CHAT_FLUSH_TRIES) { held.add(item.chatId); break; }
         await pause(backoff[Math.min(tries - 1, backoff.length - 1)] ?? 0);
       }

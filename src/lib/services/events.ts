@@ -7,7 +7,7 @@ import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateField
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { t } from '@/lib/i18n';
-import { isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
+import { errorFrom, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
 // Types
@@ -559,7 +559,7 @@ export const createPersonalGig = async (
     if (memberError && (memberError as { code?: string }).code !== '23505') {
       console.error('Failed to create personal gig event_member record, rolling back:', memberError);
       await supabase.from('events').delete().eq('id', newEvent.id);
-      throw new Error(`Failed to save earnings tracker record: ${memberError.message}`);
+      throw errorFrom(memberError, `Failed to save earnings tracker record: ${memberError.message}`);
     }
 
     return { data: { ...newEvent, ...privateFieldsOf(eventPayload as any) }, error: null };

@@ -44,6 +44,22 @@ describe('PersonalGigModal: one id for every attempt at a new gig', () => {
   });
 });
 
+describe('PersonalGigModal: the answer lost, said in the phone’s language (iPhone)', () => {
+  it('kept under the id it was sent with: saving it again would make a second gig', async () => {
+    m.create.mockReset().mockResolvedValue({ data: null, error: Object.assign(new Error('TypeError: La connessione di rete è stata persa.'), { cause: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' } }) });
+    m.enqueue.mockReset().mockResolvedValue('q3');
+    const onClose = vi.fn();
+    const { container } = render(
+      <PersonalGigModal isOpen onClose={onClose} userId="u1" initialData={{ title: 'Solo set', eventDate: '2099-01-10' } as any} />,
+    );
+    await act(async () => {
+      fireEvent.submit(container.ownerDocument.querySelector('form')!);
+    });
+    await waitFor(() => expect(m.enqueue).toHaveBeenCalledWith('create_event', expect.objectContaining({ clientId: m.create.mock.calls[0][0].id }), expect.any(String), { owner: 'u1' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+});
+
 describe('PersonalGigModal: an earlier change of the gig still waits', () => {
   it('the new one goes behind it, not straight to the server', async () => {
     m.waiting = true;

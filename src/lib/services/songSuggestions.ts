@@ -1,6 +1,6 @@
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
-import { isOfflineError } from '../offline/networkErrors';
+import { isNoAnswer, isOfflineError } from '../offline/networkErrors';
 import { queueLiveOp } from '../liveOutbox';
 import { wordsNotKeptError } from '../notKept';
 import { newLocalId, sessionUserId } from '../sessionUser';
@@ -139,7 +139,7 @@ export async function suggestSongChange(input: {
   } catch (error: any) {
     // No signal (a venue, a basement): kept on this phone, sent when back online.
     // Re-read now: a tab switched to another account meanwhile queues nothing.
-    const me = row && owner && isOfflineError(error) ? await sessionUserId() : null;
+    const me = row && owner && (isOfflineError(error) || isNoAnswer(error)) ? await sessionUserId() : null;
     if (row && me && me === owner) {
       // The device full: not kept, and it says so (the sheet stays with the words, final audit M7).
       const content = JSON.stringify(row);

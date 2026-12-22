@@ -26,9 +26,12 @@ export function inviteFees(typed: Record<string, number>, feeTbd: boolean, now?:
 }
 
 /** The saved fees of an event, by user id. Null: could not be read. */
-export async function savedFees(eventId: string): Promise<Record<string, number> | null> {
+export const savedFees = (eventId: string): Promise<Record<string, number> | null> => readFees(eventId).catch(() => null);
+
+/** The same, throwing why they could not be read. */
+export async function readFees(eventId: string): Promise<Record<string, number>> {
   const { data, error } = await getEventMemberMoney([eventId]);
-  if (error) return null;
+  if (error) throw error;
   return Object.fromEntries(data.filter((r) => r.fee).map((r) => [r.user_id, Number(r.fee)]));
 }
 

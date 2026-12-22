@@ -466,14 +466,14 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
     if (payload.stage) {
       await step('stage', async () => {
         const error = await persistComposerStage(eventId, bandId, { stage: payload.stage, createRider: false }, gig);
-        if (error) throw new Error(error);
+        if (error) throw error;
       });
     }
     if (payload.createRider) {
       await step('rider', async () => {
         if (await hasRider(eventId)) return;
         const error = await persistComposerStage(eventId, bandId, { stage: null, createRider: true }, gig);
-        if (error) throw new Error(error);
+        if (error) throw error;
       });
     }
   }
@@ -540,7 +540,11 @@ const mergeTasks = (first: QueuedTasks, later: QueuedTasks): QueuedTasks => {
     if (!was) return d;
     const { id, ...given } = d;
     // What the form does not know (undefined, its notes: null) stays as it was.
-    return { ...was, ...Object.fromEntries(Object.entries(given).filter(([k, v]) => v !== undefined && !(k === 'notes' && v === null))), clientId: id } as EventTaskDraft;
+    const now = { ...was, ...Object.fromEntries(Object.entries(given).filter(([k, v]) => v !== undefined && !(k === 'notes' && v === null))), clientId: id } as EventTaskDraft;
+    const said = (x: EventTaskDraft) => ({ title: x.title.trim(), people: [...(x.assigneeIds ?? (x.assignedTo ? [x.assignedTo] : []))].sort().join(), required: !!x.required, notes: x.notes?.trim() || '' });
+    const [before, after] = [said(was), said(now)];
+    const edited = (Object.keys(after) as (keyof typeof after)[]).filter((k) => was.edited?.includes(k) || before[k] !== after[k]);
+    return edited.length ? { ...now, edited } : now;
   });
   const again = new Set(edited.map((d) => d.clientId));
   const drafts = [...first.drafts.filter((d) => !d.clientId || (!shown.has(d.clientId) && !again.has(d.clientId))), ...edited];

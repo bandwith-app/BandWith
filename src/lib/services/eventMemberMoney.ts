@@ -7,6 +7,7 @@
  * fees go through bw_save_event_lineup() (a client upsert would have to read
  * the fee column).
  */
+import { errorFrom } from '@/lib/offline/networkErrors';
 import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
 
@@ -51,10 +52,10 @@ export async function getEventMemberMoney(
     let q = supabase.from('event_members').select('event_id, user_id, fee, paid_at');
     q = eventIds ? q.in('event_id', eventIds) : q.eq('user_id', user?.id ?? '');
     const legacy = await q;
-    if (legacy.error) return { data: [], error: new Error(legacy.error.message) };
+    if (legacy.error) return { data: [], error: errorFrom(legacy.error) };
     return { data: (legacy.data || []).map((r: any) => ({ event_id: r.event_id, user_id: r.user_id, fee: r.fee == null ? null : Number(r.fee), paid_at: r.paid_at ?? null })), error: null };
   }
-  if (error) return { data: [], error: new Error((error as { message?: string }).message) };
+  if (error) return { data: [], error: errorFrom(error as { message?: string }) };
   const rows = (Array.isArray(data) ? data : []).map((r: any) => ({
     event_id: r.event_id,
     user_id: r.user_id,
@@ -115,9 +116,9 @@ export async function saveEventLineup(eventId: string, rows: LineupRow[]): Promi
     const legacy = await supabase
       .from('event_members')
       .upsert(payload.map((r) => ({ ...r, event_id: eventId })), { onConflict: 'event_id,user_id' });
-    return { error: legacy.error ? new Error(legacy.error.message) : null };
+    return { error: legacy.error ? errorFrom(legacy.error) : null };
   }
-  return { error: error ? new Error(error.message) : null };
+  return { error: error ? errorFrom(error) : null };
 }
 
 /** Admins: stamps paid_at on everyone owed (confirmed, a fee above 0, unpaid: 186). */

@@ -1103,7 +1103,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [heroUnderBar, heroFg]);
 
   // Only real event_members rows: no invented "Member N" rows or even splits.
-  const resolvedMembers: ResolvedMember[] = dbMembers || [];
+  // My yes given on this page counts at once (it stays open on it, case 77), on the lineup it was given
+  // over: read again (the server's live update), the lineup stands. Not one waiting for the signal.
+  const [saidYesOver, setSaidYesOver] = useState<ResolvedMember[] | null>(null);
+  const myYesCounts = !!dbMembers && saidYesOver === dbMembers && userResponse === 'accepted' && !rsvpWaiting && !!currentUserId;
+  const resolvedMembers: ResolvedMember[] = useMemo(
+    () => (myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || []),
+    [dbMembers, myYesCounts, currentUserId],
+  );
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
   // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
@@ -1760,6 +1767,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (onAccept && !isSubmitting) {
       haptic.confirm();
       setIsSubmitting(true);
+      setSaidYesOver(dbMembers);
       try {
         // Case 77: the page stays open on the answer (it closed right after ACCEPT);
         // a refused one goes back to the question, with its error (271).
@@ -1794,6 +1802,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const handleRespond = async (status: RsvpStatus) => {
     if (status === 'declined') haptic.delete();
     else haptic.confirm();
+    setSaidYesOver(status === 'confirmed' ? dbMembers : null);
     if (onRespond) {
       await onRespond(status);
       return;
