@@ -33,6 +33,7 @@ import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
 import { isDemoMode, supabase } from "@/lib/supabase";
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getPermissions, type UserRole } from "@/lib/permissions";
 import {
   useEvents,
@@ -913,17 +914,17 @@ export default function AuthenticatedApp() {
     if (!isNative || notificationsLoading) return;
     let cancelled = false;
     getUnreadCount().then(({ data }) => {
-      if (!cancelled && data !== null) syncAppBadge(data);
+      if (!cancelled && data !== null && isDeviceAccount(user?.id)) syncAppBadge(data);
     });
     return () => { cancelled = true; };
-  }, [isNative, notificationsLoading, realNotifications]);
+  }, [isNative, notificationsLoading, realNotifications, user?.id]);
   useEffect(() => {
     if (!isNative) return;
     const sub = App.addListener("resume", () => {
-      getUnreadCount().then(({ data }) => { if (data !== null) syncAppBadge(data); });
+      getUnreadCount().then(({ data }) => { if (data !== null && isDeviceAccount(user?.id)) syncAppBadge(data); });
     });
     return () => { void sub.then((h) => h.remove()); };
-  }, [isNative]);
+  }, [isNative, user?.id]);
 
   // Check for initial unread event invite or rehearsal poll on mount (small non-intrusive pop up, prompt once per session)
   const hasPromptedInitialNotifs = useRef(false);
