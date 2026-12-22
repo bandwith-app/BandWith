@@ -182,6 +182,15 @@ describe('a quote notification lights what it is about', () => {
     expect(lit()[0]).toMatch(/Can you do two sets\?/);
   });
 
+  it('the accepted card is dark: its outline goes around it, where it shows', async () => {
+    mocks.state.mockResolvedValue(read(link({ status: 'accepted', accepted_at: at(5), accepted_name: 'Jordan Lee' })));
+    ask('answer');
+    show();
+    await wait(600);
+    expect(lit()).toHaveLength(1);
+    expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot-around');
+  });
+
   it('about another quote still loading: nothing of this one is lit', async () => {
     mocks.state.mockResolvedValue(read(link({ status: 'discussing' })));
     show();
