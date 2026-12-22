@@ -31,6 +31,7 @@ import {
   withDeviceChanges,
   type BandFile,
 } from '@/lib/services/bandFiles';
+import { spot, useSpotLoaded } from '@/lib/spotlight';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 /**
@@ -138,6 +139,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   useEffect(() => {
     void load();
   }, [load, online]);
+
+  // "2 new band files" lights them; one deleted since is said to be gone (never from a saved copy).
+  useSpotLoaded('files', loaded && !cached);
 
   // Above an event already open in the trailing pane (open Duo, iPad), and the profile
   // editor that is back there a moment later, with Settings (a notification's Back).
@@ -293,9 +297,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         {files.length > 0 && (
           <ul className="flex flex-col gap-2">
             {files.map((f) => (
-              <li key={f.id} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
+              <li key={f.id} {...spot('files', null, f.id)} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
                 <button
                   type="button"
+                  data-spot-focus
                   onClick={() => void open(f)}
                   disabled={!online}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-11 text-left disabled:opacity-60"

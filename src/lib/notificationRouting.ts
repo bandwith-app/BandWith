@@ -73,7 +73,8 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
   }
   if (target.screen === 'finance') return str(d.transaction_id) ? spotOf('transaction', d.transaction_id) : undefined;
   if (target.screen === 'bandFiles') {
-    const parts = Array.isArray(d.files) ? d.files.map(String).filter(Boolean) : [];
+    // 301: [{ id, name }].
+    const parts = Array.isArray(d.files) ? d.files.map((f) => str((f as { id?: unknown } | null)?.id)).filter((id): id is string => !!id) : [];
     return parts.length ? spotOf('files', undefined, { parts }) : undefined;
   }
   if (target.screen === 'bandMembers') return kind === 'member_joined' && str(d.member_user_id) ? spotOf('member', d.member_user_id) : undefined;

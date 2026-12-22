@@ -1099,7 +1099,7 @@ const insertAnswerNotices = async (rows: Record<string, any>[], answerRequest?: 
 /** The answer a notice is for (265's request id): told once. */
 export interface AnswerNoticeOnce { answerRequest?: string }
 /** With the note written with the answer, when there is one. */
-type AnswerNoticeWithNote = AnswerNoticeOnce & { note?: string };
+type AnswerNoticeWithNote = AnswerNoticeOnce & { note?: string; /** Who answered: their lineup row is the spot to light. */ memberUserId?: string };
 
 /** A member's note under the notice's own line (cases 115, 116). */
 const withNote = (body: string, note?: string) => (note ? `${body}\n“${note}”` : body);
@@ -1147,6 +1147,7 @@ export const notifyEventResponse = async (
         event_title: eventTitle,
         event_type: eventType,
         member_name: memberName,
+        ...(once.memberUserId ? { member_user_id: once.memberUserId } : {}),
         response,
         alternative_date: alternativeDate,
         subtitle,
@@ -1223,7 +1224,7 @@ export const notifyAdminsOfAnswer = async (
   try {
     const recipients = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
-    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response, undefined, once);
+    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response, undefined, { ...once, memberUserId });
   } catch (error: any) {
     return { error };
   }
@@ -1264,6 +1265,7 @@ export const notifyMemberDeclined = async (
         event_title: eventTitle,
         event_date: eventDate,
         member_name: memberName,
+        member_user_id: memberUserId,
         response: 'declined',
         ...(trimmed ? { note: trimmed } : {}),
         subtitle: `Gig · ${eventTitle}`,
@@ -1304,7 +1306,7 @@ export const notifyMemberNote = async (
       title: `Note from ${memberName}${day ? ` · ${day}` : ''}`,
       body: `“${note}”\n${status === 'confirmed' ? 'Going' : "Can't make it"}: ${eventTitle}`,
       band_id: bandId,
-      data: { kind: 'answer_note', event_id: eventId, event_title: eventTitle, event_date: eventDate, member_name: memberName, note, subtitle: eventTitle },
+      data: { kind: 'answer_note', event_id: eventId, event_title: eventTitle, event_date: eventDate, member_name: memberName, member_user_id: memberUserId, note, subtitle: eventTitle },
       read: false,
     })), once.answerRequest);
     if (error) throw error;
@@ -1345,6 +1347,7 @@ export const notifyMemberDroppedOut = async (
         event_title: eventTitle,
         event_date: eventDate,
         member_name: memberName,
+        member_user_id: memberUserId,
         // 'dropout' keeps the translator's dropout line (273); it marks the note as the answer's.
         ...(once.note ? { note: once.note, response: 'dropout' } : {}),
         subtitle,

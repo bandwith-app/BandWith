@@ -208,8 +208,8 @@ describe('the role for admin-only notices is the one in their own band (Codex r3
 // b8 12-20 (migration 301): the two new notices.
 describe('new band files and a poll cancelled', () => {
   it('"2 new band files" opens the band files page, for its band', () => {
-    const target = notificationTarget('band_files_added', { band_id: 'b1', files: ['Rider 2027.pdf'] });
-    expect(target).toEqual({ screen: 'bandFiles', focus: { kind: 'files', parts: ['Rider 2027.pdf'] } });
+    const target = notificationTarget('band_files_added', { band_id: 'b1', files: [{ id: 'f1', name: 'Rider 2027.pdf' }] });
+    expect(target).toEqual({ screen: 'bandFiles', focus: { kind: 'files', parts: ['f1'] } });
     expect(notificationTargetLabel(target!)).toBe('Open band files');
   });
 

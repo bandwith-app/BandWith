@@ -1,4 +1,5 @@
 import React from 'react';
+import { askSpot, type SpotFocus } from '@/lib/spotlight';
 import { Calendar, FileText, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
@@ -70,6 +71,12 @@ const weekday = (raw?: string | null) => {
   return isNaN(d.getTime()) ? '' : dateName(d, { weekday: 'short' });
 };
 
+/** Opens the gig's page on the exact spot, lit (as its notification does). */
+const openAt = (eventId: string, focus: SpotFocus, open: () => void) => {
+  open();
+  askSpot(focus, { scope: eventId });
+};
+
 interface RowView {
   icon: React.ReactNode;
   title: string;
@@ -111,7 +118,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Answer'),
-        onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
+        onAction: () => openAt(item.event.id, { kind: 'answer' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
       };
     case 'hold':
       return {
@@ -231,7 +238,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
-        onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
+        onAction: () => openAt(item.event.id, { kind: 'lineup' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
       };
     case 'residency_end':
       return {

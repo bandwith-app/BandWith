@@ -32,7 +32,7 @@ export type SpotKind =
   | 'todo' // id: the to-do
   | 'lineup' // id: the musician's user id
   | 'sub' // id: the deputy request
-  | 'details' // time, place, date, name; parts: what changed
+  | 'details' // parts: what changed ('date', 'time', 'load-in / soundcheck', 'venue', 'title')
   | 'notes' // the notes for the band
   | 'sessionNotes' // what a rehearsal session wrote down
   | 'rider' // the venue's answer
@@ -44,7 +44,7 @@ export type SpotKind =
   | 'transaction'
   | 'quote' // id: 'answer' | 'message' | 'viewed'
   // The band.
-  | 'files' // parts: the file names
+  | 'files' // parts: the files' ids
   | 'member'; // id: the member's user id
 
 export interface SpotFocus {
@@ -167,7 +167,7 @@ export function useSpotLoaded(kind: SpotKind, loaded: boolean, scope?: string | 
 export function spotGoneLine(kind: SpotKind): string {
   switch (kind) {
     case 'todo':
-      return t('This to-do is no longer there.');
+      return t('This task is no longer there.');
     case 'song':
       return t('This song is no longer in the repertoire.');
     case 'setlist':
@@ -211,7 +211,8 @@ function spotElements(ask: { kind: SpotKind; id?: string; parts?: string[]; scop
   const roots: ParentNode[] = ask.scope
     ? [...document.querySelectorAll<HTMLElement>('[data-spot-scope]')].filter((r) => r.dataset.spotScope === ask.scope)
     : [document];
-  const all = roots.flatMap((r) => [...r.querySelectorAll<HTMLElement>(`[data-spot="${ask.kind}"]`)]).filter(onScreen);
+  const mark = `[data-spot="${ask.kind}"]`;
+  const all = roots.flatMap((r) => [...(r instanceof HTMLElement && r.matches(mark) ? [r] : []), ...r.querySelectorAll<HTMLElement>(mark)]).filter(onScreen);
   const own = all.filter((el) => (ask.id ? el.dataset.spotId === ask.id : !el.dataset.spotId));
   const parts = own.filter((el) => el.dataset.spotPart && ask.parts?.includes(el.dataset.spotPart));
   if (parts.length) return parts;
