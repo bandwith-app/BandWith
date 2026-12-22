@@ -53,8 +53,11 @@ export interface EventTaskDraft {
    * not add it twice (Codex #297).
    */
   clientId?: string;
-  /** Changed while its gig waited to be sent: written also on the row an earlier try made. */
-  edited?: boolean;
+  /**
+   * What was changed while its gig waited to be sent: written also on the row an earlier try made,
+   * and only that (someone else may have changed the rest since).
+   */
+  edited?: ('title' | 'people' | 'required' | 'notes')[];
 }
 
 const newId = (): string =>
@@ -246,11 +249,13 @@ export async function syncEventTasks(
     let { error } = await write(rows);
     if (before291(error)) ({ error } = await write(rows.map(withoutPeople)));
     if (error) return { error: asError(error, t('Could not save the tasks.')) };
-    for (const [i, { id, event_id: _event, is_completed: _done, due_date: _due, ...row }] of rows.entries()) {
-      if (!added[i].edited) continue;
-      const put = (r: Record<string, unknown>) => supabase.from('rehearsal_tasks').update(r).eq('id', id);
-      let { error: editError } = await put(row);
-      if (before291(editError)) ({ error: editError } = await put(withoutPeople(row)));
+    for (const [i, { id, title, assignee_ids, assigned_to, required, notes }] of rows.entries()) {
+      const edited = added[i].edited ?? [];
+      const patch = Object.assign({}, ...edited.map((k) => ({ title: { title }, people: { assignee_ids, assigned_to }, required: { required }, notes: { notes } })[k]));
+      const put = async (r: Record<string, unknown>) =>
+        Object.keys(r).length > 0 ? await supabase.from('rehearsal_tasks').update(r).eq('id', id) : { error: null };
+      let { error: editError } = await put(patch);
+      if (before291(editError)) ({ error: editError } = await put(withoutPeople(patch)));
       if (editError) return { error: asError(editError, t('Could not save the tasks.')) };
     }
   }

@@ -541,3 +541,16 @@ it('a to-do already on the server, renamed while its gig waited: the new name is
   expect(s.t.rehearsal_tasks.map((x) => [x.title, !!x.is_completed])).toEqual([['Rent PA and lights', true], ['Book the big van', false]]);
   expect(await q.getPendingMutations()).toEqual([]);
 });
+
+it('…and only what was changed here goes on it: who it was given to, Required and the note someone else added stay', async () => {
+  const pa = { clientId: 'task-pa', title: 'Rent PA' };
+  const van = { clientId: 'task-van', title: 'Book van' };
+  await landed({ tasks: { drafts: [pa, van], originalIds: [], eventDate: '2027-01-23' } });
+  const theirs = { assignee_ids: ['mia'], assigned_to: 'mia', required: true, notes: 'Ask Guitar Center' };
+  s.t.rehearsal_tasks = [{ id: 'task-pa', title: 'Rent PA', ...theirs }, { id: 'task-van', title: 'Book the big van', notes: 'By Friday' }];
+  // Two edits: the first one's change is still sent after the second.
+  await edit({}, todos([], ['task-pa', 'task-van'], [{ id: 'task-pa', title: 'Rent PA and lights' }, { id: 'task-van', title: 'Book van' }]));
+  await edit({}, { tasks: { drafts: [{ id: 'task-pa', title: 'Rent PA and lights' }, { id: 'task-van', title: 'Book van', assigneeIds: ['leo'] }], originalIds: ['task-pa', 'task-van'], eventDate: '2027-01-23' } });
+  await pass();
+  expect(s.t.rehearsal_tasks).toMatchObject([{ title: 'Rent PA and lights', ...theirs }, { title: 'Book the big van', assignee_ids: ['leo'], assigned_to: 'leo', notes: 'By Friday' }]);
+});

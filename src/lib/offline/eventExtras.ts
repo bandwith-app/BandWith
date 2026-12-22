@@ -541,8 +541,10 @@ const mergeTasks = (first: QueuedTasks, later: QueuedTasks): QueuedTasks => {
     const { id, ...given } = d;
     // What the form does not know (undefined, its notes: null) stays as it was.
     const now = { ...was, ...Object.fromEntries(Object.entries(given).filter(([k, v]) => v !== undefined && !(k === 'notes' && v === null))), clientId: id } as EventTaskDraft;
-    const said = (x: EventTaskDraft) => JSON.stringify([x.title.trim(), [...(x.assigneeIds ?? (x.assignedTo ? [x.assignedTo] : []))].sort(), !!x.required, x.notes?.trim() || null]);
-    return said(now) === said(was) ? now : { ...now, edited: true };
+    const said = (x: EventTaskDraft) => ({ title: x.title.trim(), people: [...(x.assigneeIds ?? (x.assignedTo ? [x.assignedTo] : []))].sort().join(), required: !!x.required, notes: x.notes?.trim() || '' });
+    const [before, after] = [said(was), said(now)];
+    const edited = (Object.keys(after) as (keyof typeof after)[]).filter((k) => was.edited?.includes(k) || before[k] !== after[k]);
+    return edited.length ? { ...now, edited } : now;
   });
   const again = new Set(edited.map((d) => d.clientId));
   const drafts = [...first.drafts.filter((d) => !d.clientId || (!shown.has(d.clientId) && !again.has(d.clientId))), ...edited];

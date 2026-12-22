@@ -36,6 +36,13 @@ export const isOfflineError = (err: any): boolean => {
 };
 
 /**
+ * The other ways a request ends with no answer, as Safari and the app on iPhone say them. Only for what
+ * waits by itself (the queue): the screens word these their own way.
+ */
+export const isNoAnswer = (err: any): boolean =>
+  /network connection was lost|could not connect to the server|request timed out|network error|^aborterror/i.test(String(causeOf(err)?.message ?? ''));
+
+/**
  * PostgREST could not reach its database: PGRST000 (connect), 001 (connection
  * error), 002 (schema cache loading), 003 (pool timeout). The server's outage,
  * not a refusal of the request (every other PGRST code is about the request),

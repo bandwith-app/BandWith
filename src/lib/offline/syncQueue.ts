@@ -5,7 +5,7 @@ import {
   removeOfflineItem,
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
-import { causeOf, isOfflineError, isServerUnreachable } from './networkErrors';
+import { causeOf, isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
@@ -785,7 +785,7 @@ export const isTransientSyncError = (error: any): boolean => {
   if (code && code.startsWith('PGRST')) return false;
   const status = Number(err?.status);
   if (status === 401 || status === 408 || status === 429 || status >= 500) return true;
-  return isOfflineError(error);
+  return isOfflineError(error) || isNoAnswer(error);
 };
 
 /** Extras still to save for an event whose row is on the server now. */

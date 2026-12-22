@@ -8,20 +8,24 @@ import { EMPTY_STAGE } from '@/lib/stagePlot';
 
 type Row = Record<string, unknown>;
 const s = vi.hoisted(() => ({
-  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, error: {} as Record<string, unknown>,
+  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, answer: false, error: {} as Record<string, unknown>,
 }));
 vi.mock('@/lib/supabase', () => {
   const key: Record<string, string[]> = { event_members: ['event_id', 'user_id'], event_stage: ['event_id'], setlist_songs: ['setlist_id', 'song_id'] };
   const same = (t: string, a: Row, b: Row) => (key[t] ?? ['id']).every((k) => a[k] !== undefined && a[k] === b[k]);
-  /** The signal is gone from request `cut` on: the request never arrives. */
-  const lost = (name: string) => (s.calls.push(name) > s.cut ? { data: null, error: { ...s.error }, status: 0 } : null);
+  /** The signal is gone from request `cut` on, and nothing arrives; or (`answer`) only that one's answer is lost. */
+  const lost = async <T,>(name: string, run: () => Promise<T>) => {
+    const at = s.calls.push(name) - 1;
+    const none = { data: null, error: { ...s.error }, status: 0 };
+    if (!s.answer) return at >= s.cut ? none : run();
+    const out = await run();
+    return at === s.cut ? none : out;
+  };
   let made = 0;
   const from = (t: string) => {
     const st: { op: string; v?: Row | Row[]; f: ((r: Row) => boolean)[]; one?: boolean; keep?: boolean } = { op: 'select', f: [] };
     const rows = () => (s.t[t] ??= []);
-    const run = async () => {
-      const gone = lost(`${t}.${st.op}`);
-      if (gone) return gone;
+    const run = () => lost(`${t}.${st.op}`, async () => {
       const hit = () => rows().filter((r) => st.f.every((g) => g(r)));
       let data: Row[];
       if (st.op === 'insert' || st.op === 'upsert') {
@@ -38,9 +42,11 @@ vi.mock('@/lib/supabase', () => {
         data = hit();
         if (st.op === 'update') data.forEach((r) => Object.assign(r, st.v));
         if (st.op === 'delete') s.t[t] = rows().filter((r) => !data.includes(r));
+        // Its songs go with a setlist, as in the database.
+        if (st.op === 'delete' && t === 'setlists') s.t.setlist_songs = (s.t.setlist_songs ?? []).filter((x) => !data.some((r) => r.id === x.setlist_id));
       }
       return { data: st.one ? (data[0] ?? null) : data, error: null, status: 200 };
-    };
+    });
     const q: unknown = new Proxy({}, {
       get: (_x, p: string) => {
         if (p === 'then') return (a: (v: unknown) => unknown, b: (e: unknown) => unknown) => run().then(a, b);
@@ -54,9 +60,7 @@ vi.mock('@/lib/supabase', () => {
     });
     return q;
   };
-  const rpc = async (name: string, a: Row) => {
-    const gone = lost(name);
-    if (gone) return gone;
+  const rpc = (name: string, a: Row) => lost(name, async () => {
     const ok = (data: unknown) => ({ data, error: null, status: 200 });
     const lineup = () => (s.t.event_members ??= []);
     if (name === 'bw_save_event_lineup') {
@@ -83,14 +87,14 @@ vi.mock('@/lib/supabase', () => {
       return ok({ result: 'saved' });
     }
     return ok([]);
-  };
+  });
   const me = { data: { user: { id: 'u1' } }, error: null };
   return {
     isDemoMode: false,
     getSafeUser: async () => me,
     supabase: {
       from, rpc,
-      functions: { invoke: async (name: string) => lost(name) ?? { data: {}, error: null } },
+      functions: { invoke: (name: string) => lost(name, async () => ({ data: {}, error: null })) },
       auth: {
         getUser: async () => me,
         getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }),
@@ -149,6 +153,13 @@ const kinds: Record<string, () => Promise<unknown>> = {
     onServer();
     await q.enqueueMutation('update_event', { eventId: GIG, updates: {}, extras: { tasks: { drafts: [{ id: TASK, title: 'Rent the PA', was: { title: 'Rent PA' } }], originalIds: [TASK, NEW], eventDate: DAY } } });
   },
+  'a gig edited while it waits': async () => {
+    await create({}, { tasks: { drafts: [{ title: 'Rent PA', clientId: TASK }], originalIds: [], eventDate: DAY }, invite });
+    await q.enqueueMutation('update_event', {
+      eventId: TEMP, updates: { start_time: '21:30' }, opened: { start_time: '20:00' },
+      extras: { lineup: [{ user_id: 'ann', fee: 90 }], lineupBase: ['leo', 'ann'], tasks: { drafts: [{ id: TASK, title: 'Rent the PA' }], originalIds: [TASK], eventDate: DAY } },
+    });
+  },
   'the fees': async () => {
     onServer();
     await q.enqueueMutation('update_event', { eventId: GIG, updates: { fee: 300 }, feeSave: { requestId: 'r1', expectedFee: 200, members: [{ user_id: 'leo', expected: 100, fee: 150 }] } });
@@ -170,13 +181,14 @@ const kinds: Record<string, () => Promise<unknown>> = {
 };
 const outages: Record<string, Row> = {
   'no signal': { message: 'TypeError: Failed to fetch', code: '', details: '', hint: '' },
+  'no signal, as an iPhone says it': { message: 'TypeError: The network connection was lost.', code: '', details: '', hint: '' },
   'the server can’t reach its database': { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' },
 };
 
 const pass = async (cut = Infinity) => { s.calls = []; s.cut = cut; await q.processSyncQueue(undefined, { force: true }); };
 const start = async (kind: string) => {
   localStorage.clear();
-  Object.assign(s, { t: {}, calls: [], cut: Infinity });
+  Object.assign(s, { t: {}, calls: [], cut: Infinity, answer: false });
   vi.resetModules();
   q = await import('../syncQueue');
   q.setOfflineQueueUser('u1');
@@ -197,9 +209,12 @@ describe.each(Object.keys(outages))('%s', (outage) => {
     expect(steps.length).toBeGreaterThan(0);
 
     const wrong: string[] = [];
-    for (let cut = 0; cut < steps.length; cut++) {
-      const at = `${cut + 1}. ${steps[cut]}`;
+    for (let i = 0; i < steps.length * 2; i++) {
+      const cut = i % steps.length;
+      const answer = i >= steps.length;
+      const at = `${cut + 1}. ${steps[cut]}${answer ? ' (its answer)' : ''}`;
       await start(kind);
+      s.answer = answer;
       await pass(cut);
       const { readRefusedLiveOps } = await import('@/lib/liveOutbox');
       const counted = (await q.getPendingMutations()).filter((m) => m.retryCount > 0).map((m) => m.lastError);

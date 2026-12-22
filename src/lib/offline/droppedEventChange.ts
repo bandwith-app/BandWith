@@ -97,7 +97,11 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   // The to-dos added or renamed, whole: only the words typed here say what they were.
   const tasks = (p.extras?.tasks as QueuedEventExtras['tasks'])?.drafts.filter((d) => d.title?.trim() && (!d.id || d.title.trim() !== d.was?.title.trim())) ?? [];
   if (tasks.length) say(t('to-dos'), tasks.map((d) => d.title.trim()).join(', '));
-  const others = Object.keys(p.extras ?? {}).filter((k) => !(k === 'tasks' && tasks.length) && !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
+  // More than those: one taken out, or given to someone else.
+  const { drafts: allTasks = [], originalIds = [] } = (p.extras?.tasks as QueuedEventExtras['tasks']) ?? {};
+  const moreTasks = originalIds.some((id) => !allTasks.some((d) => d.id === id)) ||
+    allTasks.some((d) => d.id && d.assigneeIds && [...d.assigneeIds].sort().join() !== [...(d.was?.assigneeIds ?? [])].sort().join());
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(k === 'tasks' && tasks.length && !moreTasks) && !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
   if (p.extras?.subs) fields.push(t('subs not asked'));
   // All the rest was saved: only a notice was not sent.
