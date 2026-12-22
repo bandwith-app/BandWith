@@ -16,7 +16,7 @@ import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { SectionTitle } from './parts';
 import { kitCountsLine } from '@/app/components/gear/KitParts';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
-import { summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { summarizeKit, type GearKit, type KitSummary } from '@/lib/gearKits';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isTransientSyncError } from '@/lib/offline/syncQueue';
 import { isOfflineError } from '@/lib/offline/networkErrors';
@@ -25,7 +25,7 @@ import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/stora
 import { useAlive } from '@/lib/useAlive';
 import { GigPackingList } from './GigPackingList';
 import { useGigPacked } from './useGigPacked';
-import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
+import { loadGigKits, removeKitFromGig, addKitToGig, createKit, updateKit, type GigKits } from '@/lib/services/gearKits';
 import { KitEditorSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { isRefusal } from '@/lib/saveAction';
 import { useT } from '@/lib/i18n';
@@ -45,8 +45,9 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [makeRefused, setMakeRefused] = useState(false);
-  // A kit made here but not yet put on the gig (the link failed): a retry only links it.
-  const madeKitId = useRef<string | null>(null);
+  // A kit made here but without its items, or not yet on the gig: a retry goes on from there, never makes another.
+  // `itemIds` null: how many of them went in isn't known, so the kit is read first.
+  const made = useRef<{ kit: GearKit; itemIds: string[] | null; saved: string } | null>(null);
 
   const alive = useAlive();
   const myId = useOptionalAuth()?.user?.id ?? null;
@@ -95,7 +96,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     keep(f(gig.data));
     if (gig.open > 0) void load();
   };
-  const addForKit = useGearForKit(bandId, (item) => change((d) => ({ ...d, inventory: [...d.inventory.filter((i) => i.id !== item.id), item] })));
+  const addForKit = useGearForKit(bandId, data?.inventory ?? [], (item) => change((d) => ({ ...d, inventory: [...d.inventory.filter((i) => i.id !== item.id), item] })));
 
   useEffect(() => {
     now.current = { asked: 0, shown: 0, open: 0, data: null };
@@ -139,19 +140,24 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const makeKit = async (value: KitEditorValue): Promise<boolean> => {
     setMakeSaving(true);
     setMakeError(null);
-    let kitId = madeKitId.current;
-    if (!kitId) {
-      const made = await createKit(bandId, value.name, value.notes, value.itemIds);
-      if (made.error || !made.data) {
+    const before = made.current;
+    const asked = JSON.stringify(value);
+    if (before?.saved !== asked) {
+      if (before && !before.itemIds) await load();
+      const inKit = () => (now.current.data?.links ?? []).filter((l) => l.kit_id === before!.kit.id).sort((a, b) => a.position - b.position).map((l) => l.inventory_id);
+      const res = before
+        ? await updateKit(before.kit, value.name, value.notes, before.itemIds ?? inKit(), value.itemIds)
+        : await createKit(bandId, value.name, value.notes, value.itemIds);
+      if (res.data) made.current = { kit: res.data, itemIds: res.error ? null : value.itemIds, saved: res.error ? '' : asked };
+      if (res.error || !res.data) {
         setMakeSaving(false);
-        setMakeError(userMessage(made.error, t('Could not save the kit.')));
-        setMakeRefused(isRefusal(made.error));
+        setMakeError(userMessage(res.error, t('Could not save the kit.')));
+        setMakeRefused(isRefusal(res.error));
+        if (before && made.current === before) made.current = { ...before, itemIds: null, saved: '' };
         return false;
       }
-      kitId = made.data.id;
-      madeKitId.current = kitId;
     }
-    const linked = await addKitToGig(kitId, eventId);
+    const linked = await addKitToGig(made.current!.kit.id, eventId);
     setMakeSaving(false);
     if (linked.error) {
       // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
@@ -159,7 +165,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       setMakeError(userMessage(linked.error, t('Could not add the kit to the gig.')));
       return false;
     }
-    madeKitId.current = null;
+    made.current = null;
     setMaking(false);
     void load();
     return true;
@@ -208,7 +214,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           zIndex={120}
           onClose={() => {
             setMaking(false);
-            madeKitId.current = null;
+            made.current = null;
             if (makeError) void load();
             setMakeError(null);
             setMakeRefused(false);

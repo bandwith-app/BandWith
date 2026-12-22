@@ -354,12 +354,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     onRemoved: (item) => setItems((prev) => prev.filter((i) => i.id !== item.id)),
     onDone: () => setEditing(null),
   });
-  const addForKit = useGearForKit(bandId, (item) => putItems([item]));
+  const addForKit = useGearForKit(bandId, items, (item) => putItems([item]));
   const saving = isNew ? add.saving : persist.saving;
-  useEffect(() => {
-    if (!isNew) add.forget();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the form closes
-  }, [isNew]);
+  const forgetNew = useRef(add.forget);
+  forgetNew.current = add.forget;
+  // As the form closes, also with the page.
+  useEffect(() => (isNew ? () => forgetNew.current() : undefined), [isNew]);
 
   const formValid = !!form.name.trim() && !!form.category.trim();
   // 219: refused for good (the item is no longer theirs to change): the saved values, read-only.

@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 it('no answer, then changed: the first is taken away before the second goes', async () => {
-  const { result } = renderHook(() => useGearForKit('b1', vi.fn()));
+  const { result } = renderHook(() => useGearForKit('b1', [], vi.fn()));
   svc.create.mockResolvedValueOnce(lost);
   await expect(result.current.add(mic(4))).rejects.toThrow();
   await result.current.add(mic(5));
@@ -30,7 +30,7 @@ it('no answer, then changed: the first is taken away before the second goes', as
 });
 
 it('sent again as it was: the same item, nothing taken away; given up: taken away', async () => {
-  const { result } = renderHook(() => useGearForKit('b1', vi.fn()));
+  const { result } = renderHook(() => useGearForKit('b1', [], vi.fn()));
   svc.create.mockResolvedValueOnce(lost);
   await expect(result.current.add(mic(4))).rejects.toThrow();
   await result.current.add(mic(4));
@@ -41,4 +41,25 @@ it('sent again as it was: the same item, nothing taken away; given up: taken awa
   await expect(result.current.add(mic(6))).rejects.toThrow();
   result.current.forget();
   await waitFor(() => expect(svc.removeAll).toHaveBeenCalledWith([id(2)]));
+});
+
+it('found in the list since (it had been saved): it may be in a kit by now, and is never taken away', async () => {
+  const { result, rerender } = renderHook(({ items }) => useGearForKit('b1', items as never[], vi.fn()), { initialProps: { items: [] as unknown[] } });
+  svc.create.mockResolvedValueOnce(lost);
+  await expect(result.current.add(mic(4))).rejects.toThrow();
+  rerender({ items: [{ id: id(0), name: 'SM58' }] });
+  await result.current.add({ ...mic(1), name: 'Snare' });
+  result.current.forget();
+  expect(svc.removeAll).not.toHaveBeenCalled();
+});
+
+it('given up, then typed again while the delete is on its way: a new one, which that delete never takes', async () => {
+  const { result } = renderHook(() => useGearForKit('b1', [], vi.fn()));
+  svc.create.mockResolvedValueOnce(lost);
+  await expect(result.current.add(mic(4))).rejects.toThrow();
+  svc.removeAll.mockReturnValue(new Promise(() => undefined));
+  result.current.forget();
+  await result.current.add(mic(4));
+  expect(svc.removeAll).toHaveBeenCalledOnce();
+  expect(id(1)).not.toBe(id(0));
 });

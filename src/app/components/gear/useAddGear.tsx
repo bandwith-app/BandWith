@@ -60,6 +60,15 @@ interface Sending {
   lost?: boolean;
 }
 
+/**
+ * Which of these may be taken away. One that is in the list by now (read again since) can be in a
+ * kit already: it is the band's, and stays.
+ */
+const notInUse = (ids: Set<string>, items: InventoryItem[]) => {
+  items.forEach((i) => ids.delete(i.id));
+  return [...ids];
+};
+
 interface Options {
   bandId: string;
   /** The band's gear, to say what is already there. */
@@ -104,6 +113,8 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   /** Maybe on the server, and no longer wanted as they were: taken away before the next Add. */
   const orphans = useRef(new Set<string>());
   const running = useRef<Promise<void> | null>(null);
+  const listed = useRef(items);
+  listed.current = items;
 
   const parsed = literal && line.trim() ? asTyped(line.trim()) : parseGearLine(line);
   /** `own`: decided already, before the list came. */
@@ -141,7 +152,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   };
   /** Those that may be on the server and nobody wants any more. What can't be taken away now is tried again later. */
   const sweep = async () => {
-    const gone = [...orphans.current];
+    const gone = notInUse(orphans.current, listed.current);
     if (gone.length === 0) return;
     const { error: kept } = await deleteInventoryItems(gone);
     if (kept) throw kept;
@@ -249,7 +260,10 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   /** One that couldn't be added is given up. */
   const giveUp = (s: Sending, i: number) => {
     if (s.lost) orphans.current.add(s.ids[i]);
-    const without = { ...s, ids: s.ids.filter((_, n) => n !== i), inputs: s.inputs.filter((_, n) => n !== i) };
+    const others = <T,>(xs: T[]) => xs.filter((_, n) => n !== i);
+    // Also in the form it goes back to.
+    const filled = { ...s.filled, list: s.filled.list && others(s.filled.list) };
+    const without = { ...s, ids: others(s.ids), inputs: others(s.inputs), filled };
     const next = queue.current.map((x) => (x === s ? without : x)).filter((x) => x.ids.length > 0);
     queued(next);
     if (next.length === 0) setError(null);
@@ -283,10 +297,11 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   };
   const pasted = (text: string) => {
     const read = parseGearList(text);
-    // A price that can't be saved is put right first: the list hides its field.
-    if (read.length === 0 || (parsed && wrong([item]))) return;
-    // Already typed when the list came: its first line, with what was said about it.
+    if (read.length === 0) return;
     const { serialNumber, purchaseDate, purchasePrice, notes } = form;
+    // What only one item can have is put right first, or given its name: the list hides those fields.
+    if ((parsed || [serialNumber, purchaseDate, purchasePrice, notes].some((v) => v?.trim())) && wrong([item])) return;
+    // Already typed when the list came: its first line, with what was said about it.
     const lines: ListLine[] = parsed ? [{ name: item.name, quantity: Number(item.quantity) || 1, category: item.category, own: { serialNumber, purchaseDate, purchasePrice, notes } }, ...read] : read;
     if (parsed) {
       setForm((f) => ({ ...f, ...NO_OWN }));
@@ -450,7 +465,11 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
 
   const actions = (
     <div className="flex flex-col gap-2">
-      {error && <ActionError message={error.words} refused={error.refused} onRetry={() => void add()} retrying={saving} />}
+      {error && (
+        <div data-keep-keyboard="">
+          <ActionError message={error.words} refused={error.refused} onRetry={() => void add()} retrying={saving} />
+        </div>
+      )}
       {!filledIn && (saving || (added.length > 0 && waiting.length === 0)) ? (
         <PillButton onClick={onDone} loading={saving}>{t('Done')}</PillButton>
       ) : (
@@ -468,16 +487,26 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
  * An item made while a kit is put together. `add`: in the band's gear, and its id for the kit;
  * throws when it couldn't be added. `forget`: those that couldn't are given up.
  */
-export function useGearForKit(bandId: string, onAdded: (item: InventoryItem) => void) {
+export function useGearForKit(bandId: string, items: InventoryItem[], onAdded: (item: InventoryItem) => void) {
   /** Sent again, the same line keeps its id: an answer that got lost never makes two. */
   const ids = useRef(new Map<string, string>());
   /** No answer came: maybe on the server. Taken away unless it is the one sent again. */
   const lost = useRef(new Set<string>());
+  const listed = useRef(items);
+  listed.current = items;
+  /** Being taken away right now: nobody waits for it, or asks twice. */
+  const going = useRef(new Set<string>());
   const sweep = async (but?: string) => {
-    const gone = [...lost.current].filter((id) => id !== but);
+    const gone = notInUse(lost.current, listed.current).filter((id) => id !== but && !going.current.has(id));
     if (gone.length === 0) return;
+    // Typed again they are new ones: a delete that arrives late never takes them.
+    ids.current.forEach((id, key) => gone.includes(id) && ids.current.delete(key));
+    gone.forEach((id) => going.current.add(id));
     const { error } = await deleteInventoryItems(gone);
-    if (!error) gone.forEach((id) => lost.current.delete(id));
+    gone.forEach((id) => {
+      going.current.delete(id);
+      if (!error) lost.current.delete(id);
+    });
   };
   const add = async ({ name, quantity, category }: GearLine): Promise<string> => {
     const key = JSON.stringify([name, quantity]);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 /**
  * Block 8, case 264 (12-20 feedback): New kit with no gear on the list said
@@ -20,6 +20,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { KitEditorSheet } from '../KitSheets';
+import { installKeyboardDismissOnTouch } from '@/lib/keyboardDismiss';
 
 afterEach(cleanup);
 
@@ -138,6 +139,92 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Leave out Sax s' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(onForgetNew).toHaveBeenCalledOnce();
+  });
+
+  it('Try again with one listed and one in the field: both go, and what is typed meanwhile stays', async () => {
+    base.onAddNew.mockReset();
+    const sent: { ok: (id: string) => void; no: () => void }[] = [];
+    base.onAddNew.mockImplementation(() => new Promise<string>((ok, no) => sent.push({ ok, no: () => no(new Error('Failed to fetch')) })));
+    const answer = async (n: number, id?: string) => {
+      await waitFor(() => expect(sent.length).toBeGreaterThan(n));
+      await act(async () => (id ? sent[n].ok(id) : sent[n].no()));
+    };
+    render(<KitEditorSheet {...base} />);
+    typeIn('DI box');
+    enter();
+    typeIn('Sax');
+    await answer(0);
+    enter();
+    await answer(1);
+    expect(screen.getByLabelText('Find or add gear')).toHaveValue('Sax');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    typeIn('Tuba');
+    await answer(2, 'a');
+    await answer(3, 'b');
+    expect(screen.getByText('2 selected')).toBeTruthy();
+    expect(screen.getByLabelText('Find or add gear')).toHaveValue('Tuba');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('one that failed, typed again and added: it is that one, not a second', async () => {
+    base.onAddNew.mockReset();
+    let no!: () => void;
+    base.onAddNew.mockImplementationOnce(() => new Promise<string>((_, r) => (no = () => r(new Error('Failed to fetch'))))).mockResolvedValue('new-5');
+    render(<KitEditorSheet {...base} />);
+    typeIn('DI box');
+    enter();
+    typeIn('Sax');
+    await act(async () => no());
+    typeIn('DI box');
+    enter();
+    await waitFor(() => expect(screen.getByText('1 selected')).toBeTruthy());
+    expect(screen.queryByRole('list', { name: 'Not added yet' })).toBeNull();
+    expect(base.onAddNew).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['Snare stand', 'Snare stand x2'])('Save with “%s” typed, and it is in the gear: it goes in the kit', async (text) => {
+    base.onAddNew.mockReset();
+    const onSave = vi.fn(async () => true);
+    render(<KitEditorSheet {...base} kit={club} inventory={[stand]} onSave={onSave} />);
+    typeIn(text);
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Club', notes: '', itemIds: ['i1'] }));
+    expect(base.onAddNew).not.toHaveBeenCalled();
+  });
+
+  it('while Save adds what was typed, nothing else can be changed; not added, it all opens again', async () => {
+    base.onAddNew.mockReset();
+    let no!: () => void;
+    base.onAddNew.mockImplementationOnce(() => new Promise<string>((_, r) => (no = () => r(new Error('Failed to fetch')))));
+    render(<KitEditorSheet {...base} kit={club} />);
+    typeIn('DI box');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByLabelText(/Kit name/)).toBeDisabled();
+    await act(async () => no());
+    expect(screen.getByLabelText(/Kit name/)).toBeEnabled();
+    await waitFor(() => expect(screen.getByLabelText('Find or add gear')).toHaveFocus());
+  });
+
+  it('as typed, not added: Enter sends the same again, and Try again leaves the iPhone keyboard open', async () => {
+    base.onAddNew.mockReset();
+    base.onAddNew.mockRejectedValue(new Error('Failed to fetch'));
+    const hide = vi.fn();
+    const off = installKeyboardDismissOnTouch({ hide, platform: 'ios' });
+    render(<KitEditorSheet {...base} />);
+    typeIn('Rack x2');
+    fireEvent.click(screen.getByRole('button', { name: /As you typed it/ }));
+    const retry = within(await screen.findByRole('alert')).getByRole('button', { name: 'Try again' });
+    fireEvent.touchStart(retry);
+    fireEvent.touchEnd(retry);
+    fireEvent.click(retry);
+    await waitFor(() => expect(base.onAddNew).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByLabelText('Find or add gear')).toHaveValue('Rack x2'));
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    off();
+    expect(hide).not.toHaveBeenCalled();
+    enter();
+    await waitFor(() => expect(base.onAddNew).toHaveBeenCalledTimes(3));
+    expect(base.onAddNew.mock.calls.map((c) => (c as unknown as [{ name: string }])[0].name)).toEqual(['Rack x2', 'Rack x2', 'Rack x2']);
   });
 
   it('with a quantity too, Enter asks when something looks like it', () => {

@@ -40,7 +40,7 @@ vi.mock('@/lib/services/gearKits', () => ({
     data: { kits: [kit], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses: [{ kit_id: 'k1', event_id: 'e1' }], inventory: items },
     error: null,
   })),
-  createKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
+  createKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
 }));
 globalThis.ResizeObserver = class {
   observe() {}
@@ -49,7 +49,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { GigKitSection } from '../GigKitSection';
-import { addKitToGig, createKit } from '@/lib/services/gearKits';
+import { addKitToGig, createKit, updateKit } from '@/lib/services/gearKits';
 
 const row = (n: number, by = 'jonah', isPacked = true) => ({ inventory_id: `i${n}`, packed: isPacked, changed_by: by, by_name: by === 'me' ? 'Alex Rivera' : 'Jonah Weiss', changed_at: new Date().toISOString() });
 const online = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(on);
@@ -230,6 +230,36 @@ describe('packing a gig’s kit', () => {
     fireEvent.click(within(within(sheet).getByRole('alert')).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /New kit/ })).toBeNull());
     expect(createKit).toHaveBeenCalledOnce();
+  });
+
+  it('a kit half made is gone on with, never made twice, and takes what was added since', async () => {
+    vi.mocked(createKit).mockReset();
+    const none = { kits: [], links: [], uses: [], inventory: items };
+    gear.load = async () => ({ data: none, error: null });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a gear kit' }));
+    const sheet = await screen.findByRole('dialog', { name: /New kit/ });
+    const create = async () => {
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
+      await act(async () => new Promise((r) => setTimeout(r, 30)));
+    };
+    fireEvent.change(within(sheet).getByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: /SM58/ }));
+    // Made; its items got no answer, and are there.
+    vi.mocked(createKit).mockResolvedValue({ data: kit as never, error: new TypeError('Failed to fetch') });
+    await create();
+    gear.load = async () => ({ data: { ...none, kits: [kit], links: [{ kit_id: 'k1', inventory_id: 'i1', position: 0 }] }, error: null });
+    vi.mocked(updateKit).mockResolvedValue({ data: kit as never, error: null });
+    vi.mocked(addKitToGig).mockResolvedValue({ error: new TypeError('Failed to fetch') as never });
+    await create();
+    expect(updateKit).toHaveBeenLastCalledWith(kit, 'Club kit', '', ['i1'], ['i1']);
+    // Not on the gig yet, and one more goes in.
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: /DI box/ }));
+    vi.mocked(addKitToGig).mockResolvedValue({ error: null });
+    await create();
+    expect(updateKit).toHaveBeenLastCalledWith(kit, 'Club kit', '', ['i1'], ['i1', 'i2']);
+    expect(createKit).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /New kit/ })).toBeNull());
   });
 
   it('each tap counts past the one before, also past what the server shows', async () => {

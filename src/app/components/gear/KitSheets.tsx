@@ -67,6 +67,8 @@ export const KitEditorSheet: React.FC<{
   const [again, setAgain] = useState<GearLine | null>(null);
   /** Not added, with something else typed meanwhile: listed under the field. */
   const [left, setLeft] = useState<GearLine[]>([]);
+  /** Save adds what is typed first: nothing else changes meanwhile. */
+  const [keeping, setKeeping] = useState(false);
   const [said, setSaid] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const addErrorText = useAddGearError();
@@ -88,10 +90,10 @@ export const KitEditorSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kit?.id]);
 
-  useEffect(() => {
-    if (!open) onForgetNew?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it closes
-  }, [open]);
+  const forgetNew = useRef(onForgetNew);
+  forgetNew.current = onForgetNew;
+  // As it closes, also when the page takes it away.
+  useEffect(() => (open ? () => forgetNew.current?.() : undefined), [open]);
 
   useEffect(() => {
     if (!refused || !kit) return;
@@ -113,46 +115,53 @@ export const KitEditorSheet: React.FC<{
   const offers = line ? [line, ...(line.typed ? [asTyped(line.typed)] : [])].filter(isNew) : [];
   const latestQuery = useRef(query);
   latestQuery.current = query;
+  /** There already, under the name typed (or read from it): Enter and Save tick it. */
+  const named = (n?: string) => (n ? inventory.find((i) => i.name.trim().toLowerCase() === n.toLowerCase()) : undefined);
+  const match = q ? named(q) ?? named(again ? again.name : line?.name) : undefined;
+  const unticked = match && !selected.has(match.id) ? match : null;
   /** Typed and not added yet, as Enter or its button would add it. A word that only filters isn't. */
-  const pending = again ?? (offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
-  /** Its id once added, or null (said by the field). `listed`: one of `left`, the field stays as it is. */
-  const addNew = async (g: GearLine, listed = false): Promise<string | null> => {
+  const pending = match ? null : again ?? (offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
+  /** Those not added before, in order, then the one in the field. Their ids, or null: one wasn't (said by the field). */
+  const addThem = async (listed: GearLine[], typed: GearLine | null): Promise<string[] | null> => {
     if (adding) return null;
-    const typed = query;
+    const text = query;
+    const same = (a: GearLine) => (b: GearLine) => a.name === b.name && a.quantity === b.quantity;
+    let mine = typed;
     setAdding(true);
-    if (!listed) {
-      // Free for the next one at once; put back if it isn't added and nothing else was typed.
+    if (mine) {
+      // The field is free for the next one at once; put back if it isn't added and nothing else was typed.
       setQuery('');
       latestQuery.current = '';
       setAgain(null);
     }
-    search.current?.focus();
+    const made: string[] = [];
     try {
-      const id = await onAddNew(g);
-      setItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      setLeft((l) => l.filter((x) => x !== g));
-      setSaid(t('{name} added', { name: g.name }));
-      return id;
+      // The same typed again is that one, not a second.
+      for (const g of [...listed, ...(mine && !listed.some(same(mine)) ? [mine] : [])]) {
+        const id = await onAddNew(g);
+        made.push(id);
+        setItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setLeft((l) => l.filter((x) => !same(g)(x)));
+        setSaid(t('{name} added', { name: g.name }));
+        if (mine && same(g)(mine)) mine = null;
+      }
+      return made;
     } catch (e) {
-      if (!listed && !latestQuery.current.trim()) {
-        setQuery(typed);
-        setAgain(g);
-      } else if (!listed) setLeft((l) => [...l, g]);
+      const back = mine;
+      if (back && !latestQuery.current.trim()) {
+        setQuery(text);
+        setAgain(back);
+      } else if (back) setLeft((l) => (l.some(same(back)) ? l : [...l, back]));
       setAddError(addErrorText(e));
       return null;
     } finally {
       setAdding(false);
     }
   };
-  /** Those not added, in order, then what is still in the field. Null: one of them wasn't. */
-  const addAll = async (typed: GearLine | null): Promise<string[] | null> => {
-    const made: string[] = [];
-    for (const [g, listed] of [...left.map((x) => [x, true] as const), ...(typed ? [[typed, false] as const] : [])]) {
-      const id = await addNew(g, listed);
-      if (!id) return null;
-      made.push(id);
-    }
-    return made;
+  /** From the field, and ready for the next one. */
+  const addNew = (g: GearLine) => {
+    void addThem([], g);
+    search.current?.focus();
   };
   const failedAdd = left.length > 0 || again ? addError : null;
   const results = useRef<HTMLUListElement>(null);
@@ -161,12 +170,13 @@ export const KitEditorSheet: React.FC<{
    * "Snare stand" there is for the person to say: the choices come to the front (on a phone the keyboard goes).
    */
   const enter = () => {
-    const match = line && inventory.find((i) => i.name.trim().toLowerCase() === line.name.toLowerCase());
-    if (q && match) {
-      if (!selected.has(match.id)) toggle(match.id);
+    if (match) {
+      if (unticked) toggle(match.id);
       setQuery('');
+      setAgain(null);
       setSaid(t('{name} added', { name: match.name }));
-    } else if (offers[0] && shown.length === 0) void addNew(offers[0]);
+    } else if (again) addNew(again);
+    else if (offers[0] && shown.length === 0) addNew(offers[0]);
     else if (q) results.current?.querySelector('button')?.focus();
   };
 
@@ -176,12 +186,25 @@ export const KitEditorSheet: React.FC<{
   // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
   const initialIds = initialItemIds.join(',');
   const dirty =
-    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds || !!pending || left.length > 0);
+    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds || !!unticked || !!pending || left.length > 0);
   const canSave = !!name.trim();
   /** What was typed for the kit goes in it too: false when it couldn't be added, or the kit not saved. */
   const save = async () => {
-    const made = pending || left.length > 0 ? await addAll(pending) : [];
-    if (!made) return false;
+    let made: string[] | null = [];
+    if (pending || left.length > 0) {
+      setKeeping(true);
+      made = await addThem(left, pending);
+      setKeeping(false);
+      if (!made) {
+        requestAnimationFrame(() => search.current?.focus()); // where it says why
+        return false;
+      }
+    }
+    if (unticked) {
+      setItemIds((prev) => (prev.includes(unticked.id) ? prev : [...prev, unticked.id]));
+      setQuery('');
+      made = [unticked.id, ...made];
+    }
     return (await onSave({ name, notes, itemIds: [...new Set([...itemIds, ...made])] })) !== false;
   };
   const submit = () => {
@@ -228,7 +251,7 @@ export const KitEditorSheet: React.FC<{
           submit();
         }}
       >
-        <fieldset disabled={refused} className="contents">
+        <fieldset disabled={refused || keeping} className="contents">
         <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA, acoustic duo…')} value={name} onChange={(e) => setName(e.target.value)} />
         <fieldset className="flex flex-col gap-3">
           <legend className="bw-label-sm text-sheet-foreground/70 mb-2 flex w-full">
@@ -270,7 +293,18 @@ export const KitEditorSheet: React.FC<{
               {inventory.length === 0 && !q && (
                 <p className="bw-body-sm text-sheet-foreground/70">{t('Type the first thing you take, like “Shure SM58 x4”. It goes in your gear and in this kit.')}</p>
               )}
-              {failedAdd && <ActionError message={failedAdd} onRetry={() => void addAll(again)} retrying={adding} />}
+              {failedAdd && (
+                <div data-keep-keyboard="">
+                  <ActionError
+                    message={failedAdd}
+                    onRetry={() => {
+                      void addThem(left, again);
+                      search.current?.focus();
+                    }}
+                    retrying={adding}
+                  />
+                </div>
+              )}
               {left.length > 0 && (
                 <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
                   {left.map((g, i) => (
@@ -319,7 +353,7 @@ export const KitEditorSheet: React.FC<{
                   })}
                   {offers.map((g, i) => (
                     <li key={i}>
-                      <button type="button" data-keep-keyboard="" disabled={adding} onClick={() => void addNew(g)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left disabled:opacity-60">
+                      <button type="button" data-keep-keyboard="" disabled={adding} onClick={() => addNew(g)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left disabled:opacity-60">
                         <span className="w-8 h-8 rounded-[8px] bg-white text-black flex items-center justify-center shrink-0">
                           {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                         </span>

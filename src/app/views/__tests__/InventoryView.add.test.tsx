@@ -219,7 +219,7 @@ describe('add gear', { timeout: 30_000 }, () => {
     expect(within(sheet).getByRole('heading', { name: '2 items from your list' })).toHaveFocus();
   });
 
-  it('iPhone: Keep as typed, Add and Undo leave the keyboard open for the next one', async () => {
+  it('iPhone: Keep as typed, Add, Undo and Try again leave the keyboard open for the next one', async () => {
     const hide = vi.fn();
     const off = installKeyboardDismissOnTouch({ hide, platform: 'ios' });
     const tap = async (el: HTMLElement) => {
@@ -235,6 +235,10 @@ describe('add gear', { timeout: 30_000 }, () => {
       await tap(within(sheet).getByRole('button', { name: 'Keep as typed' }));
       await tap(within(sheet).getByRole('button', { name: 'Add' }));
       await tap(await within(sheet).findByRole('button', { name: 'Undo Rack x2' }));
+      svc.create.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') });
+      type(field, 'DI box');
+      enter(field);
+      await tap(await within(sheet).findByRole('button', { name: 'Try again' }));
       expect(field).toHaveFocus();
       expect(hide).not.toHaveBeenCalled();
       // Elsewhere it closes, as everywhere.
@@ -295,6 +299,32 @@ describe('add gear', { timeout: 30_000 }, () => {
     paste(field, 'Mic stand\nDI box');
     fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
     await within(sheet).findByText('Added now · 3');
+  });
+
+  it('a serial number typed with no name: asked for before a list takes the form', async () => {
+    const { sheet, field } = await openAdd();
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Details/ }));
+    type(within(sheet).getByLabelText('Serial number'), 'SN-1');
+    paste(field, 'Mic stand\nDI box');
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Give the item a name.');
+    expect(within(sheet).getByLabelText('Serial number')).toHaveValue('SN-1');
+  });
+
+  it('left out of a list that failed: it does not come back with the rest', async () => {
+    let no!: () => void;
+    svc.create.mockResolvedValue({ data: null, error: new TypeError('Failed to fetch') });
+    svc.create.mockImplementationOnce(() => new Promise((r) => (no = () => r({ data: null, error: new TypeError('Failed to fetch') }))));
+    const { sheet, field } = await openAdd();
+    paste(field, 'SM58 x4\nXLR cable\nOld rug');
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
+    const again = () => within(sheet).findByLabelText('What is it?');
+    type(await again(), 'X');
+    no();
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Leave out Old rug' }));
+    type(await again(), '');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
+    expect(await within(sheet).findByRole('heading', { name: '2 items from your list' })).toBeTruthy();
+    expect(within(sheet).queryByText('Old rug')).toBeNull();
   });
 
   it('a category picked by hand stays, also when a list is pasted after it', async () => {
