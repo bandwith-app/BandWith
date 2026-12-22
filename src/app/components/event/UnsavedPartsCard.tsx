@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
+import { userMessage } from '@/lib/userError';
 import { retryUnsavedParts, useUnsavedParts, useUnsavedRetry, type UnsavedPart } from '@/lib/unsavedEventParts';
 
 /**
@@ -48,6 +49,8 @@ export const UnsavedPartsCard: React.FC<{
         if (p.count === 0) return t('Not saved yet');
         if (p.changed) return p.count === 1 ? t('1 not on it') : t('{count} not on it', { count: p.count ?? 0 });
         return p.count === 1 ? t('1 person ready to invite') : t('{count} people ready to invite', { count: p.count ?? 0 });
+      case 'subs':
+        return t('Not asked yet');
       case 'invites':
         return p.count === 1 ? t('1 not sent') : t('{count} not sent', { count: p.count ?? 0 });
       case 'tasks':
@@ -59,13 +62,18 @@ export const UnsavedPartsCard: React.FC<{
   const label: Record<UnsavedPart['key'], string> = {
     lineup: t('Lineup'),
     invites: t('Invites'),
+    subs: t('Subs'),
     tasks: t('Tasks'),
     setlist: t('Setlist'),
     stage: t('Rider & stage'),
   };
   const retry = async () => {
     const onlyInvites = parts.every((p) => p.key === 'invites');
-    if (await retryUnsavedParts(eventId)) showAppToast(onlyInvites ? t('Invites sent') : t('Saved'), 'success');
+    try {
+      if (await retryUnsavedParts(eventId)) showAppToast(onlyInvites ? t('Invites sent') : t('Saved'), 'success');
+    } catch (err) {
+      showAppToast(userMessage(err, t('Not saved')), 'error');
+    }
   };
 
   return (

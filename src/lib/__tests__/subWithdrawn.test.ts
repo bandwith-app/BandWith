@@ -1,3 +1,4 @@
+import { deputyWithdrawnText } from '@/lib/services/deputies';
 // Dec 20 feedback, cases 282 and 193: a sub with no BandWith account taken off
 // a gig (the request withdrawn, or the sub deleted from Subs) was never told.
 // Migration 292 reserves a row in the sub email outbox (server only);
@@ -11,7 +12,7 @@ const RAW = import.meta.glob('../../../supabase/functions/send-email/index.ts', 
 const sendEmail = Object.values(RAW)[0];
 
 const TOKEN = '22222222-2222-4222-8222-222222222222';
-const gig = (over: Record<string, unknown> = {}) => ({ request_id: 'r1', title: 'Rooftop Session', date: '2027-01-23', venue: 'Westlight, Brooklyn', ...over });
+const gig = (over: Record<string, unknown> = {}): { request_id: string; title: string; date: string; venue: string; rehearsals?: boolean } => ({ request_id: 'r1', title: 'Rooftop Session', date: '2027-01-23', venue: 'Westlight, Brooklyn', ...over });
 const row = (over: Record<string, unknown> = {}, gigs: ReturnType<typeof gig>[] = [gig()]) => ({
   id: '11111111-1111-4111-8111-111111111111',
   kind: 'withdrawn',
@@ -94,5 +95,22 @@ describe('sub-withdrawn email (282, 193)', () => {
     expect(fn.indexOf('bw_sub_email_claim')).toBeLessThan(fn.indexOf('resend("/emails"'));
     expect(fn).toContain('subUnsubscribeHeaders(');
     expect(fn).toContain('subEmailIdempotencyKey(id)');
+  });
+});
+
+describe('the one message says the rehearsals are off too, when there were some (#743 R2-7)', () => {
+  it('the email: a sentence for one gig, a note per line for several', () => {
+    const one = subWithdrawnEmail(row({}, [{ ...gig(), rehearsals: true }]), APP)!;
+    expect(renderEmail('sub-withdrawn', one.vars).html).toContain('there is nothing to do. Its rehearsals are off for you too.');
+    expect(renderEmail('sub-withdrawn', subWithdrawnEmail(row(), APP)!.vars).html).not.toContain('rehearsals');
+    const two = subWithdrawnEmail(row({}, [{ ...gig(), rehearsals: true }, gig({ title: 'Club night', date: '2027-02-01' })]), APP)!;
+    expect(two.vars.GigList.split('\n').map((l) => l.endsWith('rehearsals off too'))).toEqual([true, false]);
+    expect(two.vars.RehearsalsLine).toBe('');
+  });
+
+  it('the message the admin sends', () => {
+    const text = (rehearsals: boolean) => deputyWithdrawnText({ deputyName: 'Sam Okafor', bandName: 'The Hudson Line', gigs: [{ title: 'Rooftop Session', dateLabel: 'Jan 23', rehearsals }] });
+    expect(text(true)).toContain('Its rehearsals are off for you too.');
+    expect(text(false)).not.toContain('rehearsals');
   });
 });

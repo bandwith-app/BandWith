@@ -176,3 +176,19 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     expect(within(again).getByText('6 of 6 lines')).toBeTruthy();
   });
 });
+
+describe('Lyrics timing: the device can’t keep the taps', () => {
+  it('Save and finish later stays open and says why; the taps are still there', async () => {
+    const { onClose } = open();
+    const dialog = await tapLines(3);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    const q = question();
+    fireEvent.click(within(q).getByRole('button', { name: 'Save and finish later' }));
+    expect(await within(q).findByText(/couldn’t keep your taps/)).toBeTruthy();
+    expect(within(q).queryByText(/Your taps stay on this device/)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(q).getByRole('button', { name: 'Keep going' }));
+    expect(screen.getByText('3 of 6 lines')).toBeTruthy();
+  });
+});

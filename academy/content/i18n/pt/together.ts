@@ -75,7 +75,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Cria, edita e exclui ensaios." },
             { role: "member", text: "Não pode criar ensaios. O mesmo menu **Criar** mostra **Propor ensaio** no lugar: veja [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Os substitutos não são membros da banda e nunca veem o assistente de ensaio." },
+            { role: "deputy", text: "Os substitutos não são membros da banda e nunca veem o assistente de ensaio. Os reservados para um show são convidados de lá: **Para um show (opcional)** e **Substitutos**." },
           ],
         },
       ],
@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Abra o ensaio.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
-            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**.",
+          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
         },
         {
           type: "p",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
             { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
-            { role: "deputy", text: "Os substitutos são chamados para shows, não para ensaios, e não veem os ensaios da banda." },
+            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, uma nova data, hora ou local e o cancelamento, no app ou por e-mail. As músicas ficam na página dele; músicas novas chegam aos substitutos no BandWith como notificação, sem e-mail. Responde **Eu vou** ou **Não posso**. Os outros ensaios da banda continuam ocultos." },
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
             "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o :check: à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
-            "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota.",
+            "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota. Se o ensaio é para um show, escolha-o em **Para um show (opcional)**: os substitutos reservados também recebem o pedido de datas.",
             "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
             "Adicione datas. Com **Dias de uma semana**, escolha **Esta semana** ou **Próxima semana**: os dias de segunda a quinta que ainda não passaram começam escolhidos (se restarem menos de dois, abre na próxima semana). Mude os dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Uma data**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
             "Confira os **Horários propostos**. Remova um com **Remover horário** ou toque em **Limpar tudo**.",
@@ -575,7 +575,7 @@ const together: AreaText = {
           items: [
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
             "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele.",
-            "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente.",
+            "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
             "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
           ],
         },

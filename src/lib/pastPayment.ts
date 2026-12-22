@@ -51,6 +51,8 @@ export function pastPayKinds(states: ReadonlyArray<PastPayState | null>): PastPa
 }
 
 export interface PastMoneyEvent extends PastPayEvent {
+  /** The gig was cancelled (its status shows as a draft): only what was received before counts. */
+  cancelled?: boolean;
   date?: string;
   band_id?: string;
   /** The gig's fee as the card has it ("1500"). */
@@ -63,7 +65,7 @@ export interface PastMoneyEvent extends PastPayEvent {
 }
 
 export interface PastYearMoney {
-  /** In the main currency (the band's on screen): what came in for the year's gigs. */
+  /** In the main currency (the band's on screen): what came in during the year. */
   received: number;
   /** Still to collect for the year's gigs and the earlier years' (review L8: a December gig still unpaid on January 1 stays). */
   toCollect: number;
@@ -92,8 +94,13 @@ const feeOf = (price?: string) => {
  * - Any other gig: the viewer's own fee, received once their payout is in
  *   (`ownPaid`) and they confirmed it (My money's rule, M1: `ownConfirmed`
  *   false = sent, not confirmed yet), else still to collect.
- * Received counts the gigs of `year`; still to collect also the earlier
- * years' gigs not paid yet (review L8).
+ * Received is the money that came in during `year`, on the day it was recorded,
+ * upcoming and cancelled gigs included: what Analytics calls "Money in" and the
+ * income export adds up (`clientReceived`, by band, from the money overview).
+ * Where that is not known (a personal gig, a member's own fees, a failed read)
+ * the gig's own date stands in for the day. A cancelled gig is never still to
+ * collect: only what was received for it counts. Still to collect also has the
+ * earlier years' gigs not paid yet (review L8).
  * Currency (180): a band gig is in its saved currency, else its band's; a
  * personal gig counts in the main one, as Home does (homeMoney.ts). Amounts
  * in another currency than `mainCurrency` are kept apart, per currency.
@@ -107,6 +114,8 @@ export function pastYearMoney(
     ownPaid: Record<string, boolean>;
     /** The viewer's payout receipt where it was sent (false: not confirmed yet); absent: unknown, as sent = paid before 221. */
     ownConfirmed?: Record<string, boolean>;
+    /** What the clients paid in `year`, per currency, by band the viewer manages (receivedInYear); a band not in it: unknown. */
+    clientReceived?: Record<string, Record<string, number>>;
     mainCurrency: string;
     bandCurrency?: (bandId: string) => string | null | undefined;
   },
@@ -117,21 +126,25 @@ export function pastYearMoney(
   const otherToCollect: Record<string, number> = {};
   for (const e of events) {
     const y = String(e.date ?? '').slice(0, 4);
-    if (!isBillableEvent(e) || !/^\d{4}$/.test(y) || y > opts.year) continue;
+    if (!(isBillableEvent(e) || e.cancelled) || !/^\d{4}$/.test(y) || y > opts.year) continue;
     const thisYear = y === opts.year;
     let fee: number;
     let got: number;
     if (opts.manages(e)) {
       fee = cents(feeOf(e.price));
-      got = e.paymentStatus === 'paid' ? fee : e.depositPaid ? Math.min(fee, cents(e.depositReceivedAmount ?? e.depositAmount)) : 0;
+      const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
+      // A cancelled gig's fee may be 0 by now: the deposit kept is not.
+      got = e.paymentStatus === 'paid' ? fee : e.cancelled ? deposit : Math.min(fee, deposit);
     } else {
-      if (!e.eventId || opts.ownFee[e.eventId] == null) continue;
+      // My money lists no cancelled gig: neither does this.
+      if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;
       fee = cents(opts.ownFee[e.eventId]);
       got = opts.ownPaid[e.eventId] === true && opts.ownConfirmed?.[e.eventId] !== false ? fee : 0;
     }
-    const due = Math.max(0, fee - got);
-    // An earlier year's gig: only what is still due.
-    const received = thisYear ? got : 0;
+    const due = e.cancelled ? 0 : Math.max(0, fee - got);
+    // Counted with its band below, on the day it came in; else by the gig's year (an earlier one: only what is still due).
+    const byDay = opts.manages(e) && !!e.band_id && !!opts.clientReceived?.[e.band_id];
+    const received = thisYear && !byDay ? got : 0;
     const cur = e.band_id ? iso(e.currency) ?? iso(opts.bandCurrency?.(e.band_id)) ?? main : main;
     if (cur && main && cur !== main) {
       if (received) otherReceived[cur] = (otherReceived[cur] ?? 0) + received;
@@ -139,6 +152,13 @@ export function pastYearMoney(
     } else {
       acc.received += received;
       acc.toCollect += due;
+    }
+  }
+  for (const byCurrency of Object.values(opts.clientReceived ?? {})) {
+    for (const [code, amount] of Object.entries(byCurrency)) {
+      const cur = iso(code) ?? main;
+      if (cur && main && cur !== main) otherReceived[cur] = (otherReceived[cur] ?? 0) + cents(amount);
+      else acc.received += cents(amount);
     }
   }
   const out = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, c]) => [k, c / 100]));

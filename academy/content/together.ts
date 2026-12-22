@@ -82,7 +82,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Creates, edits and deletes rehearsals.' },
             { role: 'member', text: 'Cannot create a rehearsal. The same **Create** menu shows **Propose rehearsal** instead: see [[propose-a-rehearsal]].' },
-            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard.' },
+            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard. Subs booked for a gig are asked from it: **For a gig (optional)** and **Subs**.' },
           ],
         },
       ],
@@ -182,13 +182,13 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal.',
             'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
-            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed at once, with the message ready to send.',
           ],
         },
         {
           type: 'note',
           tone: 'warning',
-          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**.',
+          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
         },
         {
           type: 'p',
@@ -292,7 +292,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
             { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
-            { role: 'deputy', text: 'Subs are asked for gigs, not rehearsals, and do not see band rehearsals.' },
+            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. Other band rehearsals stay hidden.' },
           ],
         },
         {
@@ -425,7 +425,7 @@ const together: AreaModule = {
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
             'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
-            'Under **Who votes**, tap a member to leave them out. You always vote.',
+            'Under **Who votes**, tap a member to leave them out. You always vote. If the rehearsal is for a gig, pick it in **For a gig (optional)**: the subs booked for it are asked for dates too.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
             'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
             'Check the **Candidate slots**. Remove one with **Remove slot**, or tap **Clear all**.',
@@ -582,7 +582,7 @@ const together: AreaModule = {
           items: [
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
             'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist.',
-            'The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual ([[answer-a-rehearsal-invite]]). You are marked as going.',
+            'The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual ([[answer-a-rehearsal-invite]]). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.',
             'The poll is closed and leaves Home and the Calendar. Everyone on the rehearsal gets a "Rehearsal Confirmed!" notification and a push.',
           ],
         },

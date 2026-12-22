@@ -669,7 +669,7 @@ def sub_withdrawn(variant="lime"):
         "Your request for {{EventName}} is withdrawn. Nothing to do.",
         [
             hero(variant, "No longer needed &middot; {{BandName}}", "Not needed<br>this time.",
-                 "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.",
+                 "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.{{RehearsalsLine}}",
                  None, None,
                  "<!--if:GigList-->" + details([("Gigs", "{{GigList}}")], variant) + "<!--/if:GigList-->"
                  "<!--ifnot:GigList-->" + details([("Gig", "{{EventName}}"), ("Date", "{{EventDate}}"), ("Where", "{{Venue}}")], variant) + "<!--/ifnot:GigList-->"),
@@ -683,6 +683,24 @@ def sub_withdrawn(variant="lime"):
     )
 
 
+def sub_rehearsal(variant="lime"):
+    """A sub with no account: asked to a rehearsal, or one of its changes (migration 291).
+    Every text is filled by send-email (sub-rehearsal.ts), so one template covers each kind."""
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            hero(variant, "{{Kicker}}", "{{Headline}}", "{{Intro}}", "{{CtaLabel}}", "{{ReplyURL}}",
+                 details([("{{WhenLabel}}", "{{When}}"), ("{{WhereLabel}}", "{{Where}}"), ("{{ForLabel}}", "{{ForGig}}")], variant)),
+            info_card([
+                fallback_link("{{ReplyURL}}"),
+                info_block("{{NoteTitle}}", "{{Note}}"),
+            ]),
+            footer("{{Reason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="Stop these emails"),
+        ],
+    )
+
+
 TEMPLATES = {
     "quote-link": quote_link,
     "contract-link": contract_link,
@@ -692,6 +710,7 @@ TEMPLATES = {
     "reauthentication": reauthentication,
     "product-update": product_update,
     "band-nudge": band_nudge,
+    "sub-rehearsal": sub_rehearsal,
     "sub-notice": sub_notice,
     "welcome": welcome,
     "invite-expired": invite_expired,
@@ -752,6 +771,7 @@ APP_EMAILS = {
     "quote-balance": "{{Subject}}",
     "contract-link": "{{Subject}}",
     "sub-withdrawn": "{{Subject}}",
+    "sub-rehearsal": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"

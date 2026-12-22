@@ -487,6 +487,7 @@ const gigs: AreaText = {
             "Le modifiche alla scaletta mandano alla formazione un’unica notifica con ciò che è stato spostato, aggiunto o tolto.",
           ],
         },
+        { type: "note", tone: "warning", text: "Un altro admin ha annullato il gig mentre lo modificavi? Non viene salvato nulla, il gig resta annullato e quello che hai scritto è ancora lì. Per continuare, prima rimetti il gig (**Rimetti il gig**), poi salva di nuovo." },
         { type: "note", tone: "tip", text: "I gig passati si modificano allo stesso modo. I membri vedono la pagina senza matite e senza **MODIFICA**." },
         { type: "p", text: "Un preventivo apre invece l’editor dei preventivi. Vedi [[create-a-quote]]. Un gig personale apre il suo modulo ([[personal-gigs]])." },
       ],
@@ -1525,7 +1526,7 @@ const gigs: AreaText = {
             "Sotto **Sostituti contattati** nel foglio della formazione: ogni sostituto, chi sostituisce e **Chiesto · ancora nessuna risposta**, **Accettato**, **Confermerà dopo** o **Non posso esserci**.",
             "Se il gig cambia dopo la risposta di un sostituto, la riga dice **Cambiata dopo la risposta · invia l'aggiornamento**. Aprila e manda **Invia aggiornamento** (o **Aggiornamento nell'app**). BandWith li avvisa già da sé di una nuova data, di un nuovo orario o di un nuovo locale: con un push nell’app, o con un’email se il sostituto non ha un account.",
             "Dopo un sì puoi mandare un riepilogo (**Invia riepilogo** / **Riepilogo nell'app**).",
-            "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith prepara il messaggio per i sostituti confermati senza account (**Avvisa …**), e il salvataggio dice quante persone sono state avvisate. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
+            "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
         { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },
@@ -1660,7 +1661,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato per i gig dell’anno: il compenso intero quando un gig è pagato, altrimenti l’acconto registrato come ricevuto. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la stessa cifra di **Entrate {year}** nelle Statistiche. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
             { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },

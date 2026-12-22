@@ -74,6 +74,12 @@ describe('planBalance: blocking states', () => {
     expect(codes(facts({ quoteAccepted: false }))).toContain('not_accepted');
   });
 
+  it('paid, then cancelled: still paid, so the money given back can be taken off (Undo)', () => {
+    const f = facts({ gig: { ...facts().gig!, status: 'cancelled', paymentStatus: 'paid' } });
+    expect(planBalance(f)).toMatchObject({ mode: 'paid', canSend: false });
+    expect(codes(f)).not.toContain('gig_cancelled');
+  });
+
   it('a cancelled gig cannot have a balance', () => {
     const f = facts({ gig: { ...facts().gig!, status: 'cancelled' } });
     expect(planBalance(f).mode).toBe('blocked');

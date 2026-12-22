@@ -50,6 +50,8 @@ export function userMessage(error: unknown, fallback: string): string {
   // The device would not store a change made offline (offline queue, A2):
   // no server fault, nothing to report.
   if (/BW_NOT_STORED_ON_DEVICE/.test(msg)) return `${fallback} ${t('Try again.')}`;
+  // "Save draft" on a device that can't store it (formDraft): the form stays open.
+  if (/BW_DRAFT_NOT_STORED/.test(msg)) return t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.');
   // The server answered (an SQL state or an HTTP status): never "your connection".
   const answered = /^[0-9A-Z]{5}$/.test(code) || status > 0;
   if (code === '57014' || code === '55P03' || status === 504 || /statement timeout|canceling statement|lock timeout/i.test(msg)) {

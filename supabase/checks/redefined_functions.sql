@@ -32,7 +32,7 @@
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
--- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290.
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -126,6 +126,11 @@ FROM (VALUES
   -- 300 re-creates 210's venue answer: the same answer again counts after the stage changed
   -- (210 → 300, hard: its guard raises without 210).
   ('bw_rider_answer', '300', '210', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  -- and 210's answer view, with the key of what the page shows (audit 12-21).
+  ('bw_rider_answer_view', '300', '210', '|| jsonb_build_object(''seen'', public.bw_rider_seen_key(v_id));'),
+  -- 303 re-creates 104's test of who may join a chat: with no creator left, only who is in it
+  -- (104 is live, no order to keep).
+  ('bw_can_add_chat_participant', '303', '104', 'coalesce(c.created_by = actor, false)'),
   -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
   -- bw_event_quote_private) and the subs trigger function (086 → 298 → 290: 290 goes after 298):
   -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced.
@@ -204,6 +209,9 @@ FROM (VALUES
   -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
   -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
+  -- 302 re-creates 183's deposit received: on a cancelled gig a deposit can come off (183 → 302, hard:
+  -- its guard raises without 183); 183's lines stay, so the marker is 302's own.
+  ('bw_quote_deposit_received', '302', '168, 183', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   -- 290 re-creates 298's sub change trigger (298 → 290, hard: its guard raises without 298's
   -- bw_sub_email_back_on) with the show's own end for a delete; 298's lines stay, so the marker is 290's own.
   ('bw_trg_deputy_gig_changed', '290', '086, 298', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),

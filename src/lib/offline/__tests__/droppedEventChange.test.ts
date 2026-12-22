@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { t } from '@/lib/i18n';
-import { feesChangedOf, refusedEventChange, eventChangeText } from '../droppedEventChange';
+import { changedMeanwhile, refusedEventChange, refusedReason, eventChangeText } from '../droppedEventChange';
 import { keepRefused, readRefusedLiveOps } from '@/lib/liveOutbox';
 import { RefusedLiveChanges, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -94,9 +94,26 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
     const one = refused({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', members: [] } });
     const two = refused({ updates: { fee: 1070 }, feeSave: { requestId: 'r2', members: [] } });
     const title = (id: string) => (id === 'e1' ? 'Friday at The Loft' : undefined);
-    expect(feesChangedOf([one, two], t, title)).toBe('Friday at The Loft');
-    expect(feesChangedOf([one, dropped('delete_event', { eventId: 'e1' })], t, title)).toBeNull();
-    expect(feesChangedOf([], t, title)).toBeNull();
+    expect(changedMeanwhile('fee', [one, two], t, title)).toBe('Friday at The Loft');
+    expect(changedMeanwhile('fee', [one, dropped('delete_event', { eventId: 'e1' })], t, title)).toBeNull();
+    expect(changedMeanwhile('fee', [], t, title)).toBeNull();
+    // Cancelled meanwhile: its own words, never the fees'.
+    const off = { ...refused({ updates: { title: 'Friday at The Loft' } }), changed: 'cancelled' as const };
+    expect(changedMeanwhile('cancelled', [off], t, title)).toBe('Friday at The Loft');
+    expect(changedMeanwhile('fee', [off], t, title)).toBeNull();
+    expect(changedMeanwhile('cancelled', [off, one], t, title)).toBeNull();
+    expect([refusedReason(off), refusedReason(one)]).toEqual(['cancelled', 'changed']);
+  });
+
+  it('review 2: one gig renamed and its fee, refused together, is one gig; two gigs with the same title are two', () => {
+    const off = (payload: Record<string, unknown>) => ({ ...refused(payload), changed: 'cancelled' as const });
+    const fees = off({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', title: 'Friday late set', members: [] } });
+    const row = off({ updates: { title: 'Friday late set' } });
+    const title = (id: string) => (id === 'e1' || id === 'e2' ? 'Friday at The Loft' : undefined);
+    expect(changedMeanwhile('cancelled', [fees, row], t, title)).toBe('Friday at The Loft');
+    const other = { ...dropped('update_event', { eventId: 'e2', updates: { notes: 'x' } }), changed: 'cancelled' as const };
+    const mine = off({ updates: { notes: 'y' } });
+    expect(changedMeanwhile('cancelled', [mine, other], t, title)).toBeNull();
   });
 
   it('Settings and the gig’s tag both say why', () => {
@@ -110,6 +127,21 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
     fireEvent.click(tag.getByText('1 change wasn’t saved'));
     expect(tag.getByText(why)).toBeTruthy();
     expect(tag.queryByText('The server didn’t accept it.')).toBeNull();
+  });
+});
+
+describe('a refused lineup names only what was refused', () => {
+  it('its invite and its notice are not a setlist or to-dos (review 4)', () => {
+    const op = refusedEventChange(dropped('update_event', { eventId: 'e1', updates: {}, extras: {
+      lineup: [{ user_id: 'cy', fee: 150 }], lineupBase: [], lineupOnlyNew: true,
+      lineupSheet: { title: 'Friday at The Loft', symbol: '$', names: [{ user_id: 'cy', name: 'Cy' }] },
+      invite: { bandId: 'b1' }, removal: { bandId: 'b1', ids: [] },
+    } }), t, () => 'Friday at The Loft');
+    expect(op.fields).toEqual(['Cy: $150', 'lineup: Cy']);
+  });
+  it('only the notices left: says it was they that were not sent (review 5)', () => {
+    const op = refusedEventChange(dropped('update_event', { eventId: 'e1', updates: {}, extrasOnly: true, extras: { removal: { bandId: 'b1', ids: ['sam'] } } }), t, () => 'Friday at The Loft');
+    expect(op.fields).toEqual(['the notice to who was taken off the lineup was not sent']);
   });
 });
 

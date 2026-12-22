@@ -2,6 +2,7 @@ import { supabase } from '../supabase';
 import { BAND_MEMBER_COLUMNS, attachMemberFees } from './bandMemberFees';
 import { planRefusal } from '@/lib/userError';
 import { requireWritten } from '@/lib/saveAction';
+import { deleteBandRow } from './deleteRow';
 import { t } from '@/lib/i18n';
 import { BAND_PUBLIC_COLUMNS, attachBandPrivate } from './bandPrivate';
 
@@ -495,10 +496,11 @@ export const updateBandMember = async (
  */
 export const notAdminAnyMore = () => t('Not saved: you’re not an admin anymore.');
 
-export const removeBandMember = async (memberId: string): Promise<{ error: Error | null }> => {
+export const removeBandMember = async (memberId: string, bandId?: string): Promise<{ error: Error | null }> => {
   try {
-    // Hard delete from band_members; the row back proves it went (219).
-    requireWritten(await supabase.from('band_members').delete().eq('id', memberId).select('id'), notAdminAnyMore());
+    // Hard delete from band_members; the row back proves it went (219), and
+    // a lost reply tried again is recognised (with the band's id).
+    await deleteBandRow({ table: 'band_members', id: memberId, bandId, refused: notAdminAnyMore(), couldNotCheck: t('Couldn’t check if they were removed.') });
     return { error: null };
   } catch (error: any) {
     return { error };

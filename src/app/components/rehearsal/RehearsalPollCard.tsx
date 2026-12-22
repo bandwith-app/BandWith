@@ -1,3 +1,4 @@
+import { PollSubAnswers } from './PollSubAnswers';
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -649,6 +650,8 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                   );
                 })}
               </div>
+
+              <PollSubAnswers pollId={poll.id} options={poll.options || []} />
 
               {/* Admin, or the creator of a proposal: Delete Poll with Confirmation */}
               {canDelete &&

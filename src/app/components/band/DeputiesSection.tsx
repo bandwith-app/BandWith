@@ -19,6 +19,7 @@ import {
   type Deputy,
   type DeputyLiveGig,
 } from '@/lib/services/deputies';
+import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
 import { intlLocale, useT } from '@/lib/i18n';
 import { TellSubButtons } from './TellSubButtons';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
@@ -179,7 +180,10 @@ export const DeputiesSection: React.FC<{
     setError(null);
     const asks = hasGigs && !editing.user_id && editing.email ? liveGigs.gigs.map((g) => g.requestId) : [];
     const oldOff = await oldOffEmails(asks);
-    const { error: e } = await deleteDeputy(editing.id);
+    // Read while their requests are open: a gig's rehearsals are part of its line.
+    const rehearsals = hasGigs ? await subRehearsalsOfGigs(editing.id, liveGigs.gigs.map((g) => g.eventId)) : new Map<string, string>();
+    const withRehearsals = new Set(rehearsals.values());
+    const { error: e } = await deleteDeputy(editing.id, bandId);
     if (e) {
       setSaving(false);
       // 198: said inside the delete confirm, in words, with Try again.
@@ -197,10 +201,11 @@ export const DeputiesSection: React.FC<{
       unsent = liveGigs.gigs.filter((g) => !told.has(g.requestId));
     }
     setSaving(false);
+    unsent = unsent.filter((g) => !rehearsals.has(g.eventId));
     if (unsent.length > 0) {
       setTellAfter({
         deputy: editing,
-        text: deputyWithdrawnText({ deputyName: editing.name, bandName: bandName || '', gigs: unsent.map((g) => ({ title: g.title, dateLabel: gigDay(g.date) })) }),
+        text: deputyWithdrawnText({ deputyName: editing.name, bandName: bandName || '', gigs: unsent.map((g) => ({ title: g.title, dateLabel: gigDay(g.date), rehearsals: withRehearsals.has(g.eventId) })) }),
       });
       setConfirm(null);
       return;

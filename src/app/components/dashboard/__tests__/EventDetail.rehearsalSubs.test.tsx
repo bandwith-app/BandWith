@@ -1,0 +1,114 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+
+/**
+ * Block 5, H1 (Dec 20 feedback):
+ * 190: the gig page lists the rehearsals for this gig (date, the sub asked)
+ *      and has "Add a rehearsal", which starts one already filled in.
+ * 234: the old "Edit rehearsal" page is gone: nothing on a rehearsal's page
+ *      opens it (it lost gear ticks and songs could not move by touch).
+ * Made-up band (New York).
+ */
+vi.mock('@/lib/supabase', () => {
+  const builder = () => {
+    const b: any = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === 'then') {
+          const p = Promise.resolve({ data: null, error: null });
+          return p.then.bind(p);
+        }
+        return b;
+      },
+      apply: () => b,
+    });
+    return b;
+  };
+  return { supabase: new Proxy({}, { get: () => () => builder() }) };
+});
+const mocks = vi.hoisted(() => ({
+  members: [
+    { userId: 'u-1', name: 'Ada Admin', initials: 'AA', role: 'Guitar', fee: 0, status: 'confirmed' },
+    { userId: 'u-2', name: 'Bo Bass', initials: 'BB', role: 'Bass', fee: 0, status: 'pending' },
+  ],
+  rehearsals: vi.fn(() => ({
+    rehearsals: [{ id: 'evt-r1', title: 'Rehearsal', date: '2027-01-12', time: '19:00', subs: ['Nina Alvarez'] }],
+    loading: false,
+    error: false,
+    reload: vi.fn(),
+  })),
+}));
+vi.mock('@/lib/services/rehearsalSubs', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/rehearsalSubs')>()),
+  useGigRehearsals: mocks.rehearsals,
+}));
+// A saved setlist row whose song is gone: the in-page editor can't take it.
+vi.mock('@/lib/livePackStore', async (orig) => ({
+  ...(await orig<typeof import('@/lib/livePackStore')>()),
+  readPack: vi.fn(async () => null),
+  readPackBySetlist: vi.fn(async () => null),
+  fetchSetlistRows: vi.fn(async () => ({ rows: [{ id: 'row-1', song_id: null, set_number: 1, song: { title: 'Old tune' } }], error: null })),
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+vi.mock('@/app/components/event/useEventMembers', () => ({
+  useEventMembers: () => ({
+    members: mocks.members, loading: false, error: null, paidSupported: false,
+    markAllPaid: vi.fn(), markingPaid: false, markError: null, reload: vi.fn(),
+  }),
+}));
+vi.mock('@/lib/services/eventTasks', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/eventTasks')>()),
+  useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null, reload: vi.fn() }),
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventDetail } from '../EventDetail';
+import type { EventData } from '../EventCard';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const gig: EventData = {
+  id: 1, eventId: 'evt-g', band_id: 'band-1', title: 'Rooftop Session', status: 'CONFIRMED', eventType: 'gig',
+  date: '2099-01-23', time: '21:00', endTime: '23:30', location: 'Westlight, Brooklyn', venueName: 'Westlight',
+  price: '0', members: [], color: '#000',
+};
+const rehearsal: EventData = {
+  id: 2, eventId: 'evt-r', band_id: 'band-1', title: 'Band rehearsal', status: 'REHEARSAL', eventType: 'rehearsal',
+  date: '2099-01-12', time: '19:00', endTime: '21:00', location: 'Blackbox Studios, Queens', venueName: 'Blackbox Studios',
+  price: '0', members: [], color: '#000', setlistId: 'sl-1',
+} as EventData;
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('190: rehearsals for this gig', () => {
+  it('lists them with the sub asked, and Add a rehearsal starts one from the gig', async () => {
+    const onAddRehearsal = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin currentUserId="u-1" onAddRehearsal={onAddRehearsal} />);
+    expect((await screen.findAllByText('Rehearsals for this gig')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Nina invited/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a rehearsal' })[0]);
+    expect(onAddRehearsal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('234: no way to the old Edit rehearsal page', () => {
+  it('every EDIT on a rehearsal stays on its page', async () => {
+    const onEdit = vi.fn();
+    render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
+    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryAllByText('Loading…')).toHaveLength(0));
+    for (const b of screen.queryAllByRole('button', { name: /^EDIT|^Edit$|Assign setlist/ })) fireEvent.click(b);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+});

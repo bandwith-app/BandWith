@@ -484,6 +484,7 @@ const gigs: AreaText = {
             "Los cambios en la setlist envían a la formación un único aviso con lo que se ha movido, añadido o quitado.",
           ],
         },
+        { type: "note", tone: "warning", text: "¿Otro admin canceló el concierto mientras lo editabas? No se guarda nada, el concierto sigue cancelado y lo que escribiste sigue ahí. Para continuar, primero recupera el concierto (**Recuperar el concierto**) y luego guarda de nuevo." },
         { type: "note", tone: "tip", text: "Los conciertos pasados se editan igual. Los miembros ven la página sin lápices ni **EDITAR**." },
         { type: "p", text: "Un presupuesto abre en su lugar el editor de presupuestos. Consulta [[create-a-quote]]. Un concierto personal abre su propio formulario ([[personal-gigs]])." },
       ],
@@ -1517,7 +1518,7 @@ const gigs: AreaText = {
             "En **Sustitutos contactados**, en la hoja de la formación: cada sustituto, a quién sustituye y **Preguntado · sin respuesta aún**, **Aceptado**, **Confirmará después** o **No puedo ir**.",
             "Si el concierto cambia después de que un sustituto haya respondido, la línea dice **Cambió tras su respuesta · envía la actualización**. Ábrela y toca **Enviar actualización** (o **Actualización en la app**). BandWith ya les avisa por sí solo de una nueva fecha, hora o lugar: con un push en la app, o con un email si el sustituto no tiene cuenta.",
             "Después de un sí puedes enviar un resumen (**Enviar resumen** / **Resumen en la app**).",
-            "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith prepara el mensaje para los sustitutos confirmados sin cuenta (**Avisar a …**), y al guardar te dice a cuántas personas se avisó. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
+            "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith escribe por email a los sustitutos sin cuenta y te lo dice. Para quien no recibe el email, prepara un mensaje para que lo envíes tú (**Avisar a …**). Al guardar te dice a cuántas personas se avisó en la app. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
         { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
@@ -1652,7 +1653,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado por los conciertos del año: el caché entero cuando un concierto está pagado y, si no, el anticipo registrado como recibido. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
+            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Para una sola banda, es la misma cifra que **Entradas {year}** en Estadísticas. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
             { role: "member", text: "**Cobrado en {year}** suma tus propios cachés en los conciertos de la banda cuando el pago ha llegado y lo has confirmado con **Recibido** en Mi dinero; un pago enviado y aún sin confirmar sigue por cobrar. **Por cobrar** es el resto, años anteriores incluidos. **Te han pagado** y **Aún sin pagar** indican si se ha enviado tu propio caché. Los presupuestos nunca aparecen." },
           ],
         },

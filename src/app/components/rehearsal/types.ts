@@ -82,6 +82,8 @@ export interface RehearsalTask {
   completed: boolean;
   /** Days before the event it is due (from a to-do list template). */
   dueOffset?: number;
+  /** A to-do list task marked Required (239): saved with it. */
+  required?: boolean;
 }
 
 export interface RehearsalState {
@@ -115,6 +117,10 @@ export interface RehearsalState {
 
   // Audience
   audienceIds: string[]; // If empty/all members included by default
+  /** The gig this rehearsal prepares (events.for_event_id, migration 291). */
+  forEventId?: string;
+  /** The gig's subs to ask (band_deputies ids); unset = every sub booked for the gig. */
+  subIds?: string[];
   /** Nobody picked (the last one unticked, or no one fits the session): not everyone (106). */
   audienceNone?: boolean;
 
@@ -163,4 +169,7 @@ export interface RehearsalCarry {
   recurrence?: RecurrenceType;
   seriesEnd?: SeriesEnd;
   type?: RehearsalType;
+  /** The gig it prepares and the subs picked there (285). */
+  forEventId?: string;
+  subIds?: string[];
 }

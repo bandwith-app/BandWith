@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
 import { requireWritten } from '@/lib/saveAction';
+import { deleteBandRow } from './deleteRow';
 import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
 
@@ -77,9 +78,9 @@ export async function saveDeputy(bandId: string, input: DeputyInput, id?: string
   }
 }
 
-export async function deleteDeputy(id: string): Promise<{ error: unknown }> {
+export async function deleteDeputy(id: string, bandId?: string): Promise<{ error: unknown }> {
   try {
-    requireWritten(await supabase.from('band_deputies').delete().eq('id', id).select('id'), notAdminAnyMore());
+    await deleteBandRow({ table: 'band_deputies', id, bandId, refused: notAdminAnyMore(), couldNotCheck: t('Couldn’t check if the sub was deleted.') });
     return { error: null };
   } catch (error) {
     return { error };
@@ -317,11 +318,23 @@ export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: Depu
 }
 
 /** A sub with no account told by message that they're no longer needed (cases 193, 195). */
-export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string }[] }): string {
+export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string; rehearsals?: boolean }[] }): string {
   const list = o.gigs.map((g) => `"${g.title}" (${g.dateLabel})`).join(', ');
   return [
     t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
     t("Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!", { gigs: list }),
+    // Only when the sub had rehearsals for them: they go with the gig (291).
+    ...(o.gigs.some((g) => g.rehearsals) ? [o.gigs.length === 1 ? t('Its rehearsals are off for you too.') : t('Their rehearsals are off for you too.')] : []),
+  ].join('\n');
+}
+
+/** A rehearsal called off (deleted): the message for a sub with no account. */
+export function deputyRehearsalOffText(o: { deputyName: string; bandName: string; eventTitle: string; dateLabel: string; series?: boolean }): string {
+  return [
+    t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
+    o.series
+      ? t('The "{event}" rehearsals are off, every date from now on, so there is nothing to do. Thanks for being there!', { event: o.eventTitle })
+      : t('"{event}" ({date}) is off, so there is nothing to do. Thanks for being there!', { event: o.eventTitle, date: o.dateLabel }),
   ].join('\n');
 }
 
@@ -506,6 +519,8 @@ export interface DeputyGig {
   covered?: boolean;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: DeputySetlistSong[];
+  /** 191: for a rehearsal, the gig it prepares (bw_deputy_request_rehearsal). */
+  for_title?: string | null;
 }
 
 export interface DeputySetlistSong {
@@ -582,6 +597,17 @@ export async function oldOffEmails(requestIds: string[]): Promise<OldOffEmails> 
   const [off, changed] = await Promise.all([latestSubEmails(requestIds, OFF_EMAILS), latestSubEmails(requestIds, ['changed'])]);
   if (!off || !changed) return null;
   return new Map([...off].filter(([id, v]) => v.emailed && changed.get(id)?.emailed === false).map(([id, v]) => [id, v.at]));
+}
+
+/** When the server last saved this gig (its clock, not this device's). Null: unread. */
+export async function gigSavedAt(eventId: string): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.from('events').select('updated_at').eq('id', eventId).maybeSingle();
+    const at = error ? NaN : Date.parse(String((data as { updated_at?: string } | null)?.updated_at ?? ''));
+    return Number.isNaN(at) ? null : at;
+  } catch {
+    return null;
+  }
 }
 
 export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;

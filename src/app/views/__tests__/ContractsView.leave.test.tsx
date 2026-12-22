@@ -200,3 +200,21 @@ describe('Contracts: a navigation that was asked about (164, Dec 21 review)', ()
     expect(go2).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Contracts: the device can’t store the draft', () => {
+  it('Save draft keeps the form open with the text, and says why', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await openNew();
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      type('Document title *', 'Performance agreement');
+      formBack();
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+      expect(await screen.findByText(/couldn’t keep the draft/)).toBeTruthy();
+      await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+      expect(field('Document title *').value).toBe('Performance agreement');
+    } finally {
+      full.mockRestore();
+    }
+  });
+});

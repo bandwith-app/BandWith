@@ -72,6 +72,9 @@ globalThis.ResizeObserver = class {
 
 import { EventDetail } from '../EventDetail';
 import { requestEventEdit } from '@/lib/pendingEventEdit';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+// Signed in, as in the app: a save reads this account's queue first.
+setOfflineQueueUser('u-1');
 import type { EventData } from '../EventCard';
 
 /** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
@@ -168,7 +171,7 @@ describe('Overview edit sheets keep unsaved changes until the admin decides', ()
     await act(async () => {
       fireEvent.click(within(screen.getByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Save' }));
     });
-    expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledTimes(1));
   });
 
   it('edit sheet without changes closes at once', async () => {

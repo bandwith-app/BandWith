@@ -487,6 +487,7 @@ const gigs: AreaText = {
             "Les changements de setlist envoient au line-up une seule notification avec ce qui a bougé, été ajouté ou retiré.",
           ],
         },
+        { type: "note", tone: "warning", text: "Un autre admin a annulé le concert pendant que tu le modifiais ? Rien n’est enregistré, le concert reste annulé et ce que tu as saisi est toujours là. Pour continuer, rétablis d’abord le concert (**Rétablir le concert**), puis enregistre à nouveau." },
         { type: "note", tone: "tip", text: "Les concerts passés se modifient de la même façon. Les membres voient la page sans crayons ni **MODIFIER**." },
         { type: "p", text: "Un devis ouvre plutôt l’éditeur de devis. Voir [[create-a-quote]]. Un concert perso ouvre son propre formulaire ([[personal-gigs]])." },
       ],
@@ -1525,7 +1526,7 @@ const gigs: AreaText = {
             "Sous **Remplaçants contactés** dans la feuille du line-up : chaque remplaçant, qui il remplace, et **Demandé · pas encore de réponse**, **Accepté**, **Confirmera plus tard** ou **Je ne peux pas**.",
             "Si le concert change après la réponse d’un remplaçant, la ligne indique **Changé après sa réponse · envoie la mise à jour**. Ouvre-la et utilise **Envoyer la mise à jour** (ou **Mise à jour dans l'app**). BandWith les prévient déjà tout seul d’une nouvelle date, d’un nouvel horaire ou d’une nouvelle salle : un push dans l’app, ou un email pour un remplaçant sans compte.",
             "Après un oui, tu peux envoyer un récapitulatif (**Envoyer le récapitulatif** / **Récap dans l'app**).",
-            "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith prépare le message pour les remplaçants réservés sans compte (**Prévenir …**), et l’enregistrement indique combien de personnes ont été prévenues. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
+            "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith écrit par e-mail aux remplaçants sans compte et te le dit. Pour ceux que l’e-mail n’atteint pas, il prépare un message à envoyer toi-même (**Prévenir …**). L’enregistrement indique combien de personnes ont été prévenues dans l’app. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
         { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
@@ -1660,7 +1661,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pour les concerts de l’année : le cachet entier quand un concert est payé, sinon l’acompte enregistré comme reçu. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
+            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pendant l’année, au jour où c’est enregistré : les acomptes des concerts pas encore joués comptent aussi, comme celui que tu as gardé d’un concert annulé. Pour un seul groupe, c’est le même chiffre que **Entrées {year}** dans les Statistiques. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
             { role: "member", text: "**Encaissé en {year}** additionne tes propres cachets sur les concerts du groupe une fois le paiement arrivé et confirmé avec **Reçu** dans Mon argent ; un paiement envoyé et pas encore confirmé reste à encaisser. **Encore à encaisser** est le reste, années précédentes comprises. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été envoyé. Les devis n’apparaissent jamais." },
           ],
         },

@@ -2,6 +2,8 @@ import { supabase } from '../supabase';
 import { englishWhen } from '@/lib/noticeText';
 import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
+import { inviteRehearsalSubs, linkPollToGig, listGigSubsForRehearsal, readPollGig } from './rehearsalSubs';
+import { openRehearsalTell, readPollCalledOff, rehearsalWhen } from '@/lib/rehearsalTell';
 import { createSetlist, deleteSetlist } from './songs';
 import { createBulkNotifications } from './notifications';
 import { personName } from '@/lib/personName';
@@ -335,11 +337,11 @@ export const offerToTellAgain = (unsent: UnsentNotices, message: string): void =
  * `done` only when everything went.
  */
 export const sayLockedIn = (
-  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean; tasks?: number }; unsent?: UnsentNotices | null },
+  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean }; unsent?: UnsentNotices | null },
   done: string,
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void,
 ): void => {
-  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link || !!unsaved.tasks);
+  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link || !!unsaved.tasks || !!unsaved.subs);
   const said = lockedInMessage(unsaved);
   if (unsent) {
     offerToTellAgain(unsent, missing ? `${said.text} ${t('The band wasn’t told.')}` : t('Rehearsal scheduled. The band wasn’t told.'));
@@ -608,11 +610,14 @@ export const createOrPublishAdminPoll = async ({
   invitedUserIds,
   voteByTime,
   carry,
+  forEventId,
   clientId,
 }: {
   pollId?: string;
   /** The publish request's id: the form keeps one per opening, so its own retry is recognised (Codex #297 round 3). */
   clientId?: string;
+  /** 285: the gig the rehearsal prepares; its booked subs are asked for dates too. */
+  forEventId?: string | null;
   bandId: string;
   adminId: string;
   title: string;
@@ -789,6 +794,16 @@ export const createOrPublishAdminPoll = async ({
         .select();
 
       if (optionsError) throw optionsError;
+    }
+
+    // The gig it is for (285): its booked subs are asked too, once the dates
+    // are there. Refused: said, and Try again finishes this same poll.
+    if (forEventId) {
+      const { error: linkErr } = await linkPollToGig(activePollId, forEventId);
+      if (linkErr) {
+        console.warn('Failed to link the poll to its gig:', linkErr);
+        return { data: { id: activePollId } as RehearsalPoll, error: Object.assign(new Error(t('The poll is published, but the gig’s subs were not asked. Try again.')), { code: 'poll_notify_failed', subs: true }) };
+      }
     }
 
     // Notify all active band members
@@ -1064,7 +1079,7 @@ export const finalizePollIntoRehearsal = async ({
   location?: string;
   notes?: string;
   adminId: string;
-}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number } }> => {
+}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean } }> => {
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1137,6 +1152,8 @@ export const finalizePollIntoRehearsal = async ({
     // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
     // back now. Read before the claim: unreadable, nothing is made.
     const carried = await readPollCarry(pollId);
+    // 285: the gig it is for; its subs are asked to the rehearsal.
+    const gigId = await readPollGig(pollId);
 
     // 4. Claim the poll before creating anything: two admins (or two devices)
     // locking it in at once must not create two rehearsals. Only one update
@@ -1209,6 +1226,7 @@ export const finalizePollIntoRehearsal = async ({
         notes: finalNotes,
         ...(roomCost > 0 ? { fee: roomCost } : {}),
         ...(setlistId ? { setlist_id: setlistId } : {}),
+        ...(gigId ? { for_event_id: gigId } : {}),
         ...(repeatRule ? { is_recurring: true, recurrence_rule: repeatRule } : {}),
       } as Parameters<typeof createEvent>[0],
       roster
@@ -1236,6 +1254,22 @@ export const finalizePollIntoRehearsal = async ({
         tasksNotSaved = drafts.length;
         putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error });
       }
+    }
+
+    // 285: the gig's booked subs voted too, so they are asked to the date
+    // picked (each once; a try again never asks twice).
+    let subsNotAsked = false;
+    if (gigId) {
+      const askSubs = async (): Promise<boolean> => {
+        const { data: booked, error: bookedErr } = await listGigSubsForRehearsal(gigId);
+        if (bookedErr) return false;
+        const { data: asked, error: askErr } = await inviteRehearsalSubs(newEvent.id, booked.map((s) => s.deputy_id));
+        if (askErr) return false;
+        void openRehearsalTell({ what: 'invite', bandId, gigId, whenLabel: rehearsalWhen(option.proposed_date, option.start_time), subs: asked.filter((s) => s.channel === 'link') });
+        return true;
+      };
+      subsNotAsked = !(await askSubs().catch(() => false));
+      if (subsNotAsked) putUnsavedPart(newEvent.id, { key: 'subs', retry: askSubs });
     }
 
     // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).
@@ -1281,7 +1315,7 @@ export const finalizePollIntoRehearsal = async ({
       console.warn('Failed to send finalization notifications:', notifErr);
     }
 
-    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}) }, ...(unsent ? { unsent } : {}) };
+    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}), ...(subsNotAsked ? { subs: true } : {}) }, ...(unsent ? { unsent } : {}) };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
     return { data: null, error };
@@ -1342,10 +1376,15 @@ export const declineProposal = async (pollId: string): Promise<{ declined: boole
  */
 export const deletePoll = async (pollId: string): Promise<{ error: Error | null }> => {
   try {
+    // Read before: the subs' votes go with the poll.
+    const tellCalledOff = await readPollCalledOff(pollId);
     const { data, error } = await supabase.from('rehearsal_polls').delete().eq('id', pollId).select('id');
     // A failed request (offline, the server): nothing to fall back on, the poll is untouched.
     if (error) throw error;
-    if (Array.isArray(data) && data.length > 0) return { error: null };
+    if (Array.isArray(data) && data.length > 0) {
+      void tellCalledOff();
+      return { error: null };
+    }
     // Hard delete refused (RLS: 0 rows): soft delete by setting status = 'cancelled'
     const { data: cancelled, error: cancelErr } = await supabase
       .from('rehearsal_polls')
@@ -1354,6 +1393,7 @@ export const deletePoll = async (pollId: string): Promise<{ error: Error | null 
       .select('id');
     if (cancelErr) throw cancelErr;
     if (!Array.isArray(cancelled) || cancelled.length === 0) throw new Error('poll_not_deleted');
+    void tellCalledOff();
     return { error: null };
   } catch (error: any) {
     console.error('Failed to delete poll:', error);

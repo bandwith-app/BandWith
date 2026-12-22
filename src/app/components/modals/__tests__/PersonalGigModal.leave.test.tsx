@@ -10,7 +10,7 @@ import { render, cleanup, fireEvent, act, screen, waitFor, within } from '@testi
 
 const m = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), enqueue: vi.fn() }));
 vi.mock('@/lib/services/events', () => ({ createPersonalGig: m.create, updatePersonalGig: m.update }));
-vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: m.enqueue, OFFLINE_SAVE_FAILED: 'BW_NOT_STORED_ON_DEVICE' }));
+vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: m.enqueue, eventChangeWaiting: async () => false, OFFLINE_SAVE_FAILED: 'BW_NOT_STORED_ON_DEVICE' }));
 vi.mock('@/lib/offline/useNetworkStatus', () => ({
   isOfflineError: () => false,
   reportNetworkStatus: vi.fn(),
@@ -137,5 +137,26 @@ describe('personal gig: its own save running (Dec 21 review)', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(title().value).toBe('Vocal lesson');
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('personal gig: the device can’t store the draft', () => {
+  it('Save draft keeps the form open with the text, and says why', async () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      const onClose = vi.fn();
+      open(onClose);
+      fireEvent.change(title(), { target: { value: 'Vocal lesson' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      const q = await screen.findByRole('dialog', { name: 'Save as a draft?' });
+      fireEvent.click(within(q).getByRole('button', { name: 'Save draft' }));
+      expect(await within(q).findByText(/couldn’t keep the draft/)).toBeTruthy();
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.click(within(q).getByRole('button', { name: 'Keep editing' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save as a draft?' })).toBeNull());
+      expect(title().value).toBe('Vocal lesson');
+    } finally {
+      full.mockRestore();
+    }
   });
 });

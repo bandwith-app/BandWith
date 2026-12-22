@@ -54,7 +54,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crea, edita y elimina ensayos." },
             { role: "member", text: "No puede crear un ensayo. El mismo menú **Crear** muestra en su lugar **Proponer ensayo**: consulta [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Los sustitutos no son miembros de la banda y nunca ven el asistente de ensayo." },
+            { role: "deputy", text: "Los sustitutos no son miembros de la banda y nunca ven el asistente de ensayo. A los reservados para un bolo se les invita desde ahí: **Para un bolo (opcional)** y **Sustitutos**." },
           ],
         },
       ],
@@ -147,10 +147,10 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los suplentes sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
           ],
         },
-        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**." },
+        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los suplentes que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
         { type: "p", text: "Los miembros del ensayo reciben una notificación y una push «Ensayo cancelado». Si lo abren desde una notificación antigua, ven **Ensayo cancelado** y una nota de que un admin lo ha eliminado." },
       ],
     },
@@ -233,7 +233,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Ve todo lo anterior, también el **COSTE DE SALA**, y puede editar o eliminar el ensayo." },
             { role: "member", text: "Solo ve el ensayo si el admin lo ha puesto en la plantilla. Ve los horarios, la sala, la asistencia, las canciones a ensayar, las notas y las tareas. La sección del coste de sala no se muestra a los miembros. Para salir del ensayo, está **Opciones**." },
-            { role: "deputy", text: "A los sustitutos se les pide tocar en conciertos, no en ensayos, y no ven los ensayos de la banda." },
+            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, una nueva fecha, hora o lugar y la cancelación, en la app o por correo. Las canciones están en su página; las canciones nuevas llegan a los sustitutos en BandWith como notificación, sin correo. Responde **Allí estaré** o **No puedo**. Los demás ensayos de la banda siguen ocultos." },
           ],
         },
         { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («$12 cada uno»)." },
@@ -345,7 +345,7 @@ const together: AreaText = {
           items: [
             "Toca **Crear**, elige **Nuevo ensayo** y cambia el **Modo de programación** a **Encuesta**. Se abre el editor de **Encuesta de disponibilidad**.",
             "Escribe un **Título de la encuesta**: el campo empieza vacío y muestra en gris un título sugerido, y el :check: a su derecha lo usa. Si lo dejas vacío, la encuesta toma el título sugerido. Si quieres, añade un **Objetivo / notas (opcional)**.",
-            "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas.",
+            "En **Quién vota**, toca un miembro para dejarlo fuera. Tú siempre votas. Si el ensayo es para un bolo, elígelo en **Para un bolo (opcional)**: también se preguntan las fechas a los suplentes reservados.",
             "En **Lugar, coste y canciones**, rellena el **Lugar / sala** (escribe unas letras y elige una sugerencia, o deja lo que escribiste), el **Coste de la sala** (el **Reparto** muestra la parte de cada uno) y las **Canciones a trabajar** (toca **Añadir**).",
             "Añade fechas. Con **Días de una semana**, elige **Esta semana** o **Próxima semana**: empiezan elegidos los días de lunes a jueves que aún no han pasado (si quedan menos de dos, se abre en la próxima semana). Cambia los días en **Incluir días**, fija el **Inicio** y el **Fin** y toca **Añadir los días elegidos a la encuesta**. Cada día muestra cuántos miembros están libres. Con **Una fecha**, elige una **Fecha propuesta**, un **Inicio** y un **Fin** y toca **Añadir horario a la encuesta**.",
             "Revisa los **Horarios propuestos**. Quita uno con **Quitar horario**, o toca **Borrar todo**.",
@@ -469,7 +469,7 @@ const together: AreaText = {
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
-            "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas.",
+            "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
           ],
         },

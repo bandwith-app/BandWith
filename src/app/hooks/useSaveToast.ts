@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { haptic } from '@/lib/haptics';
 
+/** How long a toast with an action (Undo) stays. */
+export const ACTION_TOAST_MS = 8000;
+
 /** The app's bottom toast (AuthenticatedApp): one at a time, the last one set wins. */
 export interface SaveToast {
   /** From showAppToast: what dismissAppToast closes. */
@@ -32,7 +35,7 @@ export function useSaveToast() {
       haptic.delete();
     }
     if (saveToast.type === 'error' && !saveToast.duration) return;
-    const duration = saveToast.duration || (saveToast.action ? 8000 : 5000);
+    const duration = saveToast.duration || (saveToast.action ? ACTION_TOAST_MS : 5000);
     // Clears this toast only: one set meanwhile stays, even when this timer
     // fires after it is set but before this effect's cleanup runs.
     const shown = saveToast;

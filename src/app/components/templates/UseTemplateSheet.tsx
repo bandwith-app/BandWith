@@ -104,7 +104,7 @@ export const UseTemplateSheet: React.FC<{
       return;
     }
     const have = new Set(data.map((task) => norm(task.title)));
-    const add = tasks.filter((task) => task.title?.trim() && !have.has(norm(task.title))).map((task) => ({ title: task.title, dueOffset: task.dueOffset }));
+    const add = tasks.filter((task) => task.title?.trim() && !have.has(norm(task.title))).map((task) => ({ title: task.title, dueOffset: task.dueOffset, required: !!task.required }));
     if (add.length === 0) {
       setBusy(null);
       onAdded(t('"{title}" already has these tasks', { title: ev.title }));
@@ -138,12 +138,16 @@ export const UseTemplateSheet: React.FC<{
     }
     const add = fresh.map((task, i) =>
       isRehearsal
-        ? { id: `task-tpl-${stamp}-${i}`, text: task.title, completed: false, assignedTo: ['all'], type: 'prepare', dueOffset: task.dueOffset }
-        : { uid: `t-tpl-${stamp}-${i}`, title: task.title, completed: false, templateId: template.id, dueOffset: task.dueOffset },
+        ? { id: `task-tpl-${stamp}-${i}`, text: task.title, completed: false, assignedTo: ['all'], type: 'prepare', dueOffset: task.dueOffset, required: !!task.required }
+        : { uid: `t-tpl-${stamp}-${i}`, title: task.title, completed: false, templateId: template.id, dueOffset: task.dueOffset, required: !!task.required },
     );
     const nextHolder = { ...holder, tasks: [...current, ...add] };
     const state = isRehearsal ? { ...d.state, data: nextHolder } : nextHolder;
-    saveEventDraft({ id: d.id, userId: d.userId, bandId: d.bandId, title: d.title, date: d.date, venue: d.venue, eventType: d.eventType, state });
+    setError(null);
+    if (!saveEventDraft({ id: d.id, userId: d.userId, bandId: d.bandId, title: d.title, date: d.date, venue: d.venue, eventType: d.eventType, state })) {
+      setError(t('Could not add the tasks. Try again.'));
+      return;
+    }
     onAdded(
       add.length === 1
         ? t('{count} task added to the draft "{title}"', { count: 1, title: d.title || t('Untitled') })

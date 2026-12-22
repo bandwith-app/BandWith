@@ -161,6 +161,39 @@ await answer(TOKEN, 'changes', 3);
 r = await row(GIG);
 ok(r?.venue_agreed === false, 'the venue asks for changes: not agreed');
 
+// Audit 12-21 (1): the answer is for what the venue has on its page. The page sends back the
+// key it was given with it; anything on it changed since: not recorded, "stale".
+{
+  const key = async () => (await as(null, `SELECT public.bw_rider_answer_view($1) AS v`, [TOKEN])).rows[0].v?.seen;
+  const say = async (a, seen) => {
+    tick();
+    try {
+      return (await as(null, `SELECT public.bw_rider_answer(p_token => $1, p_answer => $2, p_name => 'Ann Lee', p_role => 'Owner', p_note => $3, p_version => 3, p_seen => $4) AS v`,
+        [TOKEN, a, a === 'changes' ? 'Fewer wedges' : null, seen])).rows[0].v;
+    } catch (e) { return { error: e.message }; }
+  };
+  const count = async () => Number((await db.query(`SELECT count(*) AS n FROM public.rider_answers WHERE contract_id = $1`, [RIDER])).rows[0].n);
+  const seen = await key();
+  ok(typeof seen === 'string' && seen.length === 32, `the page gets a key of what it shows (${seen})`);
+  const n = await count();
+  await asSafe(ADMIN, `UPDATE public.event_stage SET mixer = 'Wing' WHERE event_id = $1`, [GIG]);
+  const stale = await say('ok', seen);
+  ok(stale?.stale === true && (await count()) === n && (await row(GIG))?.venue_agreed === false, `the mixer changed: "Looks good" is not recorded (${JSON.stringify(stale)})`);
+  await db.query(`UPDATE public.contracts SET content = 'Three circuits' WHERE id = $1`, [RIDER]);
+  ok((await key()) !== seen, 'the notes count too');
+  const now = await key();
+  await db.query(`UPDATE public.event_stage SET venue_agreed = true WHERE event_id = $1`, [GIG]);
+  await db.query(`UPDATE public.event_stage SET venue_agreed = false WHERE event_id = $1`, [GIG]);
+  ok((await key()) === now, 'the agreement itself does not');
+  const done = await say('ok', now);
+  ok(!done?.stale && !done?.error && (await row(GIG))?.venue_agreed === true, `with the key of the page as it is: agreed (${JSON.stringify(done)})`);
+  // A page open since before 300, or an older one, sends no key: as before.
+  ok(!(await say('changes', null))?.stale && (await row(GIG))?.venue_agreed === false, 'without a key: recorded, as before');
+  const fns = (await db.query(`SELECT count(*) AS n FROM pg_proc WHERE proname = 'bw_rider_answer'`)).rows[0].n;
+  ok(Number(fns) === 1, `one bw_rider_answer, so the call without a key finds it (${fns})`);
+  ok((await db.query(`SELECT has_function_privilege('anon', p.oid, 'EXECUTE') AS a FROM pg_proc p WHERE proname = 'bw_rider_seen_key'`)).rows[0]?.a === false, 'the key by contract id is not for clients');
+}
+
 // Every content column counts; the day of show does not.
 const rev0 = (await row(GIG))?.revision;
 for (const [col, val] of [['inputs', '[{"id":"c1","source":"Kick","mic":"Beta 52","kind":"mic","who":"Leo"}]'], ['input_details', '{"c1":{"phantom":true}}'],
