@@ -672,7 +672,7 @@ describe('What the client gets, before Send', () => {
     expect(within(form).queryByRole('button', { name: 'Update the draft' })).toBeNull();
     fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     const page = await screen.findByTestId('gig-changed', {}, { timeout: 4000 });
-    expect(page.textContent).toContain('the date of the other gig, Jan 16, 2027');
+    expect(page.textContent).toContain('The text still says Jan 16, 2027, not the gig’s date.');
     expect(page.textContent).toContain('the fee of the other gig, $3,600');
     expect(within(page).queryByRole('button')).toBeNull();
   });

@@ -3166,7 +3166,6 @@ const dict: Dictionary = {
   "Couldn't share the document. {message}": "No se pudo compartir el documento. {message}",
   "Legal & riders": "Legal y riders",
   "Search documents": "Buscar documentos",
-  "Search by title, client or event…": "Busca por título, cliente o evento…",
   "{signed} of {total} signed": "{signed} de {total} firmados",
   "Couldn't load documents": "No se pudieron cargar los documentos",
   "No documents yet": "Aún no hay documentos",
@@ -7735,7 +7734,7 @@ const dict: Dictionary = {
   "{now} in the gig, {here} here": "{now} en el concierto, {here} aquí",
   "{now} in the gig": "{now} en el concierto",
   "The text still has the fee of the other gig, {fee}. Change it before you send.": "En el texto sigue el caché del otro concierto, {fee}. Cámbialo antes de enviar.",
-  "The text still has the date of the other gig, {date}. Change it before you send.": "En el texto sigue la fecha del otro concierto, {date}. Cámbiala antes de enviar.",
+  "The text still says {date}, not the gig’s date. Change it before you send.": "El texto sigue diciendo {date}, no la fecha del concierto. Cámbiala antes de enviar.",
 };
 
 export default dict;

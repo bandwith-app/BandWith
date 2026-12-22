@@ -349,7 +349,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     // On the Duo a hub's search lives in the rail (Duo/Rail Search Field).
     for (const [page, label, placeholder] of [
       ['Gear & inventory', 'Search equipment', 'Search equipment, mics, cables…'],
-      ['Contracts & docs', 'Search documents', 'Search by title, client or event…'],
+      ['Contracts & docs', 'Search documents', 'Search'],
     ] as const) {
       test(`@laptop ${page}: the search field rests on the Display`, async ({ app, duo }) => {
         await openLowerHubPage(app, page, duo!.foldBand!.bottom);

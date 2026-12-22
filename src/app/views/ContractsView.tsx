@@ -180,11 +180,12 @@ const StatusLine: React.FC<{ contract: Contract; status: ContractStatus; words: 
 const StatCard: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
   <div
     className={cn(
-      'flex-1 min-w-0 flex flex-col gap-1 px-4 py-3 rounded-[24px]',
+      // Large text: a tile keeps its word whole and the row takes a second line.
+      'flex-1 min-w-fit flex flex-col gap-1 px-4 py-3 rounded-[24px]',
       inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
     )}
   >
-    <span className="bw-label-sm truncate">{label}</span>
+    <span className="bw-label-sm">{label}</span>
     <DotText text={value} size={24} label={`${label}: ${value}`} />
   </div>
 );
@@ -443,7 +444,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const moved = gigMovedTo(c, gigDates);
     return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
   };
-  const otherDateWords = (date: string) => t('The text still has the date of the other gig, {date}. Change it before you send.', { date: formatContractDate(date, intlLocale()) });
+  const otherDateWords = (date: string) => t('The text still says {date}, not the gig’s date. Change it before you send.', { date: formatContractDate(date, intlLocale()) });
   const changesTitle = (over: WrittenOver | null) =>
     over?.client !== undefined && !over.relinked ? t('The gig changed since this text was written.') : t('This contract doesn’t match its gig.');
   /** New, or never gone to the client. A sent one is the client's, as it went. */
@@ -1544,7 +1545,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
       <StatCard label={t('Total docs')} value={stats.total} inverse />
       <StatCard label={t('Signed')} value={stats.signed} />
       <StatCard label={t('Pending')} value={stats.pending} />
@@ -1863,7 +1864,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       )}
                     </button>
                     {rider && contract.event_id && (
-                      <span className="relative z-10 pointer-events-none self-start max-w-full block h-7 leading-7 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs truncate">
+                      <span className="relative z-10 pointer-events-none self-start max-w-full block min-h-7 px-3 py-1.5 rounded-[14px] bg-accent text-accent-foreground bw-label-xs [overflow-wrap:anywhere]">
                         {[
                           t('Linked to {event}', { event: contract.event_name || t('a gig') }),
                           `v${contract.version ?? 1}`,
@@ -1928,7 +1929,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                               item.run();
                             }}
                             className={cn(
-                              'w-full h-11 px-3 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
+                              'w-full min-h-11 px-3 py-2 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
                               'danger' in item && item.danger ? 'text-destructive' : 'text-foreground',
                             )}
                           >
@@ -2508,7 +2509,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           onBack={onBack}
           backLabel={t('Go back')}
           actions={<AcademyHelpButton article="contracts-and-docs" />}
-          search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search by title, client or event…') } : undefined}
+          search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search') } : undefined}
           tabs={TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) }))}
           tab={selectedTab}
           onTab={(k) => setSelectedTab(k as (typeof TABS)[number])}
@@ -2600,7 +2601,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       </ScreenHeader>
 
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
+        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search')} />
 
         {!laptop && filters}
 

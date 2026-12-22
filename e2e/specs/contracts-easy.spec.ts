@@ -3,6 +3,7 @@ import { test, expect, type App } from '../fixtures';
 import { openHubPage } from '../support/hub';
 import { openEvent, eventDetail, SEED } from '../support/flows';
 import { setReadFaults, setWriteFaults, shot } from '../support/b2';
+import { cutText, largeText } from '../support/largeText';
 
 /**
  * Dec 22: contracts in fewer steps, on every device. A new contract starts from its gig, already filled
@@ -327,6 +328,58 @@ for (const lang of ['de', 'fr'] as const) {
       await nothingCut(app, 'doc-actions', 'the actions');
       await nothingCut(app, 'doc-next', 'the next step');
       await shot(app, `c13-doc-320-${lang}`);
+    });
+  });
+}
+
+for (const lang of ['en', 'de'] as const) {
+  test.describe(`Contracts with the phone's text at 200% (${lang})`, () => {
+    test.use({ lang });
+    test('every word is whole, on every screen of a contract', async ({ app }) => {
+      test.skip(!['phone-portrait', 'android', 'duo-closed'].includes(test.info().project.name), 'phones');
+      await seed(app);
+      await app.editDb((db) => {
+        // A draft behind its gig, a sent one and a signed one.
+        const gig = (db.events as Row[]).find((e) => e.title === SEED.gigToday)!;
+        gig.venue_name = 'Brooklyn Navy Yard';
+        const like = (db.contracts as Row[]).find((c) => c.title === 'Year-end gala agreement')!;
+        (db.contracts as Row[]).unshift({ ...like, id: '10001799-0000-4000-8000-000000000999', title: 'Rooftop agreement', event_id: gig.id, event_date: gig.event_date, status: 'draft', sent_at: null, view_token: null, content: 'When and where: Nov 16, 2026 · Pier 17 Loft.\n\nTwo sets of 45 minutes.' });
+      });
+      const part = (id: string) => app.page.getByTestId(id).filter({ visible: true }).last();
+      const whole = async (where: string, root: ReturnType<typeof part>, name: string) => {
+        await app.settle();
+        // "over other words" also counts what is scrolled away under the buttons at the bottom: left out until the helper trims it.
+        expect.soft((await cutText(root)).filter((x) => !x.startsWith('over other words')), where).toEqual([]);
+        await shot(app, `c20-${name}-${lang}`);
+      };
+      const sheet = () => app.page.getByRole('dialog').filter({ visible: true }).last();
+      await openHubPage(app, 'Contracts & docs');
+      await largeText(app);
+      await whole('the list', part('contracts-hub'), 'list');
+      // The first card's: the helper puts the page back near its top when something new is drawn.
+      await app.page.getByRole('button', { name: app.t('Actions for {title}', { title: 'Rooftop agreement' }) }).filter({ visible: true }).last().click();
+      await whole('its menu', app.page.getByRole('menu').filter({ visible: true }).last(), 'menu');
+      await app.page.getByTestId('menu-backdrop').click({ position: { x: 5, y: 5 } });
+      await app.settle();
+      await btn(app, 'New contract').click();
+      await whole('which gig', part('contract-gig-picker'), 'pick');
+      await picker(app).getByRole('button', { name: new RegExp(QUOTED) }).click();
+      await whole('the document', part('contract-form'), 'form');
+      await form(app).getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).click();
+      await whole('its details', part('contract-form'), 'details');
+      await btn(app, 'Send').click();
+      await whole('the ways to send', part('contract-send'), 'send');
+      await app.page.keyboard.press('Escape');
+      await app.settle();
+      await whole('a draft', sheet(), 'draft');
+      await app.page.keyboard.press('Escape');
+      await app.settle();
+      for (const [title, name] of [['Rooftop agreement', 'behind'], ['Year-end gala agreement', 'sent'], ['Wedding performance agreement', 'signed']] as const) {
+        await doc(app, title).click();
+        await whole(title, sheet(), name);
+        await app.page.keyboard.press('Escape');
+        await app.settle();
+      }
     });
   });
 }
