@@ -384,6 +384,40 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       expect(svc.save.mock.calls[0][0]).toBe('song-1');
     });
 
+    it('another admin changed them since they were first read: the sheet reads again before anything can be saved', async () => {
+      svc.fetchSong = async () => ({ 'song-1': { lead: [LEO] } });
+      svc.save.mockClear();
+      render(
+        <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      await act(async () => undefined);
+      const answer = later();
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      expect(saveOff()).toBe(true);
+      await answer({ 'song-1': REAL });
+      await showsAndSavesReal();
+    });
+
+    it('a slow first read that answers after a save does not bring back what was there before', async () => {
+      svc.save.mockClear();
+      // The song's own read and the sheet's: the sheet's answers now, the first one late.
+      const first = later();
+      render(
+        <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      svc.fetchSong = async () => ({ 'song-1': REAL });
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      await waitFor(() => expect(saveOff()).toBe(false));
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+      await first({ 'song-1': { lead: [LEO] } });
+      expect(document.body).toHaveTextContent('Sam');
+      expect(document.body).not.toHaveTextContent('Leo');
+    });
+
     it('nobody assigned yet: once read, the instruments fill it in, as before', async () => {
       const answer = later();
       await scoped();

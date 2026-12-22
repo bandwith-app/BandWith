@@ -47,6 +47,12 @@ const put = (key: string, v: VocalParts | null) => {
   cache.set(key, v);
   listeners.forEach((l) => l());
 };
+/** Saved here: a read asked for before it brings what was there before, and is not kept. */
+const saves = new Map<string, number>();
+const putSaved = (key: string, v: VocalParts | null) => {
+  saves.set(key, (saves.get(key) ?? 0) + 1);
+  put(key, v);
+};
 function useCacheTick() {
   const [, force] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
@@ -69,8 +75,11 @@ function useStoredParts(
   rowId: string | undefined,
   enabled: boolean,
   held?: { song?: unknown; setlist?: unknown },
+  /** Read again even if it was read before, and unknown until it answers: another admin may have changed it since. */
+  fresh = false,
 ) {
   useCacheTick();
+  const [read, setRead] = React.useState<ReadonlySet<string>>(() => new Set());
   const [failed, setFailed] = React.useState(false);
   const [tries, setTries] = React.useState(0);
   React.useEffect(() => {
@@ -80,24 +89,32 @@ function useStoredParts(
     const asked = accountEpoch();
     // A read can fail after the screen is gone: nothing to tell then.
     let gone = false;
-    const got = (key: string, id: string, r: Record<string, VocalParts | null>) => {
-      if (asked !== accountEpoch()) return;
-      if (id in r) put(key, r[id]);
-      else if (!gone) setFailed(true);
+    const ask = (key: string, id: string, fetchParts: (ids: string[]) => Promise<Record<string, VocalParts | null>>) => {
+      if (!fresh && cache.has(key)) return;
+      const savesThen = saves.get(key);
+      void fetchParts([id]).then((r) => {
+        if (asked !== accountEpoch()) return;
+        if (id in r) {
+          if (saves.get(key) === savesThen) put(key, r[id]);
+          if (!gone) setRead((k) => new Set(k).add(key));
+        } else if (!gone) setFailed(true);
+      });
     };
-    if (songId && !cache.has(`s:${songId}`)) void fetchSongVocalParts([songId]).then((r) => got(`s:${songId}`, songId, r));
-    if (rowId && !cache.has(`r:${rowId}`)) void fetchSetlistVocalParts([rowId]).then((r) => got(`r:${rowId}`, rowId, r));
+    if (songId) ask(`s:${songId}`, songId, fetchSongVocalParts);
+    if (rowId) ask(`r:${rowId}`, rowId, fetchSetlistVocalParts);
     return () => {
       gone = true;
     };
-  }, [songId, rowId, enabled, tries]);
+  }, [songId, rowId, enabled, tries, fresh]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);
   const heldSetlist = React.useMemo(() => parseVocalParts(held?.setlist), [held?.setlist]);
   // Fetched (or just saved here) wins, also when it says "nobody assigned".
   // A read that failed (offline, an error) with nothing from the pack: not "nobody sings".
   const unknown =
     enabled &&
-    ((!!songId && !cache.has(`s:${songId}`) && held?.song === undefined) || (!!rowId && !cache.has(`r:${rowId}`) && held?.setlist === undefined));
+    (fresh
+      ? (!!songId && !read.has(`s:${songId}`)) || (!!rowId && !read.has(`r:${rowId}`))
+      : (!!songId && !cache.has(`s:${songId}`) && held?.song === undefined) || (!!rowId && !cache.has(`r:${rowId}`) && held?.setlist === undefined));
   return {
     unread: unknown && failed,
     loading: unknown && !failed,
@@ -170,9 +187,9 @@ interface AssignTarget {
   parts: VoicePart[];
 }
 
-/** The sheet on the assignment as stored: never on a live pack's copy, which can be older than what Save would replace. */
+/** The sheet on the assignment as stored now: never on a live pack's copy or an earlier read, older than what Save would replace. */
 const AssignSheet: React.FC<AssignTarget & { onClose: () => void }> = ({ songId, setlistSongId, onClose, ...rest }) => {
-  const stored = useStoredParts(songId, setlistSongId, true);
+  const stored = useStoredParts(songId, setlistSongId, true, undefined, true);
   return (
     <WhoSingsWhatSheet
       {...rest}
@@ -185,11 +202,11 @@ const AssignSheet: React.FC<AssignTarget & { onClose: () => void }> = ({ songId,
       onSave={async (next, scope) => {
         if (scope === 'gig' && setlistSongId) {
           const { error } = await saveSetlistVocalParts(setlistSongId, next);
-          if (!error) put(`r:${setlistSongId}`, next);
+          if (!error) putSaved(`r:${setlistSongId}`, next);
           return error;
         }
         const { error } = await saveSongVocalParts(songId, next);
-        if (!error) put(`s:${songId}`, next);
+        if (!error) putSaved(`s:${songId}`, next);
         return error;
       }}
     />
