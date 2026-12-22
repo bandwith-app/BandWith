@@ -179,9 +179,11 @@ async function everyNotification(app: App, screen: string, open: Open, rows: typ
     // Two columns, a page over that same page: it was beside, and both are on screen.
     if (screen.includes('same page') && (await inFront(origin))) continue;
     let back = false;
-    for (let n = 0; n < (row.backs ?? 1) && !back; n++) {
+    const backs = row.backs ?? 1;
+    for (let n = 0; n < backs && !back; n++) {
       await systemBack(app);
-      back = await expect.poll(() => inFront(origin), { timeout: 2500 }).toBe(true).then(() => true, () => false);
+      // The last Back waits longer: one look alone takes 1.5 s, and over 2 s on a slow runner (merge queue 12-22).
+      back = await expect.poll(() => inFront(origin), { timeout: n === backs - 1 ? 8000 : 2500 }).toBe(true).then(() => true, () => false);
     }
     if (!back) lost.push(row.name);
   }
