@@ -450,7 +450,13 @@ function bringIntoView(el: HTMLElement) {
   // Measured again: an outer page may have moved the area itself.
   const { r, above, below, ...area } = covers();
   if (above) scroller.scrollTop -= Math.max(above.bottom, area.top) + GAP - r.top;
-  else if (below && !tall) scroller.scrollTop += r.bottom - (Math.min(below.top, area.bottom) - GAP);
+  else if (below && !tall) {
+    scroller.scrollTop += r.bottom - (Math.min(below.top, area.bottom) - GAP);
+    // No room for all of it between the head and the bar: its first lines, not its last.
+    const up = covers();
+    const edge = Math.max(up.above?.bottom ?? up.top, up.top);
+    if (up.above || up.r.top < edge) scroller.scrollTop -= edge + GAP - up.r.top;
+  }
   offFold();
 }
 
