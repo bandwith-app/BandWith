@@ -34,6 +34,9 @@ describe('push labels', () => {
       expect(pushCollapseId(type, { ...data, notification_id: 'n9' })).not.toBe(first);
       expect(pushCollapseId(type, data)).toBeUndefined();
     }
+    // Who said no is only told where the gig is now (258): the last one is the true one.
+    expect(pushCollapseId('event_update', { event_id: 'e1', kind: 'date_changed_declined', notification_id: 'n1' })).toBe('declined:e1');
+    expect(pushCollapseId('event_update', { event_id: 'e1', kind: 'date_changed_declined', notification_id: 'n2' })).toBe('declined:e1');
     // "Poll cancelled" or "Rehearsal confirmed" replaces "Vote".
     expect(pushCollapseId('rehearsal_poll', { poll_id: 'p1' })).toBe('poll:p1');
     expect(pushCollapseId('rehearsal_poll_cancelled', { poll_id: 'p1' })).toBe('poll:p1');

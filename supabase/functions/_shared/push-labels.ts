@@ -67,6 +67,8 @@ export const localizePushLabel = (subtitle: string | null | undefined, lang: Pus
 export const pushCollapseId = (type: string | null | undefined, data?: Record<string, unknown> | null): string | undefined => {
   const eventId = data?.event_id ?? data?.eventId;
   if (type === 'event_invite' && eventId) return `invite:${String(eventId)}`.slice(0, 64);
+  // Who said no is told only where the gig is now (258): the last one replaces the others.
+  if (type === 'event_update' && data?.kind === 'date_changed_declined' && eventId) return `declined:${String(eventId)}`.slice(0, 64);
   const burst = data?.push_key ?? data?.notification_id;
   if ((type === 'event_update' || type === 'deputy_gig_changed') && burst) return `update:${String(burst)}`.slice(0, 64);
   const pollId = data?.poll_id ?? data?.pollId;

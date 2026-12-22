@@ -172,16 +172,22 @@ DECLARE
   v_lang text;
   v_title text;
   v_gone jsonb;
+  v_key text;
   v_n integer := 0;
   u uuid;
 BEGIN
   SELECT nullif(btrim(p.full_name), '') INTO v_name FROM public.profiles p WHERE p.id = v_actor;
+  -- A proposal never was a poll to vote on.
+  v_key := CASE WHEN EXISTS (SELECT 1 FROM public.rehearsal_polls p WHERE p.id = p_poll AND p.status = 'proposed')
+                THEN 'proposal.gone' ELSE 'poll.cancelled' END;
   FOR u IN
     SELECT DISTINCT x.u FROM (
       SELECT v.user_id AS u FROM public.rehearsal_poll_votes v WHERE v.poll_id = p_poll
       UNION
-      -- Who made it, voted or not (the row is still there: BEFORE DELETE).
-      SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll
+      -- Who made it, voted or not (the row is still there: BEFORE DELETE). Not
+      -- when the server clears it for an account that goes (180): nobody
+      -- cancelled it, and it may be their own.
+      SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll AND v_actor IS NOT NULL
       UNION
       SELECT n.user_id FROM public.notifications n
        WHERE n.type IN ('rehearsal_poll', 'rehearsal_proposal') AND n.data ->> 'poll_id' = p_poll::text) x
@@ -194,12 +200,12 @@ BEGIN
       RETURNING n.id)
     SELECT coalesce(jsonb_agg(d.id), '[]'::jsonb) INTO v_gone FROM d;
     v_lang := public.bw_series_lang(u);
-    v_title := left(public.bw_b8_text('poll.cancelled.title', v_lang, jsonb_build_object('title', coalesce(nullif(btrim(p_title), ''), ''))), 250);
+    v_title := left(public.bw_b8_text(v_key || '.title', v_lang, jsonb_build_object('title', coalesce(nullif(btrim(p_title), ''), ''))), 250);
     INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
     VALUES (u, p_band, 'rehearsal_poll_cancelled', v_title, NULL,
       jsonb_build_object('kind', 'poll_cancelled', 'poll_id', p_poll, 'poll_title', p_title, 'replaces', v_gone,
                          'b8_title', v_title,
-                         'b8_body', public.bw_b8_text('poll.cancelled.body', v_lang, jsonb_build_object(
+                         'b8_body', public.bw_b8_text(v_key || '.body', v_lang, jsonb_build_object(
                            'name', coalesce(v_name, public.bw_b8_text('someone', v_lang))))),
       false, p_poll, 'rehearsal_poll');
     v_n := v_n + 1;

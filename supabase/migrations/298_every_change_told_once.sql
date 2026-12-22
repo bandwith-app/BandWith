@@ -91,6 +91,7 @@ DECLARE
     "remind.gig.title": "Tomorrow: {title}", "remind.rehearsal.title": "Rehearsal tomorrow: {title}",
     "remind.loadin": "Load-in {t}", "remind.start": "Start {t}",
     "poll.cancelled.title": "Poll cancelled: {title}", "poll.cancelled.body": "{name} cancelled this poll. Nothing to vote on.",
+    "proposal.gone.title": "Proposal removed: {title}", "proposal.gone.body": "{name} removed this rehearsal proposal.",
     "files.one.title": "New band file", "files.many.title": "{n} new band files",
     "changed.new": "{title} · {when} — new {changes}.", "changed.new.sub": "{title} · {when} — new {changes}. Still OK?",
     "c.date": "date", "c.time": "time", "c.load-in / soundcheck": "load-in / soundcheck", "c.venue": "venue",
@@ -154,6 +155,7 @@ DECLARE
     "remind.gig.title": "Domani: {title}", "remind.rehearsal.title": "Prova domani: {title}",
     "remind.loadin": "Carico {t}", "remind.start": "Inizio {t}",
     "poll.cancelled.title": "Sondaggio annullato: {title}", "poll.cancelled.body": "{name} ha annullato questo sondaggio. Non c’è più niente da votare.",
+    "proposal.gone.title": "Proposta eliminata: {title}", "proposal.gone.body": "{name} ha eliminato questa proposta di prova.",
     "files.one.title": "Nuovo file della band", "files.many.title": "{n} nuovi file della band",
     "c.date": "data", "c.time": "orario", "c.load-in / soundcheck": "carico / soundcheck", "c.venue": "locale",
     "c.address": "indirizzo", "c.title": "nome", "c.notes": "note",
@@ -216,6 +218,7 @@ DECLARE
     "remind.gig.title": "Mañana: {title}", "remind.rehearsal.title": "Ensayo mañana: {title}",
     "remind.loadin": "Carga {t}", "remind.start": "Inicio {t}",
     "poll.cancelled.title": "Encuesta cancelada: {title}", "poll.cancelled.body": "{name} canceló esta encuesta. Ya no hay nada que votar.",
+    "proposal.gone.title": "Propuesta eliminada: {title}", "proposal.gone.body": "{name} eliminó esta propuesta de ensayo.",
     "files.one.title": "Nuevo archivo de la banda", "files.many.title": "{n} archivos nuevos de la banda",
     "c.date": "fecha", "c.time": "hora", "c.load-in / soundcheck": "carga / prueba de sonido", "c.venue": "lugar",
     "c.address": "dirección", "c.title": "nombre", "c.notes": "notas",
@@ -278,6 +281,7 @@ DECLARE
     "remind.gig.title": "Demain : {title}", "remind.rehearsal.title": "Répétition demain : {title}",
     "remind.loadin": "Installation {t}", "remind.start": "Début {t}",
     "poll.cancelled.title": "Sondage annulé : {title}", "poll.cancelled.body": "{name} a annulé ce sondage. Plus rien à voter.",
+    "proposal.gone.title": "Proposition supprimée : {title}", "proposal.gone.body": "{name} a supprimé cette proposition de répétition.",
     "files.one.title": "Nouveau fichier du groupe", "files.many.title": "{n} nouveaux fichiers du groupe",
     "c.date": "date", "c.time": "horaire", "c.load-in / soundcheck": "installation / balances", "c.venue": "lieu",
     "c.address": "adresse", "c.title": "nom", "c.notes": "notes",
@@ -340,6 +344,7 @@ DECLARE
     "remind.gig.title": "Morgen: {title}", "remind.rehearsal.title": "Probe morgen: {title}",
     "remind.loadin": "Aufbau {t}", "remind.start": "Beginn {t}",
     "poll.cancelled.title": "Umfrage abgesagt: {title}", "poll.cancelled.body": "{name} hat diese Umfrage abgesagt. Es gibt nichts mehr abzustimmen.",
+    "proposal.gone.title": "Vorschlag entfernt: {title}", "proposal.gone.body": "{name} hat diesen Probenvorschlag entfernt.",
     "files.one.title": "Neue Banddatei", "files.many.title": "{n} neue Banddateien",
     "c.date": "Datum", "c.time": "Uhrzeit", "c.load-in / soundcheck": "Aufbau / Soundcheck", "c.venue": "Location",
     "c.address": "Adresse", "c.title": "Name", "c.notes": "Notizen",
@@ -402,6 +407,7 @@ DECLARE
     "remind.gig.title": "Amanhã: {title}", "remind.rehearsal.title": "Ensaio amanhã: {title}",
     "remind.loadin": "Montagem {t}", "remind.start": "Início {t}",
     "poll.cancelled.title": "Enquete cancelada: {title}", "poll.cancelled.body": "{name} cancelou esta enquete. Não há mais nada para votar.",
+    "proposal.gone.title": "Proposta removida: {title}", "proposal.gone.body": "{name} removeu esta proposta de ensaio.",
     "files.one.title": "Novo arquivo da banda", "files.many.title": "{n} novos arquivos da banda",
     "c.date": "data", "c.time": "horário", "c.load-in / soundcheck": "montagem / passagem de som", "c.venue": "local",
     "c.address": "endereço", "c.title": "nome", "c.notes": "notas",
@@ -765,7 +771,6 @@ DECLARE
   v_extra jsonb;
   v_also text;
   v_base text;
-  v_was text;
   v_day date;
   v_start time;
   v_back boolean := false;
@@ -821,7 +826,9 @@ BEGIN
   END IF;
 
   -- 299: the start time, as it was and is (a later merge keeps the first "was").
-  v_mark := public.bw_b8_event_mark(CASE WHEN NEW.type = 'event_update' THEN v_event ELSE '' END);
+  -- A sub's notice (086) is keyed on their request, not on the gig.
+  v_mark := public.bw_b8_event_mark(CASE WHEN NEW.type = 'event_update' THEN v_event
+              ELSE coalesce((SELECT q.event_id::text FROM public.deputy_requests q WHERE q.id = NEW.reference_id), '') END);
   IF v_mark IS NOT NULL THEN
     d := d || jsonb_build_object('time_was', v_mark ->> 'old_start', 'time_now', v_mark ->> 'new_start',
                                  'day_was', v_mark ->> 'old_day', 'day_now', v_mark ->> 'new_day',
@@ -919,10 +926,10 @@ BEGIN
     NEW.band_id := n.band_id;
     NEW.read := false;
   ELSE
-    v_was := coalesce(n.data ->> 'time_was', d ->> 'time_was');
     NEW.data := d || jsonb_build_object('changes', public.bw_b8_change_union(n.data -> 'changes', d -> 'changes'),
                                         'replaces', jsonb_build_array(n.id))
-                  || CASE WHEN v_was IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('time_was', v_was) END
+                  -- As it was before the burst, "no time" included.
+                  || CASE WHEN n.data ? 'time_was' THEN jsonb_build_object('time_was', n.data -> 'time_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'end_was' THEN jsonb_build_object('end_was', n.data -> 'end_was') ELSE '{}'::jsonb END
                   -- The phone replaces the first notice of the burst with this one (send-push).
@@ -931,15 +938,16 @@ BEGIN
     IF v_mark IS NOT NULL AND n.data ? 'end_was' THEN
       v_all := NEW.data -> 'changes';
       IF (NEW.data ->> 'day_was') IS NOT DISTINCT FROM (NEW.data ->> 'day_now') THEN v_all := v_all - 'date'; END IF;
-      IF (n.data ->> 'time_was') IS NOT DISTINCT FROM (NEW.data ->> 'time_now')
+      IF (NEW.data ->> 'time_was') IS NOT DISTINCT FROM (NEW.data ->> 'time_now')
          AND (NEW.data ->> 'end_was') IS NOT DISTINCT FROM (NEW.data ->> 'end_now') THEN v_all := v_all - 'time'; END IF;
-      v_back := (NEW.data -> 'changes') ?| ARRAY['date', 'time'] AND NOT v_all ?| ARRAY['date', 'time'];
+      -- Also said with the next change of the burst: this one replaces it.
+      v_back := ((NEW.data -> 'changes') ?| ARRAY['date', 'time'] OR n.data ? 'put_back') AND NOT v_all ?| ARRAY['date', 'time'];
       NEW.data := NEW.data || jsonb_build_object('changes', v_all);
       IF v_back THEN
         v_lang := public.bw_series_lang(NEW.user_id);
         v_when := public.bw_series_date(coalesce(nullif(d ->> 'day_next', ''), nullif(d ->> 'day_now', ''))::date, v_lang)
                   || coalesce(' · ' || public.bw_b8_time(nullif(d ->> 'time_now', '')::time, v_lang), '');
-        NEW.data := NEW.data || jsonb_build_object(
+        NEW.data := NEW.data || jsonb_build_object('put_back', true,
           'b8_title', left(public.bw_b8_text('back.title', v_lang, jsonb_build_object('title', coalesce(d ->> 'event_title', d ->> 'subtitle', ''))), 250),
           'b8_body', public.bw_b8_text('back.body', v_lang, jsonb_build_object('when', v_when))
                      || CASE WHEN jsonb_array_length(v_all) = 0 THEN ''
@@ -1170,6 +1178,9 @@ DECLARE
   v_send_after timestamptz := now();
   v_gig jsonb;
   v_payload jsonb;
+  -- Where the gig was before the waiting email's first change.
+  v_mark jsonb;
+  v_was jsonb;
 BEGIN
   SELECT q.status, q.event_id, q.band_id, q.created_by, e.status::text AS event_status, lower(coalesce(e.event_type::text, '')) = 'rehearsal' AS rehearsal, d.user_id AS deputy_user, b.name AS band_name, e.title,
          -- A repeating event: its next date, not the series' first.
@@ -1230,9 +1241,11 @@ BEGIN
   IF p_kind = 'changed' THEN
     SELECT w.id, w.payload INTO v_waiting, v_waits FROM public.bw_sub_email_waiting(p_request, 'changed') w LIMIT 1;
     IF v_waiting IS NOT NULL THEN
-      SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+      SELECT g -> 'changes', g -> 'dates', g -> 'was' INTO v_before, v_dates_before, v_was FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
     END IF;
   END IF;
+
+  IF p_kind = 'changed' AND p_changes IS NOT NULL THEN v_mark := public.bw_b8_event_mark(r.event_id::text); END IF;
 
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
@@ -1243,8 +1256,20 @@ BEGIN
       v_before := v_undo -> 'changes';
       v_dates_before := v_undo -> 'dates';
       v_stopped := (v_undo ->> 'stopped')::boolean;
+      v_was := NULL;
     END IF;
     v_changes := public.bw_b8_change_union(v_before, to_jsonb(coalesce(p_changes, '{}'::text[])));
+    -- Put back before the email went: no longer a change. Known only when every
+    -- change it tells began with this email, none in one they may have read.
+    IF pass = 1 AND jsonb_typeof(v_was) = 'object' AND v_mark IS NOT NULL AND NOT v_changes ? 'back_on' THEN
+      IF (v_was ->> 'day') IS NOT DISTINCT FROM (v_mark ->> 'new_day') THEN v_changes := v_changes - 'date'; END IF;
+      IF (v_was ->> 'start') IS NOT DISTINCT FROM (v_mark ->> 'new_start')
+         AND (v_was ->> 'end') IS NOT DISTINCT FROM (v_mark ->> 'new_end') THEN v_changes := v_changes - 'time'; END IF;
+    ELSIF pass = 2 AND NOT v_stopped AND v_mark IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(v_changes) c
+                           WHERE c = 'back_on' OR (c IN ('date', 'time') AND NOT (v_mark -> 'changes') ? c)) THEN
+      v_was := jsonb_build_object('day', v_mark -> 'old_day', 'start', v_mark -> 'old_start', 'end', v_mark -> 'old_end');
+    END IF;
     -- 284: single dates of a series. One undone before its email went is not named.
     SELECT coalesce(jsonb_object_agg(x.d, x.v), '{}'::jsonb) INTO v_dates
       FROM (SELECT coalesce(n.key, b.key) AS d,
@@ -1255,7 +1280,7 @@ BEGIN
              WHERE coalesce(b.value ? 's', false)
                 OR (NOT (coalesce(b.value ->> 'k', '') IN ('off', 'moved') AND coalesce(n.value ->> 'k', '') = 'back')
                     AND NOT (coalesce(b.value ->> 'k', '') = 'back' AND coalesce(n.value ->> 'k', '') = 'off'))) x;
-    IF p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
+    IF (p_dates IS NOT NULL OR (pass = 1 AND v_was IS NOT NULL)) AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
       IF pass = 2 THEN RETURN; END IF;
       IF public.bw_sub_email_drop_gig(p_request, 'changed') THEN RETURN; END IF;
       CONTINUE;
@@ -1301,7 +1326,8 @@ BEGIN
         CASE WHEN v_new IS NOT NULL AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
         -- Several dates: the line's day says it already.
         CASE WHEN NOT v_only_dates OR (SELECT count(*) FROM jsonb_object_keys(v_dates)) = 1 THEN v_dates_text END), ''))
-      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
+      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END
+      || CASE WHEN v_was IS NULL OR p_kind <> 'changed' THEN '{}'::jsonb ELSE jsonb_build_object('was', v_was) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
       IF public.bw_sub_email_update(v_waiting, jsonb_set(v_waits, '{gigs}', (

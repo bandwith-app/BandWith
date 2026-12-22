@@ -499,6 +499,61 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(emma5.length === 1 && changesOf(emma5[0]) === '["time"]' && !/Back as/.test(emma5[0]?.title ?? ''), `the end alone, twice (${said(emma5)})`);
 }
 
+// The subs too: with an account it says so, without one the waiting email is not sent.
+{
+  const said = (l) => l.map((n) => `${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const mail = async (ev) => (await queue(await req(ev, SAM_D))).filter((x) => x.kind === 'changed');
+  const told = (l) => JSON.stringify(l.map((x) => x.payload?.gigs?.map((g) => g.changes)));
+  for (const [what, there, back] of [['time', `start_time = '21:00'`, `start_time = '20:00'`], ['date', `event_date = '2099-01-23'`, `event_date = '${FUTURE}'`]]) {
+    const ev = await gig();
+    await as(JONAH, `UPDATE events SET ${there} WHERE id = $1`, [ev]);
+    ok((await mail(ev)).length === 1, `the ${what} moves: Sam's email waits`);
+    await as(JONAH, `UPDATE events SET ${back} WHERE id = $1`, [ev]);
+    const nina = await notices(NINA_U, await req(ev, NINA_D));
+    ok(nina.length === 1 && nina[0]?.title === 'Back as planned: Rooftop Session' && /Jan 22 · 8 PM, as before\.$/.test(nina[0]?.body ?? ''), `the ${what} put back, Nina (${said(nina)})`);
+    const sam = await mail(ev);
+    ok(sam.length === 0, `the ${what} put back: nothing to email Sam (${told(sam)})`);
+    await as(JONAH, `UPDATE events SET ${there} WHERE id = $1`, [ev]);
+    ok(told(await mail(ev)) === `[[["${what}"]]]`, `the ${what} moved after all: Sam is emailed (${told(await mail(ev))})`);
+  }
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
+  ok(told(await mail(ev)) === '[[["venue"]]]', `only the new place is left to tell Sam (${told(await mail(ev))})`);
+  // Being sent when it is put back: he may read 9 PM, so he is told 8 PM.
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  await db.query(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE request_id = $1 AND kind = 'changed'`, [await req(ev2, SAM_D)]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev2]);
+  const again = (await mail(ev2)).filter((x) => !x.claimed_at);
+  ok(again.length === 1 && / 8 PM/.test(again[0]?.payload?.gigs?.[0]?.when ?? ''), `one that may have gone is corrected (${told(again)} ${again[0]?.payload?.gigs?.[0]?.when})`);
+  // Nine again before that one goes: they may have read "8 PM", or neither. Still told.
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  const third = (await mail(ev2)).filter((x) => !x.claimed_at);
+  ok(third.length === 1 && / 9 PM/.test(third[0]?.payload?.gigs?.[0]?.when ?? ''), `and never dropped in silence (${told(third)})`);
+}
+
+// A gig with no start time, and one more change after the put-back.
+{
+  const said = (l) => l.map((n) => `${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const ev = await gig();
+  await db.query(`UPDATE events SET start_time = NULL WHERE id = $1`, [ev]);
+  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+  for (const t of [`'20:00'`, `'21:00'`, `'20:00'`]) await as(JONAH, `UPDATE events SET start_time = ${t} WHERE id = $1`, [ev]);
+  const emma = await notices(EMMA, ev);
+  ok(emma.length === 1 && !/as before/.test(emma[0]?.body ?? '') && changesOf(emma[0]) === '["time"]', `there was no time: 8 PM is new (${said(emma)})`);
+  await as(JONAH, `UPDATE events SET start_time = NULL WHERE id = $1`, [ev]);
+  const none = await notices(EMMA, ev);
+  ok(none.length === 1 && /Jan 22, as before\.$/.test(none[0]?.body ?? ''), `no time again: as before (${said(none)})`);
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev2]);
+  const emma2 = await notices(EMMA, ev2);
+  ok(emma2.length === 1 && /8 PM, as before\. Also new: venue\.$/.test(emma2[0]?.body ?? ''), `a new place after the put-back says both (${said(emma2)})`);
+}
+
 // Audit 12-21 (3): the phone replaces a notice only with the one that took its place:
 // a burst shares data.push_key, a later change has its own.
 {
