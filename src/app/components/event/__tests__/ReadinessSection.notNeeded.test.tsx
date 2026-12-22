@@ -177,3 +177,11 @@ it('an Undo that can’t be saved keeps its row and its button', async () => {
   expect(row('rider').dataset.state).toBe('not-needed');
   expect(screen.getByRole('button', { name: 'Undo: Rider & stage' })).toBeTruthy();
 });
+
+it('the light sits around the section and each row, never through their words', async () => {
+  const { container } = render(<Gig start={['rider']} />);
+  await tap('Not needed for this gig · 1');
+  const marks = [...container.querySelectorAll('[data-spot="readiness"]')];
+  expect(marks).toHaveLength(6);
+  expect(marks.filter((el) => !el.hasAttribute('data-spot-around'))).toEqual([]);
+});

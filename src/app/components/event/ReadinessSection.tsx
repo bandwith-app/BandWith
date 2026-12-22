@@ -131,7 +131,7 @@ export const ReadinessSection: React.FC<{
   };
 
   return (
-    <section {...spot('readiness')} className="flex flex-col gap-6" aria-label={t('Show readiness')}>
+    <section {...spot('readiness')} data-spot-around className="flex flex-col gap-6" aria-label={t('Show readiness')}>
       <SectionTitle
         title={t('SHOW READINESS · {done}/{total}', { done: readiness.done, total: readiness.total })}
         meta={readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : undefined}
@@ -178,7 +178,7 @@ export const ReadinessSection: React.FC<{
             </>
           );
           return (
-            <li key={item.key} {...spot('readiness', item.key)} data-readiness={item.key} data-state={skipped ? 'not-needed' : item.done ? 'done' : 'to-do'} className={cn('flex items-center gap-3', i > 0 && 'border-t border-border')}>
+            <li key={item.key} {...spot('readiness', item.key)} data-spot-around data-readiness={item.key} data-state={skipped ? 'not-needed' : item.done ? 'done' : 'to-do'} className={cn('flex items-center gap-3', i > 0 && 'border-t border-border')}>
               {open ? (
                 <button type="button" onClick={open} className="flex-1 min-w-0 flex items-center gap-3 py-3 text-left cursor-pointer">
                   {content}
@@ -215,7 +215,7 @@ export const ReadinessSection: React.FC<{
             <ul id={lineId} hidden={!showSkipped} className={cn(showSkipped && 'flex flex-col pb-2')}>
               {showSkipped &&
                 folded.map((item) => (
-                  <li key={item.key} {...spot('readiness', item.key)} data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
+                  <li key={item.key} {...spot('readiness', item.key)} data-spot-around data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
                     <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{readinessName(item.key, t)}</span>
                     {onNeeded && (
                       <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
