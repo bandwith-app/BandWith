@@ -114,6 +114,11 @@ test('@smoke @desktop Contracts: from an accepted quote, three taps from the lis
   await axe(app, 'contract-form');
   await btn(app, 'Send').click();
   await expect(app.page.getByTestId('contract-send')).toBeVisible();
+  // The fee, the venue and the address, over the ways to send.
+  await expect(app.page.getByTestId('send-gets')).toContainText('$');
+  await expect(app.page.getByTestId('send-gets')).toContainText('ops@northwind.example');
+  await targets(app, 'contract-send');
+  await axe(app, 'contract-send');
   await app.check('the ways to send');
   await shot(app, 'c4-send');
   const made = ((await app.readDb()).contracts as Row[]).filter((c) => String(c.title).includes(QUOTED));
@@ -172,6 +177,53 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await expect(next()).toHaveText(app.t('Attach the signed copy'));
   await app.check('a signed contract');
   await shot(app, 'c7-signed');
+});
+
+test('@smoke @desktop Contracts: the gig changed after the draft, and another contract on purpose', async ({ app }) => {
+  await seed(app);
+  await open(app);
+  await picker(app).getByRole('button', { name: new RegExp(`${QUOTED}.*${app.t('From the quote')}`) }).click();
+  await expect(form(app)).toBeVisible();
+  await app.settle();
+  await btn(app, 'Save for later').click();
+  await expect(form(app)).toBeHidden();
+  // The venue changes on the gig; the draft was written with the old one.
+  await app.editDb((db) => {
+    for (const e of db.events as Row[]) if (e.title === QUOTED) e.venue_name = 'Brooklyn Navy Yard';
+  });
+  const title = `${app.t('Performance agreement')} · ${QUOTED}`;
+  if (!(await app.page.getByTestId('doc-next').filter({ visible: true }).count())) await doc(app, title).click();
+  const changed = () => app.page.getByTestId('gig-changed').filter({ visible: true }).last();
+  await expect(changed()).toContainText('Brooklyn Navy Yard');
+  await app.settle();
+  await app.check('a draft behind its gig');
+  await shot(app, 'c14-changed');
+  await targets(app, 'gig-changed');
+  await axe(app, 'gig-changed');
+  await changed().getByRole('button', { name: app.t('Review and update') }).click();
+  await expect(form(app)).toBeVisible();
+  await form(app).getByRole('button', { name: app.t('Update the draft') }).click();
+  await expect(form(app).getByTestId('gig-changed')).toHaveCount(0);
+  await expect(app.page.getByLabel(app.t('Notes & terms'))).toHaveValue(/Brooklyn Navy Yard/);
+  await app.settle();
+  await shot(app, 'c15-updated');
+  await axe(app, 'contract-form');
+  await btn(app, 'Save changes').click();
+  await expect(form(app)).toBeHidden();
+  await app.settle();
+  // A second one, from the first one's page.
+  if (!(await app.page.getByTestId('doc-next').filter({ visible: true }).count())) await doc(app, title).click();
+  await btn(app, 'Another contract for this gig').click();
+  await expect(form(app).getByTestId('another-contract')).toBeVisible();
+  await app.settle();
+  await app.check('another contract for the gig');
+  await shot(app, 'c16-another');
+  await btn(app, 'Save for later').click();
+  await expect(form(app)).toBeHidden();
+  const gig = (await app.readDb()).events.find((e) => e.title === QUOTED)!;
+  const both = ((await app.readDb()).contracts as Row[]).filter((c) => c.event_id === gig.id);
+  expect(both).toHaveLength(2);
+  expect(both.every((c) => String(c.content).includes('Brooklyn Navy Yard'))).toBe(true);
 });
 
 test('@smoke @desktop Contracts: no contracts yet, and the gigs that can’t be read', async ({ app }) => {
@@ -248,7 +300,7 @@ for (const lang of ['de', 'fr'] as const) {
       await bigText(app, 'contract-form');
       await nothingCut(app, 'contract-form', 'the document at 200 %');
       // An amount is never split over two lines.
-      const lines = await form(app).locator('dd').first().evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      const lines = await form(app).getByTestId('from-quote').locator('dt', { hasText: app.t('Fee') }).first().locator('xpath=following-sibling::dd').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
       expect(lines, 'the fee stays on one line').toBeLessThan(1.5);
       await shot(app, `c12-read-200-${lang}`);
       await btn(app, 'Save for later').click();

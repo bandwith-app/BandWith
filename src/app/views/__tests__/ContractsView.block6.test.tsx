@@ -206,7 +206,8 @@ describe('Contracts & docs · block 6', () => {
     const card = screen.getByTestId('from-quote');
     expect(within(card).getByText('$3,600')).toBeTruthy();
     expect(within(card).getByText('30% · $1,080')).toBeTruthy();
-    expect(within(card).getByText('Nov 21 · Glenwood Manor')).toBeTruthy();
+    expect(within(card).getByText('Nov 21, 2026')).toBeTruthy();
+    expect(within(card).getByText('Glenwood Manor')).toBeTruthy();
   });
 
   it('#166 Mark as signed: a toast with Undo, then Attach the signed copy', async () => {

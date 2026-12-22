@@ -24,7 +24,8 @@ export const statusWords = (c: Contract, today: string, t: T): string => {
       return t('Not sent yet');
     case 'signed': {
       const on = day(c.signed_at);
-      const signed = on ? t('Signed {date}', { date: on }) : t('Signed');
+      // The band's own word: BandWith doesn't collect the client's signature.
+      const signed = on ? t('Marked as signed {date}', { date: on }) : t('Marked as signed');
       return rider ? signed : `${signed} · ${c.file_url ? t('signed copy saved') : t('no signed copy yet')}`;
     }
     case 'expired':
@@ -65,8 +66,8 @@ export const ContractProgress: React.FC<{ contract: Contract; today: string; lig
     ? null
     : signed
       ? c.file_url
-        ? t('All done. The signed copy is kept here, for the band’s admins only.')
-        : t('Attach the copy the client signed, to keep it here.')
+        ? t('Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.', { date: day(c.signed_at) || '—' })
+        : t('Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.', { date: day(c.signed_at) || '—' })
       : s === 'expired'
         ? t('It expired before it was signed. Edit its dates and send it again, or mark it as signed.')
         : s === 'draft'
@@ -77,7 +78,7 @@ export const ContractProgress: React.FC<{ contract: Contract; today: string; lig
   const steps: [string, boolean, string][] = [
     [t('Sent'), !!c.sent_at || signed, day(c.sent_at)],
     [t('Viewed'), !!c.viewed_at || signed, day(c.viewed_at)],
-    [t('Signed'), signed, signed ? day(c.signed_at) : ''],
+    [signed ? t('Marked as signed') : t('Signed'), signed, signed ? day(c.signed_at) : ''],
   ];
   return (
     <div className="flex flex-col gap-4 min-w-0 pb-2">

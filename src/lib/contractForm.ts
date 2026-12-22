@@ -87,7 +87,7 @@ const CLAUSES_BESIDE_QUOTE = [
   'Force majeure: neither party is liable for cancellations caused by events beyond their control.',
 ];
 
-const shortDate = (value?: string | null): string => {
+export const shortDate = (value?: string | null): string => {
   if (!value) return '';
   const d = parseLocalDate(value.slice(0, 10));
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
