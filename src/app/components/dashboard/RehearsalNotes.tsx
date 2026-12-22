@@ -162,7 +162,10 @@ export const NoteEditorSheet: React.FC<{
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
     haptic.confirm();
-    controls.save({ ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees });
+    const next: RehearsalNote = { ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees };
+    // An edited note goes with the one opened here: only what changed since is sent.
+    if (note?.id) controls.save(next, note);
+    else controls.save(next);
   };
   const save = (): boolean => {
     setTried(true);

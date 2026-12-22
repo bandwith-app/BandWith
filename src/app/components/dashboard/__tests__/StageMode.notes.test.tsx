@@ -133,7 +133,7 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     const editor = sheet(/Edit note/);
     fireEvent.click(within(editor).getByRole('button', { name: 'Tempo' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
-    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', preset: 'tempo', status: 'open', scope: 'band' }));
+    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', preset: 'tempo', status: 'open', scope: 'band' }), expect.objectContaining({ status: 'marked' }));
   });
 
   it('"Repeat a section" only when the song has structure, then its sections', () => {
@@ -151,7 +151,7 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     expect(c.save).not.toHaveBeenCalled();
     fireEvent.click(within(editor).getByRole('button', { name: 'Chorus' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
-    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }));
+    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }), expect.objectContaining({ status: 'marked' }));
   });
 
   it('a member writes for the band or for themselves only (Q-A1)', () => {

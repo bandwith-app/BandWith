@@ -4,7 +4,8 @@
  * idempotent upserts by the note's own id, so the offline outbox can replay.
  */
 import { supabase } from '@/lib/supabase';
-import { fromNoteRow, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
+import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
 
 /** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
@@ -45,22 +46,25 @@ const result = (r: { error: unknown; status?: number }): WriteResult => ({ error
 
 /**
  * Save a note and its assignees. `before` = the assignees saved until now
- * (removed ones are deleted, new ones added). Same call twice = no change.
+ * (removed ones are deleted, new ones added). `edit`: what it was made on;
+ * only what it changed is sent, so what someone else did meanwhile stays
+ * (final audit M6). Same call twice = no change.
  */
-export async function saveNote(note: RehearsalNote, before: string[]): Promise<WriteResult> {
+export async function saveNote(note: RehearsalNote, before: string[], edit: NoteEdit = {}): Promise<WriteResult> {
   // Update first, insert when it isn't there yet: an upsert would run the
   // insert guard on a note that is already OK (132 refuses a new OK note).
   const row = toNoteRow(note);
-  const changes: Partial<typeof row> = { ...row };
-  delete changes.id;
-  delete changes.band_id;
-  delete changes.event_id;
-  delete changes.occurrence_date;
-  const update = () => supabase.from('rehearsal_notes').update(changes).eq('id', note.id).select('id');
+  const { was, tried } = edit;
+  const fields = was ? EDITABLE_NOTE_FIELDS.filter((k) => tried?.fields.includes(k) || changedNoteFields(note, was).includes(k)) : EDITABLE_NOTE_FIELDS.filter((k) => k in row);
+  const changes = Object.fromEntries(fields.map((k) => [k, row[k] ?? null])) as Partial<typeof row>;
+  // Nothing but its people changed: the note itself is written as it is (it must be there, and mine to change).
+  const update = () => supabase.from('rehearsal_notes').update(fields.length ? changes : { id: note.id }).eq('id', note.id).select('id');
   const upd = await update();
   if (upd.error) return result(upd);
-  if (!upd.data?.length) {
-    const ins = await supabase.from('rehearsal_notes').insert(row);
+  let there = !!upd.data?.length;
+  if (!there) {
+    // A new note is never OK yet: its OK, if any, waits behind it.
+    const ins = await supabase.from('rehearsal_notes').insert({ ...row, status: row.status === 'ok' ? 'open' : row.status });
     if (ins.error && (ins.error as { code?: string }).code === '23505') {
       // Already there. Saved meanwhile by this same change from another tab (both replayed
       // it, #296 round 8): the update now finds it, a success. Still no row it may change:
@@ -69,11 +73,19 @@ export async function saveNote(note: RehearsalNote, before: string[]): Promise<W
       const again = await update();
       if (again.error) return result(again);
       if (!again.data?.length) return { error: { code: '42501', message: 'rehearsal_note_not_editable' }, status: 403 };
+      there = true;
     } else if (ins.error) return result(ins);
   }
-  const want = note.scope === 'members' ? note.assignees.map((a) => a.userId) : [];
-  const gone = before.filter((u) => !want.includes(u));
-  const added = want.filter((u) => !before.includes(u));
+  // Written, a mark becomes a note. Only a mark: one an admin marked OK meanwhile stays OK.
+  if (there && note.status !== 'marked' && (!was || was.status === 'marked')) {
+    const open = await supabase.from('rehearsal_notes').update({ status: 'open' }).eq('id', note.id).eq('status', 'marked');
+    if (open.error) return result(open);
+  }
+  // Someone an earlier version added or took off may be on the server or not: set as they are now.
+  const want = assignedTo(note);
+  const people = tried?.people ?? [];
+  const gone = [...new Set([...before, ...people])].filter((u) => !want.includes(u));
+  const added = want.filter((u) => !before.includes(u) || people.includes(u));
   if (gone.length) {
     const del = await supabase.from('rehearsal_note_assignees').delete().eq('note_id', note.id).in('user_id', gone);
     if (del.error) return result(del);

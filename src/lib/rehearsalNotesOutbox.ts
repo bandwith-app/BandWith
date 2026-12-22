@@ -5,11 +5,22 @@
  * harmless. Kept per user under `bw:`.
  */
 import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
-import type { RehearsalNote } from './rehearsalNotes';
+import { assignedTo, changedNoteFields, type NoteField, type RehearsalNote } from './rehearsalNotes';
+
+/** What an edit is made on (final audit M6): only what it changed is sent. */
+export interface NoteEdit {
+  /** The note as it was before the edit (missing: a new note, or one queued by an older build). */
+  was?: RehearsalNote;
+  /** Changed by earlier versions of this save, maybe already sent with the answer lost: sent as they are now. */
+  tried?: { people: string[]; fields: NoteField[] };
+}
 
 export type NoteOp =
-  /** `refused`: refused for good, but the device had no room to keep its text apart: kept here, never sent again (#296 round 4). */
-  | { kind: 'save'; note: RehearsalNote; before: string[]; refused?: true }
+  /**
+   * `before`: who it was for before the edit.
+   * `refused`: refused for good, but the device had no room to keep its text apart: kept here, never sent again (#296 round 4).
+   */
+  | ({ kind: 'save'; note: RehearsalNote; before: string[]; refused?: true } & NoteEdit)
   | { kind: 'delete'; id: string }
   | { kind: 'practised'; id: string; userId: string; value: boolean }
   | { kind: 'ok'; id: string; value: boolean }
@@ -19,16 +30,27 @@ export type NoteOp =
 /** A hide is mine alone: it never waits behind (or holds up) the note's own changes. */
 const opId = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.kind === 'hide' ? `hide:${op.id}` : op.id);
 
+type SaveOp = Extract<NoteOp, { kind: 'save' }>;
+const union = <T>(...lists: (T[] | undefined)[]): T[] => [...new Set(lists.flatMap((l) => l ?? []))];
+/** A newer version of a waiting save: made on what the first one was made on, knowing what they changed meanwhile. */
+function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
+  const sent = assignedTo(prev.note);
+  const people = union(prev.tried?.people, sent.filter((u) => !prev.before.includes(u)), prev.before.filter((u) => !sent.includes(u)));
+  const fields = union(prev.tried?.fields, prev.was ? changedNoteFields(prev.note, prev.was) : []);
+  const { was: _was, tried: _tried, ...op } = next;
+  return { ...op, before: prev.before, ...(prev.was ? { was: prev.was } : {}), ...(people.length || fields.length ? { tried: { people, fields } } : {}) };
+}
+
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
 export function addOp(ops: NoteOp[], op: NoteOp): NoteOp[] {
   const id = opId(op);
   // A refused note kept here (no room elsewhere) is never replaced: its words stay (#296 round 5).
-  const kept = ops.filter((o) => opId(o) !== id || (o.kind === 'save' && !!o.refused) || (op.kind !== 'delete' && o.kind !== op.kind));
   if (op.kind === 'save') {
-    // Keep the assignees the server had before the first waiting save.
-    const prev = ops.find((o) => o.kind === 'save' && o.note.id === id && !o.refused);
-    if (prev && prev.kind === 'save') return [...kept, { ...op, before: prev.before }];
+    // In its place: a mark of it (Practiced, OK) waiting behind it still finds the note there (final audit M6).
+    const at = ops.findIndex((o) => o.kind === 'save' && o.note.id === id && !o.refused);
+    if (at >= 0) return ops.map((o, i) => (i === at ? mergeSave(o as SaveOp, op) : o));
   }
+  const kept = ops.filter((o) => opId(o) !== id || (o.kind === 'save' && !!o.refused) || (op.kind !== 'delete' && o.kind !== op.kind));
   return [...kept, op];
 }
 
@@ -212,7 +234,7 @@ export function isRetryableWriteError(error: unknown, status?: number): boolean 
 /** `status`: the HTTP status of the failed call, when known (a 503 is not a refusal). */
 type Res = Promise<{ error: unknown; status?: number }>;
 export interface OutboxApi {
-  save: (note: RehearsalNote, before: string[]) => Res;
+  save: (note: RehearsalNote, before: string[], edit?: NoteEdit) => Res;
   remove: (id: string) => Res;
   practised: (id: string, userId: string, value: boolean) => Res;
   ok: (id: string, value: boolean) => Res;
@@ -223,7 +245,7 @@ export interface OutboxApi {
 const send = (api: OutboxApi, op: NoteOp): Res => {
   switch (op.kind) {
     case 'save':
-      return api.save(op.note, op.before);
+      return api.save(op.note, op.before, { was: op.was, tried: op.tried });
     case 'delete':
       return api.remove(op.id);
     case 'practised':

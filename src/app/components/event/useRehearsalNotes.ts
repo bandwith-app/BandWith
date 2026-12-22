@@ -68,8 +68,8 @@ export interface RehearsalNotesControls {
   isAdmin: boolean;
   /** "Mark now, write later": one tap, the song and the minute. */
   mark: (m: MarkInput) => RehearsalNote | null;
-  /** A new note (no id yet) or an edited one. */
-  save: (note: RehearsalNote) => void;
+  /** A new note (no id yet) or an edited one. `opened`: the note as the editor opened it (only what changed since is sent). */
+  save: (note: RehearsalNote, opened?: RehearsalNote | null) => void;
   remove: (id: string) => void;
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
@@ -226,9 +226,10 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   );
 
   const save = useCallback(
-    (note: RehearsalNote) => {
+    (note: RehearsalNote, opened?: RehearsalNote | null) => {
       const prev = notesRef.current.find((n) => n.id === note.id);
-      const before = saved.find((n) => n.id === note.id)?.assignees.map((a) => a.userId) ?? [];
+      const was = note.id ? (opened?.id === note.id ? opened : saved.find((n) => n.id === note.id)) : undefined;
+      const before = was?.assignees.map((a) => a.userId) ?? [];
       const next: RehearsalNote = {
         ...note,
         id: note.id || newId(),
@@ -236,7 +237,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
         status: note.status === 'marked' && (note.preset || note.body?.trim()) ? 'open' : note.status,
         createdAt: prev?.createdAt ?? note.createdAt,
       };
-      queue({ kind: 'save', note: next, before });
+      queue({ kind: 'save', note: next, before, ...(was ? { was } : {}) });
     },
     [queue, saved],
   );
