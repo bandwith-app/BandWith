@@ -18,3 +18,14 @@ export function inviteRowId(eventId: string, userId: string, memberRowId: string
   const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
+
+/**
+ * Invites with the same key are one invite sent twice: the inbox shows it once.
+ * A residency's invitation asks for all its nights and names only the first, so
+ * a question about that night alone is not a copy of it. Null: not an invite.
+ */
+export function inviteKey(n: { type: string; data?: Record<string, unknown> | null }): string | null {
+  const eventId = n.data?.event_id;
+  if (n.type !== 'event_invite' || !eventId) return null;
+  return n.data?.residency ? `residency:${String(eventId)}` : String(eventId);
+}

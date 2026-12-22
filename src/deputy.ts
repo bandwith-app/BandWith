@@ -12,7 +12,7 @@ import { addressWithoutCity } from './lib/eventAddress';
 import { APP_URL as WEB_APP_URL } from './lib/appUrl';
 import { instrumentKeys } from './lib/instruments';
 import { iconNode } from './app/components/icons/glyphs';
-import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, roleLabel, type DeputyStrings } from './deputy/strings';
+import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -55,6 +55,10 @@ interface View {
   event_type?: string | null;
   /** 191 (bw_deputy_request_rehearsal): a rehearsal's gig. */
   for_title?: string | null;
+  /** 291: a repeating rehearsal (event_date is its next date). */
+  repeats?: Repeats;
+  /** 291: asked again because the date or start changed since their no. */
+  new_date?: boolean;
   /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
   notes?: string | null;
 }
@@ -108,6 +112,8 @@ const arrow = () => iconNode('arrowUpRight', { className: 'arrow' });
 
 // ---------------------------------------------------------------- formatting
 
+/** A gig's show; a rehearsal has only its time. */
+const timeLabel = (v: Pick<View, 'event_type'>) => (v.event_type === 'rehearsal' ? S.rhTime : S.show);
 const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
 const longDate = (v?: string | null) => {
   if (!v) return '';
@@ -181,9 +187,10 @@ function feedUrl(v: View, one: boolean) {
 function detailRows(v: View) {
   const rows: [string, string, ChangeKey | null][] = [];
   rows.push([S.date, longDate(v.event_date), 'date']);
+  if (v.repeats) rows.push([S.repeats, repeatsText(S, v.repeats, longDate), null]);
   if (v.load_in_time) rows.push([S.loadIn, hhmm(v.load_in_time), 'load_in']);
   if (v.soundcheck_time) rows.push([S.soundcheck, hhmm(v.soundcheck_time), 'soundcheck']);
-  if (v.start_time) rows.push([S.show, `${hhmm(v.start_time)}${v.end_time ? `–${hhmm(v.end_time)}` : ''}`, 'start']);
+  if (v.start_time) rows.push([timeLabel(v), `${hhmm(v.start_time)}${v.end_time ? `–${hhmm(v.end_time)}` : ''}`, 'start']);
   if (v.venue_name) rows.push([S.venue, v.venue_name, 'venue']);
   if (v.venue_city) rows.push([S.city, v.venue_city, 'city']);
   if (v.venue_address) rows.push([S.address, v.venue_address, 'address']);
@@ -223,7 +230,7 @@ function gigCard(v: View) {
 function changesCard(v: View) {
   const dl = h('dl');
   const label: Record<ChangeKey, string> = {
-    date: S.date, load_in: S.loadIn, soundcheck: S.soundcheck, start: S.show, end: S.show, venue: S.venue, city: S.city, address: S.address,
+    date: S.date, load_in: S.loadIn, soundcheck: S.soundcheck, start: timeLabel(v), end: timeLabel(v), venue: S.venue, city: S.city, address: S.address,
   };
   const now: Record<ChangeKey, string> = {
     date: longDate(v.event_date), load_in: hhmm(v.load_in_time), soundcheck: hhmm(v.soundcheck_time), start: hhmm(v.start_time),
@@ -284,7 +291,10 @@ function rehearsalAnswerCard(v: View) {
       ),
     );
   if (v.status === 'pending') {
-    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion), noteField(v), buttons(['available', 'unavailable'], 'available'));
+    card.append(h('h2', { 'data-focus': true, tabindex: '-1' }, S.rhQuestion));
+    const said = v.new_date ? h('p', {}, S.rhNewDate) : null;
+    if (said) card.append(said);
+    card.append(noteField(v), buttons(['available', 'unavailable'], 'available'));
     return card;
   }
   const yes = v.status === 'available';
@@ -412,7 +422,8 @@ function calendarCard(v: View) {
       'div',
       { class: 'stack' },
       file ? h('a', { class: 'btn', href: file }, S.calApple, arrow()) : null,
-      h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: S.show, role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
+      // A one-date Google entry would miss the other dates: the subscription has them.
+      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: timeLabel(v), role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
       webcal ? h('a', { class: 'btn lime', href: webcal }, S.calSubscribe, arrow()) : null,
     ),
     webcal
@@ -543,7 +554,25 @@ async function loadStop() {
   }
 }
 
+/** Dev and e2e only (/deputy.html?t=demo): a weekly rehearsal, asked again. */
+function demoSeries(): View {
+  const day = (k: number) => new Date(Date.now() + k * 86_400_000).toLocaleDateString('sv-SE');
+  return {
+    status: 'pending', deputy_name: 'Sam Rivera', role: 'Bass', fee: null, currency: 'USD', reply_note: null, responded_at: null,
+    band_name: 'The Hudson Line', event_title: 'Rehearsal', event_type: 'rehearsal', event_date: day(7), start_time: '19:00:00',
+    end_time: '21:00:00', load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens',
+    venue_address: null, event_cancelled: false, changes: [], before: {}, closed: false, for_title: 'Rooftop Session', setlist: [],
+    repeats: { freq: 'weekly', every: 1, until: day(63) }, new_date: true, event_updated_at: null,
+  } as View;
+}
+
 async function load() {
+  if (import.meta.env.DEV && token === 'demo') {
+    view = demoSeries();
+    document.title = `${view.event_title} · ${view.band_name}`;
+    render();
+    return;
+  }
   if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
     render();
     return;

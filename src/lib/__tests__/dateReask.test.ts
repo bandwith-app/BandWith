@@ -19,12 +19,21 @@ describe('asksLineupAgain: the edit sheet says what the server will do', () => {
   it('nothing moved: no', () => {
     expect(asksLineupAgain(gig, at, at, TODAY)).toBeNull();
   });
-  it('left alone: personal gigs, quotes, drafts, cancelled, past days', () => {
+  it('a cancelled gig: nobody now, everyone once it is put back (audit of #760)', () => {
+    const off = { ...gig, status: 'DRAFT', cancelled: true };
+    const moved = { ...at, date: '2099-06-19' };
+    expect(asksLineupAgain(off, at, moved, TODAY)).toBe('back_date');
+    expect(asksLineupAgain({ ...gig, status: 'cancelled' }, at, moved, TODAY)).toBe('back_date');
+    expect(asksLineupAgain(off, at, { ...at, startTime: '20:30' }, TODAY)).toBe('back_time');
+    expect(asksLineupAgain(off, at, at, TODAY)).toBeNull();
+    expect(asksLineupAgain(off, at, { ...at, date: '2026-01-06' }, TODAY)).toBeNull();
+    expect(asksLineupAgain({ ...off, band_id: null }, at, moved, TODAY)).toBeNull();
+  });
+  it('left alone: personal gigs, quotes, drafts, past days', () => {
     const moved = { ...at, date: '2099-06-19' };
     expect(asksLineupAgain({ ...gig, band_id: null }, at, moved, TODAY)).toBeNull();
     expect(asksLineupAgain({ ...gig, status: 'QUOTE' }, at, moved, TODAY)).toBeNull();
     expect(asksLineupAgain({ ...gig, draftOf: 'gig' }, at, moved, TODAY)).toBeNull();
-    expect(asksLineupAgain({ ...gig, status: 'cancelled' }, at, moved, TODAY)).toBeNull();
     expect(asksLineupAgain(gig, { ...at, date: '2026-01-05' }, { ...at, date: '2026-01-06' }, TODAY)).toBeNull();
   });
 });

@@ -171,6 +171,13 @@ export const DeputyGigCard: React.FC<{
 
   const rows: [string, string, DeputyChangeKey | null][] = [];
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
+  if (gig.repeats) {
+    const n = gig.repeats.every > 1 ? gig.repeats.every : 1;
+    const often = gig.repeats.freq === 'monthly'
+      ? (n > 1 ? t('Every {n} months', { n }) : t('Every month'))
+      : n > 1 ? t('Every {n} weeks', { n }) : t('Every week');
+    rows.push([t('Repeats'), gig.repeats.until ? t('{repeats} until {day}', { repeats: often, day: deputyGigDate(gig.repeats.until) }) : often, null]);
+  }
   if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
   if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
   if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
@@ -276,6 +283,7 @@ export const DeputyGigCard: React.FC<{
         // `contents`: the answer bar below sticks within the whole card, not this block.
         <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
+          {gig.new_date && <p className="bw-body-sm">{t('This is a new date. Can you make this one?')}</p>}
           {/* 253: several subs may be asked; the first yes is booked (audit 12-15 D-13). */}
           {!answered && !rehearsal && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
@@ -362,7 +370,8 @@ export const DeputyGigCard: React.FC<{
               {t('Add to calendar')}
             </PillButton>
           )}
-          {calendarGig && (
+          {/* One date only: a series has the file and the subscription. */}
+          {calendarGig && !gig.repeats && (
             <PillButton
               size="sm"
               variant="ghost"

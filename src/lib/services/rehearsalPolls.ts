@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { englishWhen } from '@/lib/noticeText';
+import { lockedInRepeat, repeatNoticeText, type PollRepeat } from '@/lib/pollRepeat';
 import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
 import { inviteRehearsalSubs, linkPollToGig, listGigSubsForRehearsal, readPollGig } from './rehearsalSubs';
@@ -16,7 +17,9 @@ import { showAppToast } from '@/lib/appToast';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
+import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 import { putUnsavedPart } from '@/lib/unsavedEventParts';
+import { accountEpoch, deviceAccount } from '@/lib/deviceAccount';
 
 export interface RehearsalPollOption {
   id: string;
@@ -84,6 +87,8 @@ export interface RehearsalPoll {
    * deadline, undefined when not loaded (older database).
    */
   vote_deadline?: string | null;
+  /** 288: the to-dos and the repeat it takes to the rehearsal (pollRepeat.ts says the repeat). */
+  carry?: PollCarry | null;
   /** 102: members who answered "None of these work", with their profile. */
   unavailable?: { user_id: string; profile?: RehearsalPollVote['profile'] }[];
   /** The viewer answered "None of these work" (102). */
@@ -490,6 +495,21 @@ async function readPollCarry(pollId: string): Promise<PollCarry | null> {
   }
   const carry = (data as { carry?: unknown } | null)?.carry;
   return carry && typeof carry === 'object' && !Array.isArray(carry) ? (carry as PollCarry) : null;
+}
+
+/** The carry of several polls, for what the poll says ("Repeats every week"). Not read: the poll without it. */
+async function readPollCarries(pollIds: string[]): Promise<Map<string, PollCarry>> {
+  const out = new Map<string, PollCarry>();
+  const { data, error } = await supabase.from('rehearsal_polls').select('id, carry').in('id', pollIds);
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code !== '42703' && code !== 'PGRST204') console.warn('Failed to read what the polls carry:', error);
+    return out;
+  }
+  for (const row of (data || []) as { id: string; carry?: unknown }[]) {
+    if (row.carry && typeof row.carry === 'object' && !Array.isArray(row.carry)) out.set(row.id, row.carry as PollCarry);
+  }
+  return out;
 }
 
 /** Another admin published (or declined) this proposal while the form was open. */
@@ -1051,9 +1071,9 @@ export const markPollUnavailable = async (
  * date ("Tue, Nov 24") instead of the stored ISO one. The database rewrites it
  * in the reader's language (090) from the row's data.
  */
-export const pollLockedInBody = (date: string, time: string | null | undefined, venue: string): string =>
+export const pollLockedInBody = (date: string, time: string | null | undefined, venue: string, repeat?: PollRepeat | null): string =>
   // The English clock ("at 8 PM", 309), the day alone without a time.
-  `Rehearsal locked in for ${englishWhen(date, time)} (${venue}).`;
+  `Rehearsal locked in for ${englishWhen(date, time)} (${venue}).${repeat ? repeatNoticeText(repeat) : ''}`;
 
 /** The poll was locked in (or cancelled) meanwhile, e.g. by another admin. */
 export const POLL_CLOSED = 'poll_closed';
@@ -1080,6 +1100,9 @@ export const finalizePollIntoRehearsal = async ({
   notes?: string;
   adminId: string;
 }): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean } }> => {
+  // Whose lock-in it is: what it can't save waits for that account only.
+  const account = deviceAccount();
+  const epoch = accountEpoch();
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1134,6 +1157,8 @@ export const finalizePollIntoRehearsal = async ({
 
     // Who voted for the date picked is going already (b8 12-20 #286): they
     // said yes to it, so they are not asked again. The others answer as before.
+    // A rehearsal that repeats (audit of #760): the vote was for that date
+    // only, so they are asked too, once, for the series (below, `repeat`).
     const { data: winVotes } = await supabase
       .from('rehearsal_poll_votes')
       .select('user_id')
@@ -1141,17 +1166,29 @@ export const finalizePollIntoRehearsal = async ({
       .eq('option_id', winningOptionId);
     const votedForIt = new Set(((winVotes || []) as Array<{ user_id: string | null }>).map((v) => v.user_id).filter(Boolean));
 
+    // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
+    // back now. Read before the claim: unreadable, nothing is made.
+    const carried = await readPollCarry(pollId);
+    const cadence = carried?.recurrence;
+    const repeatRule = cadence
+      ? (() => {
+          const base = mergeRecurrenceRule(null, { frequency: cadence === 'biweekly' ? 'weekly' : cadence, interval: cadence === 'biweekly' ? 2 : 1 });
+          if (!base) return null;
+          if (!carried?.seriesEnd) return base;
+          const ruled: Record<string, unknown> = withSeriesEnd(base, carried.seriesEnd, String(option.proposed_date).slice(0, 10));
+          for (const k of ['until', 'count']) if (ruled[k] == null) delete ruled[k];
+          return ruled;
+        })()
+      : null;
+    const repeat = lockedInRepeat(carried, repeatRule, String(option.proposed_date));
+
     // Rehearsals have no member fee: the default gig fee is not copied (116).
     const roster = uniqueBandMembers.map((bm: any) => ({
       user_id: bm.user_id,
       role: bm.role || 'member',
       fee: 0,
-      status: bm.user_id === adminId || votedForIt.has(bm.user_id) ? 'confirmed' : 'pending',
+      status: bm.user_id === adminId || (!repeat && votedForIt.has(bm.user_id)) ? 'confirmed' : 'pending',
     }));
-
-    // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
-    // back now. Read before the claim: unreadable, nothing is made.
-    const carried = await readPollCarry(pollId);
     // 285: the gig it is for; its subs are asked to the rehearsal.
     const gigId = await readPollGig(pollId);
 
@@ -1198,17 +1235,6 @@ export const finalizePollIntoRehearsal = async ({
       }
       setlistId = sl?.id || null;
     }
-    const cadence = carried?.recurrence;
-    const repeatRule = cadence
-      ? (() => {
-          const base = mergeRecurrenceRule(null, { frequency: cadence === 'biweekly' ? 'weekly' : cadence, interval: cadence === 'biweekly' ? 2 : 1 });
-          if (!base) return null;
-          if (!carried?.seriesEnd) return base;
-          const ruled: Record<string, unknown> = withSeriesEnd(base, carried.seriesEnd, String(option.proposed_date).slice(0, 10));
-          for (const k of ['until', 'count']) if (ruled[k] == null) delete ruled[k];
-          return ruled;
-        })()
-      : null;
     // No filler note: the rehearsal's notes are the band's own or none.
     const finalNotes = notes?.trim() || poll.notes?.trim() || undefined;
 
@@ -1238,7 +1264,7 @@ export const finalizePollIntoRehearsal = async ({
       throw eventError || new Error('Failed to create rehearsal event');
     }
 
-    if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds });
+    if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds }, account);
 
     const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
       .filter((x) => x && typeof x.title === 'string' && x.title.trim())
@@ -1252,7 +1278,7 @@ export const finalizePollIntoRehearsal = async ({
       if (taskErr) {
         console.warn('Failed to put the poll\'s tasks on the rehearsal:', taskErr);
         tasksNotSaved = drafts.length;
-        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error });
+        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error }, epoch);
       }
     }
 
@@ -1264,12 +1290,12 @@ export const finalizePollIntoRehearsal = async ({
         const { data: booked, error: bookedErr } = await listGigSubsForRehearsal(gigId);
         if (bookedErr) return false;
         const { data: asked, error: askErr } = await inviteRehearsalSubs(newEvent.id, booked.map((s) => s.deputy_id));
-        if (askErr) return false;
+        if (askErr) return throwIfRehearsalOff(askErr);
         void openRehearsalTell({ what: 'invite', bandId, gigId, whenLabel: rehearsalWhen(option.proposed_date, option.start_time), subs: asked.filter((s) => s.channel === 'link') });
         return true;
       };
       subsNotAsked = !(await askSubs().catch(() => false));
-      if (subsNotAsked) putUnsavedPart(newEvent.id, { key: 'subs', retry: askSubs });
+      if (subsNotAsked) putUnsavedPart(newEvent.id, { key: 'subs', retry: askSubs }, epoch);
     }
 
     // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).
@@ -1299,13 +1325,14 @@ export const finalizePollIntoRehearsal = async ({
           band_id: bandId,
           type: 'rehearsal_poll_finalized' as const,
           title: 'Rehearsal Confirmed!',
-          body: pollLockedInBody(option.proposed_date, option.start_time, venueName),
+          body: pollLockedInBody(option.proposed_date, option.start_time, venueName, repeat),
           data: {
             event_id: newEvent.id,
             poll_id: pollId,
             band_id: bandId,
             date: option.proposed_date,
             time: option.start_time,
+            ...(repeat ? { repeat } : {}),
           },
         }));
 
@@ -1506,7 +1533,7 @@ export const getRehearsalPolls = async (
 
     // 5b. Room cost: the share for everyone, the total for admins (114),
     // and when voting closes as the server enforces it (195).
-    const [costs, deadlines] = await Promise.all([getPollCosts(polls, totalMembers), getPollVoteDeadlines(pollIds)]);
+    const [costs, deadlines, carries] = await Promise.all([getPollCosts(polls, totalMembers), getPollVoteDeadlines(pollIds), readPollCarries(pollIds)]);
 
     // 6. Map options and votes into polls
     const enrichedPolls: RehearsalPoll[] = polls.map((poll) => {
@@ -1540,6 +1567,7 @@ export const getRehearsalPolls = async (
         room_cost: cost?.room_cost ?? null,
         room_cost_share: cost?.cost_share ?? null,
         ...(deadlines.has(poll.id) ? { vote_deadline: deadlines.get(poll.id) ?? null } : {}),
+        carry: carries.get(poll.id) ?? null,
         options: enrichedOptions,
         unavailable: pollUnavailable,
         declined_all: !!userId && pollUnavailable.some((u) => u.user_id === userId),

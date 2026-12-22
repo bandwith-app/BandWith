@@ -2,6 +2,7 @@
  * The band's files page (audit 12-15 D-20). Mounted once (AuthenticatedApp),
  * opened with openBandFiles() from the band's places and the Academy.
  */
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 
 interface PageState {
@@ -21,6 +22,8 @@ export const closeBandFiles = () => {
   state = null;
   emit();
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(closeBandFiles);
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

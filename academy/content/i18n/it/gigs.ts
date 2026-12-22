@@ -510,6 +510,7 @@ const gigs: AreaText = {
             "Tocca **Opzioni** (il pulsante … in alto), poi **Annulla il gig**. La riga dice quante persone vengono avvisate.",
             "Vedi **Gig annullato** con **Annulla**. Il gig resta nel calendario segnato **ANNULLATO**, con formazione, compensi, pagamenti e note.",
             "Hai cambiato idea più tardi? Aprilo e tocca **Rimetti il gig**: la formazione viene avvisata che il gig è di nuovo in programma.",
+            "Da rimandare? Cambia la data mentre il gig è annullato: per ora non viene avvisato nessuno. Poi tocca **Rimetti il gig**: a tutti viene chiesto di nuovo per la nuova data, con quella vecchia accanto.",
           ],
         },
         {
@@ -1801,7 +1802,7 @@ const gigs: AreaText = {
     { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Solo l’archivio degli eventi passati va per data." },
     { q: "Come confermo la data prima di aver concordato il compenso?", a: "Attiva **Compenso da definire** nella procedura. Il gig è confermato e gli inviti dicono che il compenso è da definire. Imposta i compensi più tardi con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
     { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse attività da **Carica una lista di attività**.", roles: ["admin"] },
-    { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
+    { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. Rimesso in una nuova data, a tutti viene chiesto di nuovo. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
     { q: "La mia band vede i miei gig personali?", a: "No. Vede solo che quel giorno sei occupato, nei conteggi delle disponibilità." },
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },
     { q: "Un musicista ha detto no. Come lo sostituisco?", a: "Apri **FORMAZIONE**, tocca **Trova un sostituto** accanto al suo nome e chiedi a uno dei sostituti della band.", roles: ["admin"] },

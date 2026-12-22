@@ -184,7 +184,9 @@ export const useBandMembers = (bandId: string | null) => {
 
 export const useEvents = (
   bandId: string | string[] | null,
-  options?: any
+  options?: any,
+  /** The band list is known and empty: an empty answer is the truth, not bands still loading. */
+  noBands = false,
 ) => {
   const { user } = useAuth();
   const [events, setEvents] = useState<eventsService.Event[]>([]);
@@ -202,6 +204,11 @@ export const useEvents = (
   const optionsKey = JSON.stringify(options || {});
   const cacheKey = getCacheKey(user?.id, bandKey || 'all', `events_${optionsKey}`);
   const fallbackCacheKey = getCacheKey(user?.id, 'global', `events_fallback_${optionsKey}`);
+
+  // What is asked for now: an answer for another list of bands (none yet, say) that comes late is dropped.
+  const askedFor = `${cacheKey} ${noBands}`;
+  const askedForRef = useRef(askedFor);
+  askedForRef.current = askedFor;
 
   const mergePendingEvents = useCallback(async (baseEvents: eventsService.Event[]) => {
     try {
@@ -301,11 +308,12 @@ export const useEvents = (
       ...options,
       userId: resolvedUser?.id,
     });
+    if (askedForRef.current !== askedFor) return;
 
     if (!fetchError && data) {
       // Guard against overwriting cached band events when bandId is temporarily [] while bands load or offline
       const isEmptyBandArray = Array.isArray(bandId) && bandId.length === 0;
-      if (isEmptyBandArray && data.length === 0) {
+      if (isEmptyBandArray && data.length === 0 && !noBands) {
         const fallback = await getOfflineItem<eventsService.Event[]>(fallbackCacheKey);
         if (fallback && fallback.length > 0) {
           const mergedFallback = await mergePendingEvents(fallback);
@@ -322,7 +330,7 @@ export const useEvents = (
       setOfflineItem(cacheKey, data).catch(() => {});
       setOfflineItem(`${cacheKey}:at`, Date.now()).catch(() => {});
       setStaleSince(null);
-      if (data.length > 0 || hasBands) {
+      if (data.length > 0 || hasBands || noBands) {
         setOfflineItem(fallbackCacheKey, data).catch(() => {});
       }
       hasLoadedOnce.current = true;
@@ -343,7 +351,7 @@ export const useEvents = (
       }
     }
     setLoading(false);
-  }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents]);
+  }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents, noBands, askedFor]);
 
   useEffect(() => {
     fetchEvents();

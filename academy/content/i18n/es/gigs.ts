@@ -507,6 +507,7 @@ const gigs: AreaText = {
             "Toca **Opciones** (el botón … de arriba) y luego **Cancelar concierto**. La fila dice a cuántas personas se avisa.",
             "Ves **Concierto cancelado** con **Deshacer**. El concierto se queda en el calendario marcado como **CANCELADO**, con su formación, cachés, pagos y notas.",
             "¿Cambias de idea más tarde? Ábrelo y toca **Recuperar el concierto**: se avisa a la formación de que vuelve a estar en pie.",
+            "¿Se aplaza? Cambia la fecha mientras el concierto está cancelado: todavía no se avisa a nadie. Luego toca **Recuperar el concierto**: se vuelve a preguntar a todos por la nueva fecha, con la antigua al lado.",
           ],
         },
         {
@@ -1793,7 +1794,7 @@ const gigs: AreaText = {
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
     { q: "¿Cómo confirmo la fecha antes de cerrar el caché?", a: "Activa **Caché por definir** en el asistente. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Fija los cachés más tarde con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
     { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde **Cargar una lista de tareas**.", roles: ["admin"] },
-    { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones** y luego **Cancelar concierto**. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
+    { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones** y luego **Cancelar concierto**. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },
     { q: "Un músico ha dicho que no. ¿Cómo lo sustituyo?", a: "Abre **FORMACIÓN**, toca **Buscar sustituto** junto a él y pregunta a uno de los sustitutos de la banda.", roles: ["admin"] },

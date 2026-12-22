@@ -119,4 +119,16 @@ describe('withInserted: replaced rows leave', () => {
     const list = [row('a')];
     expect(withInserted(list, row('n', { data: { replaces: 'a' } })).map((n) => n.id)).toEqual(['n', 'a']);
   });
+
+  // Audit of #760, review round 2: night 1 of a residency put back on another day.
+  it('a question about one night is not a copy of the residency invitation', () => {
+    const residency = row('res', { type: 'event_invite', title: 'New residency: Harbor Nights', data: { residency: true, series_id: 's1', event_id: 'n1', event_ids: ['n1', 'n2'] } });
+    const night = row('q', { type: 'event_invite', title: 'Back on, new date: Harbor Nights', data: { event_id: 'n1', back_on: true } });
+    const live = collapseInbox(withInserted([residency], night));
+    expect(live.map((n) => n.id)).toEqual(['q', 'res']);
+    expect(rowIds(live, ['q'])).toEqual(['q']);
+    // The same question again is still one row, and so is the invitation.
+    expect(withInserted(live, { ...night, id: 'q2' })).toHaveLength(2);
+    expect(withInserted(live, { ...residency, id: 'res2' })).toHaveLength(2);
+  });
 });

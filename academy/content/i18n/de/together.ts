@@ -530,6 +530,7 @@ const together: AreaText = {
           type: "list",
           title: "Was du beim Abstimmen siehst",
           items: [
+            "Wenn sich die Probe wiederholt, wie: zum Beispiel „Wiederholt sich jede Woche bis 16. März“. Deine Stimme gilt nur für den ersten Termin.",
             "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 $“) und die Fokus-Songs.",
             "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Abstimmungsfrist.",
             "Unter **Antworten**, wer für welchen Termin gestimmt hat, sobald jemand abgestimmt hat.",
@@ -577,6 +578,7 @@ const together: AreaText = {
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist. Konnten die Songs nicht gespeichert werden, sagt die Seite der Probe, wie viele fehlen, mit **Erneut versuchen**.",
             "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
+            "Wiederholt sich die Probe, ist eine Stimme kein Ja für die ganze Serie: Alle außer dir werden einmal für alle Termine gefragt, und die Benachrichtigung sagt, wie oft und bis wann sie sich wiederholt.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
         },

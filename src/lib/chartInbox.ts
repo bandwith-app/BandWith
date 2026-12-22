@@ -7,6 +7,7 @@
  * attaches it to a song (ReceivedChartSheet) or uses it in a song form
  * (ChordImportSheet › From file › Received file).
  */
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { Capacitor } from '@capacitor/core';
 import type { SongChart } from './ireal';
 import { parseMusicXmlSong, readMusicXml } from './musicxml';
@@ -52,6 +53,11 @@ export const setReceivedFileProblem = (p: ReceivedFileProblem | null) => {
   problem = p;
   emit();
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(() => {
+  setReceivedChart(null);
+  setReceivedFileProblem(null);
+});
 
 /** Why a score gave no chart (see ReceivedFileProblem). */
 export async function fileProblem(bytes: Uint8Array, fileName: string | undefined, error: unknown): Promise<ReceivedFileProblem> {

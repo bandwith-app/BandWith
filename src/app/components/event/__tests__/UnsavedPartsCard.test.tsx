@@ -8,6 +8,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { UnsavedPartsCard } from '../UnsavedPartsCard';
 import { clearUnsavedPartsForTests, keepUnsavedParts, retryUnsavedParts } from '@/lib/unsavedEventParts';
 import { showAppToast } from '@/lib/appToast';
+import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 
 vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
 const gig = vi.hoisted(() => ({ cancelled: false }));
@@ -46,6 +47,31 @@ describe('UnsavedPartsCard', () => {
     expect(onRetried).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="lineup"]')).toBeNull();
     expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="tasks"]')).not.toBeNull();
+  });
+
+  // Train 3 review, low 3: the gig was called off meanwhile, so asking its subs can never work.
+  it('a part that can never save leaves the card and says why; the others are still tried', async () => {
+    vi.mocked(showAppToast).mockClear();
+    const tasks = vi.fn(async () => true);
+    act(() =>
+      keepUnsavedParts('e1', [
+        { key: 'subs', count: 1, retry: async () => throwIfRehearsalOff({ code: '22023', message: 'This rehearsal is off or over' }) },
+        { key: 'tasks', count: 1, retry: tasks },
+      ]),
+    );
+    render(<UnsavedPartsCard eventId="e1" />);
+    await tryAgain();
+    expect(tasks).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
+    expect(showAppToast).toHaveBeenCalledTimes(1);
+    expect(showAppToast).toHaveBeenCalledWith('The subs weren’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.', 'error');
+  });
+
+  it('subs not asked for another reason stay on the card', async () => {
+    act(() => keepUnsavedParts('e1', [{ key: 'subs', count: 1, retry: async () => throwIfRehearsalOff({ code: '57014', message: 'statement timeout' }) }]));
+    render(<UnsavedPartsCard eventId="e1" />);
+    await tryAgain();
+    expect(screen.getByTestId('ed-unsaved-parts').querySelector('[data-part="subs"]')).not.toBeNull();
   });
 
   // Review M1: a slow Try again, the gig closed and opened again, Try again: invited twice.

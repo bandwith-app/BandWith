@@ -146,6 +146,8 @@ await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'))
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_deputy_request_open'));
 await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_monthly_date'));
 await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_next_occurrence'));
+// What 291's re-created sub's page reads.
+for (const n of ['bw_event_status_cancelled', 'bw_event_date_deleted', 'bw_deputy_frozen_gig']) await db.exec(fnFrom('182_calendar_link_tokens.sql', n));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/270_deleted_sub_frees_spot.sql`, 'utf8'));
 await db.exec(`CREATE SCHEMA cron;
@@ -682,6 +684,7 @@ await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_is_time_zone'));
 await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_band_time_zone'));
 await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_lang'));
 await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_date'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_event_status_cancelled')); // 290
 await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_notify'));
 await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_active_band_member_ids'));
 await db.exec(fnFrom('175_security_audit_access.sql', 'bw_event_recipient_ids'));
@@ -908,6 +911,8 @@ ok(h.sam.length === 1, `M2: and emails once (${told(h)})`);
 
 // M1 · a gig that is a private quote is shown to no sub.
 s = await story({ ask: false });
+// Asked while the gig was on: the request outlives the quote.
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}']::uuid[]) AS v`, [s.reh]);
 await db.exec(`INSERT INTO quotes (id, converted_to_event_id, status) VALUES ('${id(90)}', null, 'sent'); UPDATE events SET quote_id = '${id(90)}', status = 'tentative' WHERE id = '${s.gig}'`);
 await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 const gigTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.gig]))[0].token;
@@ -920,11 +925,13 @@ const hidden = (await as(null, `SELECT bw_deputy_polls($1) AS v`, [gigTok])).row
 const voted = await as(null, `SELECT bw_deputy_poll_answer($1, $2, $3::uuid[]) AS v`, [gigTok, quotePoll, `{${opt}}`]);
 ok(h.nina.length === 0 && h.sam.length === 0 && Array.isArray(hidden) && hidden.length === 0 && !!voted.error,
   `M1: quote gig: the poll asks no sub, the link lists none, a vote is refused (${told(h)} ${JSON.stringify(hidden)} ${voted.error})`);
-await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}']::uuid[]) AS v`, [s.reh]);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
+ok((await q(`SELECT 1 FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.reh])).length === 0, 'M1: and its rehearsal asks nobody new');
 const nTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.reh]))[0].token;
 const view = (await as(null, `SELECT bw_deputy_request_rehearsal($1) AS v`, [nTok])).rows[0]?.v;
+await act(`UPDATE events SET start_time = '18:15', time = '18:15' WHERE id = $1`, [s.reh]);
 h = await heard();
-ok(view && view.for_title == null && view.for_date == null && h.nina.every((b) => !/Rooftop/.test(`${b.title} ${b.body}`)),
+ok(view && view.for_title == null && view.for_date == null && h.nina.length === 1 && h.nina.every((b) => !/Rooftop/.test(`${b.title} ${b.body}`)),
   `M1: nor does the rehearsal name it (${JSON.stringify([view?.for_title, view?.for_date])} ${JSON.stringify(h.nina.map((b) => b.body))})`);
 
 // M3 · the rehearsal follows who covers the gig.

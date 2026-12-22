@@ -5,6 +5,7 @@
  * another admin, stays. Over only when everyone of ours is on it; else the
  * card says the lineup changed and ours was not saved (#742 R1).
  */
+import { accountEpoch } from '@/lib/deviceAccount';
 import { supabase } from '@/lib/supabase';
 import { putUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
 
@@ -41,13 +42,15 @@ const stamp = (rows: Who[], withRole = true) =>
 
 export function lineupRetry({ eventId, ours, before, loaded, removed = [], write, after }: LineupRetry): () => Promise<boolean> {
   const retry = async (): Promise<boolean> => {
+    // Its account left during a step: the next one is not run as whoever came in.
+    const epoch = accountEpoch();
     const now = await readLineup(eventId);
-    if (!now) return false;
+    if (!now || epoch !== accountEpoch()) return false;
     const unchanged = before
       ? stamp(now) === stamp(before)
       : stamp(now, false) === (loaded ?? []).filter((id) => !removed.includes(id)).sort().join('|');
     if (unchanged) {
-      if (!(await write())) return false;
+      if (!(await write()) || epoch !== accountEpoch()) return false;
     } else {
       const on = new Set(now.map((r) => r.user_id));
       const missing = ours.filter((r) => !on.has(r.user_id)).length;

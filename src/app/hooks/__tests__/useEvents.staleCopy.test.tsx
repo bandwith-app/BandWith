@@ -79,3 +79,41 @@ describe('useEvents after a failed read', () => {
     expect(result.current.staleSince).toBeNull();
   });
 });
+
+describe('a musician with no band (audit Dec 22, M2)', () => {
+  const NONE: string[] = [];
+  const mine = { id: 'solo', band_id: null, title: 'Wedding, solo' };
+  const FALLBACK = 'bw:me:global:events_fallback_{}';
+
+  it('the last personal gig deleted: gone from the list and from the saved copy', async () => {
+    store.set(FALLBACK, [mine]);
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result } = renderHook(() => useEvents(NONE, undefined, true));
+    await waitFor(() => expect(store.get(FALLBACK)).toEqual([]));
+    await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+
+  it('bands still loading: the saved gigs stay until the band list is known', async () => {
+    store.set(FALLBACK, [mine]);
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result, rerender } = renderHook(({ known }) => useEvents(NONE, undefined, known), { initialProps: { known: false } });
+    await waitFor(() => expect(getEvents).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.events.map((e) => e.id)).toEqual(['solo']));
+    expect(store.get(FALLBACK)).toEqual([mine]);
+    rerender({ known: true });
+    await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+
+  it('a late "nothing" asked before the first band came never empties that band’s gigs', async () => {
+    let late: (v: unknown) => void = () => {};
+    getEvents.mockImplementation((ids: string[]) => (ids.length ? Promise.resolve({ data: [row], error: null }) : new Promise((r) => { late = r; })));
+    const { result, rerender } = renderHook(({ bands }) => useEvents(bands, undefined, bands.length === 0), { initialProps: { bands: NONE } });
+    await waitFor(() => expect(getEvents).toHaveBeenCalled());
+    rerender({ bands: BANDS });
+    await waitFor(() => expect(result.current.events.map((e) => e.id)).toEqual(['gig']));
+    late({ data: [], error: null });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(result.current.events.map((e) => e.id)).toEqual(['gig']);
+    expect(store.get(FALLBACK)).toEqual([row]);
+  });
+});

@@ -40,7 +40,7 @@ import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
 import { isDemoMode, supabase } from "@/lib/supabase";
-import { isDeviceAccount } from '@/lib/deviceAccount';
+import { accountEpoch, isDeviceAccount } from '@/lib/deviceAccount';
 import { getPermissions, type UserRole } from "@/lib/permissions";
 import {
   useEvents,
@@ -293,6 +293,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { newLocalId } from '@/lib/sessionUser';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
@@ -374,6 +375,7 @@ export default function AuthenticatedApp() {
     selectedBand: realBand,
     bands: realBands,
     loading: bandsLoading,
+    error: bandsError,
     selectBand,
     refreshBands,
     isAdmin,
@@ -881,7 +883,7 @@ export default function AuthenticatedApp() {
     return (realBands || []).map(b => b.id).filter(Boolean) as string[];
   }, [realBands]);
   
-  const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, refetch: refetchEvents } = useEvents(allMyBandIds);
+  const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, refetch: refetchEvents } = useEvents(allMyBandIds, undefined, !bandsLoading && !bandsError && allMyBandIds.length === 0);
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
   const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
@@ -5089,6 +5091,7 @@ export default function AuthenticatedApp() {
    * user typed, and this resolves false.
    */
   const handleEventCreate = async (data: any): Promise<boolean> => {
+    const epoch = accountEpoch();
     const edited = data._editing && data._editingEventId ? editedAs(editingEventData) : null;
     const isRehearsalWizard = !data.details && data.title;
     const title = isRehearsalWizard ? data.title : data.details?.title;
@@ -5752,7 +5755,7 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id);
+            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { epoch });
           };
           const tellRemovedOnEdit = async (removed: string[]): Promise<void> => {
             if (removed.length === 0 || !user?.id) return;
@@ -5794,7 +5797,7 @@ export default function AuthenticatedApp() {
           }
           if (tasksSaved) tasksSavedByHand(editId, taskTitles());
           else unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only), edited === null));
-          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
+          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part, epoch));
           const keptIds = lineupSaved?.kept ?? [];
           const otherFee = (lineupSaved?.otherFee ?? []).map((id) => (data.members || []).find((m: any) => m.id === id)?.name || t('Unknown musician')).join(', ');
           if (unsavedOnEdit.length > 0 || !invited) {
@@ -5850,7 +5853,7 @@ export default function AuthenticatedApp() {
           const inviteSubs = async (): Promise<boolean> => {
             if (subIds.length === 0) return true;
             const { data: asked, error: subErr } = await inviteRehearsalSubs(saved.id, subIds);
-            if (subErr) { console.error('Invite subs error:', subErr); return false; }
+            if (subErr) { console.error('Invite subs error:', subErr); return throwIfRehearsalOff(subErr); }
             void openRehearsalTell({ what: 'invite', bandId: realBand.id, gigId: data.forEventId, whenLabel: rehearsalWhen(date, time), subs: asked.filter((i) => i.channel === 'link') });
             return true;
           };
@@ -5881,7 +5884,7 @@ export default function AuthenticatedApp() {
               // The whole band is listed here, so who is still to be told can be kept.
               const wholeBand = invitedIds.length === 0;
               const to: string[] = wholeBand ? (realBand.members || []).map((m: any) => m.user_id).filter(Boolean) : invitedIds;
-              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand });
+              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand, epoch });
               const invitedCount = invites.pendingCount;
               if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
               return told;
@@ -5937,7 +5940,7 @@ export default function AuthenticatedApp() {
                 !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) }, { onlyIfNone: true })),
             });
           }
-          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));
+          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part, epoch));
           if (unsavedOnCreate.length > 0 || !invited) {
             openUnsaved(createdId, { message: t('Event created, but not everything was saved or sent.'), type: 'error' });
           } else {

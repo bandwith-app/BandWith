@@ -537,6 +537,7 @@ const together: AreaModule = {
           type: 'list',
           title: 'What you see while voting',
           items: [
+            'If the rehearsal repeats, how: for example "Repeats every week until Mar 16". Your vote is for the first date only.',
             'Place and your share of the room ("Blackbox Studios · $12 each") and the focus songs.',
             '"{answered} of {total} answered", and the vote-by date when there is one.',
             'Under **Responses**, who voted for which date, once someone has voted.',
@@ -584,6 +585,7 @@ const together: AreaModule = {
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
             'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist. If the songs couldn’t be saved, the rehearsal’s page says how many are missing, with **Try again**.',
             'The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual ([[answer-a-rehearsal-invite]]). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.',
+            'If the rehearsal repeats, a vote is not a yes for the whole series: everyone but you is asked once for all its dates, and the notification says how often it repeats and until when.',
             'The poll is closed and leaves Home and the Calendar. Everyone on the rehearsal gets a "Rehearsal Confirmed!" notification and a push.',
           ],
         },

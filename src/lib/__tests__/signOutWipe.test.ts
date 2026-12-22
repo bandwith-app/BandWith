@@ -64,8 +64,10 @@ describe('a sign-out that failed: wiped, but not what sign-out keeps', () => {
       [`bw:rehearsal_notes_outbox:${UID}`]: '[4]',
       [`bw:live_outbox:${UID}`]: '[5]',
       [`bw:offline_queue:${UID}`]: '[6]',
+      [`bw-rehearsal-session:${UID}:e1|2026-11-19`]: '{"dirty":true}',
+      [`bw-poll-songs-v1:${UID}`]: '{"e1":{}}',
     };
-    const wiped = ['sb-project-auth-token', `bw:${UID}:global:songs`, `bw:${UID}:b1:events`, 'bandwith.theme', 'random-key', 'bw:offline_queue:anonymous', 'bw_offline_mutation_queue'];
+    const wiped = ['sb-project-auth-token', `bw:${UID}:global:songs`, `bw:${UID}:b1:events`, 'bandwith.theme', 'random-key', 'bw:offline_queue:anonymous', 'bw_offline_mutation_queue', 'bw-rehearsal-session:e1|2026-11-19'];
     for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
     for (const k of wiped) localStorage.setItem(k, 'x');
     await wipeAfterFailedSignOut();

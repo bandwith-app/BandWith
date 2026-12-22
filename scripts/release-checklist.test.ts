@@ -292,6 +292,15 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301, 290 and the web app)/);
   });
 
+  // Review of the #743 fixes, low 8: 291 changes the subs' calendar feed too, so
+  // the steps followed on the day name deputy-calendar next to send-email.
+  it('stage 3 and the sub emails list deploy deputy-calendar again with send-email', () => {
+    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
+    expect(line).toContain('then `send-email` and `deputy-calendar` again');
+    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
+    expect(web).toContain('then deploy `send-email` and `deputy-calendar` again');
+  });
+
   // Third review of #736, M-a: the steps themselves name the sitting, and the earlier check doesn't undo it.
   it('stage 3’s web step has the sub emails: the migrations before the deploy, send-email and the checks after', () => {
     const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
@@ -533,7 +542,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '302' && k.fn === 'bw_quote_deposit_received')).toBe(true);
     expect(checkSql).toMatch(/\('302', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos\(src, '12-20 #118 \(302\)'\) > 0\)/);
     // 290 (Dec 20 feedback #74, #75): 178's event trigger and 298's subs trigger re-created.
-    for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);
+    // Audit of #760: put back on another day, everyone is asked again.
+    for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over', 'bw_trg_event_back_on']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_00_back_on' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     expect(checkSql).toMatch(/\('290', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos\(src, 'Dec 20 feedback #74'\) > 0\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
@@ -776,7 +787,8 @@ END $do$;`;
   it('the overlaps of the 11-22 evening heads have rows: 182 over 178, the free slots of 178 kept by 195, two identical copies (fn-redefinitions --check)', () => {
     const final = (fn: string) => rows.find((r) => r.fn === fn)?.final;
     expect(final('bw_deputy_feed')).toBe('182');
-    expect(final('bw_deputy_request_view')).toBe('182');
+    // 291 (audit of #743) re-creates 182's view for a repeating rehearsal.
+    expect(final('bw_deputy_request_view')).toBe('291');
     // 248's is the final one (178's hold rule plus the busy days, owner L2);
     // 195 redefines it from 095 only when the live body doesn't read
     // skip_dates yet, so after 178 it is skipped (Codex triage, 11-23: the
