@@ -174,8 +174,31 @@ function snapToBeat(sync: Pick<ChordSync, 'ticksAt'>, meters: Meter[], tick: num
   return ticksAt[b] + best;
 }
 
+/**
+ * Where the last synced line of section `k` ends, when it is sung on past the section's end: the
+ * band's lines often start on a pickup, a beat before their section (Mirage medley, 12-22). It
+ * runs until the next synced line, never past the section after its own: that one has no words
+ * of its own when the pickup is its only line, and then it is all the pickup's. A short last line
+ * before a solo is not a pickup: it ends with its section, and so does a line before the same
+ * words again ("Chorus x2") or before a section the song does not play next (an arrangement).
+ */
+function syncedLineEnd(ctx: FollowContext, k: number, last: { line: number; start: number }, raw: string | undefined): number {
+  const { timeline } = ctx;
+  const secEnd = timeline.sections[k].start + timeline.sections[k].length;
+  const after = timeline.sections[k + 1];
+  // A row of chords, or a next section that plays a borrowed one from its first bar: as written.
+  if (!after || !raw || chordRow(stripVoiceMarkers(raw))) return secEnd;
+  if (timeline.arranged && after.section !== timeline.sections[k].section + 1) return secEnd;
+  const afterEnd = after.start + after.length;
+  const line = ctx.lines[last.line];
+  const pickup = last.start > secEnd - 1 + 1e-9 && !!line && ctx.lines[last.line - 1]?.section !== line.section;
+  const next = timeline.cues.reduce<{ at: number; line: number } | null>((best, q) => (q.at >= secEnd - 1e-9 && (!best || q.at < best.at) ? q : best), null);
+  if (pickup) return next ? Math.min(next.at, afterEnd) : afterEnd;
+  return next && next.line > last.line && next.at < afterEnd - 1e-9 ? next.at : secEnd;
+}
+
 /** The lines played in each timeline section, with their start (bar position): as followFrame lights them. */
-function lineOccurrences(ctx: FollowContext): (Occurrence[] & { secEnd: number })[] {
+function lineOccurrences(ctx: FollowContext, rawAt: (line: number) => string | undefined, plays: (k: number) => boolean): (Occurrence[] & { secEnd: number })[] {
   const { timeline } = ctx;
   return timeline.sections.map((sec, k) => {
     const secEnd = sec.start + sec.length;
@@ -191,7 +214,9 @@ function lineOccurrences(ctx: FollowContext): (Occurrence[] & { secEnd: number }
     }
     // Stable: a row stays before the sung line that starts with it.
     here.sort((a, b) => a.start - b.start);
-    const out = here.map((h, n) => ({ ...h, end: n + 1 < here.length ? here[n + 1].start : secEnd }));
+    const last = here[here.length - 1];
+    const lastEnd = timeline.timedLines && last && !plays(k + 1) ? syncedLineEnd(ctx, k, last, rawAt(last.line)) : secEnd;
+    const out = here.map((h, n) => ({ ...h, end: n + 1 < here.length ? here[n + 1].start : lastEnd }));
     return Object.assign(out, { secEnd });
   });
 }
@@ -294,9 +319,13 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     // written again right after itself ("E E") is the same change, held: it takes no change of
     // its own, or it would jump to a later one and push out the chords after it.
     const changes: { name: string; tick: number }[] = [];
+    let ringing: string | null = null;
     if (timeline.source === 'chart') {
       for (const e of sync.chart) {
-        if (e.tick < start - 1e-9) continue;
+        if (e.tick < start - 1e-9) {
+          ringing = e.end > start + 1e-9 ? chordName(e.chord) : null;
+          continue;
+        }
         if (e.tick >= end - 1e-9) break;
         const name = chordName(e.chord);
         if (changes[changes.length - 1]?.name !== name) changes.push({ name, tick: e.tick });
@@ -304,6 +333,13 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     }
     let from = 0;
     let last: string | null = null;
+    // A synced line that opens on the chord already ringing (G, then B, then G again): its first
+    // chord is that one, at the line's start. It takes no change, or it would jump to the G that
+    // comes back and push out the chords between. The chart writing it again is no change either.
+    if (timeline.timedLines && chords[0].frac === 0 && !chordRow(stripVoiceMarkers(raw)) && chordName(chords[0].chord) === ringing) {
+      last = ringing;
+      if (changes[0]?.name === ringing) from = 1;
+    }
     const marked = chords.map((c) => {
       let tick = snapToBeat(sync, meters, start + c.frac * (end - start));
       const name = chordName(c.chord);
@@ -337,9 +373,11 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     return l ? { l, raw: sections[l.section]?.lines[l.line] } : null;
   };
   const borrowed = timeline.source === 'lyrics' ? borrowedRows(sections) : [];
-  lineOccurrences(ctx).forEach((here, k) => {
+  /** The row a section with none of its own plays, from its first bar to its last. */
+  const lentTo = (k: number) => (ctx.lyricOf[k] != null ? borrowed[ctx.lyricOf[k]!] : null);
+  lineOccurrences(ctx, (line) => rawOf(line)?.raw, (k) => !!lentTo(k)).forEach((here, k) => {
     const sec = timeline.sections[k];
-    const lent = ctx.lyricOf[k] != null ? borrowed[ctx.lyricOf[k]!] : null;
+    const lent = lentTo(k);
     if (lent) {
       // No row of its own ("Verse 2"): the last row of its kind, bar by bar. Nothing to light
       // in the lyrics (that row is another section's); NOW / NEXT and Big chords show it.
