@@ -13,7 +13,10 @@
 // Then 290 (#731), which goes after 298 and re-creates two of its triggers' functions:
 // every case holds with 290's bodies live (a third argument, /dev/null: 298 alone).
 //
-//   cd <dir with @electric-sql/pglite> && node every_change_told_once.pglite.mjs <repo> [298-file] [290-file]
+// Then 305 (final audit A1), last: the Dec 19 app's edit never puts a cancelled gig back on
+// (a fourth argument, /dev/null: without 305 its cases FAIL).
+//
+//   cd <dir with @electric-sql/pglite> && node every_change_told_once.pglite.mjs <repo> [298-file] [290-file] [305-file]
 //   node every_change_told_once.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
@@ -21,6 +24,7 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/298_every_change_told_once.sql`;
 const M290 = process.argv[4] ?? (process.argv[3] === '/dev/null' ? '/dev/null' : `${REPO}/supabase/migrations/290_cancel_gig_quiet_archive.sql`);
+const M305 = process.argv[5] ?? (M290 === '/dev/null' ? '/dev/null' : `${REPO}/supabase/migrations/305_old_app_edit_keeps_cancelled.sql`);
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -195,6 +199,7 @@ await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/before_292.sql`, 'ut
 await db.exec(readFileSync(`${REPO}/supabase/migrations/292_lineup_spots.sql`, 'utf8'));
 await db.exec(readFileSync(MIG, 'utf8'));
 await db.exec(readFileSync(M290, 'utf8'));
+await db.exec(readFileSync(M305, 'utf8'));
 const with290 = M290 !== '/dev/null';
 
 // First thing in a session (nothing planned yet): a cancel reaches Sam.
@@ -1777,6 +1782,102 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
   const told = await q(`SELECT title, body FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'sub_not_emailed'`, [JONAH]);
   ok(told.length === 2 && told.every((n) => /Sam$/.test(n.title) && /^Rooftop Session: send them a message\.$/.test(n.body)),
      `two emails that never went: two notices, their words unchanged (${JSON.stringify(told)})`);
+}
+
+// 305 (final audit A1): an edit saved by the Dec 19 app never puts a cancelled gig back on.
+if (with290) {
+  await db.exec(`ALTER TABLE events ADD COLUMN client_name text, ADD COLUMN fee numeric, ADD COLUMN indoor_outdoor text,
+    ADD COLUMN estimated_guests int, ADD COLUMN performance_minutes int, ADD COLUMN payment_status text;`);
+  // As the apps write: PostgREST runs the update as the role "authenticated".
+  const app = async (uid, sql, params) => {
+    await new Promise((res) => setTimeout(res, 2));
+    try {
+      const claims = JSON.stringify({ sub: uid, role: 'authenticated' });
+      await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '${claims}', true); SET LOCAL ROLE authenticated;`);
+      const r = await db.query(sql, params);
+      await db.exec('COMMIT');
+      return { rows: r.rows };
+    } catch (e) {
+      await db.exec('ROLLBACK');
+      return { error: e.message, rows: [] };
+    }
+  };
+  const write = (uid, ev, row) =>
+    app(uid, `UPDATE events SET ${Object.keys(row).map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1 RETURNING status`, [ev, ...Object.values(row)]);
+  const putBack = (ev) => app(JONAH, `UPDATE events SET status = 'confirmed' WHERE id = $1 AND status = 'cancelled' RETURNING id`, [ev]);
+  /** The row 90ef06cf4 sends (AuthenticatedApp.tsx:4312, CreateEventModal.tsx:1169), online and from its queue alike. */
+  const dec19 = (over = {}) => ({
+    band_id: BAND, title: 'Rooftop Session', event_type: 'gig', status: 'confirmed', event_date: FUTURE, start_time: '20:00', end_time: '23:00',
+    load_in_time: null, soundcheck_time: null, venue_name: 'The Roof', venue: 'The Roof', venue_address: 'Brooklyn', venue_city: 'Brooklyn',
+    client_name: null, fee: 900, notes: 'Bring the long cable', indoor_outdoor: null, estimated_guests: null, performance_minutes: null,
+    is_recurring: false, recurrence_rule: null, ...over });
+  const row = async (ev) => (await q('SELECT title, status, event_date::text AS day, notes, fee::int AS fee FROM events WHERE id = $1', [ev]))[0];
+  const answers = async (ev) => (await q(`SELECT string_agg(user_id::text || status, ',' ORDER BY user_id) AS a FROM event_members WHERE event_id = $1`, [ev]))[0].a;
+  const told = async (ev, seen = []) => (await q(
+    'SELECT id, user_id, type, title FROM notifications WHERE reference_id = $1 OR reference_id IN (SELECT id FROM deputy_requests WHERE event_id = $1)', [ev]))
+    .filter((n) => !seen.includes(n.id));
+  /** A gig called off in the new app, and the notices its lineup has by then. */
+  const off = async (status = 'cancelled') => {
+    const ev = await gig();
+    await write(JONAH, ev, { status });
+    return { ev, seen: (await told(ev)).map((n) => n.id) };
+  };
+
+  for (const [what, over] of [
+    ['nothing else changed', {}],
+    ['new notes and fee', { notes: 'Park in the back', fee: 1200 }],
+    ['another date', { event_date: '2099-01-30' }],
+    ['the quote form', { status: 'tentative' }],
+  ]) {
+    const { ev, seen } = await off();
+    const before = await answers(ev);
+    const r = await write(EMMA, ev, dec19(over));
+    const now = await row(ev);
+    ok(!r.error && now.status === 'cancelled' && r.rows[0]?.status === 'cancelled', `305: the Dec 19 app saves a cancelled gig (${what}): still cancelled (${r.error ?? now.status})`);
+    ok(now.notes === (over.notes ?? 'Bring the long cable') && now.fee === (over.fee ?? 900) && now.day === (over.event_date ?? FUTURE), `… the rest is saved (${JSON.stringify(now)})`);
+    ok((await answers(ev)) === before, '… nobody is asked again');
+    const news = (await told(ev, seen)).filter((n) => /back on|new date|new time/i.test(n.title) || n.type === 'event_invite');
+    ok(news.length === 0, `… nobody reads "back on" (${news.map((n) => n.title).join(' | ')})`);
+    ok(!(await queue(await req(ev, SAM_D))).some((m) => m.kind === 'changed'), '… nor does Sam, by email');
+  }
+  {
+    // As some older rows spell it.
+    const { ev } = await off('Canceled');
+    await write(EMMA, ev, dec19());
+    ok((await row(ev)).status === 'Canceled', '305: the other spelling too');
+  }
+  {
+    // The old app moves it, then the new app puts it back: the band hears the new date, once.
+    const { ev, seen } = await off();
+    await write(EMMA, ev, dec19({ event_date: '2099-01-30' }));
+    const r = await putBack(ev);
+    ok(r.rows.length === 1 && (await row(ev)).status === 'confirmed', `305: "Put the gig back" (the status alone) still works (${r.error ?? 'ok'})`);
+    const leo = (await told(ev, seen)).filter((n) => n.user_id === LEO && /back on/i.test(n.title));
+    ok(leo.length === 1 && /new date/i.test(leo[0].title), `… Leo hears it is back on, on its new date (${leo.map((n) => n.title).join(' | ')})`);
+  }
+  {
+    // A residency's night, called off and put back as the app does (residency.ts), an old edit in between.
+    const ev = await gig();
+    await q('UPDATE events SET series_id = gen_random_uuid() WHERE id = $1', [ev]);
+    await app(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1 RETURNING id`, [ev]);
+    await write(EMMA, ev, dec19());
+    ok((await row(ev)).status === 'cancelled', '305: a residency night called off stays off');
+    ok((await putBack(ev)).rows.length === 1 && (await row(ev)).status === 'confirmed', '… "Put it back" still works');
+  }
+  {
+    // A gig that is on: the old form's save goes through as it did.
+    const ev = await gig();
+    await write(EMMA, ev, dec19({ title: 'Rooftop Session II' }));
+    const now = await row(ev);
+    ok(now.status === 'confirmed' && now.title === 'Rooftop Session II', `305: a gig that is on is edited as before (${JSON.stringify(now)})`);
+    await write(EMMA, ev, dec19({ status: 'cancelled' }));
+    ok((await row(ev)).status === 'cancelled', '… and a cancel written with the title is a cancel');
+    // Not an app's edit: the database's own functions run as their owner.
+    await q(`UPDATE events SET title = 'Rooftop Session', status = 'confirmed' WHERE id = $1`, [ev]);
+    ok((await row(ev)).status === 'confirmed', '305: a function of the database can still set both');
+  }
+  ok((await q(`SELECT 1 FROM pg_proc p WHERE p.proname = 'bw_trg_event_stays_cancelled' AND NOT p.prosecdef
+                  AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')`)).length === 1, '305: its function runs as the caller, and users can’t call it');
 }
 
 // Server only.

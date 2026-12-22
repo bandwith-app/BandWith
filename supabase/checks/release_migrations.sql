@@ -531,6 +531,7 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_event_back_on', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('290', 'bw_trg_event_back_on', 'INSERT INTO event_off_dates (event_id, was) VALUES (NEW.id, v_was || jsonb_build_object(''rule'', OLD.recurrence_rule))'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
+  ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
   ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
   ('284', 'bw_copy_song_to_band', 'WHERE CASE WHEN e.key = ''singers'' THEN u.value ->> ''id'' ELSE u.value #>> ''{}'' END IN (SELECT m.id FROM m))'),
@@ -663,7 +664,8 @@ source(m, pr) AS (VALUES
   ('298', '#767'),
   ('301', '#767'),
   ('290', '#768'),
-  ('302', '#762')
+  ('302', '#762'),
+  ('305', '#770')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1255,6 +1257,10 @@ FROM (VALUES
           AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false),
           'bw_quote_deposit_received: on a cancelled gig a deposit can be marked as not received, none recorded; signed-in users only'),
+  -- 305 (final audit A1): an older app's edit never puts a cancelled gig back on (the proof is its line, marker above, and its trigger).
+  ('305', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_0000_stays_cancelled' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure('public.bw_trg_event_stays_cancelled()') AND NOT p.prosecdef),
+          'trigger bw_event_0000_stays_cancelled on events; bw_trg_event_stays_cancelled runs as the caller'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

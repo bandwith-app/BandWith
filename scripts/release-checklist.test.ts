@@ -240,6 +240,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('178', '290');
     // And 298's subs trigger, from 298's own body: applied before it, 298's would replace it.
     before('298', '290');
+    // 305 (final audit A1): an older app's edit never puts a cancelled gig back on: its guard raises without 290.
+    before('290', '305');
+    expect(orderDoc).toMatch(/\*\*290 → 305\*\*, \*\*hard\*\*/);
     // 302 re-creates 183's deposit received: its guard raises without 183.
     before('183', '302');
     expect(orderDoc).toMatch(/\*\*183 → 302\*\*, \*\*hard\*\*/);
@@ -542,6 +545,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 302 (follow-up of 12-20 #118): a deposit given back comes off a cancelled gig.
     expect(markers.some((k) => k.m === '302' && k.fn === 'bw_quote_deposit_received')).toBe(true);
     expect(checkSql).toMatch(/\('302', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos\(src, '12-20 #118 \(302\)'\) > 0\)/);
+    expect(markers.some((k) => k.m === '305' && k.fn === 'bw_trg_event_stays_cancelled')).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_0000_stays_cancelled' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     // 290 (Dec 20 feedback #74, #75): 178's event trigger and 298's subs trigger re-created.
     // Audit of #760: put back on another day, everyone is asked again.
     for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over', 'bw_trg_event_back_on']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);

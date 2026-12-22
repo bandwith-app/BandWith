@@ -91,6 +91,7 @@ Before the builds go to the stores, so that whoever reviews them finds a databas
 - an admin can't move a sub's request to another spot ("Not moved");
 - a rehearsal or a poll made for a gig is saved without the gig, and its subs are not asked;
 - a gig put back on tells nobody;
+- a cancelled gig edited on an older app is on again, as before this release (305 stops that);
 - subs get no email about changes, and nobody gets the reminder the day before.
 
 So whoever tries the new build uses a test band for these.
@@ -132,7 +133,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 
 **One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First the backup of step 0, again.
 
-1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302
+1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - `release_migrations.sql`: every row is `true` but 177.
    - `npx supabase db query --remote --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.

@@ -7,6 +7,7 @@ import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateField
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
 import { t } from '@/lib/i18n';
+import { isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
 
 // Types
@@ -287,6 +288,18 @@ export const getUpcomingEvents = async (
 };
 
 /**
+ * May a gig whose lineup was not saved be deleted again? Not when the same gig may have been sent by
+ * someone else too (its id was chosen here: another tab, or the queue): with no answer it is sent
+ * again and its lineup completed; with musicians on it, it is a gig someone saved.
+ */
+const mayTakeBack = async (eventId: string, error: { message?: string }, sentAgain: boolean): Promise<boolean> => {
+  if (!sentAgain) return true;
+  if (isOfflineError(error) || isServerUnreachable(error)) return false;
+  const { data, error: readErr } = await supabase.from('event_members').select('user_id').eq('event_id', eventId).limit(1);
+  return !readErr && !data?.length;
+};
+
+/**
  * Create an event and its members atomically.
  * Uses a single function to ensure both operations succeed or fail together.
  * This prevents "Ghost Events" (events in the DB with zero members).
@@ -300,6 +313,7 @@ export const createEvent = async (
     if (!user) throw new Error('Not authenticated');
     if (!eventData.band_id) throw new Error('band_id is required');
 
+    const forGig = (eventData as { for_event_id?: string | null }).for_event_id;
     // Sanitize and prepare the event payload to match DB schema
     const sanitizedPayload = {
       // Client-generated UUID (offline queue) makes retried creates idempotent.
@@ -338,19 +352,24 @@ export const createEvent = async (
       recurrence_rule: eventData.recurrence_rule || null,
       // "Only this date" without 195 (rehearsalSkip): the copy names its series.
       ...(eventData.parent_event_id ? { parent_event_id: eventData.parent_event_id } : {}),
+      // The gig a rehearsal is for (291): its subs' email, page and cancel read it. A gig still
+      // waiting on this phone has no id on the server yet.
+      ...(typeof forGig === 'string' && /^[0-9a-f-]{36}$/i.test(forGig) ? { for_event_id: forGig } : {}),
       setlist_id: eventData.setlist_id || null,
       capacity: (eventData as any).capacity || null,
       created_by: user.id,
     };
 
     // Insert the event
-    const { data: newEvent, error: eventError } = await supabase
-      .from('events')
-      .insert(sanitizedPayload)
-      .select(EVENT_PUBLIC_COLUMNS)
-      .single();
+    const insert = (row: Partial<typeof sanitizedPayload>) => supabase.from('events').insert(row).select(EVENT_PUBLIC_COLUMNS).single();
+    let { data: newEvent, error: eventError } = await insert(sanitizedPayload);
+    // A database without 291 yet: the rehearsal is saved, without its gig.
+    if (sanitizedPayload.for_event_id && ['PGRST204', '42703'].includes(eventError?.code ?? '') && /for_event_id/.test(eventError?.message ?? '')) {
+      const { for_event_id: _gig, ...row } = sanitizedPayload;
+      ({ data: newEvent, error: eventError } = await insert(row));
+    }
 
-    if (eventError) throw eventError;
+    if (eventError || !newEvent) throw eventError ?? new Error('Event not created');
 
     // If memberIds are provided, insert them into event_members
     if (memberIds && memberIds.length > 0) {
@@ -362,15 +381,22 @@ export const createEvent = async (
         status: m.status || 'confirmed',
       }));
 
-      const { error: membersError } = await supabase
+      let { error: membersError } = await supabase
         .from('event_members')
         .insert(eventMemberPayloads);
+      // The same gig sent twice (two tabs, or a slow save and its queued copy): the other one put its
+      // lineup there already. Only who is missing is added (final audit H2).
+      if (membersError?.code === '23505') {
+        ({ error: membersError } = await supabase
+          .from('event_members')
+          .upsert(eventMemberPayloads, { onConflict: 'event_id,user_id', ignoreDuplicates: true }));
+      }
 
       if (membersError) {
         // Rollback: delete the event if member insertion fails
         console.error('Event member insertion failed, rolling back event creation:', membersError);
-        await supabase.from('events').delete().eq('id', newEvent.id);
-        throw new Error(`Failed to add event members: ${membersError.message}`);
+        if (await mayTakeBack(newEvent.id, membersError, !!sanitizedPayload.id)) await supabase.from('events').delete().eq('id', newEvent.id);
+        throw Object.assign(new Error(`Failed to add event members: ${membersError.message}`), membersError.code === '23505' ? {} : { code: membersError.code }); // 23505 is the event's own: "it is there already"
       }
     }
 

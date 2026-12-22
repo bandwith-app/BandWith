@@ -19,6 +19,8 @@ import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
+import { takePass } from './oneTabPass';
+import { requestSync } from './syncNow';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -973,6 +975,8 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     } else {
       // Clean temporary offline flags from DB payload
       const { _isPendingSync, _tempId, id, eventId, ...cleanEventData } = eventData || {};
+      // A rehearsal for a gig made with no signal too: that gig's id on the server, now it is there.
+      if (cleanEventData.for_event_id) cleanEventData.for_event_id = realEventId(cleanEventData.for_event_id);
       const normalizedMembers = Array.isArray(memberIds)
         ? memberIds
             .map((m: any) => ({
@@ -1209,7 +1213,7 @@ export const takeQueueForSignOut = async (
   await syncPassDone(left());
   if (typeof navigator === 'undefined' || navigator.onLine) {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
+    await Promise.race([processSyncQueue(undefined, { waitMs: left() }), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
     clearTimeout(timer);
     await syncPassDone(left());
   }
@@ -1224,7 +1228,21 @@ export const takeQueueForSignOut = async (
 export interface SyncOptions {
   /** Retry rejected mutations now, ignoring their backoff (the user asked to sync). */
   force?: boolean;
+  /** Another tab is sending: wait for it this long (a forced pass waits FORCED_WAIT_MS). */
+  waitMs?: number;
 }
+
+const FORCED_WAIT_MS = 6000;
+const LOOK_AGAIN_MS = 5000;
+let lookAgain: ReturnType<typeof setTimeout> | undefined;
+/** Another tab is sending this device's changes: once it is done, count what is left and send it. */
+const lookAgainSoon = () => {
+  clearTimeout(lookAgain);
+  lookAgain = setTimeout(() => {
+    notifySubscribers();
+    requestSync();
+  }, LOOK_AGAIN_MS);
+};
 
 /**
  * Replays pending mutations silently to Supabase.
@@ -1240,6 +1258,12 @@ export const processSyncQueue = async (
 
   isProcessing = true;
   const result = emptyResult();
+  const pass = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
+  if (!pass) {
+    isProcessing = false;
+    lookAgainSoon();
+    return result;
+  }
 
   try {
     const userId = await resolveUser();
@@ -1382,6 +1406,8 @@ export const processSyncQueue = async (
       // (or this one signed out): nothing more is sent, it would go out under
       // the new session. What is left stays in `userId`'s queue (`key`).
       if (currentUserId !== userId) break;
+      // Another tab took the queue over (this one took too long): it sends the rest.
+      if (pass.lost()) break;
       if (mutation.type === 'rsvp') {
         // An answer this app is sending right now: its reply decides (rev4 #6). One taken out since
         // the pass began (its reply came, a newer answer replaced it, another tab sent it): not
@@ -1606,6 +1632,7 @@ export const processSyncQueue = async (
     }
   } finally {
     isProcessing = false;
+    pass.release();
   }
 
   return result;

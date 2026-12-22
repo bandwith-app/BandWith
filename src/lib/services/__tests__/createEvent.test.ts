@@ -81,3 +81,85 @@ describe('createEvent payload', () => {
     expect(inserts[1]).not.toHaveProperty('parent_event_id');
   });
 });
+
+// Final audit A2: the link was dropped here, so a sub without an account got no email about the rehearsal.
+describe('createEvent: the gig a rehearsal is for', () => {
+  const GIG = '33333333-3333-4333-8333-333333333333';
+  const rehearsal = (gig?: string) => ({ band_id: 'b1', title: 'Run-through', event_type: 'rehearsal', for_event_id: gig }) as Parameters<typeof createEvent>[0];
+
+  it('is in the row sent', async () => {
+    await createEvent(rehearsal(GIG));
+    expect(inserts[0]).toMatchObject({ for_event_id: GIG });
+  });
+
+  it('is left out when there is none, or it is a gig still waiting on this phone', async () => {
+    await createEvent(rehearsal());
+    await createEvent(rehearsal('offline_ev_1'));
+    for (const row of inserts) expect(row).not.toHaveProperty('for_event_id');
+  });
+
+  it('a database without the column yet: saved without it, not refused', async () => {
+    from.mockImplementationOnce(() => query({ data: null, error: { code: 'PGRST204', message: "Could not find the 'for_event_id' column of 'events' in the schema cache" } }));
+    expect((await createEvent(rehearsal(GIG))).error).toBeNull();
+    expect(inserts[1]).not.toHaveProperty('for_event_id');
+  });
+});
+
+// Final audit H2: the same waiting gig sent by two tabs. The slower one deleted it from the server.
+describe('createEvent: a lineup that is there already, or not saved', () => {
+  const ID = '44444444-4444-4444-8444-444444444444';
+  const calls: string[] = [];
+  /** `answers`: what each write on the lineup gets, in order; `there`: who is on it when read. */
+  const server = (answers: unknown[], there: unknown = { data: [], error: null }) => {
+    calls.length = 0;
+    from.mockImplementation((table: string) => {
+      let op = 'select';
+      const q: any = new Proxy({}, {
+        get(_t, prop: string) {
+          if (prop === 'then') {
+            calls.push(`${table}.${op}`);
+            const out = table === 'events' ? { data: { id: ID }, error: null } : op === 'select' ? there : { data: null, error: answers.shift() ?? null };
+            return (res: (v: unknown) => void) => res(out);
+          }
+          return () => { if (['insert', 'upsert', 'delete'].includes(prop)) op = prop; return q; };
+        },
+      });
+      return q;
+    });
+  };
+  const create = (id?: string) => createEvent({ ...(id ? { id } : {}), band_id: 'b1', title: 'Loft' }, [{ user_id: 'leo', fee: 100 }]);
+  const refused = { code: '42501', message: 'new row violates row-level security policy' };
+
+  it('there already: who is missing is added, nothing deleted', async () => {
+    server([{ code: '23505', message: 'duplicate key value violates unique constraint' }]);
+    expect((await create(ID)).error).toBeNull();
+    expect(calls).toEqual(['events.insert', 'event_members.insert', 'event_members.upsert']);
+  });
+
+  it('a duplicate that is not the event’s own is never told as one (the queue would take it for sent)', async () => {
+    const dup = { code: '23505', message: 'duplicate key value violates unique constraint' };
+    server([dup, dup]);
+    expect((await create(ID)).error).not.toHaveProperty('code');
+  });
+
+  it('no answer: kept, its next send completes the lineup', async () => {
+    server([{ message: 'TypeError: Failed to fetch' }]);
+    expect((await create(ID)).error?.message).toMatch(/Failed to fetch/);
+    expect(calls).not.toContain('events.delete');
+  });
+
+  it('refused, but someone saved its lineup meanwhile: kept', async () => {
+    server([refused], { data: [{ user_id: 'mia' }], error: null });
+    expect((await create(ID)).error).toMatchObject({ code: '42501' });
+    expect(calls).not.toContain('events.delete');
+  });
+
+  it('refused, nobody on it: taken back, as before', async () => {
+    server([refused]);
+    expect((await create(ID)).error).toBeTruthy();
+    expect(calls).toContain('events.delete');
+    server([{ message: 'TypeError: Failed to fetch' }]);
+    await create();
+    expect(calls).toContain('events.delete');
+  });
+});
