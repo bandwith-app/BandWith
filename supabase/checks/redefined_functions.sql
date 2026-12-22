@@ -133,7 +133,8 @@ FROM (VALUES
   ('bw_can_add_chat_participant', '303', '104', 'coalesce(c.created_by = actor, false)'),
   -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
   -- bw_event_quote_private) and the subs trigger function (086 → 298 → 290: 290 goes after 298):
-  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced.
+  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced
+  -- (on another day: asked again, by its own bw_trg_event_back_on).
   ('bw_trg_event_changed', '290', '178', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   -- 292 re-creates 178's request open: a sub's yes keeps its fee, part and spot (178 → 292, hard:
   -- its guard raises without 178's bw_event_deputy_hidden); 178's lines stay, so the marker is 292's own.

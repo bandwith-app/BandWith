@@ -1,14 +1,15 @@
 /**
- * Place, cost share and focus songs of a rehearsal poll (097), as members see
- * them while they vote. The room's total cost stays with the admin: members
+ * The repeat (288), place, cost share and focus songs of a rehearsal poll
+ * (097), as members see them while they vote. The room's total cost stays with the admin: members
  * get only their share ("€12 each").
  */
 import React, { useEffect, useState } from 'react';
-import { MapPin, Music2 } from '@/app/components/icons';
+import { MapPin, Music2, Repeat } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { supabase } from '@/lib/supabase';
 import { getActiveSymbol as sym } from '@/lib/currency';
 import { useT } from '@/lib/i18n';
+import { pollRepeatText } from '@/lib/pollRepeat';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 
 /** "€12 each" share of the room cost, or null without a cost. */
@@ -48,7 +49,7 @@ export function usePollSongTitles(ids: string[] | null | undefined): string[] {
 }
 
 export const PollDetails: React.FC<{
-  poll: Pick<RehearsalPoll, 'location' | 'room_cost' | 'room_cost_share' | 'focus_song_ids' | 'total_members_count'>;
+  poll: Pick<RehearsalPoll, 'location' | 'room_cost' | 'room_cost_share' | 'focus_song_ids' | 'total_members_count' | 'carry'>;
   className?: string;
 }> = ({ poll, className }) => {
   const t = useT();
@@ -59,9 +60,19 @@ export const PollDetails: React.FC<{
       ? pollShareLabel(poll.room_cost_share, 1)
       : pollShareLabel(poll.room_cost, poll.total_members_count);
   const place = poll.location?.trim();
-  if (!place && !share && songs.length === 0) return null;
+  const repeats = pollRepeatText(t, poll.carry);
+  if (!repeats && !place && !share && songs.length === 0) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)} data-bw-poll-details="">
+      {repeats && (
+        <div className="flex items-start gap-2 min-w-0" data-bw-poll-repeat="">
+          <Repeat aria-hidden className="w-4 h-4 shrink-0 mt-[2px]" />
+          <p className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
+            <span className="font-semibold">{repeats}</span>
+            <span className="block">{t('Votes are for the first date only. Once it’s picked, everyone is asked about the whole series.')}</span>
+          </p>
+        </div>
+      )}
       {(place || share) && (
         <p className="bw-body-sm flex items-center gap-2 min-w-0">
           {place && <MapPin aria-hidden className="w-4 h-4 shrink-0" />}

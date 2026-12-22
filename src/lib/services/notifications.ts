@@ -1,6 +1,6 @@
 import { isFlagOn } from '@/lib/appFlags';
 import { englishClock } from '@/lib/noticeText';
-import { inviteRowId } from '@/lib/inviteIds';
+import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol } from '@/lib/currency';
@@ -296,16 +296,16 @@ export const getNotifications = async (options?: {
     const seenEventInvites = new Map<string, Notification>();
 
     for (const notif of data || []) {
-      const eventId = notif.data?.event_id as string | undefined;
-      if (notif.type === 'event_invite' && eventId) {
-        const kept = seenEventInvites.get(eventId);
+      const invite = inviteKey(notif);
+      if (invite) {
+        const kept = seenEventInvites.get(invite);
         if (kept) {
           kept.duplicate_ids = [...(kept.duplicate_ids ?? []), notif.id];
           if (!notif.read) kept.read = false;
           continue;
         }
         const own = { ...notif };
-        seenEventInvites.set(eventId, own);
+        seenEventInvites.set(invite, own);
         deduped.push(own);
         continue;
       }

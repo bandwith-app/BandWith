@@ -16,6 +16,7 @@ import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
@@ -737,9 +738,10 @@ class DemoQuery implements PromiseLike<Result> {
           if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
-          // 258's trigger: a new day or start time asks the lineup again.
+          // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
-            reaskLineup(before, r);
+            if (isCancelledStatus(before.status) || isCancelledStatus(r.status) || (before.status !== r.status && wasOff(r))) reaskBackOn(before, r);
+            else reaskLineup(before, r);
             reaskMovedDate(before, r);
           }
         }
@@ -1113,6 +1115,26 @@ function reaskLineup(before: Row, ev: Row) {
   const today = new Date().toISOString().slice(0, 10);
   if (!ev.is_recurring && reaskDay(ev) && reaskDay(ev) < today) return;
   resetLineupAnswers(ev);
+}
+
+/**
+ * As 290's bw_trg_event_back_on (audit of #760): while a gig is off its new
+ * day or start asks nobody, only the ones it had are kept; put back on others,
+ * the lineup is asked again. Put back as it was, the answers stay.
+ */
+const wasOff = (ev: Row) => table('event_off_dates').some((o) => o.event_id === ev.id);
+function reaskBackOn(before: Row, ev: Row) {
+  const off = table('event_off_dates');
+  const at = off.findIndex((o) => o.event_id === ev.id);
+  const moved = reaskDay(before) !== reaskDay(ev) || reaskStart(before) !== reaskStart(ev);
+  if (isCancelledStatus(ev.status)) {
+    if (at < 0 && (moved || !reaskLeftAlone(before))) off.push({ event_id: ev.id, event_date: reaskDay(before), start_time: reaskStart(before) });
+    return;
+  }
+  // A draft or a quote for now: kept, asked when it is a gig again.
+  if (reaskLeftAlone(ev) && String(ev.status).toLowerCase() !== 'completed') return;
+  const was = at >= 0 ? off.splice(at, 1)[0] : before;
+  reaskLineup(was, ev);
 }
 
 /**

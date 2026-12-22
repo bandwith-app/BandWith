@@ -530,7 +530,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '302' && k.fn === 'bw_quote_deposit_received')).toBe(true);
     expect(checkSql).toMatch(/\('302', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos\(src, '12-20 #118 \(302\)'\) > 0\)/);
     // 290 (Dec 20 feedback #74, #75): 178's event trigger and 298's subs trigger re-created.
-    for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);
+    // Audit of #760: put back on another day, everyone is asked again.
+    for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over', 'bw_trg_event_back_on']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_00_back_on' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     expect(checkSql).toMatch(/\('290', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos\(src, 'Dec 20 feedback #74'\) > 0\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);

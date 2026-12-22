@@ -509,6 +509,7 @@ const gigs: AreaText = {
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Gig absagen**. Die Zeile sagt, wie viele Leute informiert werden.",
             "Du siehst **Gig abgesagt** mit **Rückgängig**. Der Gig bleibt im Kalender, markiert als **ABGESAGT**, mit Besetzung, Gagen, Auszahlungen und Notizen.",
             "Später doch anders entschieden? Öffne ihn und tippe auf **Gig wieder ansetzen**: Die Besetzung erfährt, dass er wieder stattfindet.",
+            "Verschoben? Ändere das Datum, solange der Gig abgesagt ist: Noch wird niemand informiert. Tippe dann auf **Gig wieder ansetzen**: Alle werden für den neuen Termin erneut gefragt, mit dem alten daneben.",
           ],
         },
         {
@@ -1792,7 +1793,7 @@ const gigs: AreaText = {
     { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Auf der eigenen Seite des Gigs nicht: Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt dort anstehend, bis die Show endet. Die Liste im Kalender und das Archiv richten sich nach dem Datum." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Schalte im Assistenten **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen legst du später mit dem Stift auf der Gagen-Karte fest (**Gage bearbeiten**).", roles: ["admin"] },
     { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben über **To-do-Liste laden**.", roles: ["admin"] },
-    { q: "Wie sage ich einen Gig ab?", a: "Öffne den Gig, tippe auf **Optionen** und dann auf **Gig absagen**. Die Besetzung wird informiert, und der Gig behält Geld und Notizen; **Rückgängig** oder **Gig wieder ansetzen** setzt ihn wieder an. **Diesen Gig löschen** entfernt ihn dagegen mit allem. Geht er zurück in die Verhandlung, nutze **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },
+    { q: "Wie sage ich einen Gig ab?", a: "Öffne den Gig, tippe auf **Optionen** und dann auf **Gig absagen**. Die Besetzung wird informiert, und der Gig behält Geld und Notizen; **Rückgängig** oder **Gig wieder ansetzen** setzt ihn wieder an. Wird er an einem neuen Termin wieder angesetzt, werden alle erneut gefragt. **Diesen Gig löschen** entfernt ihn dagegen mit allem. Geht er zurück in die Verhandlung, nutze **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },
     { q: "Sieht meine Band meine privaten Gigs?", a: "Nein. Sie sieht in den Verfügbarkeitszahlen nur, dass du an dem Tag beschäftigt bist." },
     { q: "Wer sieht meine Gig-Entwürfe?", a: "Nur du. Entwürfe folgen dir auf deine anderen Geräte, aber niemand sonst bekommt sie, bis du den Gig erstellst.", roles: ["admin"] },
     { q: "Ein Musiker hat abgesagt. Wie ersetze ich ihn?", a: "Öffne **BESETZUNG**, tippe neben ihm auf **Vertretung finden** und frag eine der Vertretungen der Band an.", roles: ["admin"] },
