@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
 import { requireWritten } from '@/lib/saveAction';
+import { deleteBandRow } from './deleteRow';
 import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
 
@@ -77,9 +78,9 @@ export async function saveDeputy(bandId: string, input: DeputyInput, id?: string
   }
 }
 
-export async function deleteDeputy(id: string): Promise<{ error: unknown }> {
+export async function deleteDeputy(id: string, bandId?: string): Promise<{ error: unknown }> {
   try {
-    requireWritten(await supabase.from('band_deputies').delete().eq('id', id).select('id'), notAdminAnyMore());
+    await deleteBandRow({ table: 'band_deputies', id, bandId, refused: notAdminAnyMore(), couldNotCheck: t('Couldn’t check if the sub was deleted.') });
     return { error: null };
   } catch (error) {
     return { error };

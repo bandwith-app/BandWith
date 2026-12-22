@@ -53,7 +53,7 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(within(gigsList).getByText('Rooftop Session')).toBeTruthy();
     expect(screen.getByText('Sam Okafor has no account: after deleting, send them the message below. The spots open again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete and tell Sam Okafor' }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith('d1'));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('d1', 'b1'));
     const write = await screen.findByRole('group', { name: 'Message Sam Okafor' });
     expect(within(write).getByRole('button', { name: 'WhatsApp' })).toBeTruthy();
     fireEvent.click(within(write).getByRole('button', { name: 'Text message' }));
@@ -97,7 +97,7 @@ describe('193: deleting a sub with gigs to come', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
     await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith('d2'));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('d2', 'b1'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBeNull();
   });

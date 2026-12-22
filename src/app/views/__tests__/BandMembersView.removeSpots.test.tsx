@@ -90,7 +90,7 @@ describe('192: removing a member shows the gigs that lose them', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     });
-    expect(remove).toHaveBeenCalledWith('m2');
+    expect(remove).toHaveBeenCalledWith('m2', 'b1');
     const after = await screen.findByRole('list', { name: 'Gigs that need a sub' });
     fireEvent.click(within(after).getAllByRole('button', { name: 'Find a sub' })[0]);
     expect(onOpenEvent).toHaveBeenCalledWith('e1');

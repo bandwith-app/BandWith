@@ -176,7 +176,7 @@ export const DeputiesSection: React.FC<{
     if (!editing || editing === 'new') return;
     setSaving(true);
     setError(null);
-    const { error: e } = await deleteDeputy(editing.id);
+    const { error: e } = await deleteDeputy(editing.id, bandId);
     if (e) {
       setSaving(false);
       // 198: said inside the delete confirm, in words, with Try again.

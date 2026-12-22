@@ -7095,6 +7095,8 @@ const dict: Dictionary = {
   "None of these dates": "Aucune de ces dates",
   "{band}: rehearsals for {gig}": "{band} : répétitions pour {gig}",
   "Hi {name}, it's {band}: there is news about our rehearsals for \"{event}\". Write back and I'll send you the details.": "Bonjour {name}, c’est {band} : il y a du nouveau sur nos répétitions pour \"{event}\". Réponds-moi et je t’envoie les détails.",
+  'Couldn’t check if they were removed.': 'Impossible de vérifier si le retrait a eu lieu.',
+  'Couldn’t check if the sub was deleted.': 'Impossible de vérifier si le remplaçant a été supprimé.',
 };
 
 export default dict;
