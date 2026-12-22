@@ -245,8 +245,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     if (realQuotes) {
       setQuotes(convertRealQuotes(realQuotes));
     } else if (realQuotes === null) {
-      // Another band whose quotes aren't here yet (or didn't load): never the old band's.
+      // Another band whose quotes aren't here yet (or didn't load): never the old band's,
+      // nor one of them open (its contract would be made in this band).
       setQuotes([]);
+      setSelectedQuote(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realQuotes]);

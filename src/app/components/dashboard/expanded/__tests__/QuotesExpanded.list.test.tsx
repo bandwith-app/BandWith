@@ -805,7 +805,10 @@ describe('review 3 M3 + L5', () => {
   it('audit M1: another band whose quotes did not load never shows the first band’s', async () => {
     const view = renderList([GALA]);
     expect(await screen.findByText(/Year-End Gala/)).toBeTruthy();
+    fireEvent.click(screen.getByText(/Year-End Gala/));
+    expect(await screen.findByText('detail duplicate')).toBeTruthy();
     view.rerender(<QuotesExpanded bandId="b-other" onClose={vi.fn()} realQuotes={null} loadFailed onRetryLoad={vi.fn()} onShowToast={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText('detail duplicate')).toBeNull());
     expect(screen.queryByText(/Year-End Gala/)).toBeNull();
     expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
   });

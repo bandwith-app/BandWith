@@ -112,6 +112,15 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // The address saved on the contract changed while this is open (another admin corrected it): it shows here,
+  // unless another one was typed. Never the old one, written back by the next try.
+  const savedEmail = useRef(contract?.client_email ?? '');
+  useEffect(() => {
+    const was = savedEmail.current;
+    savedEmail.current = contract?.client_email ?? '';
+    setEmail((typed) => (typed.trim() === was.trim() ? savedEmail.current : typed));
+  }, [contract?.client_email]);
+
   const close = () => {
     if (busy) return;
     onClose();
@@ -278,6 +287,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         }
         delivered = true;
         unconfirmedOf.current.delete(contract.id);
+        setUnconfirmedNow(null);
         showAppToast(t('Email sent to {email}', { email: to }), 'success');
         if (res.marked !== false) {
           emailedAndMarked?.(c);

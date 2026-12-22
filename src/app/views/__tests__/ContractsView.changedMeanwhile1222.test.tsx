@@ -422,4 +422,30 @@ describe('M3 an email with no clear answer', () => {
     await menu('Send to client');
     expect(await screen.findByTestId('contract-email-unconfirmed')).toBeTruthy();
   });
+
+  it('the address corrected by another admin shows in the field: trying again never puts the old one back', async () => {
+    await show();
+    await menu('Send to client');
+    const sheet = await screen.findByTestId('contract-send');
+    elsewhere('c-1', { client_email: 'new@example.com' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    await within(sheet).findByText(/This document changed meanwhile/);
+    expect((within(sheet).getByLabelText('Client email') as HTMLInputElement).value).toBe('new@example.com');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Email sent to new@example.com')).toBe(true));
+    expect(row().client_email).toBe('new@example.com');
+  });
+
+  it('an address typed here stays, and a text changed with that same address is still not emailed unseen', async () => {
+    db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
+    await show();
+    await menu('Send to client');
+    const sheet = await screen.findByTestId('contract-send');
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'new@example.com' } });
+    elsewhere('c-1', { client_email: 'new@example.com', content: 'One set.' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    await within(sheet).findByText(/This document changed meanwhile/);
+    expect((within(sheet).getByLabelText('Client email') as HTMLInputElement).value).toBe('new@example.com');
+    expect(db.email).not.toHaveBeenCalled();
+  });
 });

@@ -1029,7 +1029,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     const now = (await fetchContract(contract.id)).data;
     if (now) {
       replaceContract(now);
-      if (!sameDocument(before, now)) return { ok: false, code: now.status === 'signed' ? 'contract_signed' : 'changed' };
+      // Compared with what the screen showed, but for the address just saved.
+      if (!sameDocument({ ...contract, client_email: before.client_email }, now)) return { ok: false, code: now.status === 'signed' ? 'contract_signed' : 'changed' };
       before = now;
     }
     const res = await sendContractEmail(contract.id, lang);
