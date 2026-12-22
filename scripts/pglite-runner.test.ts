@@ -158,3 +158,19 @@ describe('a suite named on the command line that does not exist', () => {
     expect(r.stdout).not.toMatch(/suites: /);
   });
 });
+
+describe('the runner ends without cutting its own log', () => {
+  // process.exit() right after console.log on a pipe (GitHub's log) drops
+  // what is still buffered: the FAIL lines and the summary were lost
+  // (b8 12-21, runs 50863450377 and 50866614210). Set the code, let Node drain.
+  it('sets process.exitCode once the results are printed, and never calls process.exit() after them', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(process.cwd(), 'supabase/tests/pglite-runner/run.mjs'), 'utf8');
+    const at = src.indexOf('suites: ${count(');
+    expect(at).toBeGreaterThan(0);
+    const afterResults = src.slice(at);
+    expect(afterResults).toMatch(/process\.exitCode\s*=\s*count\('fail'\)\s*\?\s*1\s*:\s*0/);
+    expect(afterResults).not.toMatch(/process\.exit\(/);
+  });
+});

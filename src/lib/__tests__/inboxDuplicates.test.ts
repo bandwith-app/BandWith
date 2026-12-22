@@ -103,3 +103,20 @@ describe('inbox duplicates', () => {
     expect(dataSource).toMatch(/setNotifications\(prev => withInserted\(prev, notification\)\)/);
   });
 });
+
+// b8 12-20 #279 (migrations 298, 301): a notice that replaces older ones
+// (a second change to a gig within two minutes, a poll cancelled, more band
+// files) takes their place in the list; the server deleted them.
+describe('withInserted: replaced rows leave', () => {
+  it('drops the rows named in data.replaces, as rows and as hidden copies', () => {
+    const list = [row('a', { type: 'event_update', data: { event_id: 'e1' } }), row('b', { duplicate_ids: ['c'] })];
+    const next = withInserted(list, row('n', { type: 'event_update', data: { event_id: 'e1', replaces: ['a', 'c'] } }));
+    expect(next.map((n) => n.id)).toEqual(['n', 'b']);
+    expect(next[1].duplicate_ids).toEqual([]);
+  });
+
+  it('ignores a replaces that is not a list of ids', () => {
+    const list = [row('a')];
+    expect(withInserted(list, row('n', { data: { replaces: 'a' } })).map((n) => n.id)).toEqual(['n', 'a']);
+  });
+});
