@@ -147,4 +147,57 @@ describe('a tab left open across a web release', () => {
     wait(100);
     expect(reloads).toBe(1);
   });
+
+  it('the person leaves just after the file failed: the page they asked for is waited for too', () => {
+    install();
+    preloadError();
+    wait(200);
+    clock += 200;
+    window.dispatchEvent(new Event('beforeunload'));
+    wait(LEAVING_SLOWLY_MS - 100);
+    expect(reloads).toBe(0);
+    wait(100);
+    expect(reloads).toBe(1);
+  });
+
+  it('"Leave site?" cancelled a while ago: a missing file reloads as quickly as ever', () => {
+    install();
+    window.dispatchEvent(new Event('beforeunload'));
+    clock += LEAVING_SLOWLY_MS;
+    preloadError();
+    wait();
+    expect(reloads).toBe(1);
+  });
+
+  it('back from the page it was left for (kept by the browser): one reload, written down again so it never loops', () => {
+    install();
+    preloadError();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBeNull();
+    wait();
+    expect(reloads).toBe(1);
+    expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBe(String(clock));
+  });
+
+  it('the clock set back meanwhile: never waits longer than a slow page takes', () => {
+    install();
+    window.dispatchEvent(new Event('beforeunload'));
+    clock -= 3_600_000;
+    preloadError();
+    wait(LEAVING_SLOWLY_MS);
+    expect(reloads).toBe(1);
+  });
+
+  it('the signal goes during the wait: the reload waits for it to be back', () => {
+    install();
+    preloadError();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    wait();
+    expect(reloads).toBe(0);
+    expect(isReloadingForNewBuild()).toBe(true);
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    expect(reloads).toBe(1);
+    online.mockRestore();
+  });
 });
