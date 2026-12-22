@@ -493,6 +493,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),
   ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
   ('298', 'bw_trg_notification_merge', 'IF (v_mark ->> ''over'')::boolean THEN RETURN NULL; END IF;'),
+  ('298', 'bw_b8_event_past', 'AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date'),
   ('298', 'bw_trg_event_b8_put_back', 'v_answer := public.bw_b8_answer_back(NEW.id, r.user_id, m);'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
