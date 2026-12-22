@@ -237,6 +237,8 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
       const { data, error } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
       if (!error) leftOf((data || []) as { user_id: string }[]);
     },
+    /** Someone was asked to leave, and whether they did is not known yet. */
+    unsettled: () => [...asked].some((id) => !takenOff.has(id)),
     /** Who has left so far and is to be told. */
     toldOff: () => [...removed],
     /** The same, with who was being taken off when the answer was lost: told by the queue, which looks first. */

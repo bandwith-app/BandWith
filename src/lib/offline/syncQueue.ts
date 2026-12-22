@@ -1271,6 +1271,11 @@ export const processSyncQueue = async (
       const { removal, ...others } = extrasOf(m.payload) ?? {};
       return removal?.ids.length && (Object.keys(others).length > 0 || !m.payload?.extrasOnly) ? { removal } : {};
     };
+    /** The edit given up, without the notice that stays to send. */
+    const withoutNotice = (m: OfflineMutation): OfflineMutation => {
+      const { removal: _sent, ...extras } = extrasOf(m.payload) ?? {};
+      return { ...m, payload: { ...m.payload, extras } };
+    };
     const onlyExtras = (m: OfflineMutation, extras: QueuedEventExtras): OfflineMutation => ({
       ...m,
       payload: { eventId: m.payload?.eventId, updates: {}, extrasOnly: true, extras },
@@ -1379,7 +1384,7 @@ export const processSyncQueue = async (
         const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => k !== 'removal' && (k.startsWith('lineup') || k === 'invite') === ofLineup)) as QueuedEventExtras;
         const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...(outcome.orphaned ? {} : untoldOf(mutation)) };
         const rest = Object.keys(kept).length > 0 ? kept : null;
-        const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, ...(left ? { extras: part(true) } : {}) } } : mutation;
+        const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
         if (typedFees(mutation)) {
           if (!fileFees(dropped)) {
@@ -1430,7 +1435,7 @@ export const processSyncQueue = async (
           continue;
         }
         const untold = untoldOf(retried);
-        const dropped: DroppedMutation = { mutation: untold.removal ? { ...retried, id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
+        const dropped: DroppedMutation = { mutation: untold.removal ? { ...withoutNotice(retried), id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
         if (typedFees(retried)) {
           if (!fileFees(dropped)) {
             sayFull(mutation);

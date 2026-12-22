@@ -69,9 +69,11 @@ describe('taken off online, with the answer lost (review 5)', () => {
   it('the gig is refused: they are told, and chosen again they are new', async () => {
     const save = await page();
     expect(save.toldOff()).toEqual([]);
+    expect(save.unsettled()).toBe(true);
     await save.settle();
     expect(save.toldOff()).toEqual(['sam']);
     expect(save.takenOff()).toEqual(['sam', 'nina']);
+    expect(save.unsettled()).toBe(false);
   });
 });
 
@@ -119,8 +121,11 @@ describe('who a queued lineup takes off is told', () => {
   it('taken off, then the gig refused for good: the edit is given up, they are told all the same (review 5)', async () => {
     server.rowError = { message: 'permission denied', code: '42501' };
     await takeOff();
-    for (let i = 0; i < 8; i++) await sync();
+    const dropped = [];
+    for (let i = 0; i < 8; i++) dropped.push(...(await sync()).droppedMutations);
     expect(lineup()).toEqual(['me']);
+    // The notice is not in what was given up: it was still to be sent (review 6).
+    expect(dropped.map((d) => 'removal' in d.mutation.payload.extras)).toEqual([false]);
     expect(told()).toEqual([['sam', 'lineup_removed']]);
     expect(await q.getPendingMutations()).toEqual([]);
   });

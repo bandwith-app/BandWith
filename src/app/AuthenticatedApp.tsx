@@ -600,7 +600,7 @@ export default function AuthenticatedApp() {
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
-  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved | null; off: string[] } | null>(null);
+  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved | null; off: string[]; again?: () => Promise<void> } | null>(null);
   const [showPersonalGigModal, setShowPersonalGigModal] = useState(false);
   const [editingPersonalGig, setEditingPersonalGig] = useState<{
     id: string;
@@ -4986,8 +4986,10 @@ export default function AuthenticatedApp() {
       let money: PageMoneyChange | null = null;
       let staleMoney: PageMoneyChange | null = null;
       let behind = false;
+      // Its earlier save did not know yet who had left the lineup: looked at again first.
+      if (pageMoneyRef.current?.of === editingEventData) await pageMoneyRef.current?.again?.();
       const pageBefore = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : null;
-      const keepPage = (kept: { saved?: PageMoneySaved; off?: string[] }) => {
+      const keepPage = (kept: { saved?: PageMoneySaved; off?: string[]; again?: () => Promise<void> }) => {
         const now = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : { saved: null, off: [] };
         pageMoneyRef.current = { ...now, ...kept, of: editingEventData };
       };
@@ -5454,11 +5456,13 @@ export default function AuthenticatedApp() {
           await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
+        const told = new Set<string>();
         tellTakenOff = async () => {
           await withFastTimeout(lineup?.settle() ?? Promise.resolve(), 4500).catch(() => {});
-          if (lineup) keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()] });
-          const takenOff = lineup?.toldOff() ?? [];
+          if (lineup) keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()], again: lineup.unsettled() ? tellTakenOff : undefined });
+          const takenOff = (lineup?.toldOff() ?? []).filter((id) => !told.has(id));
           if (takenOff.length === 0 || !user?.id) return;
+          takenOff.forEach((id) => told.add(id));
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
           void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff)
             .catch((err) => console.error("Notify error:", err));
