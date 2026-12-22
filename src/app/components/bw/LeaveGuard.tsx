@@ -84,10 +84,12 @@ interface Pending {
 
 export function useLeaveGuard(options: LeaveGuardOptions): LeaveGuard {
   const t = useT();
-  const { kind = 'changes', beforeUnload = true, busy = false } = options;
+  const { kind = 'changes', beforeUnload = true } = options;
   // Fading out, the form is closed: nothing in it is left to lose.
   const present = useIsPresent();
   const dirty = options.dirty && present;
+  // Its save closed it: a move that waited goes on, though it still says busy.
+  const busy = !!options.busy && present;
   const opts = useRef(options);
   opts.current = options;
   const [pending, setPending] = useState<Pending | null>(null);

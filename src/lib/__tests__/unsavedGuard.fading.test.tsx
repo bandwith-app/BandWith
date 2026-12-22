@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { runGuarded, useUnsavedGuard } from '../unsavedGuard';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -44,5 +44,16 @@ describe('a form fading out asks nothing', () => {
     rerender(<AnimatePresence>{null}</AnimatePresence>);
     runGuarded(after);
     expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('the shared guard: a move that waited for the save goes on when the form closes, still busy', async () => {
+    const move = vi.fn();
+    const cancel = vi.fn();
+    const { rerender } = render(<AnimatePresence>{<Form key="f" busy />}</AnimatePresence>);
+    act(() => runGuarded(move, cancel));
+    expect(move).not.toHaveBeenCalled();
+    rerender(<AnimatePresence>{null}</AnimatePresence>);
+    await waitFor(() => expect(move).toHaveBeenCalledTimes(1));
+    expect(cancel).not.toHaveBeenCalled();
   });
 });

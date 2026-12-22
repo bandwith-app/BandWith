@@ -1295,8 +1295,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       console.error('[gig] save failed:', err);
       saved = false;
     }
-    setIsSaving(false);
+    // Saved, it stays "saving" until the app closes it: a move that waits for the
+    // save must not get the draft question in between, and leave with it.
     if (saved === false) {
+      setIsSaving(false);
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
       return false;

@@ -121,6 +121,16 @@ describe.each(kinds)('a move made while a new $kind is being saved', (k) => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
+  it('saved, and closed only a moment later: still no question, and it goes on', async () => {
+    const s = await saving(k);
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    await s.answer(true);
+    expect(screen.queryByRole('dialog', { name: k.question })).toBeNull();
+    s.close();
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+  });
+
   it('not saved: the question comes, and Discard goes on', async () => {
     const s = await saving(k);
     const go = vi.fn();
