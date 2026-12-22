@@ -7663,6 +7663,13 @@ const dict: Dictionary = {
   "Saved on every night.": "Für alle Abende gespeichert.",
   "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind angelegt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Überspringen, dann auf „Alle kommenden Abende“.",
   "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind hinzugefügt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Überspringen, dann auf „Alle kommenden Abende“.",
+  "This task is no longer there.": "Diese Aufgabe gibt es nicht mehr.",
+  "This setlist is no longer there.": "Diese Setlist gibt es nicht mehr.",
+  "This person is no longer in the lineup.": "Diese Person ist nicht mehr in der Besetzung.",
+  "This person is no longer in the band.": "Diese Person ist nicht mehr in der Band.",
+  "This entry is no longer there.": "Diesen Eintrag gibt es nicht mehr.",
+  "This file is no longer there.": "Diese Datei gibt es nicht mehr.",
+  "What this notification was about is no longer there.": "Worum es in dieser Benachrichtigung ging, gibt es nicht mehr.",
 };
 
 export default dict;

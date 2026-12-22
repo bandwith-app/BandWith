@@ -31,6 +31,7 @@ import {
   withDeviceChanges,
   type BandFile,
 } from '@/lib/services/bandFiles';
+import { spot, useSpotRead } from '@/lib/spotlight';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 /**
@@ -118,10 +119,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     return null;
   }, [bandId, userId]);
   const load = useCallback(async () => {
-    if (!bandId) return;
+    if (!bandId) return false;
     const key = `${bandId}:${userId ?? ''}`;
     const r = await readList();
-    if (!r) return;
+    if (!r) return false;
     if (!r.error || shown.current !== key) setFiles(r.files);
     // A failed refresh keeps the list on screen, with what this device
     // changed since (an upload from a screen closed before; re-review 23).
@@ -129,6 +130,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     shown.current = key;
     setCached(r.error !== null);
     setLoaded(true);
+    return r.error === null;
   }, [bandId, userId, readList]);
   const retry = async () => {
     setRetrying(true);
@@ -138,6 +140,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   useEffect(() => {
     void load();
   }, [load, online]);
+
+  // "2 new band files" lights them; one deleted since is said to be gone (never from a saved copy).
+  // Read again for each: the page may be open from before they were added.
+  useSpotRead('files', loaded && !cached, load, null, bandId);
 
   // Above an event already open in the trailing pane (open Duo, iPad), and the profile
   // editor that is back there a moment later, with Settings (a notification's Back).
@@ -293,9 +299,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         {files.length > 0 && (
           <ul className="flex flex-col gap-2">
             {files.map((f) => (
-              <li key={f.id} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
+              <li key={f.id} {...spot('files', null, f.id)} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
                 <button
                   type="button"
+                  data-spot-focus
                   onClick={() => void open(f)}
                   disabled={!online}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-11 text-left disabled:opacity-60"

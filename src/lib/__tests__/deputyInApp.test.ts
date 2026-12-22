@@ -113,11 +113,11 @@ describe('deputy link → app', () => {
 
 describe('deputy notifications', () => {
   it('a band asking the deputy, or a change, opens their deputy gigs', () => {
-    expect(notificationTarget('deputy_request', { deputy_request_id: 'r1' })).toEqual({ screen: 'deputyGigs', requestId: 'r1' });
+    expect(notificationTarget('deputy_request', { deputy_request_id: 'r1' })).toEqual({ screen: 'deputyGigs', requestId: 'r1', focus: { kind: 'request', id: 'r1' } });
     expect(notificationTarget('deputy_gig_changed', { kind: 'changed' })).toEqual({ screen: 'deputyGigs' });
   });
   it('a deputy joining opens the gig they were asked for (where "Ask in the app" is)', () => {
-    expect(notificationTarget('deputy_joined', { event_id: 'e1' })).toEqual({ screen: 'event', eventId: 'e1' });
-    expect(notificationTarget('deputy_reply', { event_id: 'e2' })).toEqual({ screen: 'event', eventId: 'e2' });
+    expect(notificationTarget('deputy_joined', { event_id: 'e1' })).toEqual({ screen: 'event', eventId: 'e1', focus: { kind: 'lineup' } });
+    expect(notificationTarget('deputy_reply', { event_id: 'e2' })).toEqual({ screen: 'event', eventId: 'e2', focus: { kind: 'sub' } });
   });
 });

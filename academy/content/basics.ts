@@ -694,7 +694,7 @@ const basics: AreaModule = {
             "Tap the bell at the top right of Home. The inbox (**Inbox**, **Activity & updates**) opens.",
             "Switch between **All** and **Unread**. Unread items have a red dot. Opening the bell marks nothing as read: opening an item takes it off the number.",
             "Gig invitations and rehearsal polls you haven't answered stay on top under **Needs your answer** until you answer, also once you have opened them.",
-            "Tap an item. A gig invitation opens its detail page first; most other items open their screen directly (a chat, an event, a poll, a quote). The item stays in the bell, no longer unread.",
+            "Tap an item. A gig invitation opens its detail page first; most other items open their screen directly (a chat, an event, a poll, a quote). When it is about one thing (a task, a song, an answer to give), that spot lights up for about two seconds. The item stays in the bell, no longer unread.",
             "Swipe an item to the left and tap **Delete** to remove it.",
             "Tap **Mark all read** to mark everything as read except what still needs your answer. Or tap **Clear**, then **Clear all**: everything goes except gig invitations and polls that still need your answer, and the inbox says what it did, for example **3 cleared. 2 still need your answer.**",
           ],

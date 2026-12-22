@@ -3,14 +3,19 @@
    Nothing moves, with or without reduced motion. */
 [data-spotlight] {
   outline: 3px solid var(--fg) !important;
-  outline-offset: 3px !important;
+  /* Inside the element: it never runs over the row above, nor is cut by its box. */
+  outline-offset: -3px !important;
   box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 22%, transparent) !important;
 }
 /* An element with square corners (a row, a section). */
 [data-spotlight-flat] {
   border-radius: 12px !important;
 }
-/* Inside a box that clips: the outline stays within the element. */
+/* A bar from edge to edge with room inside: a few pixels in from the screen's edges. */
 [data-spotlight][data-spot-inset] {
-  outline-offset: -3px !important;
+  outline-offset: -9px !important;
+}
+/* A group of buttons with no room of its own, in a box that has some: just around them. */
+[data-spotlight][data-spot-around] {
+  outline-offset: 3px !important;
 }

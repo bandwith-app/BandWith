@@ -47,13 +47,23 @@ async function openInbox(app: App) {
   await app.settle();
 }
 
+/** The bell can be tapped: on screen, with no page over it (the Inbox and a notification's page cover it). */
+const bellInFront = async (app: App) =>
+  (await bell(app).count()) > 0 &&
+  (await bell(app).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && (el.contains(top) || top.contains(el));
+  }));
+
 /** Back, as many times as this screen needs, until the bell shows its number again. */
 async function backToTheBell(app: App) {
-  for (let i = 0; i < 4 && (await vis(app, 'Close notifications').count() || !(await bell(app).isVisible()) || i === 0); i++) {
+  for (let i = 0; i < 5 && (i === 0 || (await vis(app, 'Close notifications').count()) > 0 || !(await bellInFront(app))); i++) {
     await systemBack(app);
     await app.settle();
   }
-  await expect(bell(app)).toBeVisible();
+  expect(await vis(app, 'Close notifications').count()).toBe(0);
+  await expect.poll(() => bellInFront(app)).toBe(true);
 }
 
 test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Needs your answer"', async ({ app }) => {
@@ -69,7 +79,7 @@ test('@smoke opening takes an invitation, a poll and news off the number; the un
   }
   for (const again of [false, true]) {
     if (again) {
-      await app.page.reload();
+      // A full load of the page, as a reload.
       await app.open();
       await expect(bell(app)).toBeVisible();
       await expect.poll(() => number(app), { message: 'after a reload' }).toBe(0);
@@ -112,7 +122,6 @@ test('a save that fails does not bring the number back, and goes again later', a
   await app.page.waitForTimeout(1000);
   expect(await number(app)).toBe(2);
   // A reload: the server works again and gets what it missed.
-  await app.page.reload();
   await app.open();
   await expect.poll(() => number(app)).toBe(2);
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);

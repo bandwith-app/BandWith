@@ -1,4 +1,5 @@
 import React from 'react';
+import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -61,8 +62,7 @@ const TONE_COLOR: Record<Tone, string> = {
 export const DeputyGigCard: React.FC<{
   gig: DeputyGig;
   onChanged: (gig: DeputyGig) => void;
-  highlight?: boolean;
-}> = ({ gig, onChanged, highlight = false }) => {
+}> = ({ gig, onChanged }) => {
   const t = useT();
   const rehearsal = gig.event_type === 'rehearsal';
   // 191: the gig a rehearsal is for and its songs (the list may not carry them).
@@ -86,11 +86,6 @@ export const DeputyGigCard: React.FC<{
   const [busy, setBusy] = React.useState<DeputyAnswer | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const noteId = `deputy-note-${gig.id}`;
-  const ref = React.useRef<HTMLElement>(null);
-
-  React.useEffect(() => {
-    if (highlight) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [highlight]);
 
   const answered = gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable';
   const changed = (gig.status === 'available' || gig.status === 'maybe') && gig.changes.length > 0;
@@ -209,12 +204,11 @@ export const DeputyGigCard: React.FC<{
 
   return (
     <article
-      ref={ref}
+      {...spot('request', gig.id)}
       aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`}
       className={cn(
         '@container rounded-[24px] p-5 flex flex-col gap-4 min-w-0',
         gig.closed ? 'bg-foreground/[0.05] text-foreground' : 'bg-card text-card-foreground dark:bg-sheet dark:text-sheet-foreground',
-        highlight && 'ring-2 ring-accent',
       )}
     >
       {/* A div, not <header>: the Laptop pose pads every header for the clock. */}
@@ -404,11 +398,9 @@ export function sortDeputyGigs(gigs: DeputyGig[]): { open: DeputyGig[]; closed: 
 export const DeputyGigsList: React.FC<{
   gigs: DeputyGig[] | null;
   onChanged: (gig: DeputyGig) => void;
-  /** Request to scroll to (from a notification). */
-  focusId?: string | null;
   error?: boolean;
   onRetry?: () => void;
-}> = ({ gigs, onChanged, focusId, error, onRetry }) => {
+}> = ({ gigs, onChanged, error, onRetry }) => {
   const t = useT();
   if (gigs == null) {
     return error ? (
@@ -436,7 +428,7 @@ export const DeputyGigsList: React.FC<{
         <ul className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-3 items-start" aria-label={t('Upcoming')}>
           {open.map((g) => (
             <li key={g.id} className="min-w-0">
-              <DeputyGigCard gig={g} onChanged={onChanged} highlight={g.id === focusId} />
+              <DeputyGigCard gig={g} onChanged={onChanged} />
             </li>
           ))}
         </ul>
@@ -447,7 +439,7 @@ export const DeputyGigsList: React.FC<{
           <ul className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-3 items-start">
             {closed.map((g) => (
               <li key={g.id} className="min-w-0">
-                <DeputyGigCard gig={g} onChanged={onChanged} highlight={g.id === focusId} />
+                <DeputyGigCard gig={g} onChanged={onChanged} />
               </li>
             ))}
           </ul>

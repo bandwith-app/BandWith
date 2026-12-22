@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '@/lib/i18n';
 import '@/styles/spotlight.css';
 
@@ -17,6 +17,8 @@ import '@/styles/spotlight.css';
  *   useSpotLoaded('todo', !loading && !error, eventId)   the list is here, read from the server:
  *                                                 an item not in it is gone (one line says so).
  *                                                 While it is false the wait goes on.
+ *   useSpotRead('member', loaded, read)           the same for a page that may be open from before:
+ *                                                 it is read again for each tap
  *   const ask = useSpotAsk('payout', eventId)     to open a sheet or a tab first
  *   lightSpot(element)                            the screen found it by itself
  *   spotGone('song')                              the screen knows it is gone
@@ -32,7 +34,7 @@ export type SpotKind =
   | 'todo' // id: the to-do
   | 'lineup' // id: the musician's user id
   | 'sub' // id: the deputy request
-  | 'details' // time, place, date, name; parts: what changed
+  | 'details' // parts: what changed ('date', 'time', 'load-in / soundcheck', 'venue', 'title')
   | 'notes' // the notes for the band
   | 'sessionNotes' // what a rehearsal session wrote down
   | 'rider' // the venue's answer
@@ -44,8 +46,10 @@ export type SpotKind =
   | 'transaction'
   | 'quote' // id: 'answer' | 'message' | 'viewed'
   // The band.
-  | 'files' // parts: the file names
-  | 'member'; // id: the member's user id
+  | 'files' // parts: the files' ids
+  | 'member' // id: the member's user id
+  // Sub gigs: a band's request to the reader. id: the request.
+  | 'request';
 
 export interface SpotFocus {
   kind: SpotKind;
@@ -69,7 +73,9 @@ export const SPOT_LIT_MS = 2200;
 export const SPOT_WAIT_MS = 10_000;
 /** How long a page still loading (useSpotLoaded false) is waited for. */
 export const SPOT_LOADING_MS = 30_000;
-/** A list that is here but may be about to be read again: gone only after this. */
+/** How long an item on screen may go on moving before it is lit anyway. */
+export const SPOT_REST_MS = 3000;
+/** A list that is here but may be about to be read again, or to open a sheet: gone only after this. */
 export const SPOT_GRACE_MS = 2500;
 const TICK_MS = 100;
 
@@ -89,6 +95,8 @@ let startedAt = 0;
 let loadedSince = 0;
 /** Where the item was at the last look: lit once it rests. */
 let lastTop: number | null = null;
+/** Since when it is on screen. */
+let foundSince = 0;
 /** A tap, a scroll or a key since the ask: the page is the reader's, it is never scrolled under them. */
 let touched = false;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -99,8 +107,10 @@ const goneListeners = new Set<(line: string) => void>();
 const pages = new Map<symbol, { kind: SpotKind; scope?: string; loaded: boolean }>();
 
 const emit = () => listeners.forEach((l) => l());
-const onTouch = () => {
-  touched = true;
+/** The urgent pop-up comes up by itself over the page: closing it is not touching the page. */
+const inPopup = (e: Event) => e.target instanceof Element && !!e.target.closest('[data-bw-urgent],[data-bw-urgent-backdrop]');
+const onTouch = (e: Event) => {
+  if (!inPopup(e)) touched = true;
 };
 const TOUCHES = ['pointerdown', 'wheel', 'keydown', 'touchmove'] as const;
 
@@ -127,14 +137,16 @@ export function askSpot(focus: SpotFocus, opts: { scope?: string } = {}) {
   startedAt = Date.now();
   loadedSince = 0;
   lastTop = null;
+  foundSince = 0;
   touched = false;
   TOUCHES.forEach((e) => window.addEventListener(e, onTouch, { capture: true, passive: true }));
   timer = setInterval(tick, TICK_MS);
   emit();
 }
 
+/** A page with a scope answers only what is asked of it: a gig beside the Repertoire leaves the Repertoire's setlist alone. */
 const sameAsk = (ask: SpotAsk, kinds: SpotKind | readonly SpotKind[], scope?: string | null) =>
-  (Array.isArray(kinds) ? kinds.includes(ask.kind) : ask.kind === kinds) && (!ask.scope || !scope || ask.scope === scope);
+  (Array.isArray(kinds) ? kinds.includes(ask.kind) : ask.kind === kinds) && (!scope || ask.scope === scope);
 
 /** The spot asked for on this screen, until it is lit, gone or given up. `at` changes with every tap. */
 export function useSpotAsk(kinds: SpotKind | readonly SpotKind[], scope?: string | null): SpotAsk | null {
@@ -162,12 +174,36 @@ export function useSpotLoaded(kind: SpotKind, loaded: boolean, scope?: string | 
   }, [kind, loaded, scope]);
 }
 
+/**
+ * useSpotLoaded for a page that may be on screen from before, with an older list: it is read again
+ * for each ask, and says "loaded" once that read landed. `read` answers whether it did.
+ */
+export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise<boolean>, scope?: string | null, key?: string | null) {
+  const at = useSpotAsk(kind, scope)?.at ?? 0;
+  const want = useRef(0);
+  if (at) want.current = at;
+  const [readFor, setReadFor] = useState(0);
+  const readNow = useRef(read);
+  readNow.current = read;
+  useEffect(() => {
+    if (!at) return;
+    let on = true;
+    void readNow.current().then((ok) => {
+      if (on && ok) setReadFor(at);
+    });
+    return () => {
+      on = false;
+    };
+  }, [at, key]);
+  useSpotLoaded(kind, loaded && readFor >= want.current, scope);
+}
+
 // ── Gone ─────────────────────────────────────────────────────────────────
 /** The one line for an item that is no longer there. */
 export function spotGoneLine(kind: SpotKind): string {
   switch (kind) {
     case 'todo':
-      return t('This to-do is no longer there.');
+      return t('This task is no longer there.');
     case 'song':
       return t('This song is no longer in the repertoire.');
     case 'setlist':
@@ -204,14 +240,24 @@ export function spotGone(kind: SpotKind) {
 }
 
 // ── Finding it ───────────────────────────────────────────────────────────
-const onScreen = (el: HTMLElement) =>
-  !el.closest('[hidden],[inert],[aria-hidden="true"]') && (typeof el.checkVisibility !== 'function' || el.checkVisibility());
+/** Safari before 17.4 has no checkVisibility. */
+const drawn = (el: HTMLElement) => {
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility();
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false;
+  return true;
+};
+const onScreen = (el: HTMLElement) => !el.closest('[hidden],[inert],[aria-hidden="true"]') && drawn(el);
 
 function spotElements(ask: { kind: SpotKind; id?: string; parts?: string[]; scope?: string }): HTMLElement[] {
   const roots: ParentNode[] = ask.scope
     ? [...document.querySelectorAll<HTMLElement>('[data-spot-scope]')].filter((r) => r.dataset.spotScope === ask.scope)
     : [document];
-  const all = roots.flatMap((r) => [...r.querySelectorAll<HTMLElement>(`[data-spot="${ask.kind}"]`)]).filter(onScreen);
+  const mark = `[data-spot="${ask.kind}"]`;
+  const all = roots
+    .flatMap((r) => [...(r instanceof HTMLElement && r.matches(mark) ? [r] : []), ...r.querySelectorAll<HTMLElement>(mark)])
+    .filter(onScreen)
+    // With no page asked for, what is on a gig's page (or a quote's) is not it.
+    .filter((el) => ask.scope || !el.closest('[data-spot-scope]'));
   const own = all.filter((el) => (ask.id ? el.dataset.spotId === ask.id : !el.dataset.spotId));
   const parts = own.filter((el) => el.dataset.spotPart && ask.parts?.includes(el.dataset.spotPart));
   if (parts.length) return parts;
@@ -221,12 +267,19 @@ function spotElements(ask: { kind: SpotKind; id?: string; parts?: string[]; scop
 function tick() {
   const ask = current;
   if (!ask) return stop();
+  // The urgent pop-up has the page dimmed and the focus: the light waits until it is closed.
+  if (document.querySelector('[data-bw-urgent]')) {
+    startedAt += TICK_MS;
+    lastTop = null;
+    return;
+  }
   const now = Date.now();
   const found = spotElements(ask);
   if (found.length) {
     // Still sliding in, or pushed down by what loads above it: once it rests.
     const top = Math.round(found[0].getBoundingClientRect().top);
-    if (lastTop !== top && now - startedAt < SPOT_WAIT_MS) {
+    foundSince ||= now;
+    if (lastTop !== top && now - foundSince < SPOT_REST_MS) {
       lastTop = top;
       return;
     }
@@ -236,6 +289,7 @@ function tick() {
     return;
   }
   lastTop = null;
+  foundSince = 0;
   const said = [...pages.values()].filter((p) => sameAsk(ask, p.kind, p.scope));
   const loaded = said.length > 0 && said.every((p) => p.loaded);
   if (!loaded) loadedSince = 0;
@@ -243,6 +297,8 @@ function tick() {
   // With no signal a list may just be old: never called gone.
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (loaded && now - loadedSince >= SPOT_GRACE_MS && !offline) return spotGone(ask.kind);
+  // A list that took long still has its grace: a sheet to open, or the line to say.
+  if (loaded && now - loadedSince < SPOT_GRACE_MS) return;
   if (now - startedAt < (said.length && !loaded ? SPOT_LOADING_MS : SPOT_WAIT_MS)) return;
   // Nobody said anything: no claim, just the nearest section.
   stop();
@@ -276,8 +332,8 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     });
     lit = els;
   };
-  const mine = () => {
-    moved = true;
+  const mine = (e: Event) => {
+    if (!inPopup(e)) moved = true;
   };
   if (move) {
     bringIntoView(first[0]);
@@ -289,8 +345,12 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   const keep = setInterval(() => {
     const els = lit.every((el) => el.isConnected) ? lit : again();
     if (!els.length) return;
+    const redrawn = els !== lit;
     show(els);
-    if (!moved) bringIntoView(els[0]);
+    if (moved) return;
+    bringIntoView(els[0]);
+    // The one with the focus went away with the old drawing.
+    if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
   }, TICK_MS);
   const end = setTimeout(() => turnOff?.(), SPOT_LIT_MS);
   turnOff = () => {
@@ -350,7 +410,9 @@ function bringIntoView(el: HTMLElement) {
 const FOCUSABLE = 'button,a[href],[tabindex],summary';
 /** For screen readers: on the item, or on the action inside it marked `data-spot-focus`. Never opens the keyboard. */
 function giveFocus(el: HTMLElement) {
-  const action = el.matches(FOCUSABLE) ? el : el.querySelector<HTMLElement>('[data-spot-focus]');
+  const action = [el.matches(FOCUSABLE) ? el : null, el.querySelector<HTMLElement>('[data-spot-focus]'), el.closest<HTMLElement>('button,a[href]')]
+    // Turned off (no signal): it can't take the focus, the item does.
+    .find((a) => a && !a.matches(':disabled'));
   const target = action ?? el;
   if (target.matches('input,textarea,select')) return;
   if (!action) {
