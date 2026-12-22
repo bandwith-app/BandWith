@@ -1000,6 +1000,15 @@ let stillOpen = [await open(s.reh, NINA_D), await open(s.reh, SAM_D)];
 ok(stillOpen.join() === '0,0' && h.nina.length === 0 && h.sam.length === 0, `R2-3: "unavailable" to the gig closes the rehearsal requests, quietly (${stillOpen}, ${told(h)})`);
 await samSaid(s.gig, 'available');
 ok((await open(s.reh, SAM_D)) === 0, 'R2-3: available again does not reopen them');
+// R3-1 · yes again, and the admin asks again from the rehearsal: the email goes (292 took it for the first one).
+await age(3); await reset();
+const askedAgain = (await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]));
+h = await heard();
+const samReq = (await q(`SELECT id FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}' AND status = 'pending'`, [s.reh]))[0]?.id;
+ok(h.sam.length === 1 && h.sam[0].payload.rehearsal_request_id === samReq, `R3-1: no, then yes, asked again: one email with the new link (${told(h)} ${JSON.stringify(askedAgain?.rows?.[0]?.v ?? null)})`);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
+h = await heard();
+ok(h.sam.length === 0, `R3-1: asked twice in a row: nothing more (${told(h)})`);
 await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 
 // R2-7 · the gig's one message says its rehearsals are off too, only when there were some.
@@ -1052,6 +1061,10 @@ const emailedSubs = await toWrite();
 ok(emailedSubs?.subs.length === 1 && emailedSubs.subs[0].name === 'Sam' && !!emailedSubs.subs[0].token && emailedSubs.gig_id === s.gig,
   `R2-4: emailed about it: Sam, not Nina (${JSON.stringify(emailedSubs?.subs.map((x) => x.name))})`);
 ok((await toWrite(LEO)) == null, 'R2-4: a member gets no list');
+// R3-2 · Sam has only a phone: our email was refused, the admin wrote to them, so the admin says it is off too.
+await db.exec(`UPDATE sub_email_outbox SET reason = 'no_address', sent_at = NULL, claimed_at = NULL WHERE payload ->> 'poll_id' = '${gonePoll}'`);
+const wroteTo = await toWrite();
+ok(wroteTo?.subs.length === 1 && wroteTo.subs[0].name === 'Sam', `R3-2: email refused, the admin wrote to them: listed (${JSON.stringify(wroteTo?.subs.map((x) => x.name))})`);
 await act(`DELETE FROM rehearsal_polls WHERE id = $1`, [gonePoll]);
 await reset(); await week();
 

@@ -324,8 +324,9 @@ BEGIN
     RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;
   END IF;
   IF v_gig_req IS NULL THEN RETURN 'link'; END IF;
+  -- One email per request to a rehearsal: asked again after a no, it goes again.
   v_res := public.bw_sub_email_reserve(
-    v_gig_req, 'rehearsal', v_req.event_id::text,
+    v_gig_req, 'rehearsal', v_req.id::text,
     CASE WHEN v_ev.recurring THEN greatest(v_ev.day, current_date) ELSE v_ev.day END,
     now(),
     jsonb_strip_nulls(jsonb_build_object(
@@ -1065,7 +1066,8 @@ CREATE TRIGGER bw_rehearsal_poll_gone_subs_cancel AFTER UPDATE OF status ON publ
   EXECUTE FUNCTION public.bw_trg_poll_gone_subs();
 
 -- Before an open poll is cancelled or deleted: the booked subs with no account
--- who were emailed about it (or voted), for the admin's "it is off" message.
+-- who were emailed about it, whom our email could not reach (the admin wrote to
+-- them) or who voted, for the admin's "it is off" message.
 -- A poll email still waiting is dropped, so that sub is not here.
 CREATE OR REPLACE FUNCTION public.bw_poll_subs_to_tell(p_poll_id uuid)
 RETURNS jsonb
@@ -1085,7 +1087,7 @@ BEGIN
      WHERE q.event_id = v.for_event_id AND q.band_id = v.band_id AND q.status = 'available' AND d.user_id IS NULL
        AND (EXISTS (SELECT 1 FROM public.sub_email_outbox o
                      WHERE o.kind = 'rehearsal' AND o.request_id = q.id AND o.payload ->> 'poll_id' = v.id::text
-                       AND o.reason IS NULL AND (o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))
+                       AND o.replaced_at IS NULL AND (o.reason IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))
             OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))
   ), '[]'::jsonb));
 END;

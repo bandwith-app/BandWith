@@ -4016,6 +4016,13 @@ export default function AuthenticatedApp() {
 
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
+    // Another event opened while this one was being deleted stays open.
+    const deletedId = selectedEvent.eventId;
+    const closeDeleted = () => {
+      if (!isOpenEvent(deletedId)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+    };
     haptic.delete();
     try {
       if (scope === 'date') {
@@ -4035,8 +4042,7 @@ export default function AuthenticatedApp() {
         });
         refetchEvents();
         refetchDashboard?.();
-        setSelectedEvent(null);
-        setSelectedEventMembership(null);
+        closeDeleted();
         return;
       }
       if (!selectedEvent.band_id) {
@@ -4057,8 +4063,7 @@ export default function AuthenticatedApp() {
           refetchDashboard?.();
           // The sheet opens over the detail, then the detail goes beneath it.
           setQuoteLeft(left);
-          setSelectedEvent(null);
-          setSelectedEventMembership(null);
+          closeDeleted();
           return;
         }
       }
@@ -4077,8 +4082,7 @@ export default function AuthenticatedApp() {
       });
       return; // keep the detail open
     }
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
+    closeDeleted();
   };
 
   // Dec 20 feedback #75: "Cancel gig" keeps the gig, its lineup, money and
