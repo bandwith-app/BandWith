@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 
 /**
  * Leaving a form with something typed in it (Dec 20 feedback, cases 19-24,
@@ -92,15 +93,20 @@ export function confirmLeave(): Promise<boolean> {
  * While `dirty`, navigation through `runGuarded` calls `ask(proceed, cancel)`
  * instead of leaving; the screen shows its "Unsaved changes" sheet and calls
  * `proceed` after Save or Discard, `cancel` after Keep editing.
+ *
+ * A form fading out (saved or discarded, still mounted by its AnimatePresence)
+ * asks nothing: its question would leave with it, and the move with the
+ * question (a new gig saved in part never opened, #760).
  */
 export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void, cancel: () => void) => void): void {
   const askRef = useRef(ask);
   askRef.current = ask;
+  const present = useIsPresent();
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !present) return;
     return registerUnsavedGuard((proceed, cancel) => {
       askRef.current(proceed, cancel);
       return true;
     });
-  }, [dirty]);
+  }, [dirty, present]);
 }

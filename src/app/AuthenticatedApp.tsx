@@ -1,7 +1,7 @@
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
-import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
+import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
@@ -4087,14 +4087,23 @@ export default function AuthenticatedApp() {
     }
     throw new UserError(t('Only band admins can do this.'));
   };
-  const handleGigRestore = async (eventId: string) => {
+  const handleGigRestore = async (eventId: string, ctx?: DeputyRequestContext) => {
+    const tellSubs = ctx ? await readSubsBeforeBackOn(ctx) : null;
     try {
       await setGigStatus(eventId, 'confirmed');
-      showGigAs(eventId, false);
-      setSaveToast({ message: t('Gig back on. The lineup is told.'), type: 'success' });
     } catch (err) {
       setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
+      return;
     }
+    showGigAs(eventId, false);
+    // A booked sub our email doesn't reach would go on believing it is off: as for a cancel.
+    const told = tellSubs ? await tellSubs() : 'none';
+    if (told === 'asked') return;
+    if (told === 'unread') {
+      setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
+      return;
+    }
+    setSaveToast({ message: t('Gig back on. The lineup is told.'), type: 'success' });
   };
   const handleGigCancel = async (ctx?: DeputyRequestContext) => {
     const ev = selectedEvent;
@@ -4119,7 +4128,7 @@ export default function AuthenticatedApp() {
     setSaveToast({
       message: t('Gig cancelled'),
       type: 'success',
-      action: { label: t('Undo'), onClick: () => handleGigRestore(eventId) },
+      action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },
     });
   };
 
@@ -4689,6 +4698,9 @@ export default function AuthenticatedApp() {
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
       setMembersRefreshKey((k) => k + 1);
+      // The page too: it was showing this yes.
+      const { data: stands } = eventId ? await getUserEventMembership(eventId, owner) : { data: null };
+      if (stands && isOpenEvent(eventId)) setSelectedEventMembership(stands);
       return true;
     }
     if (outcome.kind !== 'sent') {
@@ -4717,7 +4729,10 @@ export default function AuthenticatedApp() {
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
     // ═══════════════════════════════════════════════════════════════
     // Only if this event was opened again meanwhile, never on another one.
-    if (isOpenEvent(eventId)) setSelectedEventMembership(updated);
+    if (isOpenEvent(eventId)) {
+      setSelectedEventMembership(updated);
+      setRsvpWaiting(null); // sent: an earlier yes kept for the signal waits no more
+    }
     setMembersRefreshKey(prev => prev + 1);
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
@@ -4767,6 +4782,12 @@ export default function AuthenticatedApp() {
     const closeAnswered = () => {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
       if (!isOpenEvent(eventIdToHide ?? null)) return;
+      // Its chat is in front: closing the gig would take the chat with it. The gig
+      // stays beneath, on the answer given.
+      if (topOf(nav.now()).detail?.id !== 'event') {
+        setSelectedEventMembership((m) => (m ? { ...m, status: 'declined' } : m));
+        return;
+      }
       setSelectedEvent(null);
       setSelectedEventMembership(null);
       markOpenEvent(null);
@@ -6712,7 +6733,7 @@ export default function AuthenticatedApp() {
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}
-            onRestoreGig={() => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id)); }}
+            onRestoreGig={(ctx) => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id, ctx)); }}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
             onOpenSeriesDate={handleOpenSeriesDate}
             onCancelSeriesDate={(day) => inItemBand(selectedEvent.band_id, "cancel this date", () => handleCancelSeriesDate(day))}

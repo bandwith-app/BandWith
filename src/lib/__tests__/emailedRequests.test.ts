@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 const rpc = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) }, isDemoMode: false }));
 
-import { emailedRequests } from '../services/deputies';
+import { emailedRequests, latestSubEmails } from '../services/deputies';
 
 const row = (request_id: string, emailed: boolean, created_at: string, kind = 'withdrawn') => ({ request_id, emailed, created_at, kind });
 
@@ -27,5 +27,13 @@ describe('emailedRequests', () => {
     rpc.mockClear();
     await emailedRequests([]);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('a long residency: read 200 at a time; unread is null, never "nobody"', async () => {
+    rpc.mockReset().mockImplementation(async (_fn: string, a: { p_request_ids: string[] }) => ({ data: a.p_request_ids.map((id) => row(id, true, '2027-01-01', 'cancelled')), error: null }));
+    expect((await emailedRequests(Array.from({ length: 450 }, (_, i) => `r${i}`))).size).toBe(450);
+    expect(rpc).toHaveBeenCalledTimes(3);
+    rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    expect(await latestSubEmails(['r1'], ['changed'])).toBeNull();
   });
 });

@@ -200,7 +200,7 @@ interface EventDetailProps {
   /** The gig's context for its subs: the ones our email doesn't reach are listed once it is off. */
   onCancelGig?: (subs: DeputyRequestContext) => Promise<void> | void;
   /** Admins: a cancelled gig back on ("Put the gig back"); the lineup is told. */
-  onRestoreGig?: () => Promise<void> | void;
+  onRestoreGig?: (subs: DeputyRequestContext) => Promise<void> | void;
   /**
    * Admins: put a date deleted on its own back in the series (the cancelled
    * date's banner and the series' "Deleted dates", Claude #297 r5 minor 5).
@@ -1464,6 +1464,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
     onDelete?.();
   };
+  // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
+  // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
+  const deleteSentence =
+    eventType !== 'gig' || isPersonalGig
+      ? undefined
+      : isPastForBand || gigCancelled || toldCount + subsTold === 0
+        ? t('Lineup, payouts and notes go too. Nobody is told.')
+        : toldCount + subsTold === 1
+          ? t('Lineup, payouts and notes go too. 1 person is told.')
+          : t('Lineup, payouts and notes go too. {n} people are told.', { n: toldCount + subsTold });
   const askDelete = async () => {
     emailSubs.current = [];
     setSubsTold(0);
@@ -1495,7 +1505,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     });
   }
   if (isAdmin && gigCancelled && !isPast && onRestoreGig) {
-    optionActions.push({ key: 'restore', label: t('Put the gig back'), icon: <RotateCcw />, onSelect: () => void runGigStatus(onRestoreGig) });
+    optionActions.push({ key: 'restore', label: t('Put the gig back'), icon: <RotateCcw />, onSelect: () => void runGigStatus(() => onRestoreGig(deputyCtx)) });
   }
   if (canManage && onDelete) {
     optionActions.push({
@@ -2631,7 +2641,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
-                    <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(onRestoreGig)}>
+                    <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
                       <RotateCcw className="w-3.5 h-3.5" />
                       {t('Put the gig back')}
                     </PillButton>
@@ -3995,19 +4005,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <ConfirmSheet
             open={ask === 'delete'}
             title={t('Delete {name}?', { name: event.title })}
-            // Dec 20 feedback #74: what goes with it, and who hears of it. A past
-            // gig leaves the archive quietly (290); an upcoming one tells its lineup
-            // and its subs (292).
             body={
               deleteCheck === 'failed'
                 ? t('Couldn’t check the subs on this gig.')
-                : eventType === 'gig' && !isPersonalGig
-                  ? isPastForBand || gigCancelled || toldCount + subsTold === 0
-                    ? t('Lineup, payouts and notes go too. Nobody is told.')
-                    : toldCount + subsTold === 1
-                      ? t('Lineup, payouts and notes go too. 1 person is told.')
-                      : t('Lineup, payouts and notes go too. {n} people are told.', { n: toldCount + subsTold })
-                  : undefined
+                : deleteSentence
             }
             confirmLabel={deleteCheck === 'failed' ? t('Try again') : isPast ? t('Delete') : t('Confirm delete')}
             cancelLabel={isPast ? t('Keep it') : undefined}
@@ -4054,6 +4055,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           ctx={deputyCtx}
           subs={tellOff ?? []}
           reason="called_off"
+          note={deleteSentence}
           action={{
             label: t('Confirm delete'),
             danger: true,

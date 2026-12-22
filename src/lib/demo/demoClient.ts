@@ -1745,13 +1745,17 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = demoDateHolds();
       break;
     // 292: whether our email goes to the sub of a withdrawn request (they have an address).
-    case 'bw_sub_email_results':
+    case 'bw_sub_email_results': {
+      let tick = 0;
       data = (args.p_request_ids as string[]).flatMap((rid) => {
         const request = table('deputy_requests').find((r) => r.id === rid);
         const deputy = request && table('band_deputies').find((d) => d.id === request.deputy_id);
-        return deputy ? [{ request_id: rid, kind: 'withdrawn', emailed: !!deputy.email && !deputy.user_id, created_at: new Date().toISOString() }] : [];
+        // Each kind, asked for just now (298: a change, off, back on).
+        const row = { request_id: rid, emailed: !!deputy?.email && !deputy.user_id, created_at: new Date(Date.now() + tick++).toISOString() };
+        return deputy ? ['withdrawn', 'cancelled', 'changed'].map((kind) => ({ ...row, kind })) : [];
       });
       break;
+    }
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
       // The answer is a write to event_members: its simulated faults hold here too (271).

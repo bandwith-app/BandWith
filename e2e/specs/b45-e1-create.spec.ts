@@ -185,7 +185,8 @@ test('@smoke 78 79 the lineup does not save and another gig is opened meanwhile:
       window.setTimeout(() => window.clearInterval(timer), 12_000);
     }, TECH);
   });
-  const toast = app.page.getByRole('alert').filter({ hasText: 'Event created, but not everything was saved or sent.' });
+  // The toast people see (the alert region itself is only for screen readers).
+  const toast = app.page.locator('.bw-toast').filter({ hasText: 'Event created, but not everything was saved or sent.' }).filter({ visible: true }).first();
   await expect(toast).toBeVisible({ timeout: 15_000 });
   await shot(app, '79-unsaved-elsewhere');
   // Open brings the new gig, with what did not save.

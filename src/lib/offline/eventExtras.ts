@@ -159,10 +159,11 @@ export const feeAfterChange = async (
     for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
   }
   const next = Math.max(0, Math.round((current + delta) * 100) / 100);
-  if (next === current) return undefined;
+  // Kept also when the total stays the same (a swap of two equal fees): a second
+  // try, with the lineup already changed, would count one of them again (1450 for 1200).
   change.from = current;
   change.to = next;
-  return next;
+  return next === current ? undefined : next;
 };
 
 /**

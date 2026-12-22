@@ -219,6 +219,16 @@ export async function listDeputyRequests(eventId: string) {
   return { data: rows, error };
 }
 
+/** The requests of several gigs in one read (End a residency early). */
+export async function listDeputyRequestsOf(eventIds: string[]) {
+  if (eventIds.length === 0) return { data: [] as DeputyRequest[], error: null };
+  const { data, error } = await supabase
+    .from('deputy_requests')
+    .select('id, event_id, deputy_id, deputy_name, replaces_user_id, role, fee_offered, currency, token, status, reply_note, responded_at, created_at, closed_reason')
+    .in('event_id', eventIds);
+  return { data: (data || []) as DeputyRequest[], error };
+}
+
 /** The members a deputy is free to replace, from the gig's requests. */
 export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]): string[] =>
   requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => r.replaces_user_id as string);
@@ -399,6 +409,17 @@ export function deputyUpdateText(o: DeputyGigText): string {
     .join('\n');
 }
 
+/** A cancelled gig is on again (Undo, "Put the gig back"). */
+export function deputyBackOnText(o: DeputyGigText): string {
+  return [
+    t('Hi {name}, it\'s {band}: "{event}" is back on. The details:', { name: firstName(o.deputyName), band: o.bandName, event: o.eventTitle }),
+    ...gigLines(o),
+    o.link ? t('Can you still make it? Answer here: {link}', { link: o.link }) : t('Can you still make it?'),
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 // ------------------------------------------------------------------
 // Deputies in the app (migration 086). A deputy who opens the app from
 // the reply link gets their account linked to the band's entry; the band
@@ -539,18 +560,28 @@ export const emailUrl = (email: string, subject: string, text: string) =>
  * writes to them.
  */
 export async function emailedRequests(requestIds: string[]): Promise<Set<string>> {
-  if (requestIds.length === 0) return new Set();
+  const rows = await latestSubEmails(requestIds, ['withdrawn', 'cancelled']);
+  return new Set([...(rows ?? [])].filter(([, v]) => v.emailed).map(([id]) => id));
+}
+
+export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;
+
+/** The latest email of these kinds asked for each request, sent or refused. Null: they could not be read. */
+export async function latestSubEmails(requestIds: string[], kinds: string[]): Promise<SubEmailResults | null> {
+  const latest: SubEmailResults = new Map();
   try {
-    const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds });
-    if (error) return new Set();
-    const latest = new Map<string, { at: string; emailed: boolean }>();
-    for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
-      if (r.kind !== 'withdrawn' && r.kind !== 'cancelled') continue;
-      const seen = latest.get(r.request_id);
-      if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+    // The server answers for 200 requests at a time.
+    for (let i = 0; i < requestIds.length; i += 200) {
+      const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds.slice(i, i + 200) });
+      if (error) return null;
+      for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
+        if (!kinds.includes(r.kind)) continue;
+        const seen = latest.get(r.request_id);
+        if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+      }
     }
-    return new Set([...latest].filter(([, v]) => v.emailed).map(([id]) => id));
+    return latest;
   } catch {
-    return new Set();
+    return null;
   }
 }

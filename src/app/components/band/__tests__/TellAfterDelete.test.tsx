@@ -8,14 +8,16 @@ import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
 const emailed = vi.fn();
 const requests = vi.fn();
 const list = vi.fn();
+const results = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   emailedRequests: (...a: unknown[]) => emailed(...a),
   listDeputyRequests: (...a: unknown[]) => requests(...a),
   listDeputies: (...a: unknown[]) => list(...a),
+  latestSubEmails: (...a: unknown[]) => results(...a),
 }));
 
-import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeCancel } from '../TellAfterDelete';
+import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
 import type { SubToTell } from '../TellSubsSheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Rooftop Session', dateLabel: 'Sat, Jan 23' };
@@ -90,5 +92,75 @@ describe('cancelling a gig', () => {
     requests.mockResolvedValue({ data: [], error: { message: 'x' } });
     expect(await (await readSubsBeforeCancel(ctx))()).toBe('unread');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+// Integration review M2: "Put the gig back" and Undo said "The lineup is told" while a
+// booked sub whose email was refused went on believing the gig is off.
+describe('putting the gig back', () => {
+  type Row = { at: string; emailed: boolean };
+  const booked = (email: string | null = null) => {
+    requests.mockResolvedValue({ data: [{ id: 'r1', deputy_id: 'd1', status: 'available', closed_reason: null, fee_offered: null, token: 'tok', role: 'Bass' }], error: null });
+    list.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email, phone: null, user_id: null }], error: null });
+  };
+  /** What the server has before and after the gig is on. */
+  const mails = (before: { changed?: Row; cancelled?: Row }, after: { changed?: Row; cancelled?: Row }) => {
+    let on = false;
+    results.mockReset().mockImplementation(async (_ids: string[], kinds: string[]) => {
+      const row = (on ? after : before)[kinds[0] as 'changed'];
+      return new Map(row ? [['r1', row]] : []);
+    });
+    return () => { on = true; };
+  };
+  const putBack = async (turnOn: () => void) => {
+    render(<TellAfterDeleteHost />);
+    const tell = await readSubsBeforeBackOn(ctx);
+    turnOn();
+    let said = '';
+    await act(async () => { said = await tell(); });
+    return said;
+  };
+  const LINE = 'We didn’t email Sam Okafor. Tell them the gig is back on.';
+
+  it('our email refused: listed, with the message ready', async () => {
+    booked();
+    expect(await putBack(mails({ cancelled: { at: '1', emailed: false } }, { cancelled: { at: '1', emailed: false }, changed: { at: '2', emailed: false } }))).toBe('asked');
+    expect(await screen.findByText(LINE)).toBeTruthy();
+  });
+
+  it('refused again within 10 minutes of the same refusal (not written twice): listed all the same', async () => {
+    booked();
+    const old = { at: '0', emailed: false };
+    expect(await putBack(mails({ changed: old, cancelled: { at: '1', emailed: false } }, { changed: old, cancelled: { at: '1', emailed: false } }))).toBe('asked');
+  });
+
+  it('emailed, or the cancel stopped before anyone read it: nothing to do', async () => {
+    booked('sam@example.com');
+    expect(await putBack(mails({ cancelled: { at: '1', emailed: true } }, { changed: { at: '2', emailed: true } }))).toBe('none');
+    expect(await putBack(mails({ changed: { at: '0', emailed: false } }, { changed: { at: '0', emailed: false } }))).toBe('none');
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+
+  it('the subs or our emails could not be read: said', async () => {
+    booked();
+    results.mockReset().mockResolvedValue(null);
+    expect(await (await readSubsBeforeBackOn(ctx))()).toBe('unread');
+    requests.mockResolvedValue({ data: [], error: { message: 'x' } });
+    results.mockResolvedValue(new Map());
+    expect(await (await readSubsBeforeBackOn(ctx))()).toBe('unread');
+  });
+});
+
+// Integration review M3: End early told nobody about the booked subs it could not email.
+describe('ending a residency early', () => {
+  it('each sub once, with only the nights that are off and not emailed', async () => {
+    const req = (id: string, event_id: string) => ({ id, event_id, deputy_id: 'd1', status: 'available', closed_reason: null }) as never;
+    list.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email: 'sam@example.com', phone: null, user_id: null }], error: null });
+    emailed.mockResolvedValue(new Set(['r2']));
+    const off = new Map(['n1', 'n2', 'n3'].map((n) => [n, { title: 'Blue Lantern', dateLabel: n }]));
+    const subs = await subsOfNightsOff('b1', { data: [req('r1', 'n1'), req('r2', 'n2'), req('r3', 'n3'), req('r4', 'kept')], error: null }, off);
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2', 'r3']);
+    expect(subs!.map((s) => [s.deputy.name, s.gigs!.map((g) => g.dateLabel)])).toEqual([['Sam Okafor', ['n1', 'n3']]]);
+    expect(await subsOfNightsOff('b1', { data: [], error: { message: 'x' } }, off)).toBeNull();
   });
 });

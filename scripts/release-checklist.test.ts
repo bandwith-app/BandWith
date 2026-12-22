@@ -233,10 +233,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
     // 290 re-creates 178's event trigger function (Dec 20 feedback #74, #75): its guard raises without 178.
     before('178', '290');
-    expect(checklist).toMatch(/\*\*178 → 290\*\*, \*\*hard\*\*/);
     // And 298's subs trigger, from 298's own body: applied before it, 298's would replace it.
     before('298', '290');
-    expect(checklist).toMatch(/\*\*298 → 290\*\*, \*\*hard\*\*/);
+    expect(checklist).toMatch(/\*\*178 → 290\*\* and \*\*298 → 290\*\*, \*\*hard\*\*/);
     // 294 re-creates 246's acceptance trigger and 268's reminder RPC (12-20 #142): its guard raises without them.
     before('246', '294');
     before('268', '294');

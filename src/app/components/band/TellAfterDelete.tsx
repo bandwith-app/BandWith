@@ -1,7 +1,7 @@
 import React from 'react';
-import { emailedRequests, listDeputyRequests } from '@/lib/services/deputies';
+import { emailedRequests, latestSubEmails, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import type { DeputyRequestContext } from './AskDeputySheet';
-import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell } from './TellSubsSheet';
+import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell, type TellReason } from './TellSubsSheet';
 
 /**
  * Review of #736, M3: our email to a booked sub can be held back (a limit, a
@@ -13,6 +13,7 @@ interface Pending {
   eventId: string;
   ctx: DeputyRequestContext;
   subs: SubToTell[];
+  reason?: TellReason;
 }
 
 let armed: Pending | null = null;
@@ -37,7 +38,8 @@ export async function fireTellAfterDelete(eventId: string): Promise<void> {
  * `asked`: the sheet is open (its page says Put the gig back, so no toast over
  * it); `unread`: the subs could not be read, never "nobody to tell".
  */
-export async function readSubsBeforeCancel(ctx: DeputyRequestContext): Promise<() => Promise<'none' | 'asked' | 'unread'>> {
+export type SubsTold = 'none' | 'asked' | 'unread';
+export async function readSubsBeforeCancel(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {
   const requests = await listDeputyRequests(ctx.eventId);
   const subs = requests.error ? null : await subsToTell(ctx.bandId, requests.data, 'called_off');
   return async () => {
@@ -49,6 +51,63 @@ export async function readSubsBeforeCancel(ctx: DeputyRequestContext): Promise<(
   };
 }
 
+/**
+ * Put the gig back, or its Undo: a sub who heard it is off hears it is on, by
+ * our email or, when it is refused (a limit, no address, stopped), from the
+ * admin. Read before the gig is on, asked after. A cancel stopped before it
+ * went told nobody: nobody to tell now.
+ */
+export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() => Promise<SubToTell[] | null>> {
+  const requests = await listDeputyRequests(ctx.eventId);
+  const subs = requests.error ? null : await subsToTell(ctx.bandId, requests.data, 'back_on');
+  const ids = subs?.data.map((s) => s.request.id) ?? [];
+  const before = await latestSubEmails(ids, ['changed']);
+  return async () => {
+    if (!subs || subs.error || !before) return null;
+    const [now, off] = await Promise.all([latestSubEmails(ids, ['changed']), latestSubEmails(ids, ['cancelled'])]);
+    if (!now || !off) return null;
+    return subs.data.filter(({ request: { id } }) => {
+      const last = now.get(id);
+      if (!last || last.emailed) return false;
+      // The same refusal within 10 minutes is not written again (292): then the
+      // cancel refused says the admin told them it is off.
+      return last.at !== before.get(id)?.at || off.get(id)?.emailed === false;
+    });
+  };
+}
+export async function readSubsBeforeBackOn(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {
+  const notTold = await subsNotToldBackOn(ctx);
+  return async () => {
+    const list = await notTold();
+    if (!list) return 'unread';
+    if (list.length === 0) return 'none';
+    show?.({ eventId: ctx.eventId, ctx, subs: list, reason: 'back_on' });
+    return 'asked';
+  };
+}
+
+/**
+ * End a residency early: the subs of the nights that are now off, not
+ * emailed, once each with all their nights. Null: they could not be read.
+ */
+export async function subsOfNightsOff(
+  bandId: string,
+  requests: { data: DeputyRequest[]; error: unknown },
+  nightsOff: Map<string, { title: string; dateLabel: string }>,
+): Promise<SubToTell[] | null> {
+  if (requests.error) return null;
+  const subs = await subsToTell(bandId, requests.data.filter((r) => nightsOff.has(r.event_id)), 'called_off');
+  if (subs.error) return null;
+  const byDeputy = new Map<string, SubToTell>();
+  for (const s of await subsNotEmailed(subs)) {
+    const gig = nightsOff.get(s.request.event_id)!;
+    const seen = byDeputy.get(s.deputy.id);
+    if (seen) seen.gigs!.push(gig);
+    else byDeputy.set(s.deputy.id, { ...s, gigs: [gig] });
+  }
+  return [...byDeputy.values()];
+}
+
 export const TellAfterDeleteHost: React.FC = () => {
   const [pending, setPending] = React.useState<Pending | null>(null);
   React.useEffect(() => {
@@ -58,5 +117,5 @@ export const TellAfterDeleteHost: React.FC = () => {
     };
   }, []);
   if (!pending) return null;
-  return <TellSubsSheet open onClose={() => setPending(null)} ctx={pending.ctx} subs={pending.subs} reason="called_off" notEmailed />;
+  return <TellSubsSheet open onClose={() => setPending(null)} ctx={pending.ctx} subs={pending.subs} reason={pending.reason ?? 'called_off'} notEmailed />;
 };

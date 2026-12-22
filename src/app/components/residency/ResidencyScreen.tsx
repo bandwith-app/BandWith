@@ -44,7 +44,8 @@ import {
   type ResidencyChanges,
   type ResidencyNightRow,
 } from '@/lib/services/residency';
-import { listDeputyRequests } from '@/lib/services/deputies';
+import { listDeputyRequests, listDeputyRequestsOf } from '@/lib/services/deputies';
+import { subsNotToldBackOn, subsOfNightsOff } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { todayLocal } from '@/lib/dates';
@@ -91,7 +92,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
   // Security review of #736, M3: the subs of a night just called off whom our email did not reach.
-  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[] } | null>(null);
+  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[]; reason?: 'back_on' } | null>(null);
 
   // System Back closes an open sheet first, then the page.
   useSystemBack(true, () => {
@@ -106,12 +107,13 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const reload = useCallback(async () => {
     const mine = ++loadSeq.current;
     const r = await loadResidency(seriesId, { admin: isAdmin, userId: currentUserId });
-    if (mine !== loadSeq.current) return;
+    if (mine !== loadSeq.current) return null;
     if (r.error || !r.data) setLoadError(residencyErrorText(r.error?.message));
     else {
       setLoadError(null);
       setData(r.data);
     }
+    return r.error ? null : r.data;
   }, [seriesId, isAdmin, currentUserId]);
   useEffect(() => {
     void reload();
@@ -143,17 +145,28 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   };
 
   const shortDay = (d: string) => dateName(day(d), { month: 'short', day: 'numeric' });
+  const nightCtx = (n: ResidencyNightRow): DeputyRequestContext => ({
+    bandId: data!.series.band_id, bandName: bandName || '', eventId: n.id, eventTitle: n.title || data!.series.title,
+    dateLabel: dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' }),
+    timeLabel: timeText(n.start_time, n.end_time) || undefined, venue: n.venue_name ?? undefined,
+  });
+  const subsUnread = () => onNotify?.(t('Couldn’t check the booked subs: tell them about the change yourself.'));
   // Dec 20 feedback #99: a night cancelled by mistake comes back; its lineup is told (290).
   const putBack = async (n: ResidencyNightRow, quiet = false) => {
     if (busy) return;
     setBusy(true);
+    const notTold = await subsNotToldBackOn(nightCtx(n));
     const { error } = await restoreNight(n.id);
     setBusy(false);
     if (error) {
       onNotify?.(t('Something went wrong. Please try again.'));
       return;
     }
-    if (!quiet) onNotify?.(t('{date} is back on. The lineup is told.', { date: shortDay(n.date) }));
+    // A booked sub our email doesn't reach would go on believing it is off.
+    const subs = await notTold();
+    if (!subs) subsUnread();
+    else if (subs.length > 0) setTell({ subs, ctx: nightCtx(n), reason: 'back_on' });
+    else if (!quiet) onNotify?.(t('{date} is back on. The lineup is told.', { date: shortDay(n.date) }));
     onChanged?.();
     await reload();
   };
@@ -339,11 +352,21 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           inBand={data?.names}
           onClose={() => setSheet(null)}
           onConfirm={async (last, planKey) => {
+            // Read before the nights are off; the server says which stay on, so what is off is read after.
+            const ahead = nights.filter((n) => live(n) && n.date > last);
+            const requests = await listDeputyRequestsOf(ahead.map((n) => n.id));
             const r = await endResidency(s.id, last, planKey);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
-            onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
-            await reload();
+            const after = await reload();
+            const off = after && ahead.filter((n) => after.nights.some((x) => x.id === n.id && !live(x)));
+            const label = (n: ResidencyNightRow) => ({ title: n.title || s.title, dateLabel: nightCtx(n).dateLabel });
+            const subs = off && (await subsOfNightsOff(s.band_id, requests, new Map(off.map((n) => [n.id, label(n)]))));
+            if (!subs) subsUnread();
+            else if (subs.length > 0) {
+              const days = off.map((n) => n.date).sort();
+              setTell({ subs, ctx: { ...nightCtx(off[0]), eventTitle: s.title, dateLabel: [...new Set([days[0], days[days.length - 1]])].map(shortDay).join(' – ') } });
+            } else onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
             return null;
           }}
         />
@@ -395,15 +418,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 // The booked subs we don't email are listed at once, with nothing over them
                 // (case 194): the row offers Put it back. Else said, with Undo (Dec 20 feedback #99).
                 const off = subs && !subs.error ? await subsNotEmailed(subs) : null;
-                if (!off) onNotify?.(t('Couldn’t check the booked subs: tell them about the change yourself.'));
+                if (!off) subsUnread();
                 else if (off.length > 0) {
-                  setTell({
-                    subs: off,
-                    ctx: {
-                      bandId, bandName: bandName || '', eventId: night.id, eventTitle: night.title || data!.series.title,
-                      dateLabel: dateName(day(night.date), { weekday: 'short', month: 'short', day: 'numeric' }),
-                    },
-                  });
+                  setTell({ subs: off, ctx: nightCtx(night) });
                 } else {
                   onNotify?.(t('{date} cancelled', { date: shortDay(night.date) }), {
                     label: t('Undo'),
@@ -420,7 +437,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           </div>
         </BwSheet>
       )}
-      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason="called_off" notEmailed />}
+      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason={tell.reason ?? 'called_off'} notEmailed />}
     </Shell>
   );
 };

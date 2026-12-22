@@ -38,6 +38,17 @@ vi.mock('@/app/components/ui/TimePicker', () => ({
   ),
 }));
 
+// The subs booked for its nights (194, and the integration review's M2 and M3).
+const subs = vi.hoisted(() => ({ requests: vi.fn(), of: vi.fn(), list: vi.fn(), emailed: vi.fn(), results: vi.fn() }));
+vi.mock('@/lib/services/deputies', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/deputies')>()),
+  listDeputyRequests: (...a: unknown[]) => subs.requests(...a),
+  listDeputyRequestsOf: (...a: unknown[]) => subs.of(...a),
+  listDeputies: (...a: unknown[]) => subs.list(...a),
+  emailedRequests: (...a: unknown[]) => subs.emailed(...a),
+  latestSubEmails: (...a: unknown[]) => subs.results(...a),
+}));
+
 import { ResidencyScreen } from '../ResidencyScreen';
 
 const night = (id: string, date: string, over: Partial<ResidencyNightRow> = {}): ResidencyNightRow => ({
@@ -98,6 +109,46 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     svc.loadResidency.mockResolvedValue({ data: data(), error: null });
     svc.cancelNight.mockResolvedValue({ error: null });
     svc.restoreNight.mockResolvedValue({ error: null });
+    subs.requests.mockReset().mockResolvedValue({ data: [], error: null });
+    subs.of.mockReset().mockResolvedValue({ data: [], error: null });
+    subs.list.mockReset().mockResolvedValue({ data: [{ id: 'd1', name: 'Ivo M.', email: null, phone: null, user_id: null }], error: null });
+    subs.emailed.mockReset().mockResolvedValue(new Set());
+    subs.results.mockReset().mockResolvedValue(new Map());
+  });
+  const booked = (id: string, event_id: string) => ({ id, event_id, deputy_id: 'd1', deputy_name: 'Ivo M.', status: 'available', closed_reason: null, role: 'Bass', token: 't' });
+
+  it('#99 a night put back: the booked sub our email did not reach is listed, not "The lineup is told"', async () => {
+    subs.requests.mockResolvedValue({ data: [booked('r3', 'n3')], error: null });
+    let on = false;
+    svc.restoreNight.mockImplementation(async () => { on = true; return { error: null }; });
+    subs.results.mockImplementation(async (_i: string[], [kind]: string[]) => new Map(kind === 'cancelled' || on ? [['r3', { at: kind, emailed: false }]] : []));
+    const onNotify = vi.fn();
+    renderPage({ onNotify });
+    await screen.findByText('Edit all upcoming nights');
+    fireEvent.click(within(nightRow(/Jan 1/)).getByRole('button', { name: 'Put it back' }));
+    expect(await screen.findByText('We didn’t email Ivo M. Tell them the gig is back on.')).toBeTruthy();
+    expect(onNotify).not.toHaveBeenCalled();
+  });
+
+  it('#101 End early: a sub booked on the nights called off and not emailed is listed once', async () => {
+    svc.previewEndResidency.mockResolvedValue({ data: { cancelled: 2, kept_dates: [], plan_key: 'k1' }, error: null });
+    svc.endResidency.mockImplementation(async () => {
+      const d = data();
+      d.nights = d.nights.map((n) => (n.id === 'n1' ? n : { ...n, status: 'cancelled' }));
+      svc.loadResidency.mockResolvedValue({ data: d, error: null });
+      return { data: { cancelled: 2 }, error: null };
+    });
+    subs.of.mockResolvedValue({ data: [booked('r2', 'n2'), booked('r4', 'n4')], error: null });
+    const onNotify = vi.fn();
+    renderPage({ onNotify });
+    fireEvent.click(await screen.findByText('End early'));
+    fireEvent.change(screen.getByLabelText('Last night'), { target: { value: '2026-12-18' } });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'End residency' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'End residency' }));
+    expect(await screen.findByText('We didn’t email Ivo M. Tell them 2 nights are off.')).toBeTruthy();
+    // Jan 1 was off already: nobody is asked about it.
+    expect(subs.of).toHaveBeenCalledWith(['n2', 'n4']);
+    expect(onNotify).not.toHaveBeenCalled();
   });
 
   it('#99 a cancelled night: the message has Undo, and the row offers Put it back', async () => {

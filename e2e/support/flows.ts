@@ -180,7 +180,8 @@ export async function eventOptionRows(app: App): Promise<string[]> {
 /** Options → one of its rows ("Revert to quote", "Delete this rehearsal"…). */
 export async function eventOption(app: App, row: string) {
   const sheet = await openEventOptions(app);
-  await sheet.getByRole('button', { name: app.t(row), exact: true }).click();
+  // A row can carry a hint under its label ("Removes everything").
+  await sheet.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(row))}`) }).first().click();
   await expect(sheet).toBeHidden();
 }
 
