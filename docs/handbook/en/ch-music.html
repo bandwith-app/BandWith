@@ -32,7 +32,7 @@
   <div class="roles">
     <div data-role="admin">Sees <b class="ui">Add song</b> at the bottom of the Songs list and <b class="ui">New setlist</b> at the bottom of the Setlists list. <b class="ui">Options</b> (•••) at the top has <b class="ui">Import song list</b>. Can edit, change the status of and delete every song.</div>
     <div data-role="member">Reads every song and setlist. The button at the bottom of the Songs list is <b class="ui">Suggest a song</b>; there is no button on the Setlists list.</div>
-    <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
+    <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In landscape, a rail on the left holds the title, the numbers line, the search, the <b class="ui">Songs</b> and <b class="ui">Setlists</b> tabs with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> when there are suggested songs), the suggestions row, the <b class="ui">Ready</b>, <b class="ui">Learning</b> and <b class="ui">Total duration</b> numbers, and <b class="ui">Add song</b> at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b> and <b class="ui">Status</b> columns, and the open song or setlist slides over the list from the right.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”</div>
@@ -768,7 +768,7 @@
   </table>
   <aside class="note privacy">Admins don't see members' notes or files. Members see only their own suggestions; admins see all of them.</aside>
   <div class="roles">
-    <div data-role="deputy">A sub is not a band member: no Repertoire, no setlists and no Live. Their sub gigs show the date, times, venue, role and fee offered.</div>
+    <div data-role="deputy">A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals.</div>
   </div>
 
   <h2>Live</h2>
@@ -861,7 +861,7 @@
   <div class="roles">
     <div data-role="admin">Leads: starts each song with <b class="ui">Play</b>, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click (see <a data-ref="lead-stage-mode">Lead the band in Live</a>).</div>
     <div data-role="member">Follows the leader, looks at another song for a moment, or stays on their own (see <a data-ref="follow-in-stage-mode">Follow the leader in Live</a>).</div>
-    <div data-role="deputy">No Live: subs don't have the band's setlists.</div>
+    <div data-role="deputy">No Live for subs: once booked, they only read the setlist of that gig and the songs of its rehearsals.</div>
   </div>
   <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live on gig day: run of show, setlist and Prev / Next.</figcaption></figure>
 
@@ -1166,7 +1166,7 @@
   <div class="roles">
     <div data-role="admin">Gets the same question the first time, and also sees who in the band is ready (see <a data-ref="offline-members-ready">See who has the setlist for no signal</a>).</div>
     <div data-role="member">Says yes once; after that the setlists come down by themselves.</div>
-    <div data-role="deputy">Subs don't get the band's setlists, so nothing is kept for them.</div>
+    <div data-role="deputy">Nothing is kept for subs: a booked sub reads the gig's setlist online.</div>
   </div>
   <div class="devnote" data-devices="web">On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->

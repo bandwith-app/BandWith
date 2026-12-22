@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Sieht unten in der Songliste **Song hinzufügen** und unten in der Setlist-Liste **Neue Setlist**. **Optionen** (•••) oben enthält **Songliste importieren**. Kann jeden Song bearbeiten, seinen Status ändern und ihn löschen." },
             { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Song vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
-            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied und hat kein Repertoire. Vertretungen sehen nur die Gigs, für die sie angefragt wurden (siehe [[deputy-gigs]])." },
+            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied und hat kein Repertoire. Vertretungen sehen nur die Gigs, für die sie angefragt wurden, und sobald sie gebucht sind, deren Proben (siehe [[deputy-gigs]])." },
           ],
         },
         {
@@ -1460,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied: kein Repertoire, keine Setlists und kein Live. Ihre Vertretungs-Gigs zeigen Datum, Zeiten, Location, Rolle und die angebotene Gage." },
+            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied: kein Repertoire und kein Live. Ihre Vertretungs-Gigs zeigen Datum, Zeiten, Location, Rolle und die angebotene Gage und, sobald sie gebucht ist, die Setlist des Gigs und die Songs seiner Proben." },
           ],
         },
       ],
@@ -1591,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Leitet: startet jeden Song mit **Play**, wechselt den aktuellen Song der Band, sortiert die Setlist um, indem er einen Song hält und zieht, streicht Songs für heute und startet den Klick der Band. Siehe [[lead-stage-mode]]." },
             { role: "member", text: "Folgt dem Leader, schaut kurz auf einen anderen Song oder bleibt auf eigene Faust. Siehe [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Kein Live: Vertretungen haben die Setlists der Band nicht." },
+            { role: "deputy", text: "Kein Live für Vertretungen: Sobald sie gebucht sind, lesen sie nur die Setlist dieses Gigs und die Songs seiner Proben." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "Die Setlist in Live am Gig-Tag: Ablauf, Setlist und Zurück / Weiter." },
@@ -2096,7 +2096,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Bekommt beim ersten Mal dieselbe Frage und sieht außerdem, wer in der Band bereit ist: siehe [[offline-members-ready]]." },
             { role: "member", text: "Sagt einmal Ja; danach kommen die Setlists von selbst." },
-            { role: "deputy", text: "Vertretungen bekommen die Setlists der Band nicht, daher wird für sie nichts gespeichert." },
+            { role: "deputy", text: "Für Vertretungen wird nichts gespeichert: Wer gebucht ist, liest die Setlist des Gigs online." },
           ],
         },
         {

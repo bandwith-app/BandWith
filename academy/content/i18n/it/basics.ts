@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** e poi **Svuota**: va via tutto tranne gli inviti ai gig e i sondaggi che aspettano ancora la tua risposta, e l’elenco dice cosa ha fatto, per esempio **Eliminate: 3. 2 aspettano ancora la tua risposta.**",
           ],
         },
-        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** o **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
+        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** per rispondere con un tocco (se nello stesso giorno hai un altro evento, si apre prima il foglio della risposta), oppure **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
         { type: "note", tone: "warning", text: "**Cancellare tutte le notifiche?** le toglie dal tuo elenco per sempre. Non si può annullare. Inviti e sondaggi a cui devi ancora rispondere restano." },
         { type: "note", tone: "privacy", text: "Un invito a un gig mostra solo il tuo compenso e chi altro c’è in formazione, mai i loro compensi." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
@@ -1101,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Tutto: creare e modificare gig, prove e preventivi, fissare compensi e pagamenti, modificare le scalette, importare brani, invitare e rimuovere membri, contratti, prezzi, statistiche, dettagli della band", "-"],
             ["**Membro**", "Vedere il calendario della band e la logistica dei gig, rispondere agli inviti ai gig, votare nei sondaggi, proporre prove, chattare, vedere scalette e repertorio, gestire la propria strumentazione e le proprie note, aggiungere gig personali", "Compensi degli altri, totali dei preventivi, finanze della band, contratti"],
-            ["**Sostituto**", "Rispondere alle richieste delle band che lo chiamano, vedere i gig che suona (data, orari, locale, il proprio compenso), aggiungerli al proprio calendario", "Tutto il resto della band"],
+            ["**Sostituto**", "Rispondere alle richieste delle band che lo chiamano, vedere i gig che suona (data, orari, locale, il proprio compenso) e le prove fatte per quei gig, aggiungere i gig al proprio calendario", "Tutto il resto della band"],
           ],
         },
         { type: "roles", rows: [
@@ -1416,7 +1416,7 @@ const basics: AreaText = {
   glossary: [
     { term: "Admin", definition: "Chi gestisce una band: crea gig e preventivi, fissa i compensi, modifica le scalette e gestisce i membri. Una band può averne più di uno.", see: "roles-overview" },
     { term: "Membro", definition: "Un musicista della band. Vede il calendario, la logistica e il proprio compenso, risponde agli inviti e vota nei sondaggi.", see: "roles-overview" },
-    { term: "Sostituto", definition: "Un musicista esterno che una band chiama per un singolo gig. Vede solo i gig che gli vengono chiesti e il proprio compenso.", see: "roles-overview" },
+    { term: "Sostituto", definition: "Un musicista esterno che una band chiama per un singolo gig. Vede solo i gig che gli vengono chiesti, il proprio compenso e, una volta ingaggiato, la scaletta e le prove del gig.", see: "roles-overview" },
     { term: "Agenda solista", definition: "Usare BandWith da solo, come calendario personale, senza una band.", see: "solo-and-band-mode" },
     { term: "Codice invito", definition: "Un codice o un link dell’admin di una band che ti permette di entrare in quella band.", see: "join-with-an-invite" },
     { term: "Accesso rapido", definition: "Accedere con Face ID, Touch ID o l’impronta digitale invece della password. Un account per dispositivo.", see: "quick-sign-in" },

@@ -69,7 +69,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Sees **Add song** at the bottom of the Songs list and **New setlist** at the bottom of the Setlists list. **Options** (•••) at the top has **Import song list**. Can edit, change the status of and delete every song." },
             { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest a song**; there is no button on the Setlists list." },
-            { role: "deputy", text: "A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play (see [[deputy-gigs]])." },
+            { role: "deputy", text: "A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see [[deputy-gigs]])." },
           ],
         },
         {
@@ -1457,7 +1457,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "A sub is not a band member: no Repertoire, no setlists and no Live. Their sub gigs show the date, times, venue, role and fee offered." },
+            { role: "deputy", text: "A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals." },
           ],
         },
       ],
@@ -1588,7 +1588,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Leads: starts each song with **Play**, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click. See [[lead-stage-mode]]." },
             { role: "member", text: "Follows the leader, looks at another song for a moment, or stays on their own. See [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "No Live: subs don't have the band's setlists." },
+            { role: "deputy", text: "No Live for subs: once booked, they only read the setlist of that gig and the songs of its rehearsals." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "The setlist in Live on gig day: run of show, setlist and Prev / Next." },
@@ -2116,7 +2116,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Gets the same question the first time, and also sees who in the band is ready: see [[offline-members-ready]]." },
             { role: "member", text: "Says yes once; after that the setlists come down by themselves." },
-            { role: "deputy", text: "Subs don't get the band's setlists, so nothing is kept for them." },
+            { role: "deputy", text: "Nothing is kept for subs: a booked sub reads the gig's setlist online." },
           ],
         },
         {

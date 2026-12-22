@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "Der Proben-Assistent, Schritt 1: Session-Typ und Besetzung." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Schritt 1 des Proben-Assistenten: der Session-Typ." },
         {
           type: "roles",
           rows: [
@@ -648,7 +648,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Startet Umfragen, macht aus Vorschlägen Umfragen, legt Termine fest, lehnt ab und löscht. Das kann jeder Admin der Band, nicht nur der, der die Umfrage gestartet hat." },
             { role: "member", text: "Schlägt vor (einmal pro Woche), stimmt ab, antwortet **Keine passt** und sieht, wer wofür gestimmt hat." },
-            { role: "deputy", text: "Nimmt nicht an Umfragen der Band teil." },
+            { role: "deputy", text: "Stimmt nicht mit der Band ab. Ist eine Umfrage für einen Gig, werden auch die dafür gebuchten Vertretungen nach Terminen gefragt." },
           ],
         },
         {

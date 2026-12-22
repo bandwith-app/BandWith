@@ -189,9 +189,9 @@
   <div class="roles">
     <div data-role="admin">Aggiunge, modifica ed elimina sostituti; ne vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l'account di un sostituto.</div>
     <div data-role="member">Non vede né l'elenco dei sostituti né le richieste. Un member che apre un link per sostituti della propria band riceve il messaggio <b class="ui">You're already in {band}</b>.</div>
-    <div data-role="deputy">Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di load-in, soundcheck e spettacolo, locale e città, ruolo e compenso offerto. L'indirizzo stradale compare solo dopo che ha accettato. Una volta confermato: la setlist di quel gig.</div>
+    <div data-role="deputy">Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di load-in, soundcheck e spettacolo, locale e città, ruolo e compenso offerto. L'indirizzo stradale compare solo dopo che ha accettato. Una volta confermato: la setlist di quel gig e le prove fatte per il gig.</div>
   </div>
-  <aside class="note privacy">Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la chat o qualsiasi altro dato della band. L'unica eccezione: una volta confermato, vede la setlist di quel gig.</aside>
+  <aside class="note privacy">Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la chat o qualsiasi altro dato della band. Le eccezioni: una volta confermato, vede la setlist di quel gig e le prove fatte per il gig.</aside>
   <aside class="note tip">Un sostituto che accetta non viene aggiunto alla formazione del gig: gli admin lo seguono in <b class="ui">Subs asked</b> nel pannello della formazione.</aside>
 
   <h3 id="art-add-a-deputy" data-roles="admin">Aggiungere, modificare o eliminare un sostituto</h3>
@@ -214,7 +214,7 @@
   <div class="devnote" data-devices="tablet,duoLand">Con schermo largo i sostituti sono disposti su due colonne.</div>
 
   <h3 id="art-ask-a-deputy" data-roles="admin">Chiedere a un sostituto di coprire un gig</h3>
-  <p>Si può chiedere un sostituto quando un membro ha rifiutato un gig della band non ancora passato. Prove, gig personali e gig passati non offrono questa funzione.</p>
+  <p>Si può chiedere un sostituto quando un membro ha rifiutato un gig della band non ancora passato. Prove, gig personali e gig passati non offrono questa funzione. I sostituti confermati per un gig vengono invece invitati alle sue prove dal modulo della prova (<b class="ui">Subs</b>). Più tardi un admin può invitare quelli non ancora invitati dalla pagina della prova (<b class="ui">Subs for this rehearsal</b>).</p>
   <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a sub per sostituire un membro che ha rifiutato: per ogni sostituto, Ask in the app, WhatsApp, SMS ed Email.</figcaption></figure>
   <ol class="steps">
     <li>L'admin apre il gig e, nella sezione <b class="ui">LINEUP</b>, tocca l'elenco dei nomi (non <b class="ui">EDIT</b>) per aprire il pannello <b class="ui">Lineup</b>.</li>
@@ -301,6 +301,7 @@
   </ul>
   <p>Le richieste aperte stanno in testa, quelle chiuse in <b class="ui">Past and closed</b>. Vengono mostrate le richieste a partire da 30 giorni prima. La riga in alto elenca le <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> aggiunge un feed calendario dei gig confermati con quella band: segue ogni modifica e segnala i gig annullati, così il calendario resta aggiornato senza aprire BandWith.</p>
+  <p>Un sostituto confermato per un gig trova qui, o via email, anche le prove fatte per quel gig: l'invito, una nuova data, ora o luogo e l'annullamento. I brani sono nella sua pagina. Risponde <b class="ui">I’ll be there</b> o <b class="ui">Can’t make it</b>.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: una richiesta di un'altra band in attesa di risposta.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">Quando è la schermata Home, la pagina del marchio BandWith occupa il primo schermo e i gig il secondo, come nell'accesso.</div>
   <div class="devnote" data-devices="duoLaptop">Come schermata Home in postura Laptop, l'intestazione resta sulla metà superiore e le richieste sulla metà inferiore. Mentre si scrive un messaggio la casella resta in vista, sopra la tastiera o appena sopra la piega.</div>
@@ -499,7 +500,7 @@
       <tr><td>Dettagli del gig</td><td>Solo per i gig per cui è stato contattato: nome della band, titolo, data, orari di load-in, soundcheck e spettacolo, locale e città. L'indirizzo stradale solo dopo un sì</td></tr>
       <tr><td>Proprio compenso</td><td>Il compenso offerto in ogni richiesta</td></tr>
       <tr><td>Altri compensi, preventivi, finanze, listino</td><td>No</td></tr>
-      <tr><td>Formazione, altre setlist, repertorio, contratti, chat, attrezzatura</td><td>No. Una volta confermato: la setlist di quel gig</td></tr>
+      <tr><td>Formazione, altre setlist, repertorio, contratti, chat, attrezzatura</td><td>No. Una volta confermato: la setlist di quel gig e le prove fatte per il gig</td></tr>
       <tr><td>Contatti dei membri</td><td>No</td></tr>
       <tr><td>Dati sui sostituti</td><td>Le proprie richieste e il nome con cui la band lo ha salvato</td></tr>
     </tbody>

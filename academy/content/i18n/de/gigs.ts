@@ -626,7 +626,7 @@ const gigs: AreaText = {
             "**SETLIST** mit der Zahl der Songs. Siehe [[gig-setlist]].",
             "**AUFGABEN** mit **{done} von {total} erledigt**: Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das Kunde, Gäste, Dauer, Dresscode, Telefon und E-Mail des Kunden und Notizen ändert.",
-            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
+            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig), **Gig absagen** (bei einem abgesagten Gig **Gig wieder ansetzen**) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
           ],
         },
         {

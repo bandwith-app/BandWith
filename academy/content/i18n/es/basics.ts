@@ -707,7 +707,7 @@ const basics: AreaText = {
             "Toca **Marcar todas leídas** para marcarlo todo como leído, salvo lo que aún espera tu respuesta. O toca **Borrar** y luego **Borrar todo**: se va todo menos las invitaciones a conciertos y los sondeos que aún esperan tu respuesta, y el buzón dice qué hizo, por ejemplo **Eliminadas: 3. 2 aún esperan tu respuesta.**",
           ],
         },
-        { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Tu caché** y cualquier **Conflicto de agenda** con tu calendario. Toca **Voy** o **No puedo ir** (se abre la hoja de respuesta con esa opción ya elegida, para añadir una nota antes de enviar), o **Añadir al calendario**. Los sondeos de ensayo tienen **Vota las fechas**." },
+        { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Tu caché** y cualquier **Conflicto de agenda** con tu calendario. Toca **Voy** para responder con un solo toque (si tienes otro evento ese mismo día, primero se abre la hoja de respuesta), **No puedo ir** (se abre la hoja de respuesta con esa opción ya elegida, para añadir una nota antes de enviar) o **Añadir al calendario**. Los sondeos de ensayo tienen **Vota las fechas**." },
         { type: "note", tone: "warning", text: "**¿Borrar todas las notificaciones?** las quita de tu lista para siempre. No se puede deshacer. Las invitaciones y los sondeos que aún tienes que responder se quedan." },
         { type: "note", tone: "privacy", text: "Una invitación a un concierto solo muestra tu propio caché y quién más está en la formación, nunca sus cachés." },
         { type: "p", text: "Una notificación de otra banda pregunta primero si quieres cambiar de banda ([[several-bands]])." },
@@ -1094,7 +1094,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Todo: crear y editar conciertos, ensayos y presupuestos, fijar cachés y pagos, editar setlists, importar canciones, invitar y quitar miembros, contratos, precios, estadísticas, datos de la banda", "-"],
             ["**Miembro**", "Ver el calendario de la banda y la logística de los conciertos, responder a invitaciones, votar en sondeos, proponer ensayos, chatear, ver los setlists y el repertorio, tener su propio equipo y sus notas, añadir conciertos personales", "Los cachés de los demás, los totales de los presupuestos, las finanzas de la banda, los contratos"],
-            ["**Sustituto**", "Responder a las peticiones de las bandas que lo llaman, ver los conciertos que toca (fecha, horarios, lugar, su caché) y añadirlos a su calendario", "Nada más de la banda"],
+            ["**Sustituto**", "Responder a las peticiones de las bandas que lo llaman, ver los conciertos que toca (fecha, horarios, lugar, su caché) y los ensayos creados para ellos, y añadir los conciertos a su calendario", "Nada más de la banda"],
           ],
         },
         { type: "roles", rows: [
@@ -1405,7 +1405,7 @@ const basics: AreaText = {
   glossary: [
     { term: "Admin", definition: "Quien dirige una banda: crea conciertos y presupuestos, fija los cachés, edita los setlists y gestiona los miembros. Una banda puede tener varios.", see: "roles-overview" },
     { term: "Miembro", definition: "Un músico de la banda. Ve el calendario, la logística y su propio caché, responde a invitaciones y vota en los sondeos.", see: "roles-overview" },
-    { term: "Sustituto", definition: "Un músico de fuera al que una banda llama para un solo concierto. Solo ve los conciertos en los que le piden tocar y su propio caché.", see: "roles-overview" },
+    { term: "Sustituto", definition: "Un músico de fuera al que una banda llama para un solo concierto. Solo ve los conciertos en los que le piden tocar, su propio caché y, una vez contratado, la setlist y los ensayos del concierto.", see: "roles-overview" },
     { term: "Agenda solista", definition: "Usar BandWith por tu cuenta, como calendario personal, sin banda.", see: "solo-and-band-mode" },
     { term: "Código de invitación", definition: "Un código o enlace de un admin que te permite unirte a su banda.", see: "join-with-an-invite" },
     { term: "Inicio rápido", definition: "Entrar con Face ID, Touch ID o la huella en lugar de con tu contraseña. Una cuenta por dispositivo.", see: "quick-sign-in" },

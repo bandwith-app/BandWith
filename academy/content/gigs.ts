@@ -635,7 +635,7 @@ const gigs: AreaModule = {
             '**SETLIST** with the song count. See [[gig-setlist]].',
             '**TASKS** with **{done} of {total} done**: tap a task to tick it.',
             '**CLIENT & NOTES** (admins) or **NOTES**: tap it for **Logistics & notes** (venue, copy address, client contacts, dress code, setting, guests and notes). Members have **DETAILS** next to the title; admins have **EDIT**, which changes the client, guests, length, dress code, client phone and email, and notes.',
-            'The actions. At the bottom: **EVENT CHAT**. In **Options** (…): admins have **Edit title, date & times**, **Add to calendar**, **Revert to quote** (not on a past gig) and **Delete this gig**, and change everything else on its own section ([[edit-a-gig]]); members have **Add to calendar** and **Drop out of this gig**. See [[event-and-rehearsal-chats]].',
+            'The actions. At the bottom: **EVENT CHAT**. In **Options** (…): admins have **Edit title, date & times**, **Add to calendar**, **Revert to quote** (not on a past gig), **Cancel gig** (on a cancelled gig, **Put the gig back**) and **Delete this gig**, and change everything else on its own section ([[edit-a-gig]]); members have **Add to calendar** and **Drop out of this gig**. See [[event-and-rehearsal-chats]].',
           ],
         },
         {

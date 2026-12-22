@@ -76,7 +76,7 @@ const together: AreaModule = {
             },
           ],
         },
-        { type: 'shot', id: 'shot-rehearsal-wizard', caption: 'The rehearsal wizard, step 1: session type and roster.' },
+        { type: 'shot', id: 'shot-rehearsal-wizard', caption: 'Step 1 of the rehearsal wizard: the session type.' },
         {
           type: 'roles',
           rows: [
@@ -655,7 +655,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Publishes polls, turns proposals into polls, locks in dates, declines and deletes. Any admin of the band can do it, not only the one who published.' },
             { role: 'member', text: 'Proposes (one per week), votes, answers **None work**, and sees who voted for what.' },
-            { role: 'deputy', text: 'Not part of band polls.' },
+            { role: 'deputy', text: 'Not in the band’s vote. When a poll is for a gig, the subs booked for it are asked for dates too.' },
           ],
         },
         {

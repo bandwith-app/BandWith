@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Vede **Aggiungi brano** in fondo all’elenco dei brani e **Nuova scaletta** in fondo a quello delle scalette. **Opzioni** (•••) in alto contiene **Importa lista brani**. Può modificare, cambiare stato ed eliminare ogni brano." },
             { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
-            { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati (vedi [[deputy-gigs]])." },
+            { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati e, una volta ingaggiati, le relative prove (vedi [[deputy-gigs]])." },
           ],
         },
         {
@@ -1460,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio, niente scalette e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto." },
+            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto e, una volta ingaggiato, la scaletta del gig e i brani delle sue prove." },
           ],
         },
       ],
@@ -1591,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Guida: avvia ogni brano con **Play**, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, toglie brani per stasera e avvia il click della band. Vedi [[lead-stage-mode]]." },
             { role: "member", text: "Segue il leader, guarda un altro brano per un momento, oppure resta per conto suo. Vedi [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Niente Live: i sostituti non hanno le scalette della band." },
+            { role: "deputy", text: "Niente Live per i sostituti: una volta ingaggiati, leggono solo la scaletta di quel gig e i brani delle sue prove." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "La scaletta in Live il giorno del gig: programma, scaletta e Indietro / Avanti." },
@@ -2121,7 +2121,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Riceve la stessa domanda la prima volta, e vede anche chi nella band è pronto: vedi [[offline-members-ready]]." },
             { role: "member", text: "Dice sì una volta; dopo, le scalette si scaricano da sole." },
-            { role: "deputy", text: "I sostituti non hanno le scalette della band, quindi per loro non viene salvato niente." },
+            { role: "deputy", text: "Per i sostituti non viene salvato niente: chi è confermato legge la scaletta del gig con la connessione." },
           ],
         },
         {

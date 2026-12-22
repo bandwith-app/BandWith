@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe auf **Löschen** und dann **Alle löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und die Liste sagt, was passiert ist, zum Beispiel **Gelöscht: 3. 2 warten noch auf deine Antwort.**",
           ],
         },
-        { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei** oder **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
+        { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei**, um mit einem Tipp zu antworten (hast du am selben Tag einen anderen Termin, öffnet sich zuerst das Antwortfenster), auf **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
         { type: "note", tone: "warning", text: "**Alle Benachrichtigungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
@@ -1101,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Alles: Gigs, Proben und Angebote erstellen und bearbeiten, Gagen und Auszahlungen festlegen, Setlists bearbeiten, Songs importieren, Mitglieder einladen und entfernen, Verträge, Preise, Statistiken, Banddetails", "-"],
             ["**Mitglied**", "Bandkalender und Gig-Logistik sehen, auf Gig-Einladungen antworten, in Umfragen abstimmen, Proben vorschlagen, chatten, Setlists und Repertoire ansehen, eigenes Equipment und eigene Notizen pflegen, private Gigs eintragen", "Gagen anderer, Angebotssummen, Bandfinanzen, Verträge"],
-            ["**Vertretung**", "Auf Anfragen von Bands antworten, die sie anfragen, die eigenen Gigs sehen (Datum, Zeiten, Location, eigene Gage) und in den eigenen Kalender holen", "Alles andere der Band"],
+            ["**Vertretung**", "Auf Anfragen von Bands antworten, die sie anfragen, die eigenen Gigs (Datum, Zeiten, Location, eigene Gage) und die dafür angesetzten Proben sehen und die Gigs in den eigenen Kalender holen", "Alles andere der Band"],
           ],
         },
         { type: "roles", rows: [
@@ -1416,7 +1416,7 @@ const basics: AreaText = {
   glossary: [
     { term: "Admin", definition: "Eine Person, die eine Band leitet: erstellt Gigs und Angebote, legt Gagen fest, bearbeitet Setlists und verwaltet Mitglieder. Eine Band kann mehrere haben.", see: "roles-overview" },
     { term: "Mitglied", definition: "Ein Musiker der Band. Sieht den Kalender, die Logistik und die eigene Gage, antwortet auf Einladungen und stimmt in Umfragen ab.", see: "roles-overview" },
-    { term: "Vertretung", definition: "Ein externer Musiker, den eine Band für einen einzelnen Gig anfragt. Sieht nur die Gigs, für die er angefragt wird, und die eigene Gage.", see: "roles-overview" },
+    { term: "Vertretung", definition: "Ein externer Musiker, den eine Band für einen einzelnen Gig anfragt. Sieht nur die Gigs, für die er angefragt wird, die eigene Gage und, sobald er gebucht ist, die Setlist und die Proben des Gigs.", see: "roles-overview" },
     { term: "Solo-Kalender", definition: "BandWith allein nutzen, als persönlichen Kalender, ohne Band.", see: "solo-and-band-mode" },
     { term: "Einladungscode", definition: "Ein Code oder Link von einem Band-Admin, mit dem du dieser Band beitrittst.", see: "join-with-an-invite" },
     { term: "Schnellanmeldung", definition: "Anmelden mit Face ID, Touch ID oder Fingerabdruck statt mit dem Passwort. Ein Konto pro Gerät.", see: "quick-sign-in" },

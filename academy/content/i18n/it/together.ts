@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "La procedura della prova, passo 1: tipo di sessione e organico." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Il passo 1 della procedura della prova: il tipo di sessione." },
         {
           type: "roles",
           rows: [
@@ -648,7 +648,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Pubblica sondaggi, trasforma le proposte in sondaggi, conferma le date, rifiuta ed elimina. Lo può fare qualsiasi admin della band, non solo chi ha pubblicato." },
             { role: "member", text: "Propone (una a settimana), vota, risponde **Nessuna va** e vede chi ha votato cosa." },
-            { role: "deputy", text: "Non partecipa ai sondaggi della band." },
+            { role: "deputy", text: "Non partecipa al voto della band. Quando un sondaggio è per un gig, le date vengono chieste anche ai sostituti prenotati per quel gig." },
           ],
         },
         {

@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "L’assistant de répétition, étape 1 : type de séance et effectif." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Étape 1 de l’assistant de répétition : le type de séance." },
         {
           type: "roles",
           rows: [
@@ -648,7 +648,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Publie les sondages, transforme les propositions en sondages, valide les dates, refuse et supprime. N’importe quel admin du groupe peut le faire, pas seulement celui qui a publié." },
             { role: "member", text: "Propose (une fois par semaine), vote, répond **Pas dispo** et voit qui a voté pour quoi." },
-            { role: "deputy", text: "Ne participe pas aux sondages du groupe." },
+            { role: "deputy", text: "Ne participe pas au vote du groupe. Quand un sondage prépare un concert, on demande aussi leurs dates aux remplaçants réservés." },
           ],
         },
         {

@@ -54,7 +54,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Ve **Añadir canción** al pie de la lista de canciones y **Nueva setlist** al pie de la lista de setlists. **Opciones** (•••), arriba, tiene **Importar lista de canciones**. Puede editar, cambiar el estado y eliminar cualquier canción." },
             { role: "member", text: "Lee todas las canciones y setlists. El botón al pie de la lista de canciones es **Sugerir una canción**; en la lista de setlists no hay botón." },
-            { role: "deputy", text: "Un sustituto no es miembro de la banda y no tiene Repertorio. Los sustitutos solo ven los conciertos que se les ha pedido tocar (consulta [[deputy-gigs]])." },
+            { role: "deputy", text: "Un sustituto no es miembro de la banda y no tiene Repertorio. Los sustitutos solo ven los conciertos que se les ha pedido tocar y, una vez contratados, sus ensayos (consulta [[deputy-gigs]])." },
           ],
         },
         {
@@ -1398,7 +1398,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un sustituto no es miembro de la banda: no tiene Repertorio, ni setlists, ni el Live. Sus bolos como sustituto muestran la fecha, los horarios, la sala, el papel y el caché ofrecido." },
+            { role: "deputy", text: "Un sustituto no es miembro de la banda: no tiene Repertorio ni el Live. Sus bolos como sustituto muestran la fecha, los horarios, la sala, el papel y el caché ofrecido y, una vez contratado, la setlist del concierto y las canciones de sus ensayos." },
           ],
         },
       ],
@@ -1527,7 +1527,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Dirige: inicia cada canción con **Play**, mueve la canción actual de la banda, reordena la setlist manteniendo pulsada y arrastrando una canción, quita canciones para esta noche e inicia el clic de la banda. Consulta [[lead-stage-mode]]." },
             { role: "member", text: "Sigue al líder, mira otra canción un momento o se queda por su cuenta. Consulta [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Sin el Live: los sustitutos no tienen las setlists de la banda." },
+            { role: "deputy", text: "Sin el Live para los sustitutos: una vez contratados, solo leen la setlist de ese concierto y las canciones de sus ensayos." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "La setlist en el Live el día del concierto: horario, setlist y Anterior / Siguiente." },
@@ -2046,7 +2046,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Recibe la misma pregunta la primera vez, y además ve quién de la banda está listo: consulta [[offline-members-ready]]." },
             { role: "member", text: "Dice que sí una vez; después las setlists se descargan solas." },
-            { role: "deputy", text: "Los sustitutos no reciben las setlists de la banda, así que no se les guarda nada." },
+            { role: "deputy", text: "A los sustitutos no se les guarda nada: quien está confirmado lee la setlist del concierto con conexión." },
           ],
         },
         {

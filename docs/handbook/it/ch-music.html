@@ -32,7 +32,7 @@
   <div class="roles">
     <div data-role="admin">Vede <b class="ui">Add song</b> in fondo all'elenco Songs e <b class="ui">New setlist</b> in fondo all'elenco Setlists. <b class="ui">Options</b> (•••), in alto, contiene <b class="ui">Import song list</b>. Può modificare, cambiare di stato ed eliminare ogni brano.</div>
     <div data-role="member">Legge tutti i brani e le setlist. Il pulsante in fondo all'elenco Songs è <b class="ui">Suggest a song</b>; nell'elenco Setlists non c'è alcun pulsante.</div>
-    <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
+    <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato e, una volta confermato, le loro prove (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra contiene il titolo, la riga dei numeri, la ricerca, le schede <b class="ui">Songs</b> e <b class="ui">Setlists</b> con i loro conteggi, i filtri per stato (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> quando ci sono brani suggeriti), la riga dei suggerimenti, i numeri <b class="ui">Ready</b>, <b class="ui">Learning</b> e <b class="ui">Total duration</b> e, in fondo, <b class="ui">Add song</b>. I brani sono righe semplici con artista · tonalità · BPM e un pallino di stato. Il brano o la setlist aperti stanno accanto all'elenco, e la loro riga è segnata con una spunta. In verticale, le schede stanno in alto, i brani sono una tabella con le colonne <b class="ui">Key</b>, <b class="ui">Tempo</b> e <b class="ui">Status</b>, e il brano o la setlist aperti scorrono sopra l'elenco da destra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la setlist aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
@@ -768,7 +768,7 @@
   </table>
   <aside class="note privacy">Gli admin non vedono note e file dei membri. I membri vedono solo i propri suggerimenti; gli admin li vedono tutti.</aside>
   <div class="roles">
-    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire, setlist né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto.</div>
+    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto e, una volta confermato, la setlist del gig e i brani delle sue prove.</div>
   </div>
 
   <h2>Live</h2>
@@ -861,7 +861,7 @@
   <div class="roles">
     <div data-role="admin">Guida: avvia ogni brano con <b class="ui">Play</b>, sposta il brano corrente della band, riordina la setlist tenendo premuto e trascinando un brano, toglie brani per la serata e avvia il click della band (vedi <a data-ref="lead-stage-mode">Guidare la band in Live</a>).</div>
     <div data-role="member">Segue il leader, guarda per un momento un altro brano, o resta per conto proprio (vedi <a data-ref="follow-in-stage-mode">Seguire il leader in Live</a>).</div>
-    <div data-role="deputy">Niente Live: i sostituti non hanno le setlist della band.</div>
+    <div data-role="deputy">Niente Live per i sostituti: una volta confermati, leggono solo la setlist di quel gig e i brani delle sue prove.</div>
   </div>
   <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live il giorno del gig: programma, setlist e Prev / Next.</figcaption></figure>
 
@@ -1166,7 +1166,7 @@
   <div class="roles">
     <div data-role="admin">Riceve la stessa domanda la prima volta e in più vede chi nella band è pronto (vedi <a data-ref="offline-members-ready">Vedere chi ha la setlist senza segnale</a>).</div>
     <div data-role="member">Dice sì una volta; poi le setlist arrivano da sole.</div>
-    <div data-role="deputy">I sostituti non ricevono le setlist della band, quindi per loro non viene conservato nulla.</div>
+    <div data-role="deputy">Per i sostituti non viene conservato nulla: chi è confermato legge la setlist del gig con la connessione.</div>
   </div>
   <div class="devnote" data-devices="web">Sul web l'app si apre anche senza segnale, su un computer dove è già stata usata. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato, e Live si apre da quella copia. I propri file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usare quelle.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->

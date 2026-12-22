@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Voit **Ajouter le morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
             { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer un morceau** ; il n’y a pas de bouton sur la liste Setlists." },
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer (voir [[deputy-gigs]])." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer et, une fois engagé, leurs répétitions (voir [[deputy-gigs]])." },
           ],
         },
         {
@@ -1460,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire, pas de setlists et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions." },
           ],
         },
       ],
@@ -1591,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Mène : lance chaque morceau avec **Play**, change le morceau en cours du groupe, réordonne la setlist en maintenant et en faisant glisser un morceau, retire des morceaux pour ce soir et lance le clic du groupe. Voir [[lead-stage-mode]]." },
             { role: "member", text: "Suit le leader, regarde un autre morceau un instant, ou reste en solo. Voir [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Pas du Live : les remplaçants n’ont pas les setlists du groupe." },
+            { role: "deputy", text: "Pas du Live pour les remplaçants : une fois engagés, ils lisent seulement la setlist de ce concert et les morceaux de ses répétitions." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "La setlist dans le Live le jour du concert : déroulé, setlist et Précédent / Suivant." },
@@ -2117,7 +2117,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Reçoit la même question la première fois, et voit aussi qui dans le groupe est prêt : voir [[offline-members-ready]]." },
             { role: "member", text: "Dit oui une fois ; ensuite, les setlists arrivent toutes seules." },
-            { role: "deputy", text: "Les remplaçants n’ont pas les setlists du groupe : rien n’est gardé pour eux." },
+            { role: "deputy", text: "Rien n’est gardé pour les remplaçants : une fois confirmés, ils lisent la setlist du concert en ligne." },
           ],
         },
         {

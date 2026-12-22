@@ -48,7 +48,7 @@ const together: AreaText = {
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "En un móvil de doble pantalla se usa el asistente de móvil. Los controles de cerrar y volver pasan a la barra lateral cuando se muestra." },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "El asistente de ensayo, paso 1: tipo de sesión y plantilla." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Paso 1 del asistente de ensayo: el tipo de sesión." },
         {
           type: "roles",
           rows: [
@@ -525,7 +525,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Publica encuestas, convierte propuestas en encuestas, fija fechas, rechaza y borra. Puede hacerlo cualquier admin de la banda, no solo el que publicó." },
             { role: "member", text: "Propone (una por semana), vota, responde **Ninguna va** y ve quién ha votado qué." },
-            { role: "deputy", text: "No participa en las encuestas de la banda." },
+            { role: "deputy", text: "No participa en la votación de la banda. Cuando una encuesta es para un concierto, también se piden fechas a los sustitutos reservados." },
           ],
         },
         {

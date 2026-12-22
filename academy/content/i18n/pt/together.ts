@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "O assistente de ensaio, etapa 1: tipo de sessão e elenco." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Etapa 1 do assistente de ensaio: o tipo de sessão." },
         {
           type: "roles",
           rows: [
@@ -648,7 +648,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Publica enquetes, transforma propostas em enquetes, fixa datas, recusa e exclui. Qualquer admin da banda pode fazer isso, não só quem publicou." },
             { role: "member", text: "Propõe (uma por semana), vota, responde **Nenhuma dá** e vê quem votou em quê." },
-            { role: "deputy", text: "Não participa das enquetes da banda." },
+            { role: "deputy", text: "Não participa da votação da banda. Quando uma enquete é para um show, as datas também são pedidas aos substitutos reservados." },
           ],
         },
         {

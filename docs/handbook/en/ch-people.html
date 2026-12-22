@@ -189,9 +189,9 @@
   <div class="roles">
     <div data-role="admin">Adds, edits and deletes subs; sees their phone, email, usual fee and notes; sends, follows and cancels requests; unlinks a sub's account.</div>
     <div data-role="member">Doesn't see the subs list or the requests. A member who opens a sub link of their own band is told <b class="ui">You're already in {band}</b>.</div>
-    <div data-role="deputy">Sees only their own requests: band name, gig title, date, load-in, soundcheck and show times, venue and city, the role and the fee offered. The street address appears only after they say yes. Once booked: that gig’s setlist.</div>
+    <div data-role="deputy">Sees only their own requests: band name, gig title, date, load-in, soundcheck and show times, venue and city, the role and the fee offered. The street address appears only after they say yes. Once booked: that gig’s setlist and the rehearsals made for the gig.</div>
   </div>
-  <aside class="note privacy">A sub never sees the client, the gig price, the other musicians' fees, the chat or anything else in the band. The one exception: once booked, they see the setlist of that gig.</aside>
+  <aside class="note privacy">A sub never sees the client, the gig price, the other musicians' fees, the chat or anything else in the band. The exceptions: once booked, they see the setlist of that gig and the rehearsals made for it.</aside>
   <aside class="note tip">A sub who says yes is not added to the gig's lineup: the admins follow them under <b class="ui">Subs asked</b> in the lineup sheet.</aside>
 
   <h3 id="art-add-a-deputy" data-roles="admin">Add, edit or delete a sub</h3>
@@ -214,7 +214,7 @@
   <div class="devnote" data-devices="tablet,duoLand">On a wide screen the subs are shown in two columns.</div>
 
   <h3 id="art-ask-a-deputy" data-roles="admin">Ask a sub to cover a gig</h3>
-  <p>You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don't offer it.</p>
+  <p>You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don't offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (<b class="ui">Subs</b>). Later, an admin can ask those not asked yet from the rehearsal’s page (<b class="ui">Subs for this rehearsal</b>).</p>
   <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a sub, replacing a member who declined: each sub with Ask in the app, WhatsApp, SMS and Email.</figcaption></figure>
   <ol class="steps">
     <li>The admin opens the gig and, in the <b class="ui">LINEUP</b> section, taps the list of names (not <b class="ui">EDIT</b>) to open the <b class="ui">Lineup</b> sheet.</li>
@@ -301,6 +301,7 @@
   </ul>
   <p>Open requests come first, closed ones are under <b class="ui">Past and closed</b>. Requests show from 30 days ago on. The line at the top lists the <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> adds a calendar feed of your confirmed gigs with that band: it follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.</p>
+  <p>A sub booked for a gig also finds here, or by email, the rehearsals made for it: the invite, a new date, time or place and a cancellation. The songs are on their page. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: a request from another band waiting for an answer.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">As the Home screen, the BandWith brand page sits on the first screen and the gigs on the second, as at sign-in.</div>
   <div class="devnote" data-devices="duoLaptop">As the Home screen in Laptop pose, the header stays on the upper half and the requests on the lower half. While you type a message the box stays in sight, above the keyboard or just above the fold.</div>
@@ -499,7 +500,7 @@
       <tr><td>Gig details</td><td>Only for gigs they were asked to play: band name, title, date, load-in, soundcheck and show times, venue and city. The street address only after a yes</td></tr>
       <tr><td>Own fee</td><td>The fee offered in each request</td></tr>
       <tr><td>Other fees, quotes, finances, pricing</td><td>No</td></tr>
-      <tr><td>Lineup, other setlists, repertoire, contracts, chat, gear</td><td>No. Once booked: that gig’s setlist</td></tr>
+      <tr><td>Lineup, other setlists, repertoire, contracts, chat, gear</td><td>No. Once booked: that gig’s setlist and the rehearsals made for the gig</td></tr>
       <tr><td>Member contact details</td><td>No</td></tr>
       <tr><td>Sub info</td><td>Their own requests and the name the band saved for them</td></tr>
     </tbody>

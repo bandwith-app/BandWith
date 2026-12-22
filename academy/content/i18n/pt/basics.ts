@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Toque em **Marcar todas lidas** para marcar tudo como lido, exceto o que ainda espera a sua resposta. Ou toque em **Limpar** e depois **Limpar tudo**: sai tudo, menos os convites para shows e as enquetes que ainda esperam sua resposta, e a lista diz o que fez, por exemplo **Removidas: 3. 2 ainda esperam sua resposta.**",
           ],
         },
-        { type: "p", text: "A página de detalhes de um convite para show mostra **Detalhes do evento**: data, **Horários** (montagem, passagem de som, início), **Local**, **Seu cachê** e qualquer **Conflito de agenda** com o seu calendário. Toque em **Vou** ou **Não posso ir** (a folha de resposta abre com essa opção já escolhida, para você pôr uma nota antes de enviar), ou em **Adicionar ao calendário**. As enquetes de ensaio têm **Votar nas datas**." },
+        { type: "p", text: "A página de detalhes de um convite para show mostra **Detalhes do evento**: data, **Horários** (montagem, passagem de som, início), **Local**, **Seu cachê** e qualquer **Conflito de agenda** com o seu calendário. Toque em **Vou** para responder com um toque (se você tiver outro evento no mesmo dia, a folha de resposta abre antes), em **Não posso ir** (a folha de resposta abre com essa opção já escolhida, para você pôr uma nota antes de enviar) ou em **Adicionar ao calendário**. As enquetes de ensaio têm **Votar nas datas**." },
         { type: "note", tone: "warning", text: "**Limpar todas as notificações?** remove os avisos da sua lista de vez. Não dá para desfazer. Convites e enquetes que você ainda precisa responder ficam." },
         { type: "note", tone: "privacy", text: "Um convite para show mostra só o seu cachê e quem mais está na formação, nunca os cachês dos outros." },
         { type: "p", text: "Uma notificação de outra banda pergunta antes se você quer trocar de banda ([[several-bands]])." },
@@ -1101,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Tudo: criar e editar shows, ensaios e orçamentos, definir cachês e pagamentos, editar setlists, importar músicas, convidar e remover membros, contratos, preços, estatísticas, dados da banda", "-"],
             ["**Membro**", "Ver o calendário da banda e a logística dos shows, responder a convites para shows, votar em enquetes, propor ensaios, conversar no chat, ver as setlists e o repertório, cuidar do próprio equipamento e das próprias notas, adicionar shows pessoais", "Os cachês dos outros, os totais dos orçamentos, as finanças da banda, os contratos"],
-            ["**Substituto**", "Responder aos pedidos das bandas que o chamam, ver os shows que vai tocar (data, horários, local, o seu cachê), pôr esses shows no seu calendário", "Qualquer outra coisa da banda"],
+            ["**Substituto**", "Responder aos pedidos das bandas que o chamam, ver os shows que vai tocar (data, horários, local, o seu cachê) e os ensaios marcados para eles, pôr os shows no seu calendário", "Qualquer outra coisa da banda"],
           ],
         },
         { type: "roles", rows: [
@@ -1416,7 +1416,7 @@ const basics: AreaText = {
   glossary: [
     { term: "Admin", definition: "Quem administra uma banda: cria shows e orçamentos, define cachês, edita setlists e gerencia os membros. Uma banda pode ter vários.", see: "roles-overview" },
     { term: "Membro", definition: "Um músico da banda. Vê o calendário, a logística e o próprio cachê, responde a convites e vota em enquetes.", see: "roles-overview" },
-    { term: "Substituto", definition: "Um músico de fora que uma banda chama para um único show. Vê só os shows para os quais foi chamado e o próprio cachê.", see: "roles-overview" },
+    { term: "Substituto", definition: "Um músico de fora que uma banda chama para um único show. Vê só os shows para os quais foi chamado, o próprio cachê e, depois de reservado, a setlist e os ensaios do show.", see: "roles-overview" },
     { term: "Agenda solo", definition: "Usar o BandWith sozinho, como calendário pessoal, sem banda.", see: "solo-and-band-mode" },
     { term: "Código de convite", definition: "Um código ou link de um admin de banda que permite entrar nessa banda.", see: "join-with-an-invite" },
     { term: "Acesso rápido", definition: "Entrar com Face ID, Touch ID ou impressão digital em vez da senha. Uma conta por dispositivo.", see: "quick-sign-in" },

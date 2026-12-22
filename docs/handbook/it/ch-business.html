@@ -607,6 +607,7 @@
   <ul>
     <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con le entrate e le uscite dell'anno sotto. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
+    <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
     <li>I riquadri contano i gig con data nell'anno; solo il grafico va per data di pagamento, quindi i due possono essere diversi.</li>
     <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</li>
     <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale. Niente parte mai da solo.</li>
@@ -670,14 +671,14 @@
   <p>Si apre <b class="ui">To-do lists</b> da Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, o dal pannello account. L'intestazione riporta <b class="ui">Workflows &amp; checklists</b>.</p>
   <ul>
     <li><b class="ui">Search to-do lists</b> per nome o descrizione.</li>
-    <li>Una scheda per lista con l'etichetta di categoria (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), il numero di attività e la descrizione. Le liste iniziali portano <b class="ui">Default</b>.</li>
+    <li>Una scheda per lista con l'etichetta di categoria (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), il numero di attività e la descrizione. Le liste iniziali portano <b class="ui">Default list</b>: non si possono eliminare, e un admin ne apre una e tocca <b class="ui">Edit a copy</b> per modificarne una copia.</li>
     <li>Toccando una lista si vedono le <b class="ui">Tasks ({count})</b> con le scadenze relative e le etichette <b class="ui">Required</b>, e <b class="ui">Use this list</b>.</li>
     <li><b class="ui">⋯</b> su una scheda: <b class="ui">Duplicate</b>, <b class="ui">Edit</b> e <b class="ui">Delete</b> (le liste iniziali non si possono eliminare).</li>
     <li>Senza liste: <b class="ui">New to-do list</b> o <b class="ui">Add starter lists</b> (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea, modifica, duplica, elimina e usa le liste, e modifica le attività sugli eventi.</div>
-    <div data-role="member">Apre To-do lists dal pannello account e le legge, senza <b class="ui">+</b>, <b class="ui">⋯</b> o <b class="ui">Use this list</b>. Sugli eventi può spuntare le attività, non aggiungerle, rinominarle o eliminarle.</div>
+    <div data-role="member">Apre To-do lists dal pannello account e le legge, senza <b class="ui">+</b>, <b class="ui">⋯</b> o <b class="ui">Use this list</b>: una riga sotto la lista dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi può spuntare le attività, non aggiungerle, rinominarle o eliminarle.</div>
     <div data-role="deputy">Nessuna lista di cose da fare.</div>
   </div>
   <aside class="note tip">Le liste iniziali sono scritte in inglese e mostrate nella lingua dell'app finché non vengono modificate.</aside>
@@ -693,7 +694,7 @@
     <li>Ripetere per ogni attività; ✕ ne rimuove una.</li>
     <li>Toccare <b class="ui">Create list ({count} tasks)</b>.</li>
   </ol>
-  <p>Un'attività rimasta nel campo al momento del salvataggio viene salvata anch'essa. Per modificare una lista: <b class="ui">⋯</b> &gt; <b class="ui">Edit</b> e <b class="ui">Save changes</b>; <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> la copia.</p>
+  <p>Un'attività rimasta nel campo al momento del salvataggio viene salvata anch'essa. Per modificare una lista: <b class="ui">⋯</b> &gt; <b class="ui">Edit</b> (o aprirla e toccare <b class="ui">Edit</b>): toccare il testo di un'attività per correggerlo, tenerla premuta e trascinarla per cambiare l'ordine (o mettere a fuoco la maniglia e usare le frecce), poi <b class="ui">Save changes</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> la copia.</p>
   <aside class="note warning"><b class="ui">Delete</b> elimina la lista per tutta la band; <b class="ui">Events already created keep their tasks.</b></aside>
   <p>Chiudere una lista con modifiche non salvate chiede prima conferma: <b class="ui">Save this list?</b> per una nuova, <b class="ui">Save your changes?</b> per una in modifica.</p>
 
@@ -713,12 +714,12 @@
   <h3 id="art-event-tasks" data-roles="admin,member">Spuntare le attività di un evento</h3>
   <ol class="steps">
     <li>Aprire il gig o la prova.</li>
-    <li>Scorrere fino a <b class="ui">TASKS</b>, che indica <b class="ui">{done} of {total} done</b> ed elenca ogni attività con <b class="ui">Due {date}</b>.</li>
+    <li>Scorrere fino a <b class="ui">TASKS</b>, che indica <b class="ui">{done} of {total} done</b> ed elenca ogni attività con chi la fa e <b class="ui">Due {date}</b>. Un'attività da una lista to-do segnata <b class="ui">Required</b> lo dice e resta in cima finché non è fatta.</li>
     <li>Toccare un'attività per spuntarla; toccarla di nuovo per togliere la spunta.</li>
   </ol>
   <p>Tutti i partecipanti all'evento vedono la stessa lista e le spunte si aggiornano per tutti. Le attività aperte contano nella prontezza dello spettacolo del gig, e il pannello account conta le attività in scadenza questa settimana e quelle scadute.</p>
   <p>Per aggiungere, rinominare o rimuovere attività, un admin modifica l'evento e ne cambia le attività (vedi <a data-ref="create-a-gig">Creare un gig</a>).</p>
-  <p>Le attività di un gig valgono per tutta la formazione; solo quelle delle prove possono essere assegnate a uno o più membri, nel modulo della prova.</p>
+  <p>Ogni attività, di un gig o di una prova, si può assegnare a uno o più membri con <b class="ui">Who does it?</b> sotto l'attività, nel modulo del nuovo gig o della nuova prova oppure in <b class="ui">EDIT</b> su <b class="ui">TASKS</b>. Vengono avvisati e vedono il proprio nome sull'attività.</p>
   <div class="roles">
     <div data-role="admin">Aggiunge, rinomina, rimuove e spunta le attività.</div>
     <div data-role="member">Spunta le attività dei propri eventi. Qualsiasi altra operazione viene rifiutata: <b class="ui">Only band admins can edit tasks; members can only mark them done</b>.</div>

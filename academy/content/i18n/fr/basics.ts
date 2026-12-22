@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer**, puis **Tout effacer** : tout part sauf les invitations à des concerts et les sondages qui attendent encore ta réponse, et la liste dit ce qu’elle a fait, par exemple **Supprimées : 3. 2 attendent encore ta réponse.**",
           ],
         },
-        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** ou **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer), ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
+        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** pour répondre en un geste (si tu as un autre événement le même jour, la feuille de réponse s’ouvre d’abord), **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer) ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
         { type: "note", tone: "warning", text: "**Effacer toutes les notifications ?** les retire définitivement de ta liste. C’est irréversible. Les invitations et sondages auxquels tu dois encore répondre restent." },
         { type: "note", tone: "privacy", text: "Une invitation de concert montre seulement ton propre cachet et qui d’autre fait partie du line-up, jamais leurs cachets." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
@@ -1101,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Tout : créer et modifier concerts, répétitions et devis, fixer cachets et paiements, modifier les setlists, importer des morceaux, inviter et retirer des membres, contrats, tarifs, statistiques, infos du groupe", "-"],
             ["**Membre**", "Voir le calendrier du groupe et la logistique des concerts, répondre aux invitations, voter aux sondages, proposer des répétitions, discuter, consulter les setlists et le répertoire, gérer son propre matériel et ses notes, ajouter des concerts perso", "Les cachets des autres, les totaux des devis, les finances du groupe, les contrats"],
-            ["**Remplaçant**", "Répondre aux demandes des groupes qui l’appellent, voir les concerts qu’il joue (date, horaires, lieu, son cachet), les ajouter à son calendrier", "Tout le reste du groupe"],
+            ["**Remplaçant**", "Répondre aux demandes des groupes qui l’appellent, voir les concerts qu’il joue (date, horaires, lieu, son cachet) et les répétitions prévues pour eux, ajouter les concerts à son calendrier", "Tout le reste du groupe"],
           ],
         },
         { type: "roles", rows: [
@@ -1416,7 +1416,7 @@ const basics: AreaText = {
   glossary: [
     { term: "Admin", definition: "Une personne qui dirige un groupe : crée les concerts et les devis, fixe les cachets, modifie les setlists et gère les membres. Un groupe peut en avoir plusieurs.", see: "roles-overview" },
     { term: "Membre", definition: "Un musicien du groupe. Voit le calendrier, la logistique et son propre cachet, répond aux invitations et vote aux sondages.", see: "roles-overview" },
-    { term: "Remplaçant", definition: "Un musicien extérieur qu’un groupe appelle pour un seul concert. Ne voit que les concerts qu’on lui demande de jouer et son propre cachet.", see: "roles-overview" },
+    { term: "Remplaçant", definition: "Un musicien extérieur qu’un groupe appelle pour un seul concert. Ne voit que les concerts qu’on lui demande de jouer, son propre cachet et, une fois engagé, la setlist et les répétitions du concert.", see: "roles-overview" },
     { term: "Agenda solo", definition: "Utiliser BandWith seul, comme calendrier personnel, sans groupe.", see: "solo-and-band-mode" },
     { term: "Code d’invitation", definition: "Un code ou un lien envoyé par un admin de groupe qui te permet de rejoindre ce groupe.", see: "join-with-an-invite" },
     { term: "Connexion rapide", definition: "Se connecter avec Face ID, Touch ID ou une empreinte au lieu du mot de passe. Un compte par appareil.", see: "quick-sign-in" },

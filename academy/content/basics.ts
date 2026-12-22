@@ -704,7 +704,7 @@ const basics: AreaModule = {
             "Tap **Mark all read** to mark everything as read except what still needs your answer. Or tap **Clear**, then **Clear all**: everything goes except gig invitations and polls that still need your answer, and the inbox says what it did, for example **3 cleared. 2 still need your answer.**",
           ],
         },
-        { type: "p", text: "A gig invitation's detail page shows **Event specifications**: date, **Timings** (load-in, soundcheck, start), **Venue**, **Your fee** and any **Schedule conflict** with your calendar. Tap **Going** or **Can't make it** (it opens the RSVP sheet with that answer chosen, for a note before you send), or **Add to calendar**. Rehearsal polls have **Vote on dates**." },
+        { type: "p", text: "A gig invitation's detail page shows **Event specifications**: date, **Timings** (load-in, soundcheck, start), **Venue**, **Your fee** and any **Schedule conflict** with your calendar. Tap **Going** to answer in one tap (if another event of yours is on the same day, the RSVP sheet opens first), or **Can't make it** (it opens the RSVP sheet with that answer chosen, for a note before you send), or **Add to calendar**. Rehearsal polls have **Vote on dates**." },
         { type: "note", tone: "warning", text: "**Clear all notifications?** removes them from your list for good. You can't undo this. Invitations and polls you still have to answer stay." },
         { type: "note", tone: "privacy", text: "A gig invitation shows only your own fee and who else is on the lineup, never their fees." },
         { type: "p", text: "A notification from another band asks whether to switch band first ([[several-bands]])." },
@@ -1095,7 +1095,7 @@ const basics: AreaModule = {
           rows: [
             ["**Admin**", "Everything: create and edit gigs, rehearsals and quotes, set fees and payouts, edit setlists, import songs, invite and remove members, contracts, pricing, analytics, band details", "-"],
             ["**Member**", "See the band calendar and gig logistics, answer gig invites, vote in polls, propose rehearsals, chat, view setlists and the repertoire, keep their own gear and notes, add personal gigs", "Other people's fees, quote totals, band finances, contracts"],
-            ["**Sub**", "Answer requests from bands that call them, see the gigs they play (date, times, venue, their fee), add them to their calendar", "Anything else of the band"],
+            ["**Sub**", "Answer requests from bands that call them, see the gigs they play (date, times, venue, their fee) and the rehearsals made for them, add the gigs to their calendar", "Anything else of the band"],
           ],
         },
         { type: "roles", rows: [
@@ -1410,7 +1410,7 @@ const basics: AreaModule = {
   glossary: [
     { term: "Admin", definition: "A person who runs a band: creates gigs and quotes, sets fees, edits setlists and manages members. A band can have several.", see: "roles-overview" },
     { term: "Member", definition: "A musician in the band. Sees the calendar, logistics and their own fee, answers invites and votes in polls.", see: "roles-overview" },
-    { term: "Sub", definition: "An outside player a band calls for a single gig. Sees only the gigs they are asked to play and their own fee.", see: "roles-overview" },
+    { term: "Sub", definition: "An outside player a band calls for a single gig. Sees only the gigs they are asked to play, their own fee and, once booked, the gig’s setlist and rehearsals.", see: "roles-overview" },
     { term: "Solo schedule", definition: "Using BandWith on your own, as a personal calendar, without a band.", see: "solo-and-band-mode" },
     { term: "Invite code", definition: "A code or link from a band admin that lets you join that band.", see: "join-with-an-invite" },
     { term: "Quick sign-in", definition: "Signing in with Face ID, Touch ID or a fingerprint instead of your password. One account per device.", see: "quick-sign-in" },
