@@ -203,6 +203,8 @@ test('284: a date restored later, the sub who was told it was off is listed to h
   const on = tellSheet(app, ON);
   await expect(on).toBeVisible();
   await expect(on.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  // No notice over it: the sheet itself says the date is on again.
+  await expect(app.page.getByText(app.t('Rehearsal date restored'))).toHaveCount(0);
   await app.check('restored date: who to tell');
   await shot(app, '284-back');
 });

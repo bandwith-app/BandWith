@@ -4,7 +4,7 @@
  * AuthenticatedApp), opened by whoever saved the change. A second change while
  * the sheet is open waits for its turn, never replaces it.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { showAppToast } from '@/lib/appToast';
 import { ACTION_TOAST_MS } from '@/app/hooks/useSaveToast';
@@ -231,6 +231,24 @@ const subscribe = (l: () => void) => {
 
 export const currentRehearsalTell = (): RehearsalTell | null => queue[0] ?? null;
 export const useRehearsalTell = (): RehearsalTell | null => useSyncExternalStore(subscribe, currentRehearsalTell, () => null);
+
+/**
+ * True while no notice is to be drawn: a "Tell …" sheet opened by a restore
+ * or a move says what happened itself, and a notice would cover it. The
+ * success notice goes; an error waits for the sheet to close. The sheet still
+ * opens at once, so nothing is lost if the app is closed.
+ */
+export function useNoNoticeOverTell(
+  tell: RehearsalTell | null,
+  toast: { message: string; type: 'success' | 'error' | 'info' } | null,
+  clear: (none: null) => void,
+): boolean {
+  const covers = tell?.what === 'restored' || tell?.what === 'moved';
+  useEffect(() => {
+    if (covers && toast && toast.type !== 'error') clear(null);
+  }, [covers, toast, clear]);
+  return covers;
+}
 
 /** Tests only. */
 export function clearRehearsalTellForTests(): void {

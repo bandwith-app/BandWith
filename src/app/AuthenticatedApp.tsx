@@ -1,5 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
-import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useRehearsalTell } from '@/lib/rehearsalTell';
+import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
@@ -634,6 +634,7 @@ export default function AuthenticatedApp() {
   const [answerToasts] = useState(() => new WeakSet<object>());
   // 284: the rehearsal's subs who could not be emailed: the message is ready.
   const rehearsalTell = useRehearsalTell();
+  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -6662,7 +6663,7 @@ export default function AuthenticatedApp() {
       {(['status', 'alert'] as const).map((region) => (
       <div key={region} role={region} aria-live={region === 'alert' ? 'assertive' : 'polite'} data-bw-toast-live={region}>
       <AnimatePresence>
-        {saveToast && (saveToast.type === 'error') === (region === 'alert') && (
+        {saveToast && !noNotice && (saveToast.type === 'error') === (region === 'alert') && (
           saveToast.minimal ? (
             <motion.div key="layer-1"
               initial={{ opacity: 0, y: 16 * toastRise, scale: 0.95 }}
