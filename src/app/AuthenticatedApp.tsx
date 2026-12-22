@@ -90,11 +90,12 @@ import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
 import { BandFilesPage } from "@/app/components/band/BandFilesPage";
-import { useToPractisePage } from "@/lib/toPractisePage";
+import { closeBandFiles } from "@/lib/bandFilesPage";
+import { closeToPractise, useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
-import { openSongSuggestions, closeSongSuggestions } from "@/lib/services/songSuggestions";
+import { openSongSuggestions, closeSongSuggestions, closeSuggestChange } from "@/lib/services/songSuggestions";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -1857,6 +1858,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
+        // Again after the read: a form may have been started meanwhile.
+        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve));
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
           // (a lyrics correction) leaves with its section, so nothing covers the notice.
@@ -2833,6 +2836,15 @@ export default function AuthenticatedApp() {
     setSelectedNotifications(inboxOn ? collapseInbox(inboxNotificationsRef.current || []) : []);
   };
 
+  // Its list comes to the front with nothing on it (a notice opened by its push stood on a
+  // second Inbox, or the app had just started): the items there are, never a false "none" (#736 review).
+  const inboxListInFront = nav.top.hub?.id === 'inbox' && !nav.top.detail && !nav.top.over;
+  const refillInboxList = useRef(keepInboxList);
+  refillInboxList.current = keepInboxList;
+  useEffect(() => {
+    if (inboxListInFront) refillInboxList.current();
+  }, [inboxListInFront]);
+
   const toggleIdentity = () => {
     // The Settings item: a fresh Settings hub over the tab, with everything
     // else closed (the Inbox, a page opened from Settings, Calendar's
@@ -3178,6 +3190,13 @@ export default function AuthenticatedApp() {
     }
     setEditingLinkedQuote(null);
     setSharingQuote(null);
+    // Pages mounted once over the whole app, outside the navigation model (#736 review):
+    // left open they would cover what opens now.
+    closeToPractise();
+    closeBandFiles();
+    closeLyrics();
+    closeChordEditor();
+    closeSuggestChange();
     window.dispatchEvent(new Event('bw:close-event-search'));
     // Local layers of screens (a help sheet, the song viewer…): useCloseOnNavigate.
     emitNavigate(nav.lit);

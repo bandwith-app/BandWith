@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, escapeRe, SEED, systemBack } from '../support/flows';
 import { openHub } from '../support/hub';
 import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
 import type { Locator } from '@playwright/test';
@@ -276,6 +276,21 @@ test('"We couldn’t email Noa": the push opens the notice over a page opened fr
   await tapPush(app);
   await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
   await shot(app, 'sub-not-emailed-over-page');
+});
+
+test('"We couldn’t email Noa": the push opens the notice over To practice; Back shows the Inbox, never empty @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await app.page.getByTestId('to-practise-see-all').filter({ visible: true }).first().click();
+  const practice = app.page.getByRole('dialog', { name: app.t('To practice'), exact: true });
+  await expect(practice).toBeVisible();
+  await tapPush(app);
+  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await expect(practice).toBeHidden();
+  await shot(app, 'sub-not-emailed-over-practice');
+  await systemBack(app);
+  await app.settle();
+  await expect(app.page.getByText('We couldn’t email Noa B.').filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('No notifications yet')).filter({ visible: true })).toHaveCount(0);
 });
 
 test('"We couldn’t email Noa": no signal on a gig opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
