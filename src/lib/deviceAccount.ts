@@ -31,6 +31,12 @@ export function setDeviceAccount(userId: string | null | undefined): void {
 /** Changes with every account change: read it before asking, compare it when the answer comes. */
 export const accountEpoch = (): number => epoch;
 
+/** For work that waits for an answer: true while the account is the one that was in when this was called. */
+export const sameAccount = (): (() => boolean) => {
+  const asked = epoch;
+  return () => epoch === asked;
+};
+
 /** False once `userId` has signed out or another account is in. True while the account isn't known yet. */
 export const isDeviceAccount = (userId: string | null | undefined): boolean =>
   account === undefined || (!!userId && userId === account);

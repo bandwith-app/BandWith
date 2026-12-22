@@ -9,7 +9,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { showAppToast } from '@/lib/appToast';
 import { clockLabel } from '@/lib/clock';
-import { accountEpoch, onDeviceAccountLeaves } from '@/lib/deviceAccount';
+import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { intlLocale, t } from '@/lib/i18n';
 import { rehearsalSubsNotEmailed, type SubToWrite } from '@/lib/services/rehearsalSubs';
 
@@ -73,11 +73,6 @@ onDeviceAccountLeaves(() => {
   pending.clear();
   emit();
 });
-/** True while the account is the one that was in when this was called. */
-const sameAccount = (): (() => boolean) => {
-  const epoch = accountEpoch();
-  return () => accountEpoch() === epoch;
-};
 
 /** Opens the sheet with these subs; the band's and the gig's names are read here. */
 export async function openRehearsalTell(o: {

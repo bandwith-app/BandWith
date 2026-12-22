@@ -1,6 +1,7 @@
 import React from 'react';
 import { latestSubEmails, listDeputyRequests } from '@/lib/services/deputies';
 import { getEvent } from '@/lib/services/events';
+import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { dateName, t } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { useNavOptional, useWaitsBehind } from '@/app/nav/useNav';
@@ -25,6 +26,12 @@ let armed: Pending | null = null;
 let show: ((p: Pending) => void) | null = null;
 let isOn: ((eventId: string) => void) | null = null;
 
+// The subs' names and private links are for the account that asked: the sheets on screen go with
+// it (AuthenticatedApp is mounted again), and a check still under way opens nothing for the next one.
+onDeviceAccountLeaves(() => {
+  armed = null;
+});
+
 /** The gig is on again: an "it is off" message still waiting is not true any more (of a residency ended early: that night's). */
 const withoutOff = (queue: Pending[], eventId: string): Pending[] =>
   queue.flatMap((p) => {
@@ -45,8 +52,9 @@ export async function fireTellAfterDelete(eventId: string): Promise<void> {
   const pending = armed;
   if (!pending || pending.eventId !== eventId) return;
   armed = null;
+  const same = sameAccount();
   const subs = await notEmailed(pending.subs);
-  if (subs.length > 0) show?.({ ...pending, subs });
+  if (subs.length > 0 && same()) show?.({ ...pending, subs });
 }
 
 /**
@@ -57,12 +65,13 @@ export async function fireTellAfterDelete(eventId: string): Promise<void> {
  */
 export type SubsTold = 'none' | 'asked' | 'unread';
 export async function readSubsBeforeCancel(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {
+  const same = sameAccount();
   const requests = await listDeputyRequests(ctx.eventId);
   const subs = requests.error ? null : await subsToTell(ctx.bandId, requests.data, 'called_off');
   return async () => {
     if (!subs || subs.error) return 'unread';
     const list = await subsNotEmailed(subs);
-    if (list.length === 0) return 'none';
+    if (list.length === 0 || !same()) return 'none';
     show?.({ eventId: ctx.eventId, ctx, subs: list });
     return 'asked';
   };
@@ -100,6 +109,7 @@ export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() =
  * day and place from, so they are read. Not read: its subs can't be asked for either.
  */
 export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (bandId: string) => string | undefined): Promise<() => Promise<SubsTold>> {
+  const same = sameAccount();
   const { data: gig } = await getEvent(eventId);
   if (!gig?.band_id) return async () => {
     isOn?.(eventId);
@@ -119,14 +129,14 @@ export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (ban
     loadInLabel: gig.load_in_time ? formatTime12(gig.load_in_time) : null,
     venue: [venue, gig.venue_city].filter(Boolean).join(', ') || null,
     venueFull: [venue, gig.venue_address, gig.venue_city].filter(Boolean).join(', ') || null,
-  });
+  }, same);
 }
-export async function readSubsBeforeBackOn(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {
+export async function readSubsBeforeBackOn(ctx: DeputyRequestContext, same = sameAccount()): Promise<() => Promise<SubsTold>> {
   const notTold = await subsNotToldBackOn(ctx);
   return async () => {
     const list = await notTold();
     if (!list) return 'unread';
-    if (list.length === 0) return 'none';
+    if (list.length === 0 || !same()) return 'none';
     show?.({ eventId: ctx.eventId, ctx, subs: list, reason: 'back_on' });
     return 'asked';
   };
@@ -155,10 +165,12 @@ export async function subsOfNightsOff(
 
 /**
  * Lists `subs` for the admin to tell, over whatever page is on screen: kept here, above the
- * screen that asks (a residency), which may close before the message is sent.
+ * screen that asks (a residency), which may close before the message is sent. `same`: sameAccount()
+ * taken before the subs were read.
  */
-export const tellSubsNow = (told: { ctx: DeputyRequestContext; subs: SubToTell[]; reason?: TellReason }): void =>
-  show?.({ eventId: told.ctx.eventId, ...told });
+export const tellSubsNow = ({ same, ...told }: { ctx: DeputyRequestContext; subs: SubToTell[]; reason?: TellReason; same: () => boolean }): void => {
+  if (same()) show?.({ eventId: told.ctx.eventId, ...told });
+};
 
 /** `front`: see useWaitsBehind. A second message waits for its turn, never replaces the first. */
 export const TellAfterDeleteHost: React.FC<{ front?: boolean }> = ({ front }) => {
