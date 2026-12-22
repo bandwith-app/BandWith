@@ -220,3 +220,17 @@ describe('298: a changed gig, and the subs our email already tells', () => {
     expect(savedAndEmailed('Event updated!', [ivoToTell(), samToTell], t)).toBe('Event updated! We’re emailing 2 subs about the change.');
   });
 });
+
+describe('A rehearsal changed (review of train 1)', () => {
+  it('says "We didn’t email" only when we know it', () => {
+    const at = { ...ctx, rehearsal: true };
+    const ada = { ...sam, id: 'd4', name: 'Ada Park', email: 'ada@example.com' };
+    const show = (sub: SubToTell) => render(<TellSubsSheet open onClose={() => {}} ctx={at} subs={[sub]} />);
+    // Our emails could not be read: one may be on its way.
+    const { unmount } = show({ deputy: ada, request: req({ id: 'r4' }) });
+    expect(screen.getByText(`${ada.name} has no account. Send them the change.`)).toBeTruthy();
+    unmount();
+    show({ deputy: ada, request: req({ id: 'r4' }), notEmailed: true });
+    expect(screen.getByText(`We didn’t email ${ada.name}. Send them the change.`)).toBeTruthy();
+  });
+});
