@@ -85,3 +85,17 @@ describe('298 (M5): whether the pop-up asks', () => {
     expect(await inv.invitePrompt('jazz', 'marta')).toBe('ask');
   });
 });
+
+describe('re-review of #734, low 3: the same answer given again', () => {
+  const kept = async () => (await r.pendingRsvps()).map((p) => [p.status, p.note ?? null]);
+  const answer = (status: string, note?: string) => q.enqueueMutation('rsvp', { eventId: 'jazz', membershipId: 'm1', status, ...(note ? { note } : {}) });
+  it('keeps the note written with it; another answer or a new note replaces it', async () => {
+    await answer('confirmed', 'I arrive at 8');
+    await answer('confirmed');
+    expect(await kept()).toEqual([['confirmed', 'I arrive at 8']]);
+    await answer('confirmed', 'At 9, sorry');
+    expect(await kept()).toEqual([['confirmed', 'At 9, sorry']]);
+    await answer('declined');
+    expect(await kept()).toEqual([['declined', null]]);
+  });
+});

@@ -249,6 +249,12 @@ export function unreadPollNotificationIds(
     .map((n) => n.id);
 }
 
+/** The note a member wrote with an answer (yes, no, dropped out) or added to it later, if this notice carries one. */
+export function answerNote(data?: Record<string, unknown> | null): string | undefined {
+  const answer = ['declined', 'confirmed', 'dropout'].includes(String(data?.response)) || data?.kind === 'answer_note';
+  return answer ? str(data?.note)?.trim() || undefined : undefined;
+}
+
 /**
  * Codex audit 12-17 (05 #5): a member's note with an answer. The app writes it
  * in the body, but in the five other languages the server puts the translated
@@ -256,7 +262,7 @@ export function unreadPollNotificationIds(
  */
 export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
   const text = body ?? '';
-  const note = ['declined', 'confirmed', 'dropout'].includes(String(data?.response)) ? str(data?.note)?.trim() : undefined;
+  const note = answerNote(data);
   if (!note || text.includes(note)) return text;
   return text ? `${text}\n“${note}”` : `“${note}”`;
 }

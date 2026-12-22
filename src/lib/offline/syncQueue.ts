@@ -414,6 +414,11 @@ export const enqueueMutation = async (
       // The answer the server had before the first of them, not the one shown since (rev4 #5): what
       // shows again if this one is never written.
       if (same.length > 0) newMutation.payload = { ...newMutation.payload, previousStatus: same[0].payload?.previousStatus };
+      // The same answer again, with no new note: the one written before still goes with it (case 116).
+      const last = same[same.length - 1]?.payload;
+      if (last?.note && !newMutation.payload?.note && last.status === payload?.status) {
+        newMutation.payload = { ...newMutation.payload, note: last.note };
+      }
       const replaced = (m: OfflineMutation) =>
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));

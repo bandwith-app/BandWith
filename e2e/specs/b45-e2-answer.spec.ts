@@ -141,6 +141,36 @@ test.describe('member', () => {
     await shot(app, '77-offline-refused');
   });
 
+  test('77: a yes refused while its chat is in front: Back asks again @smoke', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      const ev = db.events.find((e) => e.title === SEED.wedding)!;
+      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
+      db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
+    });
+    await app.page.reload();
+    await app.settle();
+    await openEvent(app, SEED.wedding);
+    const accept = app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true });
+    await expect(accept).toBeVisible();
+    await app.page.context().setOffline(true);
+    await accept.click();
+    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toBeVisible();
+    await eventDetail(app).getByRole('button', { name: app.t('EVENT CHAT') }).filter({ visible: true }).first().click();
+    await app.settle();
+    await app.page.evaluate((title) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+      const ev = db.events.find((e) => e.title === title)!;
+      ev.event_date = '2027-03-06';
+      ev.date = '2027-03-06';
+    }, SEED.wedding);
+    await app.page.context().setOffline(false);
+    await expect(app.page.getByText(app.t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: SEED.wedding })).first()).toBeVisible({ timeout: 20_000 });
+    if (!(await accept.isVisible())) await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+    await expect(accept, 'asked again, not a green "Going"').toBeVisible();
+    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toHaveCount(0);
+    await shot(app, '77-chat-refused');
+  });
+
   test('90: Home names the band of a possible gig @smoke', async ({ app }) => {
     await app.tab('Home');
     const hold = app.page.locator('[data-turn="hold"]').filter({ visible: true }).first();

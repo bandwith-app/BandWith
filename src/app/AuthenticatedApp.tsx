@@ -570,8 +570,10 @@ export default function AuthenticatedApp() {
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
   // An invite answer on its way from the gig page (Dec 20 feedback 271).
   const rsvpSendingRef = useRef(false);
+  // The gig under its chat is still the open one: Back shows it, with the answer as it is by then
+  // (re-review of #734, M1).
   const { isCurrent: isOpenEvent, markCurrent: markOpenEvent } = useCurrentKey(
-    selectedEvent ? eventKeyOf(selectedEvent) : null,
+    openEventLayer ? eventKeyOf(openEventLayer) : null,
   );
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
   const [createEventType, setCreateEventType] = useState<CreateEventType>(null);
@@ -724,7 +726,7 @@ export default function AuthenticatedApp() {
     // …and the answer before each one dropped shows again, even if the lineup can't be read now (rev3 #7).
     setEventMembersMap((prev) => rollBackUnsentAnswers(prev, dropped, user?.id));
     // The open gig page too, however many were dropped: no "Going" nobody received.
-    const pageBack = pageAnswerAfterDropped(dropped, selectedEvent?.eventId);
+    const pageBack = pageAnswerAfterDropped(dropped, openEventLayer?.eventId);
     if (pageBack) {
       setSelectedEventMembership((m) => (m ? { ...m, status: pageBack } : m));
       setRsvpWaiting(null);
@@ -747,7 +749,6 @@ export default function AuthenticatedApp() {
         type: 'error',
         duration: 10000,
       });
-      setRsvpWaiting(null);
       setMembersRefreshKey((k) => k + 1);
       refetchEvents();
       return;
@@ -785,7 +786,8 @@ export default function AuthenticatedApp() {
       const resend = () => Promise.all(failed.map((r) => tellAdminsOfAnswer(r)));
       sayAnswerDone(failed.map(() => ({ kind: 'failed' as const })), failed.length === 1 ? answerDoneText(failed[0].status, failed[0].previousStatus) : t('Done. The band’s admins were told.'), failed[0].bandId, resend);
     });
-    setRsvpWaiting(null);
+    // Only its own answer: another gig's may have gone while this one still waits.
+    if (sent.some((r) => r.eventId === openEventLayer?.eventId)) setRsvpWaiting(null);
     setMembersRefreshKey((k) => k + 1);
   }, (rows) => {
     // The user's own answers as the server has them after the replay (Codex rev4 of #703 #4 #5):
@@ -795,7 +797,7 @@ export default function AuthenticatedApp() {
     void pendingRsvps().catch(() => [] as QueuedRsvp[]).then((waiting) => {
       const busy = waiting.map((w) => w.eventId);
       setEventMembersMap((prev) => withServerAnswers(prev, rows, me, busy));
-      const open = selectedEvent?.eventId;
+      const open = openEventLayer?.eventId;
       const onPage = pageAnswerFromServer(rows, open, busy);
       if (onPage && isOpenEvent(open)) setSelectedEventMembership((m) => (m ? { ...m, status: onPage } : m));
       setOptimisticallyHiddenEventIds((prev) => unhideServerAnswered(prev, rows, busy));

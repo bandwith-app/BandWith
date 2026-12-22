@@ -29,7 +29,7 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
-import { isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
+import { answerNote, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SubNotEmailedActions, isSubNotEmailed } from './SubNotEmailedActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
@@ -674,6 +674,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 : i === pinned.length + sending.length && others.length > 0 ? t('Other notifications')
                                   : null;
                         const waiting = waitingOf(notif);
+                        const memberNote = answerNote(notif.data);
                         const isRead = notif.read;
                         const meta = getNotificationMeta(notif.type, notif.data);
                         const IconComponent = meta.icon;
@@ -694,7 +695,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                 // Everything else that belongs to a screen opens it
                                 // directly; the rest shows its detail page.
                                 // Case 76: a new date after a no is answered here ("I can play").
-                                if (notif.type !== 'event_invite' && !isDateReask(notif) && onNavigate && notificationTarget(notif.type, notif.data)) {
+                                // A note with an answer is read in full on its page, which leads to the gig (case 116).
+                                if (notif.type !== 'event_invite' && !isDateReask(notif) && !memberNote && onNavigate && notificationTarget(notif.type, notif.data)) {
                                   onNavigate(notif);
                                   return;
                                 }
@@ -719,7 +721,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                     {t('Your answer: {answer}', { answer: waiting === 'confirmed' ? t('Going') : t("Can't make it") })}
                                   </span>
                                 ) : (
-                                  shownBody(notif) && <span className="bw-body-sm text-muted-foreground line-clamp-2">{shownBody(notif)}</span>
+                                  memberNote
+                                    // The note first: under the two lines of "… dropped out of …" it was cut (case 116).
+                                    ? <span className="bw-body-sm text-foreground line-clamp-2" data-testid="inbox-note">{`“${memberNote}”`}</span>
+                                    : shownBody(notif) && <span className="bw-body-sm text-muted-foreground line-clamp-2">{shownBody(notif)}</span>
                                 )}
                               </span>
                               {!isRead && (
