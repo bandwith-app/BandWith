@@ -928,7 +928,8 @@ const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; c
       zIndex={170}
       portal
       footer={
-        <div className="flex flex-col gap-2">
+        // Side by side where they fit (a phone on its side): the lyrics to compare keep their room.
+        <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_18rem]">
           <PillButton onClick={onKeep} disabled={busy}>{t('Keep the song as it is now')}</PillButton>
           <PillButton variant="outline" onClick={onUse} loading={busy}>
             {edited ? t('Use your version') : t('Use the suggestion')}
