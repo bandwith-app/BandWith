@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { EventMark, type EventKind } from '@/app/components/bw';
 import { ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { money } from '@/lib/currency';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { useRailSnapshot } from '@/lib/railActions';
+import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import type { EventItem } from '@/app/data/events';
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, DeckHeading, ModeEmpty, dayLabel, clockText, daysFromToday, relativeDays } from './shared';
@@ -99,6 +101,28 @@ const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boo
   onOpen,
 }) => {
   const t = useT();
+  // The clock and Wi-Fi sit on the poster: they take its text's tone. A full-screen page over Home
+  // (Home stays mounted under it) gives them back to the theme, and so does a hub: the desk steps
+  // aside for it (display: none in index.css), which leaves the poster with no size.
+  const { fullScreen } = useRailSnapshot();
+  const posterRef = useRef<HTMLElement>(null);
+  const [aside, setAside] = useState(false);
+  const hasGig = !!gig;
+  useEffect(() => {
+    const el = posterRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => setAside(el.getClientRects().length === 0));
+    seen.observe(el);
+    return () => {
+      seen.disconnect();
+      setAside(false);
+    };
+  }, [hasGig]);
+  const posterFg = gig && !fullScreen && !aside ? `var(--accent-${gig.kind ?? 'gig'}-fg)` : null;
+  useEffect(() => {
+    if (!posterFg) return;
+    return setStatusBarTone(toneForForeground(posterFg));
+  }, [posterFg]);
   if (!gig) {
     return (
       <div className="bw-fold-pad min-h-full flex items-center">
@@ -122,6 +146,7 @@ const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boo
   return (
     // Hero card, edge to edge (Figma: hero cards run to the Display's edges).
     <article
+      ref={posterRef}
       className="bw-fold-hero relative min-h-full flex flex-col"
       style={{ backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
       aria-label={kind === 'rehearsal' ? t('Next rehearsal: {title}', { title: gig.title }) : t('Next gig: {title}', { title: gig.title })}
