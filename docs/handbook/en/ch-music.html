@@ -117,7 +117,7 @@
   <table class="grid">
     <thead><tr><th>Item</th><th>What it does</th><th>Who</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Suggest a change</b></td><td>Sends a correction, a new key, tempo or length, or a note to the admin. The same button sits beside the chips.</td><td>Members</td></tr>
+      <tr><td><b class="ui">Suggest a change</b></td><td>Sends a correction, a new key, tempo or length, or a note to the admin. The same button is at the bottom of the page where it fits.</td><td>Members</td></tr>
       <tr><td><b class="ui">Mark as ready</b></td><td>Sets the status to Ready.</td><td>Admins, when the song is not Ready</td></tr>
       <tr><td><b class="ui">Approve · learning</b></td><td>Approves a suggested song and sets it to Learning.</td><td>Admins, on a Suggested song</td></tr>
       <tr><td><b class="ui">Back to learning</b></td><td>Moves a Ready song back to Learning.</td><td>Admins, on a Ready song</td></tr>
@@ -208,6 +208,7 @@
     <li>The text size is kept on this device and shared with Live.</li>
   </ul>
   <p>If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see <b class="ui">Edit chords</b> there.</p>
+  <p>Opened with <b class="ui">Practice</b>, the recording's player sits at the bottom of the reader: <b class="ui">Stop</b> goes back to 0:00 and the player stays; the X (<b class="ui">Close the player</b>) closes it. A song with a BPM and no recording counts you in with a strip at the top, at the tempo the song starts at: choose <b class="ui">Count-in off</b>, <b class="ui">1 bar</b> or <b class="ui">2 bars</b>, and <b class="ui">Sound</b> and <b class="ui">Vibration</b> on this device. Practicing a setlist, the header says where you are (for example “2 of 3 · Rooftop set”), with <b class="ui">Previous song</b> and <b class="ui">Next song</b>, and the next song starts by itself. A song with an uploaded chart has a <b class="ui">Score</b> view (<b class="ui">Open the score</b> if your device can't show the PDF in the page). A song with only a YouTube link shows the video small above the lyrics (<b class="ui">Open in YouTube</b> if it won't play); a Spotify track plays in its own player. From <b class="ui">To practice</b> the reader opens at once: with no internet it shows the copy kept on this device, marked <b class="ui">Offline copy</b>.</p>
   <div class="devnote" data-devices="duoLaptop">The song fills the top half (the Display) and the reader's controls move to the bottom half (the Deck). The top never folds there.</div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">The reader opens in the second pane, beside the Repertoire.</div>
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>The song reader with the Lyrics, Chords and Structure tabs.</figcaption></figure>
@@ -345,37 +346,41 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-picker@phone (integrated pass) -->
 
   <h3 id="art-who-sings-what" data-roles="admin">Say who sings what</h3>
-  <p>Give each voice part to the members who sing it, for every gig or only for one setlist.</p>
+  <p>Give each singer a color, their part and the lines they sing, for every gig or only for one setlist.</p>
   <ol class="steps">
     <li>Open a song that has voice parts: in the song reader, or in Live.</li>
-    <li>In the legend at the top of the lyrics, tap <b class="ui">Who sings what</b>.</li>
-    <li>Under each part, tap the members who sing it. Tap a name again to take it off.</li>
+    <li>In the legend at the top of the lyrics, tap <b class="ui">Who sings what</b>. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.</li>
+    <li>To add a singer, tap <b class="ui">Add a voice</b>, tap a member, type their part in <b class="ui">Their part</b>, for example “Harmony above”, and tap <b class="ui">Add</b>. A song can have as many voices as it needs.</li>
+    <li>Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.</li>
     <li>On a gig, pick <b class="ui">Every gig</b> to save it on the song, or <b class="ui">This gig only</b> for this setlist, for example when a sub sings.</li>
     <li>Tap <b class="ui">Save</b>.</li>
   </ol>
   <ul>
-    <li>The first time, the parts are filled in from each member's instrument: “Backing vocals” goes to Backing, “Lead vocals” to Lead.</li>
+    <li>The first time, the singers are filled in from each member's instrument: “Backing vocals” goes to Backing, “Lead vocals” to Lead.</li>
+    <li>A line you don't give to anyone goes to the singers of its part. Lines everyone sings show <b class="ui">Everyone</b>.</li>
+    <li>To take a singer off, tap the cross beside their name.</li>
     <li>To go back to the song's own parts on a gig, open <b class="ui">This gig only</b> and tap <b class="ui">Use the song’s parts</b>.</li>
-    <li>The names show in the legend, and each singer sees their own part highlighted (see <a data-ref="highlight-my-part">Highlight your own part</a>).</li>
+    <li>In the lyrics, each line shows its singer's name in their color, and each singer can keep only their own lines bright (see <a data-ref="highlight-my-part">See only your part</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Says who sings what, for the song or for one gig.</div>
-    <div data-role="member">Sees the names in the legend. Can't change them.</div>
+    <div data-role="member">Sees the names in the legend and next to each line. Can't change them.</div>
   </div>
   <!-- SCREENSHOT PLACEHOLDER: who-sings-what@phone (integrated pass) -->
 
-  <h3 id="art-highlight-my-part" data-roles="admin,member">Highlight your own part</h3>
-  <p>Keep the lines you sing bright and dim the others a little, on your own device.</p>
+  <h3 id="art-highlight-my-part" data-roles="admin,member">See only your part</h3>
+  <p>Choose Everyone to see every line alike, or My part to keep your lines bright and dim the others a little, on your own device.</p>
   <ol class="steps">
-    <li>Open a song with voice parts in the reader, Live.</li>
-    <li><b class="ui">Highlight my part</b> in the legend is on: your lines stay bright and the others are dimmed a little.</li>
-    <li>The first time, a hint says that the lines you don't sing are dimmed. Tap <b class="ui">Got it</b>.</li>
-    <li>To see every line the same, tap <b class="ui">Highlight my part</b> to turn it off; tap it again to turn it back on.</li>
+    <li>Open a song with voice parts in the song reader, or in Live.</li>
+    <li><b class="ui">My part</b> in the legend is on: your lines stay bright and the others are dimmed a little.</li>
+    <li>The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap <b class="ui">Got it</b>.</li>
+    <li>To see every line the same, tap <b class="ui">Everyone</b>; tap <b class="ui">My part</b> to dim the others again.</li>
   </ol>
   <ul>
     <li>Your part comes from <b class="ui">Who sings what</b>. If nothing is set there, from your instrument in the band: with “Backing vocals” you see Backing highlighted.</li>
+    <li>Once the song says who sings what, each line starts with its singer's name in their color, with <b class="ui">Everyone</b> and with <b class="ui">My part</b>.</li>
     <li>Lines everyone sings (<b class="ui">All</b>) always stay bright.</li>
-    <li>The switch shows only when the song has a part for you. It is kept on this device and applies to every song.</li>
+    <li><b class="ui">Everyone</b> and <b class="ui">My part</b> show only when you sing in the song. The choice is kept on this device and applies to every song.</li>
   </ul>
 
   <h2>Import, listen and annotate</h2>
@@ -478,11 +483,11 @@
     <div data-role="member">Doesn't see these buttons.</div>
   </div>
 
-  <h3 id="art-play-a-song-recording" data-roles="admin,member">Play a recording, open a chart or a link</h3>
+  <h3 id="art-play-a-song-recording" data-roles="admin,member">Play a recording, open a score or a link</h3>
   <ol class="steps">
     <li>In the Repertoire, tap the round <b class="ui">Play</b> button on a song row, or tap the song and tap <b class="ui">Play the recording</b> on the <b class="ui">Audio &amp; files</b> tab.</li>
-    <li>A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use <b class="ui">Pause</b>, <b class="ui">Play</b> and <b class="ui">Stop</b> there, and <b class="ui">Lyrics</b> to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. While it plays, the screen stays on.</li>
-    <li>A Spotify or YouTube link opens outside the app.</li>
+    <li>A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use <b class="ui">Pause</b>, <b class="ui">Play</b> and <b class="ui">Stop</b> there, and <b class="ui">Lyrics</b> to open the song reader. Stop goes back to the start and the player stays; the X closes it. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. While it plays, the screen stays on.</li>
+    <li>A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player. A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it.</li>
     <li>To see the chart, tap the song, open <b class="ui">Audio &amp; files</b> and tap <b class="ui">Open chart</b> on the <b class="ui">Chart / sheet music</b> line. It opens an uploaded chart or a sheet music link.</li>
   </ol>
   <aside class="note tip">If nothing opens, the app says <b class="ui">“Could not open this song. Check its recording or links.”</b> If a link fails in the player, <b class="ui">Open the link</b> opens it elsewhere.</aside>
@@ -1193,7 +1198,7 @@
     <dt>Do the setlists on my phone include fees or contracts?</dt>
     <dd>No. Only lyrics, chords, structures, voice parts and your own notes and files. Fees, contracts, quotes and other members' notes never go on the phone.</dd>
     <dt>Why are some lines of the lyrics dimmed?</dt>
-    <dd><b class="ui">Highlight my part</b> is on: the lines you don't sing are dimmed a little. Tap it at the top of the song to see them all.</dd>
+    <dd><b class="ui">My part</b> is on: the lines you don't sing are dimmed a little. Tap <b class="ui">Everyone</b> at the top of the song to see them all.</dd>
     <dt>Can I hear the click?</dt>
     <dd>No. The click is visual: a glow around the screen edge on each beat.</dd>
     <dt>Why does my phone stop following the leader?</dt>

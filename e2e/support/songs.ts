@@ -34,39 +34,45 @@ export async function songAction(app: App, title: string, action: string) {
   await app.settle();
 }
 
-/** A section of the song page (song editor, 12-15): each has its pencil and its sheet. */
+/** The song page's editor (block 3, Dec 20): where the 12-15 section sheets were. */
+export const songEditor = (app: App) => songPage(app).getByTestId('song-editor');
+export type EditorTab = 'Words' | 'Chords' | 'Structure' | 'Voices' | 'Timing';
+
+/** Opens a song's page and its Editor, in Easy or in Expert on a tab; returns the editor. */
+export async function openSongEditor(app: App, title: string, at: 'Easy' | EditorTab = 'Words') {
+  await openSong(app, title);
+  await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
+  await app.settle();
+  const editor = songEditor(app);
+  await expect(editor).toBeVisible();
+  const mode = editor.getByRole('group', { name: app.t('Editor mode') });
+  await mode.getByRole('button', { name: app.t(at === 'Easy' ? 'Easy' : 'Expert'), exact: true }).click();
+  if (at !== 'Easy') await editor.getByRole('tablist', { name: app.t('Editor sections') }).getByRole('tab', { name: app.t(at), exact: true }).click();
+  await app.settle();
+  return editor;
+}
+
+/** The old sections (info, lyrics, files, notes) are all on the editor's Words tab now. */
 export type SongSection = 'info' | 'lyrics' | 'files' | 'notes';
-const SECTION_TAB: Partial<Record<SongSection, string>> = { files: 'Audio & files', notes: 'Band notes' };
-const SECTION_SHEET: Record<SongSection, string> = {
-  info: 'song-info-sheet',
-  lyrics: 'song-lyrics-sheet',
-  files: 'song-files-sheet',
-  notes: 'song-notes-sheet',
-};
-
-/** Opens a song's page and a section's sheet with its pencil; returns the sheet's fields. */
-export async function editSongSection(app: App, title: string, section: SongSection) {
-  await openSong(app, title);
-  const tab = SECTION_TAB[section];
-  if (tab) await songPage(app).getByRole('tab', { name: app.t(tab), exact: true }).click();
-  await songPage(app).locator(`[data-section-edit="${section}"]`).click();
-  await app.settle();
-  const sheet = app.page.getByTestId(SECTION_SHEET[section]).filter({ visible: true });
-  await expect(sheet).toBeVisible();
-  return sheet;
+export async function editSongSection(app: App, title: string, _section: SongSection) {
+  return openSongEditor(app, title, 'Words');
 }
 
-/** The open section sheet's Save. */
+/** The editor's one Save (it goes back to the song once saved). */
 export async function saveSongSection(app: App) {
-  await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await songEditor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
   await app.settle();
 }
 
-/** Opens a song's page on "Get ready for Live"; returns a step's card. */
+/** Opens a song's editor on Timing; returns a step: the tempo, the count-in fields, or a step on the recording. */
 export async function openLiveSteps(app: App, title: string) {
-  await openSong(app, title);
-  await songPage(app).getByRole('tab', { name: app.t('Get ready for Live'), exact: true }).click();
-  await app.settle();
-  await expect(songPage(app).getByTestId('live-section')).toBeVisible();
-  return (step: 'recording' | 'tempo' | 'count' | 'changes' | 'parts' | 'timing') => songPage(app).locator(`[data-live-step="${step}"]`);
+  const editor = await openSongEditor(app, title, 'Timing');
+  return (step: 'tempo' | 'count' | 'changes' | 'parts' | 'timing') =>
+    step === 'tempo' ? editor.locator('[data-editor-step="tempo"]') : step === 'count' ? editor : editor.locator(`[data-live-step="${step}"]`);
+}
+
+/** Plays the song's recording from the page's Files (block 3: the Audio & files tab before). */
+export async function playRecording(app: App) {
+  const play = new RegExp(`^${app.t('Play').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `);
+  await songPage(app).getByRole('list', { name: app.t('Files'), exact: true }).getByRole('button', { name: play }).first().click();
 }

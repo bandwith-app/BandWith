@@ -5,8 +5,6 @@
  */
 import { supabase } from '@/lib/supabase';
 import { fromNoteRow, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
-import { openLyrics } from '@/lib/lyrics';
-import { asSongChart } from '@/lib/ireal';
 
 /** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
@@ -143,27 +141,4 @@ export async function setNoteHidden(noteId: string, userId: string, hidden: bool
     : await supabase.from('rehearsal_note_hidden').delete().eq('note_id', noteId).eq('user_id', userId);
   if (r.error && isMissingHiddenTable(r.error)) return { error: null };
   return result(r);
-}
-
-/** Opens a band song's page (lyrics and its notes) from To practice. */
-export async function openSongPage(songId: string, bandId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('songs')
-    .select('id, title, artist, key, lyrics, chord_chart, notes')
-    .eq('id', songId)
-    .maybeSingle();
-  if (error || !data) return false;
-  const s = data as { id: string; title: string; artist?: string | null; key?: string | null; lyrics?: string | null; chord_chart?: unknown; notes?: string | null };
-  openLyrics({
-    songId: s.id,
-    bandId,
-    title: s.title,
-    artist: s.artist ?? undefined,
-    songKey: s.key ?? undefined,
-    lyrics: s.lyrics || '',
-    chart: asSongChart(s.chord_chart),
-    view: 'lyrics',
-    notes: s.notes,
-  });
-  return true;
 }

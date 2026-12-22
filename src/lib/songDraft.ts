@@ -1,0 +1,270 @@
+/**
+ * The song editor's one draft (Dec 20 feedback, cases 35, 36, 41, 251).
+ *
+ * Every field an admin can change on a song lives here once: Easy and Expert
+ * are two views of the same draft, its tabs too, so switching mode or tab
+ * never loses a typed value, and one Save writes them all. Pure: no React,
+ * no network (the save is `saveSongDraft` in songEdit.ts).
+ *
+ *   draftOf(song)                      → the draft as the song is stored
+ *   draftChanges(song, draft)          → only the columns that changed
+ *   mergeWithTheirs(base, draft, now)  → a bandmate saved meanwhile: their
+ *                                        other fields stay, the same field
+ *                                        changed by both is a conflict
+ *   structureRows(lyrics, chart)       → "Verse · 8 bars · C F G C"
+ */
+import type { Song, SongChanges, SongStatus } from './services/songs';
+import type { SongChart } from './ireal';
+import { asSongChart } from './ireal';
+import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
+import { songUpdatePayload, type SongFormValues } from './songPayload';
+import { chartSectionChords, parseLine, textSections } from './songFormat';
+import { isChordToken } from './lyrics';
+import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
+
+/** A recording or a score: a stored file, a link, or a file picked and not uploaded yet. */
+export interface FileSlot {
+  ref: string | null;
+  file: File | null;
+  link: string;
+}
+
+export interface SongDraft {
+  title: string;
+  artist: string;
+  genres: string[];
+  status: SongStatus;
+  /** songs.lyrics: words, chords on the words, section names, voice marks. */
+  lyrics: string;
+  chart: SongChart | null;
+  key: string;
+  bpm: string;
+  /** "" = the chart's, else 4/4. */
+  timeSignature: string;
+  countInBars: number;
+  pickupBeats: number;
+  backingTrack: boolean;
+  durationSeconds: number;
+  audio: FileSlot;
+  score: FileSlot;
+  youtubeUrl: string;
+  /** A Spotify track link (stored as spotify_id). */
+  spotify: string;
+  /** Band notes and the chords link share songs.notes ("Chords: https://…"), kept apart here. */
+  bandNotes: string;
+  chordsUrl: string;
+}
+
+export type DraftField = keyof SongDraft;
+
+export const slotOf = (ref: string | null | undefined): FileSlot => ({
+  ref: ref && isStoredSongFile(ref) ? ref : null,
+  file: null,
+  link: ref && !isStoredSongFile(ref) ? ref : '',
+});
+
+/** What a slot stores: the link typed, else the stored file; a picked file is "pending". */
+export const slotValue = (s: FileSlot): string | null => (s.file ? '\u0000pending' : s.link.trim() ? safeHttpsUrl(s.link) ?? s.link.trim() : s.ref);
+
+export const spotifyLink = (id?: string | null) => (id ? `https://open.spotify.com/track/${id}` : '');
+const spotifyIdOf = (link: string): string | null => link.trim().match(/spotify(?::|\.com\/)(?:.*?)track[:/]([a-zA-Z0-9]{10,40})/)?.[1] ?? null;
+
+export function draftOf(song: Song): SongDraft {
+  const v = formValuesOf(song);
+  const notes = splitChordsLink(song.notes);
+  return {
+    title: v.title,
+    artist: v.artist,
+    genres: v.genres,
+    status: song.status,
+    lyrics: v.lyrics,
+    chart: asSongChart(song.chord_chart),
+    key: v.key,
+    bpm: v.bpm,
+    timeSignature: v.timeSignature ?? '',
+    countInBars: v.countInBars ?? 1,
+    pickupBeats: v.pickupBeats ?? 0,
+    backingTrack: !!v.backingTrack,
+    durationSeconds: v.durationSeconds,
+    audio: slotOf(song.audio_url),
+    score: slotOf(song.chart_url),
+    youtubeUrl: song.youtube_url || '',
+    spotify: spotifyLink(song.spotify_id),
+    bandNotes: notes.notes,
+    chordsUrl: notes.chordsUrl,
+  };
+}
+
+/** JSON with sorted keys at every level (jsonb gives keys back in its own order). */
+const stable = (v: unknown): string =>
+  JSON.stringify(v ?? null, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x) && !(x instanceof File)
+      ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, (x as Record<string, unknown>)[k]]))
+      : x instanceof File
+        ? `file:${x.name}:${x.size}`
+        : x,
+  );
+
+const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean => {
+  if (k === 'audio' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
+  if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
+  if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
+  return stable(a[k]) === stable(b[k]);
+};
+
+export const DRAFT_FIELDS: readonly DraftField[] = [
+  'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
+  'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl',
+];
+
+/** The fields of the draft that differ from the song as stored. */
+export const changedFields = (song: Song, draft: SongDraft): DraftField[] => {
+  const opened = draftOf(song);
+  return DRAFT_FIELDS.filter((k) => !sameField(k, opened, draft));
+};
+
+const formValuesOfDraft = (song: Song, d: SongDraft): SongFormValues => ({
+  ...formValuesOf(song),
+  title: d.title,
+  artist: d.artist,
+  genres: d.genres,
+  audioUrl: slotValue(d.audio),
+  chartUrl: slotValue(d.score),
+  youtubeUrl: safeHttpsUrl(d.youtubeUrl) ?? (d.youtubeUrl.trim() || null),
+  lyrics: d.lyrics,
+  bpm: d.bpm,
+  key: d.key,
+  durationSeconds: d.durationSeconds,
+  timeSignature: d.timeSignature,
+  countInBars: d.countInBars,
+  pickupBeats: d.pickupBeats,
+  backingTrack: d.backingTrack,
+});
+
+/**
+ * The columns to write: only what changed since `song` (a bandmate's edit to
+ * another field stays). `chordsLabel`: the word the chords link is saved
+ * under ("Chords", translated by the caller).
+ */
+export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords'): SongChanges {
+  const opened = draftOf(song);
+  const out: SongChanges = songUpdatePayload(formValuesOf(song), formValuesOfDraft(song, draft));
+  // Notes are written only when the band notes or the link changed: rewriting the
+  // same notes under another label would look like a change to everyone.
+  delete out.notes;
+  if (!sameField('bandNotes', opened, draft) || !sameField('chordsUrl', opened, draft)) {
+    const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
+    if (next !== (song.notes || '').trim()) out.notes = next || null;
+  }
+  if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart;
+  if (draft.status !== song.status) out.status = draft.status;
+  if (!sameField('spotify', opened, draft)) {
+    const id = spotifyIdOf(draft.spotify);
+    if ((id ?? null) !== (song.spotify_id ?? null)) out.spotify_id = draft.spotify.trim() ? id : null;
+  }
+  return out;
+}
+
+export interface DraftConflict {
+  field: DraftField;
+  /** The value in my draft and the one stored now, as the draft holds them. */
+  mine: unknown;
+  theirs: unknown;
+}
+
+/**
+ * A bandmate saved the song after the editor opened it (`base`); `theirs` is
+ * the song as stored now. Per field: one I didn't change takes theirs; one
+ * they didn't change (or changed to the same) keeps mine; one both changed
+ * differently is a conflict. `draft` = mine moved onto theirs; `write` = the
+ * columns to write over theirs when there is no conflict.
+ */
+export function mergeWithTheirs(
+  base: Song,
+  mine: SongDraft,
+  theirs: Song,
+  chordsLabel = 'Chords',
+): { draft: SongDraft; write: SongChanges; conflicts: DraftConflict[] } {
+  const b = draftOf(base);
+  const now = draftOf(theirs);
+  const draft = { ...mine } as SongDraft;
+  const conflicts: DraftConflict[] = [];
+  for (const k of DRAFT_FIELDS) {
+    const iChanged = !sameField(k, b, mine);
+    const theyChanged = !sameField(k, b, now);
+    if (!iChanged) (draft as unknown as Record<string, unknown>)[k] = now[k];
+    else if (theyChanged && !sameField(k, now, mine)) conflicts.push({ field: k, mine: mine[k], theirs: now[k] });
+  }
+  return { draft, write: conflicts.length ? {} : draftChanges(theirs, draft, chordsLabel), conflicts };
+}
+
+/** "Keep both": their notes first, then mine, never the same text twice. */
+export function keepBothNotes(mine: string, theirs: string): string {
+  const a = theirs.trim();
+  const b = mine.trim();
+  if (!a) return b;
+  if (!b || a.includes(b)) return a;
+  if (b.includes(a)) return b;
+  return `${a}\n${b}`;
+}
+
+// ── Structure (Expert) ──
+
+export interface StructureRow {
+  /** The section's name as written ("Verse", "A"); '' before the first one. */
+  name: string;
+  /** Bars in the chart; null when the song has no chart. */
+  bars: number | null;
+  /** Sung lines (the lyrics' sections). */
+  lines: number;
+  /** The progression: the first loop of the section's chords. */
+  chords: string[];
+}
+
+/** The shortest loop the chords repeat, then no chord twice in a row. */
+function progression(seq: string[], max = 8): string[] {
+  let loop = seq;
+  for (let p = 1; p * 2 <= seq.length; p++) {
+    if (seq.length % p === 0 && seq.every((c, i) => c === seq[i % p])) {
+      loop = seq.slice(0, p);
+      break;
+    }
+  }
+  const out = loop.filter((c, i) => i === 0 || c !== loop[i - 1]);
+  return out.length > max ? [...out.slice(0, max), '…'] : out;
+}
+
+export function structureRows(lyrics: string | null | undefined, chart: SongChart | null | undefined): StructureRow[] {
+  if (chart?.sections?.length) {
+    return chart.sections.map((s) => ({
+      name: s.label ?? '',
+      bars: s.bars.reduce((n, bar) => n + (bar.span && bar.span > 1 ? bar.span : 1), 0),
+      lines: 0,
+      chords: progression(chartSectionChords(s).map((bar) => bar.join(' ')).filter((c) => c && c !== 'N.C.')),
+    }));
+  }
+  const text = lyrics || '';
+  const all = text.split('\n');
+  return textSections(text)
+    .filter((s) => s.name != null || s.lines.length > 0)
+    .map((s) => {
+      const chords: string[] = [];
+      let lines = 0;
+      for (const i of s.lines) {
+        const m = parseLine(all[i]);
+        if (!m.row) lines += 1;
+        for (const w of m.words) for (const c of w.chords) if (isChordToken(c.chord)) chords.push(c.chord);
+        for (const c of m.tail) if (isChordToken(c)) chords.push(c);
+      }
+      return { name: s.name ?? '', bars: null, lines, chords: progression(chords) };
+    });
+}
+
+/** Lyrics with the chords taken out: the words only (a chords-only change says "Chords saved"). */
+export const wordsOf = (lyrics: string | null | undefined): string =>
+  (lyrics || '')
+    .split('\n')
+    .map((l) => (parseLine(l).row ? '' : l.replace(/\[([^\]\s]{1,16})\]/g, (m, c: string) => (isChordToken(c) ? '' : m)).replace(/\s+/g, ' ').trim()))
+    .filter(Boolean)
+    .join('\n');
+

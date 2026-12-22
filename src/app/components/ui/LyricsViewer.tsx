@@ -1,17 +1,22 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Minus, Music2, Pause, Play, Plus, X } from '@/app/components/icons';
+import { ChevronDown, Loader2, Minus, Music2, Plus, WifiOff, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { useOptionalBand } from '@/lib/BandContext';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import { keyLabel } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
 import { transposeChord } from '@/lib/transpose';
 import { TransposeControl, TransposeProvider, useSongTranspose, useTranspose } from './Transpose';
-import { togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { playTrack, usePlayer } from '@/lib/audioPlayer';
+import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
+import { practiceStep } from '@/lib/practiceSession';
 import { useSystemBack } from '@/lib/backStack';
 import { useT } from '@/lib/i18n';
 import { availableViews, hasInlineChords, normalizeLyrics, resolveView, sectionLabel } from '@/lib/songFormat';
@@ -20,8 +25,8 @@ import type { SongView } from '@/lib/songFormat';
 import { cn } from '@/app/components/ui/utils';
 import { ErrorBoundary } from './ErrorBoundary';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
-import { isMyPart, lineVoice, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
-import { useMyVoicePart, useVoiceHighlight, voiceClass, VoiceLegend } from './VoiceParts';
+import { isMyPart, lineVoice, singersOf, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
+import { SingerTag, useLineSingers, useMyVoicePart, useVoiceAssignment, useVoiceHighlight, voiceClass, VoiceLegend, type LineSinger } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
@@ -156,10 +161,19 @@ const ChordRow: React.FC<{ parts: ChordRowPart[] }> = ({ parts }) => {
 /**
  * One line of lyrics, with its voice parts (§5): a line sung by one part
  * carries that part's style; words of another part inside a line carry it
- * on their own. With "Highlight my part", the parts I don't sing dim a
+ * on their own. With "My part", the parts I don't sing dim a
  * little (`mine` null: nothing dims).
  */
-const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePart[] | null; plain?: boolean; at?: string }> = ({ line, hideChords, mine, plain, at }) => {
+const LyricsLine: React.FC<{
+  line: string;
+  hideChords?: boolean;
+  mine?: VoicePart[] | null;
+  plain?: boolean;
+  at?: string;
+  /** Who sings it (case 54), and whether it is dimmed for not being mine (by singer, not by part). */
+  who?: LineSinger | null;
+  dimmed?: boolean;
+}> = ({ line, hideChords, mine, plain, at, who, dimmed }) => {
   const runs = React.useMemo(() => voiceRuns(line), [line]);
   const voice = React.useMemo(() => lineVoice(line), [line]);
   const row = React.useMemo(() => chordRow(stripVoiceMarkers(line)), [line]);
@@ -187,8 +201,9 @@ const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePar
         data-line={at}
         className={cn('font-medium break-words', voiceClass(voice))}
         data-voice={voice === 'lead' ? undefined : voice}
-        data-voice-dim={dim(voice)}
+        data-voice-dim={dimmed !== undefined ? dimmed || undefined : dim(voice)}
       >
+        {who && <SingerTag who={who} />}
         <ChordedText text={runs.map((r) => r.text).join('')} hideChords={hideChords} />
       </p>
     );
@@ -197,6 +212,7 @@ const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePar
   const bases = runs.reduce<number[]>((acc, r, k) => (acc.push(k ? acc[k - 1] + (splitChords(runs[k - 1].text)?.filter((x) => x.chord).length ?? 0) : 0), acc), []);
   return (
     <p data-line={at} className="font-medium break-words">
+      {who && <SingerTag who={who} />}
       {runs.map((r, k) => (
         <span key={k} className={voiceClass(r.voice)} data-voice={r.voice === 'lead' ? undefined : r.voice} data-voice-dim={dim(r.voice)}>
           <ChordedText text={r.text} hideChords={hideChords} chordBase={bases[k]} />
@@ -206,11 +222,22 @@ const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePar
   );
 };
 
+/** A line with who sings it worked out (case 54). */
+const SungLine: React.FC<
+  Omit<React.ComponentProps<typeof LyricsLine>, 'who' | 'dimmed'> & {
+    whoOf: ((line: string) => LineSinger | null) | null;
+    dimmedOf: (w: LineSinger | null | undefined) => boolean | undefined;
+  }
+> = ({ whoOf, dimmedOf, ...p }) => {
+  const who = whoOf?.(p.line) ?? null;
+  return <LyricsLine {...p} who={who} dimmed={dimmedOf(who)} />;
+};
+
 /**
  * Lyrics as sections of lines (Markdown / JSON, see src/lib/lyrics.ts).
  * `muted` is the class for section names and the empty message.
  */
-type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean };
+type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
 
 export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   const tr = useT();
@@ -231,6 +258,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   muted = 'text-muted-foreground',
   className,
   hideChords,
+  showLegend = true,
 }) => {
   const tr = useT();
   // Shown in the band's format (section names, chords on their words), whatever was saved.
@@ -243,10 +271,26 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const parts = React.useMemo(() => (voicesOn ? songVoiceParts(normalizeLyrics(lyrics)) : []), [lyrics, voicesOn]);
   const myPart = useMyVoicePart();
   const [highlight, setHighlight] = useVoiceHighlight();
+  // Who sings each line (case 54): their color and name, once the song says who sings what.
+  const singerOf = useLineSingers();
+  const whoOf = voicesOn && singerOf ? singerOf : null;
+  const uid = useOptionalAuth()?.user?.id;
+  const voiceAssignment = useVoiceAssignment();
+  const singers = singersOf(voiceAssignment?.parts);
+  const amSinger = !!uid && singers.some((s) => s.id === uid);
+  // Everyone / My part shows for anyone who sings here (a voice of their own counts).
+  const legendMine = myPart ?? (whoOf && amSinger ? [] : null);
   const mine = parts.length > 0 && highlight ? myPart : null;
+  const byName = !!whoOf && highlight && !!legendMine;
+  const dimmedOf = (w: LineSinger | null | undefined) => (byName && w ? !(w.everyone || (!!uid && w.ids.includes(uid))) : undefined);
+  // The legend stands above the words only when it says something about them (marks or singers).
+  const legendOnTop = parts.length > 0 || (showLegend && !!whoOf);
+  // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
+  // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
+  const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
     <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
-      {parts.length > 0 && <VoiceLegend parts={parts} mine={myPart} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
       ) : (
@@ -259,12 +303,12 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
                 refs?.get(`${i}:${j}`) ? (
                   <React.Fragment key={j}>
                     <PickableLine refLine={refs.get(`${i}:${j}`)!} sectionName={s.name}>
-                      <LyricsLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} />
+                      <SungLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} />
                     </PickableLine>
                     <LineNotes id={`${i}:${j}`} line={line} />
                   </React.Fragment>
                 ) : (
-                  <LyricsLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} />
+                  <SungLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} />
                 )
               ) : (
                 <span key={j} className="block h-[0.8em]" aria-hidden />
@@ -273,6 +317,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
           </section>
         ))
       )}
+      {assignBelow && <VoiceLegend parts={[]} mine={null} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
     </div>
   );
 };
@@ -294,6 +339,9 @@ export const LyricsViewer: React.FC = () => {
     closeLyrics();
     return true;
   });
+  // A notification or a menu item opens its page in front, never behind the reader. The music
+  // goes on, in the mini player.
+  useCloseOnNavigate(!!doc, closeLyrics);
 
   const isThisTrack = !!doc?.songId && player.track?.id === doc.songId;
   // Admins fix the chords from the reader (the band song, the same for everyone).
@@ -314,7 +362,7 @@ export const LyricsViewer: React.FC = () => {
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
   }, [doc]);
-  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart }), [doc]);
+  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, score: doc?.score ?? null }), [doc]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   const pick = (v: SongView) => {
     setOpened(null);
@@ -338,7 +386,29 @@ export const LyricsViewer: React.FC = () => {
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const tabletop = usePosture().posture === 'tabletop';
   // Practice: the line and the chord follow the recording, or the song's BPM (PracticeFollow.tsx).
-  const practice = usePracticeFollow(doc, song.lyrics, { big: tabletop });
+  // A setlist practiced in order (case 52): where I am, the songs either side, the next one by itself.
+  const queue = doc?.queue ?? null;
+  const practice = usePracticeFollow(doc, song.lyrics, { big: tabletop, onEnded: queue ? () => practiceStep(1, { auto: true }) : undefined });
+  const queueControls = queue
+    ? {
+        onPrevious: queue.index > 0 ? () => practiceStep(-1) : undefined,
+        onNext: queue.index < queue.total - 1 ? () => practiceStep(1) : undefined,
+      }
+    : null;
+  // The next song came on by itself: its recording plays (practiceSession), or its run at the BPM starts here.
+  const autoStart = !!doc?.autoStart;
+  const startRun = practice.start;
+  const offersTempo = practice.mode === 'tempo';
+  const autoStarted = React.useRef<string | null>(null);
+  const autoKey = `${doc?.songId ?? ''}:${doc?.queue?.index ?? ''}`;
+  React.useEffect(() => {
+    // Once per song that came on by itself: Stop, or the tempo being offered again, doesn't restart it.
+    if (autoStart && offersTempo && autoStarted.current !== autoKey) {
+      autoStarted.current = autoKey;
+      startRun();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, autoStart, offersTempo]);
   // The follow scrolls the song, and a scroll down folds the controls: opened by hand while it
   // follows, they stay open until the reader scrolls the song by hand (a short landscape
   // screen folded them again on the next line, before the views or the switch could be reached).
@@ -360,6 +430,15 @@ export const LyricsViewer: React.FC = () => {
     if (following) setHeldOpen(true);
   };
   const hasMore = availableViews(song).length > 1 || hasChords || !!mine || practice.showSwitch;
+  // Counting in (case 48): the first line to sing is already lit, so the eye is there on 1.
+  const counting = practice.counting;
+  React.useEffect(() => {
+    const root = bodyRef.current;
+    if (!counting || !root) return;
+    const first = Array.from(root.querySelectorAll('[data-line]')).find((el) => !el.hasAttribute('data-chord-row') && el.textContent?.trim());
+    first?.setAttribute('data-practice-first', '');
+    return () => first?.removeAttribute('data-practice-first');
+  }, [counting, view]);
 
   return (
     <AnimatePresence>
@@ -395,19 +474,17 @@ export const LyricsViewer: React.FC = () => {
                   aria-label={collapsed ? tr('Show controls · {title}', { title: doc.title }) : undefined}
                   tabIndex={collapsed ? 0 : -1}
                 >
-                  {!collapsed && <span className="bw-label-sm text-muted-foreground truncate">{doc.artist ? `${kind} · ${doc.artist}` : kind}</span>}
+                  {!collapsed && (
+                    <span className="bw-label-sm text-muted-foreground truncate">
+                      {queue
+                        ? tr('{n} of {total} · {name}', { n: queue.index + 1, total: queue.total, name: queue.name })
+                        : doc.artist
+                          ? `${kind} · ${doc.artist}`
+                          : kind}
+                    </span>
+                  )}
                   <span className={cn('truncate', collapsed ? 'bw-h3 normal-case' : 'bw-h2')}>{doc.title}</span>
                 </button>
-                {isThisTrack && (
-                  <IconButton
-                    label={player.status === 'playing' ? tr('Pause') : tr('Play')}
-                    variant="filled"
-                    size="sm"
-                    disabled={player.status === 'error'}
-                    icon={player.status === 'playing' ? <Pause /> : <Play />}
-                    onClick={togglePlay}
-                  />
-                )}
                 <PracticeTempoButton practice={practice} />
                 {canEditChords && !collapsed && (
                   <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!)} />
@@ -439,6 +516,10 @@ export const LyricsViewer: React.FC = () => {
                   {mine && <MyNotesBar className="shrink-0 px-4 pb-2" />}
                 </div>
               </div>
+              {/* The count-in (case 48): a strip at the top, the song readable under it. */}
+              {practice.strip}
+              {/* No recording of its own: its YouTube video or Spotify player stays in view (cases 49, 50). */}
+              {!doc.practice?.audio && <PracticeEmbed video={doc.video} spotify={doc.spotify} title={doc.title} folded={collapsed} />}
             </div>
             <div
               ref={bodyRef}
@@ -446,27 +527,75 @@ export const LyricsViewer: React.FC = () => {
               onTouchMove={heldOpen ? () => setHeldOpen(false) : undefined}
               onWheel={heldOpen ? () => setHeldOpen(false) : undefined}
             >
-              {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
-              {doc.songId && bandId && (
-                <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />
+              {/* Opened from To practice (case 57): the copy on this phone says so; reading says so; a song
+                  that couldn't be opened says why, with Try again (the reader never closes by itself). */}
+              {doc.offline && (
+                <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 bw-label-sm text-muted-foreground" data-testid="offline-copy">
+                  <WifiOff className="w-4 h-4" aria-hidden />
+                  {tr('Offline copy')}
+                </p>
               )}
-              {/* The band's notes on the song (songs.notes): what admins wrote or accepted from a suggestion. */}
-              {doc.notes?.trim() && (
-                <details className="mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3">
-                  <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{tr('Band notes')}</summary>
-                  <p className="pt-2 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.notes.trim()}</p>
-                </details>
+              {doc.loading && (
+                <p role="status" className="py-8 flex items-center gap-2 bw-body-md text-muted-foreground">
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+                  {tr('Loading…')}
+                </p>
               )}
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <VoiceAssignmentScope songId={doc.songId} songTitle={doc.title} lyrics={song.lyrics}>
-                  {/* Practice: the line, the bar and the chord being played light up and stay in view (Stage's FollowArea). */}
-                  <FollowArea follow={practice.follow} accent={PRACTICE_ACCENT}>
-                    <SongBody song={song} view={view} size={size} />
-                  </FollowArea>
-                </VoiceAssignmentScope>
-              </TransposeProvider>
+              {doc.failed && (
+                <div role="alert" className="py-6 flex flex-col items-start gap-3">
+                  <p className="bw-body-md">{doc.failed}</p>
+                  {doc.retry && (
+                    <PillButton size="sm" variant="outline" onClick={doc.retry}>
+                      {tr('Try again')}
+                    </PillButton>
+                  )}
+                </div>
+              )}
+              {/* Opening or failed: no "No lyrics", no song under the message (review H2). */}
+              {!doc.loading && !doc.failed && (
+                <>
+                  {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
+                  {doc.songId && bandId && (
+                    <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />
+                  )}
+                  {/* The band's notes on the song (songs.notes): what admins wrote or accepted from a suggestion. */}
+                  {doc.notes?.trim() && (
+                    <details className="mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3">
+                      <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{tr('Band notes')}</summary>
+                      <p className="pt-2 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.notes.trim()}</p>
+                    </details>
+                  )}
+                  <TransposeProvider semitones={semitones} songKey={songKey}>
+                    <VoiceAssignmentScope songId={doc.songId} songTitle={doc.title} lyrics={song.lyrics}>
+                      {/* Practice: the line, the bar and the chord being played light up and stay in view (Stage's FollowArea). */}
+                      <FollowArea follow={practice.follow} accent={PRACTICE_ACCENT}>
+                        <SongBody song={song} view={view} size={size} songId={doc.songId} title={doc.title} />
+                      </FollowArea>
+                    </VoiceAssignmentScope>
+                  </TransposeProvider>
+                </>
+              )}
             </div>
           </PersonalLayerScope>
+          {/* The recording's player, in the reader (case 47): Stop goes back to 0:00, X closes it. */}
+          {isThisTrack ? (
+            <PracticePlayerBar player={player} queue={queueControls}>
+              {queue && <PracticeNextRow next={queue.next} />}
+            </PracticePlayerBar>
+          ) : queueControls ? (
+            <PracticeQueueBar queue={queueControls}>
+              <PracticeNextRow next={queue?.next} />
+            </PracticeQueueBar>
+          ) : (
+            // Opened to practice with its recording not playing yet (To practice, case 57).
+            doc.practice?.audio &&
+            doc.songId && (
+              <PracticeStartBar
+                bpm={doc.practice.bpm}
+                onStart={() => void playTrack({ id: doc.songId!, title: doc.title, artist: doc.artist ?? undefined, lyrics: doc.lyrics }, doc.practice!.audio!)}
+              />
+            )
+          )}
           {practice.layers}
         </motion.div>
       )}

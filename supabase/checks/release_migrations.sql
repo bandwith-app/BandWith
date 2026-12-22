@@ -158,6 +158,11 @@
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
 -- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
+-- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
+-- of bw_copy_song_to_band and its grant to authenticated, and one only the final version has, so
+-- an earlier round of the file reads as not in),
+-- 285 (12-20 feedback #251, block 3: who saved a song last, for the editor's "Marta changed these
+-- notes"; a line of its new trigger function, its column and its trigger on songs),
 -- 298 (b8 12-20 #278 #279 #280 #281 #299 #300: every change told once; a line of its merge and text
 -- triggers, its sub email queue and its details notice, none redefined later; its triggers and table.
 -- It re-creates 046's bw_notify, 175's bw_event_recipient_ids, keeping 175's marker line, 086's
@@ -487,6 +492,9 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_deputy_gig_changed', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
+  ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
+  ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
+  ('285', 'bw_trg_song_updated_by', 'NEW.updated_by := auth.uid();'),
   ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
   ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
   ('298', 'bw_sub_email_enqueue', 'v_only_dates := v_dates <> ''{}''::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over) AND NOT v_back;'),
@@ -601,6 +609,8 @@ source(m, pr) AS (VALUES
   ('297', '#754'),
   ('282', '#754'),
   ('292', '#736'),
+  ('284', '#725'),
+  ('285', '#725'),
   ('298', '#740'),
   ('301', '#740'),
   ('290', '#731'),
@@ -1156,6 +1166,17 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
           'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events (until 298 drops them), bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+  -- 284 (Dec 20 feedback case 55): Copy to my bands, an admin of both bands (the proof is its line, markers above,
+  -- and its grant to authenticated).
+  ('284', EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'Copy to my bands (case 55)') > 0)
+          AND CASE WHEN to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text)') IS NULL THEN false
+                   ELSE has_function_privilege('authenticated', 'public.bw_copy_song_to_band(uuid, uuid, text, text, text, text)', 'EXECUTE') END,
+          'bw_copy_song_to_band: copies a song to another band of an admin of both, granted to authenticated'),
+  -- 285 (12-20 feedback #251): who saved a song last (the proof is its line, markers above).
+  ('285', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'updated_by')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_song_updated_by' AND tg.tgrelid = to_regclass('public.songs'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_song_updated_by' AND strpos(src, '12-20 #251') > 0),
+          'column songs.updated_by, trigger bw_song_updated_by on songs; bw_trg_song_updated_by writes the caller'),
   -- 298 (b8 12-20): every change told once (the proof is its triggers, and 292's two emails taken over, markers above).
   ('298', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))

@@ -23,6 +23,7 @@
  *
  * Pure: no React, no audio API.
  */
+import { audioKey } from './tempoMap';
 
 export interface Bar1Guess {
   /** Bar 1, in ms from the file's start. */
@@ -156,3 +157,39 @@ export function detectBar1(samples: Float32Array, sampleRate: number, opts: { bp
   }
   return null;
 }
+
+// ── whose bar 1 (case 67) ─────────────────────────────────────────────────
+
+/**
+ * Bar 1 set without a tempo map is kept with the file it was tapped on: an
+ * empty map (songs.tempo_map, no segments: every reader takes it for "one
+ * tempo") that carries the file's key. A new recording then asks for bar 1
+ * again instead of following it from the old file's place.
+ */
+export type Bar1Marker = { v: 1; audio: string; source: 'tap'; segments: [] };
+
+export function bar1Marker(audioUrl: string): Bar1Marker {
+  return { v: 1, audio: audioKey(audioUrl), source: 'tap', segments: [] };
+}
+
+/** The file a saved map (or bar 1 marker) was made on; null when none says. */
+export function markedAudio(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const a = (raw as { audio?: unknown }).audio;
+  return typeof a === 'string' && a ? a : null;
+}
+
+/**
+ * Bar 1 (ms) for this recording: null when it was set on another file.
+ * Saved before files were marked (no map at all): kept as it was.
+ */
+export function bar1For(rawMap: unknown, firstDownbeatMs: number | null | undefined, audioUrl: string | null | undefined): number | null {
+  if (firstDownbeatMs == null) return null;
+  const on = markedAudio(rawMap);
+  if (on && audioUrl && on !== audioKey(audioUrl)) return null;
+  return firstDownbeatMs;
+}
+
+/** Bar 1 was set, but on a file replaced since: tap it again (case 67). */
+export const bar1Stale = (rawMap: unknown, firstDownbeatMs: number | null | undefined, audioUrl: string | null | undefined): boolean =>
+  firstDownbeatMs != null && bar1For(rawMap, firstDownbeatMs, audioUrl) == null;

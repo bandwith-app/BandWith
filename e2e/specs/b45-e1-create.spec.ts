@@ -165,6 +165,8 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   // The page has the lineup it just saved.
   await expect(eventDetail(app)).toContainText(/Lineup · \d+ of \d+ confirmed/);
   await expect(eventDetail(app)).not.toContainText('No musicians on the lineup yet');
+  // The message slides in from below: at rest it is over the bar.
+  await app.settle();
   await shot(app, '78-saved');
 });
 

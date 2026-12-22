@@ -35,6 +35,7 @@ import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { saveEventDraft, deleteEventDraft, newDraftId, type EventDraft } from '@/lib/wizardDrafts';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
@@ -717,12 +718,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const requestClose = useCallback(() => requestCloseRef.current(), []);
   // Dec 20 feedback 302: the tab bar, or "+ › New gig" over a typed new
   // rehearsal, asks the same question first; it goes on after Save draft or Discard.
-  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const navLeaveRef = useRef<WaitingMove | null>(null);
   useUnsavedGuard(draftsEnabled && isDirty, (proceed, cancel) => {
     navLeaveRef.current?.cancel();
-    navLeaveRef.current = { proceed, cancel };
-    setLeaveOpen(true);
+    navLeaveRef.current = { proceed, cancel, afterSave: isSubmitting };
+    if (!isSubmitting) setLeaveOpen(true);
   });
+  useMoveAfterSave(isSubmitting, navLeaveRef, () => setLeaveOpen(true));
   const endNavLeave = (go: boolean) => {
     const nav = navLeaveRef.current;
     navLeaveRef.current = null;

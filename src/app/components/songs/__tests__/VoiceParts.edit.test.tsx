@@ -128,8 +128,9 @@ describe('the Voice picker in the chord editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save chords' }));
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][0]).toEqual({ lyrics: '# Chorus\n[F]Hold {v2}the line{/v2}\nMorning comes' });
-    // The save itself finishes: saved, the editor closes, no error (a failure fails here, not after the test).
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save chords' })).toBeNull());
+    // The save itself finishes: "Chords saved", no error (a failure fails here, not after the test).
+    // Block 3 (case 37): the editor stays open after saving, its Save still there.
+    expect(await screen.findByText('Chords saved')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -147,10 +148,14 @@ describe('who sings what', () => {
     expect(container.querySelector('p[data-voice="bv"]')).toHaveAttribute('data-voice-dim', 'true');
 
     fireEvent.click(within(legend).getByRole('button', { name: 'Who sings what' }));
-    const backing = await screen.findByRole('region', { name: 'Backing' });
-    fireEvent.click(within(backing).getByRole('button', { name: 'Leo M.' }));
+    // Leo is added as a voice (12-20 #53), then given the backing part.
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a voice' }));
+    const voice = screen.getByRole('group', { name: 'New voice' });
+    fireEvent.click(within(voice).getByRole('button', { name: 'Leo M.' }));
+    fireEvent.click(within(voice).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Part' })).getByRole('button', { name: 'Backing' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveSong).toHaveBeenCalledWith('s1', { bv: [SAM, ME] }));
+    await waitFor(() => expect(saveSong).toHaveBeenCalledWith('s1', expect.objectContaining({ bv: [SAM, ME] })));
     // Now Leo sings the backing: it is bright, his lead lines dim.
     await waitFor(() => expect(container.querySelector('p[data-voice="bv"]')).not.toHaveAttribute('data-voice-dim'));
     // My own name reads "you".
@@ -167,11 +172,15 @@ describe('who sings what', () => {
     await waitFor(() => expect(legend).toHaveTextContent('Sam R.'));
     fireEvent.click(within(legend).getByRole('button', { name: 'Who sings what' }));
     fireEvent.click(await screen.findByRole('button', { name: 'This gig only' }));
-    const backing = screen.getByRole('region', { name: 'Backing' });
-    fireEvent.click(within(backing).getByRole('button', { name: 'Sam R.' }));
-    fireEvent.click(within(backing).getByRole('button', { name: 'Leo M.' }));
+    // Tonight Leo sings the backing instead of Sam.
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Sam R.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a voice' }));
+    const voice = screen.getByRole('group', { name: 'New voice' });
+    fireEvent.click(within(voice).getByRole('button', { name: 'Leo M.' }));
+    fireEvent.click(within(voice).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Part' })).getByRole('button', { name: 'Backing' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveSetlist).toHaveBeenCalledWith('r1', { bv: [ME] }));
+    await waitFor(() => expect(saveSetlist).toHaveBeenCalledWith('r1', expect.objectContaining({ bv: [ME] })));
     expect(saveSong).not.toHaveBeenCalled();
     await waitFor(() => expect(legend).not.toHaveTextContent('Sam R.'));
   });
@@ -186,13 +195,13 @@ describe('who sings what', () => {
     const legend = screen.getByRole('group', { name: 'Voice parts' });
     await waitFor(() => expect(fetchSong).toHaveBeenCalled());
     fireEvent.click(within(legend).getByRole('button', { name: 'Who sings what' }));
-    // Leo plays "Lead vocals": already on Lead.
-    const lead = await screen.findByRole('region', { name: 'Lead' });
-    expect(within(lead).getByRole('button', { name: 'Leo M.' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(lead).getByRole('button', { name: 'Sam R.' })).toHaveAttribute('aria-pressed', 'false');
+    // Leo plays "Lead vocals": already a singer, on Lead; Sam (keys) is not.
+    const singers = await screen.findByRole('group', { name: 'Singers' });
+    expect(within(singers).getByRole('button', { name: /^Leo M\./ })).toHaveTextContent('Lead');
+    expect(within(singers).queryByRole('button', { name: /^Sam R\./ })).toBeNull();
     expect(screen.getByText('Filled in from each member’s instrument. Change it and save.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveSong).toHaveBeenCalledWith('s1', { lead: [ME] }));
+    await waitFor(() => expect(saveSong).toHaveBeenCalledWith('s1', expect.objectContaining({ lead: [ME] })));
   });
 
   it('members read it but get no button', async () => {

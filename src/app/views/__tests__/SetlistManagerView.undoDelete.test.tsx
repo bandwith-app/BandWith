@@ -126,7 +126,8 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     fireEvent.click(more[more.length - 1]);
     fireEvent.click(await screen.findByRole('button', { name: /delete setlist/i }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /back to repertoire/i })).toBeNull());
-    expect(screen.queryByText('Wedding main set')).toBeNull();
+    // Its name is also over the Options sheet, which slides out at the same time as the editor.
+    await waitFor(() => expect(screen.queryByText('Wedding main set')).toBeNull());
     expect(screen.queryByRole('alertdialog', { name: /Delete Wedding main set/ })).toBeNull();
     expect(pendingDeletes().map((p) => [p.key, p.label])).toEqual([['setlist:sl-1', 'Wedding main set']]);
     act(() => {

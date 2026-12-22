@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { currencySymbol as symbolFor } from '@/lib/currency';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
   Plus,
@@ -64,6 +64,7 @@ import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { haptic } from '@/lib/haptics';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
@@ -1179,6 +1180,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const [isSaving, setIsSaving] = useState(false);
+  // Opened again while it was still fading out after a save: ready to save.
+  const present = useIsPresent();
+  useEffect(() => (present ? undefined : () => setIsSaving(false)), [present]);
 
   // Rider & stage in the iPad composer (Figma iPad · 04 "New gig"): admins of
   // a band gig. Saved with the gig (AuthenticatedApp → persistComposerStage).
@@ -1294,8 +1298,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       console.error('[gig] save failed:', err);
       saved = false;
     }
-    setIsSaving(false);
+    // Saved, it stays "saving" until the app closes it: a move that waits for the
+    // save must not get the draft question in between, and leave with it.
     if (saved === false) {
+      setIsSaving(false);
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
       return false;
@@ -1396,7 +1402,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** Created, saved as a draft or discarded: nothing more is kept. */
   const doneRef = useRef(false);
   // Navigation that asked (runGuarded): where to go after Save draft or Discard.
-  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const navLeaveRef = useRef<WaitingMove | null>(null);
 
   requestCloseRef.current = () => {
     if (draftsEnabled && isDirty) setLeaveOpen(true);
@@ -1469,9 +1475,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // The tab bar, a notification, another row: the same question first.
   useUnsavedGuard(keepDraft, (proceed, cancel) => {
     navLeaveRef.current?.cancel();
-    navLeaveRef.current = { proceed, cancel };
-    setLeaveOpen(true);
+    navLeaveRef.current = { proceed, cancel, afterSave: isSaving };
+    if (!isSaving) setLeaveOpen(true);
   });
+  useMoveAfterSave(isSaving, navLeaveRef, () => setLeaveOpen(true));
   const keepEditing = () => {
     setLeaveOpen(false);
     const nav = navLeaveRef.current;
@@ -2246,6 +2253,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onPreview={setResidencyPreview}
         initial={residencyValue}
         onChange={setResidencyValue}
+        onSaving={setIsSaving}
         onCreated={(c, lineup) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(

@@ -137,3 +137,12 @@ describe('Ready for live: the sections on the track (D4)', () => {
     expect(readinessOfLiveSong({ title: 'Hudson Line', bpm: 120, lyrics: LYRICS, audio, firstDownbeatMs: 0, duration: '0:12', trackArrangement: marked }).checks.find((c) => c.key === 'length')?.detail).toBe('sections');
   });
 });
+
+describe('review M7: bar 1 set on an older recording is not "set" for the new one', () => {
+  it('readinessOfSong asks for bar 1 again when the marker names another file', async () => {
+    const { bar1Marker } = await import('../trackBar1');
+    const row = { bpm: 120, lyrics: 'La la', audio_url: 'song-files/b/new-take.mp3', first_downbeat_ms: 8000, tempo_map: bar1Marker('song-files/b/old-take.mp3') };
+    expect(readinessOfSong(row).checks.find((c) => c.key === 'bar1')?.status).toBe('fix');
+    expect(readinessOfSong({ ...row, tempo_map: bar1Marker(row.audio_url) }).checks.find((c) => c.key === 'bar1')?.status).toBe('ok');
+  });
+});

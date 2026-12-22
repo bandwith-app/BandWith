@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '282', '294', '295', '297', '289', '292', '298', '301', '290', '302'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '282', '294', '295', '297', '284', '285', '289', '292', '298', '301', '290', '302'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -471,6 +471,12 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '295' && k.fn === 'bw_quote_link_send_failed')).toBe(true);
     expect(checkSql).toMatch(/\('295', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_send_failed' AND strpos\(src, '12-20 #139'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
+    // 284 (Dec 20 feedback case 55): Copy to my bands, a new function granted to authenticated.
+    expect(markers.some((k) => k.m === '284' && k.fn === 'bw_copy_song_to_band')).toBe(true);
+    expect(checkSql).toMatch(/\('284', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos\(src, 'Copy to my bands \(case 55\)'\) > 0\)/);
+    // 285 (12-20 feedback #251): who saved a song last, written by its trigger.
+    expect(markers.some((k) => k.m === '285' && k.fn === 'bw_trg_song_updated_by')).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_song_updated_by' AND tg\.tgrelid = to_regclass\('public\.songs'\)/);
     // 299 (feedback 12-20 #223, #225): files in the chat; the message trigger checks a file against its stored object.
     expect(markers.some((k) => k.m === '299' && k.fn === 'bw_trg_message_file')).toBe(true);
     expect(checkSql).toMatch(/b\.id = 'chat-files' AND NOT b\.public AND b\.file_size_limit = 26214400/);

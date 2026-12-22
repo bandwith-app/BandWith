@@ -175,8 +175,12 @@ const replaceTop = (s: NavState, p: Place): NavState => ({ ...s, stack: [...s.st
 export type NavAction =
   /** A menu item: a fresh section, everything else closed. */
   | { type: 'go'; section: Section | TabName }
-  /** A page in the list column, in front; Back returns here. Same hub: only its arg changes. */
-  | { type: 'openHub'; id: HubId; arg?: unknown; over?: boolean }
+  /**
+   * A page in the list column, in front; Back returns here. Same hub: only its arg changes.
+   * `again`: opened from inside a thing that is over that same hub (a song from a gig opened over
+   * the Repertoire): in front too, and Back returns to that thing.
+   */
+  | { type: 'openHub'; id: HubId; arg?: unknown; over?: boolean; again?: boolean }
   /**
    * A thing in the detail column. From the list (default) it replaces the
    * detail open (one detail per hub); `from: 'detail'` opens it from inside
@@ -212,7 +216,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // Over a page that is itself over it: that one stays mounted beneath (review 2 M2).
         return { seq, stack: [...s.stack, { ...top, over: { id: a.id, arg: a.arg, key: seq }, under: top.over ?? top.under ?? null }] };
       }
-      if (top.hub?.id === a.id && !top.over) {
+      if (top.hub?.id === a.id && !top.over && !(a.again && top.detail)) {
         if (top.hub.arg === a.arg && !top.detail) return s;
         // The same hub on another page (Settings → the plan): it replaces the
         // page and leaves its detail.

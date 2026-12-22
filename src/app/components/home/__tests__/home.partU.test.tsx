@@ -71,7 +71,7 @@ describe('Your turn', () => {
     fireEvent.click(within(list).getByRole('button', { name: 'Follow up: Quote: no reply' }));
     expect(h.onFollowUp).toHaveBeenCalledWith('quote1');
     fireEvent.click(within(list).getByRole('button', { name: 'Open: To practice: So What' }));
-    expect(h.onPractise).toHaveBeenCalledWith('song1');
+    expect(h.onPractise).toHaveBeenCalledWith('song1', 'So What');
   });
 
   // The Duo's Band desk shows this list too (A-2): with two polls open, the row says which one.

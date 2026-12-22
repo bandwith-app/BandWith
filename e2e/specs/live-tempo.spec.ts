@@ -4,7 +4,7 @@ import { openHub } from '../support/hub';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
-import { openLiveSteps } from '../support/songs';
+import { openLiveSteps, saveSongSection } from '../support/songs';
 
 /**
  * Live mode: Follow the tempo and the count-in (plan live-offline-and-tempo
@@ -13,7 +13,7 @@ import { openLiveSteps } from '../support/songs';
  */
 
 
-/** Repertoire → the song's page → Get ready for Live (song editor, 12-15). */
+/** Repertoire → the song's page → its Editor on Timing (block 3; Get ready for Live before). */
 async function openLive(app: App, title: string) {
   // The hub's Repertoire row ("Repertoire: 17 songs…"), not Home's quick action behind it.
   await openHub(app);
@@ -24,7 +24,7 @@ async function openLive(app: App, title: string) {
 
 test.describe('Song page: live mode fields', () => {
   test('@smoke time signature, 2 bars of count-in, a pickup and the backing track are saved with the song', async ({ app }) => {
-    const step = await openLive(app, 'Harbor Lights');
+    await openLive(app, 'Harbor Lights');
     // The chart is in 4/4: that is the pick until another one is chosen.
     const ts = (time: string) => app.page.getByRole('button', { name: app.t('Time signature {time}', { time }), exact: true });
     await expect(ts('4/4')).toHaveAttribute('aria-pressed', 'true');
@@ -34,9 +34,10 @@ test.describe('Song page: live mode fields', () => {
     await app.button('One beat earlier', { exact: true }).click();
     await expect(app.page.getByText(app.t('First note on beat {n}', { n: 2 }))).toBeVisible();
     await app.page.getByRole('switch', { name: app.t('Played with a backing track') }).click();
-    await app.check('song page, get ready for Live');
+    await app.check('song editor, Timing');
 
-    await step('count').getByRole('button', { name: app.t('Save'), exact: true }).click();
+    // One Save for the song (case 41).
+    await saveSongSection(app);
     await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Harbor Lights')).toMatchObject({
       time_signature: '6/8',
       count_in_bars: 2,

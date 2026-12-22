@@ -29,13 +29,14 @@ vi.mock('@/lib/services/lineTimings', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/lineTimings')>()),
   loadLineSync: vi.fn(async () => ({ source: null })),
 }));
-const edit = vi.hoisted(() => ({ save: vi.fn() }));
+const edit = vi.hoisted(() => ({ save: vi.fn(), draft: vi.fn() }));
 vi.mock('@/lib/songEdit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/songEdit')>()),
   saveSongEdit: edit.save,
 }));
+vi.mock('@/lib/songDraftSave', () => ({ saveSongDraft: edit.draft }));
 
-import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
+import { SongPage, type SongPageProps } from '../SongPage';
 import { SongInfoSheet } from '../SongSectionSheets';
 import type { Song } from '@/lib/services/songs';
 
@@ -87,6 +88,7 @@ const saveLearning = async (status: ReturnType<typeof slowStatus>) => {
 afterEach(() => {
   cleanup();
   edit.save.mockReset();
+  edit.draft.mockReset();
 });
 
 describe('re-audit #8: a slow status write after a Song info save', () => {
@@ -118,27 +120,24 @@ describe('re-audit #8: a slow status write after a Song info save', () => {
     await waitFor(() => expect(within(sheet).getByRole('textbox', { name: /Song title/ }).matches(':disabled')).toBe(false));
   });
 
-  it('Band notes opened meanwhile stays open with its unsaved text', { timeout: 30000 }, async () => {
-    edit.save.mockImplementation(async (s: Song, patch: Record<string, unknown>) => ({ saved: { ...s, title: patch.title } }));
+  // Block 3 (Dec 20): the page's editor replaced its sheets. Its one Save waits for the status the same way.
+  it('the song page’s editor: locked and open until the status is written, then back on the song', { timeout: 30000 }, async () => {
+    edit.draft.mockImplementation(async (s: Song) => ({ saved: s }));
     const status = slowStatus();
     const onSaved = vi.fn();
     render(<SongPage {...props({ onSetStatus: status.fn, onSaved })} />);
-    fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Edit song info' }));
-    await saveLearning(status);
-    // A deep link (the chord editor, a Ready-for-Live warning) opens Band notes while the status is on its way.
-    act(() => {
-      window.dispatchEvent(new CustomEvent(OPEN_SONG_SECTION, { detail: { id: 'song-1', section: 'notes' } }));
-    });
-    const notes = await screen.findByTestId('song-notes-sheet');
-    const box = within(notes).getByRole('textbox');
-    fireEvent.change(box, { target: { value: 'Watch the ending, then vamp on the bridge' } });
-    await act(async () => status.answer(true));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning' })));
+    fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Editor' }));
+    const editor = await screen.findByTestId('song-editor');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: 'Expert' }));
+    fireEvent.click(within(editor).getByRole('button', { name: 'Learning' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(status.fn).toHaveBeenCalled());
     await act(async () => {});
-    expect(screen.getByTestId('song-notes-sheet')).toBeTruthy();
-    expect((within(screen.getByTestId('song-notes-sheet')).getByRole('textbox') as HTMLTextAreaElement).value).toBe(
-      'Watch the ending, then vamp on the bridge',
-    );
+    expect(screen.getByTestId('song-editor')).toBeTruthy();
+    expect(within(editor).getByLabelText('Band notes').matches(':disabled')).toBe(true);
+    await act(async () => status.answer(true));
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning' }));
   });
 
   it('the same sheet closed and opened again meanwhile: the old save does not close the new opening', async () => {

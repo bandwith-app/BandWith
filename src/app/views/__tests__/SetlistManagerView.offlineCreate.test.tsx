@@ -77,6 +77,7 @@ describe('317: Repertoire with no signal', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Harlem Nocturne');
     fireEvent.click(screen.getAllByRole('button').filter((b) => /add song/i.test((b.textContent || '').trim()))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Write it/ }));
     fireEvent.change(await screen.findByLabelText(/song title/i), { target: { value: 'Brooklyn Bridge Blues' } });
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Add song' }).pop()!);
@@ -124,6 +125,8 @@ describe('317: Repertoire with no signal', () => {
     await screen.findByText('Harlem Nocturne');
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    // An opened setlist is read first; the admin edits it apart (case 51).
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     fireEvent.change(await screen.findByDisplayValue('Rooftop Session'), { target: { value: 'Rooftop Session (late)' } });
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button').filter((b) => /^save/i.test((b.textContent || '').trim()))[0]);

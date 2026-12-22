@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ScreenHeader, IconButton, Card } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
-import { AlertTriangle, Check, Copy, Music2, Plus, RotateCcw, Sparkles } from '@/app/components/icons';
+import { AlertTriangle, Check, CheckCircle2, Copy, Music2, Plus, RotateCcw, Sparkles } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { supabase } from '@/lib/supabase';
@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
-import { isChordToken } from '@/lib/lyrics';
+import { closeLyrics, isChordToken } from '@/lib/lyrics';
 import { asSongChart, chordLabel, keyLabel, type SongChart } from '@/lib/ireal';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
@@ -42,19 +42,32 @@ import { voiceClass, voiceLabelClass, voicePartLabel } from '@/app/components/ui
 import { useFlag } from '@/lib/appFlags';
 
 /**
- * The admin's chord editor for a band song (`songs.lyrics`): tap a word and
- * pick a chord from the song's palette, drag a chord to another word, copy a
- * verse's chords onto another, or take them from the matching iReal section.
- * Checks flag chords the chart doesn't play and a key that doesn't match.
- * The Voice row marks a line, or a few words of it, as second voice,
- * backing, all or spoken (src/lib/voiceParts.ts); tap the part again to
- * clear it. Opened from anywhere with openChordEditor(songId).
+ * Chords on the words of a band song (`songs.lyrics`): tap a word and pick a
+ * chord from the song's palette, drag a chord to another word, copy a verse's
+ * chords onto another, or take them from the matching iReal section. Checks
+ * flag chords the chart doesn't play and a key that doesn't match. The Voice
+ * row marks a line, or a few words of it, as second voice, backing, all or
+ * spoken (src/lib/voiceParts.ts).
+ *
+ * Two homes (Dec 20 feedback, cases 34, 37):
+ *  - `useChordPlacer`: the song editor's "Lyrics and chords" (Easy) and its
+ *    Chords tab (Expert) place chords in the editor's one draft.
+ *  - `ChordEditor`: the stand-alone screen, opened with openChordEditor(songId)
+ *    from a reader that has no song page behind it. Its Save is always there,
+ *    also while a word is picked, and says "Chords saved".
+ * openChordEditor(songId) with the song's page open (Practice from the page)
+ * closes the reader and opens the page's editor on Chords: one layer.
  */
 
 // ── Store ──
 let openId: string | null = null;
 const listeners = new Set<() => void>();
 export const openChordEditor = (songId: string) => {
+  // The song's page is behind the reader: its editor places the chords (no screen over screen).
+  if (openSongSection({ id: songId, step: 'chords' })) {
+    closeLyrics();
+    return;
+  }
   openId = songId;
   listeners.forEach((l) => l());
 };
@@ -95,7 +108,7 @@ interface EditedSong {
  * chord on the JSON itself broke the song, audit 09 #8); they are saved as
  * text, a format every reader shows.
  */
-const editableLyrics = (raw: string | null): string => {
+export const editableLyrics = (raw: string | null): string => {
   const fromJson = jsonLyricsAsText(raw);
   if (fromJson !== null) return normalizeLyrics(fromJson) || fromJson;
   return normalizeLyrics(raw) || raw || '';
@@ -104,11 +117,47 @@ const editableLyrics = (raw: string | null): string => {
 type Pos = { line: number; word: number };
 const samePos = (a: Pos | null, b: Pos | null) => !!a && !!b && a.line === b.line && a.word === b.word;
 
-export const ChordEditor: React.FC = () => {
+export interface ChordPlacer {
+  /** The checks (tidy, voices, chart, key) and the lines to tap. */
+  body: React.ReactNode;
+  /** The chord picker for the word picked (null when none is). */
+  picker: React.ReactNode | null;
+  /** The chord being dragged, drawn under the finger. */
+  ghost: React.ReactNode;
+  undo: () => void;
+  canUndo: boolean;
+  /** A word or a line end is picked. */
+  picking: boolean;
+  /** Where: its data-line and data-word (null when none, or while copying chords). */
+  picked: { line: number; word: number } | null;
+  /** Unpick (Back closes the picker first). */
+  unpick: () => void;
+  /** Forget the undo steps and the pick (the text was replaced from outside). */
+  reset: () => void;
+}
+
+/**
+ * The chord placer on a text it does not own: every change goes to
+ * `onChange` (the screen's draft); Undo walks back the changes made here.
+ */
+export function useChordPlacer({
+  text,
+  onChange,
+  songKey,
+  chart,
+  empty,
+  hint = true,
+}: {
+  text: string;
+  onChange: (next: string) => void;
+  songKey: string | null;
+  chart: SongChart | null;
+  /** Shown when there are no words to place chords on. */
+  empty?: React.ReactNode;
+  /** The one-line "Tap a word…" hint above the lines. */
+  hint?: boolean;
+}): ChordPlacer {
   const t = useT();
-  const id = useOpenId();
-  const [song, setSong] = React.useState<EditedSong | null>(null);
-  const [text, setText] = React.useState('');
   const [history, setHistory] = React.useState<string[]>([]);
   const [selected, setSelected] = React.useState<Pos | null>(null);
   const [newChord, setNewChord] = React.useState('');
@@ -118,23 +167,13 @@ export const ChordEditor: React.FC = () => {
   // Voice parts off with the kill switch (docs/flags.md): no Voice row, no hint, words drawn plain (the markers stay in the text).
   const voicesOn = useFlag('voice_parts');
   const [rangeEnd, setRangeEnd] = React.useState<number | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
-  // Someone else saved these lyrics while this editor was open: what is stored now.
-  const [conflict, setConflict] = React.useState<{ stored: string | null } | null>(null);
-  // Closing with chord changes not saved asks first (the app's sheet, not a native confirm).
-  const [leaveOpen, setLeaveOpen] = React.useState(false);
-  // Leaving through the tab bar with changes: ask, then go where the user tapped.
-  const pendingLeave = React.useRef<(() => void) | null>(null);
-  React.useEffect(() => {
-    setLeaveOpen(false);
-    pendingLeave.current = null;
-  }, [id]);
   const [drag, setDrag] = React.useState<{ from: Pos; idx: number; chord: string; x: number; y: number; moved: boolean } | null>(null);
   // Which chord of the selected word an edit changes (a word can hold several: "[C][D]Hello").
   const [selIdx, setSelIdx] = React.useState(0);
   // The click that ends a drag lands on whatever word is under it: ignore it.
   const dropClick = React.useRef(false);
+  const textRef = React.useRef(text);
+  textRef.current = text;
   const tapWord = (pos: Pos, isSel: boolean) => {
     if (dropClick.current) return;
     if (voicesOn && wordsMode && selected && pos.word >= 0 && selected.word >= 0 && pos.line === selected.line && !isSel) {
@@ -154,84 +193,37 @@ export const ChordEditor: React.FC = () => {
     setSelected({ line, word: -1 });
   };
 
-  React.useEffect(() => {
-    setSong(null);
-    setSelected(null);
-    setHistory([]);
-    setError(null);
-    setCopyTo(null);
-    setConflict(null);
-    if (!id) return;
-    let alive = true;
-    void (async () => {
-      const { data, error: e } = await supabase.from('songs').select('id, band_id, title, key, lyrics, chord_chart').eq('id', id).single();
-      if (!alive) return;
-      if (e || !data) {
-        setError(userMessage(e, t('Could not load the song.')));
-        return;
-      }
-      const row = data as { id: string; band_id: string; title: string; key: string | null; lyrics: string | null; chord_chart: unknown };
-      const lyrics = editableLyrics(row.lyrics);
-      setSong({ id: row.id, band_id: row.band_id, title: row.title, key: row.key, lyrics, stored: row.lyrics ?? null, chart: asSongChart(row.chord_chart) });
-      setText(lyrics);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const dirty = !!song && text !== song.lyrics;
-  /** "Add the lyrics" found no song page open: say where they go. */
-  const [noPage, setNoPage] = React.useState(false);
-  React.useEffect(() => setNoPage(false), [id]);
-  useUnsavedGuard(!!id && dirty, (proceed) => {
-    pendingLeave.current = proceed;
-    setLeaveOpen(true);
-  });
-  const close = () => {
-    if (saving) return;
-    if (dirty) {
-      setLeaveOpen(true);
-      return;
-    }
-    closeChordEditor();
-  };
-  useSystemBack(!!id, () => {
-    // The chord picker for a word is the top layer: Back closes just that.
-    if (copyTo !== null) {
-      setCopyTo(null);
-      return true;
-    }
-    if (selected) {
-      setSelected(null);
-      return true;
-    }
-    close();
-    return true;
-  });
 
   const edit = (next: string) => {
-    if (next === text) return;
-    setHistory((h) => [...h.slice(-49), text]);
-    setText(next);
+    if (next === textRef.current) return;
+    setHistory((h) => [...h.slice(-49), textRef.current]);
+    textRef.current = next;
+    onChange(next);
   };
   const undo = () => {
     setHistory((h) => {
       if (!h.length) return h;
-      setText(h[h.length - 1]);
+      const prev = h[h.length - 1];
+      textRef.current = prev;
+      onChange(prev);
       return h.slice(0, -1);
     });
   };
+  const reset = React.useCallback(() => {
+    setHistory([]);
+    setSelected(null);
+    setCopyTo(null);
+  }, []);
 
   const lines = React.useMemo(() => text.split('\n'), [text]);
   const sections = React.useMemo(() => textSections(text), [text]);
   const palette = React.useMemo(() => {
     const out = songChords(text);
-    for (const c of chartChords(song?.chart)) if (!out.includes(c)) out.push(c);
+    for (const c of chartChords(chart)) if (!out.includes(c)) out.push(c);
     return out;
-  }, [text, song?.chart]);
-  const missing = React.useMemo(() => chordsMissingFromChart(text, song?.chart), [text, song?.chart]);
-  const keyFix = React.useMemo(() => checkKey(text, song?.key, song?.chart?.key), [text, song?.key, song?.chart?.key]);
+  }, [text, chart]);
+  const missing = React.useMemo(() => chordsMissingFromChart(text, chart), [text, chart]);
+  const keyFix = React.useMemo(() => checkKey(text, songKey, chart?.key), [text, songKey, chart?.key]);
   const tidy = React.useMemo(() => normalizeLyrics(text), [text]);
   const canTidy = !!text.trim() && tidy !== text.trim();
   // Lines in parentheses → backing, "All:" → all: proposed, applied only on a tap.
@@ -296,67 +288,6 @@ export const ChordEditor: React.FC = () => {
     const target = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-word]');
     if (!target) return;
     moveChord(d.from, d.idx, { line: Number(target.dataset.line), word: Number(target.dataset.word) }, Number(target.dataset.chord ?? 0));
-  };
-
-  const save = async (over: string | null = song?.stored ?? null) => {
-    if (!song || saving) return;
-    setSaving(true);
-    setError(null);
-    // Written only over the lyrics this editor loaded (audit 09 #6): a
-    // bandmate's save meanwhile is never erased; the draft stays here.
-    const { error: e, conflict: storedNow } = await saveSongLyricsIfUnchanged(song.id, text, over);
-    setSaving(false);
-    if (e) {
-      setError(userMessage(e, t('Could not save the chords.')));
-      return;
-    }
-    if (storedNow !== undefined) {
-      setLeaveOpen(false);
-      pendingLeave.current = null;
-      setConflict({ stored: storedNow });
-      return;
-    }
-    setConflict(null);
-    void notifySongUpdated(song.id, ['chords']);
-    try {
-      window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, lyrics: text } }));
-    } catch {
-      /* no window */
-    }
-    setSong({ ...song, lyrics: text, stored: text });
-    closeChordEditor();
-    const next = pendingLeave.current;
-    pendingLeave.current = null;
-    next?.();
-  };
-
-  // The latest version replaces the draft; "mine instead" saves the draft over it.
-  // The song is read again too, so its key and iReal chart are the latest
-  // (the checks below use them); unreadable, the lyrics from the conflict.
-  const loadLatest = async () => {
-    if (!song || !conflict) return;
-    const id = song.id;
-    let latest: { stored: string | null; key: string | null; chart: SongChart | null } = { stored: conflict.stored, key: song.key, chart: song.chart };
-    try {
-      const { data } = await supabase.from('songs').select('id, band_id, title, key, lyrics, chord_chart').eq('id', id).single();
-      const row = data as { key: string | null; lyrics: string | null; chord_chart: unknown } | null;
-      if (row) latest = { stored: row.lyrics ?? null, key: row.key, chart: asSongChart(row.chord_chart) };
-    } catch {
-      /* offline: the lyrics the conflict brought */
-    }
-    // Another song was opened (or the editor closed) meanwhile: its text,
-    // undo steps and conflict are not this song's to replace.
-    if (openId !== id) return;
-    const lyrics = editableLyrics(latest.stored);
-    setSong((cur) => (cur && cur.id === id ? { ...cur, lyrics, stored: latest.stored, key: latest.key, chart: latest.chart } : cur));
-    setText(lyrics);
-    setHistory([]);
-    setSelected(null);
-    setConflict(null);
-  };
-  const saveMineInstead = () => {
-    if (!conflict) return;
-    void save(conflict.stored);
   };
 
   const selWord = selected ? parseLine(lines[selected.line] || '').words[selected.word] : null;
@@ -533,7 +464,7 @@ export const ChordEditor: React.FC = () => {
   const sectionsWithChords = sections.filter((s) => s.lines.some((li) => /\[[A-G]/.test(lines[li])));
 
   const renderSection = (s: TextSection, si: number) => {
-    const chartSection = matchChartSection(song?.chart, s.name);
+    const chartSection = matchChartSection(chart, s.name);
     const sources = sectionsWithChords.filter((x) => x !== s);
     return (
       <section key={si} className="flex flex-col gap-2">
@@ -581,41 +512,9 @@ export const ChordEditor: React.FC = () => {
     );
   };
 
-  return createPortal(
-    <>
-    <AnimatePresence>
-      {id && (
-        <motion.div
-          key="chord-editor"
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-          className="bw-pane-detail fixed inset-0 z-[155] bg-background text-foreground flex flex-col"
-          role="dialog"
-          aria-label={t('Edit chords')}
-        >
-          {/* Laptop pose: the scroller is a `.bw-fold-form` that scrolls as one: its header holds
-              the Display and the lines scroll on the Deck, so no word rests across the fold. */}
-          <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ touchAction: 'pan-y' }}>
-            <ScreenHeader
-              pane
-              onBack={close}
-              backLabel={t('Close')}
-              overline={t('Edit chords')}
-              title={song?.title || ''}
-              titleSize="h1"
-              actions={
-<IconButton label={t('Undo')} icon={<RotateCcw />} onClick={undo} disabled={!history.length} />
-              }
-            />
-            <div className="flex flex-col gap-3 px-4 pt-2 pb-6">
-              {!song && !error && <p className="bw-body-md text-muted-foreground">{t('Loading…')}</p>}
-              {song && (
-                <>
-                  <p className="bw-body-sm text-muted-foreground">
-                    {t('Tap a word to add a chord or mark who sings it. Drag a chord to move it to another word.')}
-                  </p>
+  const body = (
+    <div className="flex flex-col gap-3">
+      {hint && !!text.trim() && <p className="bw-body-sm text-muted-foreground">{t('Tap a word to add a chord or mark who sings it. Drag a chord to move it to another word.')}</p>}
                   {canTidy && (
                     <Card className="flex flex-col gap-2">
                       <p className="bw-body-md">{t('Section names and chords can be put in the band’s format.')}</p>
@@ -650,7 +549,7 @@ export const ChordEditor: React.FC = () => {
                         <Music2 className="w-5 h-5 shrink-0 mt-0.5" />
                         {t('The chords sound in {found}, the song is in {expected}.', {
                           found: keyFix.found,
-                          expected: song.key || keyLabel(song.chart?.key) || keyFix.expected,
+                          expected: songKey || keyLabel(chart?.key) || keyFix.expected,
                         })}
                       </p>
                       <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" onClick={() => edit(applyKeyFix(text, keyFix))}>
@@ -660,39 +559,12 @@ export const ChordEditor: React.FC = () => {
                       </PillButton>
                     </Card>
                   )}
-                  {!text.trim() ? (
-                    <div className="flex flex-col items-start gap-3">
-                      <p className="bw-body-md text-muted-foreground">
-                        {noPage ? t('Add them on the song’s page, under Lyrics & chords, then come back for the chords.') : t('This song has no lyrics yet.')}
-                      </p>
-                      {!noPage && song && (
-                        <PillButton
-                          size="md"
-                          variant="dark"
-                          fullWidth={false}
-                          icon={<Plus className="w-4 h-4" />}
-                          onClick={() => {
-                            // The song page opens its Lyrics & chords sheet (song editor, 12-15).
-                            if (openSongSection({ id: song.id, section: 'lyrics' })) closeChordEditor();
-                            else setNoPage(true);
-                          }}
-                        >
-                          {t('Add the lyrics')}
-                        </PillButton>
-                      )}
-                    </div>
-                  ) : (
-                    sections.map(renderSection)
-                  )}
-                </>
-              )}
-              {error && <FormError>{error}</FormError>}
-            </div>
-          </div>
 
-          {song && (
-            <div className="shrink-0 border-t border-border bg-background px-4 pt-3 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}>
-              {selected ? (
+      {!text.trim() ? empty ?? null : sections.map(renderSection)}
+    </div>
+  );
+
+  const picker = selected ? (
                 <>
                   {voicesOn && selected.word >= 0 && (
                     <div className="flex flex-col gap-2" role="group" aria-label={t('Voice')}>
@@ -801,67 +673,307 @@ export const ChordEditor: React.FC = () => {
                     </PillButton>
                   </form>
                 </>
-              ) : conflict ? (
-                <div className="flex flex-col gap-3">
-                  <p role="alert" className="bw-body-md flex gap-3 items-start">
-                    <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                    <span className="min-w-0">
-                      {t('Someone else changed these lyrics while you were editing. Your changes are still here, not saved yet.')}
-                    </span>
-                  </p>
-                  <p className="bw-body-sm text-muted-foreground">
-                    {t('Load the latest version to see their changes (yours are dropped), or save yours over theirs.')}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <PillButton size="md" variant="outline" fullWidth={false} onClick={() => void loadLatest()} disabled={saving}>
-                      {t('Load the latest version')}
-                    </PillButton>
-                    <PillButton size="md" variant="dark" fullWidth={false} onClick={saveMineInstead} loading={saving}>
-                      {t('Save mine instead')}
-                    </PillButton>
-                  </div>
-                </div>
-              ) : (
-                <PillButton icon={<Check className="w-4 h-4" />} onClick={() => void save()} loading={saving} disabled={!dirty}>
-                  {t('Save chords')}
-                </PillButton>
-              )}
-            </div>
-          )}
 
-          {drag?.moved && (
-            <span
-              className="fixed z-[200] pointer-events-none px-2 py-1 rounded-md bg-foreground text-background bw-label-md normal-case shadow-lg"
-              style={{ left: drag.x, top: drag.y, transform: 'translate(-50%, -130%)' }}
-              aria-hidden
-            >
-              <ChordToken token={drag.chord} />
-            </span>
-          )}
-        </motion.div>
-      )}
-    </AnimatePresence>
-    <UnsavedChangesSheet
-      open={!!id && leaveOpen}
-      title={t('Save your changes?')}
-      saving={saving}
-      error={leaveOpen ? error : null}
-      onKeepEditing={() => {
-        pendingLeave.current = null;
-        setLeaveOpen(false);
-      }}
-      onDiscard={() => {
-        setLeaveOpen(false);
-        closeChordEditor();
-        const next = pendingLeave.current;
-        pendingLeave.current = null;
-        next?.();
-      }}
-      onSave={() => {
-        // Success closes the editor; an error stays on the sheet.
-        void save();
-      }}
-    />
+  ) : null;
+
+  const ghost = drag?.moved ? (
+    <span
+      className="fixed z-[200] pointer-events-none px-2 py-1 rounded-md bg-foreground text-background bw-label-md normal-case shadow-lg"
+      style={{ left: drag.x, top: drag.y, transform: 'translate(-50%, -130%)' }}
+      aria-hidden
+    >
+      <ChordToken token={drag.chord} />
+    </span>
+  ) : null;
+
+  return {
+    body,
+    picker,
+    ghost,
+    undo,
+    canUndo: history.length > 0,
+    picking: !!selected || copyTo !== null,
+    picked: selected,
+    unpick: () => {
+      if (copyTo !== null) setCopyTo(null);
+      else setSelected(null);
+    },
+    reset,
+  };
+}
+
+export const ChordEditor: React.FC = () => {
+  const t = useT();
+  const id = useOpenId();
+  const [song, setSong] = React.useState<EditedSong | null>(null);
+  const [text, setText] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  /** "Chords saved": shown next to Save until the next change (case 37). */
+  const [savedNote, setSavedNote] = React.useState(false);
+  // Someone else saved these lyrics while this editor was open: what is stored now.
+  const [conflict, setConflict] = React.useState<{ stored: string | null } | null>(null);
+  // Closing with chord changes not saved asks first (the app's sheet, not a native confirm).
+  const [leaveOpen, setLeaveOpen] = React.useState(false);
+  // Leaving through the tab bar with changes: ask, then go where the user tapped.
+  const pendingLeave = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => {
+    setLeaveOpen(false);
+    pendingLeave.current = null;
+  }, [id]);
+  /** "Add the lyrics" found no song page open: say where they go. */
+  const [noPage, setNoPage] = React.useState(false);
+  React.useEffect(() => setNoPage(false), [id]);
+
+  const placer = useChordPlacer({
+    text,
+    onChange: (next) => {
+      setText(next);
+      setSavedNote(false);
+    },
+    songKey: song?.key ?? null,
+    chart: song?.chart ?? null,
+    empty: song ? (
+      <div className="flex flex-col items-start gap-3">
+        <p className="bw-body-md text-muted-foreground">
+          {noPage ? t('Add them on the song’s page, in its Editor, then come back for the chords.') : t('This song has no lyrics yet.')}
+        </p>
+        {!noPage && (
+          <PillButton
+            size="md"
+            variant="dark"
+            fullWidth={false}
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() => {
+              // The song page opens its editor on the lyrics.
+              if (openSongSection({ id: song.id, step: 'lyrics' })) closeChordEditor();
+              else setNoPage(true);
+            }}
+          >
+            {t('Add the lyrics')}
+          </PillButton>
+        )}
+      </div>
+    ) : null,
+  });
+  const { reset } = placer;
+
+  React.useEffect(() => {
+    setSong(null);
+    reset();
+    setError(null);
+    setConflict(null);
+    setSavedNote(false);
+    if (!id) return;
+    let alive = true;
+    void (async () => {
+      const { data, error: e } = await supabase.from('songs').select('id, band_id, title, key, lyrics, chord_chart').eq('id', id).single();
+      if (!alive) return;
+      if (e || !data) {
+        setError(userMessage(e, t('Could not load the song.')));
+        return;
+      }
+      const row = data as { id: string; band_id: string; title: string; key: string | null; lyrics: string | null; chord_chart: unknown };
+      const lyrics = editableLyrics(row.lyrics);
+      setSong({ id: row.id, band_id: row.band_id, title: row.title, key: row.key, lyrics, stored: row.lyrics ?? null, chart: asSongChart(row.chord_chart) });
+      setText(lyrics);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dirty = !!song && text !== song.lyrics;
+  useUnsavedGuard(!!id && dirty, (proceed) => {
+    pendingLeave.current = proceed;
+    setLeaveOpen(true);
+  });
+  const close = () => {
+    if (saving) return;
+    if (dirty) {
+      setLeaveOpen(true);
+      return;
+    }
+    closeChordEditor();
+  };
+  useSystemBack(!!id, () => {
+    // The chord picker for a word is the top layer: Back closes just that.
+    if (placer.picking) {
+      placer.unpick();
+      return true;
+    }
+    close();
+    return true;
+  });
+
+  /** Save; `leaving`: the question's Save, which then goes where the user was going. */
+  const save = async (over: string | null = song?.stored ?? null, leaving = false) => {
+    if (!song || saving) return;
+    setSaving(true);
+    setError(null);
+    // Written only over the lyrics this editor loaded (audit 09 #6): a
+    // bandmate's save meanwhile is never erased; the draft stays here.
+    const { error: e, conflict: storedNow } = await saveSongLyricsIfUnchanged(song.id, text, over);
+    setSaving(false);
+    if (e) {
+      setError(userMessage(e, t('Not saved. Nothing is lost.')));
+      return;
+    }
+    if (storedNow !== undefined) {
+      setLeaveOpen(false);
+      pendingLeave.current = null;
+      setConflict({ stored: storedNow });
+      return;
+    }
+    setConflict(null);
+    void notifySongUpdated(song.id, ['chords']);
+    try {
+      window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, lyrics: text } }));
+    } catch {
+      /* no window */
+    }
+    setSong({ ...song, lyrics: text, stored: text });
+    // Saved: it says so, and the editor stays (case 37). Leaving through the question goes on.
+    setSavedNote(true);
+    if (leaving || pendingLeave.current) {
+      setLeaveOpen(false);
+      closeChordEditor();
+      const next = pendingLeave.current;
+      pendingLeave.current = null;
+      next?.();
+    }
+  };
+
+  // The latest version replaces the draft; "mine instead" saves the draft over it.
+  // The song is read again too, so its key and iReal chart are the latest
+  // (the checks below use them); unreadable, the lyrics from the conflict.
+  const loadLatest = async () => {
+    if (!song || !conflict) return;
+    const id = song.id;
+    let latest: { stored: string | null; key: string | null; chart: SongChart | null } = { stored: conflict.stored, key: song.key, chart: song.chart };
+    try {
+      const { data } = await supabase.from('songs').select('id, band_id, title, key, lyrics, chord_chart').eq('id', id).single();
+      const row = data as { key: string | null; lyrics: string | null; chord_chart: unknown } | null;
+      if (row) latest = { stored: row.lyrics ?? null, key: row.key, chart: asSongChart(row.chord_chart) };
+    } catch {
+      /* offline: the lyrics the conflict brought */
+    }
+    // Another song was opened (or the editor closed) meanwhile: its text,
+    // undo steps and conflict are not this song's to replace.
+    if (openId !== id) return;
+    const lyrics = editableLyrics(latest.stored);
+    setSong((cur) => (cur && cur.id === id ? { ...cur, lyrics, stored: latest.stored, key: latest.key, chart: latest.chart } : cur));
+    setText(lyrics);
+    reset();
+    setConflict(null);
+  };
+  const saveMineInstead = () => {
+    if (!conflict) return;
+    void save(conflict.stored);
+  };
+
+  return createPortal(
+    <>
+      <AnimatePresence>
+        {id && (
+          <motion.div
+            key="chord-editor"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            className="bw-pane-detail fixed inset-0 z-[155] bg-background text-foreground flex flex-col"
+            role="dialog"
+            aria-label={t('Edit chords')}
+          >
+            {/* Laptop pose: the scroller is a `.bw-fold-form` that scrolls as one: its header holds
+                the Display and the lines scroll on the Deck, so no word rests across the fold. */}
+            <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ touchAction: 'pan-y' }}>
+              <ScreenHeader
+                pane
+                onBack={close}
+                backLabel={t('Close')}
+                overline={t('Edit chords')}
+                title={song?.title || ''}
+                titleSize="h1"
+                actions={<IconButton label={t('Undo')} icon={<RotateCcw />} onClick={placer.undo} disabled={!placer.canUndo} />}
+              />
+              <div className="flex flex-col gap-3 px-4 pt-2 pb-6">
+                {!song && !error && <p className="bw-body-md text-muted-foreground">{t('Loading…')}</p>}
+                {song && placer.body}
+                {!song && error && <FormError>{error}</FormError>}
+              </div>
+            </div>
+
+            {song && (
+              <div className="shrink-0 border-t border-border bg-background px-4 pt-3 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}>
+                {placer.picker}
+                {conflict ? (
+                  <div className="flex flex-col gap-3">
+                    <p role="alert" className="bw-body-md flex gap-3 items-start">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{t('Someone else changed these lyrics while you were editing. Your changes are still here, not saved yet.')}</span>
+                    </p>
+                    <p className="bw-body-sm text-muted-foreground">{t('Load the latest version to see their changes (yours are dropped), or save yours over theirs.')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <PillButton size="md" variant="outline" fullWidth={false} onClick={() => void loadLatest()} disabled={saving}>
+                        {t('Load the latest version')}
+                      </PillButton>
+                      <PillButton size="md" variant="dark" fullWidth={false} onClick={saveMineInstead} loading={saving}>
+                        {t('Save mine instead')}
+                      </PillButton>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* The reason sits right above Save, with Try again (case 42). */}
+                    {error && !leaveOpen && (
+                      <div role="alert" className="flex flex-col gap-2 p-3 rounded-[16px] border-2 border-destructive text-destructive">
+                        <p className="bw-body-sm">{error}</p>
+                        <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" onClick={() => void save()} loading={saving}>
+                          {t('Try again')}
+                        </PillButton>
+                      </div>
+                    )}
+                    {savedNote && !dirty && (
+                      <p role="status" className="flex items-center gap-2 bw-label-sm text-success">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        {t('Chords saved')}
+                      </p>
+                    )}
+                    {/* Always here, also while a word is picked (case 37). */}
+                    <PillButton icon={<Check className="w-4 h-4" />} onClick={() => void save()} loading={saving} disabled={!dirty}>
+                      {t('Save chords')}
+                    </PillButton>
+                  </>
+                )}
+              </div>
+            )}
+            {placer.ghost}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <UnsavedChangesSheet
+        open={!!id && leaveOpen}
+        title={t('Save your changes?')}
+        saving={saving}
+        error={leaveOpen ? error : null}
+        onKeepEditing={() => {
+          pendingLeave.current = null;
+          setLeaveOpen(false);
+        }}
+        onDiscard={() => {
+          setLeaveOpen(false);
+          closeChordEditor();
+          const next = pendingLeave.current;
+          pendingLeave.current = null;
+          next?.();
+        }}
+        onSave={() => {
+          // Success closes the editor; an error stays on the sheet.
+          void save(undefined, true);
+        }}
+      />
     </>,
     document.body,
   );

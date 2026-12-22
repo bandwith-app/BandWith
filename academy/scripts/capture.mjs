@@ -247,16 +247,20 @@ const STAGE = ['click:Live', 'wait:1500'];
 const STAGE_WIDE = STAGE;
 /** A song's page: its row in Repertoire (Part U · U2.4; the rows of Home behind don't count). */
 const SONG = (title) => `js:(() => { const r = [...document.querySelectorAll('[data-testid=rep-song-row]')].filter((e) => e.getBoundingClientRect().width > 0 && e.innerText.toLowerCase().includes(${JSON.stringify(title.toLowerCase())}))[0]; r.scrollIntoView({ block: 'center' }); r.click(); return true; })()`;
-/** One of a song's actions, from its page's Options (Edit, Edit chords…). */
-const SONG_ACTION = (title, action) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', 'clickin:[data-testid=song-page]|Options', 'wait:600', `click:${action}`, 'wait:1200'];
+/** A song's editor, opened in its page (the Editor button at the bottom), in Expert on one tab (Words, Chords, Structure, Voices, Timing). */
+const SONG_EDITOR = (title, tab) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', 'clickin:[data-testid=song-page]|Editor',
+  `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', 'clickin:[role=group][aria-label="Editor mode"]|Expert', 'wait:400',
+  `clickin:[role=tablist][aria-label="Editor sections"]|${tab}`, 'wait:800'];
+/** A row of the editor's Timing tab (Tempo changes, Song parts on the recording, Lyrics timing), by its data attribute. */
+const TIMING_ROW = (attr) => `js:(() => { const b = document.querySelector('[data-testid="song-editor"] [${attr}]'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
 const SONG_TAB = ['click:Lyrics & chords', 'wait:1200'];
 /** The button with that aria-label that is on top at its own center (a layer's, not the screen's under it). */
 const TOP_CLICK = (label) => `js:(() => { const b = [...document.querySelectorAll('[aria-label=${JSON.stringify(label)}]')].find((e) => { const r = e.getBoundingClientRect();
   return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b.click(); return true; })()`;
 /** On a phone held upright the stage manager's setlist is behind its "Setlist 01/10" button: open it (no-op on wider screens). */
 const OPEN_SETLIST = `js:(() => { const b = [...document.querySelectorAll('button')].find((e) => /^setlist \\d+\\/\\d+$/i.test(e.innerText.trim())); b?.click(); return true; })()`;
-/** Ferry Lights' form at step 2 (Details · optional), in the new Live: the tempo tools. */
-const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_ACTION('Ferry Lights', 'Edit'), 'click:Next', 'wait:1200'];
+/** Ferry Lights' editor on its Timing tab, in the new Live: the tempo and the steps on the recording. */
+const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_EDITOR('Ferry Lights', 'Timing')];
 /** Sync lines' big button: tap the line it shows. */
 const TAP_LINE = `js:(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((e) => /^tap\\n/i.test(e.innerText)); b.click(); return b.innerText; })()`;
 const COUNT_2 = ['click:Count in the band', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
@@ -269,8 +273,8 @@ const follow = (stage) => ['seed:live', 'member', ...stage.map((s) => `lead:${s}
 const offlineNotes = (openStage) => ['seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, ...SONG_TAB,
   'click:Add note', 'wait:800', 'click:Got it', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
   'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
-// Harbor Lights' form, step 2: 6/8, a 2-bar count-in, the band in one beat early.
-const SONG_FORM = [...SONG_ACTION('Harbor Lights', 'Edit'), 'click:Next', 'wait:1200',
+// Harbor Lights' editor, Timing tab: 6/8, a 2-bar count-in, the band in one beat early.
+const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Timing'),
   'click:Time signature 6/8', 'click:2 bars', 'click:One beat earlier', 'wait:500'];
 // Tablet and web keep the song list beside the song: clicking a row lower down leaves the list scrolled
 // to it, its header cut. This puts the list back at its top (the gap is more than the header is tall).
@@ -361,18 +365,17 @@ const RECIPES = {
   'people-invite': ['click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
-  // A member who sings the backing vocals, Highlight my part on (the first-time hint closed).
+  // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
   'voice-parts-stage': ['seed:live', 'seed:voices', 'member', ...STAGE, ...SONG_TAB, 'click:Got it'],
   'voice-parts-stage@wide': ['seed:live', 'seed:voices', 'member', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it'],
   'who-sings-what': ['seed:live', 'seed:voices', ...STAGE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   'who-sings-what@wide': ['seed:live', 'seed:voices', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
-  // The chord editor on the first word of a backing line: Voice with Whole line and Backing pressed.
-  'voice-picker': ['seed:voices', ...SONG_ACTION('Paper Boats', 'Edit chords'), 'wait:300', 'click:(ooh,', 'wait:1000'],
-  'voice-picker@wide': ['seed:voices', ...SONG_ACTION('Paper Boats', 'Edit chords'), 'wait:300', 'click:(ooh,', 'wait:1000', LIST_TOP],
+  // The editor's Voices tab on the first word of a backing line: Voice with Whole line and Backing pressed.
+  'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Voices'), 'wait:300', 'click:(ooh,', 'wait:1000'],
+  'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Voices'), 'wait:300', 'click:(ooh,', 'wait:1000', LIST_TOP],
   'song-live-fields': [...SONG_FORM, 'top:BPM'],
   'song-live-fields@web': [...SONG_FORM, 'top:BPM', LIST_TOP],
-  // The tablet's form is shorter: it starts one row lower to reach Played with a backing track.
-  'song-live-fields@tablet': [...SONG_FORM, 'top:Transpose for the band|10', LIST_TOP],
+  'song-live-fields@tablet': [...SONG_FORM, 'top:BPM', LIST_TOP],
   // The leader's Count in on Paper Boats (96 BPM, 4/4), caught on beat 2.
   'stage-count-in': ['seed:live', ...STAGE, ...COUNT_2],
   'stage-count-in@wide': ['seed:live', ...STAGE_WIDE, ...COUNT_2],
@@ -451,9 +454,9 @@ const RECIPES = {
   'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   // Three lines tapped along with Ferry Lights' track, a bar apart from its bar 1.
-  'live-v2-sync-lines': [...FERRY_FORM, 'click:Sync lines', 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
-  'live-v2-track-sections': [...FERRY_FORM, 'click:Sections on this track', 'wait:1500'],
-  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, 'click:Tempo map', `until:!!document.querySelector('[data-bar1-guess]')`, 'wait:600'],
+  'live-v2-sync-lines': [...FERRY_FORM, TIMING_ROW('data-sync-lines-row'), 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
+  'live-v2-track-sections': [...FERRY_FORM, TIMING_ROW('data-track-sections-row'), 'wait:1500'],
+  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, TIMING_ROW('data-tempo-map-row'), `until:!!document.querySelector('[data-bar1-guess]')`, 'wait:600'],
 };
 
 const args = process.argv.slice(2);

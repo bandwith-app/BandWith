@@ -1,0 +1,121 @@
+/**
+ * The song editor's one Save (Dec 20 feedback, block 3: cases 35, 41, 42,
+ * 251). Every changed column in one update, written only over the song as
+ * the editor loaded it; a bandmate's save meanwhile is kept.
+ */
+import { songFullColumns, type Song, type SongChanges as SongColumns } from '@/lib/services/songs';
+import { supabase } from '@/lib/supabase';
+import { requireWritten, NotSavedError } from '@/lib/saveAction';
+import { t } from '@/lib/i18n';
+import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
+import { songFieldsChanged } from '@/lib/setlistChanges';
+import { replacedFiles } from '@/lib/songPayload';
+import { draftChanges, mergeWithTheirs, type DraftConflict, type SongDraft } from '@/lib/songDraft';
+import { formValuesOf, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
+import { bar1Marker, markedAudio } from '@/lib/trackBar1';
+
+export interface DraftSaveConflict {
+  /** The song as stored now: the draft is rebased on it. */
+  theirs: Song;
+  /** My draft moved onto theirs (fields I didn't touch take theirs). */
+  draft: SongDraft;
+  conflicts: DraftConflict[];
+  /** Who saved it (songs.updated_by, 285), when known. */
+  by: string | null;
+}
+
+export interface DraftSaveResult {
+  saved?: Song;
+  conflict?: DraftSaveConflict;
+  /** New words over a song with line timing (case 40): the timing followed them; `retap`: lines to tap again. */
+  timing?: { kept: true; retap: number[] };
+}
+
+/** The song as stored now, with who last saved it (null when 285 is not applied yet). */
+async function readSongNow(id: string): Promise<(Song & { updated_by?: string | null }) | null> {
+  for (const cols of [`${songFullColumns()}, updated_by`, songFullColumns()]) {
+    const { data, error } = await supabase.from('songs').select(cols).eq('id', id).maybeSingle();
+    if (error && /updated_by/.test(String((error as { message?: unknown }).message ?? ''))) continue;
+    if (error) throw error;
+    return (data as unknown as Song | null) ?? null;
+  }
+  return null;
+}
+
+/**
+ * The editor's one Save: every changed column in one update, written only
+ * over the song as the editor loaded it (`updated_at`, bumped by every save).
+ * If a bandmate saved meanwhile, their fields stay and mine are written over
+ * theirs; a field both changed comes back as a conflict (nothing written).
+ * Throws when nothing was written (an error, or a quiet refusal).
+ * Files picked in the draft must be uploaded first (their refs in the slots).
+ * The status is not written here: the repertoire writes it (its storage
+ * check and the files it adopts), after this save.
+ */
+export async function saveSongDraft(
+  loaded: Song,
+  draft: SongDraft,
+  chordsLabel = t('Chords'),
+  /** The song as the editor holds it (its lyrics as edited text): a bandmate's copy is compared the same way. */
+  edited: (s: Song) => Song = (s) => s,
+): Promise<DraftSaveResult> {
+  let base = loaded;
+  let mine = draft;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { status: _status, ...changes } = draftChanges(base, mine, chordsLabel);
+    if (Object.keys(changes).length === 0) return { saved: base };
+    const marker = await bar1KeptWithOldFile(base, changes);
+    if (marker) (changes as Record<string, unknown>).tempo_map = marker;
+    const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics, { must: true }) : null;
+    if (carried) (changes as Record<string, unknown>).line_timing = carried.timing;
+    const at = base.updated_at || null;
+    const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
+    const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
+    if (res.error) throw res.error;
+    const rows = (res.data ?? []) as { id: string; updated_at?: string }[];
+    if (rows.length > 0) {
+      const saved = { ...base, ...(changes as Partial<Song>), updated_at: rows[0].updated_at ?? base.updated_at } as Song;
+      await afterSave(base, changes);
+      return carried ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
+    }
+    // Nothing written: someone saved meanwhile, or this user may not change it.
+    const now = await readSongNow(base.id);
+    if (!now || (now.updated_at || null) === at) requireWritten({ data: [], error: null });
+    const theirs = edited(now!);
+    // Field by field: what I didn't change takes theirs (the status too); the same field changed by both is asked.
+    const merged = mergeWithTheirs(base, mine, theirs, chordsLabel);
+    if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now!.updated_by ?? null } };
+    base = theirs;
+    mine = merged.draft;
+  }
+  throw new NotSavedError(t('Not saved: the song keeps changing. Try again in a moment.'));
+}
+
+/**
+ * Case 67: bar 1 belongs to the file it was tapped on. A new recording with a
+ * bar 1 set and no file marker on the song's tempo map: the old file's marker
+ * is written in the same update, so every reader asks for bar 1 again on the
+ * new file. A real map (or a marker) is never overwritten.
+ */
+async function bar1KeptWithOldFile(base: Song, changes: SongColumns): Promise<Record<string, unknown> | null> {
+  const old = base.audio_url;
+  if (!('audio_url' in changes) || !old || changes.audio_url === old) return null;
+  if ((base as { first_downbeat_ms?: number | null }).first_downbeat_ms == null || 'tempo_map' in changes) return null;
+  const { data, error } = await supabase.from('songs').select('tempo_map').eq('id', base.id).maybeSingle();
+  if (error) throw error;
+  const map = (data as { tempo_map?: unknown } | null)?.tempo_map;
+  const segments = map && typeof map === 'object' ? (map as { segments?: unknown }).segments : null;
+  if (markedAudio(map) || (Array.isArray(segments) && segments.length > 0)) return null;
+  return { ...bar1Marker(old) };
+}
+
+async function afterSave(opened: Song, changes: SongColumns) {
+  await removeSongFiles(replacedFiles(formValuesOf(opened), changes).filter((r) => isStoredSongFile(r)));
+  void notifySongUpdated(opened.id, songFieldsChanged(changes as Record<string, unknown>));
+  try {
+    window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: opened.id, patch: changes, ...('lyrics' in changes ? { lyrics: changes.lyrics ?? '' } : {}) } }));
+  } catch {
+    /* no window */
+  }
+}

@@ -23,7 +23,7 @@ vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-m
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ isAdmin: false, selectedBand: { id: 'b', name: 'Velvet Static' }, bands: [] }) }));
 vi.mock('@/lib/flags', () => ({ useBandFlag: () => true }));
 const openSongPage = vi.fn(async () => true);
-vi.mock('@/lib/services/rehearsalNotes', () => ({ openSongPage: (...a: unknown[]) => openSongPage(...(a as [])) }));
+vi.mock('@/lib/practiceOpen', () => ({ openPracticeSong: (...a: unknown[]) => openSongPage(...(a as [])) }));
 
 import { ToPractisePage } from '../ToPractisePage';
 import { openToPractise, closeToPractise } from '@/lib/toPractisePage';
@@ -100,7 +100,9 @@ describe('To practice page', () => {
     const page = screen.getByRole('dialog', { name: 'To practice' });
     expect(within(page).getByRole('button', { name: /Hidden/ })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(page).getByRole('button', { name: 'Open Paper Boats' }));
-    expect(openSongPage).toHaveBeenCalledWith('s2', 'b');
+    expect(openSongPage).toHaveBeenCalledWith('s2', 'b', { title: 'Paper Boats', userId: 'u-me' });
+    // Case 57: the list stays under the song (closing it comes back here), never closed with nothing open.
+    expect(screen.getByRole('dialog', { name: 'To practice' })).toBeTruthy();
   });
 });
 

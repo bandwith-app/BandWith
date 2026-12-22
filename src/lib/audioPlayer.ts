@@ -65,6 +65,8 @@ let loadToken = 0;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
+const SHARE_ONEDRIVE = () =>
+  t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
@@ -151,7 +153,11 @@ const element = (): HTMLAudioElement => {
     waiting = { at: audio!.currentTime };
   });
   audio.addEventListener('durationchange', () => set({ duration: Number.isFinite(audio!.duration) ? audio!.duration : 0 }));
-  audio.addEventListener('ended', () => set({ status: 'paused', position: 0 }));
+  audio.addEventListener('ended', () => {
+    const id = state.track?.id ?? null;
+    set({ status: 'paused', position: 0 });
+    if (id) endedListeners.forEach((l) => l(id));
+  });
   audio.addEventListener('error', () => {
     if (!state.track) return;
     const src = audio!.currentSrc || audio!.src;
@@ -165,7 +171,9 @@ const element = (): HTMLAudioElement => {
         ? Capacitor.isNativePlatform()
           ? SHARE_DRIVE()
           : WEB_DRIVE()
-        : t("Can't play this recording here."),
+        : /api\.onedrive\.com|\/\/(1drv\.ms|onedrive\.live\.com)\//.test(src)
+          ? SHARE_ONEDRIVE()
+          : t("Can't play this recording here."),
     });
   });
   return audio;
@@ -273,6 +281,35 @@ export function pausePlayer(): void {
   if (state.status === 'playing') set({ status: 'paused' });
 }
 
+/**
+ * Stop (case 47, 12-20): back to the start, paused, and the player stays
+ * with its song (Play starts it again from 0:00). Closing it is stopPlayer.
+ */
+export function rewindPlayer(): void {
+  if (!state.track) return;
+  if (audio) {
+    audio.pause();
+    if (audio.getAttribute('src')) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        /* not seekable yet: it is at the start */
+      }
+    }
+  }
+  waiting = null;
+  set({ status: state.status === 'error' ? 'error' : 'paused', position: 0 });
+}
+
+const endedListeners = new Set<(trackId: string) => void>();
+/** A recording played to its end (Practice a setlist: the next song starts by itself, case 52). */
+export function onPlayerEnded(l: (trackId: string) => void): () => void {
+  endedListeners.add(l);
+  return () => {
+    endedListeners.delete(l);
+  };
+}
+
 /** Stop and close the player. */
 export function stopPlayer(): void {
   loadToken++;
@@ -293,3 +330,6 @@ const subscribe = (l: () => void) => {
 const getState = () => state;
 
 export const usePlayer = (): PlayerState => useSyncExternalStore(subscribe, getState, getState);
+
+/** The player now, outside React (Practice a setlist: is this song's recording already loaded?). */
+export const playerState = (): PlayerState => state;

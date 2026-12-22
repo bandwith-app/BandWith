@@ -59,6 +59,8 @@ afterEach(() => {
 });
 
 const title = () => screen.getByLabelText(/song title/i) as HTMLInputElement;
+/** An admin chooses how to start first (case 43). */
+const writeIt = () => fireEvent.click(screen.getByRole('button', { name: /^Write it/ }));
 
 describe('317: Add song with no signal', () => {
   it('the song is kept on the phone and the sheet closes as after a normal add', async () => {
@@ -66,6 +68,7 @@ describe('317: Add song with no signal', () => {
     const onKept = vi.fn();
     const onClose = vi.fn();
     render(<AddSongSheet open onClose={onClose} bandId="band-1" isAdmin onSaved={onSaved} onKept={onKept} />);
+    writeIt();
     fireEvent.change(title(), { target: { value: 'Brooklyn Bridge Blues' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
@@ -75,7 +78,7 @@ describe('317: Add song with no signal', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.queryByText(/could not add the song/i)).toBeNull();
     expect(queued().map((m) => m.type)).toEqual(['create_song']);
-    expect(toast).toHaveBeenCalledWith('Saved on this phone, sent when you’re back online.', 'info');
+    expect(toast).toHaveBeenCalledWith('Saved on this phone, sent when you’re back online. We couldn’t check whether it’s already in your library.', 'info');
   });
 
   it('a member’s suggestion is kept the same way', async () => {
@@ -92,7 +95,7 @@ describe('317: Add song with no signal', () => {
   it('a file picked offline: said before the tap, and the song goes without it', async () => {
     const onKept = vi.fn();
     render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />);
-    fireEvent.click(screen.getByRole('button', { name: /add a recording/i }));
+    // From a file (case 43).
     const input = document.querySelector('[data-quick-add-file]') as HTMLInputElement;
     const file = new File([new Uint8Array(2048)], 'hudson-demo.mp3', { type: 'audio/mpeg' });
     await act(async () => {
@@ -116,6 +119,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     net.hang = true;
     const onClose = vi.fn();
     render(<AddSongSheet open onClose={onClose} bandId="band-1" isAdmin onSaved={() => {}} onKept={() => {}} />);
+    writeIt();
     fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
@@ -132,6 +136,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     net.hang = true;
     const onKept = vi.fn();
     render(<AddSongSheet open onClose={() => {}} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />);
+    writeIt();
     fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
@@ -140,7 +145,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
       await vi.advanceTimersByTimeAsync(4500);
     });
     await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
-    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back.', 'info');
+    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
     expect(queued().map((m) => m.type)).toEqual(['create_song']);
   });
 
@@ -152,6 +157,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     const onKept = vi.fn();
     const el = (open: boolean) => <AddSongSheet open={open} onClose={onClose} bandId="band-1" isAdmin onSaved={() => {}} onKept={onKept} />;
     const { rerender } = render(el(true));
+    writeIt();
     fireEvent.change(title(), { target: { value: 'Lie-fi Lullaby' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
@@ -165,6 +171,6 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
     expect(onKept.mock.calls[0][1]).toMatchObject({ late: true, queued: true });
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back.', 'info');
+    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
   });
 });

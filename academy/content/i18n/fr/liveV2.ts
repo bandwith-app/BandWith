@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Changements de tempo",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Préparer pour le Live**.",
-          "À l’étape 4, touche **Changements de tempo**. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
+          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Touche **Changements de tempo**. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "L’étape a besoin d’un enregistrement importé : tant que le morceau n’en a pas, elle indique « Nécessite un enregistrement importé (étape 1). » Ajoute-le à l’étape 1, **Enregistrement**.",
+        text: "**Changements de tempo** a besoin d’un enregistrement importé et enregistré avec le morceau. Ajoute-le sous **Enregistrement** (dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**) et touche d’abord **Enregistrer**, puis rouvre l’**Éditeur**.",
       },
       {
         type: "steps",
@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "« Vérifiez à l’oreille. » accompagne une proposition à vérifier : le premier coup du groupe après le silence, des coups qui ne sont pas au tempo du morceau, ou un morceau qui n’a pas encore de BPM.",
           "La mesure 1 peut être enregistrée sans aucun changement de tempo : la ligne indique alors **Mesure 1 à** et le temps.",
           "Avec les parties du morceau marquées sur un enregistrement coupé, les changements de tempo sont utilisés (voir [[live-v2-track-sections]]).",
+            "La mesure 1 appartient à l’enregistrement sur lequel tu l’as touchée. Si tu changes l’enregistrement, ou sur un morceau dont la mesure 1 a été enregistrée avant que cela soit gardé, la ligne dit **Mesure 1** et “Touchez-la à nouveau pour ce fichier” : touche **Lire et toucher** pour la fixer de nouveau.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Changements de tempo sur une piste sans mesure 1 : où le groupe commence, et L’utiliser." },
@@ -468,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Sur la page du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’étape exacte.",
+        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Sur la page du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’**Éditeur** du morceau à cette étape.",
       },
       {
         type: "table",
         head: ["Vérification", "Prêt quand", "Comment un admin le règle"],
         rows: [
-          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre l’étape **Tempo**."],
+          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre le **BPM** dans **Expert** › **Minutage**."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "« Indiquez où est la mesure 1, dans Changements de tempo. » ouvre **Changements de tempo**. L’app peut la trouver dans la piste."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
           ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Modifier les paroles garde la synchro de chaque ligne toujours là (un mot corrigé la garde entière) ; une ligne nouvelle est à retaper : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Resynchronisez les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
@@ -494,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Les admins voient comment régler chaque vérification, et chaque correction ouvre son étape dans l’onglet **Préparer pour le Live** du morceau. Les membres ne voient que l’état, avec **Prévenir l’admin** pour lui envoyer ce qui manque. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
+        text: "Les admins voient comment régler chaque vérification, et chaque correction ouvre l’**Éditeur** du morceau à cette étape. Les membres ne voient que l’état, avec **Prévenir l’admin** pour lui envoyer ce qui manque. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
       },
     ],
   },
@@ -515,8 +516,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Synchro des paroles",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Préparer pour le Live**.",
-          "À l’étape 6, touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**.",
+          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**.",
         ],
       },
       {
@@ -568,8 +569,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marquer les parties du morceau",
         items: [
-          "Dans le Répertoire, touchez le morceau, puis **Préparer pour le Live**.",
-          "À l’étape 5, touchez **Parties du morceau sur l’enregistrement**. La ligne affiche **Comme écrit** ou les sections marquées.",
+          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Touche **Parties du morceau sur l’enregistrement**. La ligne affiche **Comme écrit** ou les sections marquées.",
           "Sous **Ordre**, retirez avec × les sections que l’enregistrement saute et déplacez les autres avec les flèches dans l’ordre de l’enregistrement.",
           "Sous **Ajouter une section**, touchez le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
           "Touchez **Enregistrer**. C’est enregistré tout de suite sur le morceau.",
@@ -591,7 +592,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marque les parties du morceau dans l’onglet **Préparer pour le Live** du morceau." },
+          { role: "admin", text: "Marque les parties du morceau dans l’**Éditeur** du morceau, sous **Expert** › **Minutage**." },
           { role: "member", text: "Les suit dans Live. Voit si l’étape est faite, avec **Prévenir l’admin**." },
         ],
       },

@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir Cambios de tempo",
         items: [
-          "En el Repertorio, toca la canción y luego **Prepárala para el Live**.",
-          "En el paso 4, toca **Cambios de tempo**. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
+          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Toca **Cambios de tempo**. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "El paso necesita una grabación subida: hasta que la canción la tenga, dice “Necesita una grabación subida (paso 1).” Añádela en el paso 1, **Grabación**.",
+        text: "**Cambios de tempo** necesita una grabación subida y guardada con la canción. Añádela en **Grabación** (en **Fácil**, o en **Experto** › **Palabras** › **Archivos**) y toca antes **Guardar**; luego vuelve a abrir el **Editor**.",
       },
       {
         type: "steps",
@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "“Compruébalo de oído.” acompaña una propuesta que conviene revisar: el primer golpe de la banda tras el silencio, golpes que no van al tempo de la canción, o una canción que aún no tiene BPM.",
           "El compás 1 se puede guardar sin ningún cambio de tempo: la fila dice entonces **Compás 1 en** y el tiempo.",
           "Con las partes de la canción marcadas en una grabación recortada, los cambios de tempo se usan (ver [[live-v2-track-sections]]).",
+            "El compás 1 pertenece a la grabación en la que lo marcaste. Si cambias la grabación, o en una canción cuyo compás 1 se guardó antes de que se recordara esto, la fila dice **Compás 1** y “Tócalo otra vez para este archivo”: toca **Reproducir y tocar** para marcarlo de nuevo.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Cambios de tempo en una pista que aún no tiene compás 1: dónde empieza la banda, y Usarlo." },
@@ -468,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En la página de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre su paso exacto.",
+        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En la página de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre el **Editor** de la canción en ese paso.",
       },
       {
         type: "table",
         head: ["Comprobación", "Lista cuando", "Cómo lo arregla un admin"],
         rows: [
-          ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el paso **Tempo**."],
+          ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el **BPM** en **Experto** › **Tiempos**."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta.", "«Indica dónde está el compás 1, en Cambios de tempo.» abre **Cambios de tempo**. La app puede encontrarlo en la pista."],
           ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y el clic, y la canción no cuenta como no lista.", "Nada que arreglar. Para encender acordes en Live, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
           ["**Tiempos de la letra**", "Marcados con [[live-v2-sync-lines]], o estimados a partir de la duración de la canción (solo información). Editar la letra conserva el tiempo de cada línea que sigue ahí (una palabra corregida los conserva todos); una línea nueva hay que marcarla otra vez: eso hay que arreglarlo, por ejemplo “Línea 9 · Marca su tiempo de nuevo”.", "«Vuelve a sincronizar la letra, en Tiempos de la letra.» abre **Tiempos de la letra**."],
@@ -494,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los admins ven cómo arreglar cada comprobación, y cada arreglo abre su paso en la pestaña **Prepárala para el Live** de la canción. Los miembros solo ven el estado, con **Avisar al administrador** para contarle al admin lo que falta. En un setlist leen “Tus admins pueden arreglarlos antes del bolo.”",
+        text: "Los admins ven cómo arreglar cada comprobación, y cada arreglo abre el **Editor** de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para contarle al admin lo que falta. En un setlist leen “Tus admins pueden arreglarlos antes del bolo.”",
       },
     ],
   },
@@ -515,8 +516,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abre Tiempos de la letra",
         items: [
-          "En el Repertorio, toca la canción y luego **Prepárala para el Live**.",
-          "En el paso 6, toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**.",
+          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**.",
         ],
       },
       {
@@ -568,8 +569,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marcar las partes de la canción",
         items: [
-          "En el Repertorio, toca la canción y luego **Prepárala para el Live**.",
-          "En el paso 5, toca **Partes de la canción en la grabación**. La fila muestra **Como está escrito** o las secciones marcadas.",
+          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Toca **Partes de la canción en la grabación**. La fila muestra **Como está escrito** o las secciones marcadas.",
           "En **Orden**, quita con × las secciones que la grabación se salta y mueve las demás con las flechas al orden de la grabación.",
           "En **Añadir una sección**, toca el nombre de una sección para añadirla al final, por ejemplo un estribillo que la grabación repite.",
           "Toca **Guardar**. Se guarda en la canción al momento.",
@@ -591,7 +592,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marca las partes de la canción en la pestaña **Prepárala para el Live** de la canción." },
+          { role: "admin", text: "Marca las partes de la canción en el **Editor** de la canción, en **Experto** › **Tiempos**." },
           { role: "member", text: "Las sigue en Live. Ve si el paso está hecho, con **Avisar al administrador**." },
         ],
       },

@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Ajouter un morceau au répertoire",
-      summary: "Ajoute un morceau dans une seule petite fiche ; seul le titre est obligatoire. Tu le prépares ensuite, sur sa propre page.",
+      summary: "Écris un morceau, importe-le depuis iReal Pro ou pars d’un fichier ; seul le titre est obligatoire. Tu le prépares ensuite, sur sa propre page.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nouveau morceau", "créer un morceau", "ajouter un titre", "formulaire du morceau"],
@@ -85,16 +85,35 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**.",
-            "Saisis le **Titre du morceau \\***. Pendant la saisie, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée. Ajoute l’**Artiste original** si tu le connais.",
-            "Si tu les connais, remplis **Tonalité**, **BPM** et **Durée** sur la ligne en dessous. Touche **Tap** en rythme avec le morceau pour trouver le BPM. Saisis la durée sous la forme 3:30 ou 330.",
-            "Pour importer tout de suite des accords ou des paroles, touche **Ajouter paroles et accords** : iReal Pro, un fichier ou un collage (voir [[import-chords-and-lyrics]]). Pour ajouter l’enregistrement, touche **Ajouter un enregistrement**, puis **Choisir un fichier** ou colle un lien dans **Ou colle un lien**.",
-            "Choisis **Prêt** ou **À l’étude** sous **Statut** et touche **Ajouter le morceau**. La page du morceau s’ouvre : prépare-le là quand tu veux (voir [[song-menu-actions]]).",
+            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**. La fiche demande comment commencer : **L’écrire**, **Depuis iReal Pro** ou **Depuis un fichier**.",
+            "Touche **L’écrire** et saisis le **Titre du morceau \\***. Pendant la saisie, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée. Ajoute l’**Artiste original** si tu le connais.",
+            "Si tu as les paroles, saisis-les ou colle-les dans **Paroles**. C’est facultatif, et les accords entre [crochets] restent avec leurs mots (voir [[lyrics-and-chords-format]]).",
+            "Touche **Plus d’options** pour **Tonalité**, **BPM** et **Durée** (touche **Tap** en rythme avec le morceau pour trouver le BPM ; saisis la durée sous la forme 3:30 ou 330), **Ajouter paroles et accords** (iReal Pro, un fichier ou un collage : voir [[import-chords-and-lyrics]]) et **Ajouter un enregistrement** (**Choisir un fichier**, ou un lien dans **Ou colle un lien**).",
+            "**Statut** est sur **Prêt**, sauf si tu choisis **À l’étude**. Touche **Ajouter le morceau**. La page du morceau s’ouvre : prépare-le là quand tu veux (voir [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ajouter des morceaux depuis iReal Pro",
+          items: [
+            "Touche **Depuis iReal Pro** et saisis le titre dans **Chercher dans le forum**.",
+            "Touche **Chercher dans le forum iReal Pro** : le forum s’ouvre sur cette recherche. Touche un morceau ou une playlist, ou colle un lien irealb:// dans **Lien iReal Pro** (voir [[import-from-ireal-pro]]).",
+            "Toute sa liste s’affiche, et les morceaux qui portent le nom cherché sont déjà cochés. Coche les autres que tu veux, puis touche **Importer 2 morceaux** (le nombre suit tes coches).",
+            "Ils sont ajoutés tous ensemble, avec leurs accords, leur tonalité et leur tempo, et la liste l’indique, par exemple « 2 morceaux ajoutés. » Un morceau déjà dans ta bibliothèque est laissé de côté et compté : « 1 était déjà dans ta bibliothèque. » Ils arrivent en **À l’étude**, à vérifier sur leur page avant de les jouer.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Les autres façons de commencer",
+          items: [
+            "**Depuis un fichier** : choisis un fichier. Un enregistrement ou une partition PDF est joint et, si aucun titre n’est saisi, donne son nom au morceau. Un fichier de paroles ou d’accords (ChordPro, MusicXML, texte) remplit les paroles et accords. Le formulaire s’ouvre ensuite avec ce fichier.",
+            "**Plus d’options**, sous les trois choix, ouvre tout le formulaire d’un coup.",
+            "**Autres façons de commencer**, en haut de **L’écrire** et de **Depuis iReal Pro**, revient aux trois choix.",
           ],
         },
         {
           type: "p",
-          text: "Seul le titre est obligatoire. Tout le reste peut attendre : les paroles, les fichiers et ce dont Live a besoin ont chacun leur place sur la page du morceau.",
+          text: "Seul le titre est obligatoire. Tout le reste peut attendre : sur la page du morceau, touche **Éditeur** pour ajouter les paroles, les fichiers et ce dont Live a besoin (voir [[edit-or-delete-a-song]]).",
         },
         {
           type: "note",
@@ -137,31 +156,31 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Pour ajouter un morceau, seul le titre est demandé. Tout le reste a sa place sur la page du morceau : **Infos du morceau** (le crayon à côté des pastilles), **Paroles et accords**, **Audio et fichiers**, **Préparer pour le Live** et **Notes pour le groupe**. Chaque fiche a son propre bouton **Enregistrer**.",
+          text: "Pour ajouter un morceau, seul le titre est demandé. Tout le reste est dans l’**Éditeur** du morceau : touche **Éditeur** en bas de sa page. **Simple** contient le titre, l’artiste, les paroles et accords et l’enregistrement ; **Expert** contient tous les champs, dans les onglets **Paroles**, **Accords**, **Structure**, **Voix** et **Minutage**. Un seul **Enregistrer** les enregistre tous.",
         },
         {
           type: "table",
           head: ["Champ", "Où", "À quoi il sert"],
           rows: [
-            ["**Titre du morceau \\***", "**Ajouter le morceau**, **Infos du morceau**", "Le nom du morceau. Obligatoire."],
-            ["**Artiste original**", "**Ajouter le morceau**, **Infos du morceau**", "Affiché partout sous le titre et utilisé pour repérer les doublons."],
-            ["**Tonalité**", "**Ajouter le morceau**, **Infos du morceau**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
-            ["**BPM**", "**Ajouter le morceau**, **Infos du morceau**, **Préparer pour le Live**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise. Touche **Tap** en rythme avec le morceau pour le trouver, ou prends-le depuis l’enregistrement : voir [[transpose-and-tempo]]."],
-            ["**Durée**", "**Ajouter le morceau**, **Infos du morceau**", "Minutes et secondes, saisies sous la forme 3:30 ou 330. Sert aux totaux des setlists."],
-            ["**Genre**", "**Infos du morceau**", "Des étiquettes à choisir parmi les genres du groupe, ou de nouvelles saisies dans le champ en dessous, comme « Funk, Soul ». Les genres filtrent la bibliothèque quand tu prépares une setlist."],
-            ["**Statut**", "**Ajouter le morceau**, **Infos du morceau**", "**Prêt** ou **À l’étude**. Le morceau d’un membre commence en **Suggéré**."],
-            ["**Paroles**", "**Paroles et accords**", "Les paroles du morceau, avec les accords dans le texte si tu veux : les accords se mettent entre crochets juste avant le mot, comme [Am]Hello. Voir [[lyrics-and-chords-format]]. Des paroles de plus de 20 000 caractères ne peuvent pas être enregistrées : la fiche le dit et garde ton texte jusqu’à ce que tu le raccourcisses. Si quelqu’un d’autre a modifié les paroles pendant que tu les modifiais, elle demande : **Charger la dernière version** (tes modifications sont perdues) ou **Enregistrer la mienne**."],
-            ["**Importer accords et paroles**", "**Ajouter le morceau** (**Ajouter paroles et accords**), **Paroles et accords**", "Importe une grille d’accords et des paroles depuis le forum iReal Pro, un fichier ou le presse-papiers. Une fois une grille associée, une carte **Grille d’accords** affiche sa tonalité, son style, son tempo, ses mesures et ses sections, avec **Aperçu des accords**, **Remplacer** et un X pour la retirer."],
-            ["**Transposer pour le groupe**", "**Paroles et accords**", "Change la tonalité, la grille d’accords et les accords des paroles pour tout le monde. N’apparaît que s’il y a quelque chose à transposer."],
-            ["**Enregistrement**", "**Ajouter le morceau** (**Ajouter un enregistrement**), **Audio et fichiers**", "Un fichier audio (MP3, M4A, WAV, 50 Mo max) ou un lien vers un fichier audio."],
-            ["**Grille / partition**", "**Audio et fichiers**", "Un PDF ou une photo (20 Mo max), ou un lien vers une partition en ligne."],
-            ["**Vidéo YouTube**", "**Audio et fichiers**", "Un lien vers le morceau sur YouTube. Doit commencer par https://."],
-            ["**Spotify**", "**Audio et fichiers**", "Un lien vers le titre Spotify du morceau, comme https://open.spotify.com/track/…."],
-            ["**Lien vers les accords**", "**Audio et fichiers**", "Un lien vers une page d’accords (Ultimate Guitar, etc.). Il est enregistré dans les notes du morceau sous la forme « Chords: <lien> ». Doit commencer par https://."],
-            ["**Notes pour le groupe**", "**Notes pour le groupe**", "Les notes que tout le groupe lit : idées d’arrangement, changements de tonalité."],
-            ["**Mesure**", "**Préparer pour le Live**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
-            ["**Décompte : les clics avant de commencer**", "**Préparer pour le Live**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Première note sur le temps 1**, sauf si tu le déplaces avec − et +."],
-            ["**Joué avec une bande**", "**Préparer pour le Live**", "Le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte."],
+            ["**Titre du morceau \\***", "**Ajouter le morceau**, **Simple**, **Expert** › **Paroles** (**Titre**)", "Le nom du morceau. Obligatoire."],
+            ["**Artiste original**", "**Ajouter le morceau**, **Simple**, **Expert** › **Paroles** (**Artiste**)", "Affiché partout sous le titre et utilisé pour repérer les doublons."],
+            ["**Tonalité**", "**Ajouter le morceau**, **Expert** › **Accords**", "Choisie dans la liste : les 12 tonalités majeures et les 12 mineures, bémols et dièses compris (Bb, F#m…). Affichée dans la liste, sur scène et dans la transposition du lecteur."],
+            ["**BPM**", "**Ajouter le morceau**, **Expert** › **Minutage**", "Le tempo, jusqu’à 3 chiffres. Le clic du Live l’utilise. Touche **Tap** en rythme avec le morceau pour le trouver, ou prends-le depuis l’enregistrement : voir [[transpose-and-tempo]]."],
+            ["**Durée**", "**Ajouter le morceau**, **Expert** › **Minutage** (**Durée**)", "Minutes et secondes, saisies sous la forme 3:30 ou 330. Sert aux totaux des setlists."],
+            ["**Genre**", "**Expert** › **Paroles**", "Des étiquettes à choisir parmi les genres du groupe, ou de nouvelles saisies dans le champ en dessous, comme « Funk, Soul ». Les genres filtrent la bibliothèque quand tu prépares une setlist."],
+            ["**Statut**", "**Ajouter le morceau**, **Expert** › **Paroles**", "**Prêt** ou **À l’étude**. Le morceau d’un membre commence en **Suggéré**. **Options**, sur la page du morceau, le change aussi."],
+            ["**Paroles**", "**Ajouter le morceau**, **Simple** (**Paroles et accords**), **Expert** › **Paroles**", "Les paroles du morceau, avec les accords dans le texte si tu veux : les accords se mettent entre crochets juste avant le mot, comme [Am]Hello. Voir [[lyrics-and-chords-format]]. Des paroles de plus de 20 000 caractères ne peuvent pas être enregistrées : l’éditeur le dit et garde ton texte jusqu’à ce que tu le raccourcisses."],
+            ["**Importer accords et paroles**", "**Ajouter le morceau** (**Ajouter paroles et accords**), **Expert** › **Structure**", "Importe une grille d’accords et des paroles depuis le forum iReal Pro, un fichier ou le presse-papiers. Une fois une grille associée, une carte **Grille d’accords** affiche sa tonalité, son style, son tempo, ses mesures et ses sections, avec **Aperçu des accords**, **Remplacer** et un X pour la retirer."],
+            ["**Transposer pour le groupe**", "**Expert** › **Accords**", "Change la tonalité, la grille d’accords et les accords des paroles pour tout le monde, une fois enregistré. N’apparaît que s’il y a quelque chose à transposer."],
+            ["**Enregistrement**", "**Ajouter le morceau** (**Ajouter un enregistrement**), **Simple**, **Expert** › **Paroles** › **Fichiers**", "Un fichier audio (MP3, M4A, WAV, 50 Mo max) ou un lien vers un fichier audio. S’il n’y en a pas encore, l’éditeur affiche une liste des quatre façons : **Importer un fichier**, **Lien Dropbox ou Drive**, **YouTube** et **Spotify**."],
+            ["**Fichier de partition**", "**Expert** › **Paroles** › **Fichiers**", "Un PDF ou une photo (20 Mo max), ou un lien vers une partition en ligne. Sur la page du morceau, c’est l’affichage **Fichier de partition**."],
+            ["**Vidéo YouTube**", "**Simple** (**Ajouter un enregistrement**), **Expert** › **Paroles** › **Fichiers**", "Un lien vers le morceau sur YouTube. Doit commencer par https://."],
+            ["**Spotify**", "**Simple** (**Ajouter un enregistrement**), **Expert** › **Paroles** › **Fichiers**", "Un lien vers le titre Spotify du morceau, comme https://open.spotify.com/track/…."],
+            ["**Lien vers les accords**", "**Expert** › **Accords**", "Un lien vers une page d’accords (Ultimate Guitar, etc.). Il est enregistré dans les notes du morceau sous la forme « Chords: <lien> ». Doit commencer par https://."],
+            ["**Notes pour le groupe**", "**Expert** › **Paroles**", "Les notes que tout le groupe lit : idées d’arrangement, changements de tonalité. Elles s’affichent sous forme de carte au-dessus du morceau, sur sa page."],
+            ["**Mesure**", "**Expert** › **Minutage**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. Le clic et le décompte l’utilisent. Sans choix, celle de la grille d’accords, sinon 4/4. Voir [[song-live-settings]]."],
+            ["**Décompte : les clics avant de commencer**", "**Expert** › **Minutage**", "**1 mesure** ou **2 mesures**, et le temps sur lequel le groupe entre : **Première note sur le temps 1**, sauf si tu le déplaces avec − et +."],
+            ["**Joué avec une bande**", "**Expert** › **Minutage**", "Le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte."],
           ],
         },
         {
@@ -187,25 +206,25 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Touche un morceau dans le Répertoire pour ouvrir sa page : la maison du morceau. Elle réunit le morceau au même endroit : paroles et accords, audio et fichiers, ce dont Live a besoin et les notes. Les admins modifient chaque partie avec son propre crayon. Tant que la page est ouverte, l’écran reste allumé : tu peux t’exercer sans le toucher.",
+          text: "Touche un morceau dans le Répertoire pour ouvrir sa page : la maison du morceau, faite pour le jouer. Elle montre le morceau avec les notes du groupe en haut, ses fichiers et tes propres notes. Les admins modifient le morceau dans l’**Éditeur**, qui s’ouvre dans la page (voir [[edit-or-delete-a-song]]). Tant que la page est ouverte, l’écran reste allumé : tu peux t’exercer sans le toucher.",
         },
         {
           type: "list",
           title: "En haut",
           items: [
             "**Retour** revient à la liste. La ligne au-dessus du titre donne l’artiste et le nombre de setlists où figure le morceau, par exemple « Dans 3 setlists ».",
-            "Sous le titre, des pastilles affichent la tonalité, le BPM, la mesure, la durée et le statut : **Prêt** (avec une coche), **À l’étude** ou **Suggéré**. Une pastille n’apparaît que si le morceau a cette information. À côté, les admins ont le crayon **Modifier les infos du morceau** et les membres **Suggérer une modification**.",
+            "Sous le titre, des pastilles affichent la tonalité, le BPM, la mesure, la durée et le statut : **Prêt** (avec une coche), **À l’étude** ou **Suggéré**. Une pastille n’apparaît que si le morceau a cette information. Avec le nouveau Live, la ligne **Prêt pour Live** est en dessous : pour un admin, chaque correction ouvre l’**Éditeur** à cette étape.",
+            "Puis les affichages : **Paroles**, **Accords**, **Partition** et **Fichier de partition**, seulement ceux que le morceau a. **Partition** est la grille d’accords. **Fichier de partition** est le PDF ou la photo envoyés, ou un lien vers une partition : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. Sur **Accords** et **Partition**, − et + transposent ce que tu vois, sur ton écran seulement.",
           ],
         },
         {
           type: "table",
-          head: ["Onglet", "Ce qu’il montre", "Quand"],
+          head: ["Partie", "Ce qu’elle montre", "Quand"],
           rows: [
-            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Change l’affichage entre **Paroles**, **Paroles et accords** et **Partition** (la grille d’accords, si le morceau en a une) ; − et + autour de la tonalité transposent ce que tu vois, sur ton écran seulement. Les admins ont **Placer les accords**, qui ouvre l’éditeur d’accords (voir [[chord-editor]]), et le crayon **Modifier paroles et accords**. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords** et les membres **Suggérer les paroles**.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
-            ["**Audio et fichiers**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** : sur un téléphone ou une tablette, il s’ouvre dans l’app, et le fermer te ramène ici ; sur un ordinateur, dans un nouvel onglet. En dessous, une ligne pour **Enregistrement**, **Grille / partition** (avec **Ouvrir la grille**), **Vidéo YouTube**, **Spotify** et **Lien vers les accords** ; leurs liens s’ouvrent de la même façon. Les admins touchent une ligne vide, comme **Ajouter une partition**, ou le crayon **Modifier audio et fichiers** pour les remplir.", "Toujours. Les membres ne voient que ce que le morceau a"],
-            ["**Préparer pour le Live**", "Ce dont Live a besoin pour suivre le morceau, en étapes numérotées : **Enregistrement**, **Tempo** et **Mesure et décompte**, et avec le nouveau Live aussi **Changements de tempo**, **Parties du morceau sur l’enregistrement** et **Synchro des paroles**. Les membres voient l’état de chaque étape et **Prévenir l’admin**. Voir [[song-live-settings]].", "Toujours"],
-            ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. » Les admins les modifient avec le crayon **Modifier les notes du groupe**.", "Toujours"],
-            ["**Rien que pour vous**", "Marqué **Vous seul voyez ceci**. **Ma tonalité** déplace les accords sur ton écran seulement. En dessous, tes propres notes et fichiers sur le morceau (voir [[my-notes-and-files]]).", "Toujours"],
+            ["**Notes pour le groupe**", "Au-dessus du morceau : la note du groupe sous forme de carte, et ce qui a été noté en répétition (**Des répétitions**). Les admins sans note pour l’instant ont **Ajouter une note pour le groupe**, qui ouvre l’**Éditeur** sur les notes.", "Quand il y a des notes. Pour les admins, toujours"],
+            ["Le morceau", "L’affichage que tu as choisi. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords**, qui ouvre l’**Éditeur** sur les paroles, et les membres **Suggérer les paroles**.", "Toujours"],
+            ["**Fichiers**", "Une ligne par fichier, avec son nom, ce que c’est et où il sert, et son bouton : l’enregistrement (« Enregistrement · Travailler, Live, répétitions ») avec **Lecture** et **Pause**, la partition (« Fichier de partition · Travailler, Live, répétitions ») avec **Ouvrir**, la vidéo YouTube, Spotify et le lien vers les accords (« Lien · S’ouvre dans l’app », ou « S’ouvre dans un nouvel onglet » sur un ordinateur) avec **Ouvrir**. **Garder sur l’appareil** garde un enregistrement envoyé pour l’écouter sans internet. Les admins ont **Ajouter un fichier**, qui ouvre l’**Éditeur** sur ses fichiers.", "Quand le morceau a des fichiers. Pour les admins, toujours"],
+            ["**Rien que pour vous**", "Marqué **Vous seul voyez ceci** : tes propres notes sur le morceau (voir [[my-notes-and-files]]).", "Toujours"],
           ],
         },
         {
@@ -213,18 +232,19 @@ const music: AreaText = {
           title: "En bas",
           items: [
             "**Travailler** ouvre le morceau en plein écran dans le lecteur de morceau (voir [[read-a-song]]). Si le morceau a un enregistrement, il démarre. La ligne en dessous indique **Plein écran**, avec le BPM quand le morceau en a un.",
-            "**Options** (•••) ouvre le statut du morceau et d’autres actions. Les options n’apparaissent que si elles s’appliquent à ce morceau. La modification n’est pas dans **Options** : elle se trouve sur chaque partie de la page.",
+            "**Éditeur** ouvre l’éditeur du morceau dans la page, pour les admins : voir [[edit-or-delete-a-song]]. Les membres ont **Suggérer une modification** à la place, pour envoyer à l’admin une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note (voir [[suggest-a-change-to-a-song]]).",
+            "**Options** (•••) ouvre le statut du morceau et d’autres actions. Les options n’apparaissent que si elles s’appliquent à ce morceau. La modification n’est jamais dans **Options** : elle est dans l’**Éditeur**.",
           ],
         },
         {
           type: "table",
           head: ["Option", "Ce qu’elle fait", "Qui"],
           rows: [
-            ["**Suggérer une modification**", "Envoie à l’admin une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note. Le même bouton se trouve à côté des pastilles.", "Membres"],
             ["**Marquer comme prêt**", "Passe le statut à Prêt.", "Admins, quand le morceau n’est pas Prêt"],
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
             ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar : dans l’app sur un téléphone ou une tablette, dans un nouvel onglet sur un ordinateur.", "Tout le monde"],
+            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers et notes du groupe sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**.", "Admins qui sont aussi admin d’un autre groupe"],
             ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
@@ -256,14 +276,25 @@ const music: AreaText = {
           type: "steps",
           title: "Modifier un morceau",
           items: [
-            "Dans le Répertoire, touche le morceau. Chaque partie de sa page a son propre crayon : **Modifier les infos du morceau** à côté des pastilles (titre, artiste, tonalité, BPM, durée, genre, statut), et **Modifier paroles et accords**, **Modifier audio et fichiers** et **Modifier les notes du groupe** dans leurs onglets.",
-            "Change ce qu’il faut dans la fiche et touche **Enregistrer**. Si tu la fermes avec des modifications, elle demande « Enregistrer les modifications ? » : **Enregistrer les modifications**, **Abandonner** ou **Continuer à modifier**.",
-            "Ce dont Live a besoin (le tempo, la mesure, le décompte) se règle dans l’onglet **Préparer pour le Live** : voir [[song-live-settings]].",
+            "Dans le Répertoire, touche le morceau, puis **Éditeur** en bas. L’éditeur s’ouvre dans la page du morceau, à la place du morceau : son en-tête indique **Éditeur** avec le titre du morceau.",
+            "Choisis **Simple** ou **Expert** en haut ; cet appareil retient ton choix. **Simple** contient **Titre**, **Artiste**, **Paroles et accords** (touche un mot pour lui donner un accord ; **Modifier les paroles** pour les saisir, **Placer les accords** pour revenir) et **Enregistrement**. **Expert** contient tous les champs, dans les onglets **Paroles**, **Accords**, **Structure**, **Voix** et **Minutage** : voir [[song-fields]].",
+            "Change ce qu’il faut. Simple et Expert sont le même brouillon : changer de mode ou d’onglet ne fait rien perdre, même avant d’enregistrer.",
+            "Touche **Enregistrer** en bas. Il est toujours là, même pendant que tu choisis un accord, et enregistre tout d’un coup. Tu reviens au morceau avec « Enregistré », ou « Accords enregistrés » si seuls les accords ont bougé.",
+            "Pour sortir sans enregistrer, touche **Retour au morceau**. Avec des modifications non enregistrées, l’app demande « Enregistrer les modifications ? » : **Enregistrer**, **Continuer à modifier** ou **Abandonner**.",
           ],
         },
         {
           type: "p",
           text: "Seuls les champs que tu as changés sont enregistrés : si quelqu’un du groupe modifie un autre champ au même moment, sa modification est conservée. Le reste du groupe reçoit un seul push, par exemple « Morceau mis à jour · Paper Boats » avec « Leo M. a modifié : tonalité, tempo. »",
+        },
+        {
+          type: "list",
+          title: "Bon à savoir",
+          items: [
+            "Si l’enregistrement échoue (pas de réseau, par exemple), « Pas enregistré. Rien n’est perdu. » s’affiche juste au-dessus d’**Enregistrer**, avec **Réessayer**. L’éditeur reste ouvert avec tes modifications.",
+            "Si un autre admin a enregistré le même morceau pendant que tu le modifiais, ses modifications sont gardées. Si vous avez changé la même chose tous les deux, l’éditeur demande, par exemple « Marta a modifié ces notes » : il montre **La tienne** et **Celle de Marta**, puis **Garder les deux** (pour les notes du groupe : les siennes, puis les tiennes), **Garder la mienne** ou **Prendre celle de Marta**. Rien n’est perdu.",
+            "Ce dont Live a besoin (le tempo, la mesure, le décompte) est dans **Expert** › **Minutage** : voir [[song-live-settings]].",
+          ],
         },
         {
           type: "steps",
@@ -291,7 +322,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifie, change le statut et supprime tous les morceaux du groupe." },
-            { role: "member", text: "Ne peut ni modifier ni supprimer les morceaux du groupe. Utilise plutôt **Suggérer une modification** (voir [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Ne peut ni modifier ni supprimer les morceaux du groupe et n’a pas d’**Éditeur**. Utilise plutôt **Suggérer une modification** sur la page du morceau (voir [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -371,10 +402,14 @@ const music: AreaText = {
           type: "list",
           title: "Le morceau vous suit pendant que vous travaillez",
           items: [
-            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue dans le mini-lecteur : la ligne chantée et l'accord joué s'allument, et le morceau défile pour les garder en vue, dans les trois vues. Pause et reprise avec le bouton du lecteur : la surbrillance suit l'enregistrement. Déplace l'enregistrement dans le mini-lecteur et la surbrillance se déplace avec lui (sur un téléphone, ferme le lecteur pour atteindre le mini-lecteur, puis touche à nouveau **Travailler**). Un autre morceau dans le lecteur l'arrête.",
+            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue : la ligne chantée et l’accord joué s’éclairent, et le morceau défile pour les garder en vue, dans les trois vues. Le lecteur de l’enregistrement est en bas du lecteur, avec pause et lecture, la position et **Arrêter**. Arrêter revient à 0:00 et le lecteur reste ; la croix (**Fermer le lecteur**) le ferme. Déplace l’enregistrement depuis là et la surbrillance suit. Un autre morceau dans le lecteur l’arrête.",
             "L'accord suivant reçoit un contour juste avant d'arriver, comme en Live.",
-            "Un morceau avec un BPM et sans enregistrement : touchez **Jouer à … BPM, après le décompte** en haut. Le décompte part, puis le morceau suit son tempo avec la lumière du temps autour de l'écran. **Arrêter** le termine.",
+            "Un morceau avec un BPM et sans enregistrement : touche **Jouer à … BPM, après le décompte** en haut. Une bande en haut te fait le décompte au tempo où démarre le morceau, avec le morceau lisible dessous et sa première ligne déjà allumée. Dans la bande, choisis **Sans décompte**, **1 mesure** ou **2 mesures** (la bande reste quand il est coupé, pour pouvoir le remettre), et **Son** et **Vibration** sur cet appareil ; ton choix est gardé. Ensuite le morceau suit son tempo avec la lumière du temps autour de l’écran. **Arrêter** l’arrête.",
             "**Surlignage mobile** sous le titre l'éteint et le rallume, le même choix qu'en Live. Un morceau sans BPM ne peut pas être suivi : l'interrupteur le dit. Rien n'est envoyé au groupe.",
+            "Si tu travailles une setlist, l’en-tête dit où tu en es, par exemple “2 sur 3 · Rooftop set”, avec **Morceau précédent** et **Morceau suivant**. Quand l’enregistrement d’un morceau se termine, le suivant démarre tout seul.",
+            "Un morceau avec une partition envoyée (PDF ou photo) a la vue **Fichier de partition** à côté des autres. Si ton appareil ne peut pas afficher le PDF dans la page, touche **Ouvrir la partition**.",
+            "Un morceau avec seulement un lien YouTube montre la vidéo en petit au-dessus des paroles (**Ouvrir dans YouTube** est dessous si elle ne se lit pas) ; un titre Spotify joue dans le lecteur de Spotify et les paroles ne le suivent pas.",
+            "Depuis **À travailler**, le lecteur s’ouvre tout de suite. Sans internet, il montre la copie gardée sur cet appareil, marquée **Copie hors ligne** ; si le morceau n’y est pas gardé, il le dit, avec **Réessayer**.",
           ],
         },
         {
@@ -473,15 +508,15 @@ const music: AreaText = {
           type: "table",
           head: ["Où", "Ce que ça change", "Qui"],
           rows: [
-            ["La fiche **Paroles et accords**, **Transposer pour le groupe**", "La tonalité du morceau, sa grille d’accords et les accords des paroles, pour tout le monde, une fois enregistré.", "Admins"],
-            ["Lecteur et le Live, − tonalité +", "Seulement ce qu’affiche ton écran. Le morceau garde sa tonalité pour le groupe. Mémorisé par morceau sur cet appareil.", "Tout le monde"],
+            ["L’**Éditeur** du morceau › **Expert** › **Accords**, **Transposer pour le groupe**", "La tonalité du morceau, sa grille d’accords et les accords des paroles, pour tout le monde, une fois enregistré.", "Admins"],
+            ["La page du morceau (**Accords**, **Partition**), le lecteur et le Live, − tonalité +", "Seulement ce qu’affiche ton écran. Le morceau garde sa tonalité pour le groupe. Mémorisé par morceau sur cet appareil.", "Tout le monde"],
           ],
         },
         {
           type: "steps",
           title: "Transposer pour tout le groupe",
           items: [
-            "Ouvre la page du morceau et, sur **Paroles et accords**, touche le crayon **Modifier paroles et accords**.",
+            "Ouvre la page du morceau, touche **Éditeur**, puis **Expert** et l’onglet **Accords**.",
             "Sous **Transposer pour le groupe**, touche **Descendre d’un demi-ton** (−) ou **Monter d’un demi-ton** (+). Le nombre entre les deux indique de combien tu as transposé.",
             "Touche **Enregistrer**. Le groupe est prévenu que la tonalité et les accords ont changé.",
           ],
@@ -490,15 +525,15 @@ const music: AreaText = {
           type: "steps",
           title: "Trouver le BPM",
           items: [
-            "Dans **Ajouter le morceau**, dans **Infos du morceau** ou à l’étape **Tempo** de **Préparer pour le Live**, touche **Tap** en rythme avec le morceau. Après deux tapes, le BPM se remplit ; le nombre de tapes s’affiche à côté du bouton.",
-            "Ou touche **BPM depuis l’enregistrement**, quand le morceau a un enregistrement envoyé. Le tempo est calculé sur ton appareil. À l’étape **Tempo**, touche **Enregistrer le tempo** pour le garder.",
+            "Dans **Ajouter le morceau**, ou dans l’**Éditeur** du morceau › **Expert** › **Minutage**, touche **Tap** en rythme avec le morceau. Après deux tapes, le BPM se remplit ; le nombre de tapes s’affiche à côté du bouton.",
+            "Ou touche **BPM depuis l’enregistrement**, quand le morceau a un enregistrement envoyé. Le tempo est calculé sur ton appareil. Dans l’éditeur, touche **Enregistrer** pour le garder.",
             "Si le résultat est la moitié ou le double du vrai tempo, touche ÷2 ou ×2.",
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Tu as choisi un enregistrement pour un morceau sans BPM dans **Ajouter le morceau** ? La fiche en propose un, par exemple « D’après l’enregistrement : environ 96 BPM (estimé). » Touche **L’utiliser** pour le remplir, puis vérifie-le en tapant la pulsation.",
+          text: "Tu as choisi un enregistrement pour un morceau sans BPM, dans **Ajouter le morceau** ou dans **Simple** dans l’éditeur ? L’app en propose un, par exemple « D’après l’enregistrement : environ 96 BPM (estimé). » Touche **L’utiliser** pour le remplir, puis vérifie-le en tapant la pulsation.",
         },
         {
           type: "note",
@@ -519,14 +554,14 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau, puis **Placer les accords** dans son onglet **Paroles et accords**. Tu peux aussi toucher **Modifier les accords** dans l’en-tête du lecteur, ou **Placer les accords ligne par ligne** dans la fiche **Paroles et accords**.",
+            "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Accords**. Dans **Simple**, ça marche pareil sous **Paroles et accords** (« Touche un mot pour ajouter un accord »). Tu peux aussi toucher **Modifier les accords** dans l’en-tête du lecteur : l’éditeur d’accords s’ouvre seul.",
             "Touche un mot. La barre du bas affiche **Accord sur « … »** et les accords que le morceau utilise déjà.",
             "Touche un accord pour le poser sur le mot, ou saisis-en un nouveau dans **Nouvel accord, p. ex. F#m7** et touche **Ajouter**. Touche **Aucun accord** pour le retirer. Touche **OK** pour fermer la barre.",
             "Pour déplacer un accord, fais-le glisser sur un autre mot.",
             "Pour indiquer qui chante une ligne, utilise **Voix** dans la même barre : voir [[mark-voice-parts]].",
             "Pour réutiliser les accords d’un couplet, touche **Copier les accords de…** au-dessus d’une section et choisis la section à copier.",
             "Si le morceau a une grille iReal, touche **Depuis iReal (…)** au-dessus d’une section pour poser sur ses lignes les accords de la section correspondante de la grille.",
-            "Touche **Annuler** en haut à droite pour revenir en arrière. Quand tu as fini, touche **Enregistrer les accords**.",
+            "Touche **Annuler** pour revenir en arrière (à côté d’**Enregistrer** dans l’éditeur du morceau, en haut à droite dans l’éditeur d’accords seul). Quand tu as fini, touche **Enregistrer**, ou **Enregistrer les accords** dans l’éditeur d’accords seul.",
           ],
         },
         {
@@ -540,12 +575,12 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "L’éditeur d’accords a besoin de paroles. S’il n’y en a pas, touche **Ajouter les paroles** : la fiche **Paroles et accords** du morceau s’ouvre. Après l’enregistrement, le groupe reçoit un push indiquant que les accords ont changé.",
+          text: "Les accords ont besoin de paroles. S’il n’y en a pas, l’éditeur du morceau te demande d’ajouter d’abord les mots dans **Paroles** ; l’éditeur d’accords seul propose **Ajouter les paroles**, qui ouvre l’**Éditeur** de la page du morceau sur les paroles (ou indique « Ajoute-les sur la page du morceau, dans son Éditeur, puis reviens pour les accords. »). Après l’enregistrement, le groupe reçoit un push indiquant que les accords ont changé.",
         },
         {
           type: "note",
           tone: "tip",
-          text: "Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
+          text: "Dans l’éditeur d’accords seul, **Enregistrer les accords** est toujours visible. Après l’enregistrement, il indique « Accords enregistrés » et reste ouvert ; si l’enregistrement échoue, l’erreur s’affiche juste au-dessus d’**Enregistrer les accords** avec **Réessayer**. Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
         },
         {
           type: "roles",
@@ -608,7 +643,7 @@ const music: AreaText = {
     {
       id: "mark-voice-parts",
       title: "Indiquer qui chante quelle ligne",
-      summary: "Dans l’éditeur d’accords, touche une ligne ou quelques mots et choisis Voix principale, Seconde voix, Chœurs, Tous ou Parlé.",
+      summary: "Dans l’éditeur du morceau ou l’éditeur d’accords, touche une ligne ou quelques mots et choisis Voix principale, Seconde voix, Chœurs, Tous ou Parlé.",
       roles: ["admin"],
       kind: "task",
       keywords: ["choix de la voix", "marquer les chœurs", "harmonie", "seconde voix", "modifier les parties", "voix", "parties vocales", "choristes"],
@@ -617,12 +652,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau, puis **Placer les accords** dans son onglet **Paroles et accords**.",
+            "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Voix** (ça marche aussi sur **Accords**). L’éditeur d’accords ouvert par **Modifier les accords** dans le lecteur le permet aussi.",
             "Touche un mot de la ligne à marquer. La barre du bas affiche **Voix** au-dessus des accords.",
             "Laisse **Toute la ligne** pour marquer toute la ligne. Pour ne marquer que certains mots, touche **Seulement ces mots**, puis touche les autres mots de la même ligne.",
             "Touche une partie : **Voix principale**, **Seconde voix**, **Chœurs**, **Tous** ou **Parlé**. Les mots prennent son aspect tout de suite.",
             "Pour retirer une partie, touche un de ses mots et choisis **Voix principale**.",
-            "Touche **Enregistrer les accords**.",
+            "Touche **Enregistrer** (dans l’éditeur d’accords seul, **Enregistrer les accords**).",
           ],
         },
         {
@@ -630,7 +665,7 @@ const music: AreaText = {
           title: "Laisser l’app les proposer",
           items: [
             "Dans des paroles collées ou importées, une ligne entièrement entre parenthèses, comme « (ooh, yeah) », ressemble à des chœurs. Une ligne qui commence par « Tous : » ressemble à tout le monde ensemble.",
-            "L’éditeur d’accords et la fiche **Paroles et accords** indiquent alors, par exemple, « 2 lignes ressemblent à des chœurs ou à des passages tous ensemble. »",
+            "L’éditeur d’accords et l’onglet **Paroles** de l’éditeur indiquent alors, par exemple, « 2 lignes ressemblent à des chœurs ou à des passages tous ensemble. »",
             "Touche **Marquer les parties vocales** pour les marquer. Rien ne change tant que tu n’as pas touché.",
           ],
         },
@@ -641,24 +676,25 @@ const music: AreaText = {
             { role: "member", text: "Voit les parties. Pour demander un changement, utilise **Suggérer une modification** (voir [[suggest-a-change-to-a-song]])." },
           ],
         },
-        { type: "shot", id: "voice-picker", caption: "L’éditeur d’accords avec Voix ouvert : Toute la ligne ou Seulement ces mots, puis les cinq parties." },
+        { type: "shot", id: "voice-picker", caption: "Une partie vocale marquée dans l’éditeur : Toute la ligne ou Seulement ces mots, puis les cinq parties." },
       ],
     },
     {
       id: "who-sings-what",
       title: "Dire qui chante quoi",
-      summary: "Attribue chaque partie vocale aux membres qui la chantent, pour tous les concerts ou pour une seule setlist.",
+      summary: "Donne à chaque chanteur une couleur, sa partie et les lignes qu’il chante, pour tous les concerts ou pour une seule setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["attribuer les chanteurs", "parties vocales", "choristes", "chanteur remplaçant", "qui chante", "chanteurs", "chanteuses"],
+      keywords: ["attribuer les chanteurs", "parties vocales", "choristes", "chanteur remplaçant", "qui chante", "chanteurs", "chanteuses", "couleurs des chanteurs", "ajouter une voix", "harmonie au-dessus"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
-            "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live.",
-            "Dans la légende en haut des paroles, touche **Qui chante quoi**.",
-            "Sous chaque partie, touche les membres qui la chantent. Touche de nouveau un nom pour le retirer.",
+            "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live. Pour un morceau qui n’a pas encore de parties vocales, ouvre-le sur sa page : **Qui chante quoi** se trouve sous la dernière ligne.",
+            "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
+            "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
+            "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",
             "Sur un concert, choisis **Chaque concert** pour l’enregistrer sur le morceau, ou **Ce concert seulement** pour cette setlist, par exemple quand un remplaçant chante.",
             "Touche **Enregistrer**.",
           ],
@@ -666,45 +702,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La première fois, les parties sont remplies d’après l’instrument de chaque membre : « Choriste » va à Chœurs, « Chant » à Voix principale. Change ce qu’il faut et enregistre.",
+            "La première fois, les chanteurs sont remplis d’après l’instrument de chaque membre : « Choriste » va à Chœurs, « Chant » à Lead. Change ce qu’il faut et enregistre.",
+            "Une ligne que tu ne donnes à personne va aux chanteurs de sa partie. Les lignes que tout le monde chante affichent Tout le monde.",
+            "Pour retirer un chanteur, touche la croix à côté de son nom.",
             "Pour revenir aux parties du morceau sur un concert, ouvre **Ce concert seulement** et touche **Utiliser les parties du morceau**.",
-            "Les noms s’affichent dans la légende, et chaque chanteur voit sa propre partie mise en avant ([[highlight-my-part]]).",
+            "Dans les paroles, chaque ligne affiche le nom de qui la chante, à sa couleur, et chaque chanteur peut garder seules ses lignes bien visibles ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Dit qui chante quoi, pour le morceau ou pour un concert." },
-            { role: "member", text: "Voit les noms dans la légende. Ne peut pas les changer." },
+            { role: "member", text: "Voit les noms dans la légende et à côté de chaque ligne. Ne peut pas les changer." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, et les membres sous chaque partie." },
+        { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, chaque chanteur à sa couleur, et Ajouter une voix." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Mettre ta partie en avant",
-      summary: "Garde bien visibles les lignes que tu chantes et atténue un peu les autres, sur ton propre appareil.",
+      title: "Ne voir que ta partie",
+      summary: "Choisis Tout le monde pour voir toutes les lignes pareil, ou Ma partie pour garder tes lignes bien visibles et atténuer un peu les autres, sur ton propre appareil.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ma partie", "atténuer", "mettre en avant", "surligner", "chanteur", "choriste", "lignes atténuées", "lignes grisées"],
+      keywords: ["ma partie", "tout le monde", "atténuer", "mettre en avant", "surligner", "chanteur", "choriste", "lignes atténuées", "lignes grisées"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Ouvre un morceau avec des parties vocales dans le lecteur, dans le Live.",
-            "**Mettre ma partie en avant** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
-            "La première fois, un message indique « Les lignes que tu ne chantes pas sont atténuées. » Touche **Compris**.",
-            "Pour voir toutes les lignes de la même façon, touche **Mettre ma partie en avant** pour le désactiver. Touche-le de nouveau pour le réactiver.",
+            "Ouvre un morceau avec des parties vocales dans le lecteur de morceau, ou dans le Live.",
+            "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
+            "La première fois, un message indique « Les lignes que vous ne chantez pas sont atténuées. Touchez Tout le monde pour toutes les voir. » Touche **Compris**.",
+            "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
           ],
         },
         {
           type: "list",
           items: [
             "Ta partie vient de **Qui chante quoi**. Si rien n’y est réglé, elle vient de ton instrument dans le groupe : avec « Choriste », tu vois Chœurs mis en avant.",
+            "Quand le morceau dit qui chante quoi, chaque ligne commence par le nom de qui la chante, à sa couleur, avec **Tout le monde** comme avec **Ma partie**.",
             "Les lignes que tout le monde chante (**Tous**) restent toujours bien visibles.",
-            "L’interrupteur n’apparaît que si le morceau a une partie pour toi. Il est gardé sur cet appareil et vaut pour tous les morceaux.",
+            "**Tout le monde** et **Ma partie** n’apparaissent que si tu chantes dans le morceau. Ton choix est gardé sur cet appareil et vaut pour tous les morceaux.",
           ],
         },
       ],
@@ -721,12 +760,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords**. Sur la page d’un morceau, touche le crayon **Modifier paroles et accords**, puis **Importer accords et paroles**.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords**. Sur la page d’un morceau, touche **Éditeur**, puis **Expert**, l’onglet **Structure** et **Importer accords et paroles**.",
             "Choisis un onglet : **Depuis le forum**, **Depuis un fichier** ou **Paroles**.",
             "**Depuis un fichier** : touche **Choisir un fichier** et choisis un fichier MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) ou texte (.txt).",
             "**Paroles** : copie les paroles ailleurs, puis touche **Coller depuis le presse-papiers**, ou colle-les dans la zone et touche **Aperçu**.",
-            "Vérifie l’aperçu et touche **Utiliser ces paroles**, ou **Retour**. Dans **Ajouter le morceau**, le bouton indique alors **Paroles et accords ajoutés** ; dans la fiche **Paroles et accords**, une carte **Paroles** affiche la première ligne et le nombre de lignes, avec **Aperçu des paroles** et un X pour les retirer.",
-            "Touche **Ajouter le morceau**, ou **Enregistrer** dans la fiche.",
+            "Vérifie l’aperçu et touche **Utiliser ces paroles**, ou **Retour**. Dans **Ajouter le morceau**, le bouton indique alors **Paroles et accords ajoutés** ; dans l’éditeur, une carte **Paroles** affiche la première ligne et le nombre de lignes, avec **Aperçu des paroles** et un X pour les retirer.",
+            "Touche **Ajouter le morceau**, ou **Enregistrer** dans l’éditeur.",
           ],
         },
         {
@@ -748,7 +787,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Importe dans n’importe quel morceau en l’ajoutant ou depuis sa page." },
+            { role: "admin", text: "Importe dans n’importe quel morceau en l’ajoutant ou depuis son **Éditeur**." },
             { role: "member", text: "N’a pas d’import. Envoie des paroles ou des accords à l’admin avec **Suggérer une modification** (voir [[suggest-a-change-to-a-song]])." },
           ],
         },
@@ -757,7 +796,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Importer une grille d’accords depuis iReal Pro",
-      summary: "Touche le lien d’un morceau ou d’une playlist sur le forum iReal Pro pour importer ses accords, sa forme, sa tonalité et son tempo.",
+      summary: "Cherche ton morceau sur le forum iReal Pro et importe dans BandWith les accords, la forme, la tonalité et le tempo d’un morceau ou d’une playlist.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["ireal", "ireal pro", "irealb", "grille d’accords", "playlist", "forum"],
@@ -767,9 +806,9 @@ const music: AreaText = {
           type: "steps",
           title: "Dans les apps pour téléphone et tablette",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords** (sur la page d’un morceau, **Importer accords et paroles** dans la fiche **Paroles et accords**) et reste sur **Depuis le forum**.",
-            "Touche **Parcourir le forum iReal Pro**. Le forum s’ouvre dans l’app.",
-            "Touche le lien d’un morceau ou d’une playlist. Ses accords reviennent directement dans le morceau.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**. Pour ajouter de nouveaux morceaux directement depuis le forum, touche plutôt **Depuis iReal Pro** dans **Ajouter le morceau**.",
+            "Vérifie le titre dans **Chercher dans le forum** et touche **Chercher dans le forum iReal Pro** (sans titre, le bouton affiche **Parcourir le forum iReal Pro**). Le forum s’ouvre dans l’app, déjà sur sa propre recherche du morceau.",
+            "Touche le lien d’un morceau ou d’une playlist. Ses accords reviennent directement.",
             "Ou colle un lien irealb:// dans **Lien iReal Pro**.",
           ],
         },
@@ -777,15 +816,15 @@ const music: AreaText = {
           type: "steps",
           title: "Sur le web",
           items: [
-            "Dans **Ajouter le morceau**, touche **Ajouter paroles et accords** (sur la page d’un morceau, **Importer accords et paroles** dans la fiche **Paroles et accords**) et reste sur **Depuis le forum**.",
-            "Touche **Ouvrir le forum iReal Pro**. Le forum s’ouvre dans sa propre fenêtre.",
-            "Fais un clic droit sur le lien d’un morceau ou d’une playlist et choisis Copier le lien.",
-            "De retour dans BandWith, touche **Coller le lien**, colle-le dans **Lien iReal Pro**, ou fais glisser le lien sur la zone (elle affiche **Dépose le lien ici**). La fenêtre du forum se ferme une fois le lien reçu.",
+            "Dans **Ajouter le morceau**, touche **Plus d’options**, puis **Ajouter paroles et accords** (sur la page d’un morceau, **Éditeur** › **Expert** › **Structure** › **Importer accords et paroles**) et reste sur **Depuis le forum**. Pour ajouter de nouveaux morceaux directement depuis le forum, touche plutôt **Depuis iReal Pro** dans **Ajouter le morceau**.",
+            "Vérifie le titre dans **Chercher dans le forum** et touche **Chercher dans le forum iReal Pro** (sans titre, le bouton affiche **Ouvrir le forum iReal Pro**). Le forum s’ouvre dans une fenêtre à côté de l’app, déjà sur sa propre recherche du morceau.",
+            "Fais glisser le lien d’un morceau ou d’une playlist depuis la fenêtre du forum sur la zone (elle affiche **Dépose le lien ici**).",
+            "Ou copie le lien et touche **Coller le lien**, ou colle-le dans **Lien iReal Pro**. La fenêtre du forum se ferme une fois le lien reçu.",
           ],
         },
         {
           type: "p",
-          text: "Un lien de playlist affiche ses morceaux (« … · 12 morceaux »). Les morceaux qui correspondent à ton titre sont listés en premier ; saisis du texte dans **Chercher un morceau** pour affiner, et touche un morceau pour l’utiliser. **Changer** revient au lien.",
+          text: "Un lien de playlist s’ouvre sur la liste entière (« … · 12 morceaux »), jamais réduite à ton titre ; saisis du texte dans **Chercher un morceau** pour affiner une longue liste. Dans l’import pour un seul morceau, touche le morceau à utiliser. Dans **Ajouter le morceau** › **Depuis iReal Pro**, les morceaux qui portent le nom cherché sont déjà cochés : coches-en d’autres, et **Importer 2 morceaux** importe ensemble ceux qui sont cochés. **Changer** revient au lien.",
         },
         {
           type: "list",
@@ -804,7 +843,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Le forum ne peut pas s’ouvrir dans la page : il s’ouvre dans une fenêtre à part et tu rapportes le lien avec **Coller le lien**, un collage ou un glisser-déposer." },
+            { devices: ["web"], text: "Le forum ne peut pas s’ouvrir dans la page : il s’ouvre dans une fenêtre à côté de l’app, sur sa recherche. Tu rapportes le lien en le faisant glisser sur la zone, avec **Coller le lien** ou par un collage." },
           ],
         },
       ],
@@ -832,7 +871,8 @@ const music: AreaText = {
           items: [
             "Pour un nouveau morceau, ajoute d’abord le morceau : le fichier t’attend dans **Importer accords et paroles** › **Depuis un fichier** › **Fichier reçu**, où **L’utiliser** l’associe.",
             "Touche **Ignorer le fichier** si tu n’en veux pas.",
-            "Une partition avec des paroles mais sans symboles d’accords ne donne pas de grille ; pour utiliser ses paroles, ouvre la fiche **Paroles et accords** du morceau › **Importer accords et paroles** › **Depuis un fichier**.",
+            "Une partition avec des paroles mais sans symboles d’accords ne donne pas de grille ; pour utiliser ses paroles, ouvre l’**Éditeur** du morceau › **Expert** › **Structure** › **Importer accords et paroles** › **Depuis un fichier**.",
+            "Si tes morceaux ne se chargent pas, la fiche affiche « Impossible de charger tes morceaux » avec **Réessayer**. Elle ne dit jamais que le répertoire est vide quand elle n’a simplement pas pu le lire.",
           ],
         },
         {
@@ -864,7 +904,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
-            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien.",
+            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**.",
             "Tu as changé d’avis ? Touche **Annuler** sur la ligne qui confirme l’import : les morceaux que tu viens d’ajouter sont retirés.",
           ],
         },
@@ -885,7 +925,7 @@ const music: AreaText = {
           type: "steps",
           title: "Choisir dans notre liste de morceaux",
           items: [
-            "Dans **Ajouter un morceau**, tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste s’affichent sous le champ.",
+            "Dans **Ajouter le morceau**, touche **L’écrire**, puis tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste s’affichent sous le champ.",
             "Touches-en un pour remplir le titre, l’artiste, le genre et la durée. Rien n’entre dans ta bibliothèque tant que tu n’ajoutes pas le morceau.",
           ],
         },
@@ -913,8 +953,8 @@ const music: AreaText = {
     },
     {
       id: "play-a-song-recording",
-      title: "Écouter un enregistrement, ouvrir une grille ou un lien",
-      summary: "Écoute l’enregistrement du groupe dans le mini-lecteur et ouvre les grilles et les liens.",
+      title: "Écouter un enregistrement, ouvrir une partition ou un lien",
+      summary: "Écoute l’enregistrement du groupe dans le mini-lecteur et ouvre les partitions et les liens.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["écouter", "audio", "mini-lecteur", "enregistrement", "spotify", "youtube", "grille pdf"],
@@ -923,10 +963,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio et fichiers**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** dans l’onglet **Audio et fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux.",
-            "Un lien Spotify ou YouTube s’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
-            "Pour voir la grille, touche le morceau, ouvre **Audio et fichiers** et touche **Ouvrir la grille** sur la ligne **Grille / partition**. Elle ouvre une grille envoyée ou un lien de partition.",
+            "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Lecture** sur la ligne de l’enregistrement, sous **Fichiers**.",
+            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** sous **Fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux. Arrêter revient au début et le lecteur reste ; la croix le ferme.",
+            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox ou Google Drive joue comme un fichier envoyé ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
+            "Pour voir la partition, touche le morceau et choisis l’affichage **Fichier de partition** : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. **Ouvrir** sur la ligne de la partition, sous **Fichiers**, fait pareil. Elle ouvre une partition envoyée ou un lien de partition.",
           ],
         },
         {
@@ -1038,19 +1078,23 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** à côté de ses pastilles (c’est aussi dans **Options** (•••)).",
-            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**.",
+            "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** en bas de sa page. Sur un écran étroit, c’est dans **Options** (•••).",
+            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**. Tu peux en remplir plusieurs : chaque onglet rempli affiche un chiffre sur son bouton, comme **Note pour le groupe · 1**.",
             "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
             "Ajoute un **Message pour l’admin (facultatif)** si ça peut aider.",
             "Pour une note, écris-la dans **Note pour tout le groupe**.",
-            "Touche **Envoyer la suggestion**. La feuille affiche **Envoyée à l’admin** et se ferme.",
+            "Touche **Envoyer la suggestion**. Avec plusieurs onglets remplis, le bouton affiche **Envoyer 2 modifications** et les envoie ensemble ; chacune arrive comme une suggestion à part. La feuille affiche **Envoyée à l’admin** et se ferme.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "Le morceau du groupe reste le même pour tout le monde tant que l’admin n’a pas accepté ta suggestion.",
+        },
+        {
+          type: "p",
+          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau.",
         },
         {
           type: "p",
@@ -1111,7 +1155,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Suggestions des membres** (elle affiche « … à examiner »). Tu peux aussi toucher le push reçu.",
             "Sur **En attente**, touche une suggestion. Elle indique qui l’a faite et quand, avec son message.",
-            "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, un résumé liste ce qu’il contient.",
+            "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, une liste montre ce qu’il contient, à vérifier avant de décider : **Paroles**, **Grille d’accords** et **Partition** s’ouvrent avec **Ouvrir**, et **Enregistrement** se lit avec **Lire 2:58** (sa durée).",
             "Écris si tu veux un **Motif (facultatif, … le verra)**.",
             "Touche **Accepter**, **Accepter avec des modifications** ou **Refuser**.",
           ],
@@ -1121,7 +1165,7 @@ const music: AreaText = {
           head: ["Bouton", "Ce qui se passe"],
           rows: [
             ["**Accepter**", "La modification est appliquée au morceau du groupe. Un nouveau morceau passe À l’étude."],
-            ["**Accepter avec des modifications**", "Tu retouches d’abord le texte, puis tu touches **Accepter avec ces modifications**. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
+            ["**Accepter avec des modifications**", "Tu retouches d’abord le texte, puis tu touches **Accepter avec ces modifications** ; toucher **Retour** avec des modifications demande **Garder tes modifications ?**, avec **Garder** et **Abandonner**. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
             ["**Refuser**", "Rien ne change. Un nouveau morceau suggéré est supprimé, avec ses fichiers."],
           ],
         },
@@ -1133,6 +1177,7 @@ const music: AreaText = {
             "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
+            "Pendant le chargement, la liste l’indique. Si elle ne se charge pas, elle affiche « Impossible de charger les suggestions » avec **Réessayer**, jamais qu’il n’y a rien à examiner.",
           ],
         },
         {
@@ -1521,7 +1566,7 @@ const music: AreaText = {
           items: [
             "Sur l’accueil, la liste À vous a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À faire** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
-            "La page du morceau affiche **Des répétitions** au-dessus de tes notes. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
+            "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **OK** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes comme morceaux à travailler, un toucher chacun. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
             "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push** dans les Réglages la coupe.",
@@ -1664,7 +1709,7 @@ const music: AreaText = {
           items: [
             "Le clic est uniquement visuel : il n’y a pas de son. Il ne bloque pas les touchers à l’écran.",
             "Le nombre de temps par mesure vient de la **Mesure** du morceau, sinon de sa grille d’accords, sinon 4/4. En 6/8 et 12/8, il clignote sur les temps pointés. Pour décompter le groupe, voir [[count-in]].",
-            "Un morceau sans BPM ne peut pas lancer de clic (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’onglet **Préparer pour le Live** du morceau.",
+            "Un morceau sans BPM ne peut pas lancer de clic (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’**Éditeur** du morceau › **Expert** › **Minutage**.",
             "Passer à un autre morceau masque le clic du morceau précédent.",
             "Quand le leader ferme le Live, le clic du groupe s’arrête sur tous les téléphones, par internet et en Bluetooth.",
             "Les téléphones restent synchronisés à environ 20–40 ms près : parfait pour un décompte et une référence de tempo, pas pour un clic dans les oreillettes.",
@@ -1685,21 +1730,21 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la page du morceau et touche **Préparer pour le Live**. Les étapes se suivent dans l’ordre, chacune ayant besoin de la précédente. Si le morceau n’a pas encore de BPM, règle-le sous **Tempo** et touche **Enregistrer le tempo**.",
-            "Sous **Mesure et décompte**, choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
+            "Ouvre la page du morceau, touche **Éditeur**, puis **Expert** et l’onglet **Minutage**. Si le morceau n’a pas encore de BPM, règle-le sous **BPM**.",
+            "Choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Sous **Décompte : les clics avant de commencer**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première mesure compte à mi-tempo.",
             "La ligne en dessous indique où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche − (**Un temps plus tôt**) : en 4/4, **Première note sur le temps 4** est un temps avant la mesure. Touche + (**Un temps plus tard**) pour revenir.",
             "Si le morceau se joue avec une bande, active **Joué avec une bande** : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",
-            "Touche **Enregistrer** sous l’étape.",
+            "Touche **Enregistrer** en bas : le BPM, la mesure et le décompte sont enregistrés ensemble.",
           ],
         },
         {
           type: "list",
           title: "Bon à savoir",
           items: [
-            "Sans mesure choisie, le morceau utilise celle de sa grille d’accords (l’étape indique **Depuis la grille d’accords.**), sinon 4/4.",
+            "Sans mesure choisie, le morceau utilise celle de sa grille d’accords (l’éditeur indique **Depuis la grille d’accords.**), sinon 4/4.",
             "Le clic et le décompte suivent la mesure : 6/8, 9/8 et 12/8 se comptent en temps pointés, comme les musiciens les comptent.",
-            "Le **BPM** est le temps que tu comptes : les noires en 4/4, 3/4, 5/8 ou 7/8, les temps pointés en 6/8, 9/8 et 12/8. Dans les mesures en /8, l’étape le dit sous la mesure. Un morceau qui prend le 6/8 de sa grille d’accords, sans mesure choisie ici, garde son BPM sur chaque croche.",
+            "Le **BPM** est le temps que tu comptes : les noires en 4/4, 3/4, 5/8 ou 7/8, les temps pointés en 6/8, 9/8 et 12/8. Dans les mesures en /8, l’éditeur le dit sous la mesure. Un morceau qui prend le 6/8 de sa grille d’accords, sans mesure choisie ici, garde son BPM sur chaque croche.",
           ],
         },
         {
@@ -1709,7 +1754,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat dans le Live. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Préparer pour le Live, l’étape Mesure et décompte : la mesure, le décompte, le temps sur lequel le morceau commence et Joué avec une bande." },
+        { type: "shot", id: "song-live-fields", caption: "L’onglet Minutage de l’éditeur : le BPM, la mesure, le décompte, le temps sur lequel le morceau commence et Joué avec une bande." },
       ],
     },
     {
@@ -1769,7 +1814,7 @@ const music: AreaText = {
           items: [
             "Un morceau réglé sur **Joué avec une bande** se décompte comme les autres : **Play** est là, et la bande démarre calée sur la mesure 1 du groupe.",
             "Pendant que la régie lit l’audio des morceaux, **Play** est toujours là : le fichier de la régie démarre avec le groupe, après le décompte.",
-            "Un morceau sans BPM ne peut pas être décompté : le bouton du leader indique **Tu mènes**. Ajoute le BPM sous **Tempo** dans l’onglet **Préparer pour le Live** du morceau.",
+            "Un morceau sans BPM ne peut pas être décompté : le bouton du leader indique **Tu mènes**. Ajoute le BPM dans l’**Éditeur** du morceau › **Expert** › **Minutage**.",
           ],
         },
         {
@@ -1879,7 +1924,7 @@ const music: AreaText = {
           type: "steps",
           title: "Avant le concert",
           items: [
-            "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans son onglet **Audio et fichiers**. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
+            "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans son **Éditeur** : dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
             "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
             "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
@@ -2019,7 +2064,7 @@ const music: AreaText = {
             "Chaque concert et chaque répétition des 7 prochains jours auxquels tu participes et qui ont une setlist. Les concerts que tu as refusés sont laissés de côté.",
             "Pour chaque morceau : titre, artiste, tonalité, BPM, les paroles avec accords et parties vocales, la grille d’accords, et qui chante quoi.",
             "Tes propres notes et fichiers sur ces morceaux. Pas les notes des autres.",
-            "La grille PDF que le groupe a ajoutée à chaque morceau, pour que **Ouvrir la grille** marche sans réseau.",
+            "La partition PDF que le groupe a ajoutée à chaque morceau, pour que **Ouvrir la partition** marche sans réseau.",
             "Jamais les cachets, les contrats ni les devis.",
           ],
         },
@@ -2166,7 +2211,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
-            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans votre bibliothèque, et elle le dit.",
           ],
         },
         {
@@ -2238,7 +2283,7 @@ const music: AreaText = {
     },
     {
       q: "J’ai transposé un morceau dans le lecteur. Ça a changé pour tout le monde ?",
-      a: "Non. Transposer dans le lecteur ou dans le Live ne change que ton écran. Pour changer la tonalité pour le groupe, un admin utilise Transposer pour le groupe dans la fiche Paroles et accords du morceau.",
+      a: "Non. Transposer dans le lecteur ou dans le Live ne change que ton écran. Pour changer la tonalité pour le groupe, un admin utilise Transposer pour le groupe dans l’Éditeur du morceau, sous Expert › Accords.",
     },
     {
       q: "Pourquoi je ne peux pas importer une liste de morceaux ?",
@@ -2269,7 +2314,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi certaines lignes des paroles sont-elles atténuées ?",
-      a: "Mettre ma partie en avant est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Mettre ma partie en avant en haut du morceau pour toutes les voir.",
+      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde en haut du morceau pour toutes les voir.",
     },
     {
       q: "Est-ce que j’entends le clic ?",
@@ -2291,7 +2336,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi n’y a-t-il pas de bouton Play sur un morceau dans le Live ?",
-      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’onglet Préparer pour le Live du morceau. Les morceaux joués avec une bande se décomptent comme les autres.",
+      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’Éditeur du morceau, sous Expert › Minutage. Les morceaux joués avec une bande se décomptent comme les autres.",
     },
   ],
 
@@ -2308,7 +2353,7 @@ const music: AreaText = {
     { term: "Vue du morceau", definition: "La façon d’afficher un morceau : Paroles, Paroles et accords ou Grille d’accords. Mémorisée par appareil.", see: "read-a-song" },
     { term: "Grille d’accords", definition: "Les accords seuls : les sections du morceau avec leurs accords dans des cases, ou la grille iReal mesure par mesure.", see: "read-a-song" },
     { term: "Gros accords", definition: "Une vue du morceau dans le Live : seulement l’accord à jouer maintenant et le suivant, en très grand.", see: "stage-mode" },
-    { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis la fiche Paroles et accords du morceau.", see: "transpose-and-tempo" },
+    { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis l’Éditeur du morceau (Expert › Accords).", see: "transpose-and-tempo" },
     { term: "Mes notes", definition: "Des notes et fichiers privés sur un morceau du groupe, visibles par toi seul.", see: "my-notes-and-files" },
     { term: "Suggestion", definition: "La proposition d’un membre : un nouveau morceau, une correction de paroles ou d’accords, ou une note pour le groupe.", see: "review-song-suggestions" },
     { term: "Live", definition: "L’écran noir pour jouer, à un concert ou à une répétition : le morceau en cours, la setlist et, le jour du concert, le déroulé.", see: "stage-mode" },
@@ -2319,7 +2364,7 @@ const music: AreaText = {
     { term: "Retour de scène", definition: "Le Live sur un appareil à double écran plié comme un ordinateur portable : le morceau sur la moitié verticale ; les accords, les sections et les boutons sur la moitié à plat.", see: "stage-mode-on-devices" },
     { term: "Setlist hors ligne", definition: "La copie de la setlist d’un concert ou d’une répétition gardée sur ton téléphone pour quand il n’y a pas de réseau : paroles, accords, parties vocales et tes propres notes.", see: "live-mode-offline" },
     { term: "Partie vocale", definition: "Qui chante une ligne ou quelques mots : Voix principale, Seconde voix, Chœurs, Tous ou Parlé, chacune avec son propre aspect.", see: "voice-parts" },
-    { term: "Mettre ma partie en avant", definition: "Un interrupteur sur chaque appareil qui garde bien visibles les lignes que tu chantes et atténue un peu les autres.", see: "highlight-my-part" },
+    { term: "Ma partie", definition: "Le choix dans la légende d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
     { term: "Décompte", definition: "Le compte à rebours sur chaque téléphone, au tempo et dans la mesure du morceau, qui finit par TOP là où le groupe entre.", see: "count-in" },
     { term: "Surlignage mobile", definition: "Dans le Live, l’accord à jouer maintenant et la ligne chantée s’allument, calés sur le leader. Activé au départ ; chaque appareil peut le masquer dans Options.", see: "follow-the-tempo" },
   ],

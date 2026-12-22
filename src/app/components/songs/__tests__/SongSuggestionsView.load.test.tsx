@@ -113,7 +113,7 @@ describe('suggestions: couldn’t load is not gone (60) nor nothing (304)', () =
     render(<SongSuggestionsView />);
     act(() => openSongSuggestions());
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Could not load the suggestions.');
+    expect(alert.textContent).toContain('Couldn’t load the suggestions.');
     expect(screen.queryByText(/Nothing to review/)).toBeNull();
     const waiting = screen.getByRole('button', { name: /^Waiting/ });
     expect(waiting.textContent).not.toMatch(/0/);

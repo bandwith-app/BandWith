@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSongEditor } from '../support/songs';
 
 /**
  * A line of chords only in the chord editor (#391 follow-up): each chord is
@@ -12,10 +12,8 @@ test('@smoke the chord editor edits a line of chords only chord by chord', async
     song.lyrics = ['# Intro', '♪ [C] [G]  [Am] | [F]  x2', '', String(song.lyrics)].join('\n');
   });
   await openRepertoire(app);
-  // Song editor (12-15): Place chords sits on the Lyrics & chords section (it was Options › Edit chords).
-  await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('button', { name: app.t('Place chords'), exact: true }).click();
-  await app.settle();
+  // Block 3: chords are placed in the song page's Editor (Expert › Chords).
+  await openSongEditor(app, 'Paper Boats', 'Chords');
   const row = app.page.getByRole('group', { name: app.t('Line of chords') }).filter({ visible: true });
   await expect(row).toHaveCount(1);
   await expect(row.locator('[data-chord]')).toHaveText(['C', 'G', 'Am', 'F']);

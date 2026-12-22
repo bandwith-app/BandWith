@@ -14,6 +14,7 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { lyricsHash, validLineTiming, type LineTiming } from '@/lib/lineTiming';
 import type { Meter } from '@/lib/meter';
 import { tempoMapFor } from '@/lib/tempoMap';
+import { bar1For } from '@/lib/trackBar1';
 import { trackArrangementFor } from '@/lib/arrangement';
 import { tapLines } from '@/lib/syncLines';
 import { retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
@@ -113,7 +114,7 @@ export const SyncLinesField: React.FC<{
           durationSeconds={stored.durationSeconds}
           chart={stored.chart}
           trackUrl={audio && !pendingAudio && !cut ? trackUrl : null}
-          firstDownbeatMs={stored.firstDownbeatMs}
+          firstDownbeatMs={bar1For(stored.tempoMap, stored.firstDownbeatMs, audio)}
           tempo={audio ? tempoMapFor(stored.tempoMap, audio) : null}
           stored={cut && timing?.mode === 'tap' ? null : timing}
           onClose={() => setOpen(false)}

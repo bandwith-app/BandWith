@@ -165,11 +165,11 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   /**
    * The song form scrolled its fields across the whole screen, so a scrolled
    * field rested on the fold (#298, voice-parts on CI). Its successor, the
-   * song page's Lyrics & chords sheet (song editor, 12-15), the longest of
-   * the section sheets, keeps its fields on the Deck: checked at every
+   * song page's Editor (block 3; the Lyrics & chords sheet before), on its
+   * longest tab (Words), keeps its fields on the Deck: checked at every
    * scroll position.
    */
-  test('@laptop the Lyrics & chords sheet keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
+  test('@laptop the song editor keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
     const fold = duo!.foldBand!;
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
@@ -187,11 +187,13 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         return { top: sc.getBoundingClientRect().top, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
       }, top);
     const start = await scrollTo(0);
-    expect(start, 'the sheet scrolls').not.toBeNull();
-    expect(start!.top, `the fields start on the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom);
+    expect(start, 'the editor scrolls').not.toBeNull();
+    // The editor's head holds the Display (pinned), so the fields scroll on the Deck only.
+    const head = (await sheet.locator('.bw-song-head').first().boundingBox())!;
+    expect(head.y + head.height, `the head reaches the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom - 1);
     for (let top = 0; top <= start!.max + 40; top += 40) {
       await scrollTo(top);
-      await app.check(`Lyrics & chords sheet, scrolled to ${top}`);
+      await app.check(`Song editor, scrolled to ${top}`);
     }
   });
 
@@ -366,9 +368,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     });
 
     // The song form was a full-screen form (fields on the Deck); its successor,
-    // the song page's Song info sheet (song editor, 12-15), is a sheet, and a
-    // sheet rises onto the Display while the keyboard is up (index.css).
-    test('@laptop the Song info sheet: its fields rest on the Display', async ({ app, duo }) => {
+    // the song page's Editor (block 3), gives the Display to the field being
+    // typed in while the keyboard is up (index.css).
+    test('@laptop the song editor: its fields rest on the Display while typing', async ({ app, duo }) => {
       await openHub(app);
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
       await app.settle();
@@ -377,7 +379,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       await expect(fields.first()).toBeVisible();
       await typeOnDisplay(app, fields.first(), duo!.foldBand!);
       await typeOnDisplay(app, fields.last(), duo!.foldBand!);
-      await app.check('Song info sheet after typing, keyboard over the Deck');
+      // The words box too: the pinned Save above the keyboard must not cover it.
+      await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
+      await app.check('Song editor after typing, keyboard over the Deck');
     });
 
     test('@laptop Members: the invite search rests on the Display', async ({ app, duo }) => {

@@ -56,6 +56,8 @@ export interface CountInSong {
   firstDownbeatMs?: number | null;
   /** Live v2 (part T): the file's tempo map (raw): the count-in runs at bar 1's tempo. */
   tempoMap?: unknown;
+  /** The order played (raw, resolved): the count-in runs at the first played section's tempo (case 68). */
+  arrangement?: unknown;
 }
 
 // The band's direction, read once per band while Stage is open (two screens share it).
