@@ -132,17 +132,22 @@ test('residency: the night its page was opened from, tapped in the list, comes b
   }
   const residency = app.page.getByTestId('residency-screen').filter({ visible: true });
   const secondNight = residency.getByTestId('residency-night').nth(1).getByRole('button').first();
-  const row = eventDetail(app).getByTestId('event-residency-row');
+  // On a tablet the gig's page has tabs, and the row is under Setlist.
+  const residencyRow = async () => {
+    const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
+    if (await tab.isVisible()) await tab.click();
+    return eventDetail(app).getByTestId('event-residency-row');
+  };
   await app.settle();
   await secondNight.click();
   await app.settle();
-  await row.click();
+  await (await residencyRow()).click();
   await expect(residency).toBeVisible();
   await app.settle();
   await secondNight.click();
   await app.settle();
   // Its own row takes a tap again: the page over it is gone.
-  await row.click({ trial: true });
+  await (await residencyRow()).click({ trial: true });
   await expect(eventDetail(app)).toBeVisible();
 });
 
