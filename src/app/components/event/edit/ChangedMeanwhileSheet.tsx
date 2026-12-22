@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { clashQuestion, onClashQuestion } from '@/lib/changedMeanwhile';
-import { unitLabel, unitText } from '@/lib/eventRowWords';
+import { useClashQuestion } from '@/lib/changedMeanwhile';
+import { clashLabel, unitText } from '@/lib/eventRowWords';
 import type { RowClash } from '@/lib/eventRowChange';
 
 /** Both versions, to read (the "Not saved" list: the buttons under it pick one). */
@@ -13,7 +13,7 @@ export const ClashVersions: React.FC<{ clash: RowClash }> = ({ clash }) => {
   const t = useT();
   return (
     <div className="flex flex-col gap-2 min-w-0">
-      <span className="bw-label-sm">{unitLabel(clash.unit, t)}</span>
+      <span className="bw-label-sm">{clashLabel(clash, t)}</span>
       {(['mine', 'theirs'] as const).map((side) => (
         <p key={side} className="bw-body-sm whitespace-pre-wrap [overflow-wrap:anywhere] select-text">
           <span className="bw-label-xs opacity-70 block">{side === 'mine' ? t('Yours') : t('Theirs')}</span>
@@ -31,7 +31,7 @@ export const ClashVersions: React.FC<{ clash: RowClash }> = ({ clash }) => {
  */
 export const ChangedMeanwhileSheet: React.FC = () => {
   const t = useT();
-  const q = useSyncExternalStore(onClashQuestion, clashQuestion);
+  const q = useClashQuestion();
   const [picked, setPicked] = useState<Record<string, 'mine' | 'theirs'>>({});
   useEffect(() => setPicked({}), [q]);
   const all = !!q && q.clashes.every((c) => picked[c.unit]);
@@ -68,17 +68,28 @@ export const ChangedMeanwhileSheet: React.FC = () => {
           {t('This was changed elsewhere while you were editing. Pick the one to keep.')}
         </p>
         {q?.clashes.map((clash) => (
-          <div key={clash.unit} role="radiogroup" aria-label={unitLabel(clash.unit, t)} className="flex flex-col gap-2 min-w-0">
-            <span className="bw-label-sm">{unitLabel(clash.unit, t)}</span>
+          <div key={clash.unit} role="radiogroup" aria-label={clashLabel(clash, t)} className="flex flex-col gap-2 min-w-0">
+            <span className="bw-label-sm">{clashLabel(clash, t)}</span>
             {(['mine', 'theirs'] as const).map((side) => {
               const on = picked[clash.unit] === side;
+              const pick = (to: 'mine' | 'theirs') => setPicked((p) => ({ ...p, [clash.unit]: to }));
               return (
                 <button
                   key={side}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setPicked((p) => ({ ...p, [clash.unit]: side }))}
+                  // One stop for Tab; the arrows move between the two and pick.
+                  tabIndex={on || (!picked[clash.unit] && side === 'mine') ? 0 : -1}
+                  onKeyDown={(e) => {
+                    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                    e.preventDefault();
+                    const other = side === 'mine' ? 'theirs' : 'mine';
+                    pick(other);
+                    e.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-side="${other}"]`)?.focus();
+                  }}
+                  data-side={side}
+                  onClick={() => pick(side)}
                   className={cn(
                     'flex items-start gap-3 min-h-14 w-full rounded-[16px] border p-4 text-left min-w-0',
                     on ? 'border-foreground bg-foreground/[0.06]' : 'border-border',

@@ -4,7 +4,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { intlLocale } from '@/lib/i18n';
 import { readSeriesEnd } from '@/lib/seriesEnds';
 import { recurrenceOf, type EditableEvent } from '@/lib/eventOverviewEdit';
-import type { EventRow } from '@/lib/eventRowChange';
+import type { EventRow, RowClash } from '@/lib/eventRowChange';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -34,6 +34,10 @@ const REPEATS = { once: 'One time', weekly: 'Weekly', biweekly: 'Biweekly', mont
 
 export const unitLabel = (unit: string, t: T): string =>
   unit === 'series' ? `${t(LABELS.when)} · ${t(LABELS.repeat)}` : t(LABELS[unit] ?? 'Details');
+
+/** What a clash is about. A series opened on a later date shows its first one: said so. */
+export const clashLabel = ({ unit, series }: RowClash, t: T): string =>
+  !series ? unitLabel(unit, t) : unit === 'series' ? `${t('First date & time')} · ${t(LABELS.repeat)}` : t('First date & time');
 
 const day = (v: unknown): string => {
   const d = v ? parseLocalDate(String(v).slice(0, 10)) : null;

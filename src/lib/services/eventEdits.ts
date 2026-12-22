@@ -26,7 +26,7 @@ import { isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
-import type { EventRow, RowEdit } from '@/lib/eventRowChange';
+import { editToQueue, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveRowAsking } from '@/lib/changedMeanwhile';
 
 /**
@@ -104,13 +104,13 @@ async function cancelledSince(eventId: string, openedAs?: EditedAs | null): Prom
  * someone else changed too is asked, or goes to "Not saved" with both versions when it is sent later.
  */
 export async function saveEventFields(eventId: string, edit: RowEdit, title: string, openedAs?: EditedAs | null): Promise<EditSaveResult> {
-  const queue = (behind?: boolean) => queueEdit(eventId, edit.updates, title, undefined, undefined, behind, openedAs, edit.opened);
+  const queue = (behind?: boolean) => queueEdit(eventId, edit.updates, title, undefined, undefined, behind, openedAs, editToQueue(edit).opened);
   // An earlier change of it still in the queue goes first: sent now, the older one would land on top.
   const behind = await eventChangeWaiting(eventId, ['row']);
   if (offlineNow() || behind) return queue(behind);
   const off = await cancelledSince(eventId, openedAs);
   if (off) return { error: off };
-  const out = await saveRowAsking(eventId, title, edit);
+  const out = await saveRowAsking(eventId, title, edit, { picked: (next) => { edit = next; } });
   if (!out) return { error: new UserError(t('Not saved')) };
   edit = out.edit;
   if (out.kind === 'error') return isOfflineError(out.error) ? queue() : { error: out.error as Error };

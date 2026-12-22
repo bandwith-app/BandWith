@@ -156,7 +156,7 @@ import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue"
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
-import { changedInForm, openedRow, type EventRow, type RowEdit } from "@/lib/eventRowChange";
+import { changedInForm, editToQueue, openedRow, type EventRow, type RowEdit } from "@/lib/eventRowChange";
 import { saveRowAsking, settleFirst } from "@/lib/changedMeanwhile";
 import { editPageRow } from "@/lib/editPageRow";
 import { ChangedMeanwhileSheet } from "@/app/components/event/edit/ChangedMeanwhileSheet";
@@ -5235,6 +5235,7 @@ export default function AuthenticatedApp() {
       // second update follows (r5 minors 1 and 2). The lineup, to-dos and
       // setlist are then saved on that one-off. Its to-dos are new ones there.
       let movedHere = false;
+      let copied: EventRow | null = null;
       if (moveOnly) {
         if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
           setSaveToast({ message: t('Moving one date needs a connection. Try again when you are online.'), type: 'error' });
@@ -5277,11 +5278,14 @@ export default function AuthenticatedApp() {
         const from = editingEventData?.date ?? '';
         void tellSubsNotEmailed({ what: 'skipped', bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
         // Saved with the copy: nothing of it is left to write.
+        copied = { ...row.opened, ...row.updates };
         row = { updates: {}, opened: {} };
       }
 
       /** The event as saved: what the invites, the notices and the to-dos' days are made from. */
       let told = { title: title || 'Event', date, time: timeFinal as string | null, venue: location };
+      // Their time picked for "Only this date": the copy has it, not the one typed.
+      if (copied) told = { ...told, time: String(copied.start_time ?? '').slice(0, 5) || null, title: String(copied.title || '') || told.title, venue: String(copied.venue_name ?? '') || location };
 
       // Event to-dos (create modal, template or rehearsal wizard). Ids count
       // as saved only when the form loaded them from this event.
@@ -5544,7 +5548,7 @@ export default function AuthenticatedApp() {
           await enqueueMutation('update_event', {
             eventId: editingId,
             updates: { ...row.updates, _isPendingSync: true },
-            opened: row.opened,
+            opened: editToQueue(row).opened,
             extras: offlineExtras(true),
             ...(edited ? { editedAs: edited } : {}),
           }, undefined, fees ? { first: fees } : {});
@@ -5621,7 +5625,7 @@ export default function AuthenticatedApp() {
       // Changed by someone else too while the page was open: which one stays is asked before anything is
       // written. No answer from the server: the saves below meet the same and queue.
       if (editing && !movedHere) {
-        const settled = await settleFirst(data._editingEventId, title || '', row, { timed: (step) => withFastTimeout(step, 4500) }).catch(() => row);
+        const settled = await settleFirst(data._editingEventId, title || '', row, { timed: (step) => withFastTimeout(step, 4500), picked: (next) => { row = next; } }).catch(() => row);
         if (!settled) return false;
         row = settled;
       }
@@ -5697,7 +5701,7 @@ export default function AuthenticatedApp() {
           void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff, removalNoticeId)
             .catch((err) => console.error("Notify error:", err));
         };
-        const out = await saveRowAsking(data._editingEventId, title || '', row, (step) => withFastTimeout(step, 6000));
+        const out = await saveRowAsking(data._editingEventId, title || '', row, { timed: (step) => withFastTimeout(step, 6000), picked: (next) => { row = next; } });
         if (out) row = out.edit;
         // Went back to the page, or refused: what is saved already is said.
         const notSaved = !feesSaved ? t('Not saved') : isRehearsalWizard ? t('The cost was saved, the other changes weren’t.') : t('The fees were saved, the other changes weren’t.');

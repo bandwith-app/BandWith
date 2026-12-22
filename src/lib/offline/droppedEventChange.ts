@@ -5,7 +5,7 @@ import type { QueuedEventExtras } from './eventExtras';
 import { clockLabel } from '@/lib/clock';
 import { feeNoteOf } from '@/lib/gigAmount';
 import type { EventRow, RowClash } from '@/lib/eventRowChange';
-import { unitLabel, unitText } from '@/lib/eventRowWords';
+import { clashLabel, unitLabel, unitText } from '@/lib/eventRowWords';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -118,7 +118,7 @@ export function clashedEventChange(
     action: 'update',
     eventId,
     title: (typeof row.title === 'string' && row.title.trim()) || t('A gig or rehearsal'),
-    fields: [t('{field}: {value}', { field: unitLabel(clash.unit, t), value: unitText(clash.unit, clash.mine, t) })],
+    fields: [t('{field}: {value}', { field: clashLabel(clash, t), value: unitText(clash.unit, clash.mine, t) })],
     clash: {
       id,
       ...clash,

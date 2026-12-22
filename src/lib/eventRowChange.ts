@@ -28,6 +28,8 @@ export interface RowClash {
   unit: string;
   mine: EventRow;
   theirs: EventRow;
+  /** A repeating event: its date is the first of the series, whatever date it was opened on. */
+  series?: boolean;
 }
 
 const UNITS: Record<string, readonly string[]> = {
@@ -107,6 +109,13 @@ export function openedRow(ev: EditableEvent): EventRow {
   };
 }
 
+/** The edit as the offline queue keeps it: only the opened fields it needs, not the whole event (the client's phone, for a new title). */
+export function editToQueue({ updates, opened }: RowEdit): RowEdit {
+  const units = new Set(Object.keys(updates).map(unitOf));
+  // The date and the repeat always: a series is one by them, and new to-dos count from the date.
+  return { updates, opened: pick(opened, CHECKED_COLUMNS.filter((c) => SERIES.includes(c) || units.has(unitOf(c)))) };
+}
+
 /** The fields the form changed: `before` is what it would write untouched, `after` what it writes now. */
 export function changedInForm(before: EventRow, after: EventRow, opened: EventRow): EventRow {
   const out: EventRow = {};
@@ -141,7 +150,7 @@ export function compareRow({ updates, opened }: RowEdit, current: EventRow): { w
     // Mine already (an earlier send whose answer was lost, or the same change made there).
     if (changed.every((c) => same(c, updates, current))) continue;
     if (theirs.some((c) => columns.includes(c))) {
-      clashes.push({ unit, mine: { ...pick(opened, columns), ...pick(updates, columns) }, theirs: shown(current, columns) });
+      clashes.push({ unit, mine: { ...pick(opened, columns), ...pick(updates, columns) }, theirs: shown(current, columns), ...(repeats && columns.includes('event_date') ? { series: true } : {}) });
       continue;
     }
     for (const c of changed) if (!same(c, updates, current)) write[c] = updates[c];

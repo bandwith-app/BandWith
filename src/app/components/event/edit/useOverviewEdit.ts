@@ -8,7 +8,7 @@ import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
-import { openedRow } from '@/lib/eventRowChange';
+import { hasRowChange, openedRow } from '@/lib/eventRowChange';
 import { settleFirst } from '@/lib/changedMeanwhile';
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
@@ -119,7 +119,9 @@ export function useOverviewEdit(opts: {
         onPatched(eventDataPatch(now, event) as Partial<EventData>);
         // Kept offline: nobody is told yet, so nobody is counted.
         const toastShown = !res.offline && onFieldsSaved?.(res.written ?? patch) === true;
-        done(res.offline, res.online, toastShown);
+        // Theirs picked for all of it: nothing was written, so nothing is "updated".
+        const nothing = !!res.written && !hasRowChange(res.written);
+        done(res.offline, res.online, toastShown || nothing);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the event. Please try again.'));

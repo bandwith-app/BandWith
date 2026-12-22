@@ -78,6 +78,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
   const listRef = useRef<HTMLUListElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const focusAfter = useRef<string | null | 'undo'>(null);
+  const sending = useRef(false);
 
   useEffect(() => {
     const sync = () => setOps(readRefusedLiveOps(userId));
@@ -148,8 +149,12 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
   };
   // A field of an event changed on both sides (second audit E1): mine goes again, over theirs.
   const keepMine = async (op: RefusedLiveOp) => {
+    // A second tap while it is being queued would send it twice.
+    if (sending.current) return;
+    sending.current = true;
     setNotSent(null);
     await sendMineAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    sending.current = false;
   };
   const undo = () => {
     // Only into the list of the account that removed it, and only while it is the one shown.

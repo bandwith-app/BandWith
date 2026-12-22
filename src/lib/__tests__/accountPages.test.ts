@@ -5,6 +5,7 @@ vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('@/lib/services/cancelledMeanwhile', async (orig) => ({ ...(await orig<object>()), isCancelledNow: async () => false }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }));
 
+import { askClashes, clashQuestion } from '../changedMeanwhile';
 import { closeBandFiles, openBandFiles, useBandFilesPage } from '../bandFilesPage';
 import { peekReceivedChart, setReceivedChart } from '../chartInbox';
 import { deleteFailure, flushDeletes, pendingDeletes, resetDeferredDeletes, scheduleDelete, UNDO_MS } from '../deferredDelete';
@@ -45,11 +46,13 @@ describe('pages kept outside React, when the account leaves', () => {
       openSuggestChange({ id: 'song', band_id: 'b1', title: 'Paper Boats' });
       openSongAt({ id: 'song' });
       setReceivedChart(chart);
+      void askClashes('A’s gig', [{ unit: 'notes', mine: { notes: 'x' }, theirs: { notes: 'y' } }], { updates: { notes: 'x' }, opened: { notes: null } });
     });
+    expect(clashQuestion()?.title).toBe('A’s gig');
     expect(pages.result.current.every(Boolean)).toBe(true);
     act(() => next.forEach((id) => setDeviceAccount(id)));
     expect(pages.result.current).toEqual([null, null, null, null]);
-    expect([currentLyricsDoc(), takeSongTarget(), peekReceivedChart()]).toEqual([null, null, null]);
+    expect([currentLyricsDoc(), takeSongTarget(), peekReceivedChart(), clashQuestion()]).toEqual([null, null, null, null]);
   });
 
   it('a score opened with nobody signed in is there after signing in', () => {

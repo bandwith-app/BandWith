@@ -7358,6 +7358,7 @@ const dict: Dictionary = {
   "End residency": "Terminar la residencia",
   "Saved, with the changes made meanwhile.": "Guardado, con los cambios hechos mientras tanto.",
   "Which one stays?": "¿Cuál se queda?",
+  "First date & time": "Primera fecha y hora",
   "This was changed elsewhere while you were editing. Pick the one to keep.": "Se cambió en otro sitio mientras lo editabas. Elige cuál conservar.",
   "Pick the one to keep to save.": "Elige cuál conservar para guardar.",
   "This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.": "También se cambió en otro sitio, así que tu versión no se guardó. Elige cuál conservar.",

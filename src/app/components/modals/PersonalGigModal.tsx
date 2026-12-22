@@ -8,7 +8,7 @@ import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
-import { changedInForm, type EventRow, type RowEdit } from '@/lib/eventRowChange';
+import { changedInForm, editToQueue, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveRowAsking } from '@/lib/changedMeanwhile';
 import { createPersonalGig, savePersonalGigFee, type Event } from '@/lib/services/events';
 import { enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
@@ -59,6 +59,38 @@ const rowOf = (f: GigForm): EventRow => ({
   fee: feeOf(f.fee),
   notes: f.notes.trim() || null,
 });
+/** What the form was filled over: the form as it opened, and the gig's fields then. */
+interface GigBase { form: GigForm; opened: EventRow }
+/** `from`: kept in the draft of an edit, so a later visit still knows what was changed in it. */
+type GigDraft = GigForm & { from?: GigBase };
+/** The form's fields that are one thing (eventRowChange.ts), with the gig's. */
+const PARTS: ReadonlyArray<{ fields: ReadonlyArray<keyof GigForm>; columns: readonly string[] }> = [
+  { fields: ['title'], columns: ['title'] },
+  { fields: ['eventDate', 'startTime', 'endTime'], columns: ['event_date', 'start_time', 'end_time'] },
+  { fields: ['venueName'], columns: ['venue_name', 'venue_address', 'venue_city'] },
+  { fields: ['fee'], columns: ['fee'] },
+  { fields: ['notes'], columns: ['notes'] },
+];
+
+/**
+ * A draft reopened on a gig saved elsewhere since (review of E1, M2): what was typed in it is back, over
+ * the gig as it was then (the same field changed there too is asked), and the rest is the gig as it is now.
+ */
+function resumeDraft(draft: GigDraft, now: GigBase): { form: GigForm; base: GigBase } {
+  const { from, ...typed } = draft;
+  if (!from) return { form: typed, base: now };
+  const form = { ...now.form };
+  const base = { form: { ...now.form }, opened: { ...now.opened } };
+  for (const { fields, columns } of PARTS) {
+    if (fields.every((f) => typed[f] === from.form[f])) continue;
+    for (const f of fields) {
+      form[f] = typed[f];
+      base.form[f] = from.form[f];
+    }
+    for (const c of columns) if (c in from.opened) base.opened[c] = from.opened[c];
+  }
+  return { form, base };
+}
 const feeOf = (typed: string): number => parseFloat(typed.replace(/[^0-9.]/g, '')) || 0;
 
 interface PersonalGigModalProps {
@@ -108,6 +140,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   // reopens with what was typed.
   const draftKey = formDraftKey('personal-gig', userId, initialData?.id || 'new');
   const baseline = useMemo(() => formFrom(initialData), [initialData, isOpen]);
+  const now = (): GigBase => ({ form: baseline, opened: initialData?.opened ?? rowOf(baseline) });
+  const [base, setBase] = useState<GigBase>(now);
   const apply = (f: GigForm) => {
     setTitle(f.title);
     setEventDate(f.eventDate);
@@ -120,21 +154,25 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
 
   // Sync initialData when modal opens or initialData changes
   useEffect(() => {
-    apply(readFormDraft<GigForm>(draftKey)?.value ?? baseline);
+    const kept = readFormDraft<GigDraft>(draftKey)?.value;
+    const start = kept ? resumeDraft(kept, now()) : { form: baseline, base: now() };
+    setBase(start.base);
+    apply(start.form);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseline]);
 
   const form: GigForm = { title, eventDate, startTime, endTime, venueName, fee, notes };
-  const dirty = isOpen && (Object.keys(form) as Array<keyof GigForm>).some((k) => form[k] !== baseline[k]);
-  const draft = useFormDraft(draftKey, form, dirty);
+  const dirty = isOpen && (Object.keys(form) as Array<keyof GigForm>).some((k) => form[k] !== base.form[k]);
+  const typed: GigDraft = isEditing ? { ...form, from: base } : form;
+  const draft = useFormDraft(draftKey, typed, dirty);
   const guard = useLeaveGuard({
     dirty,
     // The form's own save is running: ways out wait for it.
     busy: isSubmitting,
     kind: 'draft',
     // Save draft: the draft stays on this device and the form closes; not stored, it stays open.
-    onSave: () => keepFormDraft(draftKey, form),
+    onSave: () => keepFormDraft(draftKey, typed),
     onDiscard: () => draft.clear(),
     onLeave: onClose,
   });
@@ -171,8 +209,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     // An edit writes only what changed on the form, over the gig as it opened with it (second audit
     // E1): saved on another device meanwhile, the rest stays, and the same field is asked.
     let edit: RowEdit = {
-      updates: isEditing ? changedInForm(rowOf(baseline), rowOf(form), initialData?.opened ?? rowOf(baseline)) : {},
-      opened: initialData?.opened ?? rowOf(baseline),
+      updates: isEditing ? changedInForm(rowOf(base.form), rowOf(form), base.opened) : {},
+      opened: base.opened,
     };
 
     // `online`: kept behind an earlier change of this gig, with signal: sent right away.
@@ -182,7 +220,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         await enqueueMutation('update_event', {
           eventId: initialData.id,
           updates: { ...edit.updates, _isPendingSync: true },
-          opened: edit.opened,
+          opened: editToQueue(edit).opened,
           isPersonalGig: true,
           personalGigInput: {
             eventId: initialData.id,
@@ -195,7 +233,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
             fee: cleanFee,
             notes: notes.trim() || undefined,
           },
-        });
+        }, undefined, { owner: userId });
         if (onSaved) {
           onSaved({
             id: initialData.id,
@@ -253,7 +291,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
             memberIds: [{ user_id: userId, role: 'solo', fee: cleanFee, status: 'confirmed' }],
             clientId: newGigId,
           },
-          tempId
+          tempId,
+          { owner: userId },
         );
         if (onSaved) onSaved(offlineEv);
       }
@@ -282,7 +321,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         ]);
 
       if (isEditing && initialData?.id) {
-        const out = await saveRowAsking(initialData.id, title.trim(), edit, withFastTimeout);
+        const out = await saveRowAsking(initialData.id, title.trim(), edit, { timed: withFastTimeout, picked: (next) => { edit = next; } });
         // Went back to the form: nothing is saved, everything typed is there.
         if (!out) return;
         edit = out.edit;
