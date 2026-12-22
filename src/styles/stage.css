@@ -150,9 +150,16 @@
   container-type: inline-size;
   flex: 1 1 0;
   min-width: 0;
+  /* The button's height: the strip stays the same with it or without. */
+  min-height: 56px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
+}
+/* A row of the screen under the strip that would show cut in half (countInRoom, hideCut). */
+[data-count-cut] {
+  visibility: hidden;
 }
 /* Longer than the number's box, the chord would grow the strip: one line, its label beside it. */
 .bw-countin-first:not([hidden]) {

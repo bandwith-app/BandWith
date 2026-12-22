@@ -256,8 +256,8 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('false');
     // Over every Live screen (Song only 130), under the urgent alerts (182–183).
     const z = Number(/z-\[(\d+)\]/.exec(dialog.className)?.[1]);
-    expect(z).toBeGreaterThan(130);
-    expect(z).toBeLessThan(140);
+    expect(z).toBeGreaterThan(165);
+    expect(z).toBeLessThan(182);
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
     expect(screen.getByTestId('countin-number').textContent).toBe('4');
     // Each beat pulses the strip, then fades; the song under it stays still.
@@ -286,12 +286,34 @@ describe('Stage mode count-in (plan §6)', () => {
     const mine = { ...again, from: 'me' };
     const leader = live({}, mine);
     stage(leader.controls);
-    // On the countdown and in place of Count in, by the click.
+    // No transport on screen (jsdom draws nothing): the strip has a Stop too.
     expect(screen.getAllByRole('button', { name: 'Stop the count-in' })).toHaveLength(2);
     fireEvent.click(within(screen.getByRole('dialog', { name: /Count-in/ })).getByRole('button', { name: 'Stop the count-in' }));
     const stopped = leader.countIn.set.mock.calls[0][0] as CountInState;
     expect(stopped).toMatchObject({ on: false, songId: 'r1' });
     expect(stopped.seq).toBeGreaterThan(mine.seq);
+  });
+
+  it('the leader has one Stop: the strip has its own only while the transport’s is out of sight', () => {
+    const size = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 50, 50));
+    const at = document.elementFromPoint;
+    let over: Element | null = null;
+    document.elementFromPoint = () => over ?? document.querySelector('[data-count-stop]');
+    try {
+      const mine = startCountIn({ from: 'me', songId: 'r1', bpm: 60, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() });
+      const view = stage(live({}, mine).controls);
+      const inStrip = () => within(screen.getByRole('dialog', { name: /Count-in/ })).queryByRole('button', { name: 'Stop the count-in' });
+      expect(document.querySelector('[data-count-stop]')).not.toBeNull();
+      expect(inStrip()).toBeNull();
+      // A sheet over the transport: the strip has it back.
+      over = document.body;
+      act(() => void document.dispatchEvent(new Event('scroll')));
+      expect(inStrip()).not.toBeNull();
+      view?.unmount?.();
+    } finally {
+      size.mockRestore();
+      document.elementFromPoint = at;
+    }
   });
 
   // Owner 12-22: "it must be a strip in rehearsals and gigs too, not only in Practice".

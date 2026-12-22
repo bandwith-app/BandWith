@@ -18,7 +18,7 @@ import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib
 import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
-import { setCountInStrip } from './countInRoom';
+import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -396,7 +396,8 @@ const CountInOverlay: React.FC<{
   const pane = usePane(shown ? over : undefined);
   // The song under it makes room (countInRoom), and keeps it at GO: nothing jumps.
   const reachedGo = React.useRef(false);
-  if (phase === 'go') reachedGo.current = true;
+  // ("done" too: a phone in the background across GO never draws it.)
+  reachedGo.current = phase === 'go' || phase === 'done';
   const songId = state.songId;
   React.useLayoutEffect(() => {
     const el = rootRef.current;
@@ -411,15 +412,39 @@ const CountInOverlay: React.FC<{
     };
   }, [shown, songId]);
 
+  // Rows of the screen the strip would cut in half are hidden while it is up, and the leader's Stop
+  // is here only where the transport's isn't on screen (hub 12-22: two Stops, half a row showing).
+  // Looked at again as the screen changes under it: a sheet over the transport, a scroll, a turn.
+  useCountInStrip();
+  const [ownStop, setOwnStop] = React.useState(true);
+  const lookRef = React.useRef(() => {});
+  lookRef.current = () => {
+    if (!shown || !rootRef.current) return;
+    hideCut(rootRef.current.getBoundingClientRect());
+    if (canStop) setOwnStop(!stopOnScreen());
+  };
+  React.useLayoutEffect(() => lookRef.current());
+  React.useEffect(() => {
+    if (!shown) return;
+    const look = () => lookRef.current();
+    const id = window.setInterval(look, 200);
+    document.addEventListener('scroll', look, true);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('scroll', look, true);
+    };
+  }, [shown]);
+  React.useLayoutEffect(() => (shown ? showCut : undefined), [shown]);
+
   if (!shown) return null;
   const go = phase === 'go';
   return createPortal(
     <div
       ref={rootRef}
-      // Over every Live screen (Song only, 130), under the count-in's options (140) and the urgent
-      // alerts (182). Its size doesn't change with the count: the song under it stays still. At GO
+      // Over every Live screen and its sheets (options 140, notes 165: the count is seen whatever is
+      // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still. At GO
       // the band is playing: it lets every touch through and only fades.
-      className={cn('bw-countin fixed inset-x-0 top-0 z-[135] overflow-hidden text-white select-none', go && 'pointer-events-none')}
+      className={cn('bw-countin fixed inset-x-0 top-0 z-[170] overflow-hidden text-white select-none', go && 'pointer-events-none')}
       // Song only's column is clear of the clock and the rail already: no insets inside it.
       style={pane ? ({ left: pane.left, right: 'auto', width: pane.width, '--countin-l': '0px', '--countin-r': '0px' } as React.CSSProperties) : undefined}
       role="dialog"
@@ -452,7 +477,7 @@ const CountInOverlay: React.FC<{
           )}
         </div>
         {/* Gone at GO, its place kept: the band is playing, nothing left to stop or hide. */}
-        {go ? (
+        {canStop && !ownStop ? null : go ? (
           <span aria-hidden className="bw-countin-button" />
         ) : (
           <button
@@ -509,6 +534,7 @@ export const CountInButton: React.FC<{ counting: boolean; onPress: () => void; c
     <button
       type="button"
       onClick={onPress}
+      data-count-stop={counting ? '' : undefined}
       aria-label={counting ? t('Stop the count-in') : play ? t('Play: count in the band, then the song starts') : t('Count in the band')}
       className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
     >

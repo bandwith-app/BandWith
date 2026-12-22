@@ -1775,7 +1775,7 @@ const music: AreaText = {
             "Touche **Play**, le bouton du milieu en bas. En dessous, tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
             "Après 1,5 seconde, chaque téléphone dans le Live compte au tempo du morceau, dans un bandeau en haut : un grand chiffre à chaque temps et une ligne qui se remplit mesure par mesure. En dessous, le morceau reste lisible, avec sa première ligne déjà allumée. Sans paroles ni grille à lire, le chiffre est encore plus grand.",
             "Le groupe entre sur **TOP**. Sur le dernier temps, l’écran affiche **Premier accord** avec l’accord de départ. Le compte à rebours disparaît tout seul et chaque écran suit le morceau à partir de la mesure 1.",
-            "Pour l’arrêter avant la fin, touche **Arrêter le décompte**. Il s’arrête sur tous les téléphones.",
+            "Pour l’arrêter avant la fin, touche **Arrêter**. Il s’arrête sur tous les téléphones.",
           ],
         },
         {
@@ -1822,12 +1822,12 @@ const music: AreaText = {
           type: "list",
           title: "Sans internet",
           items: [
-            "Dans les apps pour téléphone et tablette, le décompte passe aussi en Bluetooth : chaque téléphone relié à celui du leader affiche le même compte à rebours sur le même temps. **Arrêter le décompte** l’arrête sur tous les téléphones.",
+            "Dans les apps pour téléphone et tablette, le décompte passe aussi en Bluetooth : chaque téléphone relié à celui du leader affiche le même compte à rebours sur le même temps. **Arrêter** l’arrête sur tous les téléphones.",
             "Chaque téléphone a besoin du Bluetooth activé et d’avoir ouvert le concert une fois avec internet avant : voir [[stage-bluetooth-sync]]. Dans un navigateur, le décompte a besoin d’internet.",
             "Un téléphone qui se connecte au milieu d’un décompte le rejoint sur le bon temps, jamais depuis le début. S’il se connecte trop tard, il n’affiche rien.",
             "Si le leader sort de portée pendant le décompte, le compte à rebours va tout seul jusqu’à **TOP**. Un décompte encore à l’écran après 10 secondes hors de portée disparaît.",
             "Chaque téléphone a besoin de la dernière version de BandWith. Un téléphone avec une ancienne version continue de suivre les morceaux et la lumière du tempo en Bluetooth, mais n’affiche pas de compte à rebours sans internet ; si c’est le leader qui a l’ancienne version, aucun téléphone ne l’affiche.",
-            "Si le leader perd internet au milieu d’un décompte, **Arrêter le décompte** n’arrive pas à un membre encore en ligne : ce téléphone compte jusqu’à **TOP**.",
+            "Si le leader perd internet au milieu d’un décompte, **Arrêter** n’arrive pas à un membre encore en ligne : ce téléphone compte jusqu’à **TOP**.",
           ],
         },
         {
@@ -1837,8 +1837,8 @@ const music: AreaText = {
             "Un téléphone qui reçoit le message en retard rejoint le compte à rebours sur le bon temps.",
             "Passer à un autre morceau, ou fermer le Live, arrête sur tous les téléphones un décompte encore en cours.",
             "Les téléphones restent synchronisés à environ 20–40 ms près.",
-            "Un membre peut fermer le compte à rebours sur son propre écran avec **Masquer sur ce téléphone**.",
-            "Un téléphone qui affiche la setlist quand le décompte démarre passe tout seul au morceau. Un membre qui suit de son côté reste où il est, et la régie garde la setlist.",
+            "Un membre peut fermer le compte à rebours sur son propre écran avec **Masquer**.",
+            "Un téléphone qui affiche la setlist quand le décompte démarre passe tout seul au morceau, s’il y a des paroles ou une grille à lire. Un membre qui suit de son côté reste où il est, et la régie garde la setlist.",
           ],
         },
         {
@@ -1848,7 +1848,7 @@ const music: AreaText = {
             { role: "member", text: "Le voit sur son téléphone, peut le masquer là, et choisit la vibration ou un clic au casque pour son propre appareil." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Le décompte sur chaque téléphone : en haut, le numéro du temps avec le bouton qui l’arrête ; en dessous, le morceau avec sa première ligne allumée." },
+        { type: "shot", id: "stage-count-in", caption: "Le décompte sur chaque téléphone : en haut, le numéro du temps ; en dessous, le morceau avec sa première ligne allumée ; tout en bas, le bouton du leader qui l’arrête." },
       ],
     },
     {

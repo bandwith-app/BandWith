@@ -148,29 +148,28 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     const strip = await box(countdown);
     const num = await box(number);
     const title = await box(countdown.getByText('Superstition', { exact: true }));
-    const stopButton = countdown.getByRole('button', { name: app.t('Stop the count-in'), exact: true });
-    const stop = await box(stopButton);
 
     // On the Display, whole: nothing on the fold, nothing above the screen's edge.
     expect(strip.y + strip.height, 'the strip ends above the fold').toBeLessThanOrEqual(fold.top);
-    for (const [what, b] of [['the number', num], ['the song’s name', title], ['Stop', stop]] as const) {
+    for (const [what, b] of [['the number', num], ['the song’s name', title]] as const) {
       expect(b.y, `${what} is on screen`).toBeGreaterThanOrEqual(0);
       expect(b.y + b.height, `${what} is inside the strip`).toBeLessThanOrEqual(strip.y + strip.height + 1);
       // Clear of the clock block in the Display's corner: beside it, or below it.
-      expect(b.x + b.width <= clock.x || b.y >= clock.y + clock.height, `${what} is clear of the clock`).toBe(true);
+      expect(b.x + b.width <= clock.x || b.y >= clock.y + clock.h, `${what} is clear of the clock`).toBe(true);
     }
     // Big enough to read from the floor.
     expect(await number.evaluate((n) => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(64);
 
-    // Stop is a real tap on the Display, and the Deck keeps its own, below the fold.
+    // One Stop, a real tap: the Deck's, below the fold.
     const tappable = (b: Element) => {
       const r = b.getBoundingClientRect();
       return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     };
-    expect(stop.height).toBeGreaterThanOrEqual(44);
-    expect(await stopButton.evaluate(tappable), 'nothing covers Stop').toBe(true);
+    await expect(countdown.getByRole('button')).toHaveCount(0);
     const deckStop = deck.getByRole('button', { name: app.t('Stop the count-in'), exact: true });
-    expect((await box(deckStop)).y, 'the Deck’s Stop is below the fold').toBeGreaterThanOrEqual(fold.bottom);
+    const stop = await box(deckStop);
+    expect(stop.y, 'the Deck’s Stop is below the fold').toBeGreaterThanOrEqual(fold.bottom);
+    expect(stop.height).toBeGreaterThanOrEqual(44);
     expect(await deckStop.evaluate(tappable), 'nothing covers the Deck’s Stop').toBe(true);
     await deckStop.click();
     await expect(countdown).toHaveCount(0);
@@ -193,7 +192,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     expect(title.y, 'the song’s name is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
     expect(num.y, 'the number is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
     expect(strip.y + strip.height, 'the strip ends above the fold').toBeLessThanOrEqual(fold.top);
-    await countdown.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
+    await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
     await expect(countdown).toHaveCount(0);
     await context.setOffline(false);
   });

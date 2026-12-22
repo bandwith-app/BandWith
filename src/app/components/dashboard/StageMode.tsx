@@ -41,7 +41,7 @@ import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInButton, CountInSheet, CountInSheetButton, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
-import { countInCover } from './countInRoom';
+import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
 import type { StageSaveState } from '@/app/components/event/useStageLive';
 import type { StageBleStatus } from '@/app/components/event/useStageBle';
@@ -616,11 +616,11 @@ export const StageMode: React.FC<StageModeProps> = ({
     else onClose();
   };
   const sectionRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    // Opened by a count-in: the song has just put its first line clear of the strip (useCountInRoom).
-    if (countInCover(0)) return;
+  useLayoutEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
     sectionRef.current?.scrollTo?.({ top: 0 });
+    // During a count-in the first line goes clear of the strip again, before anything is drawn (useCountInRoom).
+    countInAgain();
   }, [lyricsSong?.id, lyricsSong?.title, showLyrics, shownView]);
 
   // Keep the current song in view when it changes (also when the leader

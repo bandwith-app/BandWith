@@ -1776,7 +1776,7 @@ const music: AreaModule = {
             "Tap **Play**, the middle button at the bottom. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
             "After 1.5 seconds, every phone in Live counts in the song's tempo, in a strip at the top: a big number on each beat and a line that fills bar by bar. The song stays readable under it, with its first line already lit. With no lyrics or chart to read, the number is bigger still.",
             "The band comes in on **GO**. On the last beat the screen shows **First chord** with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.",
-            "To stop it before the end, tap **Stop the count-in**. It stops on every phone.",
+            "To stop it before the end, tap **Stop**. It stops on every phone.",
           ],
         },
         {
@@ -1823,12 +1823,12 @@ const music: AreaModule = {
           type: "list",
           title: "With no internet",
           items: [
-            "In the phone and tablet apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same countdown on the same beat. **Stop the count-in** ends it on every phone.",
+            "In the phone and tablet apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same countdown on the same beat. **Stop** ends it on every phone.",
             "Every phone needs Bluetooth on and the gig opened once with internet beforehand: see [[stage-bluetooth-sync]]. In a browser the count-in needs the internet.",
             "A phone that links in the middle of a count joins on the right beat, never from the top. If it links too late, it shows nothing.",
             "If the leader goes out of reach during the count, the countdown runs on to **GO** by itself. A count still on screen after 10 seconds out of reach goes away.",
             "Every phone needs the latest version of BandWith. A phone on an older version keeps following the songs and the beat light over Bluetooth, but shows no countdown without internet; with the leader on an older version, no phone does.",
-            "If the leader loses the internet in the middle of a count, **Stop the count-in** doesn't reach a member who is still online: that phone counts on to **GO**.",
+            "If the leader loses the internet in the middle of a count, **Stop** doesn't reach a member who is still online: that phone counts on to **GO**.",
           ],
         },
         {
@@ -1838,8 +1838,8 @@ const music: AreaModule = {
             "A phone that gets the message late joins the countdown on the right beat.",
             "Moving to another song, or closing Live, ends a count still running, on every phone.",
             "Phones keep in time to about 20–40 ms.",
-            "A member can close the countdown on their own screen with **Hide on this phone**.",
-            "A phone that shows the setlist when the count starts goes to the song by itself. A member on their own stays where they are, and the stage manager keeps the setlist.",
+            "A member can close the countdown on their own screen with **Hide**.",
+            "A phone that shows the setlist when the count starts goes to the song by itself, if there are lyrics or a chart to read. A member on their own stays where they are, and the stage manager keeps the setlist.",
           ],
         },
         {
@@ -1849,7 +1849,7 @@ const music: AreaModule = {
             { role: "member", text: "Sees it on their phone, can hide it there, and chooses vibration or a click in headphones for their own device." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "The count-in on every phone: the beat number at the top with the button that stops it, and the song under it with its first line lit." },
+        { type: "shot", id: "stage-count-in", caption: "The count-in on every phone: the beat number at the top, the song under it with its first line lit, and the leader's button that stops it at the bottom." },
       ],
     },
     {

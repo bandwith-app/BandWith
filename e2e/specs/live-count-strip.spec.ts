@@ -115,6 +115,17 @@ const look = (page: Page) =>
       const q = l.getBoundingClientRect();
       return l.textContent?.trim() && q.top >= box.bottom && q.bottom <= innerHeight && top(l);
     }).length;
+    // Half a row showing under the strip's foot: a button or words that cross it.
+    const half = Array.from(document.querySelectorAll<HTMLElement>('[data-bw-stage] *, .bw-song-only *, .bw-fold-split *'))
+      .filter((e) => {
+        const q = e.getBoundingClientRect();
+        if (!q.width || !q.height || q.right <= box.left + 1 || q.left >= box.right - 1 || q.top >= box.bottom - 2 || q.bottom <= box.bottom + 2) return false;
+        if (getComputedStyle(e).visibility === 'hidden' || !(e.matches('button') || Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim()))) return false;
+        return q.height < 120;
+      })
+      .map((e) => `${e.tagName} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24)}"`);
+    const stops = Array.from(document.querySelectorAll<HTMLElement>('[data-count-stop], .bw-countin-button')).filter((b) => b.tagName === 'BUTTON' && b.getClientRects().length && top(b)).length;
+    const panel = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-now-next]')).find((e) => e.getClientRects().length)?.innerText ?? '';
     const bar = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-transport] button, .bw-regia-dock button')).filter((b) => b.getClientRects().length);
     return {
       strip: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, h: box.height },
@@ -123,6 +134,9 @@ const look = (page: Page) =>
       numWhole: num.getBoundingClientRect().bottom <= box.bottom + 1 && num.getBoundingClientRect().top >= box.top - 1,
       line: r ? { top: r.top, bottom: r.bottom, lit: line.matches('[data-follow-now], [data-count-first]') } : null,
       under,
+      half,
+      stops,
+      panel,
       transportFree: bar.every(top),
     };
   }, FIRST);
@@ -138,6 +152,14 @@ async function expectReadable(page: Page, app: App, where: string) {
   expect(s.font, `${where}: the number is twice Practice's (32 px) or more`).toBeGreaterThanOrEqual(64);
   expect(s.numWhole, `${where}: the number is whole`).toBe(true);
   expect(s.transportFree, `${where}: the transport is free`).toBe(true);
+  expect(s.half, `${where}: nothing shows cut in half under the strip`).toEqual([]);
+  // One button only: the transport's Stop for the leader, Hide for the others.
+  expect(s.stops, `${where}: one Stop (or Hide)`).toBe(1);
+  // Nothing sounds yet: the chord panel (iPad, Duo) names the first chord, with no beats.
+  if (s.panel) {
+    expect(s.panel.toLowerCase(), where).toContain(app.t('First chord').toLowerCase());
+    expect(s.panel, where).not.toMatch(/\b0\b/);
+  }
   return s;
 }
 
@@ -188,7 +210,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
     await expectReadable(app.page, app, 'leader');
     await shot(app.page, `${kind}-leader`);
     await expectReadable(other.page, app, 'member');
-    await expect(strip(app.page, app).getByRole('button', { name: app.t('Stop the count-in'), exact: true })).toBeVisible();
+    await expect(strip(app.page, app).getByRole('button')).toHaveCount(0);
     await expect(strip(other.page, app).getByRole('button', { name: app.t('Hide on this phone'), exact: true })).toBeVisible();
     await shot(other.page, `${kind}-member`);
     const { ys, gone } = await watchGo(app.page);
@@ -217,15 +239,42 @@ test('@smoke a song with nothing to read: the count is big, the transport still 
   await shot(app.page, 'no-words');
 });
 
-test('@smoke Live as it was before (one Count in button): the same strip over the song, or on the floor wedge', async ({ app }) => {
+test('@smoke Live as it was before (one Count in button): the same strip over the song, or on the floor wedge', async ({ app, duo }) => {
   await seed(app, { v2: false });
   await openLive(app, 'gig');
   await play(app, false);
   if (isLaptop()) {
     // Read from the floor: "Chorus in 4" stands where the words were, the count fills the Display.
     await expect(number(app.page)).toHaveText(/^\d$/, { timeout: 8_000 });
+    const fold = duo!.foldBand!;
+    const box = (await strip(app.page, app).boundingBox())!;
+    expect(box.y + box.height, 'the count ends above the fold').toBeLessThanOrEqual(fold.top);
+    expect(box.height, 'the count fills most of the Display').toBeGreaterThan(fold.top * 0.6);
+    const stop = app.page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true });
+    await expect(stop).toHaveCount(1);
+    await stop.click({ trial: true });
   } else await expectReadable(app.page, app, 'leader');
   await shot(app.page, 'before-leader');
+});
+
+test('a member with a sheet open still sees the count', async ({ app }) => {
+  test.setTimeout(120_000);
+  await seed(app, { v2: true });
+  await openLive(app, 'gig');
+  const other = await memberPhone(app);
+  await openLive(other, 'gig');
+  await other.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  await settle(other.page);
+  await app.page.bringToFront();
+  await play(app, true);
+  await expect(number(other.page)).toHaveText(/^\d$/, { timeout: 8_000 });
+  const seen = await number(other.page).evaluate((n) => {
+    const r = n.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!at?.closest('.bw-countin');
+  });
+  expect(seen, 'the number is over the sheet').toBe(true);
+  await other.page.close();
 });
 
 test('@smoke Song only and full screen: the strip lies over the song’s own column', async ({ app }) => {
@@ -256,11 +305,11 @@ const watchCount = (page: Page) =>
           if (!s) return heights.size ? done({ heights: [...heights], cut: [...cut], first, numbers }) : void requestAnimationFrame(read);
           const box = s.getBoundingClientRect();
           heights.add(Math.round(box.height));
-          const button = s.querySelector('.bw-countin-button')!.getBoundingClientRect();
+          const button = s.querySelector('.bw-countin-button')?.getBoundingClientRect().left ?? box.right;
           for (const el of s.querySelectorAll<HTMLElement>('[data-testid="countin-number"], .bw-countin-words > *, .bw-countin-first > *, .bw-countin-button')) {
             if (!el.getClientRects().length || !el.textContent?.trim()) continue;
             const r = el.getBoundingClientRect();
-            if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1 || (!el.matches('.bw-countin-button') && r.right > button.left + 1)) cut.add(`${el.className.slice(0, 30)} "${el.textContent.trim().slice(0, 20)}"`);
+            if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1 || (!el.matches('.bw-countin-button') && r.right > button + 1)) cut.add(`${el.className.slice(0, 30)} "${el.textContent.trim().slice(0, 20)}"`);
           }
           const f = s.querySelector<HTMLElement>('.bw-countin-first');
           if (f?.getClientRects().length) first = true;

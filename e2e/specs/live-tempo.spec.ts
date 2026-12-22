@@ -210,7 +210,8 @@ test.describe('Count-in on two devices, one clock', () => {
     // Stop during the count: gone on both.
     await countIn(app);
     await expect(countDialog(page, app)).toBeVisible({ timeout: 5_000 });
-    await countDialog(app.page, app).getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
+    // The leader's one Stop is the transport's (the floor wedge's is on the Deck).
+    await app.page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true }).last().click();
     await expect(countDialog(app.page, app)).toBeHidden();
     await expect(countDialog(page, app)).toBeHidden({ timeout: 5_000 });
     await page.close();
