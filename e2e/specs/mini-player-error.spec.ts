@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, songPage, playRecording } from '../support/songs';
 
 /**
  * Owner 12-02 (iPad, three panes): the mini player's error read "Can't play
@@ -33,8 +33,7 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   await openRepertoire(app);
   // The song page's button (the list's play button is on phones only).
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
-  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  await playRecording(app);
 
   const player = app.page.getByRole('region', { name: app.t('Now playing') });
   const msg = app.t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
@@ -76,6 +75,6 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
     }),
   ).toBe(true);
   await app.check('mini player, Drive error');
-  await player.getByRole('button', { name: app.t('Stop') }).click();
+  await player.getByRole('button', { name: app.t('Close the player') }).click();
   await expect(player).toHaveCount(0);
 });

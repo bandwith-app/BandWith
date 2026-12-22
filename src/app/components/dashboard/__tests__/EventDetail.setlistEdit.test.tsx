@@ -171,3 +171,41 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
     expect(mocks.notifySetlistSaved).not.toHaveBeenCalled();
   });
 });
+
+describe('Case 248: Open in the gig’s "not ready for Live" sheet', () => {
+  const openFirst = async () => {
+    fireEvent.click((await screen.findAllByTestId('setlist-live-readiness'))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open O sole mio' }));
+  };
+  beforeEach(() => localStorage.setItem('bw-live-v2', 'on'));
+  afterEach(() => localStorage.removeItem('bw-live-v2'));
+
+  it('hands the song and the step that fixes it to the app', async () => {
+    const onOpenSong = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onOpenSong={onOpenSong} isAdmin currentUserId="u-1" />);
+    await openFirst();
+    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', step: 'tempo' });
+  });
+
+  it('setlist changes not saved: asks first, and opens the song only once discarded', async () => {
+    const onOpenSong = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} onOpenSong={onOpenSong} isAdmin currentUserId="u-1" />);
+    await openEditor();
+    await waitFor(() => expect(order()).toHaveLength(2));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Volare' }), { key: 'ArrowUp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close sheet' }));
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0));
+    await openFirst();
+    expect(await screen.findByText('Save the setlist changes?')).toBeTruthy();
+    expect(onOpenSong).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Discard/i }));
+    await waitFor(() => expect(onOpenSong).toHaveBeenCalledTimes(1));
+  });
+
+  it('nowhere to open the song (not one of my bands): no Open button', async () => {
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    fireEvent.click((await screen.findAllByTestId('setlist-live-readiness'))[0]);
+    await screen.findByRole('dialog', { name: /Ready for Live/ });
+    expect(screen.queryByRole('button', { name: 'Open O sole mio' })).toBeNull();
+  });
+});

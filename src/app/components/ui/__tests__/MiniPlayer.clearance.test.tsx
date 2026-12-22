@@ -20,10 +20,11 @@ vi.mock('@/lib/audioPlayer', () => ({
   usePlayer: () => state,
   seekTo: vi.fn(),
   stopPlayer: vi.fn(),
+  rewindPlayer: vi.fn(),
   togglePlay: vi.fn(),
 }));
 vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn() }));
-vi.mock('@/lib/lyrics', () => ({ openLyrics: vi.fn() }));
+vi.mock('@/lib/lyrics', () => ({ openLyrics: vi.fn(), useLyricsDoc: () => null }));
 
 import { MiniPlayer } from '../MiniPlayer';
 

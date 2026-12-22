@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 import { isWide } from '../support/flows';
+import { serveTrack } from '../support/practice';
 
 /**
  * Owner 12-18 (store build, iPad landscape, Repertoire's three columns):
@@ -13,11 +14,15 @@ import { isWide } from '../support/flows';
  * one page, the reader is full screen over the list (its own Play button).
  */
 
-const player = (app: App) => app.page.getByRole('region', { name: app.t('Now playing') });
+/** Practice has its player in the reader (case 47); the mini player is the one outside it. */
+const player = (app: App) => app.page.getByRole('region', { name: app.t('Practice player') });
+const mini = (app: App) => app.page.getByRole('region', { name: app.t('Now playing') });
 const reader = (app: App) => app.page.locator('.bw-fold-reader').filter({ visible: true });
 const row = (app: App, title: string) => app.page.getByTestId('rep-song-row').filter({ hasText: title, visible: true }).first();
 
 async function practiseFerryLights(app: App) {
+  // The demo track as a hum the browsers can play: Stop is off while the recording can't load.
+  await serveTrack(app);
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
@@ -41,14 +46,12 @@ const covered = (app: App) =>
     return out;
   });
 
-/** The reader's end scrolls clear of the player: its bottom padding is at least the room the player takes. */
+/** The reader's song ends above its player: nothing of the song is under it. */
 const readerEndsAbovePlayer = (app: App) =>
   app.page.evaluate(() => {
     const body = document.querySelector('.bw-fold-reader .bw-reader-body') as HTMLElement;
-    const pl = document.querySelector('.bw-mini-player') as HTMLElement;
-    const readerBottom = body.getBoundingClientRect().bottom;
-    const room = readerBottom - pl.getBoundingClientRect().top;
-    return parseFloat(getComputedStyle(body).paddingBottom) >= room - 1;
+    const pl = document.querySelector('.bw-fold-reader .bw-practice-player') as HTMLElement;
+    return body.getBoundingClientRect().bottom <= pl.getBoundingClientRect().top + 1;
   });
 
 async function playerOverReader(app: App) {
@@ -60,8 +63,10 @@ async function playerOverReader(app: App) {
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
   expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
-  // Its buttons answer where the reader is.
-  await player(app).getByRole('button', { name: app.t('Stop') }).click();
+  // Its buttons answer where the reader is: Stop goes back to 0:00 and stays (case 47), X closes it.
+  await player(app).getByRole('button', { name: app.t('Stop'), exact: true }).click();
+  await expect(player(app)).toContainText('0:00 /');
+  await player(app).getByRole('button', { name: app.t('Close the player') }).click();
   await expect(player(app)).toHaveCount(0);
 }
 
@@ -72,9 +77,9 @@ async function tapAnotherSong(app: App) {
   await expect(songPage(app)).toHaveCount(1);
   await expect(songPage(app)).toHaveAttribute('aria-label', 'Paper Boats');
   await expect(row(app, 'Paper Boats')).toHaveAttribute('aria-current', 'true');
-  // The recording keeps playing in the mini player.
-  await expect(player(app)).toBeVisible();
-  // And again, without the reader.
+  // The recording keeps playing, now in the mini player (the reader that had it is closed).
+  await expect(mini(app)).toBeVisible();
+  // And again.
   await row(app, 'Last Train to Bay Ridge').click();
   await expect(songPage(app)).toHaveCount(1);
   await expect(songPage(app)).toHaveAttribute('aria-label', 'Last Train to Bay Ridge');

@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { SEED, eventDetail, openEvent } from '../support/flows';
 import { hubRow, openHubPage } from '../support/hub';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, songPage, playRecording } from '../support/songs';
 
 /**
  * Release gate 12-03 (main 27247eb5c), seen on the Android emulator:
@@ -219,8 +219,7 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
   await app.settle();
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
-  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  await playRecording(app);
   const player = page.getByRole('region', { name: app.t('Now playing') });
   await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
   // Back to the Account hub (the song and Repertoire are full-screen pages on phones, panes
@@ -335,8 +334,7 @@ test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (
   await app.settle();
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
-  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  await playRecording(app);
   const player = page.getByRole('region', { name: app.t('Now playing') });
   await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
 
@@ -465,8 +463,7 @@ test('@smoke Laptop pose, the mini player up (its error state too): nothing on t
   for (const [song, state] of [['Ferry Lights', 'player'], ['Paper Boats', 'error player']] as const) {
     await openRepertoire(app);
     await openSong(app, song);
-    await songPage(app).getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
-    await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+    await playRecording(app);
     await expect(player).toBeVisible({ timeout: 15_000 });
     if (state === 'error player') await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
     for (const tab of ['Home', 'Calendar']) {

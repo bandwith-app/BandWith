@@ -6,6 +6,7 @@
  * Songs store a reference `sb://song-files/<path>`; the app turns it into a
  * short-lived signed URL when someone plays or opens the file.
  */
+import { directAudioUrl, googleDriveFileId } from '@/lib/recordingLinks';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { supabase } from '../supabase';
@@ -717,23 +718,12 @@ export const prepareSongFile = async (picked: File): Promise<{ file: File; error
 };
 
 /** Drive file id from a share link ("…/file/d/<id>/view", "open?id=<id>", "uc?id=<id>"). */
-export const googleDriveFileId = (url: string): string | null => {
-  try {
-    const u = new URL(url);
-    if (!/(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$|drive\.usercontent\.google\.com$/.test(u.hostname)) return null;
-    const m = u.pathname.match(/\/file\/d\/([\w-]{10,})/);
-    return m?.[1] || u.searchParams.get('id');
-  } catch {
-    return null;
-  }
-};
+export { googleDriveFileId };
 
 /**
- * URL an <audio> element can stream: Drive share links (an HTML viewer page)
- * become the direct file download. Works for files shared as "Anyone with
- * the link"; a private Drive file can't be streamed by any app.
+ * URL an <audio> element can stream: a Dropbox, Drive or OneDrive share link
+ * (an HTML page) becomes the file itself (recordingLinks.ts, case 50). Works
+ * for files shared as "Anyone with the link"; a private file can't be
+ * streamed by any app.
  */
-export const playableAudioUrl = (url: string): string => {
-  const id = googleDriveFileId(url);
-  return id ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download` : url;
-};
+export const playableAudioUrl = (url: string): string => directAudioUrl(url);

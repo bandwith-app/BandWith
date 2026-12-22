@@ -71,7 +71,7 @@ export const FromRehearsalStrip: React.FC<{
   return (
     <details open className={className ?? 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'} aria-label={t('From rehearsals')}>
       <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{t('From rehearsals · {count}', { count: list.length })}</summary>
-      <ul className="flex flex-col divide-y divide-border pt-1">
+      <ul className="flex flex-col pt-1 [&>li]:border-border [&>li+li:not([data-note-change])]:border-t">
         {list.map((n) => {
           const c = songChangeFromNote(n);
           const state = applied[n.id];
@@ -79,7 +79,7 @@ export const FromRehearsalStrip: React.FC<{
             <React.Fragment key={n.id}>
               <PractiseNoteRow note={n} userId={userId} onPractised={practised} lyrics={lyrics} />
               {c && (
-                <li className="flex items-center gap-2 pb-2 border-t-0">
+                <li data-note-change className="flex items-center gap-2 pb-2">
                   <button
                     type="button"
                     disabled={state === 'saving' || state === 'done'}

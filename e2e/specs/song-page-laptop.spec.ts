@@ -3,8 +3,8 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
  * Duo in Laptop pose: the song page (Part U · U2.4) respects the fold like
- * the hubs do. Its head (title, chips, tabs) holds the Display; the words,
- * notes and the pinned Practise bar lie on the Deck.
+ * the hubs do. Its head (title, chips, views) holds the Display; the words,
+ * notes and the pinned Practise bar lie on the Deck. Its Editor (block 3) too.
  *
  * Release gate 11-29, Duo simulator: the page was one scroller across both
  * halves, and Harbor Lights drew "VERSE 2" on the hinge.
@@ -96,10 +96,33 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
   }, p.y + p.height);
   expect(under, 'words showing under the Practice bar').toEqual([]);
 
-  // The other tabs too.
+  // The other views too.
+  for (const view of ['Chords', 'Chart']) {
+    await page.evaluate((el) => el.scrollTo({ top: 0 }));
+    await page.getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t(view), exact: true }).click();
+    await app.settle();
+    expect(await onFold(app, fold), `on the fold, ${view}`).toEqual([]);
+  }
+  await app.check('song page in Laptop pose, Chart');
+
+  // Block 3: the Editor opens in the page with the same split (head on the Display, fields on the Deck).
   await page.evaluate((el) => el.scrollTo({ top: 0 }));
-  await page.getByRole('tab', { name: app.t('Just for you'), exact: true }).click();
+  await page.getByRole('button', { name: app.t('Editor'), exact: true }).click();
   await app.settle();
-  expect(await onFold(app, fold), 'on the fold, Just for you').toEqual([]);
-  await app.check('song page in Laptop pose, Just for you');
+  const editor = page.getByTestId('song-editor');
+  await expect(editor).toBeVisible();
+  expect(await onFold(app, fold), 'on the fold, editor (Easy)').toEqual([]);
+  const modes = (await editor.getByRole('group', { name: app.t('Editor mode') }).boundingBox())!;
+  expect(modes.y + modes.height, 'Easy / Expert rest on the Display').toBeLessThanOrEqual(fold.top + 1);
+  const save = (await editor.getByRole('button', { name: app.t('Save'), exact: true }).boundingBox())!;
+  expect(save.y, 'Save is on the Deck').toBeGreaterThanOrEqual(fold.bottom);
+  await app.check('song editor in Laptop pose');
+  await editor.getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Expert'), exact: true }).click();
+  for (const tab of ['Words', 'Chords', 'Structure', 'Voices', 'Timing']) {
+    await page.evaluate((el) => el.scrollTo({ top: 0 }));
+    await editor.getByRole('tablist', { name: app.t('Editor sections') }).getByRole('tab', { name: app.t(tab), exact: true }).click();
+    await app.settle();
+    expect(await onFold(app, fold), `on the fold, editor ${tab}`).toEqual([]);
+  }
+  await app.check('song editor in Laptop pose, Timing');
 });

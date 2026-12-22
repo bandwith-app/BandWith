@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Tempowechsel öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
-          "Tippe in Schritt 4 auf **Tempowechsel**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
+          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Tippe auf **Tempowechsel**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "Der Schritt braucht eine hochgeladene Aufnahme: Solange der Song keine hat, zeigt er „Braucht eine hochgeladene Aufnahme (Schritt 1).“ Füge sie in Schritt 1 hinzu, **Aufnahme**.",
+        text: "**Tempowechsel** braucht eine hochgeladene Aufnahme, die mit dem Song gespeichert ist. Füge sie unter **Aufnahme** hinzu (in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**), tippe zuerst auf **Speichern** und öffne dann den **Editor** wieder.",
       },
       {
         type: "steps",
@@ -447,6 +447,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "„Prüf es nach Gehör.“ steht bei einem Vorschlag, den du prüfen solltest: der erste Schlag der Band nach Stille, Schläge, die nicht im Tempo des Songs sind, oder ein Song, der noch kein BPM hat.",
           "Takt 1 lässt sich auch ohne Tempowechsel speichern: Die Zeile zeigt dann **Takt 1 bei** und die Zeit.",
           "Mit markierten Songteilen auf einer gekürzten Aufnahme werden die Tempowechsel verwendet (siehe [[live-v2-track-sections]]).",
+            "Takt 1 gehört zu der Aufnahme, auf der du ihn angetippt hast. Wechselst du die Aufnahme, oder bei einem Song, dessen Takt 1 gespeichert wurde, bevor das festgehalten wurde, steht in der Zeile **Takt 1** und “Für diese Datei erneut antippen”: Tippe auf **Abspielen und tippen**, um ihn neu zu setzen.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Tempowechsel eines Tracks ohne Takt 1: wo die Band einsetzt, und Verwenden." },
@@ -468,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Auf der Seite des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der genau ihren Schritt öffnet.",
+        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Auf der Seite des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der den **Editor** des Songs bei diesem Schritt öffnet.",
       },
       {
         type: "table",
         head: ["Prüfung", "Bereit, wenn", "Wie ein Admin es behebt"],
         rows: [
-          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet den Schritt **Tempo**."],
+          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** unter **Profi** › **Timing**."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "„Leg fest, wo Takt 1 ist – unter Tempowechsel.“ öffnet **Tempowechsel**. Die App kann ihn im Track finden."],
           ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
           ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Änderst du den Text, bleibt das Timing jeder Zeile, die noch da ist (ein korrigiertes Wort behält alles); eine neue Zeile braucht ihren Einsatz neu: Das ist zu beheben, zum Beispiel „Zeile 9 · Tippe ihren Einsatz neu“.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
@@ -494,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins sehen, wie sie jede Prüfung beheben, und jede Lösung öffnet ihren Schritt auf dem Tab **Für Live vorbereiten** des Songs. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
+        text: "Admins sehen, wie sie jede Prüfung beheben, und jede Lösung öffnet den **Editor** des Songs bei diesem Schritt. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
       },
     ],
   },
@@ -515,8 +516,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Text-Timing öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
-          "Tippe in Schritt 6 auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**.",
+          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**.",
         ],
       },
       {
@@ -568,8 +569,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Die Songteile markieren",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Für Live vorbereiten**.",
-          "Tippe in Schritt 5 auf **Songteile auf der Aufnahme**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
+          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Tippe auf **Songteile auf der Aufnahme**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
           "Nimm unter **Reihenfolge** mit × die Teile heraus, die die Aufnahme auslässt, und bring die anderen mit den Pfeilen in die Reihenfolge der Aufnahme.",
           "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende zu setzen, zum Beispiel einen Refrain, den die Aufnahme noch einmal spielt.",
           "Tippe auf **Speichern**. Es wird sofort beim Song gespeichert.",
@@ -591,7 +592,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Markiert die Songteile auf dem Tab **Für Live vorbereiten** des Songs." },
+          { role: "admin", text: "Markiert die Songteile im **Editor** des Songs, unter **Profi** › **Timing**." },
           { role: "member", text: "Folgt ihnen in Live. Sieht, ob der Schritt erledigt ist, mit **Admin Bescheid sagen**." },
         ],
       },

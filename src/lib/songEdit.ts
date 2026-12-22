@@ -1,7 +1,8 @@
 /**
- * One save model for the song page (song editor redesign, 12-15). Each
- * section (Info, Lyrics & chords, Audio & files, Get ready for Live, Band
- * notes) edits its own fields in a sheet and saves them there:
+ * Saving a song's parts (12-15), still used by the screens that edit one part
+ * (Song info for suggestions, the chord editor, the steps on the recording).
+ * The song page's own editor saves its one draft with saveSongDraft
+ * (songDraftSave.ts, block 3). Here:
  *   · only the columns that changed are written (a bandmate's edit to another
  *     field of the same song stays);
  *   · lyrics are written only over the lyrics the sheet opened (189), so a
@@ -9,9 +10,7 @@
  *   · the band hears what changed ("Ana changed: key, tempo", 107);
  *   · a stored file the song no longer uses is removed from storage;
  *   · lists and readers patch the song (SONG_SAVED).
- * The old 3-step form saved a few things at once and the rest at the end,
- * and Cancel undid only the second group.
- */
+ * Also: openSongAt, the way to the song page or its editor at a step. */
 import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
@@ -21,6 +20,14 @@ import { parseGenres } from '@/lib/songGenres';
 import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { showAppToast } from '@/lib/appToast';
 import { supabase } from '@/lib/supabase';
+
+/** The line timing stored now and the words it was tapped on; throws when it can't be read. */
+async function readLineTiming(id: string): Promise<{ timing: unknown; lyrics?: string | null }> {
+  const { data, error } = await supabase.from('songs').select('lyrics, line_timing').eq('id', id).maybeSingle();
+  if (error) throw error;
+  const row = data as { lyrics?: string | null; line_timing?: unknown } | null;
+  return { timing: row?.line_timing ?? null, lyrics: row?.lyrics ?? null };
+}
 
 /**
  * The line timing stored now (another admin may have tapped it again since the
@@ -52,8 +59,62 @@ export const SONG_SAVED = 'bw:song-saved';
  */
 export const OPEN_SONG_SECTION = 'bw:open-song-section';
 
+/**
+ * Where the song editor (or the page, for members) opens (Dec 20 feedback,
+ * cases 248, 67): an Easy field, an Expert tab, or a step of the Timing tab.
+ * See `b3-editor-API.md` (block 3 notes).
+ */
+export type SongStep =
+  | 'info'
+  | 'lyrics'
+  | 'recording'
+  | 'words'
+  | 'chords'
+  | 'structure'
+  | 'voices'
+  | 'timing'
+  | 'tempo'
+  | 'count'
+  | 'changes'
+  | 'parts'
+  | 'files'
+  | 'notes';
+
+export interface SongTarget {
+  id: string;
+  step?: SongStep;
+}
+
+/** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
+export const OPEN_SONG_AT = 'bw:open-song-at';
+let pendingTarget: SongTarget | null = null;
+
+/** The song the Repertoire should open, once (null when none is waiting). */
+export function takeSongTarget(): SongTarget | null {
+  const t = pendingTarget;
+  pendingTarget = null;
+  return t;
+}
+
+/**
+ * Opens a song's page at a step, from anywhere in the signed-in app: the open
+ * page of that song moves to the step; else the Repertoire opens with it.
+ * Admins land in the editor, members on the page.
+ */
+export function openSongAt(target: SongTarget): void {
+  if (openSongSection({ id: target.id, step: target.step })) return;
+  pendingTarget = target;
+  try {
+    // An open Repertoire takes it at once; otherwise it opens and takes it on mount.
+    window.dispatchEvent(new CustomEvent(OPEN_SONG_AT, { detail: target }));
+    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire' } }));
+  } catch {
+    /* no window */
+  }
+}
+
 /** Opens a section of the song page if one is open; false when none answered. */
-export function openSongSection(detail: { id: string; section?: string; step?: string }): boolean {
+export function openSongSection(detail: { id: string; section?: string; step?: SongStep | string }): boolean {
   try {
     const e = new CustomEvent(OPEN_SONG_SECTION, { detail, cancelable: true });
     return !window.dispatchEvent(e);
@@ -134,6 +195,30 @@ export function songEditChanges(song: Song, patch: SongEditPatch): SongChanges &
   return changes;
 }
 
+/**
+ * Case 40: new words keep the line timing of the lines still there (a word
+ * changed keeps them all); the lines that are new are named to tap again.
+ * Read also when the song opened with no timing: someone may have tapped it since.
+ * Both saves use it (this one and the editor's, songDraftSave.ts). Null: no timing to carry.
+ */
+export async function timingForNewWords(
+  song: Song,
+  words: string | null | undefined,
+  /** `must`: wait for the stored timing and throw when it can't be read (the editor: it holds the words rewritten, so what it opened with can't stand in). */
+  opts: { lyricsBase?: string | null; must?: boolean } = {},
+): Promise<ReturnType<typeof carryLineTiming>> {
+  const { lyricsBase } = opts;
+  const now = opts.must ? await readLineTiming(song.id) : await storedLineTiming(song);
+  if (!now.timing) return null;
+  return carryLineTiming(now.lyrics !== undefined ? now.lyrics : lyricsBase !== undefined ? lyricsBase : song.lyrics, words, now.timing);
+}
+
+/** Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again. */
+export function timingSavedText(words: string | null | undefined, retap: readonly number[]): string {
+  const lines = retapLineNumbers(words, retap);
+  return lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept');
+}
+
 export async function saveSongEdit(
   song: Song,
   patch: SongEditPatch,
@@ -142,14 +227,7 @@ export async function saveSongEdit(
 ): Promise<SongEditResult> {
   const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
-  // Case 40: new words keep the line timing of the lines still there (a word
-  // changed keeps them all); the lines that are new are named to tap again.
-  // Read also when the song opened with no timing: someone may have tapped it since.
-  const now = 'lyrics' in changes ? await storedLineTiming(song) : null;
-  const carried =
-    'lyrics' in changes && now?.timing
-      ? carryLineTiming(now.lyrics !== undefined ? now.lyrics : opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics, changes.lyrics, now.timing)
-      : null;
+  const carried = 'lyrics' in changes ? await timingForNewWords(song, changes.lyrics, { lyricsBase: opts.lyricsBase }) : null;
   if (carried) changes.line_timing = carried.timing;
   try {
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {
@@ -181,8 +259,6 @@ export async function saveSongEdit(
     /* no window */
   }
   if (!carried) return { saved };
-  // Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again.
-  const lines = retapLineNumbers(changes.lyrics, carried.retap);
-  showAppToast(lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept'), 'success');
+  showAppToast(timingSavedText(changes.lyrics, carried.retap), 'success');
   return { saved, timing: { kept: true, retap: carried.retap } };
 }
