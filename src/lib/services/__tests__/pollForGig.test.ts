@@ -140,7 +140,7 @@ describe('285: a date is locked in', () => {
     db.inviteOff = true;
     await lockIn();
     expect(unsavedParts('ev-new').map((p) => p.key)).toEqual(['subs']);
-    await expect(retryUnsavedParts('ev-new')).rejects.toThrow('The subs weren’t asked: the gig or the rehearsal is off, over or still a draft.');
+    await expect(retryUnsavedParts('ev-new')).rejects.toThrow('The subs weren’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.');
     expect(unsavedParts('ev-new')).toEqual([]);
     expect(db.asked).toEqual([]);
   });

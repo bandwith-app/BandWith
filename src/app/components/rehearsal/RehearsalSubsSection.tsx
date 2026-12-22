@@ -55,7 +55,7 @@ export const RehearsalSubsSection: React.FC<{ eventId: string; bandId: string; d
     if (!same()) return;
     setAsking(null);
     if (isRehearsalOff(error)) {
-      showAppToast(t('{name} wasn’t asked: the gig or the rehearsal is off, over or still a draft.', { name: sub.name }), 'error');
+      showAppToast(t('{name} wasn’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.', { name: sub.name }), 'error');
       reload();
       return;
     }

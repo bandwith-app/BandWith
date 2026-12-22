@@ -77,7 +77,7 @@ describe('the answer to Ask', () => {
     const reads = asked.mock.calls.length;
     answer({ data: [], error: { code: '22023', message: 'This rehearsal is off or over' } });
     await settle();
-    expect(toast).toHaveBeenCalledWith('Sam Okafor wasn’t asked: the gig or the rehearsal is off, over or still a draft.', 'error');
+    expect(toast).toHaveBeenCalledWith('Sam Okafor wasn’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.', 'error');
     expect(asked.mock.calls.length).toBe(reads + 1);
   });
 

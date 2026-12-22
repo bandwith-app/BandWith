@@ -12,6 +12,6 @@ export const isRehearsalOff = (error: unknown): boolean => {
 
 /** For the "Subs" part's Try again: that refusal leaves the card, in words; anything else is false (try again). */
 export function throwIfRehearsalOff(error: unknown): false {
-  if (isRehearsalOff(error)) throw new PartRefused(t('The subs weren’t asked: the gig or the rehearsal is off, over or still a draft.'), { cause: error });
+  if (isRehearsalOff(error)) throw new PartRefused(t('The subs weren’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.'), { cause: error });
   return false;
 }

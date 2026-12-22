@@ -64,7 +64,7 @@ describe('UnsavedPartsCard', () => {
     expect(tasks).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
     expect(showAppToast).toHaveBeenCalledTimes(1);
-    expect(showAppToast).toHaveBeenCalledWith('The subs weren’t asked: the gig or the rehearsal is off, over or still a draft.', 'error');
+    expect(showAppToast).toHaveBeenCalledWith('The subs weren’t asked: the gig or the rehearsal is off, over, or still a draft or a quote.', 'error');
   });
 
   it('subs not asked for another reason stay on the card', async () => {
