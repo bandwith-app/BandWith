@@ -330,6 +330,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [pick, setPick] = useState<{ n: number; over?: number }>({ n: 0 });
   const openPage = isCreating ? `editor:${pick.n}` : selectedQuote ? `${selectedQuote.id}:${pick.n}` : null;
   const beneath = useBeneath(openPage, frontKey, pick);
+  // Whether the editor on screen, when it closes, was beneath a gig: what opens in its place is too.
+  const editorOver = useRef<number | undefined>(undefined);
+  if (isCreating) editorOver.current = beneath && frontKey != null ? frontKey - 1 : undefined;
   usePageInFront(pageInFrontRef, openPage !== null && !beneath && ((isCreating ? editingQuote?.id : selectedQuote?.id) || true));
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
@@ -353,6 +356,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   useEffect(() => {
     if (!isCreating) setNewQuoteTasks(undefined);
   }, [isCreating]);
+  // The editor closed under the question (its save ended): nothing left to ask, the other quote opens.
+  useEffect(() => {
+    if (isCreating || !focusWhileEditing) return;
+    setFocusWhileEditing(null);
+    setPick((p) => ({ n: p.n + 1, over: editorOver.current }));
+    setSelectedQuote(focusWhileEditing);
+  }, [isCreating, focusWhileEditing]);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
@@ -362,8 +372,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       setSelectedQuote(q);
       return;
     }
-    if (editingQuote?.id && q.id === editingQuote.id) return;
-    setFocusWhileEditing(q);
+    // (The one in the editor picked: another one still waiting for its answer is not wanted any more.)
+    setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
   };
   // 159: the quote of a notification is not in the list (deleted, or the list is older):
   // read it; gone, say so instead of opening the list in silence.
@@ -381,7 +391,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setPick((p) => ({ n: p.n + 1, over }));
         // An editor opened during the read: what is typed there is never covered, the app asks.
         if (!editorOpenRef.current) setSelectedQuote(q);
-        else if (editingIdRef.current !== q.id) setFocusWhileEditing(q);
+        else setFocusWhileEditing(editingIdRef.current === q.id ? null : q);
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -408,7 +418,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
     setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
     if (!isCreating) setSelectedQuote(q);
-    else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
+    else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
   }, [focusQuoteId, focusAskedAt, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 

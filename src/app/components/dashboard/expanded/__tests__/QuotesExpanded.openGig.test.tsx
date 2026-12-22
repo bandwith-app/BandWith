@@ -41,7 +41,14 @@ vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: BAND, name: 'Velvet Static' }, bands: [] }),
   useOptionalBand: () => null,
 }));
-vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => <div data-testid="editor" /> }));
+vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: (p: { onCreate: (q: unknown) => void }) => (
+    <div data-testid="editor">
+      <button type="button" onClick={() => void p.onCreate({ eventName: 'Pier 40 Holiday Party' })}>
+        Save new
+      </button>
+    </div>
+  ),
+}));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
   QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void; onOpenGig?: (q: any, id?: string) => void }) => (
     <div data-testid="detail" data-status={p.quote.status}>
@@ -205,7 +212,13 @@ describe('A gig from a notification over an open quote', () => {
   const readWithNewQuote = async () => {
     let answer: (v: unknown) => void = () => {};
     mocks.getQuote.mockReturnValue(new Promise((r) => { answer = r; }));
-    const { view } = slow();
+    // Its save: closes the editor when it ends.
+    let saved: () => void = () => {};
+    const onCreateNew = vi.fn((_q: unknown, _o: unknown, close: () => void) => new Promise<boolean>((r) => { saved = () => { close(); r(true); }; }));
+    const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
+    const view = (frontKey: number, realQuotes: DbQuote[], focusQuoteId: string | null = QUOTE) => (
+      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} focusAskedAt={1} onFocusConsumed={vi.fn()} onCreateNew={onCreateNew as never} />
+    );
     const { rerender } = render(view(1, []));
     await waitFor(() => expect(mocks.getQuote).toHaveBeenCalledWith(QUOTE));
     rerender(view(1, [], null));
@@ -214,7 +227,12 @@ describe('A gig from a notification over an open quote', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     await screen.findByTestId('editor');
-    return { rerender, view, land: () => act(async () => answer({ data: row, error: null })) };
+    return {
+      rerender, view, pageInFrontRef,
+      land: () => act(async () => answer({ data: row, error: null })),
+      save: () => fireEvent.click(screen.getByRole('button', { name: 'Save new' })),
+      saveEnds: () => act(async () => saved()),
+    };
   };
 
   it('a quote read on its own never covers the new quote started during the read: the app asks', async () => {
@@ -247,5 +265,30 @@ describe('A gig from a notification over an open quote', () => {
     rerender(view(1, [], null));
     await screen.findByText('Open another quote?');
     expect(screen.getByTestId('editor')).toBeTruthy();
+  });
+
+  it('saved while the app asks: nothing left to ask, the quote asked for opens', async () => {
+    const { land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await land();
+    await screen.findByText('Open another quote?');
+    await saveEnds();
+    await screen.findByTestId('detail');
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('editor')).toBeNull();
+  });
+
+  it('saved beneath a gig: the quote asked for waits beneath it too, with no question', async () => {
+    const { rerender, view, land, save, saveEnds, pageInFrontRef } = await readWithNewQuote();
+    save();
+    rerender(view(2, [], null));
+    await land();
+    await saveEnds();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(pageInFrontRef.current).toBe(false);
+    rerender(view(1, [], null));
+    await screen.findByTestId('detail');
+    expect(screen.queryByText('Open another quote?')).toBeNull();
   });
 });
