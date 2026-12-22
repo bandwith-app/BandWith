@@ -701,7 +701,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, event_gear_packed: [], onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [], member_payout_prefs,
   };
 };

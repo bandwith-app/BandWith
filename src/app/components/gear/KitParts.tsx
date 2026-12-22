@@ -16,11 +16,11 @@ export const GEAR_STATUS_DOT: Record<string, string> = {
   available: 'bg-success',
   in_use: 'bg-warning',
   maintenance: 'bg-destructive',
-  lost: 'bg-muted-foreground',
+  lost: 'bg-destructive',
 };
 
 export const gearStatusLabel = (status: string): string =>
-  ({ available: t('Available'), in_use: t('In use'), maintenance: t('Maintenance'), lost: t('Lost') })[status] ?? status;
+  ({ available: t('Available'), in_use: t('In use'), maintenance: t('In repair'), lost: t('Missing') })[status] ?? status;
 
 export const gearCategoryLabel = (category: string): string => {
   const c = canonicalCategory(category);
@@ -186,10 +186,12 @@ export const KitTile: React.FC<{ name: string; summary: KitSummary; selected?: b
 };
 
 /** One item row in a kit (detail and gig card). */
-export const KitItemRow: React.FC<{ item: InventoryItem; compact?: boolean }> = ({ item, compact }) => {
+export const KitItemRow: React.FC<{ item: InventoryItem; compact?: boolean; onOpen?: () => void }> = ({ item, compact, onOpen }) => {
+  const t = useT();
   const qty = Number(item.quantity) || 0;
   return (
-    <li className={cn('flex items-center gap-3 min-w-0', compact ? 'py-2.5' : 'py-3')}>
+    <li className={cn('relative flex items-center gap-3 min-w-0', compact ? 'py-2.5' : 'py-3')}>
+      {onOpen && <button type="button" onClick={onOpen} aria-label={t('Open {name}', { name: item.name })} className="absolute inset-0 rounded-[12px]" />}
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="bw-body-md font-semibold leading-tight truncate">
           {item.name}
@@ -197,7 +199,8 @@ export const KitItemRow: React.FC<{ item: InventoryItem; compact?: boolean }> = 
         </span>
         <span className="bw-label-xs text-muted-foreground truncate">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
       </span>
-      <GearStatus status={item.status} />
+      {item.status !== 'available' && <GearStatus status={item.status} />}
+      {onOpen && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
     </li>
   );
 };

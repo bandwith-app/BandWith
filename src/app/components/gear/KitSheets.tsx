@@ -1,15 +1,17 @@
 /**
  * Kit sheets: create / edit a kit from the inventory, and "Use for a gig".
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Loader2 } from '@/app/components/icons';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Loader2, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet, PillButton, PillField, FormError, SearchField } from '@/app/components/bw';
+import { BwSheet, DetailsRow, PillButton, PillField, FormError, SearchField } from '@/app/components/bw';
+import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import type { InventoryItem } from '@/lib/services/inventory';
 import type { GearKit, KitGig } from '@/lib/gearKits';
+import { asTyped, parseGearLine, type GearLine } from '@/lib/gearGuess';
 import { useT } from '@/lib/i18n';
-import { runGuarded } from '@/lib/unsavedGuard';
+import { useAddGearError } from './useAddGear';
 import { GearStatus, gearCategoryLabel, kitGigDate } from './KitParts';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
@@ -39,19 +41,28 @@ export const KitEditorSheet: React.FC<{
    */
   onDelete?: () => void;
   deleteAsks?: boolean;
-  /** No gear yet (case 264): "Add items" goes to the gear list's Add equipment. */
-  onAddItems?: () => void;
+  /**
+   * Gear not in the list yet is typed right here (owner, Dec 22), also with no gear at all (case
+   * 264): it goes in the band's gear, and its id in the kit. Throws when it couldn't be added.
+   */
+  onAddNew: (line: GearLine) => Promise<string>;
   /** The gear list didn't load (case 264): say so, with Try again, never "add items first". */
   inventoryFailed?: boolean;
   onRetryInventory?: () => void;
   /** Above the gig page's own sheets (case 264: a kit made from a gig). */
   zIndex?: number;
-}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, refused = false, onClose, onSave, onDelete, deleteAsks, onAddItems, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
+}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, refused = false, onClose, onSave, onDelete, deleteAsks, onAddNew, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
   const t = useT();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   const [itemIds, setItemIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<{ line: GearLine; message: string } | null>(null);
+  const [said, setSaid] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  const addErrorText = useAddGearError();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -60,6 +71,9 @@ export const KitEditorSheet: React.FC<{
     setNotes(kit?.notes ?? '');
     setItemIds(initialItemIds);
     setQuery('');
+    setMore(false);
+    setAddError(null);
+    setSaid('');
     setConfirmDelete(false);
     // Reset only when the sheet opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,7 +92,38 @@ export const KitEditorSheet: React.FC<{
   const q = query.trim().toLowerCase();
   const shown = inventory.filter((i) => !q || i.name.toLowerCase().includes(q) || gearCategoryLabel(i.category).toLowerCase().includes(q));
 
-  const busy = saving || !!deleting;
+  // What isn't there yet: as it is read ("SM58", 4), or the whole line as typed.
+  const line = q ? parseGearLine(query) : null;
+  const isNew = (g: GearLine) => !inventory.some((i) => i.name.trim().toLowerCase() === g.name.toLowerCase());
+  const offers = line ? [line, ...(line.typed ? [asTyped(line.typed)] : [])].filter(isNew) : [];
+  const addNew = async (g: GearLine) => {
+    if (adding) return;
+    setAdding(true);
+    setAddError(null);
+    try {
+      const id = await onAddNew(g);
+      setItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setQuery('');
+      setSaid(t('{name} added', { name: g.name }));
+      search.current?.focus();
+    } catch (e) {
+      setAddError({ line: g, message: addErrorText(e) });
+    } finally {
+      setAdding(false);
+    }
+  };
+  /** Enter: ticks the one item found, or adds what isn't there. */
+  const enter = () => {
+    const match = line && inventory.find((i) => i.name.trim().toLowerCase() === line.name.toLowerCase());
+    const found = match ?? (shown.length === 1 ? shown[0] : null);
+    if (q && found) {
+      if (!selected.has(found.id)) toggle(found.id);
+      setQuery('');
+      setSaid(t('{name} added', { name: found.name }));
+    } else if (offers[0] && shown.length === 0) void addNew(offers[0]);
+  };
+
+  const busy = saving || !!deleting || adding;
   const close = () => !busy && onClose();
   // Dec 20 feedback 23: a typed name, notes or a changed item list ask before
   // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
@@ -110,7 +155,7 @@ export const KitEditorSheet: React.FC<{
           {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
           {error && <ActionError message={error} refused={refused} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
           {!refused && (
-            <PillButton type="submit" form="kit-form" loading={saving} disabled={!name.trim() || busy}>
+            <PillButton type="submit" form="kit-form" loading={saving} disabled={!canSave || busy}>
               {kit ? t('Save changes') : t('Create kit')}
             </PillButton>
           )}
@@ -132,6 +177,89 @@ export const KitEditorSheet: React.FC<{
       >
         <fieldset disabled={refused} className="contents">
         <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA, acoustic duo…')} value={name} onChange={(e) => setName(e.target.value)} />
+        <fieldset className="flex flex-col gap-3">
+          <legend className="bw-label-sm text-sheet-foreground/70 mb-2 flex w-full">
+            <span className="flex-1">{t('What goes in it')}</span>
+            <span>{t('{count} selected', { count: itemIds.length })}</span>
+          </legend>
+          {inventoryFailed && inventory.length === 0 ? (
+            <div role="alert" className="flex flex-col items-start gap-3">
+              <p className="bw-body-sm text-sheet-foreground/80">{t("Couldn't load your gear")}</p>
+              {onRetryInventory && (
+                <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetryInventory}>
+                  {t('Try again')}
+                </PillButton>
+              )}
+            </div>
+          ) : (
+            <>
+              <SearchField
+                inline
+                inputRef={search}
+                enterKeyHint="done"
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  setAddError(null);
+                  setSaid('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  // Never the form's own Save.
+                  e.preventDefault();
+                  enter();
+                }}
+                label={t('Find or add gear')}
+                placeholder={t('Find or add gear')}
+                className="bg-white/10 text-white"
+              />
+              <p role="status" className="sr-only">{said}</p>
+              {inventory.length === 0 && !q && (
+                <p className="bw-body-sm text-sheet-foreground/70">{t('Type the first thing you take, like “Shure SM58 x4”. It goes in your gear and in this kit.')}</p>
+              )}
+              {addError && <ActionError message={addError.message} onRetry={() => void addNew(addError.line)} retrying={adding} />}
+              {(shown.length > 0 || offers.length > 0) && (
+                <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                  {shown.map((item) => {
+                    const on = selected.has(item.id);
+                    return (
+                      <li key={item.id}>
+                        <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(item.id)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
+                          <DotCheckbox checked={on} activeColor="#fff" checkColor="#000" inactiveColor="rgba(255,255,255,0.5)" />
+                          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                            <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
+                              {item.name}
+                              {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
+                            </span>
+                            <span className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
+                          </span>
+                          {item.status !== 'available' && <GearStatus status={item.status} />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {offers.map((g, i) => (
+                    <li key={i}>
+                      <button type="button" disabled={adding} onClick={() => void addNew(g)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left disabled:opacity-60">
+                        <span className="w-8 h-8 rounded-[8px] bg-white text-black flex items-center justify-center shrink-0">
+                          {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                        </span>
+                        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
+                            {t('Add “{name}”', { name: g.name })}
+                            {g.quantity > 1 && <span className="opacity-70 font-normal"> ×{g.quantity}</span>}
+                          </span>
+                          <span className="bw-label-xs opacity-70">{i === 0 ? t('To your gear and to this kit') : t('As you typed it')}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </fieldset>
+        <DetailsRow label={t('Details')} summary={notes.trim() || t('Notes')} open={more} onToggle={() => setMore((v) => !v)} tone="sheet">
         <div className="flex flex-col gap-2">
           <label htmlFor="kit-notes" className="bw-label-sm text-sheet-foreground/70">
             {t('Notes')}
@@ -146,60 +274,7 @@ export const KitEditorSheet: React.FC<{
             className="w-full px-4 py-3.5 rounded-[24px] bg-white/10 border border-white/20 text-[18px] font-medium text-white placeholder:text-white/40 outline-none focus:border-2 focus:border-white resize-none"
           />
         </div>
-
-        <fieldset className="flex flex-col gap-3">
-          <legend className="bw-label-sm text-sheet-foreground/70 mb-2 flex w-full">
-            <span className="flex-1">{t('Items from your inventory')}</span>
-            <span>{t('{count} selected', { count: itemIds.length })}</span>
-          </legend>
-          {inventoryFailed && inventory.length === 0 ? (
-            <div role="alert" className="flex flex-col items-start gap-3">
-              <p className="bw-body-sm text-sheet-foreground/80">{t("Couldn't load your gear")}</p>
-              {onRetryInventory && (
-                <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetryInventory}>
-                  {t('Try again')}
-                </PillButton>
-              )}
-            </div>
-          ) : inventory.length === 0 ? (
-            <div className="flex flex-col items-start gap-3">
-              <p className="bw-body-sm text-sheet-foreground/70">{t('Add items to your gear list first, then bundle them into a kit.')}</p>
-              {/* A name already typed asks first, like every other way out (12-20 feedback case 23). */}
-              {onAddItems && (
-                <PillButton size="md" variant="white" fullWidth={false} onClick={() => runGuarded(onAddItems)}>
-                  {t('Add items')}
-                </PillButton>
-              )}
-            </div>
-          ) : (
-            <>
-              {inventory.length > 8 && <SearchField inline value={query} onChange={setQuery} label={t('Search items')} placeholder={t('Search items…')} className="bg-white/10 text-white" />}
-              <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
-                {shown.map((item) => {
-                  const on = selected.has(item.id);
-                  return (
-                    <li key={item.id}>
-                      <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(item.id)} className="w-full flex items-center gap-3 py-3 text-left">
-                        <span className={cn('w-6 h-6 rounded-full border flex items-center justify-center shrink-0', on ? 'bg-white border-white text-black' : 'border-white/40')}>
-                          {on && <Check className="w-4 h-4" />}
-                        </span>
-                        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                          <span className="bw-body-md font-semibold leading-tight truncate">
-                            {item.name}
-                            {Number(item.quantity) > 1 && <span className="opacity-60 font-normal"> ×{item.quantity}</span>}
-                          </span>
-                          <span className="bw-label-xs opacity-60 truncate">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        <GearStatus status={item.status} />
-                      </button>
-                    </li>
-                  );
-                })}
-                {shown.length === 0 && <li className="py-4 bw-body-sm opacity-85">{t('No items match.')}</li>}
-              </ul>
-            </>
-          )}
-        </fieldset>
+        </DetailsRow>
         </fieldset>
       </form>
     </BwSheet>

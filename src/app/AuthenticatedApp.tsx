@@ -824,6 +824,11 @@ export default function AuthenticatedApp() {
       refetchEvents();
       return;
     }
+    // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
+    if (dropped.every((d) => d.mutation.type === 'pack_gear')) {
+      setSaveToast({ message: t('Your gear ticks weren’t saved: the gig or its gear changed meanwhile.'), type: 'error', duration: 8000 });
+      return;
+    }
     // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).

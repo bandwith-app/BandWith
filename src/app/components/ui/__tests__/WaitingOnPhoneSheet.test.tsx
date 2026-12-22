@@ -45,6 +45,12 @@ describe('what waits on this phone (C-18)', () => {
     ]);
   });
 
+  it('ticks on a gig’s gear (310): one line, however many', () => {
+    const tick = (id: string) => ({ id, type: 'pack_gear', timestamp: 1, retryCount: 0, payload: { gigId: 'e1', itemId: id, packed: true, at: 1 } });
+    expect(waitingItems([tick('a')] as never[], [], t).map((i) => i.text)).toEqual(['1 tick on a gig’s gear']);
+    expect(waitingItems([tick('a'), tick('b'), MUTATIONS[3]] as never[], [], t).map((i) => i.text)).toEqual(['A gig or rehearsal deleted', '2 ticks on a gig’s gear']);
+  });
+
   it('the bar alone, with nothing to open: plain words, no button', () => {
     render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={2} />);
     expect(screen.queryByRole('button', { name: /waiting for signal/ })).toBeNull();

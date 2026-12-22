@@ -19,6 +19,11 @@ const svc = vi.hoisted(() => ({
   createKit: vi.fn(),
   addKitToGig: vi.fn(async (): Promise<{ error: Error | null }> => ({ error: null })),
 }));
+vi.mock('@/lib/services/gearPacked', () => ({
+  NOBODY_PACKS: { may: false, rows: [] },
+  loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
+  packGear: vi.fn(),
+}));
 vi.mock('@/lib/services/gearKits', () => ({
   loadGigKits: svc.load,
   createKit: svc.createKit,
@@ -44,7 +49,10 @@ beforeEach(() => {
   svc.load.mockResolvedValue({ data: { kits: [], links: [], uses: [], inventory: [mic] }, error: null });
   svc.createKit.mockResolvedValue({ data: kit, error: null });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
   it('admin: a Gear row says No kit yet, with Make a gear kit', async () => {
@@ -81,13 +89,25 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('button', { name: 'Make a gear kit' })).toBeTruthy();
   });
 
-  it('no gear in the band yet: no Make a gear kit (the kit would be empty), it says to add gear first', async () => {
+  it('no gear in the band yet: Make a gear kit too, the first item is typed there', async () => {
     svc.load.mockResolvedValueOnce({ data: { kits: [], links: [], uses: [], inventory: [] }, error: null });
     render(<GigKitSection eventId="g1" bandId="band-1" canEdit />);
     const row = await screen.findByRole('region', { name: 'Gear' });
     expect(row).toHaveTextContent('No kit yet');
-    expect(row).toHaveTextContent('Add your gear in Gear & inventory first, then make a kit here.');
-    expect(within(row).queryByRole('button', { name: 'Make a gear kit' })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Make a gear kit' }));
+    expect(await screen.findByLabelText('Find or add gear')).toBeTruthy();
+  });
+
+  it('no signal where the van is: the kit as this device last saw it', async () => {
+    const loaded = { kits: [{ id: 'k1', band_id: 'band-1', name: 'Club kit', created_at: mic.created_at }], links: [{ kit_id: 'k1', inventory_id: 'inv-1', position: 0 }], uses: [{ kit_id: 'k1', event_id: 'g1' }], inventory: [mic] };
+    svc.load.mockResolvedValueOnce({ data: loaded, error: null });
+    render(<GigKitSection eventId="g1" bandId="band-1" canEdit={false} />);
+    await screen.findByText('Club kit');
+    cleanup();
+    svc.load.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<GigKitSection eventId="g1" bandId="band-1" canEdit={false} />);
+    expect(await screen.findByText('Club kit')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   // 263: "can't load", never nothing, whoever reads it.

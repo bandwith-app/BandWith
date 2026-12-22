@@ -1,12 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
 /**
  * Block 8, case 264 (12-20 feedback): New kit with no gear on the list said
  * "Add items to your gear list first" with no way to do it; the same words
- * showed when the gear list had failed to load. Now: an Add items button, and
- * "Couldn't load your gear" with Try again when the read failed.
+ * showed when the gear list had failed to load. Now the first item is typed right
+ * there (owner, Dec 22), and "Couldn't load your gear" with Try again when the read failed.
  */
 
 vi.mock('@/lib/haptics', () => ({
@@ -23,24 +23,50 @@ import { KitEditorSheet } from '../KitSheets';
 
 afterEach(cleanup);
 
-const base = { open: true, kit: null, initialItemIds: [], inventory: [], saving: false, error: null, onClose: vi.fn(), onSave: vi.fn() };
+const base = { open: true, kit: null, initialItemIds: [], inventory: [], saving: false, error: null, onClose: vi.fn(), onSave: vi.fn(), onAddNew: vi.fn(async () => 'new-1') };
 
 describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
-  it('says to add gear first, with an Add items button', () => {
-    const onAddItems = vi.fn();
-    render(<KitEditorSheet {...base} onAddItems={onAddItems} />);
+  it('says to type the first thing; Enter adds it, never saves the kit', async () => {
+    render(<KitEditorSheet {...base} />);
     const sheet = screen.getByRole('dialog', { name: /New kit/ });
-    expect(sheet).toHaveTextContent('Add items to your gear list first, then bundle them into a kit.');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Add items' }));
-    expect(onAddItems).toHaveBeenCalledOnce();
+    expect(sheet).toHaveTextContent('Type the first thing you take');
+    const field = within(sheet).getByLabelText('Find or add gear');
+    fireEvent.change(field, { target: { value: 'SM58 x4' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(within(sheet).getByText('1 selected')).toBeTruthy());
+    expect(base.onAddNew).toHaveBeenCalledWith(expect.objectContaining({ name: 'SM58', quantity: 4, category: 'Microphones' }));
+    expect(base.onSave).not.toHaveBeenCalled();
   });
 
-  it('the gear list failed to load: Couldn’t load your gear, Try again; never “add items first”', () => {
+  it('a quantity read wrong: the line as typed is one tap away', async () => {
+    base.onAddNew.mockClear();
+    render(<KitEditorSheet {...base} />);
+    fireEvent.change(screen.getByLabelText('Find or add gear'), { target: { value: 'Rack x2' } });
+    expect(screen.getByRole('button', { name: /Add “Rack” ?×2/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Add “Rack x2”.*As you typed it/ }));
+    await waitFor(() => expect(base.onAddNew).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rack x2', quantity: 1 })));
+  });
+
+  it('not added: the reason by the field, what was typed is still there, Try again sends it', async () => {
+    base.onAddNew.mockReset();
+    base.onAddNew.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValueOnce('new-2');
+    render(<KitEditorSheet {...base} />);
+    const field = screen.getByLabelText('Find or add gear');
+    fireEvent.change(field, { target: { value: 'DI box' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('No signal: not added yet. What you typed is still here.');
+    expect(field).toHaveValue('DI box');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByText('1 selected')).toBeTruthy());
+    expect(field).toHaveValue('');
+  });
+
+  it('the gear list failed to load: Couldn’t load your gear, Try again; no field to add to', () => {
     const onRetry = vi.fn();
-    render(<KitEditorSheet {...base} inventoryFailed onRetryInventory={onRetry} onAddItems={vi.fn()} />);
+    render(<KitEditorSheet {...base} inventoryFailed onRetryInventory={onRetry} />);
     const sheet = screen.getByRole('dialog', { name: /New kit/ });
-    expect(sheet).not.toHaveTextContent('Add items to your gear list first');
-    expect(within(sheet).queryByRole('button', { name: 'Add items' })).toBeNull();
+    expect(within(sheet).queryByLabelText('Find or add gear')).toBeNull();
     const alert = within(sheet).getByRole('alert');
     expect(alert).toHaveTextContent("Couldn't load your gear");
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));

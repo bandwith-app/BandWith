@@ -1,0 +1,158 @@
+/**
+ * Packing a gig's kit (owner, Dec 22; migration 310): whoever is on the gig ticks the items while
+ * loading. What needs a look comes first, a tick with no signal waits on the phone, everyone sees
+ * the same ticks, and who may not tick reads the kit as before.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor, within, act } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+const live = vi.hoisted(() => ({ change: null as null | (() => void) }));
+vi.mock('@/lib/supabase', () => {
+  const channel = { on: (_e: string, _f: unknown, cb: () => void) => ((live.change = cb), channel), subscribe: () => channel };
+  return { supabase: { channel: () => channel, removeChannel: vi.fn() }, isDemoMode: false };
+});
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<typeof import('@/lib/appToast')>()), showAppToast: toast }));
+const packed = vi.hoisted(() => ({ load: vi.fn(), pack: vi.fn() }));
+vi.mock('@/lib/services/gearPacked', () => ({ NOBODY_PACKS: { may: false, rows: [] }, loadGigPacked: packed.load, packGear: packed.pack }));
+const queue = vi.hoisted(() => ({ items: [] as { type: string; payload: unknown }[], heard: new Set<() => void>() }));
+vi.mock('@/lib/offline/syncQueue', async (orig) => ({
+  ...(await orig<typeof import('@/lib/offline/syncQueue')>()),
+  getPendingMutations: vi.fn(async () => queue.items),
+  subscribeToSyncQueue: (cb: () => void) => (queue.heard.add(cb), cb(), () => queue.heard.delete(cb)),
+  removeQueuedMutations: vi.fn(async (pick: (m: unknown) => boolean) => {
+    queue.items = queue.items.filter((m) => !pick(m));
+  }),
+  enqueueMutation: vi.fn(async (type: string, payload: unknown) => {
+    queue.items = [...queue.items, { type, payload }];
+    queue.heard.forEach((cb) => cb());
+  }),
+}));
+const kit = { id: 'k1', band_id: 'b1', name: 'Club kit', created_at: '2026-11-01T00:00:00Z' };
+const item = (n: number, name: string, status = 'available') => ({ id: `i${n}`, band_id: 'b1', name, category: 'Other', quantity: 1, status, location: 'Van', created_at: kit.created_at });
+const items = [item(1, 'SM58'), item(2, 'DI box'), item(3, 'Ampeg', 'maintenance')];
+vi.mock('@/lib/services/gearKits', () => ({
+  loadGigKits: vi.fn(async () => ({
+    data: { kits: [kit], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses: [{ kit_id: 'k1', event_id: 'e1' }], inventory: items },
+    error: null,
+  })),
+  createKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { GigKitSection } from '../GigKitSection';
+
+const row = (n: number, by = 'jonah', isPacked = true) => ({ inventory_id: `i${n}`, packed: isPacked, changed_by: by, by_name: by === 'me' ? 'Alex Rivera' : 'Jonah Weiss', changed_at: new Date().toISOString() });
+const online = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(on);
+
+beforeEach(() => {
+  localStorage.clear();
+  toast.mockReset();
+  queue.items = [];
+  queue.heard.clear();
+  packed.load.mockReset().mockResolvedValue({ data: { may: true, rows: [] }, error: null });
+  packed.pack.mockReset().mockImplementation(async (tick: { itemId: string; packed: boolean }) => ({ data: { ...row(1, 'me', tick.packed), inventory_id: tick.itemId }, error: null }));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const show = async () => {
+  render(<GigKitSection eventId="e1" bandId="b1" canEdit={false} />);
+  await screen.findAllByRole('checkbox');
+};
+const names = () => screen.getAllByRole('checkbox').map((b) => b.querySelector('.bw-body-md')!.textContent);
+const box = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+
+describe('packing a gig’s kit', () => {
+  it('first what needs a look, then what is left, then what is packed, with who ticked it', async () => {
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1)] }, error: null });
+    await show();
+    expect(names()).toEqual(['Ampeg', 'DI box', 'SM58']);
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'true');
+    expect(box('SM58')).toHaveTextContent(/Packed · Jonah Weiss · /);
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 packed');
+  });
+
+  it('a tick shows at once and is sent; the row stays under the thumb', async () => {
+    await show();
+    fireEvent.click(box('SM58'));
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 packed');
+    await waitFor(() => expect(packed.pack).toHaveBeenCalledWith(expect.objectContaining({ gigId: 'e1', itemId: 'i1', packed: true })));
+    expect(names()).toEqual(['Ampeg', 'SM58', 'DI box']);
+    expect(box('SM58')).toHaveTextContent('Packed · You · ');
+  });
+
+  it('something in repair is packed anyway, and all packed is said in words', async () => {
+    await show();
+    fireEvent.click(box('Ampeg'));
+    expect(box('Ampeg')).toHaveTextContent('Packed anyway');
+    expect(box('Ampeg')).toHaveTextContent('In repair');
+    fireEvent.click(box('SM58'));
+    fireEvent.click(box('DI box'));
+    expect(screen.getByRole('status')).toHaveTextContent('All 3 packed');
+  });
+
+  it('ticked and unticked quickly: the last tap is the one that counts', async () => {
+    let answer!: (v: unknown) => void;
+    packed.pack.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    await show();
+    fireEvent.click(box('SM58'));
+    fireEvent.click(box('SM58'));
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'false');
+    await act(async () => answer({ data: row(1, 'me'), error: null }));
+    await waitFor(() => expect(packed.pack).toHaveBeenCalledTimes(2));
+    expect(packed.pack.mock.calls[1][0]).toMatchObject({ packed: false });
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'false'));
+  });
+
+  it('no signal: the tick stays, waits on the phone, and goes when it is sent', async () => {
+    await show();
+    online(false);
+    fireEvent.click(box('SM58'));
+    await waitFor(() => expect(box('SM58')).toHaveTextContent('Waiting for signal'));
+    expect(packed.pack).not.toHaveBeenCalled();
+    expect(queue.items).toHaveLength(1);
+    // The queue sent it: the server's row takes its place, never unticked in between.
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1, 'me')] }, error: null });
+    queue.items = [];
+    await act(async () => queue.heard.forEach((cb) => cb()));
+    await waitFor(() => expect(box('SM58')).not.toHaveTextContent('Waiting for signal'));
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('off the gig meanwhile: the tick goes back and says why', async () => {
+    packed.pack.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'not on the lineup' } });
+    await show();
+    fireEvent.click(box('SM58'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Not saved: you’re no longer on this gig.', 'error'));
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'false'));
+    expect(queue.items).toHaveLength(0);
+  });
+
+  it('somebody else ticks: it shows here too, and no row moves', async () => {
+    await show();
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1)] }, error: null });
+    act(() => live.change!());
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
+    expect(names()).toEqual(['Ampeg', 'SM58', 'DI box']);
+  });
+
+  it('who may not tick reads the kit, with nothing to tap', async () => {
+    packed.load.mockResolvedValue({ data: { may: false, rows: [] }, error: null });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit={false} />);
+    const section = await screen.findByRole('region', { name: 'Gear kit' });
+    expect(within(section).getByText('Ampeg')).toBeTruthy();
+    expect(within(section).queryByRole('checkbox')).toBeNull();
+    expect(within(section).queryByText(/packed/i)).toBeNull();
+  });
+});

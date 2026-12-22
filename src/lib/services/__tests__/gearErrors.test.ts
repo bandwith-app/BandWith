@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase', () => {
   };
 });
 
-import { createInventoryItem, updateInventoryItem, listInventory, deleteInventoryItem } from '../inventory';
+import { createInventoryItems, updateInventoryItem, listInventory, deleteInventoryItem } from '../inventory';
 import { addKitToGig, createKit, listBandKits, loadGigKits } from '../gearKits';
 
 const RLS = { message: 'new row violates row-level security policy for table "inventory"', code: '42501' };
@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('gear services: no server text', () => {
   it('a refused save says "Not saved" and why', async () => {
-    for (const res of [await createInventoryItem('b1', item), await updateInventoryItem('i1', item)]) {
+    for (const res of [await createInventoryItems('b1', [{ id: 'i1', ...item }]), await updateInventoryItem('i1', item)]) {
       expect(res.error?.message).toBe('Not saved. Only band admins can do this.');
     }
   });

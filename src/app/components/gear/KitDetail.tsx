@@ -10,6 +10,7 @@ import { motion } from 'motion/react';
 import { AlertTriangle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotText, PillButton, ScreenHeader } from '@/app/components/bw';
+import type { InventoryItem } from '@/lib/services/inventory';
 import { attentionItems, type GearKit, type KitSummary } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -31,7 +32,9 @@ export const KitDetail: React.FC<{
   onEdit: () => void;
   onUseForGig: () => void;
   onOpenGig?: (eventId: string) => void;
-}> = ({ kit, summary, canEdit, onBack, onEdit, onUseForGig, onOpenGig }) => {
+  /** An item: to change it, or to read where it is. */
+  onOpenItem?: (item: InventoryItem) => void;
+}> = ({ kit, summary, canEdit, onBack, onEdit, onUseForGig, onOpenGig, onOpenItem }) => {
   const t = useT();
   // One page: it covers the gear hub (a modal dialog). Two pages: it sits
   // beside the kit list, which stays usable (a labelled region).
@@ -46,8 +49,8 @@ export const KitDetail: React.FC<{
   const alertTitle =
     summary.repair > 0 && summary.lost === 0
       ? summary.repair === 1
-        ? t('1 item in maintenance')
-        : t('{count} items in maintenance', { count: summary.repair })
+        ? t('1 item in repair')
+        : t('{count} items in repair', { count: summary.repair })
       : needsLook === 1
         ? t('1 item needs a look')
         : t('{count} items need a look', { count: needsLook });
@@ -112,8 +115,8 @@ export const KitDetail: React.FC<{
             <p className="bw-body-sm text-muted-foreground px-1">{canEdit ? t('No items in this kit yet. Tap Edit to pick them from your inventory.') : t('No items in this kit yet.')}</p>
           ) : (
             <ul className="flex flex-col rounded-[24px] bg-card text-card-foreground px-4 py-1 divide-y divide-border">
-              {summary.items.map((item) => (
-                <KitItemRow key={item.id} item={item} />
+              {[...attention, ...summary.items.filter((i) => !attention.includes(i))].map((item) => (
+                <KitItemRow key={item.id} item={item} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} />
               ))}
             </ul>
           )}
