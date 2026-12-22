@@ -7393,6 +7393,16 @@ const dict: Dictionary = {
   "Couldn’t load the lineup. Saving leaves it as it is.": "Impossibile caricare la formazione. Se salvi, resta com’è.",
   "This gig changed meanwhile. Open it again.": "Nel frattempo questa data è cambiata. Riaprila.",
   'Not loaded': 'Non caricata',
+  "We didn’t email {name}. Tell them the rehearsal is off.": "Non abbiamo inviato email a {name}. Digli che la prova salta.",
+  "{name} has no account. Tell them the rehearsal is off.": "{name} non ha un account. Digli che la prova salta.",
+  "We didn’t email {name}. Send them the change.": "Non abbiamo inviato email a {name}. Mandagli la modifica.",
+  "\"{event}\" ({date}) is off, so there is nothing to do. Thanks for being there!": "\"{event}\" ({date}) salta, quindi non devi fare nulla. Grazie di esserci!",
+  "Subs for this rehearsal": "Sostituti per questa prova",
+  "Couldn’t ask {name}. Try again.": "Non siamo riusciti a chiedere a {name}. Riprova.",
+  "Asked {name}": "Richiesta inviata a {name}",
+  "Ask {name}": "Chiedi a {name}",
+  "Ask": "Chiedi",
+  "subs not asked": "sostituti non invitati",
 };
 
 export default dict;

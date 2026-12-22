@@ -134,6 +134,12 @@ describe('a poll: subs not emailed', () => {
     expect(names()).toEqual(['Sam Okafor']);
   });
 
+  it('who has not answered the gig was not asked the poll (#743 M4)', async () => {
+    db.requests = [req('r-sam', 'reh-1', 'd-sam', 'Sam Okafor', 'pending')];
+    await poll();
+    expect(names()).toEqual([]);
+  });
+
   it('who said no is not told', async () => {
     db.requests = [req('r-sam', 'reh-1', 'd-sam', 'Sam Okafor', 'unavailable')];
     await poll();

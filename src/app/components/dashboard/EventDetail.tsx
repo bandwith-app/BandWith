@@ -79,7 +79,7 @@ import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
-import { TellSubsSheet, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { TellSubsSheet, changeNotEmailed, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -129,6 +129,7 @@ import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { EventTaskList } from '@/app/components/event/EventTaskList';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
+import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSection';
 import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
@@ -497,6 +498,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Review of #736, M2: deleting a gig with booked subs the server can't
   // reach (no account, no email): tell them first, then delete.
   const [tellOff, setTellOff] = useState<SubToTell[] | null>(null);
+  // "Delete the whole series" waits for the subs to be told.
+  const [seriesOff, setSeriesOff] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
@@ -699,7 +702,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
     onFieldsSaved: (patch) => {
-      if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return false;
+      if (!canTellSubs || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return false;
       const bandId = event.band_id;
       // N3: when this save was made, to tell whether the server's 2-minute throttle swallowed its notice.
       const savedAt = Date.now();
@@ -718,7 +721,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         // Case 194 as drawn: "Saved. 4 people told".
         onToast?.(savedAfterChange(peopleToldCount(lineup, currentUserId, subs.linked), prevNotice, savedAt, t), 'success');
         if (!reqs.error) setDeputyRequests(reqs.data);
-        if (subs.data.length > 0) setTellSubs(subs.data);
+        // A rehearsal lists only the subs our 'changed' email did not go to (291).
+        const toWrite = isRehearsal ? await changeNotEmailed(subs.data) : subs.data;
+        if (toWrite.length > 0) setTellSubs(toWrite);
       })();
       return true;
     },
@@ -1074,6 +1079,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const resolvedMembers: ResolvedMember[] = dbMembers || [];
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
+  // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
+  const canTellSubs = isAdmin && !isPast && !gigCancelled && !isPersonalGig && !!event.band_id;
   // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
   const canSeeSubs = isAdmin && !isRehearsal && !isPersonalGig && !!event.band_id;
   // 190: the rehearsals made for this gig, on the gig's page (admins, until it is over).
@@ -1484,9 +1491,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }
   // M3: every "Confirm delete" goes through here, so the subs our email should
   // reach are checked once the gig is gone.
-  const deleteGig = () => {
+  const deleteGig = (scope?: 'series') => {
     if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
-    onDelete?.();
+    if (scope) onDelete?.(scope);
+    else onDelete?.();
   };
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
   // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
@@ -1501,7 +1509,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const askDelete = async () => {
     emailSubs.current = [];
     setSubsTold(0);
-    if (!canFindDeputy || !event.eventId || !event.band_id) return setAsk('delete');
+    // A repeating rehearsal asks which dates first: the subs are read for the series.
+    if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
     const seq = ++deleteSeq.current;
     setDeleteCheck('loading');
@@ -1517,6 +1526,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setAsk(null);
       setTellOff(subs.data);
     }
+  };
+  // The whole series of a rehearsal: its subs as for a gig deleted.
+  const deleteSeries = async () => {
+    setAsk(null);
+    emailSubs.current = [];
+    if (!canTellSubs || !event.eventId || !event.band_id) return onDelete?.('series');
+    const reqs = await listDeputyRequests(event.eventId);
+    const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+    if (!subs || subs.error) {
+      onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
+      return onDelete?.('series');
+    }
+    emailSubs.current = subs.byEmail ?? [];
+    if (subs.data.length === 0) return deleteGig('series');
+    setSeriesOff(true);
+    setTellOff(subs.data);
   };
   // Dec 20 feedback #75: Cancel gig keeps the gig (and can be undone); Delete removes everything.
   if (isAdmin && eventType === 'gig' && !isPersonalGig && !isPast && !gigCancelled && onCancelGig) {
@@ -2366,6 +2391,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // "Find a sub" and the booked subs' message (case 194): the gig as a sub reads it.
   const deputyCtx: DeputyRequestContext = {
+    rehearsal: isRehearsal,
     bandId: event.band_id!,
     bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || 'the band',
     eventId: event.eventId!,
@@ -3311,6 +3337,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
+              {/* ─── THE GIG'S SUBS NOT ASKED YET (291) ─── */}
+              {inOverview && isRehearsal && isAdmin && !isPast && !!event.band_id && !!event.eventId && (
+                <RehearsalSubsSection eventId={event.eventId} bandId={event.band_id} date={event.date} time={event.time} />
+              )}
+
               {/* ─── REHEARSALS FOR THIS GIG (190) ─── */}
               {inOverview && showGigRehearsals && (
                 <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
@@ -4044,7 +4075,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ...(cancelledDate
                 ? []
                 : [{ key: 'date', label: t('Delete this date'), icon: <Trash2 />, danger: true, onSelect: () => onDelete?.('date') }]),
-              { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => onDelete?.('series') },
+              { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => void deleteSeries() },
             ]}
           >
             <p className="bw-body-md text-sheet-foreground/80 mb-4">
@@ -4095,13 +4126,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           ctx={deputyCtx}
         />
       )}
-      {canFindDeputy && (
-        <TellSubsSheet open={!!tellSubs && tellSubs.length > 0} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs ?? []} />
+      {canTellSubs && (
+        <TellSubsSheet
+          open={!!tellSubs && tellSubs.length > 0}
+          onClose={() => setTellSubs(null)}
+          ctx={deputyCtx}
+          subs={tellSubs ?? []}
+          notEmailed={isRehearsal}
+        />
       )}
-      {canFindDeputy && (
+      {canTellSubs && (
         <TellSubsSheet
           open={!!tellOff && tellOff.length > 0}
-          onClose={() => setTellOff(null)}
+          onClose={() => {
+            setTellOff(null);
+            setSeriesOff(false);
+          }}
           ctx={deputyCtx}
           subs={tellOff ?? []}
           reason="called_off"
@@ -4111,7 +4151,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             danger: true,
             onClick: () => {
               setTellOff(null);
-              deleteGig();
+              deleteGig(seriesOff ? 'series' : undefined);
+              setSeriesOff(false);
             },
           }}
         />

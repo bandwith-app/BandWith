@@ -50,6 +50,8 @@ export interface DeputyRequestContext {
   venue?: string | null;
   /** Venue with the street address: only in the recap and updates (after a yes). */
   venueFull?: string | null;
+  /** A rehearsal, not a gig: what the subs are told says so. */
+  rehearsal?: boolean;
 }
 
 type Mode = 'request' | 'recap' | 'update';

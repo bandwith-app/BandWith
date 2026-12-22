@@ -326,6 +326,14 @@ export function deputyWithdrawnText(o: { deputyName: string; bandName: string; g
   ].join('\n');
 }
 
+/** A rehearsal called off (deleted): the message for a sub with no account. */
+export function deputyRehearsalOffText(o: { deputyName: string; bandName: string; eventTitle: string; dateLabel: string }): string {
+  return [
+    t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
+    t('"{event}" ({date}) is off, so there is nothing to do. Thanks for being there!', { event: o.eventTitle, date: o.dateLabel }),
+  ].join('\n');
+}
+
 export async function cancelDeputyRequest(id: string) {
   const { data, error } = await supabase
     .from('deputy_requests')

@@ -138,7 +138,8 @@ export async function tellSubsNotEmailed(o: {
   const open = { bandId: o.bandId, whenLabel: o.whenLabel ?? '', dateKey, wanted };
   try {
     if (o.what === 'poll') {
-      const subs = await rehearsalSubsNotEmailed(o.eventId, null);
+      // 285: the poll asked the booked subs only, not who has not answered.
+      const subs = await rehearsalSubsNotEmailed(o.eventId, null, ['available']);
       await openRehearsalTell({ ...open, what: 'poll', gigId: o.eventId, subs });
       return;
     }

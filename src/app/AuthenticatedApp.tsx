@@ -5337,6 +5337,10 @@ export default function AuthenticatedApp() {
             feeTbd: !!data.feeTbd,
           };
         }
+        // The gig's subs ticked for this rehearsal: asked once it is on the server.
+        if (!isEdit && isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) && data.subIds.length > 0) {
+          extras.subs = { bandId: realBand.id, gigId: data.forEventId, ids: data.subIds, date, time };
+        }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {
           extras.stage = { bandId: realBand.id, payload: composerStage, gig: { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) } };

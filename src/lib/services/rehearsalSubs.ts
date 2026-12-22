@@ -233,6 +233,17 @@ export async function loadRehearsalGigSeed(gigId: string, title: string, date: s
   return seed;
 }
 
+/** The gig a rehearsal is for; null data: none (or a database before 291). */
+export async function readRehearsalGig(eventId: string): Promise<{ data: string | null; error: unknown }> {
+  const { data, error } = await supabase.from('events').select('for_event_id').eq('id', eventId).maybeSingle();
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === '42703' || code === 'PGRST204') return { data: null, error: null };
+    return { data: null, error };
+  }
+  return { data: (data as { for_event_id?: string | null } | null)?.for_event_id ?? null, error: null };
+}
+
 /** The gig a poll is for, or null (none, or a database before 291). A failed read throws: never "no gig". */
 export async function readPollGig(pollId: string): Promise<string | null> {
   const { data, error } = await supabase.from('rehearsal_polls').select('for_event_id').eq('id', pollId).maybeSingle();
@@ -270,7 +281,12 @@ export interface SubToWrite {
  * No answer about an email counts as "not emailed": the admin then writes.
  * Throws when the subs themselves cannot be read.
  */
-export async function rehearsalSubsNotEmailed(eventId: string, forEventId?: string | null): Promise<SubToWrite[]> {
+export async function rehearsalSubsNotEmailed(
+  eventId: string,
+  forEventId?: string | null,
+  /** A poll asks only who said yes to the gig. */
+  statuses: string[] = ['pending', 'available', 'maybe'],
+): Promise<SubToWrite[]> {
   const ids = [...new Set([eventId, forEventId].filter((x): x is string => !!x))];
   const { data, error } = await supabase
     .from('deputy_requests')
@@ -280,7 +296,7 @@ export async function rehearsalSubsNotEmailed(eventId: string, forEventId?: stri
   const rows = ((data ?? []) as { id: string; event_id: string; deputy_id: string | null; deputy_name: string; token: string; status: string }[]).filter(
     (r) => !!r.deputy_id && ['pending', 'available', 'maybe'].includes(r.status),
   );
-  const asked = rows.filter((r) => r.event_id === eventId);
+  const asked = rows.filter((r) => r.event_id === eventId && statuses.includes(r.status));
   if (asked.length === 0) return [];
   const { data: deps, error: depsErr } = await supabase.from('band_deputies').select('id, user_id').in('id', asked.map((r) => r.deputy_id as string));
   if (depsErr) throw depsErr;

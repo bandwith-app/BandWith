@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyRehearsalOffText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, latestSubEmails, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -77,6 +77,17 @@ export async function notEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
   if (ask.length === 0) return subs;
   const told = await emailedRequests(ask.map((s) => s.request.id), new Map(ask.flatMap((s) => (s.offBefore ? [[s.request.id, s.offBefore] as const] : []))));
   return subs.filter((s) => !told.has(s.request.id));
+}
+
+/**
+ * After a rehearsal changed: of the subs with no account, those the server's
+ * 'changed' email did not go to (a limit, no address, stopped, or none asked).
+ * Read after the save: the email is queued with it. Unread: all of them.
+ */
+export async function changeNotEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
+  if (subs.length === 0) return [];
+  const latest = await latestSubEmails(subs.map((s) => s.request.id), ['changed']);
+  return latest ? subs.filter((s) => !latest.get(s.request.id)?.emailed) : subs;
 }
 
 /**
@@ -166,7 +177,13 @@ export const TellSubsSheet: React.FC<{
         {subs.map(({ deputy, request, gigs }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
-              {reason === 'back_on'
+              {ctx.rehearsal && reason !== 'back_on'
+                ? off
+                  ? notEmailed
+                    ? t('We didn’t email {name}. Tell them the rehearsal is off.', { name: deputy.name })
+                    : t('{name} has no account. Tell them the rehearsal is off.', { name: deputy.name })
+                  : t('We didn’t email {name}. Send them the change.', { name: deputy.name })
+                : reason === 'back_on'
                 ? t('We didn’t email {name}. Tell them the gig is back on.', { name: deputy.name })
                 : gigs && gigs.length > 1
                 ? t('We didn’t email {name}. Tell them {n} nights are off.', { name: deputy.name, n: gigs.length })
@@ -188,7 +205,9 @@ export const TellSubsSheet: React.FC<{
                   : t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
               }
               text={
-                off
+                off && ctx.rehearsal
+                  ? deputyRehearsalOffText({ deputyName: deputy.name, bandName: ctx.bandName, eventTitle: ctx.eventTitle, dateLabel: ctx.dateLabel })
+                  : off
                   ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
                   : (reason === 'back_on' ? deputyBackOnText : deputyUpdateText)({
                       deputyName: deputy.name,
