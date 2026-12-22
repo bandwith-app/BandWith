@@ -19,6 +19,14 @@ const RETRY_AFTER_MS = 60_000;
  * Cancel, a form with changes). The app goes on, so its errors count again.
  */
 export const RELOAD_REFUSED_AFTER_MS = 10_000;
+/**
+ * A page being left (a link, a second refresh) cancels what it was loading, and
+ * that fails the same way; reloading stopped the page the person had asked for
+ * (CI 2026-12-22). Most are gone within this time; one that said it is leaving
+ * (beforeunload, not on iPhone) gets as long as a slow answer may take.
+ */
+export const LEAVING_WAIT_MS = 400;
+export const LEAVING_SLOWLY_MS = 10_000;
 
 let reloading = false;
 
@@ -60,6 +68,8 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   const reload = opts.reload ?? (() => window.location.reload());
   const now = opts.now ?? Date.now;
   let refused: ReturnType<typeof setTimeout> | undefined;
+  let asked: ReturnType<typeof setTimeout> | undefined;
+  let leavingSince: number | null = null;
 
   const onPreloadError = (event: Event) => {
     // The CSS and then the JS of the same part: one reload is enough.
@@ -84,10 +94,31 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     }
     reloading = true;
     event.preventDefault();
-    reload();
-    refused = setTimeout(() => {
-      reloading = false;
-    }, RELOAD_REFUSED_AFTER_MS);
+    asked = setTimeout(() => {
+      asked = undefined;
+      try {
+        sessionStorage.setItem(STALE_RELOAD_KEY, String(now())); // onLeave took it off, and the page came back
+      } catch {
+        /* written a moment ago */
+      }
+      reload();
+      refused = setTimeout(() => {
+        reloading = false;
+      }, RELOAD_REFUSED_AFTER_MS);
+    }, leavingSince === null ? LEAVING_WAIT_MS : Math.max(LEAVING_WAIT_MS, leavingSince + LEAVING_SLOWLY_MS - now()));
+  };
+  // A mail link or a refused "Leave site?" says it too, and stays: it only waits longer.
+  const onLeaving = () => {
+    leavingSince = now();
+  };
+  // It was being left, not old: a real release right after still gets its reload.
+  const onLeave = () => {
+    if (asked === undefined) return;
+    try {
+      sessionStorage.removeItem(STALE_RELOAD_KEY);
+    } catch {
+      /* no storage: nothing was written */
+    }
   };
 
   // Told not to throw, the loader gives `undefined` instead of the file. Ours
@@ -102,9 +133,14 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
 
   window.addEventListener('vite:preloadError', onPreloadError);
   window.addEventListener('unhandledrejection', onRejection);
+  window.addEventListener('beforeunload', onLeaving);
+  window.addEventListener('pagehide', onLeave);
   return () => {
     window.removeEventListener('vite:preloadError', onPreloadError);
     window.removeEventListener('unhandledrejection', onRejection);
+    window.removeEventListener('beforeunload', onLeaving);
+    window.removeEventListener('pagehide', onLeave);
+    clearTimeout(asked);
     clearTimeout(refused);
     reloading = false;
   };

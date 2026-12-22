@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { installStaleBuildReload, isReloadingForNewBuild, RELOAD_REFUSED_AFTER_MS, STALE_RELOAD_KEY } from '../staleBuildReload';
+import { installStaleBuildReload, isReloadingForNewBuild, LEAVING_SLOWLY_MS, LEAVING_WAIT_MS, RELOAD_REFUSED_AFTER_MS, STALE_RELOAD_KEY } from '../staleBuildReload';
 
 /**
  * client_errors id 2 (2026-12-05, web, build 202611262018): a tab opened
@@ -26,13 +26,19 @@ beforeEach(() => {
   sessionStorage.clear();
   reloads = 0;
   clock = 1_000_000;
+  vi.useFakeTimers();
 });
-afterEach(() => stop());
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+});
+const wait = (ms = LEAVING_WAIT_MS) => vi.advanceTimersByTime(ms);
 
 describe('a tab left open across a web release', () => {
   it('reloads once instead of throwing the old file error', () => {
     install();
     const e = preloadError();
+    wait();
     expect(reloads).toBe(1);
     expect(e.defaultPrevented).toBe(true);
     expect(isReloadingForNewBuild()).toBe(true);
@@ -43,6 +49,7 @@ describe('a tab left open across a web release', () => {
     install();
     preloadError();
     const second = preloadError();
+    wait();
     expect(reloads).toBe(1);
     expect(second.defaultPrevented).toBe(true);
   });
@@ -62,10 +69,10 @@ describe('a tab left open across a web release', () => {
   });
 
   it('the reload refused ("Leave site?" → Cancel, a form with changes): the app stays, its errors count again', () => {
-    vi.useFakeTimers();
-    try {
+    {
       install();
       preloadError();
+      wait();
       const reject = () => {
         const e = new Event('unhandledrejection', { cancelable: true });
         window.dispatchEvent(e);
@@ -75,8 +82,6 @@ describe('a tab left open across a web release', () => {
       vi.advanceTimersByTime(RELOAD_REFUSED_AFTER_MS);
       expect(isReloadingForNewBuild()).toBe(false);
       expect(reject()).toBe(false);
-    } finally {
-      vi.useRealTimers();
     }
   });
 
@@ -84,6 +89,7 @@ describe('a tab left open across a web release', () => {
     sessionStorage.setItem(STALE_RELOAD_KEY, String(clock - 5_000));
     install();
     const e = preloadError();
+    wait();
     expect(reloads).toBe(0);
     expect(e.defaultPrevented).toBe(false);
     expect(isReloadingForNewBuild()).toBe(false);
@@ -93,6 +99,7 @@ describe('a tab left open across a web release', () => {
     sessionStorage.setItem(STALE_RELOAD_KEY, String(clock - 10 * 60_000));
     install();
     preloadError();
+    wait();
     expect(reloads).toBe(1);
   });
 
@@ -100,6 +107,7 @@ describe('a tab left open across a web release', () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     install();
     const e = preloadError();
+    wait();
     expect(reloads).toBe(0);
     expect(e.defaultPrevented).toBe(false);
     expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBeNull();
@@ -109,7 +117,34 @@ describe('a tab left open across a web release', () => {
   it('native apps carry their files inside: never reloaded', () => {
     install(true);
     const e = preloadError();
+    wait();
     expect(reloads).toBe(0);
     expect(e.defaultPrevented).toBe(false);
+  });
+
+  it('a page being left cancelled the file: no reload before it goes, and a release right after still gets one', () => {
+    install();
+    preloadError();
+    expect(reloads).toBe(0);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBeNull();
+    stop(); // the page is gone, its timers with it
+    wait(1000);
+    expect(reloads).toBe(0);
+    install();
+    preloadError();
+    wait();
+    expect(reloads).toBe(1);
+    expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBe(String(clock));
+  });
+
+  it('the next page is slow to answer: waited for; it never comes (a mail link), the missing file still reloads', () => {
+    install();
+    window.dispatchEvent(new Event('beforeunload'));
+    preloadError();
+    wait(LEAVING_SLOWLY_MS - 100);
+    expect(reloads).toBe(0);
+    wait(100);
+    expect(reloads).toBe(1);
   });
 });
