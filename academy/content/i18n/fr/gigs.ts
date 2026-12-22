@@ -484,6 +484,7 @@ const gigs: AreaText = {
             "Les changements de setlist envoient au line-up une seule notification avec ce qui a bougé, été ajouté ou retiré.",
           ],
         },
+        { type: "note", tone: "warning", text: "Un autre admin a annulé le concert pendant que tu le modifiais ? Rien n’est enregistré, le concert reste annulé et ce que tu as saisi est toujours là. Pour continuer, rétablis d’abord le concert (**Rétablir le concert**), puis enregistre à nouveau." },
         { type: "note", tone: "tip", text: "Les concerts passés se modifient de la même façon. Les membres voient la page sans crayons ni **MODIFIER**." },
         { type: "p", text: "Un devis ouvre plutôt l’éditeur de devis. Voir [[create-a-quote]]. Un concert perso ouvre son propre formulaire ([[personal-gigs]])." },
       ],

@@ -168,10 +168,10 @@ export const feeAfterChange = async (
     for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
   }
   const next = Math.max(0, Math.round((current + delta) * 100) / 100);
-  if (next === current) return undefined;
+  // Kept also when it stays the same: a second try, with someone off already, must not move it.
   change.from = current;
   change.to = next;
-  return next;
+  return next === current ? undefined : next;
 };
 
 /** The fees of a save made on a copy, with the gig's fee worked out from the server's now. Throws when it can't be read. */

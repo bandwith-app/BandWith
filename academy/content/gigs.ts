@@ -493,6 +493,7 @@ const gigs: AreaModule = {
             'Setlist changes send the lineup one notification with what moved, was added or removed.',
           ],
         },
+        { type: 'note', tone: 'warning', text: 'Another admin cancelled the gig while you were editing it? Nothing is saved, the gig stays cancelled, and what you typed is still there. To go on, put the gig back first (**Put the gig back**), then save again.' },
         { type: 'note', tone: 'tip', text: 'Past gigs are edited the same way. Members see the page without the pencils and **EDIT**.' },
         { type: 'p', text: 'A quote opens the quote editor instead. See [[create-a-quote]]. A personal gig opens its own form ([[personal-gigs]]).' },
       ],

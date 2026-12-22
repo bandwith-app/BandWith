@@ -481,6 +481,7 @@ const gigs: AreaText = {
             "Los cambios en la setlist envían a la formación un único aviso con lo que se ha movido, añadido o quitado.",
           ],
         },
+        { type: "note", tone: "warning", text: "¿Otro admin canceló el concierto mientras lo editabas? No se guarda nada, el concierto sigue cancelado y lo que escribiste sigue ahí. Para continuar, primero recupera el concierto (**Recuperar el concierto**) y luego guarda de nuevo." },
         { type: "note", tone: "tip", text: "Los conciertos pasados se editan igual. Los miembros ven la página sin lápices ni **EDITAR**." },
         { type: "p", text: "Un presupuesto abre en su lugar el editor de presupuestos. Consulta [[create-a-quote]]. Un concierto personal abre su propio formulario ([[personal-gigs]])." },
       ],

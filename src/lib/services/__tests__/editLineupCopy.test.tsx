@@ -304,6 +304,22 @@ describe('#118: an edit on the copy of the lineup sends only what changed', () =
     });
   }
 
+  it('one person for another at the same fee: the total stays, also when the gig is refused and saved again', async () => {
+    h.lineup[1].fee = 250;
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.click(box(/Bo Bass/));
+    fireEvent.click(box(/Cy Keys/));
+    fireEvent.change(screen.getByLabelText('Fee for Cy Keys'), { target: { value: '250' } });
+    const sent = await formSave(onCreate);
+    h.rowFails = true;
+    const saved = await send(sent, false);
+    h.rowFails = false;
+    await send(sent, false, saved);
+    expect(server()).toEqual({ me: 300, u3: 250 });
+    expect(h.fee).toBe(1200);
+  });
+
   it('the fees written but their answer lost: sent again, the total is not moved twice', async () => {
     const onCreate = await openOnCopy();
     openLineup();

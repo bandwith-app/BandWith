@@ -484,6 +484,7 @@ const gigs: AreaText = {
             "Le modifiche alla scaletta mandano alla formazione un’unica notifica con ciò che è stato spostato, aggiunto o tolto.",
           ],
         },
+        { type: "note", tone: "warning", text: "Un altro admin ha annullato il gig mentre lo modificavi? Non viene salvato nulla, il gig resta annullato e quello che hai scritto è ancora lì. Per continuare, prima rimetti il gig (**Rimetti il gig**), poi salva di nuovo." },
         { type: "note", tone: "tip", text: "I gig passati si modificano allo stesso modo. I membri vedono la pagina senza matite e senza **MODIFICA**." },
         { type: "p", text: "Un preventivo apre invece l’editor dei preventivi. Vedi [[create-a-quote]]. Un gig personale apre il suo modulo ([[personal-gigs]])." },
       ],

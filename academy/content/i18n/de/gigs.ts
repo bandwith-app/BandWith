@@ -484,6 +484,7 @@ const gigs: AreaText = {
             "Änderungen an der Setlist schicken der Besetzung eine Mitteilung mit dem, was verschoben, hinzugefügt oder entfernt wurde.",
           ],
         },
+        { type: "note", tone: "warning", text: "Ein anderer Admin hat den Gig abgesagt, während du ihn bearbeitet hast? Nichts wird gespeichert, der Gig bleibt abgesagt, und deine Eingaben sind noch da. Um weiterzumachen, setz den Gig zuerst wieder an (**Gig wieder ansetzen**) und speichere dann noch einmal." },
         { type: "note", tone: "tip", text: "Vergangene Gigs bearbeitest du genauso. Mitglieder sehen die Seite ohne Stifte und ohne **ÄNDERN**." },
         { type: "p", text: "Ein Angebot öffnet stattdessen den Angebotseditor. Siehe [[create-a-quote]]. Ein privater Gig öffnet sein eigenes Formular ([[personal-gigs]])." },
       ],
