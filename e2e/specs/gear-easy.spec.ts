@@ -143,7 +143,7 @@ test('@smoke a kit: find what is there, add what isn’t, without leaving it', a
   await expect(sheet.getByText(app.t('{count} selected', { count: 2 }))).toBeVisible();
   await shot(app, 'gear-13-kit');
   await app.check('A new kit');
-  await sheet.getByRole('button', { name: app.t('Save kit'), exact: true }).click();
+  await sheet.getByRole('button', { name: app.t('Create kit'), exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await expect.poll(async () => (await app.readDb()).gear_kits.some((k) => k.name === 'Club duo')).toBe(true);
 });
