@@ -316,16 +316,18 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
   await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
 });
 
-test('an invitation still to answer never comes over the spot just opened', async ({ app }) => {
-  await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
+test('an invitation still to answer comes up over the page: closed, the spot is lit', async ({ app }) => {
+  const close = app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true });
+  await app.page.removeLocatorHandler(close);
   await seedSpots(app);
   const i = await idsOf(app);
   await app.editDb((db) => { db.notifications = db.seed_notifications; });
   await tapPush(app, withBand(SPOTS.transaction[0].notice(i), i));
+  // The light waits for it, and closing it is not touching the page (contract, notification-spot).
+  await close.waitFor();
+  await app.page.waitForTimeout(3000);
+  await close.click();
   await expectSpot(app, spotOf(app, SPOTS.transaction[0]), 'the spot');
-  await expect(app.page.locator('[data-spotlight]'), 'lit to the end').toHaveCount(0, { timeout: 5000 });
-  await app.page.waitForTimeout(1500);
-  await expect(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), 'no pop-up over what was opened').toHaveCount(0);
 });
 
 test('two taps, the first still loading: only the second is lit, and Back works', async ({ app }) => {
