@@ -241,7 +241,9 @@ export const TellSubsSheet: React.FC<{
                     : notEmailed
                     ? t('We didn’t email {name}. Tell them the rehearsal is off.', { name: deputy.name })
                     : t('{name} has no account. Tell them the rehearsal is off.', { name: deputy.name })
-                  : t('We didn’t email {name}. Send them the change.', { name: deputy.name })
+                  : changeNotEmailed || !deputy.email
+                  ? t('We didn’t email {name}. Send them the change.', { name: deputy.name })
+                  : t('{name} has no account. Send them the change.', { name: deputy.name })
                 : reason === 'back_on'
                 ? t('We didn’t email {name}. Tell them the gig is back on.', { name: deputy.name })
                 : gigs && gigs.length > 1
