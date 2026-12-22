@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -1035,6 +1036,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       setQuickBusy(false);
     }
   };
+  // Opened by a tap (not shown by itself beside the list): the answer to give is lit.
+  const answerScope = detailNotif && detailNotif !== allNotifications[autoIndex ?? -1] && needsAnswer(detailNotif) ? `notice-${detailNotif.id}` : null;
+  useEffect(() => {
+    if (shown && answerScope) askSpot({ kind: 'answer' }, { scope: answerScope });
+  }, [shown, answerScope]);
+  const answerSpot = answerScope ? { ...spotScope(answerScope), ...spot('answer') } : {};
   const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
   const renderDetailCta = () =>
     detailNotif && detailWaiting ? (
@@ -1219,7 +1226,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   {t('Close notifications')}
                 </PillButton>
               ) : (
-                renderDetailCta()
+                <div {...answerSpot}>{renderDetailCta()}</div>
               )}
             </div>
           </div>
@@ -1283,7 +1290,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {/* ═══ CTA BAR ═══ */}
           <div ref={paneBarRef} className="shrink-0 bg-background px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <div className="max-w-xl mx-auto w-full">
-              {renderDetailCta()}
+              <div {...answerSpot}>{renderDetailCta()}</div>
             </div>
           </div>
         </motion.div>

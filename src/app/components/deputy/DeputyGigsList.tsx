@@ -1,4 +1,5 @@
 import React from 'react';
+import { lightSpot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -89,7 +90,8 @@ export const DeputyGigCard: React.FC<{
   const ref = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
-    if (highlight) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // The same light as every other notification's spot.
+    if (highlight && ref.current) lightSpot(ref.current);
   }, [highlight]);
 
   const answered = gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable';
@@ -214,7 +216,6 @@ export const DeputyGigCard: React.FC<{
       className={cn(
         '@container rounded-[24px] p-5 flex flex-col gap-4 min-w-0',
         gig.closed ? 'bg-foreground/[0.05] text-foreground' : 'bg-card text-card-foreground dark:bg-sheet dark:text-sheet-foreground',
-        highlight && 'ring-2 ring-accent',
       )}
     >
       {/* A div, not <header>: the Laptop pose pads every header for the clock. */}

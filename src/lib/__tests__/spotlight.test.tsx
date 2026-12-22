@@ -63,7 +63,7 @@ describe('spotlight', () => {
     await wait(SPOT_GRACE_MS - 500);
     expect(said).toEqual([]);
     await wait(1000);
-    expect(said).toEqual(['This to-do is no longer there.']);
+    expect(said).toEqual(['This task is no longer there.']);
     expect(lit()).toEqual(['To-dosa']);
     await wait(SPOT_WAIT_MS);
     expect(said).toHaveLength(1);

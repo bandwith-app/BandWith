@@ -41,6 +41,7 @@ import {
 import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
+import { spot, useSpotAsk, useSpotLoaded } from '@/lib/spotlight';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
@@ -282,6 +283,17 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     // Event pickers read the roster from the band context: same people there.
     if (data && !quiet) void refreshMembers?.();
   };
+
+  // "Sam joined": their row, whatever tab or search was left here.
+  const memberAsk = useSpotAsk('member');
+  useSpotLoaded('member', !loading && !loadFailed && loadedBand === selectedBand?.id);
+  useEffect(() => {
+    if (!memberAsk) return;
+    setMemberTab('band');
+    setMemberFind('');
+    // On a phone an open person covers the list (a fee typed there asks first).
+    if (detailId) runGuarded(() => setDetailId(null));
+  }, [memberAsk]);
 
   const [pendingRemoval, setPendingRemoval] = useState<BandMember | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -803,6 +815,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       // The whole row opens the person (their button stretches over it, the
                       // "…" menu sits above): owner, 11 Dec, a tap anywhere on a card.
                       data-testid="member-row"
+                      {...spot('member', member.user_id)}
                       className={cn(
                         'relative flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
                         // Tablet shell (a/20): the member open beside the list is the selected row (inverse + check).
@@ -813,6 +826,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     >
                       <button
                         type="button"
+                        data-spot-focus
                         // Another member's row replaces the open page: a changed fee there asks first (213).
                         onClick={() =>
                           runGuarded(() => {

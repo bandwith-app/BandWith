@@ -7641,6 +7641,13 @@ const dict: Dictionary = {
   "This document was deleted, or you can’t manage it anymore.": "Questo documento è stato eliminato, oppure non puoi più gestirlo.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it.": "Non salvato: l’invio non è riuscito e forse questo dispositivo non ha spazio per tenerlo.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it. Keep this open, or copy your text.": "Non salvato: l’invio non è riuscito e forse questo dispositivo non ha spazio per tenerlo. Tieni aperta questa schermata o copia il testo.",
+  "This task is no longer there.": "Questa attività non c’è più.",
+  "This setlist is no longer there.": "Questa scaletta non c’è più.",
+  "This person is no longer in the lineup.": "Questa persona non è più in formazione.",
+  "This person is no longer in the band.": "Questa persona non è più nella band.",
+  "This entry is no longer there.": "Questo movimento non c’è più.",
+  "This file is no longer there.": "Questo file non c’è più.",
+  "What this notification was about is no longer there.": "Quello di cui parlava questa notifica non c’è più.",
 };
 
 export default dict;

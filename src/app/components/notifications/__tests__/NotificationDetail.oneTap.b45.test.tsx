@@ -15,6 +15,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) })
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => lineup.value }));
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
+import { clearSpot } from '@/lib/spotlight';
 
 const invite = {
   id: 'n1', type: 'event_invite', title: 'Gig invitation: Jazz Club Night', body: 'Are you in?',
@@ -88,5 +89,24 @@ describe('298: an answer waiting on this phone shows as sending', () => {
     expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/Can't make it · sends when you’re online/);
     expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Going' })).toBeNull();
+  });
+});
+
+describe('the answer to give is lit (owner, Dec 22)', () => {
+  const lit = () => document.querySelector('[data-spotlight]');
+  afterEach(() => clearSpot());
+  it('an invitation tapped in the list: its two buttons', async () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+    expect(lit()).toBeNull();
+    fireEvent.click(screen.getByText('Gig invitation: Jazz Club Night'));
+    await waitFor(() => expect(lit()?.textContent).toContain('Going'));
+    expect(lit()?.textContent).toContain("Can't make it");
+    expect(document.activeElement).toBe(lit());
+  });
+  it('one that only informs: nothing is lit', async () => {
+    const info = { ...invite, id: 'n9', type: 'event_update', title: 'You can play again', data: { kind: 'lineup_removed' } };
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={info} notifications={[]} calendarEvents={[]} />);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(lit()).toBeNull();
   });
 });

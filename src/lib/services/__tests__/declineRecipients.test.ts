@@ -39,7 +39,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: (table: string) => chain(table) }, getSafeUser: async () => ({ data: { user: null } }) };
 });
 
-import { notifyAdminsOfAnswer, notifyMemberDeclined, notifyMemberDroppedOut } from '../notifications';
+import { notifyAdminsOfAnswer, notifyMemberDeclined, notifyMemberDroppedOut, notifyMemberNote } from '../notifications';
 
 beforeEach(() => { db.saved = []; });
 
@@ -92,5 +92,17 @@ describe('an answer told more than once', () => {
     await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed', { answerRequest: 'req-1' });
     await notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed', { answerRequest: 'req-9' });
     expect(db.saved).toHaveLength(2);
+  });
+});
+
+describe('the notice says who answered, so their row can be lit (owner, Dec 22)', () => {
+  it.each([
+    ['a yes', () => notifyAdminsOfAnswer('band-1', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed')],
+    ["can't make it", () => notifyMemberDeclined('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol')],
+    ['dropped out', () => notifyMemberDroppedOut('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol')],
+    ['a note', () => notifyMemberNote('band-1', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol', 'confirmed', 'Late by 10')],
+  ])('%s', async (_, send) => {
+    expect((await send()).error).toBeNull();
+    expect(db.saved[0].data).toMatchObject({ event_id: 'ev-1', member_name: 'Carol', member_user_id: 'carol' });
   });
 });
