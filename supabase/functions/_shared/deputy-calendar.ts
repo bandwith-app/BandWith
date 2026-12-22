@@ -280,6 +280,8 @@ export interface DeputyFeedGig {
   venue_city: string | null;
   venue_address: string | null;
   updated_at: string | null;
+  /** A repeating rehearsal (291): event_date is its first date. */
+  recurrence?: unknown;
 }
 
 /**
@@ -297,26 +299,26 @@ export function deputyFeedCalendar(
   const mine = (g: DeputyFeedGig) => g.mine ?? (!!g.token && g.token === opts.token);
   const events = (feed.gigs ?? [])
     .filter((g) => g.event_date && (!opts.one || mine(g)))
-    .map((g) =>
-      gigEvent(
-        {
-          title: g.event_title || labels.gig || "Gig",
-          bandName: band,
-          date: g.event_date as string,
-          loadIn: g.load_in_time,
-          soundcheck: g.soundcheck_time,
-          start: g.start_time,
-          end: g.end_time,
-          venue: g.venue_name,
-          city: g.venue_city,
-          address: g.venue_address,
-          role: g.role,
-        },
-        labels,
-        `deputy-${g.id}`,
-        { updatedAt: g.updated_at, cancelled: g.cancelled, now: opts.now },
-      )
-    );
+    .map((g) => {
+      const entry: DeputyGig = {
+        title: g.event_title || labels.gig || "Gig",
+        bandName: band,
+        date: g.event_date as string,
+        loadIn: g.load_in_time,
+        soundcheck: g.soundcheck_time,
+        start: g.start_time,
+        end: g.end_time,
+        venue: g.venue_name,
+        city: g.venue_city,
+        address: g.venue_address,
+        role: g.role,
+      };
+      // As the member's feed writes a series: its rule, skipped dates out.
+      const rrule = recurrenceRule(g.recurrence, g.event_date, { timed: !gigWindow(entry).allDay });
+      return gigEvent(entry, labels, `deputy-${g.id}`, {
+        updatedAt: g.updated_at, cancelled: g.cancelled, rrule, exdates: skipDates(g.recurrence), now: opts.now,
+      });
+    });
   return calendarFile(events, `${band} · BandWith`);
 }
 
