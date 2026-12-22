@@ -312,7 +312,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     } else {
       onShowToast?.(t('This proposal is no longer pending.'), 'info');
     }
-    onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
+    // No longer pending: another admin may have published it, and then my vote is still asked for.
+    if (declined) onPollReadRef.current?.(poll.id, null);
+    else void loadPoll({ silent: true });
     onPollUpdated?.();
     onClose();
   };

@@ -21,6 +21,7 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/rehearsalPolls')>()),
   getRehearsalPoll: vi.fn(async () => ({ data: svc.poll, error: null })),
+  declineProposal: vi.fn(async () => ({ declined: false, error: null })),
   deletePoll: vi.fn(async () => ({ error: svc.deleteError })),
   markPollUnavailable: vi.fn(async () => ({ stored: !svc.noneError, error: svc.noneError })),
   setPollVote: vi.fn(async () => ({ error: null })),
@@ -29,7 +30,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 import type { Notification } from '@/lib/services/notifications';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { settledPollNoticeIds } from '@/lib/pollAsks';
-import { deletePoll, getRehearsalPoll, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
+import { declineProposal, deletePoll, getRehearsalPoll, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
 import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
@@ -227,6 +228,22 @@ describe('the notification that asked for the vote', () => {
     render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
     await act(async () => {});
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('Decline on a proposal another admin has just published: my vote is still asked for', async () => {
+    svc.poll = { ...unanswered(), status: 'proposed' };
+    const read = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={() => true} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    svc.poll = unanswered();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Decline/ })[0]);
+    await act(async () => {});
+    const send = screen.getAllByRole('button', { name: /^Decline/ });
+    fireEvent.click(send[send.length - 1]);
+    await act(async () => {});
+    expect(vi.mocked(declineProposal)).toHaveBeenCalled();
+    expect(read.mock.calls.length).toBeGreaterThan(1);
+    expect(settledBy(read)).toEqual([]);
   });
 
   it('a date tapped on and off again: nothing voted, so it still asks', async () => {
