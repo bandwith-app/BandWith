@@ -587,7 +587,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       const code = (publishErr as { code?: string }).code;
       setPublishError(
         code === 'poll_notify_failed'
-          ? { message: t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
+          ? { message: (publishErr as { subs?: boolean }).subs ? publishErr.message : t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
           : {
               // Another admin got there first: that message is written for people.
               message: code === POLL_ALREADY_PUBLISHED ? publishErr.message : userMessage(publishErr, t('Failed to publish poll.')),

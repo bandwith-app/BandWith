@@ -41,6 +41,23 @@ export function clock(hhmm: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
+export interface RehearsalEventState {
+  status?: string | null;
+  event_date?: string | null;
+  date?: string | null;
+  is_recurring?: boolean | null;
+  recurrence_rule?: { until?: string | null } | null;
+}
+
+/** Cancelled, or over, while the email waited: nothing to send. A day of slack for time zones. */
+export function rehearsalOff(event: RehearsalEventState | null | undefined, now: Date = new Date()): boolean {
+  if (!event) return true;
+  if (String(event.status ?? "").toLowerCase() === "cancelled") return true;
+  const last = event.is_recurring ? event.recurrence_rule?.until : event.event_date ?? event.date;
+  if (!last) return false;
+  return String(last).slice(0, 10) < new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+}
+
 const clean = (value: unknown): string => String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 120);
 
 /**

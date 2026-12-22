@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { subRehearsalEmail, shortDay, clock, type RehearsalEmailRow } from '../../../supabase/functions/_shared/sub-rehearsal';
+import { rehearsalOff, subRehearsalEmail, shortDay, clock, type RehearsalEmailRow } from '../../../supabase/functions/_shared/sub-rehearsal';
 import { renderEmail } from '../../../supabase/functions/_shared/email-templates';
 
 /** 191: the one email 291 sends a sub with no account: asked to a rehearsal (292's outbox, kind 'rehearsal'). */
@@ -63,5 +63,20 @@ describe('sub rehearsal email', () => {
   it('never mentions beta, waitlist or a device brand', () => {
     const e = subRehearsalEmail(row, APP, 'abc')!;
     expect(Object.values(e.vars).join(' ')).not.toMatch(/beta|waitlist|iphone|android/i);
+  });
+});
+
+describe('a rehearsal email that waited (#743, low 10)', () => {
+  const now = new Date('2027-01-10T12:00:00Z');
+  it('is not sent once the rehearsal is cancelled, over or gone', () => {
+    expect(rehearsalOff(null, now)).toBe(true);
+    expect(rehearsalOff({ status: 'cancelled', event_date: '2027-02-01' }, now)).toBe(true);
+    expect(rehearsalOff({ event_date: '2027-01-08' }, now)).toBe(true);
+    expect(rehearsalOff({ event_date: '2026-10-01', is_recurring: true, recurrence_rule: { until: '2027-01-01' } }, now)).toBe(true);
+  });
+  it('is sent for a date still to come, today, or a series going on', () => {
+    expect(rehearsalOff({ status: 'rehearsal', event_date: '2027-01-12' }, now)).toBe(false);
+    expect(rehearsalOff({ event_date: '2027-01-10' }, now)).toBe(false);
+    expect(rehearsalOff({ event_date: '2026-10-01', is_recurring: true, recurrence_rule: {} }, now)).toBe(false);
   });
 });

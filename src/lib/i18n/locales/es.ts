@@ -7403,6 +7403,7 @@ const dict: Dictionary = {
   "Ask {name}": "Preguntar a {name}",
   "Ask": "Preguntar",
   "subs not asked": "sustitutos sin avisar",
+  "You can also ask them later from the rehearsal’s page.": "También puedes invitarlos más tarde desde la página del ensayo.",
 };
 
 export default dict;

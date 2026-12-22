@@ -145,7 +145,10 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
           <span className="bw-label-sm text-muted-foreground">{t('Subs')}</span>
           {subsFailed ? (
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="bw-body-sm text-muted-foreground">{t('Couldn’t load the gig’s subs.')}</p>
+              <p className="bw-body-sm text-muted-foreground">
+                {t('Couldn’t load the gig’s subs.')}
+                {!askAll && ` ${t('You can also ask them later from the rehearsal’s page.')}`}
+              </p>
               <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => setSubsTick((n) => n + 1)}>
                 {t('Try again')}
               </PillButton>

@@ -68,6 +68,7 @@ import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { recentRehearsalPlaces, type PlaceSourceEvent } from '@/lib/rehearsalPlaces';
 import { FitText, FIT } from '@/app/components/bw/FitText';
+import { listGigSubsForRehearsal } from '@/lib/services/rehearsalSubs';
 
 interface TaskTemplateDB {
   id: string;
@@ -75,6 +76,12 @@ interface TaskTemplateDB {
   category: string;
   tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
 }
+
+/** The gig's booked subs, when the picker had not read them yet; none if they can't be read now. */
+const bookedSubIds = async (gigId: string): Promise<string[]> => {
+  const read = listGigSubsForRehearsal(gigId).then(({ data, error }) => (error ? [] : data.map((s) => s.deputy_id)));
+  return Promise.race([read, new Promise<string[]>((done) => setTimeout(() => done([]), 4000))]).catch(() => []);
+};
 
 /** The series' end: as picked, else 3 months from its first date (owner request Dec 15). */
 const seriesEndOf = (d: { date: string; seriesEnd?: SeriesEnd }): SeriesEnd => d.seriesEnd ?? defaultSeriesEnd(d.date || '');
@@ -680,7 +687,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
       // 189: the gig it is for and the subs to ask (none when no gig).
       forEventId: isEditing ? undefined : data.forEventId,
-      subIds: !isEditing && data.forEventId ? (data.subIds ?? []) : [],
+      // Unset: the gig's subs were not read yet (every booked sub): read now.
+      subIds: !isEditing && data.forEventId ? (data.subIds ?? (await bookedSubIds(data.forEventId))) : [],
       ...(isEditing && editingEvent ? {
         _editing: true,
         _editingEventId: editingEvent.eventId,

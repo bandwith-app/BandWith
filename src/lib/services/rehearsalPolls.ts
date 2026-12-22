@@ -802,7 +802,7 @@ export const createOrPublishAdminPoll = async ({
       const { error: linkErr } = await linkPollToGig(activePollId, forEventId);
       if (linkErr) {
         console.warn('Failed to link the poll to its gig:', linkErr);
-        return { data: { id: activePollId } as RehearsalPoll, error: Object.assign(new Error(t('The poll is published, but the gig’s subs were not asked. Try again.')), { code: 'poll_notify_failed' }) };
+        return { data: { id: activePollId } as RehearsalPoll, error: Object.assign(new Error(t('The poll is published, but the gig’s subs were not asked. Try again.')), { code: 'poll_notify_failed', subs: true }) };
       }
     }
 

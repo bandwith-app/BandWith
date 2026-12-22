@@ -208,3 +208,41 @@ test('284: a date restored later, the sub who was told it was off is listed to h
   await app.check('restored date: who to tell');
   await shot(app, '284-back');
 });
+
+test('a rehearsal deleted: the sub we could not email is listed with the message, before it goes (#743) @smoke', async ({ app }) => {
+  await app.editDb((db) => {
+    const rows = db as Record<string, Record<string, unknown>[]>;
+    const ev = rows.events.find((e) => e.title === SEED.rehearsalTomorrow)!;
+    const noa = rows.band_deputies.find((d) => d.name === 'Noa B.')!;
+    rows.deputy_requests.push({ ...rows.deputy_requests[0], id: '100005dc-0000-4000-8000-000000002298', event_id: ev.id, deputy_id: noa.id, deputy_name: 'Noa B.', role: 'Drums', token: '8'.repeat(64), status: 'available' });
+  });
+  await openEvent(app, SEED.rehearsalTomorrow);
+  await eventOption(app, 'Delete this rehearsal');
+  const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('{name} has no account. Tell them the rehearsal is off.', { name: 'Noa B.' }) });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+  await app.check('rehearsal deleted: who to tell');
+  await shot(app, '743-delete-tell');
+  await sheet.getByRole('button', { name: app.t('Confirm delete') }).click();
+  await app.settle();
+  const db = await app.readDb();
+  expect((db.events as Record<string, unknown>[]).some((e) => e.title === SEED.rehearsalTomorrow)).toBe(false);
+});
+
+test('a rehearsal for a gig: an admin asks the booked sub who is not asked yet (#743) @smoke', async ({ app }) => {
+  await app.editDb((db) => {
+    const rows = db as Record<string, Record<string, unknown>[]>;
+    const ev = rows.events.find((e) => e.title === SEED.rehearsalTomorrow)!;
+    rows.deputy_requests = rows.deputy_requests.filter((r) => r.event_id !== ev.id);
+  });
+  await openEvent(app, SEED.rehearsalTomorrow);
+  const section = eventDetail(app).getByRole('region', { name: app.t('Subs for this rehearsal') });
+  await section.scrollIntoViewIfNeeded();
+  const ask = section.getByRole('button', { name: app.t('Ask {name}', { name: 'Ivo M.' }) });
+  await expect(ask).toBeVisible();
+  await app.check('rehearsal: ask the gig’s subs');
+  await shot(app, '743-ask');
+  await ask.click();
+  await app.settle();
+  await expect(section).toHaveCount(0);
+});

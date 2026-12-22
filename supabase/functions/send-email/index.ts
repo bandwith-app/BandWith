@@ -32,7 +32,7 @@ import {
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
-import { subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
+import { rehearsalOff, subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
 import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
 import { isOutboxId, subNoticeRequestIds, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
 import {
@@ -1123,12 +1123,20 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
   if (!row?.id) return json({ success: true, skipped: "not to be sent" });
   try {
     const requestId = String(row.payload?.rehearsal_request_id ?? "");
-    const { data: req, error: reqError } = await admin.from("deputy_requests").select("token, status").eq("id", requestId).maybeSingle();
+    const { data: req, error: reqError } = await admin.from("deputy_requests").select("token, status, event_id").eq("id", requestId).maybeSingle();
     if (reqError) throw new HttpError(500, "Could not read the rehearsal");
     // The rehearsal was removed meanwhile: nothing to ask; settle the row.
     if (!req || req.status === "cancelled") {
       await admin.rpc("bw_sub_email_sent", { p_id: id });
       return json({ success: true, skipped: "rehearsal gone" });
+    }
+    // Cancelled or past while it waited for a retry.
+    const { data: ev, error: evError } = await admin.from("events")
+      .select("status, event_date, date, is_recurring, recurrence_rule").eq("id", req.event_id).maybeSingle();
+    if (evError) throw new HttpError(500, "Could not read the rehearsal");
+    if (rehearsalOff(ev)) {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "rehearsal off" });
     }
     // The poll closed in the two minutes it waited: nothing to say.
     let pollDates: string[] = [];
