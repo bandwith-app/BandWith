@@ -5,8 +5,9 @@ import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-libra
 // Dec 21 (compared with the drawing of 60): a repertoire that couldn't be read said
 // "No songs in library" and offered "Add first song", next to the error.
 
+const band = vi.hoisted(() => ({ now: { id: 'band-1', name: 'Hudson Line' } }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
+  useBand: () => ({ selectedBand: band.now, isAdmin: true }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -23,6 +24,9 @@ vi.mock('@/lib/services/songs', () => ({
   replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
 }));
 
+const kept = vi.hoisted(() => ({ keep: vi.fn(async () => {}) }));
+vi.mock('@/lib/offline/repertoire', async (orig) => ({ ...(await orig<object>()), keepRepertoire: kept.keep, readRepertoire: vi.fn(async () => null) }));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -33,7 +37,10 @@ import { SetlistManagerView } from '../SetlistManagerView';
 
 const refused = { data: null, error: { code: 'XX000', message: 'boom' } };
 const song = { id: 'song-a', band_id: 'band-1', title: 'Harbor Song', artist: 'Trad.', duration_seconds: 200, status: 'ready', genre: null };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  band.now = { id: 'band-1', name: 'Hudson Line' };
+});
 
 describe('SetlistManagerView: the repertoire could not be read', () => {
   it('says so once, with Try again, never "No songs" or "No setlists", and no count of 0', async () => {
@@ -68,5 +75,70 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /^setlists/i })));
     expect(screen.getByText('Rooftop Session')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('only the setlists failed, and fail again on Try again: still not "No setlists yet"', async () => {
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue(refused);
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    // Nor "1 song · 0 setlists" under the title.
+    expect(document.body.textContent).not.toMatch(/0 setlists/);
+    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
+    const asked = svc.getSetlists.mock.calls.length;
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(svc.getSetlists.mock.calls.length).toBe(asked + 1));
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your songs and setlists');
+    expect(screen.queryByText('No setlists yet')).toBeNull();
+  });
+
+  it('another band whose repertoire fails never shows the first band’s songs', async () => {
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    svc.getSongs.mockResolvedValue(refused);
+    svc.getSetlists.mockResolvedValue(refused);
+    band.now = { id: 'band-2', name: 'Pier Six' };
+    rerender(<SetlistManagerView onClose={() => {}} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your songs and setlists');
+    expect(screen.queryByText('Harbor Song')).toBeNull();
+  });
+
+  it('after that failure, Try again reads the new band', async () => {
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    svc.getSongs.mockResolvedValue(refused);
+    svc.getSetlists.mockResolvedValue(refused);
+    band.now = { id: 'band-2', name: 'Pier Six' };
+    rerender(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByRole('alert');
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('there and back between two bands: the copy kept for offline is never written empty', async () => {
+    kept.keep.mockClear();
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    svc.getSongs.mockResolvedValue(refused);
+    svc.getSetlists.mockResolvedValue(refused);
+    band.now = { id: 'band-2', name: 'Pier Six' };
+    rerender(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByRole('alert');
+    band.now = { id: 'band-1', name: 'Hudson Line' };
+    rerender(<SetlistManagerView onClose={() => {}} />);
+    // Back on the first band, whose read fails too: said, not an empty list.
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your songs and setlists');
+    expect(screen.queryByText('No songs in library')).toBeNull();
+    expect(kept.keep).toHaveBeenCalled();
+    for (const [, , copy] of kept.keep.mock.calls as unknown as [string, string, { songs: unknown[] }][]) expect(copy.songs).toHaveLength(1);
   });
 });

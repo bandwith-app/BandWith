@@ -169,6 +169,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
   useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
+  // "Ask an admin" on a refused change (219): already in Members, so back to the list, where the admins are.
+  useEffect(() => {
+    const onNavigate = (e: Event) => {
+      if ((e as CustomEvent<{ screen?: string }>).detail?.screen !== 'bandMembers') return;
+      runGuarded(() => {
+        setDetailId(null);
+        setMemberAlert(null);
+      });
+    };
+    window.addEventListener('push-navigate', onNavigate);
+    return () => window.removeEventListener('push-navigate', onNavigate);
+  }, []);
   const [members, setMembers] = useState<BandMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
@@ -1022,7 +1034,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                // "Marta is already in this band" was about the text before (207).
+                setError(null);
+                setErrorAction(null);
+              }}
               placeholder={t('Name or email address…')}
               autoComplete="off"
               className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg placeholder:text-black/40"

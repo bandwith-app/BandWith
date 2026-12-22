@@ -57,6 +57,17 @@ test('@smoke 60: a suggestion whose song didn’t load says so, not "no longer i
   await expect(box).toHaveCount(0);
 });
 
+test('@smoke 60: a repertoire that didn’t load says so, not "No songs in library"', async ({ app }) => {
+  await setReadFaults(app, { songs: 'fail', setlists: 'fail' });
+  await openHubPage(app, 'Songs & setlists');
+  const box = loadFailed(app, 'Could not load your songs and setlists');
+  await expect(box).toBeVisible();
+  await expect(button(app, 'Try again', box)).toBeVisible();
+  await expect(app.page.getByText(app.t('No songs in library'))).toHaveCount(0);
+  await expect(button(app, 'Add first song')).toHaveCount(0);
+  await shot(app, '60-repertoire-not-loaded');
+});
+
 test('@smoke 94: a changed lineup asks before the tab bar (or a tap outside) takes it', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await sectionEdit(app, 'LINEUP').click();
@@ -226,6 +237,7 @@ test('@smoke 207: inviting someone already in the band is a plain sentence', asy
   await expect(error).toBeVisible();
   await expect(sheet.getByRole('button', { name: app.t('See {name}', { name: 'Marta' }) })).toBeVisible();
   await expect(app.page.getByText(/non-2xx|Edge Function/i)).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: app.t('Invite {name}', { name: 'marta@example.com' }) })).toHaveCount(0);
   await show(app, error);
   await shot(app, '207-already-in-band');
 });
@@ -297,6 +309,7 @@ test('@smoke 219: a save the server no longer allows says so, not "Saved"', asyn
   await button(app, 'Save', form).click();
   const error = actionError(app, app.t('Not saved: you’re not an admin anymore.'), form);
   await expect(error).toBeVisible();
+  await expect(button(app, 'Ask an admin', error)).toBeVisible();
   await expect(toast(app, /^Saved$/)).toHaveCount(0);
   await show(app, error);
   await shot(app, '219-not-admin-anymore');
@@ -345,6 +358,9 @@ test('@smoke 243: with Live playing, leaving by the list beside it (or Back) ask
 test('@smoke 243: during the count-in the "Leave Live?" question is on top', async ({ app }) => {
   await countInOnLive(app, { bpm: 40, count_in_bars: 2 });
   await leaveLiveAsks(app);
+  // The count was still on: the question was really over it.
+  await expect(app.page.getByTestId('countin-number').first()).toBeAttached();
+  await shot(app, '243-leave-live-count-in');
 });
 
 test('@smoke 249: rehearsal notes that didn’t load are not "No notes yet"', async ({ app }) => {
@@ -545,6 +561,7 @@ test('@smoke 313: kits whose gear didn’t load are not "0 items"', async ({ app
   await expect(box).toBeVisible();
   await expect(button(app, 'Try again', box)).toBeVisible();
   await expect(app.page.getByText(/0\/0/).filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Items'))}\\W*0`) })).toHaveCount(0);
   await shot(app, '313-kits-gear-failed');
 });
 

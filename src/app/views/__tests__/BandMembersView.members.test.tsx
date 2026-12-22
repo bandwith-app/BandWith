@@ -157,6 +157,9 @@ describe('member writes refused or failed (211, 219)', () => {
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).getByRole('button', { name: 'Make admin' })).toBeTruthy();
     expect(within(page).queryByRole('button', { name: 'Make member' })).toBeNull();
+    // Ask an admin: back to the list, where the admins are.
+    fireEvent.click(within(alert).getByRole('button', { name: 'Ask an admin' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Marta Diaz' })).toBeNull());
   });
 
   it('Make admin failing: in the open page, stays, Try again works', async () => {
@@ -212,7 +215,14 @@ describe('inviting someone already in the band (207)', () => {
     expect(screen.queryByText(/Not on BandWith yet/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Invite marta/i })).toBeNull();
     expect(alert.textContent).not.toMatch(/Edge Function|non-2xx/);
-    fireEvent.click(within(alert).getByRole('button', { name: 'See Marta' }));
+    // Someone else typed: the message about Marta goes and they can be invited.
+    const search = screen.getByPlaceholderText('Name or email address…');
+    fireEvent.change(search, { target: { value: 'dana@example.com' } });
+    expect(await screen.findByRole('button', { name: 'Invite dana@example.com' })).toBeTruthy();
+    expect(screen.queryByText(/already in this band/)).toBeNull();
+    fireEvent.change(search, { target: { value: 'marta@example.com' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite marta@example.com' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See Marta' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy());
   });
 });

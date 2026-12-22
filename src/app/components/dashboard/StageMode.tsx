@@ -1998,7 +1998,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         onClose={stayInLive}
         title={t('Stop the band’s audio?')}
         tone="light"
-        zIndex={190}
+        zIndex={188}
         footer={
           <div className="flex flex-col gap-2">
             <PillButton onClick={stayInLive}>{t('Stay in Live')}</PillButton>
@@ -2018,8 +2018,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         cancelLabel={t('Stay')}
         onConfirm={leaveLive}
         onCancel={stayInLive}
-        // Over the count-in's full screen (186), which hid it (243).
-        zIndex={190}
+        // Over the count-in's full screen (186), which hid it (243); under 190, where Back would no longer be the sheet's.
+        zIndex={188}
       />
       {regiaFull && live && (
         <StageRegiaFull

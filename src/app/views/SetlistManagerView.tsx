@@ -251,6 +251,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** The setlist couldn't be read: saving would wipe its songs, so it is blocked. */
   /** What couldn't be read for this band, with no copy to show instead: said in the list's place (60). */
   const [notRead, setNotRead] = useState<{ bandId: string; songs: boolean; setlists: boolean } | null>(null);
+  /** The band each list on screen belongs to (read from the server, or the copy kept here). */
+  const listOf = useRef<{ songs?: string; setlists?: string }>({});
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
   /** The setlist as loaded (name, songs, sets), to tell unsaved edits apart. */
   const [editorBaseline, setEditorBaseline] = useState<string | null>(null);
@@ -329,6 +331,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const bandId = selectedBand?.id;
     if (!bandId) return;
     setLoading(true);
+    // Another band's lists never stay on screen while, or after, this one's fail to load.
+    if ([listOf.current.songs, listOf.current.setlists].some((of) => of && of !== bandId)) {
+      listOf.current = {};
+      setSongs([]);
+      setSetlists([]);
+      // Or the emptied lists would be kept as that band's offline copy.
+      setSongsFor(null);
+      setFresh(null);
+    }
 
     const asked = Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
     // The copy kept on this device first: no signal, or a weak one, and the
@@ -340,6 +351,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (kept && !answered && here()) {
       setSongs(kept.songs);
       setSetlists(kept.setlists);
+      listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
     const [songsRes, setlistsRes] = await asked;
@@ -348,15 +360,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (songsRes.data) {
       setSongs(songsRes.data);
       setSongsFor(bandId);
+      listOf.current.songs = bandId;
     }
-    if (setlistsRes.data) setSetlists(setlistsRes.data);
+    if (setlistsRes.data) {
+      setSetlists(setlistsRes.data);
+      listOf.current.setlists = bandId;
+    }
     if (songsRes.data && setlistsRes.data) setFresh({ bandId, at: Date.now() });
-    const failure = songsRes.error || setlistsRes.error;
-    const onScreen = !!kept || songsFor === bandId;
-    setNotRead(failure && !onScreen ? { bandId, songs: !songsRes.data, setlists: !setlistsRes.data } : null);
-    // Offline with the kept copy on screen: the app already says it is offline.
-    if (failure && onScreen && !isOfflineError(failure)) {
-      setNotice({ text: errorText(failure, t('Could not load your songs and setlists')), error: true });
+    const missing = { songs: !songsRes.data && listOf.current.songs !== bandId, setlists: !setlistsRes.data && listOf.current.setlists !== bandId };
+    setNotRead(missing.songs || missing.setlists ? { bandId, ...missing } : null);
+    // A list still on screen is an older one: said above it. Offline, the app already says so.
+    const older = (missing.songs ? null : songsRes.error) || (missing.setlists ? null : setlistsRes.error);
+    if (older && !isOfflineError(older)) {
+      setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true });
     }
     setLoading(false);
   };
@@ -651,8 +667,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
-  const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs && songs.length === 0;
-  const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists && setlists.length === 0;
+  const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs;
+  const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists;
+  const listNotRead = viewMode === 'songs' ? songsNotRead : setlistsNotRead;
   const repCta = !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
   const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1091,7 +1108,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const formatClock = (seconds?: number) => (seconds ? formatDuration(seconds) : '—');
 
   const laptop = useLaptopPose();
-  const repertoireCard = !loading && (songs.length > 0 || setlists.length > 0) ? (
+  const repertoireCard = !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -1139,7 +1156,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   ) : null;
 
   const repertoireLine =
-    !loading && (songs.length > 0 || setlists.length > 0)
+    // Totals only when both lists were read ("0 setlists" beside a list that failed).
+    !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0)
       ? [
           stats.totalSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: stats.totalSongs }),
           stats.totalSetlists === 1 ? t('1 setlist') : t('{count} setlists', { count: stats.totalSetlists }),
@@ -1249,9 +1267,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
             {/* List */}
-            {(viewMode === 'songs' ? songsNotRead : setlistsNotRead) ? (
-              <LoadFailed message={t('Could not load your songs and setlists')} onRetry={fetchData} />
-            ) : viewMode === 'songs' ? (
+            {/* What waits on this phone (317) still shows under it. */}
+            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={fetchData} />}
+            {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 ? (
                 <Card className="items-center text-center py-10 gap-4">
                   <Music2 className="w-10 h-10 text-muted-foreground" />
