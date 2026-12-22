@@ -38,8 +38,8 @@ export interface QueuedSetlist {
   clientId?: string;
   /** Titles and artists by song id, for a form opened on the gig while it waits. Never sent. */
   names?: Record<string, { title: string; artist?: string }>;
-  /** Changed while the gig waited: the songs it was made with (they may be on the server already). */
-  earlier?: QueuedSetlist['songs'];
+  /** Changed while the gig waited: the songs it had before, each version (one may be on the server already). */
+  earlier?: QueuedSetlist['songs'][];
 }
 
 export interface QueuedTasks { drafts: EventTaskDraft[]; originalIds: string[]; eventDate: string | null }
@@ -301,6 +301,17 @@ const completeEarlierSetlist = async (setlist: QueuedSetlist): Promise<boolean> 
   return true;
 };
 
+/** Its own setlist, put there by an earlier try: written over whichever version of it is there (final audit H4). */
+const saveOverOwn = async (id: string, songs: { song_id: string; set_number: number }[], versions: QueuedSetlist['songs'][]) => {
+  for (let i = versions.length - 1; i >= 0; i--) {
+    try {
+      return await saveExistingGigSetlist(id, songs, { id, songs: versions[i] });
+    } catch (err) {
+      if (i === 0 || !(err instanceof SetlistConflictError)) throw err;
+    }
+  }
+};
+
 const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: string | null): Promise<void> => {
   const { data: ev, error: readErr } = await supabase.from('events').select('setlist_id').eq('id', eventId).maybeSingle();
   if (readErr) throw readErr;
@@ -316,8 +327,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     // Songs and count in one transaction (188); the setlist keeps its name.
     const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
     try {
-      // Made by an earlier try, then changed while the rest of the gig waited (final audit H4).
-      await saveExistingGigSetlist(existingId, songs, own ? { id: existingId, songs: setlist.earlier! } : setlist.loaded);
+      await (own ? saveOverOwn(existingId, songs, setlist.earlier!) : saveExistingGigSetlist(existingId, songs, setlist.loaded));
     } catch (err) {
       // Someone else's setlist meanwhile: not written over it, and never
       // thrown away: kept in the refused list (Settings › Offline & live)
@@ -356,7 +366,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const setlistId = madeBefore ? setlist.clientId : sl?.id;
   if (!setlistId) return;
   if (madeBefore && setlist.earlier) {
-    await saveExistingGigSetlist(setlistId, setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number })), { id: setlistId, songs: setlist.earlier });
+    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number })), setlist.earlier);
   }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
@@ -529,8 +539,8 @@ const mergeTasks = (first: QueuedTasks, later: QueuedTasks): QueuedTasks => {
     const was = d.id ? waiting.get(d.id) : undefined;
     if (!was) return d;
     const { id, ...given } = d;
-    // What the form does not know (undefined) stays as it was.
-    return { ...was, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)), clientId: id } as EventTaskDraft;
+    // What the form does not know (undefined, its notes: null) stays as it was.
+    return { ...was, ...Object.fromEntries(Object.entries(given).filter(([k, v]) => v !== undefined && !(k === 'notes' && v === null))), clientId: id } as EventTaskDraft;
   });
   const again = new Set(edited.map((d) => d.clientId));
   const drafts = [...first.drafts.filter((d) => !d.clientId || (!shown.has(d.clientId) && !again.has(d.clientId))), ...edited];
@@ -553,7 +563,7 @@ const mergeSetlist = (first: QueuedSetlist, later: QueuedSetlist): QueuedSetlist
     songs: songs.map((s, position) => ({ ...s, position })),
     ...(songs.length === 0 ? { cleared: true } : {}),
     ...(first.names || later.names ? { names: { ...first.names, ...later.names } } : {}),
-    earlier: first.earlier ?? first.songs,
+    earlier: [...(first.earlier ?? []), first.songs],
   };
 };
 

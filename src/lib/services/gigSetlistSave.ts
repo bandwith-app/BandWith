@@ -53,7 +53,8 @@ export async function saveExistingGigSetlist(
   const res = await replaceSetlistSongs(setlistId, songs, { expected: { songs: loaded.songs } });
   if (res.error) throw res.error;
   // Exactly this already: an earlier send of it went in and its answer was lost (final audit M2).
-  if (res.conflict && sameSongs(res.conflict.songs ?? [], songs)) return [];
+  // Changed from what was loaded, as far as anyone is told.
+  if (res.conflict && sameSongs(res.conflict.songs ?? [], songs)) return loaded.songs;
   if (res.conflict) throw new SetlistConflictError((res.conflict.songs?.length ?? 0) > 0);
   return res.previous ?? [];
 }

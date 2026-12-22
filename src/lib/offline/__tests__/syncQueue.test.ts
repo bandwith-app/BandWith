@@ -86,7 +86,7 @@ describe('fix 1: updates to offline-created events', () => {
   });
 
   // Stored apart since the final audit's H1: a create found on the server already still has its edits to send.
-  it('a create that fails: sent with its edit in it, both stay queued, apart', async () => {
+  it('a create that fails: sent, and kept, with its edit in it', async () => {
     mocks.createEvent.mockResolvedValue({ data: null, error: pgError('23514', 'check violation') });
     await enqueueOfflineCreate('offline_ev_1', { title: 'Old title' });
     await q.enqueueMutation('update_event', { eventId: 'offline_ev_1', updates: { title: 'New title' } });
@@ -95,8 +95,10 @@ describe('fix 1: updates to offline-created events', () => {
 
     const queue = stored();
     expect(mocks.createEvent.mock.calls[0][0].title).toBe('New title');
-    expect(queue.map((m: any) => m.type)).toEqual(['create_event', 'update_event']);
-    expect(queue[0].payload.eventData.title).toBe('Old title');
+    expect(queue.map((m: any) => m.type)).toEqual(['create_event']);
+    expect(queue[0].payload.eventData.title).toBe('New title');
+    // The server answered no: it isn't there, and a later edit goes in it again.
+    expect(queue[0].payload.sent).toBeUndefined();
     expect(queue[0].retryCount).toBe(1);
   });
 
@@ -430,10 +432,10 @@ describe('fix 5: user scoping', () => {
   // Final audit L9: one entry of someone else's threw away the whole queue.
   it('a mixed queue: each account gets its own, what names nobody is not sent as anyone’s', async () => {
     const gig = (id: string, owner?: string) => ({ id, type: 'create_event', timestamp: 1, retryCount: 0, payload: { eventData: { id, ...(owner ? { created_by: owner } : {}) } } });
-    localStorage.setItem('bw:offline_queue:anonymous', JSON.stringify([gig('mine', 'user_f'), gig('theirs', 'user_g'), gig('whose')]));
+    localStorage.setItem('bw:offline_queue:anonymous', JSON.stringify([gig('offline_ev_mine', 'user_f'), gig('theirs', 'user_g'), gig('whose'), { id: 'e1', type: 'update_event', timestamp: 2, retryCount: 0, payload: { eventId: 'offline_ev_mine', updates: { title: 'Loft' } } }]));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     q.setOfflineQueueUser('user_f');
-    expect((await q.getPendingMutations()).map((m) => m.id)).toEqual(['mine']);
+    expect((await q.getPendingMutations()).map((m) => m.id)).toEqual(['offline_ev_mine', 'e1']);
     expect(JSON.parse(localStorage.getItem('bw:offline_queue:user_g')!).map((m: any) => m.id)).toEqual(['theirs']);
     expect(localStorage.getItem('bw:offline_queue:anonymous')).toBeNull();
     warn.mockRestore();

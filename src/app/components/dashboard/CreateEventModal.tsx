@@ -945,8 +945,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       const none = () => {
         if (!cancelled) setSetlistLoad('none');
       };
-      waitingGigExtras(waitingGigId).then(({ extras }) => {
+      waitingGigExtras(waitingGigId).then(({ realId, extras }) => {
         const queued = extras?.setlist;
+        // Sent since, the card is an old one: opened again it has the gig's setlist.
+        if (realId && !cancelled) return setSetlistLoad('failed');
         if (cancelled || !queued?.songs.length) return none();
         savedSetlistRef.current = { id: queued.clientId ?? null, songs: setlistOrder(queued.songs) };
         const sets = setsFromSetlistSongs(queued.songs.map((s) => ({ ...s, song: queued.names?.[s.song_id] ?? null })), (n) => t('Set {n}', { n }));

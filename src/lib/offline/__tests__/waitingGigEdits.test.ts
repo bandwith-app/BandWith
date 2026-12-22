@@ -266,3 +266,112 @@ it('H4: closed in the middle of the first send: the setlist is there already, th
   expect(played()).toEqual(['b', 'c']);
   expect(await refused()).toEqual([]);
 });
+
+const leos = (fee: number, more: object = {}) => ({ lineup: [{ user_id: 'leo', fee }, { user_id: 'ann', fee: 90 }], lineupBase: ['leo', 'ann'], ...more });
+const INVITE = { bandId: BAND, eventType: 'gig', actorId: 'u1', actorName: 'Sam' };
+const kinds = async () => (await q.getPendingMutations()).map((m) => [m.type, m.payload.eventId ?? null, !!m.payload.extrasOnly]);
+
+// Review of the fix (12-22): the first send had the edits in it, its answer was lost, and the next pass
+// made them again over themselves.
+it('edited, then the first send loses its answer: nothing is made twice, no change is called someone else’s', async () => {
+  await newGig();
+  await edit({ start_time: '21:00' }, leos(150));
+  await q.enqueueMutation('update_event', { eventId: TEMP, updates: { start_time: '22:00' }, opened: { start_time: '21:00' } });
+  s.lose = ['events.insert'];
+  await pass();
+  expect(gig().start_time).toBe('22:00');
+  await pass();
+  expect(gig().start_time).toBe('22:00');
+  expect((s.t.event_members ?? []).find((m) => m.user_id === 'leo')?.fee).toBe(150);
+  expect(await refused()).toEqual([]);
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it.each([true, false])('edited before and after a send with no answer: the later edit goes on it, also when that send never arrived: %s', async (arrived) => {
+  await newGig({ invite: INVITE });
+  await edit({ title: 'Loft early' });
+  s.lose = ['events.insert'];
+  await pass();
+  if (!arrived) s.t = {};
+  await edit({ start_time: '21:30' }, { lineup: [{ user_id: 'mia', fee: 120 }], lineupBase: ['leo', 'ann'] });
+  await pass();
+  expect(gig()).toMatchObject({ title: 'Loft early', start_time: '21:30' });
+  expect(lineup()).toEqual(['mia']);
+  expect(s.invites).toEqual([['mia']]);
+  expect(await refused()).toEqual([]);
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it.each(['lost', 'refused'])('the invites wait for the edits in the next passes too: the signal lost, or the edit refused once: %s', async (stop) => {
+  await landed({ invite: INVITE });
+  await edit({ start_time: '21:30' }, { lineup: [{ user_id: 'ann', fee: 90 }, { user_id: 'mia', fee: 120 }], lineupBase: ['leo', 'ann'], invite: INVITE });
+  if (stop === 'lost') s.lose = ['events.select'];
+  else s.refuse = ['events.update'];
+  await pass();
+  expect(s.invites).toEqual([]);
+  expect(await kinds()).toEqual([['update_event', GIG, false], ['update_event', GIG, true]]);
+  s.refuse = [];
+  await pass();
+  expect(gig().start_time).toBe('21:30');
+  expect(s.invites).toEqual([['ann', 'mia']]);
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it('signed out while the edits of a landed gig go: what is left has the gig’s own id', async () => {
+  await landed();
+  await edit({ start_time: '21:30' });
+  await edit({ title: 'Loft late' });
+  const { supabase } = await import('@/lib/supabase');
+  const from = supabase.from.bind(supabase);
+  const spy = vi.spyOn(supabase, 'from').mockImplementation(((t: string) => {
+    // The first edit is on its way.
+    if (t === 'events' && (s.t.event_members ?? []).length > 0) q.setOfflineQueueUser(null);
+    return from(t as never);
+  }) as never);
+  await pass();
+  spy.mockRestore();
+  q.setOfflineQueueUser('u1');
+  expect((await kinds()).map((k) => k[1])).toContain(GIG);
+  await pass();
+  expect(gig()).toMatchObject({ start_time: '21:30', title: 'Loft late' });
+  expect(await refused()).toEqual([]);
+});
+
+it('refused, then edited: the edit goes in the gig, so it can be what makes it pass', async () => {
+  await newGig();
+  s.refuse = ['events.insert'];
+  await pass();
+  await edit({ title: 'Loft early' });
+  s.refuse = [];
+  s.lose = ['events.select'];
+  await pass();
+  expect(gig().title).toBe('Loft early');
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it('a waiting gig is shown with its edits: the lineup Edit opens on is the last one, before and after a try', async () => {
+  await newGig();
+  await edit({}, { lineup: [{ user_id: 'ann', fee: 90 }, { user_id: 'mia', fee: 120 }], lineupBase: ['leo', 'ann'] });
+  const shown = async () => (await q.waitingGigs()).get(TEMP)?.payload.memberIds.map((m: Row) => m.user_id);
+  expect(await shown()).toEqual(['ann', 'mia']);
+  s.lose = ['events.insert'];
+  await pass();
+  expect(await shown()).toEqual(['ann', 'mia']);
+  await edit({}, { lineup: [{ user_id: 'mia', fee: 120 }], lineupBase: ['ann', 'mia'] });
+  expect(await shown()).toEqual(['mia']);
+});
+
+it('songs changed twice, the app closed after they were sent: the third list goes over the second', async () => {
+  await newGig(set(['a'], { clientId: 'sl1' }));
+  await edit({}, set(['a', 'b'], { loaded: { id: 'sl1', songs: songs('a') } }));
+  const waiting = localStorage.getItem('bw:offline_queue:u1')!;
+  await pass();
+  localStorage.setItem('bw:offline_queue:u1', waiting);
+  vi.resetModules();
+  q = await import('../syncQueue');
+  q.setOfflineQueueUser('u1');
+  await edit({}, set(['a', 'b', 'c'], { loaded: { id: 'sl1', songs: songs('a', 'b') } }));
+  await pass();
+  expect(played()).toEqual(['a', 'b', 'c']);
+  expect(await refused()).toEqual([]);
+});

@@ -146,7 +146,7 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
-import { isAnswerSending, enqueueMutation, eventChangeWaiting, getPendingMutations, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, type QueuedRsvp } from "@/lib/offline/syncQueue";
+import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -1157,9 +1157,9 @@ export default function AuthenticatedApp() {
       // Include pending offline event members from syncQueue
       const pendingMap: Record<string, { name: string; userId: string; fee?: number; status?: string }[]> = {};
       try {
-        const pendingMutations = await getPendingMutations();
-        pendingMutations.forEach(m => {
-          if (m.type === 'create_event' && m.payload?.eventData?.id) {
+        // With the edits made since (final audit review: Edit opened on the first lineup and saved it back).
+        (await waitingGigs()).forEach(m => {
+          if (m.payload?.eventData?.id) {
             const evId = m.payload.eventData.id;
             const rawMembers = m.payload.memberIds || [];
             if (Array.isArray(rawMembers) && rawMembers.length > 0) {
@@ -5444,6 +5444,8 @@ export default function AuthenticatedApp() {
       // One id for every attempt: a create that times out on the client but
       // lands on the server is recognised when the offline queue replays it.
       const newEventId: string = newUuid();
+      /** Sent already: with no answer it may be on the server, as it is now. */
+      let createSent = false;
       const queuedMembers = (data.members || [])
         .filter((m: any) => !(isRehearsalWizard && data.audienceIds?.length > 0) || data.audienceIds.includes(m.id))
         .map((m: any) => ({
@@ -5574,7 +5576,7 @@ export default function AuthenticatedApp() {
             _isPendingSync: true,
             _tempId: tempId,
           };
-          await enqueueMutation('create_event', { eventData: offlineEv, memberIds: queuedMembers, clientId: newEventId, extras: offlineExtras(false) }, tempId);
+          await enqueueMutation('create_event', { eventData: offlineEv, memberIds: queuedMembers, clientId: newEventId, extras: offlineExtras(false), ...(createSent ? { sent: true } : {}) }, tempId);
           if (optimisticMembers.length > 0) {
             setEventMembersMap(prev => {
               const next = { ...prev, [tempId]: optimisticMembers };
@@ -5825,6 +5827,7 @@ export default function AuthenticatedApp() {
           return false;
         }
       } else {
+        createSent = true;
         const { data: saved, error } = await withFastTimeout(createEvent({ ...eventData, id: newEventId }), 4500);
         if (!error && saved) {
           closeWizard();
