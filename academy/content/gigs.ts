@@ -518,7 +518,7 @@ const gigs: AreaModule = {
             'Open the gig.',
             'Tap **Options** (the … button at the top), then **Cancel gig**. The row says how many people are told.',
             'You see **Gig cancelled** with **Undo**. The gig stays in the calendar marked **CANCELLED**, with its lineup, fees, payouts and notes.',
-            'Changed your mind later? Open it and tap **Put the gig back**: the lineup is told it is on again.',
+            'Changed your mind later? Open it and tap **Put the gig back**: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.',
           ],
         },
         {

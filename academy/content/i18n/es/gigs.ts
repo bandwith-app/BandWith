@@ -506,7 +506,7 @@ const gigs: AreaText = {
             "Abre el concierto.",
             "Toca **Opciones** (el botón … de arriba) y luego **Cancelar concierto**. La fila dice a cuántas personas se avisa.",
             "Ves **Concierto cancelado** con **Deshacer**. El concierto se queda en el calendario marcado como **CANCELADO**, con su formación, cachés, pagos y notas.",
-            "¿Cambias de idea más tarde? Ábrelo y toca **Recuperar el concierto**: se avisa a la formación de que vuelve a estar en pie.",
+            "¿Cambias de idea más tarde? Ábrelo y toca **Recuperar el concierto**: se avisa a la formación de que vuelve a estar en pie, y a sus sustitutos se les vuelve a preguntar por los ensayos que aún quedan antes de él.",
           ],
         },
         {

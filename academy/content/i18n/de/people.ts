@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["Vertretung finden", "Vertretung anfragen", "Mitglied ersetzen", "Gig abdecken", "Aushilfe", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Du kannst eine Vertretung anfragen, wenn ein Mitglied einen kommenden Gig der Band abgesagt hat. Proben, persönliche Gigs und vergangene Gigs bieten das nicht an. Für einen Gig gebuchte Vertretungen lädst du stattdessen im Probenformular zu dessen Proben ein (**Vertretungen**). Später kann ein Admin die noch nicht Eingeladenen auf der Seite der Probe einladen (**Vertretungen für diese Probe**)." },
+        { type: "p", text: "Du kannst eine Vertretung anfragen, wenn ein Mitglied einen kommenden Gig der Band abgesagt hat. Proben, persönliche Gigs und vergangene Gigs bieten das nicht an. Für einen Gig gebuchte Vertretungen lädst du stattdessen im Probenformular zu dessen Proben ein (**Vertretungen**). Später kann ein Admin die noch nicht Eingeladenen auf der Seite der Probe einladen (**Vertretungen für diese Probe**). Eine Vertretung, die abgesagt hat, steht wieder in dieser Liste, wenn die Probe einen neuen Termin bekommt, mit **Hat zum alten Termin abgesagt**: Tippe auf **Fragen**, um sie erneut zu fragen. Solange der Gig abgesagt ist, kann niemand gefragt werden." },
         {
           type: "steps",
           items: [

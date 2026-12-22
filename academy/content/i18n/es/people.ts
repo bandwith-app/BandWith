@@ -415,7 +415,7 @@ const people: AreaText = {
       keywords: ["buscar sustituto", "pedir sustituto", "reemplazar miembro", "cubrir concierto", "suplente", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Puedes pedir un sustituto cuando un miembro ha rechazado un próximo concierto de la banda. Los ensayos, los conciertos personales y los conciertos pasados no lo ofrecen. A los sustitutos reservados para un concierto se les invita a sus ensayos desde el formulario del ensayo (**Sustitutos**). Más tarde, un admin puede invitar a los que faltan desde la página del ensayo (**Sustitutos para este ensayo**)." },
+        { type: "p", text: "Puedes pedir un sustituto cuando un miembro ha rechazado un próximo concierto de la banda. Los ensayos, los conciertos personales y los conciertos pasados no lo ofrecen. A los sustitutos reservados para un concierto se les invita a sus ensayos desde el formulario del ensayo (**Sustitutos**). Más tarde, un admin puede invitar a los que faltan desde la página del ensayo (**Sustitutos para este ensayo**). Si un sustituto dijo que no, vuelve a esa lista cuando el ensayo tiene una nueva fecha, con **Dijo que no a la fecha anterior**: toca **Preguntar** para volver a preguntarle. Mientras el concierto está cancelado, no se puede preguntar a nadie." },
         {
           type: "steps",
           items: [

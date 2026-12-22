@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
             { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
-            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je serai là** ou **Je ne peux pas**. Les autres répétitions du groupe restent cachées." },
+            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Si la répétition se répète, il voit à quel rythme et jusqu’à quand, et toutes les dates vont dans son calendrier. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je serai là** ou **Je ne peux pas**. S’il a dit non et que la date change, le groupe peut lui redemander. Si le concert est annulé, ses répétitions sont aussi annulées pour lui ; quand le concert est rétabli, on lui redemande pour les répétitions encore à venir avant celui-ci. Les autres répétitions du groupe restent cachées." },
           ],
         },
         {

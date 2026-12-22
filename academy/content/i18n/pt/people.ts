@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ['achar substituto', 'pedir substituto', 'substituir membro', 'cobrir show', 'sub', 'WhatsApp'],
       related: ['deputies', 'deputy-reply-page', 'deputy-notifications', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'Você pode chamar um substituto quando um membro recusou um próximo show da banda. Ensaios, shows pessoais e shows passados não oferecem essa opção. Os substitutos reservados para um show são convidados para os ensaios dele no formulário do ensaio (**Substitutos**). Depois, um admin pode convidar os que faltam na página do ensaio (**Substitutos para este ensaio**).' },
+        { type: 'p', text: 'Você pode chamar um substituto quando um membro recusou um próximo show da banda. Ensaios, shows pessoais e shows passados não oferecem essa opção. Os substitutos reservados para um show são convidados para os ensaios dele no formulário do ensaio (**Substitutos**). Depois, um admin pode convidar os que faltam na página do ensaio (**Substitutos para este ensaio**). Se um substituto disse não, ele volta para essa lista quando o ensaio ganha uma nova data, com **Disse não à data antiga**: toque em **Perguntar** para perguntar de novo. Enquanto o show estiver cancelado, não dá para perguntar a ninguém.' },
         {
           type: 'steps',
           items: [

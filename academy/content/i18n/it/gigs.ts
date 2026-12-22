@@ -509,7 +509,7 @@ const gigs: AreaText = {
             "Apri il gig.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Annulla il gig**. La riga dice quante persone vengono avvisate.",
             "Vedi **Gig annullato** con **Annulla**. Il gig resta nel calendario segnato **ANNULLATO**, con formazione, compensi, pagamenti e note.",
-            "Hai cambiato idea più tardi? Aprilo e tocca **Rimetti il gig**: la formazione viene avvisata che il gig è di nuovo in programma.",
+            "Hai cambiato idea più tardi? Aprilo e tocca **Rimetti il gig**: la formazione viene avvisata che il gig è di nuovo in programma, e i suoi sostituti ricevono di nuovo la richiesta per le prove ancora da fare prima del gig.",
           ],
         },
         {
