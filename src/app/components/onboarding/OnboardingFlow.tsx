@@ -49,11 +49,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   inviteToken,
   deputyBand,
 }) => {
+  const { isAuthenticated, user, authError, signOut } = useAuth();
   const {
     path,
     currentStep,
     startOnboarding,
-    goToStep,
+    goToStep: goToAnyStep,
     completeOnboarding,
     finishApprovedJoin,
     acceptInviteCode,
@@ -75,12 +76,24 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [confirmSolo, setConfirmSolo] = useState<false | 'solo' | 'join'>(false);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  /**
+   * This account signed out, or somebody else is in, while something of its was being saved:
+   * what follows (the next step, opening the app) is not for whoever is here now.
+   */
+  const myId = user?.id;
+  const gone = useCallback(() => !!myId && !isDeviceAccount(myId), [myId]);
+  const goToStep = useCallback((step: number) => {
+    if (!gone()) goToAnyStep(step);
+  }, [gone, goToAnyStep]);
+  const joined = () => {
+    if (!gone()) onComplete();
+  };
   const goSolo = () => {
+    if (gone()) return;
     startOnboarding('solo');
     goToStep(1);
   };
 
-  const { isAuthenticated, user, authError, signOut } = useAuth();
 
   // From an invite: join the band as soon as the account exists. The profile
   // and welcome screens still follow, but closing the app before them no
@@ -267,10 +280,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     handleBackToWelcome();
   }, [declining, isAuthenticated, linkToken, handleBackToWelcome]);
 
-  /** Signed out, or somebody else is in, while this account's last step was being saved: the app isn't opened for it. */
-  const myId = user?.id;
-  const gone = useCallback(() => !!myId && !isDeviceAccount(myId), [myId]);
-
   const askToJoin = useCallback(async () => {
     if (!linkToken || askingJoin) return;
     setAskingJoin(true);
@@ -393,6 +402,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       setInviteCodeLoading(true);
       const result = await acceptInviteCode(code);
       setInviteCodeLoading(false);
+      if (gone()) return false;
       if (!result.ok) {
         setInviteCodeError(result.error);
         return false;
@@ -401,7 +411,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       setScreenMode('flow');
       return true;
     },
-    [acceptInviteCode, startOnboarding]
+    [acceptInviteCode, startOnboarding, gone]
   );
 
   // Welcome screen: "no code? find my invite by email"
@@ -749,7 +759,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 if (onboardingBandId) void discardOnboardingBand();
               });
             }}
-            onJoined={() => onComplete()}
+            onJoined={joined}
           />
         );
       }
@@ -818,6 +828,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     return;
                   }
                   setConfirmSolo(false);
+                  if (gone()) return;
                   if (next === 'join') setJoinMyBand(true);
                   else goSolo();
                 });
@@ -828,7 +839,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               }}
             />
             {/* Signed in with an invite already waiting (sent to this email) */}
-            <PendingInvitesPrompt userId={user?.id} onJoined={() => onComplete()} />
+            <PendingInvitesPrompt userId={user?.id} onJoined={joined} />
           </>
         );
       }
@@ -1048,7 +1059,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             setJoinMismatch(null);
             setJoinRequest(null);
             setJoinError(null);
-            goToStep(1);
+            goToAnyStep(1);
           }}
         />
       );

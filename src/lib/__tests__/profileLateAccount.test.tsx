@@ -117,4 +117,18 @@ describe('a sign-out still finishing when B signs in', () => {
     expect(localStorage.getItem('bw:B:global:songs')).toBe('[2]');
     expect(localStorage.getItem('bw:A:global:songs')).toBeNull();
   }, 15_000);
+
+  it('the same person back in before the sign-out has answered: stays in', async () => {
+    const { signOut } = await import('../supabase');
+    vi.mocked(signOut).mockImplementationOnce((async () => {
+      h.onAuth.forEach((cb) => void cb('SIGNED_OUT', null));
+      h.onAuth.forEach((cb) => void cb('SIGNED_IN', session('A')));
+      return { error: null };
+    }) as never);
+    let done: Promise<unknown> = Promise.resolve();
+    await act(async () => { done = Promise.resolve(h.signOut?.()); await vi.waitFor(() => expect(h.audio.length).toBeGreaterThan(0), { timeout: 4000 }); });
+    await settle();
+    await act(async () => { h.audio.forEach((go) => go()); await done; });
+    expect(shown()).toBe('A: no profile');
+  }, 15_000);
 });

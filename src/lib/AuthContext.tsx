@@ -534,9 +534,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         keepDeviceSession = false;
       }
     }
+    const before = accountEpoch();
     const { error } = await signOut({ keepDeviceSession });
     if (!error) {
-      if (isDeviceAccount(user?.id)) setDeviceAccount(null);
+      // (Usually told already, by the SIGNED_OUT event. Changed since: whoever is in by now stays.)
+      if (before === accountEpoch()) setDeviceAccount(null);
       leftAt = deviceAccount() ? -1 : accountEpoch();
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.

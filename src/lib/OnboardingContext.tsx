@@ -1022,7 +1022,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       if (!token) return { ok: false, error: inviteErrorMessage('invalid_code') };
       try {
         const data = await previewInvitation(token);
-        setState((prev) => ({
+        setMine((prev) => ({
           ...prev,
           inviteToken: token,
           inviteData: data,
@@ -1036,7 +1036,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         };
       }
     },
-    []
+    [setMine]
   );
 
   const addInvite = useCallback((invite: MemberInvite) => {
