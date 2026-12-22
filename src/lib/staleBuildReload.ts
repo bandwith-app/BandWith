@@ -71,6 +71,28 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   let asked: ReturnType<typeof setTimeout> | undefined;
   let leavingSince: number | null = null;
 
+  const goNow = () => {
+    asked = undefined;
+    // The signal went meanwhile: a reload would only show the browser's offline page.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      window.addEventListener('online', goNow, { once: true });
+      return;
+    }
+    try {
+      sessionStorage.setItem(STALE_RELOAD_KEY, String(now())); // onLeave took it off, and the page came back
+    } catch {
+      /* written a moment ago */
+    }
+    reload();
+    refused = setTimeout(() => {
+      reloading = false;
+    }, RELOAD_REFUSED_AFTER_MS);
+  };
+  const askIn = (ms: number) => {
+    clearTimeout(asked);
+    asked = setTimeout(goNow, ms);
+  };
+
   const onPreloadError = (event: Event) => {
     // The CSS and then the JS of the same part: one reload is enough.
     if (reloading) {
@@ -94,22 +116,13 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     }
     reloading = true;
     event.preventDefault();
-    asked = setTimeout(() => {
-      asked = undefined;
-      try {
-        sessionStorage.setItem(STALE_RELOAD_KEY, String(now())); // onLeave took it off, and the page came back
-      } catch {
-        /* written a moment ago */
-      }
-      reload();
-      refused = setTimeout(() => {
-        reloading = false;
-      }, RELOAD_REFUSED_AFTER_MS);
-    }, leavingSince === null ? LEAVING_WAIT_MS : Math.max(LEAVING_WAIT_MS, leavingSince + LEAVING_SLOWLY_MS - now()));
+    askIn(leavingSince === null ? LEAVING_WAIT_MS : Math.min(LEAVING_SLOWLY_MS, Math.max(LEAVING_WAIT_MS, leavingSince + LEAVING_SLOWLY_MS - now())));
   };
   // A mail link or a refused "Leave site?" says it too, and stays: it only waits longer.
   const onLeaving = () => {
     leavingSince = now();
+    // The file failed first, then the person left: the same wait.
+    if (asked !== undefined) askIn(LEAVING_SLOWLY_MS);
   };
   // It was being left, not old: a real release right after still gets its reload.
   const onLeave = () => {
@@ -140,6 +153,7 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     window.removeEventListener('unhandledrejection', onRejection);
     window.removeEventListener('beforeunload', onLeaving);
     window.removeEventListener('pagehide', onLeave);
+    window.removeEventListener('online', goNow);
     clearTimeout(asked);
     clearTimeout(refused);
     reloading = false;
