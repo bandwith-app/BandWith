@@ -7641,6 +7641,18 @@ const dict: Dictionary = {
   "This document was deleted, or you can’t manage it anymore.": "Dieses Dokument wurde gelöscht, oder du kannst es nicht mehr verwalten.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it.": "Nicht gespeichert: Das Senden hat nicht geklappt und vielleicht ist der Speicher dieses Geräts voll.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it. Keep this open, or copy your text.": "Nicht gespeichert: Das Senden hat nicht geklappt und vielleicht ist der Speicher dieses Geräts voll. Lass diese Ansicht offen oder kopiere deinen Text.",
+  "Skip": "Weglassen",
+  "Bring back": "Zurückholen",
+  "Lyrics & charts": "Texte & Charts",
+  "What does this gig need?": "Was braucht dieser Gig?",
+  "Turn off what you don’t use. You can add it later.": "Schalte ab, was du nicht nutzt. Du kannst es später hinzufügen.",
+  "Not needed: {items}": "Nicht nötig: {items}",
+  "Rider & stage · not needed": "Rider & Bühne · nicht nötig",
+  "{count} not needed": "{count} nicht nötig",
+  "Not needed for this gig": "Für diesen Gig nicht nötig",
+  "Not needed for this gig · {count}": "Für diesen Gig nicht nötig · {count}",
+  "We won’t ask for it or count it.": "Wir fragen nicht danach und zählen es nicht mit.",
+  "Skip: {item}. Not needed for this gig": "Weglassen: {item}. Für diesen Gig nicht nötig",
 };
 
 export default dict;

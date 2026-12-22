@@ -39,6 +39,8 @@ export interface Event {
   /** 247: expected audience; how long the band plays (minutes). */
   estimated_guests?: number | null;
   performance_minutes?: number | null;
+  /** Checks this gig goes without (307); null: nobody chose. */
+  not_needed?: string[] | null;
   
   // Financials
   fee?: number;
@@ -348,6 +350,8 @@ export const createEvent = async (
       indoor_outdoor: eventData.indoor_outdoor || null,
       estimated_guests: eventData.estimated_guests ?? null,
       performance_minutes: eventData.performance_minutes ?? null,
+      // What the gig form said it doesn't need (307). Not said: nobody chose, everything is asked.
+      ...(Array.isArray(eventData.not_needed) ? { not_needed: eventData.not_needed } : {}),
       is_recurring: eventData.is_recurring || false,
       recurrence_rule: eventData.recurrence_rule || null,
       // "Only this date" without 195 (rehearsalSkip): the copy names its series.

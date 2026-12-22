@@ -51,6 +51,7 @@ export interface NextUpEvent {
   setlist_id?: string | null;
   deposit_amount?: number | string | null;
   deposit_paid?: boolean | null;
+  not_needed?: string[] | null;
 }
 
 const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ children, solid }) => (
@@ -176,7 +177,11 @@ export const NextUpCard: React.FC<{
           {readiness && (
             <span className="bw-label-sm">
               {t('Ready {done}/{total}', { done: readiness.done, total: readiness.total })}
-              {readiness.next && readiness.done < readiness.total ? ` · ${readinessItemLabel(readiness.next, t)}` : ''}
+              {readiness.next && readiness.done < readiness.total
+                ? ` · ${readinessItemLabel(readiness.next, t)}`
+                : readiness.skipped.length > 0
+                  ? ` · ${t('{count} not needed', { count: readiness.skipped.length })}`
+                  : ''}
             </span>
           )}
         </div>

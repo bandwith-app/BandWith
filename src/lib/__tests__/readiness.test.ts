@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { coveredByDeputies } from '../services/deputies';
-import { computeReadiness, riderReadinessInput, type ReadinessInput } from '../readiness';
+import { computeReadiness, notNeededOf, riderReadinessInput, type ReadinessInput } from '../readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
 const ready: ReadinessInput = {
@@ -148,5 +148,39 @@ describe('computeReadiness', () => {
   it('keeps the design order: setlist, lyrics, rider, contract, lineup, deposit', () => {
     const k = keys({ ...ready, lyricsCovered: 12, rider: null, contract: null, deposit: { amount: 720, paid: false } });
     expect(k).toEqual(['setlist', 'lyrics', 'rider', 'contract', 'lineup', 'deposit']);
+  });
+});
+
+// Owner, Dec 22: a band that uses no riders or contracts says so, and is not asked again (307).
+describe('not needed for this gig', () => {
+  const bar: ReadinessInput = { ...ready, lyricsCovered: 12, rider: null, contract: null };
+
+  it('leaves the list, the count and the next step; the row keeps its place in `all`', () => {
+    expect(computeReadiness(bar)).toMatchObject({ done: 3, total: 5, next: { key: 'contract' } });
+    const r = computeReadiness({ ...bar, notNeeded: ['rider', 'contract'] });
+    expect(r).toMatchObject({ done: 3, total: 3, next: null });
+    expect(r.skipped.map((i) => i.key)).toEqual(['rider', 'contract']);
+    expect(r.all.map((i) => i.key)).toEqual(['setlist', 'lyrics', 'rider', 'contract', 'lineup']);
+  });
+
+  it('never hides what exists: a rider draft, a contract waiting for a signature, a setlist with songs', () => {
+    const r = computeReadiness({ ...bar, rider: { version: 1, sent: false }, contract: { signed: false }, notNeeded: ['rider', 'contract', 'setlist'] });
+    expect(r.skipped).toEqual([]);
+    expect(r).toMatchObject({ done: 3, total: 5 });
+  });
+
+  it('a gig with no setlist can go without one; the lineup, the to-dos and the deposit are always asked', () => {
+    const r = computeReadiness({
+      ...ready, setlistSongs: 0, lineup: [{ status: 'pending' }], tasks: [{ is_completed: false }], deposit: { amount: 200, paid: false },
+      notNeeded: ['setlist', 'lineup', 'tasks', 'deposit', 'venue'],
+    });
+    expect(r.skipped.map((i) => i.key)).toEqual(['setlist']);
+    expect(r.items.map((i) => i.key)).toEqual(['lineup', 'tasks', 'deposit']);
+  });
+
+  it('nobody chose (null, an older row), or words from a newer app: everything is asked as before', () => {
+    for (const notNeeded of [null, undefined, [], ['backline']]) expect(computeReadiness({ ...bar, notNeeded })).toMatchObject({ done: 3, total: 5, skipped: [] });
+    expect(notNeededOf(['backline', 'contract', 'rider'])).toEqual(['rider', 'contract']);
+    expect(notNeededOf('rider')).toEqual([]);
   });
 });

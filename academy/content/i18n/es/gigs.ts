@@ -228,6 +228,7 @@ const gigs: AreaText = {
           items: [
             "Elige **Una noche** o **Residencia** (una residencia reserva la misma sala cada semana de una vez: consulta [[gig-residency]]).",
             "Escribe un **Título del evento** (si lo dejas vacío, la app crea uno: «Boda - Emma Parker» con el tipo y el cliente, «Concierto en Blue Lantern» con la sala, o «Concierto en club»), el **Cliente / promotor** y el **Tipo de evento** (**Club** al principio). Los tres son opcionales. Toca **Siguiente**.",
+            "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si este concierto no los necesita. Lo que desactivas aparece encima de **Crear concierto**, y el próximo concierto empieza igual.",
           ],
         },
         { type: "shot", id: "gig-wizard-step1", caption: "Paso 1 del asistente de concierto: el título, el cliente y el tipo de evento. En una tablet o un ordenador, la tarjeta Evento." },
@@ -388,6 +389,7 @@ const gigs: AreaText = {
           items: [
             "Toca **Crear** y elige **Nuevo concierto**.",
             "En la tarjeta **1 Evento**, elige el tipo de evento y rellena el título y el cliente.",
+            "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si este concierto no los necesita. Lo que desactivas aparece encima de **Crear concierto**, y el próximo concierto empieza igual.",
             "En la tarjeta **2 Fecha y hora**, toca un día del mes y fija el **Inicio** y el **Fin**. El número de libres aparece bajo el mes.",
             "En la tarjeta **3 Sala**, busca el lugar.",
             "En la tarjeta **4 Formación**, elige una formación tipo o marca los músicos y revisa sus cachés.",
@@ -671,6 +673,8 @@ const gigs: AreaText = {
             ["**Tareas · {done} de {total} hechas**", "Todas las tareas están marcadas. Solo aparece si el concierto tiene tareas."],
           ],
         },
+        { type: "p", text: "Un concierto puede prescindir de algo. En **Aún no hay rider**, **Aún no hay contrato**, **Aún no hay setlist** o en la línea de letras aún abierta, los admins tocan **Omitir**: la línea se queda ahí con **No hace falta para este concierto** y **Deshacer**, y el recuento ya no la incluye. Al volver a abrir el concierto está bajo **No hacen falta para este concierto · {count}**, donde **Recuperar** la vuelve a pedir. Inicio y el botón principal del concierto también dejan de nombrarla." },
+        { type: "p", text: "Solo se puede omitir lo que todavía no existe. Un rider o un contrato que ya existe sigue siempre en la lista, igual que la hora, el lugar, la formación, las tareas y el anticipo." },
         {
           type: "roles",
           rows: [

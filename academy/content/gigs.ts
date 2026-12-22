@@ -240,6 +240,7 @@ const gigs: AreaModule = {
           items: [
             'Pick **One night** or **Residency** (a residency books the same venue every week in one go: see [[gig-residency]]).',
             'Type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with). All three are optional. Tap **Next**.',
+            'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if this gig goes without. What you turn off is listed above **Create gig**, and the next gig starts the same way.',
           ],
         },
         { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: the title, the client and the kind of event. On a tablet or a computer, the Event card.' },
@@ -400,6 +401,7 @@ const gigs: AreaModule = {
           items: [
             'Tap **Create** and pick **New gig**.',
             'In card **1 Event**, pick the event type and fill in the title and client.',
+            'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if this gig goes without. What you turn off is listed above **Create gig**, and the next gig starts the same way.',
             'In card **2 Date & time**, tap a day in the month and set **Start time** and **End time**. The free count shows under the month.',
             'In card **3 Venue**, search the venue.',
             'In card **4 Lineup**, pick a preset or tick musicians and check their fees.',
@@ -685,6 +687,8 @@ const gigs: AreaModule = {
             ['**To-dos · {done} of {total} done**', 'Every task is ticked. Listed only when the gig has tasks.'],
           ],
         },
+        { type: 'p', text: 'A gig can go without some of it. On **No rider yet**, **No contract yet**, **No setlist yet** or an open lyrics line, admins tap **Skip**: the line stays there with **Not needed for this gig** and **Undo**, and the count leaves it out. When you open the gig again it is under **Not needed for this gig · {count}**, where **Bring back** asks for it again. Home and the gig’s main button stop naming it too.' },
+        { type: 'p', text: 'Only what isn’t there yet can be skipped. A rider or a contract that exists always stays on the list, and so do the time, the venue, the lineup, the tasks and the deposit.' },
         {
           type: 'roles',
           rows: [

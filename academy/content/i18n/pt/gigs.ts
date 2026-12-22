@@ -231,6 +231,7 @@ const gigs: AreaText = {
           items: [
             "Escolha **Uma noite** ou **Residência** (uma residência reserva o mesmo local toda semana de uma vez: veja [[gig-residency]]).",
             "Digite um **Título do evento** (se ficar vazio, o app cria um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (**Clube** no início). Os três são opcionais. Toque em **Próximo**.",
+            "Em **Do que este show precisa?**, desligue **Rider e palco** ou **Contrato** se este show não precisar. O que você desliga aparece acima de **Criar show**, e o próximo show começa do mesmo jeito.",
           ],
         },
         { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: o título, o cliente e o tipo de evento. No tablet e no computador, o cartão Evento." },
@@ -391,6 +392,7 @@ const gigs: AreaText = {
           items: [
             "Toque em **Criar** e escolha **Novo show**.",
             "No cartão **1 Evento**, escolha o tipo de evento e preencha o título e o cliente.",
+            "Em **Do que este show precisa?**, desligue **Rider e palco** ou **Contrato** se este show não precisar. O que você desliga aparece acima de **Criar show**, e o próximo show começa do mesmo jeito.",
             "No cartão **2 Data e hora**, toque num dia do mês e defina **Início** e **Fim**. O número de livres aparece abaixo do mês.",
             "No cartão **3 Local**, busque o local.",
             "No cartão **4 Formação**, escolha uma formação padrão ou marque os músicos e confira os cachês.",
@@ -676,6 +678,8 @@ const gigs: AreaText = {
             ["**Tarefas · {done} de {total} feitas**", "Todas as tarefas estão marcadas. Só aparece quando o show tem tarefas."],
           ],
         },
+        { type: "p", text: "Um show pode dispensar algumas coisas. Em **Ainda não há rider**, **Ainda não há contrato**, **Ainda sem setlist** ou na linha de letras ainda em aberto, os admins tocam em **Pular**: a linha fica ali com **Não precisa neste show** e **Desfazer**, e a contagem deixa de incluí-la. Ao abrir o show de novo, ela está em **Não precisam neste show · {count}**, onde **Trazer de volta** volta a pedi-la. A tela Início e o botão principal do show também param de citá-la." },
+        { type: "p", text: "Só dá para pular o que ainda não existe. Um rider ou um contrato que já existe continua sempre na lista, assim como o horário, o local, a formação, as tarefas e o sinal." },
         {
           type: "roles",
           rows: [

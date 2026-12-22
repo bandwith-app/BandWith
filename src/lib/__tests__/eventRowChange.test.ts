@@ -91,3 +91,20 @@ describe('what the form changed', () => {
     expect(changedInForm(form, { ...form, start_time: '21:00', venue_name: 'Westlight' }, opened)).toEqual({ start_time: '21:00', venue_name: 'Westlight', venue: 'Westlight' });
   });
 });
+
+// 307: checks the gig goes without. Each tap is one check, so two admins never clash on the list.
+describe('not needed for this gig', () => {
+  const was = { ...saturday, not_needed: ['rider'] };
+  it('two admins at once: both changes stay, and nobody is asked', () => {
+    expect(compareRow(edit({ not_needed: ['rider', 'contract'] }, was), { ...was, not_needed: ['rider', 'lyrics'] })).toEqual({ write: { not_needed: ['rider', 'lyrics', 'contract'] }, clashes: [] });
+    // Brought back here, another one left out there.
+    expect(compareRow(edit({ not_needed: [] }, was), { ...was, not_needed: ['rider', 'contract'] })).toEqual({ write: { not_needed: ['contract'] }, clashes: [] });
+  });
+  it('there already, or never chosen before: written once, and only when it changes something', () => {
+    expect(compareRow(edit({ not_needed: ['rider'] }, { ...saturday, not_needed: null }), { ...saturday, not_needed: ['rider'] })).toEqual({ write: {}, clashes: [] });
+    expect(compareRow(edit({ not_needed: ['rider'] }, { ...saturday, not_needed: null }), saturday).write).toEqual({ not_needed: ['rider'] });
+  });
+  it('another field changed meanwhile is left alone', () => {
+    expect(compareRow(edit({ not_needed: ['rider', 'contract'] }, was), { ...was, title: 'New title' })).toEqual({ write: { not_needed: ['rider', 'contract'] }, clashes: [] });
+  });
+});

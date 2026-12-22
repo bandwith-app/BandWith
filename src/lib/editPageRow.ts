@@ -76,6 +76,8 @@ export function editPageRow(
             data.details?.duration != null && Number(data.details.duration) >= 0 ? Math.round(Number(data.details.duration)) : null,
         }
       : {}),
+    // 307: only a new gig says it here; later it's on the gig's own page.
+    ...(!rehearsal && !editing && Array.isArray(data.notNeeded) ? { not_needed: data.notNeeded } : {}),
     is_recurring: rehearsal
       ? Boolean(data.recurrence && data.recurrence !== 'once')
       : Boolean(data.is_recurring || (data.recurrence && data.recurrence !== 'once')),

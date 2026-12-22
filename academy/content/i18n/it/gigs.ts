@@ -231,6 +231,7 @@ const gigs: AreaText = {
           items: [
             "Scegli **Una serata** o **Serate fisse** (le serate fisse prenotano lo stesso locale ogni settimana in un colpo solo: vedi [[gig-residency]]).",
             "Scrivi un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: «Matrimonio - Emma Parker» da tipo e cliente, «Gig al Blue Lantern» dal locale, oppure «Gig in club»), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**). Sono tutti e tre facoltativi. Tocca **Avanti**.",
+            "In **Di cosa ha bisogno questo gig?**, spegni **Rider & palco** o **Contratto** se per questo gig non servono. Quello che spegni è scritto sopra **Crea gig**, e il gig dopo parte allo stesso modo.",
           ],
         },
         { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: il titolo, il cliente e il tipo di evento. Su tablet e computer, la scheda Evento." },
@@ -391,6 +392,7 @@ const gigs: AreaText = {
           items: [
             "Tocca **Crea** e scegli **Nuovo gig**.",
             "Nella scheda **1 Evento**, scegli il tipo di evento e compila titolo e cliente.",
+            "In **Di cosa ha bisogno questo gig?**, spegni **Rider & palco** o **Contratto** se per questo gig non servono. Quello che spegni è scritto sopra **Crea gig**, e il gig dopo parte allo stesso modo.",
             "Nella scheda **2 Data e ora**, tocca un giorno del mese e imposta **Inizio** e **Fine**. Il numero di liberi compare sotto il mese.",
             "Nella scheda **3 Locale**, cerca il locale.",
             "Nella scheda **4 Formazione**, scegli una formazione tipo o spunta i musicisti e controlla i loro compensi.",
@@ -676,6 +678,8 @@ const gigs: AreaText = {
             ["**Cose da fare · {done} su {total} fatte**", "Ogni attività è spuntata. Compare solo se il gig ha delle attività."],
           ],
         },
+        { type: "p", text: "Un gig può fare a meno di qualcosa. Su **Ancora nessun rider**, **Ancora nessun contratto**, **Ancora nessuna scaletta** o sulla riga dei testi ancora aperta, gli admin toccano **Salta**: la riga resta lì con **Non serve per questo gig** e **Annulla**, e il conteggio non la considera più. Quando riapri il gig la trovi sotto **Non servono per questo gig · {count}**, dove **Rimetti** la fa tornare tra le cose da fare. Anche la Home e il pulsante principale del gig smettono di nominarla." },
+        { type: "p", text: "Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le attività e l’acconto." },
         {
           type: "roles",
           rows: [
