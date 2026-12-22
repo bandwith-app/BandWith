@@ -166,6 +166,10 @@ describe('local e2e 12-21', () => {
     // The pages mounted over the whole app close too: To practice, Band files, the lyrics reader.
     const fronts = app.slice(app.indexOf('closeFrontsRef.current = () => {'), app.indexOf('emitNavigate(nav.lit);'));
     for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyrics', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
+    // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
+    const quoteOpens = [...app.matchAll(/(.{0,24})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
+    expect(quoteOpens).toHaveLength(2);
+    for (const before of quoteOpens) expect(before).toMatch(/runGuarded\(\(\) => \{ $/);
     // Its push closes the sheets in front and opens on the Inbox: nothing covers it.
     expect(app).toMatch(/if \(row\) \{[^}]*closeLayersFor\("view"\);\s*openInboxRef\.current\(\);\s*setSelectedNotification\(row\);/);
     expect(app).toMatch(/isOpen=\{isNotificationsOpen\}/);
