@@ -777,7 +777,7 @@ const Sheets: React.FC = () => {
       message: t('Note deleted'),
       run: async () => {
         const { error: err } = await deletePersonalNote(song.id, id);
-        return { error: err ? new Error(userMessage(err, t('Couldn’t delete the note. Try again.'))) : null };
+        return { error: (err as Error | null) ?? null };
       },
       restore: () => setNoteHidden(id, false),
     });

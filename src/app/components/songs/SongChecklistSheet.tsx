@@ -141,7 +141,7 @@ export const SongChecklistSheet: React.FC<{
                     aria-hidden
                     className={cn(
                       'w-6 h-6 shrink-0 rounded-[8px] border-2 flex items-center justify-center',
-                      on ? (danger ? 'bg-destructive border-destructive text-white' : 'bg-sheet-foreground border-sheet-foreground text-sheet') : 'border-sheet-foreground/50',
+                      on ? (danger ? 'bg-destructive border-transparent text-white' : 'bg-sheet-foreground border-sheet-foreground text-sheet') : 'border-sheet-foreground/50',
                     )}
                   >
                     {on && <Check className="w-4 h-4" />}

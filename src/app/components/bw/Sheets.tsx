@@ -63,7 +63,7 @@ const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; dark: boole
     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
       <span className="bw-body-lg font-medium">{action.label}</span>
       {action.hint && (
-        <span className={cn('bw-body-sm', action.danger ? 'text-destructive/80' : dark ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
+        <span className={cn('bw-body-sm', action.danger ? 'text-destructive' : dark ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
           {action.hint}
         </span>
       )}
