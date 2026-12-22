@@ -55,10 +55,11 @@ export function readFormDraft<T>(key: string | null | undefined): FormDraft<T> |
   }
 }
 
-export function writeFormDraft<T>(key: string | null | undefined, value: T): void {
+/** `savedAt`: when it was typed, for a draft written again; now if left out. */
+export function writeFormDraft<T>(key: string | null | undefined, value: T, savedAt = new Date().toISOString()): void {
   if (!key) return;
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify({ value, savedAt: new Date().toISOString() } satisfies FormDraft<T>));
+    localStorage.setItem(PREFIX + key, JSON.stringify({ value, savedAt } satisfies FormDraft<T>));
   } catch {
     /* storage full or blocked: drafts are best effort */
   }

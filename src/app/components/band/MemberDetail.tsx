@@ -105,6 +105,12 @@ export const MemberDetail: React.FC<{
     if (!onSaveBandDetails || fee.invalid || details.saving) return Promise.resolve(false);
     return details.run();
   };
+  // 219: refused for good (no longer an admin): the saved values show again, read-only.
+  const refused = details.refused;
+  useEffect(() => {
+    if (refused) resetDetails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [refused]);
   // Dec 20 feedback 213: a changed instrument or fee asks before it is lost,
   // whatever the way out (Back here, system Back, another member's row).
   const guard = useLeaveGuard({
@@ -312,6 +318,7 @@ export const MemberDetail: React.FC<{
                 label={t('Instrument in this band')}
                 value={bandInstrument}
                 onChange={(e) => setBandInstrument(e.target.value)}
+                readOnly={refused}
                 maxLength={60}
                 placeholder={member.profile?.instrument?.trim() || t('Bass, drums…')}
                 hint={!member.instrument?.trim() && member.profile?.instrument?.trim() ? t('Empty: their profile instrument is shown.') : undefined}
@@ -320,15 +327,18 @@ export const MemberDetail: React.FC<{
                 label={t('Default fee')}
                 value={feeText}
                 onChange={(e) => setFeeText(e.target.value)}
+                readOnly={refused}
                 inputMode="decimal"
                 placeholder={t('Optional')}
                 hint={fee.invalid ? undefined : t('Used for new gigs. Only admins and {name} see it.', { name: firstName })}
                 error={fee.invalid ? t('Use a number, like 150.') : null}
               />
               <SaveStatus save={details} />
-              <PillButton type="submit" size="md" variant="primary" loading={details.saving} disabled={!detailsDirty || fee.invalid}>
-                {t('Save')}
-              </PillButton>
+              {!refused && (
+                <PillButton type="submit" size="md" variant="primary" loading={details.saving} disabled={!detailsDirty || fee.invalid}>
+                  {t('Save')}
+                </PillButton>
+              )}
             </form>
           </section>
         ) : (

@@ -16,6 +16,7 @@ import { KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
 import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
 import { KitEditorSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
+import { isRefusal } from '@/lib/saveAction';
 import { useT } from '@/lib/i18n';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { userMessage } from '@/lib/userError';
@@ -35,6 +36,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const [making, setMaking] = useState(false);
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
+  const [makeRefused, setMakeRefused] = useState(false);
   // A kit made here but not yet put on the gig (the link failed): a retry only links it.
   const madeKitId = useRef<string | null>(null);
 
@@ -89,6 +91,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       if (made.error || !made.data) {
         setMakeSaving(false);
         setMakeError(userMessage(made.error, t('Could not save the kit.')));
+        setMakeRefused(isRefusal(made.error));
         return false;
       }
       kitId = made.data.id;
@@ -148,12 +151,14 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           inventory={data.inventory}
           saving={makeSaving}
           error={makeError}
+          refused={makeRefused}
           zIndex={120}
           onClose={() => {
             setMaking(false);
             madeKitId.current = null;
             if (makeError) void load();
             setMakeError(null);
+            setMakeRefused(false);
           }}
           onSave={makeKit}
         />

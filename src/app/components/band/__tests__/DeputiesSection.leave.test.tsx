@@ -27,6 +27,7 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 
 import { DeputiesSection } from '../DeputiesSection';
 import { handleBackFromStack } from '@/lib/backStack';
+import { RefusedError } from '@/lib/saveAction';
 
 const nina = { id: 'd1', band_id: 'b1', name: 'Nina Park', instrument: 'Keys', phone: '(201) 555-0142', email: null, notes: null, default_fee: null, user_id: null };
 
@@ -104,5 +105,48 @@ describe('deleting a sub that fails (198)', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete sub?' })).toBeNull());
     expect(del).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a sub this person may no longer change (219)', () => {
+  const NO = 'Not saved: you’re not an admin anymore.';
+  const editFee = async () => {
+    render(<DeputiesSection bandId="b1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Nina Park/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Edit sub' });
+    fireEvent.change(within(sheet).getByLabelText('Usual fee'), { target: { value: '300' } });
+    return sheet;
+  };
+  const fee = (sheet: HTMLElement) => within(sheet).getByLabelText('Usual fee') as HTMLInputElement;
+
+  it('Save refused: says why, shows the saved fee, read-only, and closes without asking', async () => {
+    save.mockResolvedValue({ error: new RefusedError(NO) });
+    const sheet = await editFee();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toContain(NO);
+    expect(fee(sheet).value).toBe('');
+    expect(fee(sheet).matches(':disabled')).toBe(true);
+    expect(within(sheet).queryByRole('button', { name: 'Save' })).toBeNull();
+    fireEvent.click(scrim());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit sub' })).toBeNull());
+  });
+
+  it('refused from the leave question: the question goes, the reason stays in the sheet', async () => {
+    save.mockResolvedValue({ error: new RefusedError(NO) });
+    const sheet = await editFee();
+    fireEvent.click(scrim());
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect((await within(sheet).findByRole('alert')).textContent).toContain(NO);
+    expect(fee(sheet).value).toBe('');
+  });
+
+  it('a failure a retry can fix keeps the typed fee', async () => {
+    save.mockResolvedValue({ error: new TypeError('Failed to fetch') });
+    const sheet = await editFee();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await within(sheet).findByRole('button', { name: 'Try again' });
+    expect(fee(sheet).value).toBe('300');
+    expect(fee(sheet).matches(':disabled')).toBe(false);
   });
 });

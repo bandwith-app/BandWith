@@ -95,7 +95,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { useSaveAction } from '@/lib/saveAction';
+import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
@@ -221,7 +221,11 @@ const EMPTY_FORM: DocForm = {
 const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
 const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 /** The draft on the device, with the form it was typed over: a document that changed since is never replaced by it unasked (audit of #754, M5). */
-type DocDraft = DocForm & { base?: DocForm };
+type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft };
+type OfferedDraft = { value: DocDraft; savedAt: string };
+/** `front` with the draft that waited before it kept behind it: a new one never takes an older one away. */
+const inFront = (front: DocDraft, older: OfferedDraft | null | undefined): DocDraft =>
+  older && !sameForm(front, older.value) ? { ...front, behind: older } : { ...front, behind: older?.value.behind };
 const formOf = (c: Contract): DocForm => ({
   type: isRider(c) ? 'rider' : 'contract',
   title: c.title,
@@ -282,7 +286,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   /** Someone changed the document while it was being edited: the row as it is now. */
   const [conflict, setConflict] = useState<Contract | null>(null);
   /** A draft from before the document changed: offered, never put in the form unasked. */
-  const [offeredDraft, setOfferedDraft] = useState<{ value: DocDraft; savedAt: string } | null>(null);
+  const [offeredDraft, setOfferedDraft] = useState<OfferedDraft | null>(null);
   const [linkableEvents, setLinkableEvents] = useState<LinkableEvent[]>([]);
   // Dec 20 feedback 172: the gigs not loaded is said, with Try again, not a vanished choice.
   const [eventsFailed, setEventsFailed] = useState(false);
@@ -354,7 +358,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     // Kept apart, so what is typed in this version never takes its place on the device.
     if (key && olderKey && draft && !sameVersion) {
       if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
-      else moveFormDraft(key, olderKey);
+      else {
+        const older = readFormDraft<DocDraft>(olderKey);
+        if (moveFormDraft(key, olderKey) && older) writeFormDraft(olderKey, inFront(draft.value, older), draft.savedAt);
+      }
     }
     setOfferedDraft(readFormDraft<DocDraft>(olderKey));
     persist.reset();
@@ -480,7 +487,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     notes: formNotes,
     eventId: formEventId,
   };
-  const formDirty = showCreateModal && !sameForm(formValue, formBase);
+  // 219: refused for good (no longer an admin, or the document is gone).
+  const [refused, setRefused] = useState(false);
+  const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
   const draftValue: DocDraft = { ...formValue, base: formBase };
   const formDraft = useFormDraft(draftKey, draftValue, formDirty);
@@ -534,6 +543,19 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (!formTitle.trim() || !formClientName.trim() || emailError || saving) return;
     void persist.run();
   };
+  // ...then the saved document shows again, read-only (a new one keeps what was typed, to read).
+  useEffect(() => {
+    setRefused(persist.refused);
+    if (persist.refused && editingId) {
+      // As the server has it: a version someone else saved meanwhile, when mine was sent over that one.
+      const saved = editingRow.current ? formOf(editingRow.current) : formBase;
+      setFormBase(saved);
+      setForm(saved);
+      // Nor on this device: opening it again shows it as saved.
+      formDraft.clear();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [persist.refused]);
   /** Changed meanwhile: the saved version in the form; what was typed is offered above it, as a draft. */
   const loadLatest = () => {
     if (!conflict || saving) return;
@@ -549,7 +571,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setFormBase(formOf(conflict));
     setForm(formOf(conflict));
     // What was typed stays, as a draft of the version it was typed over.
-    offerDraft(draftValue);
+    offerDraft({ value: inFront(draftValue, offeredDraft), savedAt: new Date().toISOString() });
     formDraft.clear();
   };
   /** ...or what was typed goes over it. */
@@ -559,26 +581,29 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setConflict(null);
     handleSaveContract();
   };
-  /** Keeps `value` as the draft offered above the form, on the device too; null: none. */
-  const offerDraft = (value: DocDraft | null) => {
+  /** Keeps `draft` as the one offered above the form, on the device too; null: none. */
+  const offerDraft = (draft: OfferedDraft | null) => {
     const key = olderDraftKeyFor(draftSlot);
-    if (value) writeFormDraft(key, value);
+    if (draft) writeFormDraft(key, draft.value, draft.savedAt);
     else clearFormDraft(key);
-    setOfferedDraft(value ? { value, savedAt: new Date().toISOString() } : null);
+    setOfferedDraft(draft);
   };
   /** The older draft goes in the form; what was typed there meanwhile takes its place in the offer. */
   const openOfferedDraft = () => {
     if (!offeredDraft) return;
-    const opened = { ...EMPTY_FORM, ...offeredDraft.value };
+    const { behind = null, ...value } = offeredDraft.value;
+    const opened = { ...EMPTY_FORM, ...value };
     setForm(opened);
     // On the device before it leaves its place there.
     if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase });
-    offerDraft(formDirty ? draftValue : null);
+    offerDraft(formDirty ? { value: inFront(draftValue, behind), savedAt: new Date().toISOString() } : behind);
   };
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetSave } = persist;
+  const refusedRef = React.useRef(false);
+  refusedRef.current = persist.refused;
   useEffect(() => {
-    resetSave();
+    if (!refusedRef.current) resetSave();
   }, [formType, formTitle, formEventName, formClientName, formClientEmail, formEventDate, formValidUntil, formNotes, formEventId, resetSave]);
 
   const closeForm = () => setShowCreateModal(false);
@@ -680,7 +705,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setBusy(null);
     setPendingDelete(null);
     if (error) {
-      setActionError(t('Couldn\'t delete "{title}". {message}', { title: contract.title, message: takeFresh(error) ? error.message : t('Check your connection and try again.') }));
+      setActionError(t('Couldn\'t delete "{title}". {message}', { title: contract.title, message: takeFresh(error) || isRefusal(error) ? error.message : t('Check your connection and try again.') }));
       return;
     }
     setContracts((prev) => prev.filter((c) => c.id !== contract.id));
@@ -1452,7 +1477,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             />
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
-              {offeredDraft && (
+              {offeredDraft && !refused && (
                 <div role="status" data-testid="contract-draft-offered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 max-w-full">
                     <p className="bw-body-md">{t('You have an unsaved draft from {date}.', { date: dateName(new Date(offeredDraft.savedAt), { day: 'numeric', month: 'short' }) })}</p>
@@ -1462,12 +1487,13 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     <PillButton size="sm" variant="outline" fullWidth={false} onClick={openOfferedDraft}>
                       {t('Open it')}
                     </PillButton>
-                    <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => offerDraft(null)}>
+                    <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => offerDraft(offeredDraft.value.behind ?? null)}>
                       {t('Discard')}
                     </PillButton>
                   </div>
                 </div>
               )}
+              <fieldset disabled={refused} className="contents">
               <fieldset className="flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
                 <div className="flex flex-wrap gap-2">
@@ -1593,6 +1619,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   className="w-full px-4 py-3.5 rounded-[24px] bg-field border border-border bw-body-lg text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-2 focus:border-foreground resize-none"
                 />
               </div>
+              </fieldset>
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
@@ -1624,14 +1651,16 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 ) : (
                   <>
                     <SaveStatus save={persist} />
-                    <PillButton
-                      onClick={handleSaveContract}
-                      loading={saving}
-                      disabled={!formTitle.trim() || !formClientName.trim() || !!emailError}
-                      icon={<FileText className="w-[18px] h-[18px]" />}
-                    >
-                      {editingId ? t('Save changes') : formType === 'contract' ? t('Create contract') : t('Create rider')}
-                    </PillButton>
+                    {!refused && (
+                      <PillButton
+                        onClick={handleSaveContract}
+                        loading={saving}
+                        disabled={!formTitle.trim() || !formClientName.trim() || !!emailError}
+                        icon={<FileText className="w-[18px] h-[18px]" />}
+                      >
+                        {editingId ? t('Save changes') : formType === 'contract' ? t('Create contract') : t('Create rider')}
+                      </PillButton>
+                    )}
                   </>
                 )}
               </div>

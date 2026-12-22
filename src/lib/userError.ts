@@ -23,6 +23,9 @@ const isUserError = (e: unknown): e is UserError => !!e && typeof e === 'object'
 /** A last sentence that only says "Try again.", in the app's languages. No lookbehind: iOS 15 can't read it. */
 const OWN_RETRY = /([.!?…]) (?:Please try again|Try again|Riprova|Inténtalo de nuevo|Réessa(?:ie|yez)|Versuch es noch (?:ein)?mal|Tente (?:de novo|novamente))\.$/;
 
+/** The text of an error with its own Try again button: the button says it, the text doesn't repeat it (198, 211). */
+export const withoutRetryWords = (message: string): string => message.replace(OWN_RETRY, '$1');
+
 /** `[known reason]` or the fallback, translated. */
 export function userMessage(error: unknown, fallback: string): string {
   if (!error) return fallback;
@@ -33,7 +36,7 @@ export function userMessage(error: unknown, fallback: string): string {
   const status = Number(e.status ?? e.statusCode ?? 0);
   if (msg) console.warn('[BandWith]', msg);
   // The reason below ends with what to do: a fallback's own "Try again." would say it twice (312).
-  fallback = fallback.replace(OWN_RETRY, '$1');
+  fallback = withoutRetryWords(fallback);
   // "Could not delete the song" → "Could not delete the song. <reason>"
   fallback = /[.!?…]$/.test(fallback) ? fallback : `${fallback}.`;
   // Paid plans (161): the band's plan has no room; the plan prompt explains the rest.

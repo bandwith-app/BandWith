@@ -11,7 +11,7 @@ import { FileText, Folder, Pencil, Trash2, Upload } from '@/app/components/icons
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { lastSyncedAt } from '@/lib/lastSynced';
-import { useSaveAction } from '@/lib/saveAction';
+import { RefusedError, useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -208,17 +208,23 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     const id = renaming.id;
     const name = newName.trim();
     const r = await renameBandFile(id, name, bandId ? { bandId, userId } : undefined);
+    // No row changed: no longer an admin, or the file is gone (219).
+    if (r.error === 'not allowed') throw new RefusedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
     if (r.error) throw new Error(r.error);
     const rename = (list: BandFile[]) => list.map((f) => (f.id === id ? { ...f, name } : f));
     changes.current.push(rename);
     setFiles(rename);
   };
   const persistName = useSaveAction(writeName, { fallback: t('Not renamed'), saved: false, onSaved: () => setRenaming(null) });
-  // A new name, or another file: an old "Not renamed" no longer applies.
-  const { reset: resetName } = persistName;
+  // Another file: an old "Not renamed" no longer applies (nor once the name is typed again, below).
+  const { reset: resetName, refused: renameRefused } = persistName;
   useEffect(() => {
     resetName();
-  }, [renaming, newName, resetName]);
+  }, [renaming, resetName]);
+  // 219: refused for good: the saved name shows again, read-only.
+  useEffect(() => {
+    if (renameRefused && renaming) setNewName(renaming.name);
+  }, [renameRefused, renaming]);
   const saveName = () => {
     if (!newName.trim()) return;
     void persistName.run();
@@ -343,13 +349,15 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         footer={
           <div className="flex flex-col gap-2">
             <SaveStatus save={persistName} />
-            <PillButton variant="primary" onClick={saveName} disabled={!newName.trim() || busy} loading={persistName.saving}>
-              {t('Save')}
-            </PillButton>
+            {!renameRefused && (
+              <PillButton variant="primary" onClick={saveName} disabled={!newName.trim() || busy} loading={persistName.saving}>
+                {t('Save')}
+              </PillButton>
+            )}
           </div>
         }
       >
-        <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} onChange={(e) => setNewName(e.target.value)} />
+        <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} readOnly={renameRefused} onChange={(e) => { setNewName(e.target.value); resetName(); }} />
       </BwSheet>
       <ConfirmSheet
         open={!!deleting}

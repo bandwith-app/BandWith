@@ -5,6 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { updatedWhen } from '@/lib/lastSynced';
 import type { LoadState } from '@/lib/loadState';
+import { withoutRetryWords } from '@/lib/userError';
 
 /**
  * A read that failed (Dec 20 feedback 60-313): "Couldn't load your files"
@@ -32,7 +33,7 @@ export const LoadFailed: React.FC<{
     >
       <div className="flex items-start gap-3 flex-1 min-w-0">
         <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
-        <p className="text-[14px] leading-[1.4] font-medium [overflow-wrap:anywhere]">{message}</p>
+        <p className="text-[14px] leading-[1.4] font-medium [overflow-wrap:anywhere]">{onRetry ? withoutRetryWords(message) : message}</p>
       </div>
       {onRetry && (
         <PillButton

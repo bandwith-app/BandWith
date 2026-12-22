@@ -174,7 +174,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       })
       .eq('id', user.id)
       .select('id');
-    requireWritten(res, t('Your profile was not saved. Try again.'));
+    requireWritten(res, t('Your profile was not saved. Try again.'), { own: true });
     if (refreshProfile) await refreshProfile();
   };
   // "Saved" as the toast once it closes; a failure stays by the button with Try again.

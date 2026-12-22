@@ -3,6 +3,7 @@ import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal, UserError } from '@/lib/userError';
+import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
@@ -90,7 +91,7 @@ export const errorMessage = (err: unknown, fallback = t('Something went wrong. P
 // technical) goes to the console, never to the screen.
 const asError = (err: unknown, fallback?: string) => {
   console.warn('[contracts]', err);
-  return planRefusal(err) ?? new Error(fallback ?? t('Something went wrong. Please try again.'));
+  return planRefusal(err) ?? new UserError(serverErrorText(err, fallback ?? t('Something went wrong. Please try again.')), { cause: err });
 };
 
 const blankToNull = (v?: string | null) => {
@@ -158,7 +159,7 @@ export async function createContract(input: NewContractInput): Promise<Result<Co
     .select()
     .single();
   if (error) return { data: null, error: asError(error, t('Could not create the document.')) };
-  if (!data) return { data: null, error: new Error(noRowsMessage()) };
+  if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: data as Contract, error: null };
 }
 
@@ -228,7 +229,7 @@ export async function updateContract(
     if (nowError) return { data: null, error: asError(nowError, t('Could not update the document.')) };
     const fresh = now as Contract | null;
     // Gone, or readable but not writable: the refusal below says it.
-    if (!fresh || fresh.updated_at === from.updated_at) return { data: null, error: new Error(noRowsMessage()) };
+    if (!fresh || fresh.updated_at === from.updated_at) return { data: null, error: new RefusedError(noRowsMessage()) };
     if (alreadyWritten(fresh, patch)) return { data: fresh, error: null, already: true };
     if (!sameDocument(from, fresh, strict) || tries === 2) return { data: null, error: new ContractChangedError(fresh) };
     from = fresh;
@@ -236,7 +237,7 @@ export async function updateContract(
   const { data, error } = await supabase.from('contracts').update(patch).eq('id', id).select();
   if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return { data: null, error: new Error(noRowsMessage()) };
+  if (!row) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: row as Contract, error: null };
 }
 
@@ -244,7 +245,7 @@ export async function updateContract(
 export async function fetchContract(id: string): Promise<Result<Contract>> {
   const { data, error } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle();
   if (error) return { data: null, error: asError(error, t('Could not load documents.')) };
-  if (!data) return { data: null, error: new Error(noRowsMessage()) };
+  if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: data as Contract, error: null };
 }
 
@@ -442,7 +443,7 @@ export async function markContractSent(id: string, clientEmail?: string | null, 
   if (now_.data?.status === 'signed') {
     return { data: null, error: new ContractChangedError(now_.data, t('This contract is signed, so it isn’t marked as sent.')) };
   }
-  return { data: null, error: now_.error ?? new Error(noRowsMessage()) };
+  return { data: null, error: now_.error ?? new RefusedError(noRowsMessage()) };
 }
 
 export const markContractSigned = (id: string, now = new Date(), loaded?: Contract | null) =>
@@ -546,7 +547,7 @@ export async function deleteContract(id: string, signedCopy?: { band_id: string;
   if (error) return { error: asError(error, t('Could not delete the document.')) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     const fresh = unsigned ? (await fetchContract(id)).data : null;
-    return { error: fresh?.status === 'signed' ? new ContractChangedError(fresh) : new Error(noRowsMessage()) };
+    return { error: fresh?.status === 'signed' ? new ContractChangedError(fresh) : new RefusedError(noRowsMessage()) };
   }
   if (signedCopy) {
     await removeSignedCopy({ id, band_id: signedCopy.band_id }, signedCopy.file_url);

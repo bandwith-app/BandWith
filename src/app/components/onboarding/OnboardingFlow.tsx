@@ -26,6 +26,8 @@ import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError, requestJoinWithInvite, joinRequestStatus } from '@/lib/services/invitations';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
 import { DuoAuthLayout } from './DuoAuthLayout';
+import { useLaptopPose } from '@/app/components/duo';
+import { cn } from '@/app/components/ui/utils';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { PillButton } from '@/app/components/bw/Form';
 import { brandPlan, flowScreen } from './onboardingSteps';
@@ -73,6 +75,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // Dec 20 feedback 221: "Just my own gigs" after the band was made asks
   // first, saying what goes with it.
   // Review M4: "Join my band" is the other way back from the band; it asks too.
+  const laptop = useLaptopPose();
   const [confirmSolo, setConfirmSolo] = useState<false | 'solo' | 'join'>(false);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -642,20 +645,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   if (inviteLinkProblem) {
     return duo(
       <div
-        className="min-h-screen bg-background text-foreground flex flex-col justify-center gap-6 px-6 max-w-md mx-auto w-full"
-        style={{ paddingTop: 'calc(var(--safe-top) + 24px)', paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}
+        // Laptop pose: the title on the Display, the error and its buttons on the Deck, none across the fold.
+        className={cn(
+          'bw-fold-form min-h-screen bg-background text-foreground flex flex-col px-6 max-w-md mx-auto w-full',
+          !laptop && 'justify-center gap-6',
+        )}
+        style={{ paddingTop: laptop ? undefined : 'calc(var(--safe-top) + 24px)', paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}
       >
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1" style={laptop ? { paddingTop: 'calc(var(--safe-top) + 24px)' } : undefined}>
           <p className="bw-label-sm text-muted-foreground">{t('Invite code')}</p>
           <h1 className="bw-h2">{t('Join a band')}</h1>
         </div>
-        <ActionError
-          message={inviteLinkProblem === 'network' ? t('No connection. Your invite is still good.') : inviteErrorMessage('server')}
-          onRetry={openInviteLink}
-        />
-        <PillButton variant="outline" onClick={() => setInviteLinkProblem(null)}>
-          {t('Back')}
-        </PillButton>
+        <div className={cn('flex flex-col gap-6', laptop && 'pt-6')}>
+          <ActionError
+            message={inviteLinkProblem === 'network' ? t('No connection. Your invite is still good.') : inviteErrorMessage('server')}
+            onRetry={openInviteLink}
+          />
+          <PillButton variant="outline" onClick={() => setInviteLinkProblem(null)}>
+            {t('Back')}
+          </PillButton>
+        </div>
       </div>
     );
   }

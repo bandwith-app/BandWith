@@ -60,7 +60,7 @@ describe('Live and the tab bar (243)', () => {
   // One question, whichever runs: with the audio on this device it is the
   // stage manager's (case 241), and only that one.
   it.each([
-    ['the band’s Play', () => ({ live: live(bandPlay()) }), 'Leave Live?', 'Stay', 'Leave'],
+    ['the band’s Play', () => ({ live: live(bandPlay()) }), 'Leave Live?', 'Stay', 'Stop and leave'],
     ['the audio to the mixer', () => ({ regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
     ['both', () => ({ live: live(bandPlay()), regia: playing() }), 'Stop the band’s audio?', 'Stay in Live', 'Stop and exit'],
   ])('%s: navigation asks once; staying cancels it, leaving closes Live and goes on', async (_what, over, title, stay, leave) => {
@@ -82,6 +82,18 @@ describe('Live and the tab bar (243)', () => {
     expect(go).toHaveBeenCalledTimes(1);
   });
 
+  it('Stay is the main (lime) answer, the way out the outline one under it (L-B5)', () => {
+    renderStage({ live: live(bandPlay()) });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
+    const leave = screen.getByRole('button', { name: 'Stop and leave' });
+    expect(screen.getAllByRole('button', { name: 'Stay' })).toHaveLength(1);
+    const [stay, second] = Array.from(leave.parentElement!.querySelectorAll('button'));
+    expect(stay.textContent).toBe('Stay');
+    expect(second).toBe(leave);
+    expect(stay.className).toContain('bg-accent');
+    expect(leave.className).not.toContain('bg-accent');
+  });
+
   it('nothing running: navigation is not held', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={live()} onClose={vi.fn()} />);
     expect(hasUnsavedChanges()).toBe(false);
@@ -97,8 +109,7 @@ describe('Live and a notification (12-21): it always asks', () => {
     act(() => askToLeaveLive(open, stay));
     expect(screen.getByText('Leave Live?')).toBeTruthy();
     expect(screen.getByText(OVER)).toBeTruthy();
-    const stays = screen.getAllByRole('button', { name: 'Stay' });
-    fireEvent.click(stays[stays.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
     expect(onClose).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
     expect(stay).toHaveBeenCalledTimes(1);
@@ -114,7 +125,7 @@ describe('Live and a notification (12-21): it always asks', () => {
     const open = vi.fn();
     act(() => runGuarded(() => askToLeaveLive(open)));
     expect(screen.queryByText(OVER)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and leave' }));
     expect(open).toHaveBeenCalledTimes(1);
   });
 

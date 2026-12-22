@@ -28,13 +28,21 @@ describe('an edit returns to what was edited', () => {
 
   it('a gig’s quote: saved or cancelled, the gig opens again', () => {
     const save = block(app, 'const handleLinkedQuoteSave = async', 'republishClientQuote(');
-    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*void navigateToEvent\(editing\.eventId\)/);
+    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*returnToEvent\(editing\.eventId\)/);
     const wizard = block(app, "key={`linked-quote-wizard-", 'onCreate={handleLinkedQuoteSave}');
-    expect(wizard).toMatch(/void navigateToEvent\(back\)/);
+    expect(wizard).toMatch(/returnToEvent\(back\)/);
   });
 
   it('a personal gig: saved or cancelled, the gig opens again', () => {
     const modal = block(app, '<PersonalGigModal key="personal-gig-modal"', 'userId={user.id}');
-    expect(modal).toMatch(/const back = editingPersonalGig\?\.id;[\s\S]*if \(back\) void navigateToEvent\(back\)/);
+    expect(modal).toMatch(/const back = editingPersonalGig\?\.id;[\s\S]*if \(back\) returnToEvent\(back, savedPersonalGigRef\.current\)/);
+  });
+
+  it('the way back waits for the form to be gone, then opens the gig on its date (111)', () => {
+    const back = block(app, 'const handOver = useHandOver', 'const closeSelectedEventRef');
+    expect(back).toMatch(/=> void navigateToEvent\(id, date, undefined, undefined, saved\)/);
+    expect(back).toMatch(/handOver\(\{ id, date: openDateFor\(id, null, editReturnRef\.current\), saved, token: eventOpenSeqRef\.current \}\)/);
+    // Somewhere else by then (a notification tapped over the form): not taken back.
+    expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\} \$\{topOf\(nav\.now\(\)\)\.tab\}/);
   });
 });

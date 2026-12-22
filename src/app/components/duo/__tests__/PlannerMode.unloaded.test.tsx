@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, render, screen, cleanup } from '@testing-library/react';
+import { act, fireEvent, render, screen, cleanup } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -49,5 +49,18 @@ describe('Planner: events not read (87)', () => {
     render(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" />);
     expect(screen.getByText('Nothing on this day.')).toBeTruthy();
     expect(screen.getByText(/Free weekends/i)).toBeTruthy();
+  });
+});
+
+describe('Planner: Who’s free (109)', () => {
+  it('is on the Deck and opens on the selected day; without a band to ask there is no button', () => {
+    setLocale('en');
+    tabletop();
+    const onWhoIsFree = vi.fn();
+    const { rerender } = render(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" onWhoIsFree={onWhoIsFree} />);
+    fireEvent.click(screen.getByRole('button', { name: "Who's free" }));
+    expect(onWhoIsFree).toHaveBeenCalledWith('2026-11-07');
+    rerender(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" />);
+    expect(screen.queryByRole('button', { name: "Who's free" })).toBeNull();
   });
 });

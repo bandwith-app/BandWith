@@ -51,7 +51,7 @@ import { personFirstName, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { ActionError } from '@/app/components/bw/SaveStatus';
+import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
@@ -173,6 +173,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
   useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
+  // "Ask an admin" on a refused change (219): already in Members, so back to the list, where the admins are.
+  const askAdminHere = useCallback(() => {
+    runGuarded(() => {
+      setDetailId(null);
+      setMemberAlert(null);
+    });
+  }, []);
   const [members, setMembers] = useState<BandMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
@@ -180,6 +187,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useSystemBack(!!actionMenuId, () => setActionMenuId(null));
   const [showInvite, setShowInvite] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchRef = useRef('');
+  searchRef.current = searchQuery;
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('member');
@@ -530,6 +539,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Existing users see the invite in the app; new users get an email + link.
   const sendInvite = async (target: { email?: string; userId?: string }, displayName: string) => {
     if (!selectedBand?.id) return false;
+    const typed = searchRef.current;
     setInviting(true);
     setError(null);
     setErrorAction(null);
@@ -577,6 +587,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       return true;
     } catch (e) {
       if (e instanceof AlreadyInBandError) {
+        // Someone else typed meanwhile: it would hide their Invite button.
+        if (searchRef.current !== typed) return false;
         // 207: who, in words, and their page (never the library's "non-2xx").
         const email = target.email?.toLowerCase();
         const m = members.find(
@@ -1137,7 +1149,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                // "Marta is already in this band" was about the text before (207).
+                setError(null);
+                setErrorAction(null);
+              }}
               placeholder={t('Name or email address…')}
               autoComplete="off"
               className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg placeholder:text-black/40"
@@ -1213,7 +1230,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           )}
 
           {/* No results: invite by email */}
-          {searchQuery.trim().length >= 3 && searchResults.length === 0 && !isSearching && (
+          {/* Not under "… is already in this band" (207), which said the opposite. */}
+          {searchQuery.trim().length >= 3 && searchResults.length === 0 && !isSearching && !errorAction && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
               <UserPlus className="w-8 h-8 text-sheet-foreground/50" />
               <p className="bw-body-sm text-sheet-foreground/70">
@@ -1306,7 +1324,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   if (hubShell) {
     return (
-      <>
+      <AskAdminHere.Provider value={askAdminHere}>
         <HubLayout
           data-testid="members-hub"
           title={t('Band members')}
@@ -1331,11 +1349,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         </HubLayout>
         {memberDetail}
         {memberOverlays}
-      </>
+      </AskAdminHere.Provider>
     );
   }
 
   return (
+    <AskAdminHere.Provider value={askAdminHere}>
     <motion.div
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
@@ -1382,5 +1401,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
       {memberOverlays}
     </motion.div>
+    </AskAdminHere.Provider>
   );
 };

@@ -8,10 +8,12 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 const insertResult = vi.fn();
+const updateResult = vi.fn();
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({
       insert: () => ({ select: () => ({ single: () => insertResult() }) }),
+      update: () => ({ eq: () => ({ select: async () => updateResult() }) }),
     }),
   },
 }));
@@ -112,5 +114,37 @@ describe('To-do list form: saving (271, 316)', () => {
     // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
     expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
     expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+});
+
+describe('a list this person may no longer change (219)', () => {
+  const edit = async () => {
+    render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" />);
+    await screen.findByText('Club gig');
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.change(await screen.findByLabelText('List name'), { target: { value: 'Festival' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    return screen.findByRole('alert');
+  };
+  const name = () => screen.getByLabelText('List name') as HTMLInputElement;
+
+  it('no row changed: the saved name, read-only, no Save, Ask an admin; Back closes without asking', async () => {
+    updateResult.mockReturnValue({ data: [], error: null });
+    const alert = await edit();
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(name().value).toBe('Club gig');
+    expect(name().matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    back();
+    await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
+  });
+
+  it('a failure a retry can fix keeps what was typed', async () => {
+    updateResult.mockReturnValue({ data: null, error: new TypeError('Failed to fetch') });
+    const alert = await edit();
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(name().value).toBe('Festival');
+    expect(name().matches(':disabled')).toBe(false);
   });
 });

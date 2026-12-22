@@ -6689,6 +6689,7 @@ const dict: Dictionary = {
   "It’s playing to the mixer.": "Er läuft gerade ins Mischpult.",
   "Stay in Live": "In Live bleiben",
   "Stop and exit": "Stoppen und beenden",
+  "Stop and leave": "Stoppen und beenden",
   "Hold to turn off": "Zum Deaktivieren halten",
   "End rehearsal": "Probe beenden",
   "You can open it again from the gig.": "Du kannst es vom Gig aus wieder öffnen.",

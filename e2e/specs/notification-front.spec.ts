@@ -291,7 +291,7 @@ test('Live: every notification asks; Stay keeps Live as it is and leaves it unre
     await push(app, { screen: row.screen, ...row.detail(i), notificationId: i.notice });
     await expect(leaveLive(app), row.name).toBeVisible();
     await expect(leaveLive(app)).toContainText(app.t('You can open it again from the gig.'));
-    await leaveLive(app).getByRole('button', { name: app.t('Stay'), exact: true }).last().click();
+    await leaveLive(app).getByRole('button', { name: app.t('Stay'), exact: true }).click();
     await expect(leaveLive(app)).toBeHidden();
     expect(await inFront(liveDialog(app, SEED.gigToday)), row.name).toBe(true);
   }

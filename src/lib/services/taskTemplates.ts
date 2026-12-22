@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { planRefusal, UserError } from '@/lib/userError';
+import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { builtinText } from '@/lib/i18n/builtins';
 
@@ -44,7 +45,7 @@ const noRowsMessage = () => t("This change wasn't saved: you don't have permissi
 const asError = (err: unknown, fallback: string) => {
   const plan = planRefusal(err);
   if (plan) return plan;
-  return new UserError(serverErrorText(err, fallback));
+  return new UserError(serverErrorText(err, fallback), { cause: err });
 };
 
 const CATEGORIES: TemplateCategory[] = ['wedding', 'corporate', 'festival', 'private', 'rehearsal', 'other'];
@@ -97,7 +98,7 @@ export async function createTemplate(bandId: string, input: TemplateInput, isDef
     .select()
     .single();
   if (error) return { data: null, error: asError(error, t('Could not save the template.')) };
-  if (!data) return { data: null, error: new UserError(noRowsMessage()) };
+  if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: normalizeTemplate(data), error: null };
 }
 
@@ -106,7 +107,7 @@ export async function updateTemplate(id: string, input: TemplateInput): Promise<
   const { data, error } = await supabase.from('task_templates').update(toRow(input)).eq('id', id).select();
   if (error) return { data: null, error: asError(error, t('Could not save the template.')) };
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return { data: null, error: new UserError(noRowsMessage()) };
+  if (!row) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: normalizeTemplate(row), error: null };
 }
 
@@ -122,7 +123,7 @@ export const duplicateTemplate = (template: TaskTemplate) =>
 export async function deleteTemplate(id: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('task_templates').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the template.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(noRowsMessage()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new RefusedError(noRowsMessage()) };
   return { error: null };
 }
 
@@ -185,6 +186,6 @@ export async function insertStarterTemplates(bandId: string): Promise<Result<Tas
     .select();
   if (error) return { data: null, error: asError(error, t('Could not add the starter templates.')) };
   const rows = Array.isArray(data) ? data : data ? [data] : [];
-  if (rows.length === 0) return { data: null, error: new UserError(noRowsMessage()) };
+  if (rows.length === 0) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: rows.map(normalizeTemplate), error: null };
 }
