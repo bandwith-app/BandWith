@@ -66,7 +66,7 @@ describe('a page opened from a notification', () => {
       return { nav, gig, setGig, notice: useNoticeInFront(nav) };
     }).result;
 
-  it('two columns, the gig Home already shows: a step of its own, held back until Back, and Home keeps its gig', () => {
+  it('two columns, the gig Home already shows: a step of its own, held back until Back to Home', () => {
     const r = withGigs();
     act(() => r.current.nav.inFront(() => r.current.setGig({ id: 'g1' }), { own: true }));
     act(() => r.current.notice.mark(true));
@@ -74,8 +74,32 @@ describe('a page opened from a notification', () => {
     expect(r.current.notice.inFront).toBe(true);
     act(() => { r.current.nav.back(); });
     expect(r.current.notice.inFront).toBe(false);
-    expect(r.current.gig?.id).toBe('g1');
-    expect(r.current.nav.top.detail?.own).toBe(true);
+    expect(r.current.nav.top).toMatchObject({ tab: 'Home', detail: null });
+  });
+
+  it('that gig deleted, or its band left: closed once, no copy of it stays beside Home', () => {
+    for (const same of [true, false]) {
+      const r = withGigs();
+      const gig = { id: 'g1' };
+      act(() => r.current.nav.inFront(() => r.current.setGig(gig), { own: true }));
+      act(() => r.current.nav.inFront(() => r.current.setGig(same ? gig : { id: 'g1' })));
+      expect(r.current.nav.top.detail).toMatchObject({ arg: { id: 'g1' } });
+      expect(r.current.nav.top.detail?.own).toBeUndefined();
+      act(() => r.current.setGig(null));
+      expect(r.current.gig).toBeNull();
+      expect(r.current.nav.top.tab).toBe('Home');
+    }
+  });
+
+  it('a gig that could not open leaves the page opened before it held back', () => {
+    const r = start();
+    act(() => { r.current.nav.openHub('members'); r.current.notice.mark(); });
+    act(() => r.current.notice.mark(true));
+    act(() => r.current.notice.mark(true)); // tapped twice
+    act(() => r.current.notice.clear());
+    expect(r.current.notice.inFront).toBe(true);
+    act(() => { r.current.nav.back(); });
+    expect(r.current.notice.inFront).toBe(false);
   });
 
   it('a gig opened over the Inbox: Back to the Inbox is leaving it', () => {

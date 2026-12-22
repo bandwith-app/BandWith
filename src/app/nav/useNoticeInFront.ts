@@ -10,6 +10,8 @@ interface Hold {
   page: boolean;
   /** Its gig is still on its way: held back wherever the tap came from. */
   loading: boolean;
+  /** What was held back when that gig was asked for: held again if it does not come. */
+  before: Hold | null;
 }
 
 /**
@@ -24,9 +26,10 @@ export function useNoticeInFront(nav: Pick<Nav, 'state' | 'now'>) {
   const mark = useCallback((loading = false) => {
     const top = topOf(now());
     const page = !ownDetail(top);
-    setHold(loading || top.hub || top.over || !page ? { key: keyOf(top, page), page, loading } : null);
+    const key = keyOf(top, page);
+    setHold((h) => (loading || top.hub || top.over || !page ? { key, page, loading, before: loading ? (h?.loading ? h.before : h) : null } : null));
   }, [now]);
-  const clear = useCallback(() => setHold((h) => (h?.loading ? null : h)), []);
+  const clear = useCallback(() => setHold((h) => (h?.loading ? h.before : h)), []);
   const stays = (at: Place) => !!hold && keyOf(at, hold.page) === hold.key;
   const inFront = stays(topOf(nav.state));
   useEffect(() => {
