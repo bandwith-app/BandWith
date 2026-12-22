@@ -284,7 +284,7 @@ it('the band switched while its members were on their way: they never land under
 
 describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
   it('her row only, with focus on it', async () => {
-    render(<BandMembersView />);
+    render(<BandMembersView onClose={() => {}} />);
     act(() => askSpot({ kind: 'member', id: 'u2' }));
     await waitFor(() => expect(document.querySelectorAll('[data-spotlight]')).toHaveLength(1));
     expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz');
