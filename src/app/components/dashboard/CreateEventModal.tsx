@@ -1368,8 +1368,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
       ...(needsShown ? { notNeeded } : {}),
       // Rider & stage turned off: what was typed in it stays in the form, not on the gig.
+      // A solo gig still gets its own setup over the band rider's copy (208).
       ...(riderOff
-        ? {}
+        ? draftStage.soloSetup
+          ? { _stage: draftStage.soloSetup, _createRider: false }
+          : {}
         : riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
           ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
           : riderAllowed && draftStage.pending
