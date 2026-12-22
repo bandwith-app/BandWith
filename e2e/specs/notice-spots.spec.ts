@@ -15,7 +15,7 @@ import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } fr
  * SPOTS is typed on the app's own list of kinds: a new kind without a row here doesn't compile.
  */
 
-interface Ids { band: string; me: string; marta: string; sam: string; rooftop: string; wedding: string; jazz: string; weekly: string; weeklyDay: string; song: string; setlist: string; gala: string; weddingQuote: string; deposit: string; sub: string; todo: string; weeklyTodo: string; file: string }
+interface Ids { band: string; me: string; marta: string; sam: string; rooftop: string; wedding: string; jazz: string; weekly: string; weeklyDay: string; song: string; setlist: string; gala: string; weddingQuote: string; deposit: string; sub: string; todo: string; weeklyTodo: string; file: string; request: string }
 interface Row {
   name: string;
   notice: (i: Ids) => Notice;
@@ -71,6 +71,8 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
     { name: 'a clash of dates', says: /Sam/, notice: (i) => ({ type: 'event_update', data: { kind: 'schedule_conflict', event_id: i.wedding, conflict_user_id: i.sam } }) },
   ],
   sub: [{ name: 'a sub’s answer', says: /Ivo/, notice: (i) => ({ type: 'deputy_reply', data: { event_id: i.wedding, deputy_request_id: i.sub, deputy_name: 'Ivo M.', answer: 'available' } }) }],
+  // A sub's own page: the one gig of the other band they were asked for.
+  request: [{ name: 'asked to sub', says: /Brunch/i, notice: (i) => ({ type: 'deputy_request', data: { deputy_request_id: i.request } }) }],
   details: [{ name: 'a gig’s new time and place', says: /Glenwood|8:30|20:30/, notice: (i) => ({ type: 'event_update', data: { event_id: i.wedding, changes: ['time', 'venue'] } }) }],
   notes: [{ name: 'new notes for the band', says: /back courtyard/, notice: (i) => ({ type: 'event_update', data: { kind: 'details', event_id: i.rooftop, details: ['notes'] } }) }],
   sessionNotes: [{ name: 'the summary of a rehearsal', says: /slower/i, notice: (i) => ({ type: 'rehearsal_notes_added', data: { kind: 'summary', event_id: i.weekly, occurrence_date: i.weeklyDay } }) }],
@@ -132,7 +134,7 @@ const idsOf = async (app: App): Promise<Ids> => {
     rooftop: of('events', 'title', SEED.gigToday), wedding: of('events', 'title', SEED.wedding), jazz: of('events', 'title', 'Jazz Club Night'), weekly: weekly.id, weeklyDay: weekly.event_date.slice(0, 10),
     song: of('songs', 'title', SONG), setlist: of('setlists', 'name', 'Wedding — dinner + party'), gala: of('quotes', 'event_name', 'Year-end gala'), weddingQuote: of('quotes', 'event_name', SEED.wedding),
     deposit: of('transactions', 'title', 'Wedding deposit'), sub: db.deputy_requests.find((r) => r.deputy_name === 'Ivo M.' && r.event_id === of('events', 'title', SEED.wedding))!.id,
-    todo: uid(1), weeklyTodo: of('rehearsal_tasks', 'title', 'Bring the new in-ear mixer'), file: uid(2),
+    todo: uid(1), weeklyTodo: of('rehearsal_tasks', 'title', 'Bring the new in-ear mixer'), file: uid(2), request: db.demo_deputy_gigs.find((g) => /brunch/i.test(g.event_title))!.id,
   };
 };
 
@@ -181,7 +183,7 @@ for (const row of ROWS)
   });
 
 /* Every distinct place on the other devices, a few at a time: under 30 s each on the Duo laptop. */
-const byPlace = { gig: ['todo', 'setlist', 'lineup', 'sub'], 'gig (2)': ['answer', 'details', 'notes', 'stage'], 'gig (3)': ['rider', 'payout', 'sessionNotes'], 'the rest': ['song', 'transaction', 'files', 'member'], quotes: ['quote'] };
+const byPlace = { gig: ['todo', 'setlist', 'lineup', 'sub'], 'gig (2)': ['answer', 'details', 'notes', 'stage'], 'gig (3)': ['rider', 'payout', 'sessionNotes'], 'the rest': ['song', 'transaction', 'files', 'member', 'request'], quotes: ['quote'] };
 for (const [place, kinds] of Object.entries(byPlace))
   test(`@smoke ${place}: one push after the other, each lights its own spot`, async ({ app }) => {
     test.setTimeout(90_000);
@@ -215,10 +217,11 @@ test('@smoke Home, "Are you in?": the answer buttons are lit, and Back is Home',
     db.notifications = [];
   });
   // By role: in the Duo's Laptop pose the Home under the Band desk is there too, hidden.
-  await app.page.getByRole('listitem').filter({ hasText: app.t('Are you in?') }).filter({ hasText: SEED.wedding, visible: true }).getByRole('button').first().click();
+  const card = app.page.getByRole('listitem').filter({ hasText: app.t('Are you in?') }).filter({ hasText: SEED.wedding, visible: true }).first();
+  await card.getByRole('button').first().click();
   await expectSpot(app, app.page.locator('[data-spotlight]').filter({ visible: true }).first(), 'the answer');
   await app.settle();
-  await backTo(app, home(app), 'Back: Home');
+  await backTo(app, card, 'Back: Home, on the same card');
 });
 
 /* When something is in the way. */
