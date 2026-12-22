@@ -244,7 +244,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
   // `action`: one button in the notice (the import's Undo).
-  const [notice, setNotice] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; /** Said by a failed load: gone with the next good one. */ load?: boolean; action?: { label: string; run: () => void } } | null>(null);
   const [addSetlistError, setAddSetlistError] = useState<string | null>(null);
   const [addingSetlist, setAddingSetlist] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -329,7 +329,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   bandIdRef.current = selectedBand?.id;
   const fetchData = async () => {
     const bandId = selectedBand?.id;
-    if (!bandId) return;
+    // A late call for a band left behind (a song saved after a switch): not this screen's lists.
+    if (!bandId || bandIdRef.current !== bandId) return;
     setLoading(true);
     // Another band's lists never stay on screen while, or after, this one's fail to load.
     if ([listOf.current.songs, listOf.current.setlists].some((of) => of && of !== bandId)) {
@@ -346,11 +347,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // repertoire is there all the same (partner, 12-11).
     let answered = false;
     void asked.then(([a, b]) => (answered = !!a.data && !!b.data), () => undefined);
-    const kept = songsFor === bandId ? null : await readRepertoire(user?.id, bandId);
+    const has = { songs: listOf.current.songs === bandId, setlists: listOf.current.setlists === bandId };
+    const kept = has.songs && has.setlists ? null : await readRepertoire(user?.id, bandId);
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
-      setSongs(kept.songs);
-      setSetlists(kept.setlists);
+      // Only where there is nothing yet: a list read since is newer than the copy.
+      if (!has.songs) setSongs(kept.songs);
+      if (!has.setlists) setSetlists(kept.setlists);
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -372,8 +375,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // A list still on screen is an older one: said above it. Offline, the app already says so.
     const older = (missing.songs ? null : songsRes.error) || (missing.setlists ? null : setlistsRes.error);
     if (older && !isOfflineError(older)) {
-      setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true });
-    }
+      setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true, load: true });
+    } else setNotice((n) => (n?.load ? null : n));
     setLoading(false);
   };
 

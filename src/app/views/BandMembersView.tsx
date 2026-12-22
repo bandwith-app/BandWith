@@ -171,15 +171,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
   // "Ask an admin" on a refused change (219): already in Members, so back to the list, where the admins are.
   useEffect(() => {
-    const onNavigate = (e: Event) => {
-      if ((e as CustomEvent<{ screen?: string }>).detail?.screen !== 'bandMembers') return;
+    const onAsk = (e: Event) => {
+      e.preventDefault();
       runGuarded(() => {
         setDetailId(null);
         setMemberAlert(null);
       });
     };
-    window.addEventListener('push-navigate', onNavigate);
-    return () => window.removeEventListener('push-navigate', onNavigate);
+    window.addEventListener('bw-ask-admin', onAsk);
+    return () => window.removeEventListener('bw-ask-admin', onAsk);
   }, []);
   const [members, setMembers] = useState<BandMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -188,6 +188,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useSystemBack(!!actionMenuId, () => setActionMenuId(null));
   const [showInvite, setShowInvite] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchRef = useRef('');
+  searchRef.current = searchQuery;
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('member');
@@ -496,6 +498,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Existing users see the invite in the app; new users get an email + link.
   const sendInvite = async (target: { email?: string; userId?: string }, displayName: string) => {
     if (!selectedBand?.id) return false;
+    const typed = searchRef.current;
     setInviting(true);
     setError(null);
     setErrorAction(null);
@@ -539,6 +542,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       return true;
     } catch (e) {
       if (e instanceof AlreadyInBandError) {
+        // Someone else typed meanwhile: it would hide their Invite button.
+        if (searchRef.current !== typed) return false;
         // 207: who, in words, and their page (never the library's "non-2xx").
         const email = target.email?.toLowerCase();
         const m = members.find(

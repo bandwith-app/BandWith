@@ -5,6 +5,13 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { SaveState } from '@/lib/saveAction';
 
+/** Members opens; when it is open already it takes the event (preventDefault) and shows its list (219). */
+const askAnAdmin = () => {
+  if (window.dispatchEvent(new Event('bw-ask-admin', { cancelable: true }))) {
+    window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } }));
+  }
+};
+
 /**
  * An action that did not work, said next to its button (Dec 20 feedback
  * 198, 211, 254, 271): the reason in the app's language and Try again (or
@@ -31,7 +38,7 @@ export const ActionError: React.FC<{
   const adminOnly = !action && [t('Only band admins can do this.'), t('Not saved: you’re not an admin anymore.')].some((m) => message.includes(m));
   const act = action
     ?? (adminOnly
-      ? { label: t('Ask an admin'), onClick: () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } })) }
+      ? { label: t('Ask an admin'), onClick: askAnAdmin }
       : onRetry
         ? { label: t('Try again'), onClick: onRetry }
         : null);

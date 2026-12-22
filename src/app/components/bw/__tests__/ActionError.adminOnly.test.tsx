@@ -28,6 +28,19 @@ describe('ActionError and a permission refusal', () => {
     expect(screen.getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
   });
 
+  it('inside Members, which answers itself, nothing else is opened', () => {
+    const seen = vi.fn();
+    const here = vi.fn((e: Event) => e.preventDefault());
+    window.addEventListener('push-navigate', seen);
+    window.addEventListener('bw-ask-admin', here);
+    render(<ActionError message="Not saved. Only band admins can do this." />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask an admin' }));
+    expect(here).toHaveBeenCalledTimes(1);
+    expect(seen).not.toHaveBeenCalled();
+    window.removeEventListener('push-navigate', seen);
+    window.removeEventListener('bw-ask-admin', here);
+  });
+
   it('any other failure keeps Try again', () => {
     const retry = vi.fn();
     render(<ActionError message="Not saved. Check your connection and try again." onRetry={retry} />);

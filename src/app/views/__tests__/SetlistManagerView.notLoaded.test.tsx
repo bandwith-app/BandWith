@@ -24,8 +24,16 @@ vi.mock('@/lib/services/songs', () => ({
   replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
 }));
 
-const kept = vi.hoisted(() => ({ keep: vi.fn(async () => {}) }));
-vi.mock('@/lib/offline/repertoire', async (orig) => ({ ...(await orig<object>()), keepRepertoire: kept.keep, readRepertoire: vi.fn(async () => null) }));
+const kept = vi.hoisted(() => ({ keep: vi.fn(async () => {}), read: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock('@/lib/offline/repertoire', async (orig) => ({ ...(await orig<object>()), keepRepertoire: kept.keep, readRepertoire: kept.read }));
+// The add sheet's own props: its answer can come late, after a band switch.
+const add = vi.hoisted(() => ({ onKept: null as null | ((song: unknown, how: { late: boolean }) => void) }));
+vi.mock('@/app/components/songs/QuickAddSong', () => ({
+  AddSongSheet: (p: { onKept: (song: unknown, how: { late: boolean }) => void; waiting?: unknown }) => {
+    if (!('waiting' in p)) add.onKept = p.onKept;
+    return null;
+  },
+}));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -34,6 +42,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 
 const refused = { data: null, error: { code: 'XX000', message: 'boom' } };
 const song = { id: 'song-a', band_id: 'band-1', title: 'Harbor Song', artist: 'Trad.', duration_seconds: 200, status: 'ready', genre: null };
@@ -140,5 +149,38 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     expect(screen.queryByText('No songs in library')).toBeNull();
     expect(kept.keep).toHaveBeenCalled();
     for (const [, , copy] of kept.keep.mock.calls as unknown as [string, string, { songs: unknown[] }][]) expect(copy.songs).toHaveLength(1);
+  });
+
+  it('a song saved late for the band left behind: this band’s lists stay, with no endless spinner', async () => {
+    svc.getSongs.mockImplementation(async (id: string) => ({ data: [id === 'band-1' ? song : { ...song, id: 'song-b', band_id: 'band-2', title: 'Pier Song' }], error: null }));
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    const late = add.onKept!;
+    band.now = { id: 'band-2', name: 'Pier Six' };
+    rerender(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Pier Song')).toBeTruthy();
+    await act(async () => late(song, { late: true }));
+    expect(screen.getByText('Pier Song')).toBeTruthy();
+  });
+
+  it('a reread never puts the older kept copy over what was read since', async () => {
+    kept.read.mockResolvedValue({ songs: [], setlists: [], savedAt: 1 });
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    svc.getSongs.mockResolvedValue(refused);
+    svc.getSetlists.mockResolvedValue(refused);
+    await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
+    // Kept on screen, with a notice that the new read failed.
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load your songs and setlists');
+    expect(screen.getByText('Harbor Song')).toBeTruthy();
+    // And the notice goes once a read works.
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    kept.read.mockResolvedValue(null);
   });
 });
