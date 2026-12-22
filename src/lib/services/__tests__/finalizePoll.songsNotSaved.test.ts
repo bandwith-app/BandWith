@@ -95,4 +95,15 @@ describe('119: songs not saved are said, and kept', () => {
     expect(res.error).toBeNull();
     expect(res.unsaved?.link).toBe(true);
   });
+
+  it('somebody else signed in while it was locked in: kept for who did it, not for them', async () => {
+    createSetlist.mockImplementation(async () => {
+      setDeviceAccount('other');
+      return { data: null, error: new Error('refused') };
+    });
+    await finalizePollIntoRehearsal(args);
+    expect(pollSongsWaiting('e1')).toBeNull();
+    setDeviceAccount('me');
+    expect(pollSongsWaiting('e1')).toMatchObject({ bandId: 'b1' });
+  });
 });

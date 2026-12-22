@@ -5571,7 +5571,7 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id);
+            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { epoch });
           };
           const tellRemovedOnEdit = async (removed: string[]): Promise<void> => {
             if (removed.length === 0 || !user?.id) return;
@@ -5700,7 +5700,7 @@ export default function AuthenticatedApp() {
               // The whole band is listed here, so who is still to be told can be kept.
               const wholeBand = invitedIds.length === 0;
               const to: string[] = wholeBand ? (realBand.members || []).map((m: any) => m.user_id).filter(Boolean) : invitedIds;
-              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand });
+              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand, epoch });
               const invitedCount = invites.pendingCount;
               if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
               return told;

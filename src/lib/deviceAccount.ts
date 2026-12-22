@@ -55,6 +55,21 @@ export const onDeviceAccountLeaves = (close: () => void): (() => void) =>
     if (before) close();
   });
 
+/** The band each account had open last. Every account that used this device has one: a sign-out leaves it. */
+export const LAST_BAND_PREFIX = 'bw-last-band:';
+
+/** No other account has ever opened a band on this device: what it holds with no name on it is theirs. */
+export function onlyAccountHere(userId: string): boolean {
+  let mine = false;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(LAST_BAND_PREFIX)) continue;
+    if (key !== LAST_BAND_PREFIX + userId) return false;
+    mine = true;
+  }
+  return mine;
+}
+
 /** Test helper: back to "not known yet". */
 export const __resetDeviceAccount = () => {
   account = undefined;

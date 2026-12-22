@@ -159,6 +159,11 @@ describe('what did not save, when the account leaves', () => {
     expect(unsavedParts('e1')).toEqual([]);
   });
 
+  it('Try again on the last part fails as A leaves: not said to be saved', async () => {
+    putUnsavedPart('e1', part(vi.fn(async () => { toB(); return false; })));
+    expect(await retryUnsavedParts('e1')).toBe(false);
+  });
+
   it('Try again under way as A leaves: the parts after it are not sent as B', async () => {
     let done: (v: boolean) => void = () => {};
     const lineup = { key: 'lineup' as const, retry: () => new Promise<boolean>((r) => { done = r; }) };

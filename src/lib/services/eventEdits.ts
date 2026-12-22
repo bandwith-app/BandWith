@@ -8,6 +8,7 @@
  *  - the to-dos through syncEventTasks.
  * Offline, the change is queued like the Edit page's (update_event).
  */
+import { accountEpoch } from '@/lib/deviceAccount';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
@@ -173,6 +174,7 @@ export async function saveLineupEdit(
   wanted: LineupRow[],
   eventPatch: Record<string, unknown> | null,
 ): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean; otherFee?: string[] }> {
+  const epoch = accountEpoch();
   const none = { added: [] as string[], removed: [] as string[] };
   const onlyNew = !!ctx.fees;
   const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
@@ -266,6 +268,7 @@ export async function saveLineupEdit(
           once: true,
         }),
       ctx.actorId,
+      { epoch },
     ));
   }
   try {

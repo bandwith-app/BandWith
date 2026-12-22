@@ -714,8 +714,18 @@ describe('two admins of one band on one device', () => {
     expect(kept('me')).toContain('"dirty":true');
   });
 
-  it('kept by the version before: taken by whoever was signed in when the app started', async () => {
+  const usedBy = (...ids: string[]) => ids.forEach((id) => localStorage.setItem(`bw-last-band:${id}`, 'b1'));
+  const signIn = (id: string, from: 'saved session' | 'sign-in page') => {
+    __resetDeviceAccount();
+    if (from === 'sign-in page') setDeviceAccount(null);
+    setDeviceAccount(id);
+  };
+
+  // The second: the session had expired, so the app opened on the sign-in page.
+  it.each(['saved session', 'sign-in page'] as const)('kept by the version before, on a device only they ever used: theirs (%s)', async (from) => {
     oldCopy();
+    usedBy('me');
+    signIn('me', from);
     offline();
     const { result } = setup({ currentSong: null });
     await waitFor(() => expect(result.current.status).toBe('live'));
@@ -723,15 +733,19 @@ describe('two admins of one band on one device', () => {
     expect(kept('me')).toContain('"dirty":true');
   });
 
-  it('kept by the version before, and somebody signed in since: not theirs, and gone', async () => {
+  // The first: signing in with Google or Apple on the web loads the page again.
+  it.each(['saved session', 'sign-in page'] as const)('kept by the version before, on a device two people used: neither sent nor deleted (%s)', async (from) => {
     oldCopy();
-    __resetDeviceAccount();
-    setDeviceAccount(null);
-    setDeviceAccount('other');
-    offline();
+    usedBy('me', 'other');
+    signIn('other', from);
+    fetchMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ error: null });
     const { result } = setup({ currentSong: null });
     await waitFor(() => expect(result.current.ready).toBe(true));
+    await act(async () => { window.dispatchEvent(new Event('online')); });
     expect(result.current.status).toBe('idle');
-    expect([localStorage.getItem(OLD), kept('other')]).toEqual([null, null]);
+    expect(saveMock).not.toHaveBeenCalled();
+    expect(kept('other') ?? '').not.toContain('"dirty":true');
+    expect(localStorage.getItem(OLD)).toContain('"dirty":true');
   });
 });

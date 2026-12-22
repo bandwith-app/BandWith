@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { accountEpoch, deviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
+import { deviceAccount, onDeviceAccountChange, onlyAccountHere } from '@/lib/deviceAccount';
 import {
   endSession,
   fromRow,
@@ -70,15 +70,15 @@ const newerRev = (theirs: unknown, ours: Rev): boolean => {
 /** With the account in it: what one admin has not sent yet is never read, or sent, by the next one on this device. */
 const storeKey = (account: string, eventId: string, date: string) => `bw-rehearsal-session:${account}:${eventId}|${date}`;
 /**
- * The copy of a version of the app that did not say whose it was: theirs only if they were
- * already signed in when the app started (nobody else since the update).
+ * The copy of a version of the app that did not say whose it was: theirs only if nobody else
+ * ever used this device. Otherwise nobody can tell: neither sent nor deleted.
  */
-const takeOldCopy = (key: string, eventId: string, date: string) => {
+const takeOldCopy = (key: string, account: string, eventId: string, date: string) => {
   try {
     const old = `bw-rehearsal-session:${eventId}|${date}`;
     const raw = localStorage.getItem(old);
-    if (raw === null) return;
-    if (accountEpoch() === 0 && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+    if (raw === null || !onlyAccountHere(account)) return;
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
     localStorage.removeItem(old);
   } catch {
     /* storage blocked or full: it stays where it is */
@@ -317,7 +317,7 @@ export function useRehearsalSession({ enabled, bandId, eventId, date, open, isLe
   const load = useCallback(async () => {
     const c = ctxRef.current;
     if (!c.key || !c.eventId || !c.date) return;
-    if (c.isLeader) takeOldCopy(c.key, c.eventId, c.date);
+    if (c.isLeader && c.account) takeOldCopy(c.key, c.account, c.eventId, c.date);
     const local = c.isLeader ? readLocal(c.key) : null;
     if (local && !stateRef.current) {
       setState(local.state);

@@ -8,6 +8,7 @@ import { onAppResume } from './appResume';
 import { subscribeToNotifications } from './services/notifications';
 import { bandsUnchanged, isRosterChange } from './bandMembership';
 import { flushDeletes } from './deferredDelete';
+import { LAST_BAND_PREFIX } from './deviceAccount';
 
 export type MemberRole = 'admin' | 'member';
 
@@ -16,7 +17,7 @@ export type MemberRole = 'admin' | 'member';
  * cache (wiped on sign-out) so signing out and back in reopens the same band
  * instead of whichever band the server lists first.
  */
-const lastBandKey = (userId: string) => `bw-last-band:${userId}`;
+const lastBandKey = (userId: string) => `${LAST_BAND_PREFIX}${userId}`;
 const readLastBand = (userId: string | undefined): string | null => {
   if (!userId) return null;
   try {

@@ -139,6 +139,8 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
       }
       if (ok) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
     }
+    // Its account left during the last one: nothing is kept any more, which is not "saved".
+    if (epoch !== accountEpoch()) return false;
     if (held) throw new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
     return unsavedParts(eventId).length === 0;
   })().finally(() => {
