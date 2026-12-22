@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 /**
  * Band details, the logo (12-06): "Remove logo" then Save left the logo in
@@ -443,7 +443,9 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. You can’t change this anymore: ask a band admin.');
     expect(alert.textContent).not.toMatch(/JSON object/);
-    // 219: the saved name, read-only, with no Save; Close leaves without a question.
+    // 219: the saved name, read-only, with no Save, and the reason stays once it all settled.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(screen.getByRole('alert')).toBe(alert);
     const name = screen.getByLabelText('Band name');
     expect(name).toHaveValue('Hudson Line');
     expect(name).toBeDisabled();

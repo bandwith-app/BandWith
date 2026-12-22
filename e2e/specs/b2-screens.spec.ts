@@ -345,8 +345,7 @@ const leaveLiveAsks = async (app: App) => {
   else await systemBack(app);
   const q = app.page.getByRole('dialog').filter({ hasText: app.t('Leave Live?') }).last();
   await expect(q).toBeVisible();
-  // The sheet's X is also named "Stay": the pill is the last one.
-  const stay = q.getByRole('button', { name: app.t('Stay'), exact: true }).last();
+  const stay = q.getByRole('button', { name: app.t('Stay'), exact: true });
   await expect(q.getByRole('button', { name: app.t('Stop and leave'), exact: true })).toBeVisible();
   await app.settle();
   await expect.poll(() => onTop(stay), { timeout: 3000 }).toBe(true);

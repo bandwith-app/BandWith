@@ -502,7 +502,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   // ...then the saved document shows again, read-only (a new one keeps what was typed, to read).
   useEffect(() => {
     setRefused(persist.refused);
-    if (persist.refused && editingId) setForm(formBase);
+    if (persist.refused && editingId) {
+      setForm(formBase);
+      // Nor on this device: opening it again shows it as saved.
+      formDraft.clear();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
   }, [persist.refused]);
   // A new value: an old "not saved" no longer applies to it.

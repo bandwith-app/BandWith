@@ -492,8 +492,11 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   };
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetBandSave } = bandSave;
+  // Not the saved values put back by a refusal (219): its reason stays, and the fields read-only.
+  const bandRefusedRef = useRef(false);
+  bandRefusedRef.current = bandSave.refused;
   useEffect(() => {
-    resetBandSave();
+    if (!bandRefusedRef.current) resetBandSave();
   }, [editBandName, editBandDescription, editBandCity, editBandLogoUrl, editBandColor, resetBandSave]);
 
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));

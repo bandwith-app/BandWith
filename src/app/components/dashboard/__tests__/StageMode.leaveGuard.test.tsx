@@ -85,6 +85,7 @@ describe('Live and the tab bar (243)', () => {
     renderStage({ live: live(bandPlay()) });
     fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
     const leave = screen.getByRole('button', { name: 'Stop and leave' });
+    expect(screen.getAllByRole('button', { name: 'Stay' })).toHaveLength(1);
     const [stay, second] = Array.from(leave.parentElement!.querySelectorAll('button'));
     expect(stay.textContent).toBe('Stay');
     expect(second).toBe(leave);

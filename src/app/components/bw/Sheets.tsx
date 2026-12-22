@@ -200,7 +200,8 @@ export const ConfirmSheet: React.FC<ConfirmSheetProps> = ({
       title={title}
       tone="light"
       zIndex={zIndex}
-      closeLabel={typeof cancelLabel === 'string' ? cancelLabel : t('Cancel')}
+      // One "Stay", the lime one: the X is Close, for screen readers too.
+      closeLabel={stayFirst ? t('Close') : typeof cancelLabel === 'string' ? cancelLabel : t('Cancel')}
       footer={
         <div className="flex flex-col gap-2">
           {stayFirst && stay}

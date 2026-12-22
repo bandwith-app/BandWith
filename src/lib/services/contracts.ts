@@ -83,7 +83,7 @@ export const errorMessage = (err: unknown, fallback = t('Something went wrong. P
 // technical) goes to the console, never to the screen.
 const asError = (err: unknown, fallback?: string) => {
   console.warn('[contracts]', err);
-  return planRefusal(err) ?? new UserError(fallback ?? t('Something went wrong. Please try again.'), { cause: err });
+  return planRefusal(err) ?? new UserError(serverErrorText(err, fallback ?? t('Something went wrong. Please try again.')), { cause: err });
 };
 
 const blankToNull = (v?: string | null) => {

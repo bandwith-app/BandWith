@@ -439,6 +439,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     dirty,
     // Review: while the form's own Save runs, a way out waits for it (no second write).
     busy: saving,
+    saveError: persist.error,
     onSave: formValid
       ? async () => {
           try {

@@ -5,6 +5,7 @@ import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { useHandOver } from '@/app/hooks/useHandOver';
+import { savedOverList } from '@/lib/savedOverList';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -1706,7 +1707,7 @@ export default function AuthenticatedApp() {
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
       if (ev) {
         // Just saved: shown as saved, not as the list still has it (111).
-        if (saved) openAt({ ...ev, ...eventToEventItem(saved), members: ev.members, band_id: ev.band_id, band_name: ev.band_name });
+        if (saved) openAt(savedOverList<EventData>(ev, eventToEventItem(saved) as Partial<EventData>));
         else openAt(ev);
       } else {
         // No signal ("Go live" at a venue): open the event from its live

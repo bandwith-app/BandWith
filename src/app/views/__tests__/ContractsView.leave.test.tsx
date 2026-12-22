@@ -218,5 +218,10 @@ describe('a document this person may no longer change (219)', () => {
     formBack();
     expect(question()).toBeNull();
     await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    // Opened again: as saved, no draft of what was refused.
+    fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(field('Document title *').value).toBe('Performance agreement');
+    expect(field('Document title *').matches(':disabled')).toBe(false);
   });
 });
