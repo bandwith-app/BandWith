@@ -31,16 +31,16 @@ describe('useSaveAction + SaveStatus', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Saved');
   });
 
-  it('a refusal stays next to the button in words, with Try again that saves again', async () => {
+  it('a failure stays next to the button in words, with Try again that saves again', async () => {
     const save = vi
       .fn<() => Promise<unknown>>()
-      .mockRejectedValueOnce({ message: 'new row violates row-level security policy', code: '42501' })
+      .mockRejectedValueOnce({ message: 'canceling statement due to statement timeout', code: '57014' })
       .mockResolvedValueOnce('ok');
     render(<Form save={save} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Not saved. Only band admins can do this.');
-    expect(alert).not.toHaveTextContent(/row-level/);
+    expect(alert).toHaveTextContent('Not saved. The server took too long to answer.');
+    expect(alert).not.toHaveTextContent(/canceling statement/);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(save).toHaveBeenCalledTimes(2);
@@ -48,9 +48,9 @@ describe('useSaveAction + SaveStatus', () => {
   });
 
   it('a write that changed no row is not "Saved" (case 219)', async () => {
-    render(<Form save={async () => requireWritten({ data: [], error: null }, 'Not saved: you’re not an admin any more.')} />);
+    render(<Form save={async () => requireWritten({ data: [], error: null }, 'Not saved: you’re not an admin anymore.')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: you’re not an admin any more.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: you’re not an admin anymore.');
     expect(screen.getByRole('status')).not.toHaveTextContent('Saved');
   });
 

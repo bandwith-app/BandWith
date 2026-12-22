@@ -1,12 +1,13 @@
-import { serverErrorText } from '@/lib/deletionRefusal';
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
-import { planRefusal } from '@/lib/userError';
+import { UserError, planRefusal, userMessage } from '@/lib/userError';
 import { parseAmount } from '@/lib/amount';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Gear / inventory (table `inventory`, migration 006).
  * Writes return their error and treat "0 rows touched" (RLS) as an error.
+ * Dec 20 feedback 316: every error is written for people (UserError), never
+ * the server's own text ("new row violates row-level security policy").
  * ───────────────────────────────────────────────────────────────────────── */
 
 export type InventoryStatus = 'available' | 'in_use' | 'maintenance' | 'lost';
@@ -111,8 +112,8 @@ const asError = (err: unknown, fallback: string) => {
   if (plan) return plan;
   const e = err as { message?: string; code?: string } | null;
   // A database before 127 accepts only the original categories.
-  if (e?.code === '23514' && /category/i.test(e.message || '')) return new Error(t("This category can't be saved yet. Pick another one."));
-  return new Error(serverErrorText(err, fallback));
+  if (e?.code === '23514' && /category/i.test(e.message || '')) return new UserError(t("This category can't be saved yet. Pick another one."));
+  return new UserError(userMessage(err, fallback));
 };
 
 const blankToNull = (v?: string | null) => {
@@ -223,14 +224,14 @@ export async function listInventory(bandId: string): Promise<Result<InventoryIte
 
 export async function createInventoryItem(bandId: string, input: InventoryInput): Promise<Result<InventoryItem>> {
   const { row, error: invalid } = toInventoryRow(input);
-  if (!row) return { data: null, error: new Error(invalid || t('Check the item details.')) };
+  if (!row) return { data: null, error: new UserError(invalid || t('Check the item details.')) };
   const { data, error } = await supabase
     .from('inventory')
     .insert({ band_id: bandId, ...row })
     .select(INVENTORY_COLUMNS)
     .single();
-  if (error) return { data: null, error: asError(error, t('Could not add the item.')) };
-  if (!data) return { data: null, error: new Error(noRowsMessage()) };
+  if (error) return { data: null, error: asError(error, t('Not saved')) };
+  if (!data) return { data: null, error: new UserError(noRowsMessage()) };
   // Whoever adds an item may read its purchase data (admin, or its owner).
   return { data: { ...(data as InventoryItem), ...privateOf(row), private_loaded: true }, error: null };
 }
@@ -241,11 +242,11 @@ export async function createInventoryItem(bandId: string, input: InventoryInput)
  */
 export async function updateInventoryItem(id: string, input: InventoryInput, includePrivate = true): Promise<Result<InventoryItem>> {
   const { row, error: invalid } = toInventoryRow(input, includePrivate);
-  if (!row) return { data: null, error: new Error(invalid || t('Check the item details.')) };
+  if (!row) return { data: null, error: new UserError(invalid || t('Check the item details.')) };
   const { data, error } = await supabase.from('inventory').update(row).eq('id', id).select(INVENTORY_COLUMNS);
-  if (error) return { data: null, error: asError(error, t('Could not save the item.')) };
+  if (error) return { data: null, error: asError(error, t('Not saved')) };
   const updated = Array.isArray(data) ? data[0] : data;
-  if (!updated) return { data: null, error: new Error(noRowsMessage()) };
+  if (!updated) return { data: null, error: new UserError(noRowsMessage()) };
   return {
     data: includePrivate
       ? { ...(updated as InventoryItem), ...privateOf(row), private_loaded: true }
@@ -257,6 +258,6 @@ export async function updateInventoryItem(id: string, input: InventoryInput, inc
 export async function deleteInventoryItem(id: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('inventory').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the item.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(noRowsMessage()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(noRowsMessage()) };
   return { error: null };
 }

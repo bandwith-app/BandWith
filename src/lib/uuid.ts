@@ -16,3 +16,14 @@ export function newUuid(): string {
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+/**
+ * The id of something made offline, until the server gives it a row. The
+ * `offline_` prefix is how the app and the sync queue recognize one. Only from
+ * crypto: getRandomValues is in every browser and WebView the app runs on.
+ */
+export function newOfflineId(prefix: 'offline_' | 'offline_ev_' = 'offline_'): string {
+  if (typeof crypto.randomUUID === 'function') return `${prefix}${crypto.randomUUID()}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `${prefix}${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}

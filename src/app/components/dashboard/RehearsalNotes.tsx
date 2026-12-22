@@ -26,9 +26,9 @@ import {
   type RehearsalNote,
 } from '@/lib/rehearsalNotes';
 import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { dismissRejected, OUTBOX_EVENT, readRejected, rejectedKey, type RejectedNote } from '@/lib/rehearsalNotesOutbox';
 import type { EarlierNotes } from './FromLastTime';
-import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { scheduleDelete } from '@/lib/deferredDelete';
 import { hideNote } from '@/app/components/event/hiddenNotes';
 
@@ -120,14 +120,12 @@ export const NoteEditorSheet: React.FC<{
   const [draft, setDraft] = useState<RehearsalNote | null>(note);
   const [tried, setTried] = useState(false);
   /** Closing with something changed (case 62): asked first. */
-  const [asking, setAsking] = useState(false);
   // Kill switch voice_parts (docs/flags.md): off, the line picker shows plain lines.
   const voicesOn = useFlag('voice_parts');
   useEffect(() => {
     if (open) {
       setDraft(note);
       setTried(false);
-      setAsking(false);
     }
   }, [open, note]);
 
@@ -160,30 +158,29 @@ export const NoteEditorSheet: React.FC<{
     if (!assigneesAllowed(controls.isAdmin, me ?? '', next)) return;
     set({ assignees: next.map((u) => draft.assignees.find((a) => a.userId === u) ?? { userId: u, practisedAt: null }) });
   };
-  const save = (): boolean => {
-    setTried(true);
-    if (problem) return false;
+  const commit = () => {
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
     haptic.confirm();
     controls.save({ ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees });
-    setAsking(false);
+  };
+  const save = (): boolean => {
+    setTried(true);
+    if (problem) return false;
+    commit();
     onClose();
     return true;
   };
-  // X, a tap outside, a swipe or Back with something changed: the question first (case 62).
-  const changed = !!note && noteShape(draft) !== noteShape(note);
-  const close = () => {
-    if (changed) setAsking(true);
-    else onClose();
-  };
+  // X, a tap outside, a swipe or Back with something changed: the question
+  // first (case 62, Dec 20 feedback 23). One question, the shared one
+  // (leaveGuard below), which also covers the tab bar and notifications.
+  const close = onClose;
   // Case 62: the note leaves every list at once, "Note deleted · Undo"; it is
   // deleted for the band when the Undo time is up.
   const remove = () => {
     const id = draft.id;
     haptic.tap();
     hideNote(id);
-    setAsking(false);
     onClose();
     scheduleDelete({
       key: `rehearsal-note:${id}`,
@@ -198,6 +195,9 @@ export const NoteEditorSheet: React.FC<{
       restore: () => hideNote(id, false),
     });
   };
+  // Dec 20 feedback 23: something typed, a tap outside (X, Back) asks first.
+  // What the editor can change (noteShape): a status or timestamp refresh is not "typed".
+  const dirty = open && (note ? noteShape(draft) !== noteShape(note) : JSON.stringify(draft) !== JSON.stringify(note));
   const problemText =
     problem === 'empty'
       ? t('Pick what to work on or write a few words.')
@@ -212,6 +212,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={close}
       closeLabel={t('Close sheet')}
+      leaveGuard={{ dirty, onSave: problem ? undefined : commit }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={
@@ -364,20 +365,6 @@ export const NoteEditorSheet: React.FC<{
         </div>
         {tried && problemText && <FormError>{problemText}</FormError>}
       </div>
-      <UnsavedChangesSheet
-        open={asking}
-        title={t('Save your changes?')}
-        body={t('Save to keep your changes, or discard them.')}
-        error={asking && tried ? problemText : null}
-        onSave={() => {
-          if (!save()) setAsking(false);
-        }}
-        onDiscard={() => {
-          setAsking(false);
-          onClose();
-        }}
-        onKeepEditing={() => setAsking(false)}
-      />
     </BwSheet>
   );
 };
@@ -611,7 +598,10 @@ export const NotesListSheet: React.FC<{
     >
       <div className="dark flex flex-col gap-3">
         <RejectedNotes controls={controls} dark />
-        {notes.length === 0 ? (
+        {notes.length === 0 && controls.loadFailed ? (
+          // Dec 20 feedback 249: not read is not "No notes yet".
+          <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />
+        ) : notes.length === 0 ? (
           <p className="bw-body-md text-muted-foreground">{t('No notes yet. Tap Mark while you play, write it at the pause.')}</p>
         ) : (
           <NoteGroups notes={notes} songs={songs} controls={controls} members={members} onEdit={onEdit} />
@@ -821,6 +811,14 @@ export const RehearsalNotesSection: React.FC<{
 }> = ({ controls, songs, members, sheets }) => {
   const t = useT();
   const forMe = controls.notes.filter((n) => isForMe(n, controls.userId) && n.status !== 'ok').length;
+  // Dec 20 feedback 249: not read (and no copy here) is not "No notes yet", nor its New note.
+  if (controls.loadFailed && controls.notes.length === 0) {
+    return (
+      <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" role="group" aria-label={t('Rehearsal notes')}>
+        <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />
+      </div>
+    );
+  }
   return (
     <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" role="group" aria-label={t('Rehearsal notes')}>
       <span className="flex items-baseline justify-between gap-3">

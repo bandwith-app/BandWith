@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useEventTasks } from '@/lib/services/eventTasks';
-import { computeReadiness, hasLyricsOrChart, riderReadinessInput, type Readiness, type ReadinessInput } from '@/lib/readiness';
-import { getEventRider } from '@/lib/services/eventStage';
+import { computeReadiness, hasLyricsOrChart, riderReadinessInput, stageChangedAfterAgreed, type Readiness, type ReadinessInput } from '@/lib/readiness';
+import { getEventRider, getEventStage } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
 import { listCoveredMembers } from '@/lib/services/deputies';
 
@@ -46,10 +46,16 @@ export function useGigReadiness(
         bandId ? getEventRider(eventId) : Promise.resolve(null),
         bandId && isAdmin ? eventContractState(eventId) : Promise.resolve(null),
       ]);
+      // 259: with a rider, the stage says whether the venue's agreement still
+      // holds. No rider, nothing to check. A failed read leaves the rider
+      // unknown rather than "agreed".
+      const s = r?.data ? await getEventStage(eventId) : null;
       if (cancelled) return;
+      const stage = s?.data;
+      const changed = !!stage && stageChangedAfterAgreed({ saved: stage.saved, agreedResetAt: stage.agreedResetAt, venueAgreed: stage.data.venueAgreed }, r?.data ?? null);
       setDocs({
         eventId,
-        rider: r && !r.error ? riderReadinessInput(r.data) : undefined,
+        rider: r && !r.error && !s?.error ? riderReadinessInput(r.data, changed) : undefined,
         contract: c && !c.error ? c.data : undefined,
       });
     })().catch(() => !cancelled && setDocs({ eventId, rider: undefined, contract: undefined }));

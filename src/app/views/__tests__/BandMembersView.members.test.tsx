@@ -1,0 +1,215 @@
+/**
+ * Dec 20 feedback on Band members:
+ * 212 a members read that failed says so, with Try again (never "No members yet");
+ * 213 Marta's instrument and fee ask before they are lost (Back, system Back, another row);
+ * 211 Make admin / Remove failures show in the open page or the confirm, and stay;
+ * 219 0 rows written: "Not saved: you’re not an admin anymore.", Make admin does not flip;
+ * 207 inviting someone already in the band: "Marta Diaz is already in this band", See Marta.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+
+const band = { id: 'b1', name: 'Velvet Static' };
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({
+    selectedBand: band,
+    bands: [band],
+    loading: false,
+    error: null,
+    isAdmin: true,
+    refreshBands: vi.fn(async () => {}),
+    refreshMembers: vi.fn(),
+  }),
+  useOptionalBand: () => undefined,
+}));
+vi.mock('@/lib/supabase', () => {
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: [], error: null }) : chain),
+    apply: () => chain,
+  });
+  return { supabase: { from: () => chain, rpc: vi.fn() } };
+});
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
+vi.mock('@/app/components/money/MyMoneySheet', () => ({ MyMoneySheet: () => null }));
+
+const MEMBERS = [
+  { id: 'm1', user_id: 'me', band_id: 'b1', role: 'admin', is_active: true, instrument: 'Vocals', profile: { id: 'me', full_name: 'Leo M.', email: 'leo@example.com' } },
+  { id: 'm2', user_id: 'u2', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', default_fee: 250, profile: { id: 'u2', full_name: 'Marta Diaz', email: 'marta@example.com' } },
+];
+const getBandMembers = vi.fn();
+const updateMemberRole = vi.fn();
+const updateMemberBandDetails = vi.fn();
+const removeMember = vi.fn();
+vi.mock('@/lib/services/bands', () => ({
+  getBandMembers: (...a: unknown[]) => getBandMembers(...a),
+  removeMember: (...a: unknown[]) => removeMember(...a),
+  updateMemberRole: (...a: unknown[]) => updateMemberRole(...a),
+  updateMemberBandDetails: (...a: unknown[]) => updateMemberBandDetails(...a),
+  searchUsers: vi.fn(async () => ({ data: [], error: null })),
+}));
+const invite = vi.fn();
+vi.mock('@/lib/services/invitations', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/invitations')>()),
+  inviteToBand: (...a: unknown[]) => invite(...a),
+}));
+vi.mock('@/app/components/band/DeputiesSection', () => ({ DeputiesSection: () => null }));
+vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
+vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { BandMembersView } from '../BandMembersView';
+import { NotSavedError } from '@/lib/saveAction';
+import { AlreadyInBandError } from '@/lib/services/invitations';
+import { handleBackFromStack } from '@/lib/backStack';
+
+const NOT_ADMIN = 'Not saved: you’re not an admin anymore.';
+const offline = () => new TypeError('Failed to fetch');
+
+beforeEach(() => {
+  getBandMembers.mockReset().mockResolvedValue({ data: MEMBERS, error: null });
+  updateMemberRole.mockReset().mockResolvedValue({ error: null });
+  updateMemberBandDetails.mockReset().mockResolvedValue({ error: null });
+  removeMember.mockReset().mockResolvedValue({ error: null });
+  invite.mockReset();
+});
+afterEach(cleanup);
+
+const openMarta = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Marta Diaz' }));
+  return screen.getByRole('dialog', { name: 'Marta Diaz' });
+};
+
+describe('members list that did not load (212)', () => {
+  it('says it couldn’t load, with Try again, never the empty band', async () => {
+    getBandMembers.mockResolvedValueOnce({ data: null, error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t load your band');
+    expect(screen.queryByText('No members yet')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Invite first member/ })).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Open Marta Diaz' })).toBeTruthy();
+  });
+});
+
+describe('member page: instrument and fee ask before leaving (213)', () => {
+  it('header Back asks; Keep editing keeps the fee; Discard closes', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '333' } });
+    fireEvent.click(within(page).getByRole('button', { name: 'Back' }));
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect((within(page).getByLabelText('Default fee') as HTMLInputElement).value).toBe('333');
+    fireEvent.click(within(page).getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Marta Diaz' })).toBeNull());
+  });
+
+  it('system Back and another member’s row ask too; Save saves and leaves', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Instrument in this band'), { target: { value: 'Percussion' } });
+    act(() => {
+      handleBackFromStack();
+    });
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Leo M.' }));
+    const again = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Leo M.' })).toBeTruthy());
+    expect(updateMemberBandDetails).toHaveBeenCalledWith('m2', { instrument: 'Percussion', default_fee: 250 });
+  });
+});
+
+describe('member writes refused or failed (211, 219)', () => {
+  it('0 rows on the fee: "Not saved: you’re not an admin anymore.", never Saved', async () => {
+    updateMemberBandDetails.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
+    fireEvent.click(within(page).getByRole('button', { name: 'Save' }));
+    const alert = await within(page).findByRole('alert');
+    expect(alert.textContent).toContain(NOT_ADMIN);
+    expect(within(page).queryByText('Saved')).toBeNull();
+  });
+
+  it('0 rows on Make admin: said in the page, and the button does not flip', async () => {
+    updateMemberRole.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    const alert = await within(page).findByRole('alert');
+    expect(alert.textContent).toContain(NOT_ADMIN);
+    expect(within(page).getByRole('button', { name: 'Make admin' })).toBeTruthy();
+    expect(within(page).queryByRole('button', { name: 'Make member' })).toBeNull();
+  });
+
+  it('Make admin failing: in the open page, stays, Try again works', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    updateMemberRole.mockResolvedValueOnce({ error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.click(within(page).getByRole('button', { name: 'Make admin' }));
+    const alert = await within(page).findByRole('alert');
+    expect(alert.textContent).toContain('Marta Diaz is still a member. Not saved.');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000);
+    });
+    expect(within(page).getByRole('alert')).toBeTruthy();
+    vi.useRealTimers();
+    fireEvent.click(within(within(page).getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(within(page).getByRole('button', { name: 'Make member' })).toBeTruthy());
+    expect(updateMemberRole).toHaveBeenCalledTimes(2);
+    expect(within(page).queryByRole('alert')).toBeNull();
+  });
+
+  it('Remove failing: said in the confirm, with Try again', async () => {
+    removeMember.mockResolvedValueOnce({ error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.click(within(page).getByRole('button', { name: 'Remove from band' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Remove from band?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Remove' }));
+    const alert = await within(confirm).findByRole('alert');
+    expect(alert.textContent).toContain('Marta Diaz is still in the band.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Remove from band?' })).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Open Marta Diaz' })).toBeNull();
+  });
+});
+
+describe('inviting someone already in the band (207)', () => {
+  it('says who, with See Marta, never the library text', async () => {
+    invite.mockRejectedValue(new AlreadyInBandError());
+    render(<BandMembersView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.change(screen.getByPlaceholderText('Name or email address…'), { target: { value: 'marta@example.com' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    vi.useRealTimers();
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite marta@example.com' }));
+    const sheet = screen.getByRole('dialog', { name: 'Invite member' });
+    const alert = await within(sheet).findByRole('alert');
+    expect(alert.textContent).toContain('Marta Diaz is already in this band');
+    expect(alert.textContent).not.toMatch(/Edge Function|non-2xx/);
+    fireEvent.click(within(alert).getByRole('button', { name: 'See Marta' }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy());
+  });
+});

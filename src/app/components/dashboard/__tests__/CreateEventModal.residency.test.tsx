@@ -88,6 +88,15 @@ describe('gig wizard · residency entry', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('review: a created residency removes its autosaved draft (no Draft left on Home)', () => {
+    band.isAdmin = true;
+    drafts.del.mockClear();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={vi.fn()} />);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
+    expect(drafts.del).toHaveBeenCalled();
+  });
+
   it('sits first in step 1, When & where, above the date (#660 slot)', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);

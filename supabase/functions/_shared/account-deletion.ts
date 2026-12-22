@@ -174,6 +174,64 @@ async function warnArchivedVersions(server: ObjectServer, bucket: string, prefix
   if (n > 0) console.warn(`archived versions remain for ${bucket}/${prefix}: ${n >= NAMES_PAGE ? `${n}+` : n}`);
 }
 
+// Pages of up to 1000 files in one run; what is left waits for the next one.
+const CHAT_PAGES = 5;
+
+/**
+ * Chat files no live message carries any more: their account or band was
+ * deleted, or their message for everyone (299's bw_chat_files_orphans,
+ * service role only, says which). Best effort, never throws: `done` false
+ * means some are left, and the server job (bw-chat-files-cleanup) comes back.
+ * A file that can't be removed is logged and skipped; only two whole calls in
+ * a row with nothing removed (Storage down) end the run.
+ */
+export async function removeChatFileLeftovers(server: ObjectServer): Promise<{ removed: number; done: boolean }> {
+  const store = server.store('chat-files');
+  const list = (after: string | null) => server.rpc('bw_chat_files_orphans', { p_limit: NAMES_PAGE, p_after: after });
+  const tried = new Set<string>();
+  let removed = 0;
+  let after: string | null = null;
+  let refused = 0; // calls in a row where nothing could be removed
+  try {
+    for (let page = 0; page < CHAT_PAGES && refused < 2; page++) {
+      const { data, error } = await list(after);
+      if (error || !Array.isArray(data)) {
+        console.warn('chat files: not listed', error);
+        return { removed, done: false };
+      }
+      const names = data as string[];
+      if (names.length === 0) break;
+      after = names[names.length - 1];
+      for (let i = 0; i < names.length && refused < 2; i += REMOVE_CHUNK) {
+        const chunk = names.slice(i, i + REMOVE_CHUNK);
+        for (const name of chunk) tried.add(name);
+        const { error: chunkError } = await store.remove(chunk);
+        if (!chunkError) {
+          removed += chunk.length;
+          refused = 0;
+          continue;
+        }
+        console.warn('chat files: a call was refused, one by one now', chunkError);
+        let ok = 0;
+        for (const name of chunk) if (!(await store.remove([name])).error) ok++;
+        removed += ok;
+        refused = ok > 0 ? 0 : refused + 1;
+      }
+      if (names.length < NAMES_PAGE) break;
+    }
+    if (tried.size === 0) return { removed, done: true };
+    // What is really gone, whatever Storage answered.
+    const { data: left, error } = await list(null);
+    if (error || !Array.isArray(left)) return { removed, done: false };
+    const stuck = (left as string[]).filter((name) => tried.has(name)).length;
+    if (stuck > 0) console.warn(`chat files: ${stuck} could not be removed, the job tries again`);
+    return { removed, done: left.length === 0 };
+  } catch (e) {
+    console.warn('chat files:', e);
+  }
+  return { removed, done: false };
+}
+
 /** What finishCommitted needs from the server (the edge function's admin client). */
 export interface DeletionServer {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;

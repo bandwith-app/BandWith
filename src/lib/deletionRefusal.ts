@@ -12,6 +12,7 @@
  * app's own, translated text for every path (Claude review #282, round 5).
  */
 import { t } from './i18n';
+import { userMessage } from './userError';
 
 export type DeletionRefusal = 'own' | 'admin' | 'member' | 'band_closing' | 'assignee';
 
@@ -58,13 +59,13 @@ export function deletionRefusalMessage(error: unknown): string | null {
 }
 
 /**
- * For screens and services that show the server's message for a failed
- * write (round 7): a deletion refusal in the app's words, else the server's
- * message, else `fallback`.
+ * For screens and services that show a failed write (round 7): a deletion
+ * refusal in the app's words; else, never the server's own text (Dec 20
+ * feedback 316: "new row violates row-level security policy"), but
+ * `fallback` with the reason in the app's language (userMessage).
  */
 export function serverErrorText(error: unknown, fallback: string): string {
   const deleting = deletionRefusalMessage(error);
   if (deleting) return deleting;
-  const msg = error && typeof error === 'object' ? (error as { message?: unknown }).message : null;
-  return typeof msg === 'string' && msg ? msg : fallback;
+  return userMessage(error, fallback);
 }

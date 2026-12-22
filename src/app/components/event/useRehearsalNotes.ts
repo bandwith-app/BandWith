@@ -51,6 +51,13 @@ export interface RehearsalNotesControls {
   /** The occurrence's notes, with this device's waiting changes applied. */
   notes: RehearsalNote[];
   loaded: boolean;
+  /**
+   * The notes could not be read and no copy is on this device (Dec 20
+   * feedback 249): "Couldn't load the notes", never "No notes yet".
+   */
+  loadFailed?: boolean;
+  /** Reads the notes again (Try again). */
+  retry?: () => void;
   /** Changes not sent yet (no signal). */
   waiting: number;
   /** This rehearsal's notes the server refused for good, with their text (audit 06 #5). */
@@ -79,17 +86,27 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   const on = enabled && !!bandId && !!eventId && !!userId && !!date;
   const [saved, setSaved] = useState<RehearsalNote[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [ops, setOps] = useState<NoteOp[]>(() => readOutbox(userId));
   const [refused, setRefused] = useState<RejectedNote[]>(() => readRejected(userId));
+
+  // A first good read happened: a later failed reload keeps that list.
+  const hadList = useRef(false);
 
   const reload = useCallback(async () => {
     if (!on) return;
     const rows = await fetchOccurrenceNotes(eventId!, date!);
-    if (rows) setSaved(rows);
-    else {
+    if (rows) {
+      hadList.current = true;
+      setSaved(rows);
+      setLoadFailed(false);
+    } else if (hadList.current) {
+      // A background reload failed after a good load: the list on screen stays.
+    } else {
       // No signal: the notes kept in this rehearsal's live pack (plan §3.1).
       const kept = await occurrenceNotesFromPack(userId, eventId!, date!);
       if (kept) setSaved(kept);
+      setLoadFailed(!kept);
     }
     setLoaded(true);
   }, [on, eventId, date, userId]);
@@ -104,6 +121,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   useEffect(() => {
     setSaved([]);
     setLoaded(false);
+    setLoadFailed(false);
+    hadList.current = false;
     if (!on) return;
     void reload();
     void flush();
@@ -252,6 +271,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     enabled: on,
     notes,
     loaded,
+    loadFailed,
+    retry: () => void reloadRef.current(),
     waiting: on ? ops.length : 0,
     rejected,
     dismissRejected,

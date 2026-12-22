@@ -685,7 +685,7 @@ const together: AreaModule = {
             'Each band you are in has its band chat in the list from the start, even before anyone writes ("Say hi to the band"): tap it to open it.',
             'If you are in two or more bands, a row also shows which band it belongs to.',
             'A green dot on a direct chat means that person is online.',
-            'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap **Clear search** to go back.',
+            'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap a message to open its chat at that message, highlighted, even if it is far back. Tap **Clear search** to go back.',
             'Swipe a chat to the left and tap **Remove** to take it off your list. Everyone else keeps the conversation ([[delete-a-chat]]).',
             'Start a new chat with the + (**New chat**) at the top ([[start-a-chat]]).',
           ],
@@ -746,7 +746,7 @@ const together: AreaModule = {
       summary: 'Write messages, answer a specific message, mention someone, and read older messages.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['send message', 'reply', 'quote', 'mention', '@', 'older messages', 'offline'],
+      keywords: ['send message', 'reply', 'quote', 'mention', '@', 'older messages', 'offline', 'file', 'attachment', 'pdf', 'link'],
       related: ['message-receipts-and-online-status', 'the-chat-inbox'],
       body: [
         {
@@ -755,6 +755,16 @@ const together: AreaModule = {
           items: [
             'Open a chat and tap **Write a message…** at the bottom.',
             'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a touch screen, Return starts a new line.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Send a file or a link',
+          items: [
+            'Tap **Attach a file** (the paper clip next to the message box) and pick a PDF, Word, Excel, PowerPoint or text file, a picture, a recording or a video. Documents can be up to 5 MB, audio and video up to 25 MB.',
+            'The message shows the file with its name, its size and **Open** (**Play** for audio and video). Tap it: the file opens inside the app, over the chat, and **Close** brings you back to the same message. A PDF shows its pages right there; on many phones and tablets, **Zoom in** and **Zoom out** change their size. Where you see an **Open** button instead, it opens in a preview. Word, Excel and PowerPoint files open in a preview or in the app that reads them; in a browser, **Download** them.',
+            'A file too large says so before anything is sent, for example "Stage plan.pptx is 8 MB. The limit is 5 MB." Tap **Send a link instead** and paste a link to it (Dropbox, Google Drive…).',
+            'A link that starts with https:// in a message can be tapped: on a phone or tablet it opens inside the app, and closing it brings you back; on a computer, in a new tab. Maps, WhatsApp and payment links open in their own app.',
           ],
         },
         {
@@ -779,7 +789,7 @@ const together: AreaModule = {
           items: [
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
-            'Messages are text: there are no attachments, reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
+            'There are no reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
             'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
             'The person you mention gets a "{name} mentioned you" notification.',
           ],
@@ -1026,7 +1036,7 @@ const together: AreaModule = {
     },
     {
       q: 'Can I edit or delete one message, or send a photo?',
-      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. Editing and photos are not available: chat messages are text only.',
+      a: 'You can delete your own messages for everyone: hold the message, then tap Delete for everyone. To send a photo or another file, tap **Attach a file** (the paper clip next to the message box). Editing a message is not available.',
     },
     {
       q: 'If I remove a chat from my list, do the others lose the conversation?',

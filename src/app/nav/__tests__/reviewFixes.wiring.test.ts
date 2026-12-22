@@ -58,7 +58,7 @@ describe('10: the page a gig was opened from stays', () => {
   });
 
   it('Gear: the kit waits behind the gig', () => {
-    expect(gear).toMatch(/\{openKit && openSummary && !detailInFront && \(/);
+    expect(gear).toMatch(/\{openKit && openSummary && !loadError && !detailInFront && \(/);
   });
 });
 

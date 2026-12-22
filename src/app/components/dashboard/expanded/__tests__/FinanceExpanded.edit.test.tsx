@@ -18,6 +18,7 @@ vi.mock('@/lib/services/transactions', () => ({
 // Rendering the sheet is slow on a loaded machine.
 vi.setConfig({ testTimeout: 30_000 });
 
+import { UserError } from '@/lib/userError';
 import { FinanceExpanded } from '../FinanceExpanded';
 import type { Transaction } from '@/lib/services/transactions';
 
@@ -101,7 +102,7 @@ describe('Money: a manual movement can be edited and deleted (184)', () => {
   // Review L9: a refused delete ("…or it was already deleted") left a row already gone on the list.
   it('a refused delete reads the list again', async () => {
     deleteTransaction.mockResolvedValueOnce({
-      error: Object.assign(new Error('Not deleted: only band admins can delete this, or it was already deleted.'), { refused: true }),
+      error: Object.assign(new UserError('Not deleted: only band admins can delete this, or it was already deleted.'), { refused: true }),
     });
     const refetch = renderMoney();
     fireEvent.click(screen.getByRole('button', { name: /Strings/ }));

@@ -5,9 +5,10 @@ import { residencyErrorText } from '@/lib/residency';
 import { markAsRead } from './notifications';
 import { sendOrQueueRsvp, type RsvpMeta } from '@/lib/offline/rsvpQueue';
 import type { InviteWhen } from '@/lib/inviteWhen';
+import { UserError } from '@/lib/userError';
 
 /** The answer was not saved; the message is translated and safe to show. */
-export class InviteResponseError extends Error {}
+export class InviteResponseError extends UserError {}
 
 /**
  * What became of the answer. `sent`: saved; `changed` is false when that was already the answer

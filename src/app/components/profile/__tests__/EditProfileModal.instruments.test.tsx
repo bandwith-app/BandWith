@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 // UX audit 12-15, E-8: Edit profile keeps every instrument onboarding saved
 // (several, plus free text), and says who sees the phone.
 const profile = { id: 'me', full_name: 'Mike Rivera', phone: '', instrument: 'guitar, vocals, Accordion', bio: '' };
-const update = vi.fn((_row: Record<string, unknown>) => ({ eq: async () => ({ error: null }) }));
+const update = vi.fn((_row: Record<string, unknown>) => ({ eq: () => ({ select: async () => ({ data: [{ id: 'me' }], error: null }) }) }));
 
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'mike@example.com' }, profile, refreshProfile: vi.fn(async () => {}) }),

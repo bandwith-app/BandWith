@@ -75,7 +75,7 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     svc.load.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
     render(<GigKitSection eventId="g1" bandId="band-1" canEdit />);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Couldn’t load the gear kit');
+    expect(alert).toHaveTextContent('Couldn’t load the gear');
     expect(screen.queryByRole('button', { name: 'Make a gear kit' })).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Make a gear kit' })).toBeTruthy();
@@ -90,11 +90,11 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     expect(within(row).queryByRole('button', { name: 'Make a gear kit' })).toBeNull();
   });
 
-  it('members: a failed read says nothing, as before', async () => {
+  // 263: "can't load", never nothing, whoever reads it.
+  it('members: a failed read says so too', async () => {
     svc.load.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
     render(<GigKitSection eventId="g1" bandId="band-1" canEdit={false} />);
-    await waitFor(() => expect(svc.load).toHaveBeenCalled());
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load the gear');
   });
 
   it('the kit was made but not put on the gig: the sheet stays open and says so', async () => {
@@ -105,7 +105,7 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     fireEvent.change(within(sheet).getByLabelText(/Kit name/), { target: { value: 'Club kit' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalled());
-    expect(await within(sheet).findByText('You are offline.')).toBeTruthy();
+    expect(await within(sheet).findByText('Could not add the kit to the gig. Check your connection and try again.')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: /New kit/ })).toBeTruthy();
     // Create kit again: only the link is tried again, no second kit.
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
