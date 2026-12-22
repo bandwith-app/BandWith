@@ -68,7 +68,7 @@ const open = (tasks: EventTask[]) => {
 };
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0];
 const pick = (who: string, name: string) => {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${who.replace(/[?]/g, '\\?')}`) }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }));
   fireEvent.click(within(screen.getByRole('group', { name: who })).getByRole('button', { name }));
 };
 
