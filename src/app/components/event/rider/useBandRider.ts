@@ -108,21 +108,19 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     markRiderSent: async () => true,
   };
 
-  /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). */
+  /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). False: not saved, and its sheet says so. */
   const saveTerms = useCallback(
     async (text: string): Promise<boolean> => {
       if (!bandId || !loaded) return false;
-      setError(null);
       const { error: err } = await saveBandTerms(bandId, text);
       if (err) {
         console.warn('[band rider] terms:', err);
-        setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
         return false;
       }
       setTerms(text.trim());
       return true;
     },
-    [bandId, loaded, t],
+    [bandId, loaded],
   );
 
   return { state, rider: saved ? rider : null, terms, saveTerms, loading, failed, reload, available, ready: saved && hasBandRider(rider) };

@@ -124,5 +124,20 @@ describe('Hospitality & notes: typed text is asked about', () => {
     await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'SAVE' })); });
     expect(within(sheet).getByRole('alert').textContent).toContain('Could not save the changes.');
     expect((within(sheet).getByRole('textbox', { name: 'Hospitality & notes' }) as HTMLTextAreaElement).value).toBe('Hot meal for 8.');
+    // Said once, in the sheet: it doesn't stay on the page after Discard.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Discard' })); });
+    await waitFor(() => expect(screen.queryByText(/Could not save the changes\./)).toBeNull());
+  });
+
+  it('while it is being saved nothing more can be typed: the save would put its own text over it', async () => {
+    let done: (v: { error: null }) => void = () => {};
+    api.saveBandTerms.mockReturnValue(new Promise((r) => { done = r; }));
+    const sheet = await type('Hot meal for 8.');
+    const box = within(sheet).getByRole('textbox', { name: 'Hospitality & notes' }) as HTMLTextAreaElement;
+    expect(box.readOnly).toBe(false);
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'SAVE' })); });
+    expect(box.readOnly).toBe(true);
+    await act(async () => { done({ error: null }); });
   });
 });

@@ -187,6 +187,7 @@ const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; 
           className="w-full min-h-[200px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y"
           maxLength={TERMS_MAX}
           value={text}
+          readOnly={saving}
           onChange={(e) => setText(e.target.value)}
         />
       </label>
