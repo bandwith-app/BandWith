@@ -63,7 +63,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const [added, setAdded] = useState<InventoryItem[]>([]);
   const [said, setSaid] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<{ message: string; refused: boolean } | null>(null);
+  const [error, setError] = useState<{ words: string; refused: boolean } | null>(null);
   /** The same items sent again keep their ids: an answer that got lost never makes two. */
   const sent = useRef<{ of: string; ids: string[] } | null>(null);
 
@@ -129,7 +129,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
       // After the list, the field is drawn again first.
       requestAnimationFrame(() => field.current?.focus());
     } catch (e) {
-      setError({ message: errorText(e), refused: isRefusal(e) });
+      setError({ words: errorText(e), refused: isRefusal(e) });
     } finally {
       setSaving(false);
     }
@@ -291,7 +291,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
 
   const actions = (
     <div className="flex flex-col gap-2">
-      {error && <ActionError message={error.message} refused={error.refused} onRetry={() => void add()} retrying={saving} />}
+      {error && <ActionError message={error.words} refused={error.refused} onRetry={() => void add()} retrying={saving} />}
       {added.length > 0 && !dirty ? (
         <PillButton onClick={onDone}>{t('Done')}</PillButton>
       ) : (
@@ -302,7 +302,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     </div>
   );
 
-  return { body, actions, begin, dirty, saving, added, save: ready ? save : undefined, error: error?.message ?? null };
+  return { body, actions, begin, dirty, saving, added, save: ready ? save : undefined, error: error?.words ?? null };
 }
 
 /** An item made while a kit is put together: in the band's gear, and its id for the kit. Throws when it couldn't be added. */
