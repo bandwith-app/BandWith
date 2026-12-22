@@ -58,6 +58,14 @@ async function picture(app: App, o: { w: number; h: number; type?: string; quali
   return Buffer.from(base64, 'base64');
 }
 
+const u32 = (v: number) => {
+  const b = Buffer.alloc(4);
+  b.writeUInt32BE(v);
+  return b;
+};
+/** 40° 45′ 29″, 73° 59′ 7″, as a camera writes them (each number over 1). */
+const PLACE = Buffer.concat([40, 45, 29, 73, 59, 7].flatMap((n) => [u32(n), u32(1)]));
+
 /** The camera's part: held on its side (orientation 6), a made-up phone, a place in Times Square. */
 function withCameraData(jpeg: Buffer): Buffer {
   const entry = (tag: number, type: number, count: number, value: Buffer) => {
@@ -69,20 +77,14 @@ function withCameraData(jpeg: Buffer): Buffer {
     return e;
   };
   const short = (v: number) => Buffer.from([v >> 8, v & 255, 0, 0]);
-  const long = (v: number) => {
-    const b = Buffer.alloc(4);
-    b.writeUInt32BE(v);
-    return b;
-  };
-  const degrees = (...v: number[]) => Buffer.concat(v.flatMap((n) => [long(n), long(1)]));
   const maker = Buffer.from('SecretPhone\0', 'latin1');
   // TIFF header 8; first list 2 + 3 × 12 + 4 = 42 → 50; maker 12 → 62; GPS list 2 + 4 × 12 + 4 = 54 → 116; 2 × 24.
   const tiff = Buffer.concat([
-    Buffer.from('MM\0*', 'latin1'), long(8),
-    Buffer.from([0, 3]), entry(0x010f, 2, maker.length, long(50)), entry(0x0112, 3, 1, short(6)), entry(0x8825, 4, 1, long(62)), long(0),
+    Buffer.from('MM\0*', 'latin1'), u32(8),
+    Buffer.from([0, 3]), entry(0x010f, 2, maker.length, u32(50)), entry(0x0112, 3, 1, short(6)), entry(0x8825, 4, 1, u32(62)), u32(0),
     maker,
-    Buffer.from([0, 4]), entry(1, 2, 2, Buffer.from('N\0\0\0')), entry(2, 5, 3, long(116)), entry(3, 2, 2, Buffer.from('W\0\0\0')), entry(4, 5, 3, long(140)), long(0),
-    degrees(40, 45, 29), degrees(73, 59, 7),
+    Buffer.from([0, 4]), entry(1, 2, 2, Buffer.from('N\0\0\0')), entry(2, 5, 3, u32(116)), entry(3, 2, 2, Buffer.from('W\0\0\0')), entry(4, 5, 3, u32(140)), u32(0),
+    PLACE,
   ]);
   const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
   const head = Buffer.from([0xff, 0xe1, 0, 0]);
@@ -134,8 +136,8 @@ test.describe('photos in the chat', () => {
   test('@smoke a camera photo goes smaller, upright, whole and without the place it was taken', async ({ app }) => {
     await openVelvetStatic(app);
     const original = withCameraData(await picture(app, { w: 4032, h: 3024 }));
-    expect(original.includes('Exif'), 'the test photo carries the camera’s data').toBe(true);
-    expect(original.includes('SecretPhone')).toBe(true);
+    expect(original.includes(PLACE), 'the test photo carries the place').toBe(true);
+    expect(original.includes('SecretPhone'), 'and the phone').toBe(true);
     await attach(app, 'IMG_2041.JPG', 'image/jpeg', original);
     const got = await sent(app, 'IMG_2041.JPG');
     expect(got.type).toBe('image/jpeg');
@@ -143,7 +145,8 @@ test.describe('photos in the chat', () => {
     expect([got.w, got.h]).toEqual([1536, 2048]);
     expect(got.red).toEqual({ topLeft: false, topRight: true, bottomLeft: false, bottomRight: false });
     expect(got.bytes.length).toBeLessThan(original.length / 2);
-    expect(got.bytes.includes('Exif')).toBe(false);
+    // WebKit writes a short Exif of its own (the pixel size): the camera's data is what must be gone.
+    expect(got.bytes.includes(PLACE)).toBe(false);
     expect(got.bytes.includes('SecretPhone')).toBe(false);
     // The size shown is the size sent.
     await expect(app.page.locator('[data-chat-file]').filter({ hasText: 'IMG_2041.JPG' }).last()).toContainText(/\d (KB|MB)/);
