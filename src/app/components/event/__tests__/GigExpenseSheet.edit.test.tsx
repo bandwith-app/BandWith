@@ -213,6 +213,35 @@ describe('a gig expense can be edited (185)', () => {
     expect(updateGigExpense.mock.calls[1].slice(0, 2)).toMatchObject([{ id: 'x40', amount: 80 }, { amount: 45, title: 'Parking, two cars' }]);
   });
 
+  it('an amount typed while the save runs stays when theirs comes back', async () => {
+    let answer: (v: Record<string, unknown>) => void = () => {};
+    updateGigExpense.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    sheet(parking, 1000);
+    fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'Garage' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateGigExpense).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
+    answer({ data: null, error: null, changed: { ...parking, title: 'Parking lot', amount: 42 }, sent: {} });
+    await screen.findByText(/Someone else changed this transaction meanwhile/);
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('45');
+  });
+
+  it('a percent changed and typed back does not work out their amount again', async () => {
+    const onSaved = vi.fn();
+    const saved: GigExpense = { ...commission, title: 'Agency', amount: 200 };
+    updateGigExpense.mockResolvedValueOnce({ data: null, error: null, changed: { ...saved, title: 'Booking agency', amount: 333.33 }, sent: {} });
+    sheet(saved, 2000, 'mi', onSaved);
+    const pct = screen.getByLabelText(/^Percent of the gig fee/);
+    fireEvent.change(pct, { target: { value: '12' } });
+    fireEvent.change(pct, { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'Agency, March' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Someone else changed this transaction meanwhile/);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateGigExpense).toHaveBeenCalledTimes(2));
+    expect(updateGigExpense.mock.calls[1][1]).toMatchObject({ amount: 333.33, title: 'Agency, March' });
+  });
+
   it('a ledger category without a chip stays', async () => {
     const onSaved = vi.fn();
     sheet({ ...parking, category: 'INSURANCE' }, 1000, 'mi', onSaved);

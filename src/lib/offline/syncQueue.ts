@@ -283,6 +283,21 @@ const resolveUser = async (): Promise<string | null> => {
   return currentUserId;
 };
 
+/**
+ * Can the server know who is asking? The queue's account can be the stored one, with its token expired
+ * and not renewed yet (no answer from the sign-in server): what is sent then goes as nobody's, and the
+ * server's refusal would drop a change its owner may make. Nothing happens on a client without it (tests).
+ */
+const signedInAs = async (userId: string): Promise<boolean> => {
+  const auth = supabase.auth as Partial<typeof supabase.auth> | undefined;
+  if (typeof auth?.getSession !== 'function') return true;
+  try {
+    return (await auth.getSession()).data?.session?.user?.id === userId;
+  } catch {
+    return false;
+  }
+};
+
 // Bumped whenever an invite answer leaves the queue (sent, refused, replaced): a lineup read begun
 // before reads the waiting answers again (Codex rev5 of #703 #6).
 let answersLeft = 0;
@@ -1233,6 +1248,8 @@ export const processSyncQueue = async (
     const key = getOfflineQueueKey(userId);
     const snapshot = (await getPendingMutations()) || [];
     if (snapshot.length === 0) return result;
+    // All of it waits for the token: the next pass looks again.
+    if (!(await signedInAs(userId))) return result;
 
     /** ids to delete from storage at the end (applied, folded, cancelled or dropped). */
     const processed = new Set<string>();
@@ -1430,6 +1447,12 @@ export const processSyncQueue = async (
       const narrowed: OfflineMutation = outcome.extrasLeft
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
+
+      // The token ended during the pass: not an answer to this change. It and everything after it wait.
+      if (!(await signedInAs(userId))) {
+        if (narrowed !== mutation) updated.set(mutation.id, narrowed);
+        break;
+      }
 
       const repertoire = isRepertoireMutation(mutation.type);
       if (outcome.orphaned || outcome.refused) {

@@ -135,6 +135,9 @@ export const GigExpenseSheet: React.FC<{
   const unanswered = useRef<{ id: string; values: Record<string, unknown> } | null>(null);
   /** The opened expense was just replaced by a newer one, under what is typed: the message about it stays. */
   const rebased = useRef(false);
+  /** As the fields are now: they can be typed in while the save runs. */
+  const typed = useRef({ category, travelAsAmount, distance, rate, pct, amount });
+  typed.current = { category, travelAsAmount, distance, rate, pct, amount };
   /** Someone else changed what is being changed here: what was typed stays, the rest shows theirs, and saving again goes over it. */
   const takeNewer = (from: GigExpense, now: GigExpense) => {
     const was = fieldsOf(from);
@@ -143,7 +146,7 @@ export const GigExpenseSheet: React.FC<{
     setNewer(now);
     setInitial(snapshotOf(is));
     // The kind goes with how it is measured, and both with the amount: mine if I changed any of them.
-    const kept = category !== was.category || travelAsAmount !== was.travelAsAmount || [distance, rate, pct, amount].some((v, i) => v !== [was.distance, was.rate, was.pct, was.amount][i]);
+    const kept = (Object.keys(typed.current) as Array<keyof typeof typed.current>).some((k) => typed.current[k] !== was[k]);
     setTitle((v) => (v === was.title ? is.title : v));
     if (kept) return;
     setCategory(is.category);
@@ -152,6 +155,7 @@ export const GigExpenseSheet: React.FC<{
     setPct(is.pct);
     setAmount(is.amount);
     setTravelAsAmount(is.travelAsAmount);
+    setPctTouched(false);
   };
 
   useEffect(() => {
