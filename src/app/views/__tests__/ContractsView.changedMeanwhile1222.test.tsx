@@ -749,7 +749,7 @@ describe('C1 a send from an older copy', () => {
     db.rows = [];
     fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
     const said = await within(sheet).findByRole('alert');
-    expect(said.textContent).not.toContain('Something went wrong');
+    expect(said.textContent).toContain('This document was deleted, or you can’t manage it anymore.');
     expect(files.share).not.toHaveBeenCalled();
   });
 });

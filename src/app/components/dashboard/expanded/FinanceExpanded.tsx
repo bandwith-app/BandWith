@@ -219,9 +219,14 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           const over = new Set(Object.keys(changed) as (keyof Transaction)[]);
           // An amount is money in or money out: the two are one.
           if (over.has('amount') || over.has('type')) over.add('amount').add('type');
+          // A save with no answer may have dropped its distance: back at its own amount, it is distance × rate again.
+          const old = editing as unknown as Record<string, unknown>;
+          const giveDistanceBack = was.distance != null && !dropDistance && mine?.amount != null
+            ? { distance: old.distance, distance_unit: old.distance_unit, distance_rate: old.distance_rate, description: old.description ?? null }
+            : {};
           const res = await updateTransaction(
             editing.id,
-            dropDistance ? ({ ...changed, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : changed,
+            dropDistance ? ({ ...changed, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : ({ ...changed, ...giveDistanceBack } as Partial<Transaction>),
             Object.fromEntries([...over].map((key) => [key, editing[key] ?? null])) as Partial<Transaction>,
             mine,
           );

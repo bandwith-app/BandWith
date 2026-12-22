@@ -1039,7 +1039,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // document as it is now. Not read (no connection): nothing goes out unseen.
     const { data: now, error } = await fetchContract(contract.id);
     // Deleted, or no longer an admin: trying again won't help, so its own words.
-    if (error && isRefusal(error)) return { changed: error.message };
+    if (error && isRefusal(error)) return { changed: t('This document was deleted, or you can’t manage it anymore.') };
     if (!now) throw new Error('not read');
     replaceContract(now);
     // The address typed here is on it already: this send's own first try, whose answer was lost.

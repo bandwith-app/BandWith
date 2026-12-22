@@ -242,4 +242,16 @@ describe('Money: two admins edit the same movement', () => {
     save(sheet);
     await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 4500 }, { amount: 4500, type: 'expense' }, { amount: 45 }));
   });
+
+  it('a mileage row whose new amount got no answer, then typed back: its distance is written back too', async () => {
+    const miles = { distance: 40, distance_unit: 'mi', distance_rate: 0.67, description: 'To the venue' };
+    updateTransaction.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    const { sheet } = await open([{ ...strings, amount: 26.8, ...miles } as Transaction]);
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
+    save(sheet);
+    await within(sheet).findByText(/Could not save the transaction/);
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '26.8' } });
+    save(sheet);
+    await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 26.8, ...miles }, { amount: 26.8, type: 'expense' }, { amount: 45 }));
+  });
 });

@@ -7616,6 +7616,7 @@ const dict: Dictionary = {
   "{email} may or may not have received it: check with them before you send it again.": "{email} hat sie vielleicht erhalten, vielleicht auch nicht: Frag beim Kunden nach, bevor du sie erneut sendest.",
   "Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.": "Jemand anderes hat diese Buchung inzwischen geändert. Jetzt: {details}. Deine Änderung ist noch nicht gespeichert: Speichere erneut, um deine zu behalten.",
   "This date has already passed.": "Dieses Datum liegt in der Vergangenheit.",
+  "This document was deleted, or you can’t manage it anymore.": "Dieses Dokument wurde gelöscht, oder du kannst es nicht mehr verwalten.",
 };
 
 export default dict;
