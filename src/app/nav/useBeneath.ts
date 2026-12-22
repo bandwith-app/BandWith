@@ -13,17 +13,20 @@ export function useBeneath(page: unknown, frontKey: number | null | undefined): 
 }
 
 /** `left`: how many times its page went off screen (its hub closed), so whoever returns knows it starts anew. */
-export type PageInFrontRef<T> = MutableRefObject<T | false> & { left?: number };
+export type PageInFrontRef<T> = MutableRefObject<T | false> & { left?: number; by?: object };
 
 /** Keeps in `ref` the page drawn over the gig or chat beside its hub while it is what the user sees (else false). */
 export function usePageInFront<T>(ref: PageInFrontRef<T> | undefined, shown: T | false): void {
+  // One still fading out never clears what its successor (Back to the quote) already set.
+  const me = useRef({}).current;
   useEffect(() => {
     if (!ref) return;
     ref.current = shown;
+    ref.by = me;
     return () => {
-      ref.current = false;
+      if (ref.by === me) ref.current = false;
     };
-  }, [ref, shown]);
+  }, [ref, shown, me]);
   useEffect(() => {
     if (!ref) return;
     return () => {

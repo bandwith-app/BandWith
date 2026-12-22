@@ -280,6 +280,10 @@ describe('navigation model: the cases', () => {
     const money = run(quotes, { type: 'openHub', id: 'card', arg: 'finance', again: true, step: true });
     expect(topOf(money).hub?.arg).toBe('finance');
     expect(topOf(run(money, { type: 'back' })).hub?.arg).toBe('quotes');
+    // The list itself, over a quote open in it: a new visit, and Back returns to the first one.
+    const list = run(quotes, { type: 'openHub', id: 'card', arg: 'quotes', step: true });
+    expect(topOf(list).hub?.key).not.toBe(topOf(quotes).hub?.key);
+    expect(topOf(run(list, { type: 'back' })).hub?.key).toBe(topOf(quotes).hub?.key);
   });
 
   it('update changes the data of an open layer everywhere it shows', () => {

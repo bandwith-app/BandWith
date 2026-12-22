@@ -190,7 +190,7 @@ export type NavAction =
    * A page in the list column, in front; Back returns here. Same hub: only its arg changes.
    * `again`: opened from inside a thing that is over that same hub (a song from a gig opened over
    * the Repertoire): in front too, and Back returns to that thing.
-   * `step`: another page of the same hub (Money flow over a quote) is a place of its own too.
+   * `step`: a page of the same hub (Money flow, or the list of quotes, over an open quote) is a place of its own too.
    */
   | { type: 'openHub'; id: HubId; arg?: unknown; over?: boolean; again?: boolean; step?: boolean }
   /**
@@ -233,7 +233,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // Over a page that is itself over it: that one stays mounted beneath (review 2 M2).
         return { seq, stack: [...s.stack, { ...top, over: { id: a.id, arg: a.arg, key: seq }, under: top.over ?? top.under ?? null }] };
       }
-      if (top.hub?.id === a.id && !top.over && !(a.again && top.detail) && !(a.step && top.hub.arg !== a.arg)) {
+      if (top.hub?.id === a.id && !top.over && !(a.again && top.detail) && !a.step) {
         if (top.hub.arg === a.arg && !top.detail) return s;
         // The same hub on another page (Settings → the plan): it replaces the
         // page and leaves its detail.
