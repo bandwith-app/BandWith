@@ -172,13 +172,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig annullato",
     "mail.cancelled.headline": "Annullato.",
     "mail.cancelled.intro": "{band} ha annullato {title} di {when}. Non serve più tenere libera la data.",
-    "mail.back.subject": "Un gig per cui ti hanno chiesto di suonare si fa di nuovo",
+    "mail.back.subject": "Un gig per cui ti hanno chiesto di suonare è di nuovo in programma",
     "mail.back.kicker": "Gig di nuovo in calendario",
-    "mail.back.headline": "Si fa di nuovo.",
-    "mail.back.intro": "{title} di {when} si fa di nuovo: {band} lo aveva annullato. Apri la tua pagina per vederlo e dire se ti va ancora bene.",
-    "mail.rehearsal.back.subject": "Una prova per cui ti hanno chiesto di suonare si fa di nuovo",
+    "mail.back.headline": "Di nuovo in programma.",
+    "mail.back.intro": "{title} di {when} è di nuovo in programma: {band} lo aveva annullato. Apri la tua pagina per vederlo e dire se ti va ancora bene.",
+    "mail.rehearsal.back.subject": "Una prova per cui ti hanno chiesto di suonare è di nuovo in programma",
     "mail.rehearsal.back.kicker": "Prova di nuovo in calendario",
-    "mail.many.back": "si fa di nuovo",
+    "mail.many.back": "di nuovo in programma",
     "mail.reminder.subject": "Promemoria per domani",
     "mail.reminder.kicker": "Domani",
     "mail.reminder.headline": "{title}",
@@ -974,13 +974,72 @@ CREATE TRIGGER bw_notifications_zz_b8_text
 DROP TRIGGER IF EXISTS bw_event_deleted_sub_email ON public.events;
 DROP TRIGGER IF EXISTS bw_event_called_off_sub_email ON public.events;
 
--- An email of this gig still waiting is not sent (a cancel says it all, or
--- the gig turned into a private quote). Another gig in the same email stays.
+-- The emails of a kind about this gig that have not gone are not sent, tried
+-- already or not (a failed one would come later, after what is true now).
+-- Another gig in the same email stays. Answers what they were to say:
+-- {"changes": [...], "dates": {...}}. One being sent at this moment
+-- (p_flying) may still arrive: this try is its last, and a failure is no news
+-- for the admins (told_at); it stays counted by the limits.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_stop_gig(p_request uuid, p_kind text, p_flying boolean DEFAULT true)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  o public.sub_email_outbox;
+  v_gig jsonb;
+  v_changes jsonb := '[]'::jsonb;
+  v_dates jsonb := '{}'::jsonb;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email_outbox'));
+  FOR o IN SELECT x.* FROM public.sub_email_outbox x
+            WHERE x.kind = p_kind AND x.sent_at IS NULL AND x.reason IS NULL AND x.replaced_at IS NULL AND x.told_at IS NULL
+              AND (p_flying OR x.claimed_at IS NULL)
+              AND (x.request_id = p_request OR x.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request)))
+            ORDER BY x.created_at DESC, x.id FOR UPDATE LOOP
+    v_gig := (SELECT g FROM jsonb_array_elements(coalesce(o.payload -> 'gigs', '[]'::jsonb)) g WHERE g ->> 'request_id' = p_request::text LIMIT 1);
+    v_changes := public.bw_b8_change_union(v_gig -> 'changes', v_changes);
+    v_dates := coalesce(v_gig -> 'dates', '{}'::jsonb) || v_dates;
+    IF o.claimed_at IS NOT NULL AND jsonb_array_length(coalesce(o.payload -> 'gigs', '[]'::jsonb)) <= 1 THEN
+      UPDATE public.sub_email_outbox SET attempts = 5, told_at = now() WHERE id = o.id;
+    ELSE
+      -- 292 drops only a row never tried: it reads as one for this step.
+      UPDATE public.sub_email_outbox SET attempts = 0 WHERE id = o.id;
+      PERFORM public.bw_sub_email_drop_gig(p_request, p_kind);
+      UPDATE public.sub_email_outbox SET attempts = o.attempts WHERE id = o.id;
+    END IF;
+  END LOOP;
+  RETURN jsonb_build_object('changes', v_changes, 'dates', v_dates);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_stop_gig(uuid, text, boolean) FROM PUBLIC, anon, authenticated;
+
+-- What a gig called off has still to tell, kept with its last "cancelled"
+-- email until it is back on (or for ever). p_undo: as bw_sub_email_stop_gig answers.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_undo_add(p_request uuid, p_undo jsonb)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  IF coalesce(p_undo -> 'changes', '[]'::jsonb) = '[]'::jsonb AND coalesce(p_undo -> 'dates', '{}'::jsonb) = '{}'::jsonb THEN RETURN; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email_outbox'));
+  UPDATE public.sub_email_outbox o
+     SET payload = jsonb_set(o.payload, '{gigs}', (
+           SELECT jsonb_agg(CASE WHEN g ->> 'request_id' = p_request::text THEN g || jsonb_build_object('undo', jsonb_build_object(
+                                   'changes', public.bw_b8_change_union(g -> 'undo' -> 'changes', p_undo -> 'changes'),
+                                   'dates', coalesce(g -> 'undo' -> 'dates', '{}'::jsonb) || coalesce(p_undo -> 'dates', '{}'::jsonb)))
+                                 ELSE g END ORDER BY n)
+             FROM jsonb_array_elements(o.payload -> 'gigs') WITH ORDINALITY AS x(g, n)))
+   WHERE o.id = (SELECT x.id FROM public.sub_email_outbox x
+                  WHERE x.kind = 'cancelled' AND x.replaced_at IS NULL
+                    AND x.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request))
+                  ORDER BY x.created_at DESC, x.id LIMIT 1);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_undo_add(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- An email of this gig that has not gone is not sent (a cancel says it all, or
+-- the gig turned into a private quote).
 CREATE OR REPLACE FUNCTION public.bw_sub_email_drop_waiting(p_request uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 BEGIN
-  PERFORM public.bw_sub_email_drop_gig(p_request, 'changed');
-  PERFORM public.bw_sub_email_drop_gig(p_request, 'reminder');
+  PERFORM public.bw_sub_email_stop_gig(p_request, 'changed');
+  PERFORM public.bw_sub_email_stop_gig(p_request, 'reminder');
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_drop_waiting(uuid) FROM PUBLIC, anon, authenticated;
@@ -1061,6 +1120,15 @@ BEGIN
     v_send_after := now() + interval '2 minutes';
   END IF;
 
+  -- A change whose email failed and waits for another try: told in this one,
+  -- so an old time never comes after the new one.
+  IF p_kind = 'changed' AND NOT EXISTS (SELECT 1 FROM public.bw_sub_email_waiting(p_request, 'changed')) THEN
+    v_undo := public.bw_sub_email_stop_gig(p_request, 'changed', false);
+    v_before := v_undo -> 'changes';
+    v_dates_before := v_undo -> 'dates';
+    v_back := v_back OR v_before ? 'back_on';
+  END IF;
+
   v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE coalesce(nullif(public.bw_series_lang(r.created_by), ''), 'en') END;
   v_title := coalesce(nullif(public.bw_sub_email_text(r.title, 80), ''), 'Gig');
   v_band := public.bw_sub_email_text(r.band_name, 80);
@@ -1092,27 +1160,25 @@ BEGIN
   -- Still waiting: this change joins it (one email for a burst of edits).
   IF p_kind = 'changed' THEN
     SELECT w.id, w.payload INTO v_waiting, v_waits FROM public.bw_sub_email_waiting(p_request, 'changed') w LIMIT 1;
-    SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
-  END IF;
-
-  -- Called off: what was still to be told is kept with the cancel, for Undo.
-  IF p_kind = 'cancelled' THEN
-    SELECT jsonb_strip_nulls(jsonb_build_object('changes', g -> 'changes', 'dates', g -> 'dates')) INTO v_undo
-      FROM public.bw_sub_email_waiting(p_request, 'changed') w, jsonb_array_elements(w.payload -> 'gigs') g
-     WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+    IF v_waiting IS NOT NULL THEN
+      SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+    END IF;
   END IF;
 
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
-    v_changes := public.bw_b8_change_union(CASE WHEN pass = 1 THEN v_before END, to_jsonb(coalesce(p_changes, '{}'::text[])));
+    -- It went out a moment ago: what it said is told.
+    IF pass = 2 AND v_waiting IS NOT NULL THEN v_before := NULL; v_dates_before := NULL; END IF;
+    v_changes := public.bw_b8_change_union(v_before, to_jsonb(coalesce(p_changes, '{}'::text[])));
     -- 284: single dates of a series. One undone before its email went is not named.
     SELECT coalesce(jsonb_object_agg(x.d, x.v), '{}'::jsonb) INTO v_dates
       FROM (SELECT coalesce(n.key, b.key) AS d, coalesce(n.value, b.value) AS v
-              FROM jsonb_each(CASE WHEN pass = 1 AND jsonb_typeof(v_dates_before) = 'object' THEN v_dates_before ELSE '{}'::jsonb END) b
+              FROM jsonb_each(CASE WHEN jsonb_typeof(v_dates_before) = 'object' THEN v_dates_before ELSE '{}'::jsonb END) b
               FULL JOIN jsonb_each(coalesce(p_dates, '{}'::jsonb)) n ON n.key = b.key
              WHERE NOT (coalesce(b.value ->> 'k', '') IN ('off', 'moved') AND coalesce(n.value ->> 'k', '') = 'back')
                AND NOT (coalesce(b.value ->> 'k', '') = 'back' AND coalesce(n.value ->> 'k', '') = 'off')) x;
-    IF pass = 1 AND p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
+    IF p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
+      IF pass = 2 THEN RETURN; END IF;
       IF public.bw_sub_email_drop_gig(p_request, 'changed') THEN RETURN; END IF;
       CONTINUE;
     END IF;
@@ -1157,8 +1223,7 @@ BEGIN
         CASE WHEN v_new IS NOT NULL AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
         -- Several dates: the line's day says it already.
         CASE WHEN NOT v_only_dates OR (SELECT count(*) FROM jsonb_object_keys(v_dates)) = 1 THEN v_dates_text END), ''))
-      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END
-      || CASE WHEN v_undo IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('undo', v_undo) END;
+      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
       IF public.bw_sub_email_update(v_waiting, jsonb_set(v_waits, '{gigs}', (
@@ -1167,12 +1232,15 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF p_kind = 'cancelled' THEN PERFORM public.bw_sub_email_drop_waiting(p_request); END IF;
+  IF p_kind = 'cancelled' THEN
+    v_undo := public.bw_sub_email_stop_gig(p_request, 'changed');
+    PERFORM public.bw_sub_email_drop_waiting(p_request);
+  END IF;
   IF p_kind = 'reminder' THEN
     -- Once for each day.
     PERFORM public.bw_sub_email_reserve(p_request, p_kind, r.day::text, r.day, now(),
       v_payload || jsonb_build_object('gigs', jsonb_build_array(v_gig)));
-  ELSIF p_dates IS NOT NULL THEN
+  ELSIF v_dates <> '{}'::jsonb THEN
     -- The date it is about says if it is past: with the last date of a series
     -- off, the series has no next one, and they must hear of it all the same.
     PERFORM public.bw_sub_email_gate(p_request, p_kind, NULL,
@@ -1181,6 +1249,8 @@ BEGIN
     -- Gigs of the same save, for the same sub: one email.
     PERFORM public.bw_sub_email_reserve_gig(p_request, p_kind, v_gig, v_payload, v_send_after);
   END IF;
+  -- Called off: what was still to be told is kept, for the day it is back on.
+  IF p_kind = 'cancelled' THEN PERFORM public.bw_sub_email_undo_add(p_request, v_undo); END IF;
 EXCEPTION WHEN others THEN
   IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   RAISE WARNING 'bw_sub_email_enqueue: %', SQLERRM;
@@ -1189,14 +1259,17 @@ $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date, jsonb) FROM PUBLIC, anon, authenticated;
 
 -- A cancelled gig is on again (290: Undo, "Put the gig back"). Its cancel not
--- sent yet does not go, and what it had replaced is told after all. A cancel
--- they read (or being sent now, or refused: the admin wrote by hand) gets a
--- "back on" email, with the limits of any other. p_changes: moved in the same save.
+-- sent yet does not go, and what changed meanwhile is told after all. A cancel
+-- they read (or being sent now, or refused: the admin wrote by hand; or gone
+-- from the outbox after 30 days) gets a "back on" email, with the limits of
+-- any other; refused, the admins are told to write themselves, or the sub
+-- would go on believing it is off. p_changes: moved in the same save.
 CREATE OR REPLACE FUNCTION public.bw_sub_email_back_on(p_request uuid, p_changes text[] DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE
   o public.sub_email_outbox;
   v_undo jsonb;
+  v_told boolean;
   v_changes text[] := coalesce(p_changes, '{}'::text[]);
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email_outbox'));
@@ -1204,24 +1277,31 @@ BEGIN
    WHERE x.kind = 'cancelled' AND x.replaced_at IS NULL
      AND (x.request_id = p_request OR x.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request)))
    ORDER BY x.created_at DESC, x.id LIMIT 1 FOR UPDATE;
+  -- A failed send gives claimed_at back (bw_sub_email_release): nobody read it.
+  v_told := o.id IS NULL OR o.sent_at IS NOT NULL OR o.reason IS NOT NULL OR o.told_at IS NOT NULL OR o.claimed_at IS NOT NULL;
   IF o.id IS NOT NULL THEN
     SELECT g -> 'undo' INTO v_undo FROM jsonb_array_elements(coalesce(o.payload -> 'gigs', '[]'::jsonb)) g
      WHERE g ->> 'request_id' = p_request::text LIMIT 1;
-    v_changes := v_changes || ARRAY(SELECT jsonb_array_elements_text(coalesce(v_undo -> 'changes', '[]'::jsonb)));
-    -- A failed send gives claimed_at back (bw_sub_email_release): nobody read it.
-    IF o.sent_at IS NOT NULL OR o.reason IS NOT NULL OR o.told_at IS NOT NULL OR o.claimed_at IS NOT NULL THEN
-      v_changes := 'back_on'::text || v_changes;
+    IF v_undo IS NOT NULL THEN
+      v_changes := v_changes || ARRAY(SELECT jsonb_array_elements_text(coalesce(v_undo -> 'changes', '[]'::jsonb)));
+      -- Told now: not again the next time.
+      UPDATE public.sub_email_outbox
+         SET payload = jsonb_set(payload, '{gigs}', (SELECT jsonb_agg(CASE WHEN g ->> 'request_id' = p_request::text THEN g - 'undo' ELSE g END ORDER BY n)
+                                                       FROM jsonb_array_elements(payload -> 'gigs') WITH ORDINALITY AS x(g, n)))
+       WHERE id = o.id;
     END IF;
-    -- Not (or not again) for this gig. Tried already: 292 drops only a row at
-    -- its first try, so it reads as one for this step.
-    IF o.sent_at IS NULL AND o.reason IS NULL THEN
-      UPDATE public.sub_email_outbox SET attempts = 0 WHERE id = o.id;
-      PERFORM public.bw_sub_email_drop_gig(p_request, 'cancelled');
-      UPDATE public.sub_email_outbox SET attempts = o.attempts WHERE id = o.id;
-    END IF;
+    PERFORM public.bw_sub_email_stop_gig(p_request, 'cancelled');
   END IF;
-  IF cardinality(v_changes) > 0 OR v_undo ? 'dates' THEN
-    PERFORM public.bw_sub_email_enqueue(p_request, 'changed', v_changes, NULL, v_undo -> 'dates');
+  IF v_told THEN v_changes := 'back_on'::text || v_changes; END IF;
+  IF cardinality(v_changes) > 0 OR coalesce(v_undo -> 'dates', '{}'::jsonb) <> '{}'::jsonb THEN
+    PERFORM public.bw_sub_email_enqueue(p_request, 'changed', v_changes, NULL, nullif(v_undo -> 'dates', '{}'::jsonb));
+  END IF;
+  IF v_told AND NOT EXISTS (SELECT 1 FROM public.bw_sub_email_waiting(p_request, 'changed')) THEN
+    PERFORM public.bw_sub_email_unsent(x.id) FROM (
+      SELECT y.id FROM public.sub_email_outbox y
+       WHERE y.request_id = p_request AND y.kind = 'changed' AND y.reason IS NOT NULL AND y.reason NOT IN ('obsolete', 'past', 'hidden')
+         AND y.created_at > now() - interval '10 minutes'
+       ORDER BY y.created_at DESC, y.id LIMIT 1) x;
   END IF;
 EXCEPTION WHEN others THEN
   IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
@@ -1356,28 +1436,6 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF coalesce(NEW.status, '') = 'cancelled' THEN
-    IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
-      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
-        IF r.user_id IS NOT NULL THEN
-          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
-        ELSE
-          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
-        END IF;
-      END LOOP;
-    END IF;
-    RETURN NEW;
-  END IF;
-
-  -- Over (where the band is) or done: no change to tell.
-  IF coalesce(NEW.status, '') = 'completed'
-     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
-         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
-    RETURN NEW;
-  END IF;
-
   IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN
     v_changes := array_append(v_changes, 'date'::text);
   END IF;
@@ -1393,6 +1451,39 @@ BEGIN
     v_changes := array_append(v_changes, 'venue'::text);
   END IF;
   v_address := NEW.venue_address IS DISTINCT FROM OLD.venue_address;
+
+  IF coalesce(NEW.status, '') = 'cancelled' THEN
+    IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+        IF r.user_id IS NOT NULL THEN
+          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+        ELSE
+          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
+        END IF;
+      END LOOP;
+    END IF;
+    -- Moved while it is off (or in the save that calls it off): told if it is back on.
+    IF cardinality(v_changes) > 0 OR v_address THEN
+      PERFORM public.bw_sub_email_undo_add(q.id, jsonb_build_object('changes',
+                CASE WHEN v_address AND q.status = 'available' AND NOT ('venue' = ANY (v_changes))
+                     THEN array_append(v_changes, 'address'::text) ELSE v_changes END))
+         FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe');
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Over (where the band is) or done: no change to tell.
+  IF coalesce(NEW.status, '') = 'completed'
+     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+    -- Called off by mistake a moment ago, then marked as played: no "cancelled".
+    IF coalesce(OLD.status, '') = 'cancelled' THEN
+      PERFORM public.bw_sub_email_stop_gig(q.id, 'cancelled') FROM public.deputy_requests q WHERE q.event_id = NEW.id;
+    END IF;
+    RETURN NEW;
+  END IF;
 
   -- 290 (Dec 20 feedback #75): the gig is back on after "Cancel gig": a sub
   -- who said yes is confirmed again, one still asked is asked again. By email
