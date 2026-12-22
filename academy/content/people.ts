@@ -457,7 +457,7 @@ const people: AreaModule = {
             'The street address goes only into the recap and the update, after a yes.',
           ],
         },
-        { type: 'shot', id: 'people-find-deputy', caption: 'Find a sub, replacing a member who declined: each sub with Ask in the app, WhatsApp, SMS and Email.' },
+        { type: 'shot', id: 'people-find-deputy', caption: 'Find a sub, replacing a member who declined: each sub with the ways to reach them (Ask in the app, WhatsApp, SMS or Email).' },
         { type: 'note', tone: 'tip', text: '“Already sent a moment ago.” means you tapped twice: the same in-app request goes out at most once every 2 minutes.' },
         { type: 'note', tone: 'tip', text: 'No subs yet? The sheet offers **Add subs**, which takes you to the list.' },
       ],
@@ -693,7 +693,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'The Account Hub tile shows the item count and a status line: “{count} in repair”, “{count} missing” or “All in order”.' },
-        { type: 'shot', id: 'people-gear', caption: 'Gear & kits on a tablet.' },
+        { type: 'shot', id: 'people-gear', caption: 'The band’s gear: the kits and the items.' },
         {
           type: 'devices',
           rows: [

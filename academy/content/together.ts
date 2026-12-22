@@ -105,7 +105,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap :check: at the right of the field to use it, or type your own.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in gray: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -424,7 +424,7 @@ const together: AreaModule = {
           title: 'On a phone',
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
-            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
+            'Type a **Poll title**: the field starts empty and shows a suggested title in gray, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
             'Under **Who votes**, tap a member to leave them out. You always vote. If the rehearsal is for a gig, pick it in **For a gig (optional)**: the subs booked for it are asked for dates too.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
             'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
@@ -460,7 +460,7 @@ const together: AreaModule = {
             },
           ],
         },
-        { type: 'shot', id: 'shot-poll-builder', caption: 'The availability poll builder on a phone.' },
+        { type: 'shot', id: 'shot-poll-builder', caption: 'The availability poll builder.' },
         {
           type: 'note',
           tone: 'privacy',
@@ -855,7 +855,7 @@ const together: AreaModule = {
             },
           ],
         },
-        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat on a tablet with the event strip and the context pane.' },
+        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat with the event strip. On a tablet, the context pane is beside it.' },
         {
           type: 'note',
           tone: 'tip',

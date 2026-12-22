@@ -453,7 +453,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "Der Editor für Verfügbarkeitsumfragen auf dem Handy." },
+        { type: "shot", id: "shot-poll-builder", caption: "Der Editor für Verfügbarkeitsumfragen." },
         {
           type: "note",
           tone: "privacy",
@@ -848,7 +848,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat auf einem Tablet mit Event-Leiste und Kontextbereich." },
+        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat mit Event-Leiste. Auf einem Tablet steht der Kontextbereich daneben." },
         {
           type: "note",
           tone: "tip",

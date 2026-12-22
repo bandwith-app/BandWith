@@ -453,7 +453,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "O criador de enquetes de disponibilidade no celular." },
+        { type: "shot", id: "shot-poll-builder", caption: "O criador de enquetes de disponibilidade." },
         {
           type: "note",
           tone: "privacy",
@@ -848,7 +848,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento num tablet com a faixa do evento e o painel de contexto." },
+        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento com a faixa do evento. Num tablet, o painel de contexto fica ao lado." },
         {
           type: "note",
           tone: "tip",

@@ -291,7 +291,7 @@ const basics: AreaModule = {
             "**Undo instead of “Are you sure?”**: delete a song, a setlist or a piece of gear and **Undo** stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**To practice, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practice** page, also from Repertoire (see [[stage-mode]]).",
             "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
-            "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
+            "**Event chats in their colors**: a rehearsal chat has the rehearsal color, a gig chat the gig color; chats of past events are grayed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
             "**The event button follows the day**: one big button at the bottom of a gig. Before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open Live**, after the gig **Mark paid** while musicians are still owed (admins) (see [[gig-workspace]], [[stage-mode]]).",
             "**iPad and Duo side by side**: Repertoire, Members, Contracts and Gear show the list and the detail together; on iPad the nav is docked at the edge (see [[ipad-layout]] and [[duo-book]]).",
@@ -600,7 +600,7 @@ const basics: AreaModule = {
       keywords: ["menu", "identity", "account hub", "who you are", "more", "settings tab"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "The menu (You & your band): profile, current band, assets and app settings." },
+        { type: "shot", id: "basics-menu", caption: "The menu (You & your band): your profile, your band’s plan and the current band." },
         { type: "p", text: "Tap the last tab (**Settings**) or your photo at the top right. The menu is titled **Who you are**. From top to bottom:" },
         {
           type: "list",
@@ -669,7 +669,7 @@ const basics: AreaModule = {
       keywords: ["draft", "unfinished", "resume", "continue editing", "saved wizard"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, the :x: (**Keep editing**) goes back. On a draft you reopened, **Delete draft** takes the place of **Discard**. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labelled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
+        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, the :x: (**Keep editing**) goes back. On a draft you reopened, **Delete draft** takes the place of **Discard**. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labeled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
         {
           type: "steps",
           items: [

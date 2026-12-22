@@ -453,7 +453,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "Le créateur de sondage de disponibilités sur un téléphone." },
+        { type: "shot", id: "shot-poll-builder", caption: "Le créateur de sondage de disponibilités." },
         {
           type: "note",
           tone: "privacy",
@@ -848,7 +848,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement sur une tablette, avec le bandeau de l’événement et le panneau de contexte." },
+        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement avec le bandeau de l’événement. Sur une tablette, le panneau de contexte est à côté." },
         {
           type: "note",
           tone: "tip",

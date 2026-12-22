@@ -320,6 +320,8 @@ const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'
 const PAY_LENA = ['click:Pay Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 /** The band rider (plan R6): the avatar, Band settings, Travel & sound, OPEN BAND RIDER. */
 const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Band settings', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
+/** Create contract, from "No contract yet" on Rooftop Session. */
+const GIG_CONTRACT = ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'];
 /** Headless Chrome has no clipboard: Copy link gets one that always works. */
 const NO_CLIPBOARD = "js:(Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }), true)";
 /** The open sheet back at its top. */
@@ -338,8 +340,8 @@ const RECIPES = {
   // Plan R5: what the venue opens from the rider link.
   'rider-venue-page': ['venue:Hudson Valley Wedding'],
   // Plan F3 + M1: paying Lena P. on a gig the client has paid in full: how she gets paid, the method, the date, a note.
-  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA],
-  'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
+  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
+  'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
   'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1500'],
   'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
@@ -373,7 +375,8 @@ const RECIPES = {
   'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
   'music-song-only': ['seed:v2', 'seed:live', ...STAGE],
   // The lyrics correction on Paper Boats, with Changes selected.
-  'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
+  // Scrolled to the review buttons (phone and foldable).
+  'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
   // Tablet and web: Suggestions is a row of the hub's filter column.
   'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
@@ -436,10 +439,14 @@ const RECIPES = {
   'analytics': ['click:Analytics', 'wait:1500'],
   'contracts-list': ['click:Contracts', 'wait:1200'],
   // Show readiness › No contract yet: Create contract, filled in for the gig.
-  'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
+  // The fields the gig fills in, down to the date.
+  'contracts-new-for-gig': [...GIG_CONTRACT, 'top:For a band event|16', 'wait:400'],
+  'contracts-new-for-gig@duoBook': [...GIG_CONTRACT, 'top:Document title *|16', 'wait:400'],
+  'contracts-new-for-gig@duoLaptop': GIG_CONTRACT,
+  'contracts-new-for-gig@web': GIG_CONTRACT,
   // Step 1, What: Emma Parker, Wedding.
   'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
-  'gig-wizard-step1@duoLaptop': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@duoLaptop': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP, 'top:Event title|8', 'wait:400'],
   'gig-wizard-step1@duoBook': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
   // Tablet and web: one composer, no steps.
   'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],

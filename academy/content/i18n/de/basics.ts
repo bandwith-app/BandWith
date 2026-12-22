@@ -606,7 +606,7 @@ const basics: AreaText = {
       keywords: ["Menü", "Profil", "Konto", "wer du bist", "mehr", "Einstellungen-Tab"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "Das Menü (Du und deine Band): Profil, aktuelle Band, Ressourcen und App-Einstellungen." },
+        { type: "shot", id: "basics-menu", caption: "Das Menü (Du und deine Band): dein Profil, der Tarif der Band und die aktuelle Band." },
         { type: "p", text: "Tippe auf den letzten Tab (**Einstellungen**) oder oben rechts auf dein Foto. Das Menü heißt **Wer du bist**. Von oben nach unten:" },
         {
           type: "list",

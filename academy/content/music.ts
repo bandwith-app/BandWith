@@ -617,7 +617,7 @@ const music: AreaModule = {
             ["**2nd voice**", "A colored line under the words."],
             ["**Backing**", "Italic and softer, with a colored bar on the left."],
             ["**All**", "Bold: everyone sings."],
-            ["**Spoken**", "Small capitals, in grey."],
+            ["**Spoken**", "Small capitals, in gray."],
           ],
         },
         {
@@ -2476,7 +2476,7 @@ const music: AreaModule = {
     },
     {
       id: "live-offline-ready",
-      how: "As admin, with 4 of the 5 members' phones holding the setlist (not Lena P.), open Rooftop Session, tap Offline: 4 of 5 members ready to list who is not ready, and centre the two Offline rows.",
+      how: "As admin, with 4 of the 5 members' phones holding the setlist (not Lena P.), open Rooftop Session, tap Offline: 4 of 5 members ready to list who is not ready, and center the two Offline rows.",
       role: "admin",
       viewport: "phone",
     },

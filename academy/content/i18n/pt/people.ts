@@ -451,7 +451,7 @@ const people: AreaText = {
             'O endereço só vai no resumo e na atualização, depois de um sim.',
           ],
         },
-        { type: 'shot', id: 'people-find-deputy', caption: 'Achar substituto, no lugar de um membro que recusou: cada substituto com Pedir no app, WhatsApp, SMS e E-mail.' },
+        { type: 'shot', id: 'people-find-deputy', caption: 'Achar substituto, no lugar de um membro que recusou: cada substituto com as formas de contato (Pedir no app, WhatsApp, SMS ou E-mail).' },
         { type: 'note', tone: 'tip', text: '“Já enviado há pouco.” quer dizer que você tocou duas vezes: o mesmo pedido no app sai no máximo uma vez a cada 2 minutos.' },
         { type: 'note', tone: 'tip', text: 'Ainda sem substitutos? A janela oferece **Adicionar substitutos**, que leva você à lista.' },
       ],
@@ -687,7 +687,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'O bloco no perfil e conta mostra o número de itens e uma linha de status: “{count} em reparo”, “{count} perdidos” ou “Tudo em ordem”.' },
-        { type: 'shot', id: 'people-gear', caption: 'Equipamento e kits num tablet.' },
+        { type: 'shot', id: 'people-gear', caption: 'O equipamento da banda: os kits e os itens.' },
         {
           type: 'devices',
           rows: [

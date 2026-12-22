@@ -603,7 +603,7 @@ const basics: AreaText = {
       keywords: ["menú", "identidad", "perfil y cuenta", "quién eres", "más", "pestaña ajustes"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "El menú (Tú y tu banda): perfil, banda actual, recursos y ajustes de la app." },
+        { type: "shot", id: "basics-menu", caption: "El menú (Tú y tu banda): tu perfil, el plan de la banda y la banda actual." },
         { type: "p", text: "Toca la última pestaña (**Ajustes**) o tu foto arriba a la derecha. El menú se titula **Quién eres**. De arriba abajo:" },
         {
           type: "list",

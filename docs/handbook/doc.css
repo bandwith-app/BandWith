@@ -50,7 +50,7 @@ h1, h2, h3 { position: relative; }
 /* Cover */
 .cover {
   page: cover;
-  height: 297mm;
+  height: 401mm; /* Chrome prints the whole document at 74%: 297 mm on paper */
   background: #0b0c0b;
   color: #fff;
   padding: 26mm 22mm 20mm;
@@ -79,7 +79,7 @@ h1, h2, h3 { position: relative; }
 .toc-h2 { padding-left: 6mm; font-size: 8.8pt; color: #333734; line-height: 1.55; }
 
 /* Part dividers */
-.part { page: part; height: 297mm; break-before: page; break-after: page; background: var(--lime); display: flex; }
+.part { page: part; height: 401mm; break-before: page; break-after: page; background: var(--lime); display: flex; }
 .part-inner { margin-top: auto; padding: 0 22mm 30mm; }
 .part-num { font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 11pt; color: #3b4800; margin-bottom: 4mm; }
 .part-title { font-family: -apple-system, "SF Pro Display", sans-serif; font-size: 46pt; line-height: 1; margin: 0; letter-spacing: -0.02em; color: #0b0c0b; }
@@ -138,6 +138,9 @@ aside.note b.ui { background: rgba(255, 255, 255, 0.7); }
 .roles > div { padding: 1.8mm 3mm 1.8mm 22mm; position: relative; border-top: 0.6pt solid var(--line); }
 .roles > div:first-child { border-top: 0; }
 .role-label { position: absolute; left: 3mm; top: 1.8mm; font-size: 7pt; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lime-ink); }
+
+/* Beside a picture, a box stops at its edge instead of running under it. */
+aside.note, .devnote, .roles { display: flow-root; }
 
 /* Tables */
 table.grid { width: 100%; border-collapse: collapse; margin: 2.6mm 0 3.4mm; font-size: 8.6pt; line-height: 1.4; }

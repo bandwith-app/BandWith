@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Saisis un **Titre de l’événement** (laissé vide, l’app en crée un : « Mariage - Emma Parker » à partir du type et du client, « Concert au Blue Lantern » à partir de la salle, ou « Concert en club »), le **Client / organisateur** et le **Type d’événement** (**Club** au départ). Les trois sont facultatifs. Touche **Suivant**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Étape 1 de l’assistant de concert : le titre, le client et le type d’événement." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Étape 1 de l’assistant de concert : le titre, le client et le type d’événement. Sur une tablette ou un ordinateur, la carte Événement." },
         {
           type: "steps",
           title: "Étape 2 · Quand et où",
