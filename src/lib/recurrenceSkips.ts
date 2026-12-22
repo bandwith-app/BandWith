@@ -99,6 +99,19 @@ export function occurrenceOn<T extends Repeating>(event: T, date?: string | null
 }
 
 /**
+ * The day an event is next on, from `from` (292's bw_event_next_day): its own date, or the next
+ * one of its repeats. A series with none left keeps its first date, so it reads as past.
+ */
+export function nextDayOf(
+  event: { event_date?: string | null; is_recurring?: boolean | null; recurrence_rule?: unknown } | null | undefined,
+  from: string,
+): string | null {
+  const first = event?.event_date ?? null;
+  if (!event?.is_recurring || !first || dayOf(first) >= from) return first;
+  return occurrenceOn({ date: first, is_recurring: true, recurrence_rule: event.recurrence_rule }, null, from)?.date ?? first;
+}
+
+/**
  * True when the series still has a rehearsal on `date` (M4): its first date or one of its
  * repeats (same steps as occurrenceOn), not deleted on its own. An event that does not repeat:
  * only its own date.

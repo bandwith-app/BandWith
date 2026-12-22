@@ -1,5 +1,6 @@
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
+import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -89,11 +90,12 @@ import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
 import { BandFilesPage } from "@/app/components/band/BandFilesPage";
-import { useToPractisePage } from "@/lib/toPractisePage";
+import { closeBandFiles } from "@/lib/bandFilesPage";
+import { closeToPractise, useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
-import { openSongSuggestions, closeSongSuggestions } from "@/lib/services/songSuggestions";
+import { openSongSuggestions, closeSongSuggestions, closeSuggestChange } from "@/lib/services/songSuggestions";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -1845,6 +1847,8 @@ export default function AuthenticatedApp() {
   // every sheet's state exists.
   const closeFrontsRef = useRef<() => void>(() => {});
   const closeLayersFor = useCallback((_target?: "chat" | "card" | "view") => closeFrontsRef.current(), []);
+  // Set below, with the Inbox: opens it with its list, as the bell does.
+  const openInboxRef = useRef<() => void>(() => {});
   useEffect(() => {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
@@ -1857,7 +1861,7 @@ export default function AuthenticatedApp() {
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
-      if (d.bandId && d.screen !== "invites" && d.screen !== "home") {
+      if (d.bandId && d.screen !== "invites" && d.screen !== "home" && d.screen !== "notice") {
         const viewable = d.screen === "event" || d.screen === "chat" || d.screen === "poll";
         const choice = await askBandForRef.current(
           d.bandId,
@@ -1898,6 +1902,23 @@ export default function AuthenticatedApp() {
         if (isAdminRef.current) {
           closeLayersFor("card");
           setExpandedCard("finance");
+        } else setActiveTab("Home");
+      } else if (d.screen === "notice" && d.noticeId) {
+        // "We couldn't email Sam" (292): the notice holds the message ready to send.
+        const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
+        // Again after the read: a form may have been started meanwhile.
+        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve));
+        if (row) {
+          // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
+          // (a lyrics correction) leaves with its section, so nothing covers the notice.
+          closeLayersFor("view");
+          openInboxRef.current();
+          setSelectedNotification(row);
+        } else if (error) {
+          // Not read (no signal): the Inbox, as from the bell, where the notice waits unread.
+          closeLayersFor("view");
+          openInboxRef.current();
+          return;
         } else setActiveTab("Home");
       } else if (d.screen === "invites") {
         // Home in front, everything else closed: the invite is on top of it (16, 297).
@@ -2321,7 +2342,9 @@ export default function AuthenticatedApp() {
   // own in front: the Inbox waits beneath with its list kept (18), so it is not
   // on screen, and the Duo's menu and the bell's count show as on any page.
   const inboxInStack = nav.state.stack.some((p) => p.hub?.id === 'inbox');
-  const isNotificationsOpen = inboxOpen || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));
+  // One notice opened by its push (292) shows wherever it was tapped, over a page opened from the Inbox too.
+  const isNotificationsOpen = inboxOpen || nav.top.detail?.id === 'notification'
+    || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));
   // A gig or chat opened from the Inbox: the page in front, the Inbox behind it.
   const inboxPageInFront = inboxOpen && !!nav.top.detail && nav.top.detail.id !== 'notification';
   // The inbox as of the latest tap, not the latest render: a bell tapped while
@@ -2379,14 +2402,16 @@ export default function AuthenticatedApp() {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
-    setInboxOpen(true);
     setSelectedNotification(null);
+    // In front, also when it already waits beneath a page opened from it.
+    nav.openHub('inbox');
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
     inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once
     // its detail is opened or acted on; unanswered invites and polls stay
     // unread (and pinned under "Needs your answer") until answered.
   }, [inboxNotifications]);
+  openInboxRef.current = handleOpenNotifications;
 
   // Computed values
   const notificationGroups = useMemo(() => {
@@ -2865,6 +2890,15 @@ export default function AuthenticatedApp() {
     setSelectedNotifications(inboxOn ? collapseInbox(inboxNotificationsRef.current || []) : []);
   };
 
+  // Its list comes to the front with nothing on it (a notice opened by its push stood on a
+  // second Inbox, or the app had just started): the items there are, never a false "none" (#736 review).
+  const inboxListInFront = nav.top.hub?.id === 'inbox' && !nav.top.detail && !nav.top.over;
+  const refillInboxList = useRef(keepInboxList);
+  refillInboxList.current = keepInboxList;
+  useEffect(() => {
+    if (inboxListInFront) refillInboxList.current();
+  }, [inboxListInFront]);
+
   const toggleIdentity = () => {
     // The Settings item: a fresh Settings hub over the tab, with everything
     // else closed (the Inbox, a page opened from Settings, Calendar's
@@ -3210,6 +3244,13 @@ export default function AuthenticatedApp() {
     }
     setEditingLinkedQuote(null);
     setSharingQuote(null);
+    // Pages mounted once over the whole app, outside the navigation model (#736 review):
+    // left open they would cover what opens now.
+    closeToPractise();
+    closeBandFiles();
+    closeLyrics();
+    closeChordEditor();
+    closeSuggestChange();
     window.dispatchEvent(new Event('bw:close-event-search'));
     // Local layers of screens (a help sheet, the song viewer…): useCloseOnNavigate.
     emitNavigate(nav.lit);
@@ -3969,6 +4010,8 @@ export default function AuthenticatedApp() {
         }
       }
       setSaveToast({ message: t('Event deleted'), type: 'success' });
+      // Review of #736, M3: the booked subs our email did not reach.
+      void fireTellAfterDelete(selectedEvent.eventId);
       refetchEvents();
       refetchDashboard?.();
     } catch (err: any) {
@@ -5716,7 +5759,7 @@ export default function AuthenticatedApp() {
 
       <React.Suspense fallback={null}>
         <AnimatePresence>
-          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} />}
+          {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
           {showSetlistManager && <SetlistManagerView key="setlist-manager" onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} />}
           {showSettings && (
             <SettingsView
@@ -5798,6 +5841,7 @@ export default function AuthenticatedApp() {
               seriesId={openResidency.seriesId}
               front={nav.top.over?.id === 'residency'}
               isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
+              bandName={realBands?.find((b) => b.id === openResidency.bandId)?.name ?? realBand?.name}
               currentUserId={user?.id}
               names={Object.fromEntries(memoizedBandMembers.map((m) => [m.user_id, m.name]))}
               onClose={() => setOpenResidency(null)}
@@ -6081,7 +6125,8 @@ export default function AuthenticatedApp() {
           <NotificationDetailModal key="notification-detail"
             isOpen={isNotificationsOpen}
             // A gig or chat opened from it is in front (12-20 case 18, review B1).
-            behind={inboxOpen && !!nav.top.detail}
+            // The notice itself is not behind anything.
+            behind={inboxPageInFront}
             onClose={closeInbox}
             notification={shownSelectedNotification}
             notifications={shownSelectedNotifications}
@@ -6582,6 +6627,7 @@ export default function AuthenticatedApp() {
       <ReceivedChartSheet />
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
+      <TellAfterDeleteHost />
       {/* Toasts read aloud (case 311): the toast shows inside a live region
           that is always there, so screen readers announce it as it appears;
           errors at once. Its words are on screen once, not copied. */}

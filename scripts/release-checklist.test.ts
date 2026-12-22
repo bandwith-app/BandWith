@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '282', '294', '295', '297'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '282', '294', '295', '297', '292'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -240,6 +240,37 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checklist).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
     // 282 adds the fee sheet's guarded save over live tables (12-20 #118(b)): hard, both live.
     expect(checklist).toMatch(/\*\*events, event_members → 282\*\*, \*\*hard\*\*/);
+    // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
+    before('178', '292');
+    before('182', '292');
+    before('270', '292');
+    expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
+  });
+
+  // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
+  // Re-review M1: in stage 3 with the web app, never with the earlier send-email deploys.
+  it('the sub emails, in stage 3: 292, 291, 298 and 301, then the web app, then send-email again', () => {
+    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
+    const at = ['292', '291', '298', '301', 'web app', 'send-email'].map((w) => line.indexOf(w, line.indexOf('this order')));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(line).toMatch(/not applied with the others\*\*\. In stage 3, in one sitting/);
+    const early = checklist.split('\n').filter((l) => /right after 187: deploy `send-email`|^- \*\*187 → 245\*\*|^- 187 → `send-email`/.test(l));
+    expect(early).toHaveLength(3);
+    for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301 and the web app)/);
+  });
+
+  // Third review of #736, M-a: the steps themselves name the sitting, and the earlier check doesn't undo it.
+  it('stage 3’s web step has the sub emails: the migrations before the deploy, send-email and the checks after', () => {
+    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
+    const at = ['292', '291', '298', '301', 'scripts/deploy-web.sh', 'send-email', 'release_migrations.sql', 'redefined_functions.sql'].map((w) => web.indexOf(w));
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    const early = checklist.split('\n').find((l) => l.includes('**After the last one**')) ?? '';
+    const later = [...read('supabase/checks/redefined_functions.sql').matchAll(/^\s*\('(\w+)', '(?:292|291|298|301)',/gm)].map((m) => m[1]);
+    expect(later.length).toBeGreaterThan(0);
+    for (const fn of later) expect(early).toContain(`\`${fn}\``);
+    expect(early).toMatch(/stay `false` until stage 3/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -439,6 +470,12 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('282', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_save_event_fees' AND strpos\(src, '12-20 #118\(b\)'\) > 0\)/);
     expect(checkSql).toMatch(/has_function_privilege\('authenticated', to_regprocedure\('public\.bw_save_event_fees\(uuid,uuid,jsonb\)'\), 'EXECUTE'\)/);
     expect(checkSql).toMatch(/NOT has_table_privilege\('authenticated', to_regclass\('public\.event_fee_saves'\), 'SELECT, INSERT, UPDATE, DELETE'\)/);
+    // 292 (block 5 H2): lineup spots; 178's request open re-created, a sub's yes keeps its fee.
+    for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_gate', 'bw_sub_email_claim', 'bw_sub_email_flush', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_text', 'bw_sub_email_withdrawn', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard', 'bw_trg_deputy_deleted_free_spots', 'bw_sub_email_moot', 'bw_sub_email_unsent']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
+    expect(checkSql).toMatch(/strpos\(pg_get_expr\(pl\.polqual, pl\.polrelid\), 'sub_not_emailed'\) > 0/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.
