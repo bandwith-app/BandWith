@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Pencil } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { changesLabel, sectionName, TERMS_MAX } from '@/lib/bandRider';
@@ -144,9 +145,21 @@ const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; 
   const t = useT();
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (open) setText(terms);
+    if (!open) return;
+    setText(terms);
+    setFailed(false);
   }, [open, terms]);
+  const save = async (): Promise<boolean> => {
+    setSaving(true);
+    setFailed(false);
+    const ok = await onSave(text.trim());
+    setSaving(false);
+    setFailed(!ok);
+    return ok;
+  };
+  const notSaved = failed ? `${t('Could not save the changes.')} ${t('Check your connection and try again.')}` : null;
   return (
     <BwSheet
       open={open}
@@ -155,14 +168,12 @@ const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; 
       zIndex={130}
       overline={t('Band rider')}
       title={t('Hospitality & notes')}
+      leaveGuard={{ dirty: open && text.trim() !== terms.trim(), busy: saving, onSave: save, saveError: notSaved }}
       footer={
         <PillButton
           loading={saving}
           onClick={async () => {
-            setSaving(true);
-            const ok = await onSave(text.trim());
-            setSaving(false);
-            if (ok) onClose();
+            if (await save()) onClose();
           }}
         >
           {t('SAVE')}
@@ -179,6 +190,11 @@ const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; 
           onChange={(e) => setText(e.target.value)}
         />
       </label>
+      {notSaved && (
+        <p role="alert" className="bw-body-sm text-destructive mt-3">
+          {notSaved}
+        </p>
+      )}
     </BwSheet>
   );
 };
@@ -263,6 +279,15 @@ export const BandRiderScreen: React.FC<{
         zIndex={zIndex}
         heading={t('BAND RIDER')}
         template={{ top, after }}
+        instead={
+          band.failed ? (
+            <LoadFailed message={t('Could not load the rider & stage.')} onRetry={band.reload} />
+          ) : band.loading ? (
+            <p role="status" className="bg-card rounded-[20px] p-5 bw-body-md text-muted-foreground">
+              {t('LOADING…')}
+            </p>
+          ) : undefined
+        }
       />
       <TermsSheet open={editingTerms} terms={band.terms} onClose={() => setEditingTerms(false)} onSave={band.saveTerms} />
       <UpdateGigsSheet
