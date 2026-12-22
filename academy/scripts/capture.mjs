@@ -445,8 +445,8 @@ const RECIPES = {
   'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
   'ipad-gig-composer': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
-  // The open foldable has the four steps beside the live preview: the day, then who plays and the fees.
-  'ipad-gig-composer@duoBook': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', 'click:Next', 'wait:1000', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Next', 'wait:1000', 'click:Full band', 'wait:800', SCROLL_TOP],
+  // The open foldable has the steps beside the live preview: step 2, the day picked.
+  'ipad-gig-composer@duoBook': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', 'click:Next', 'wait:1000', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:800', SCROLL_TOP],
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
