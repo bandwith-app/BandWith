@@ -38,6 +38,7 @@ import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
+import { useMyTodos } from '@/lib/services/myTodos';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
@@ -588,6 +589,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   })();
+  // To-dos given to me: read again whenever Home is.
+  const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
   const turnItems = useMemo(
     () =>
       yourTurn({
@@ -610,6 +613,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         practise: practiseGroups,
+        todos: myTodos,
         accepted: dueReminders
           .filter((r) => r.kind === 'create_gig')
           .map((r) => ({ quoteId: r.quoteId, client: r.clientName, title: r.title, date: r.date })),
@@ -618,7 +622,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups, myTodos],
   );
   const turnHandlers: YourTurnHandlers = {
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
