@@ -34,13 +34,16 @@ const opId = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.kind === 'hid
 
 type SaveOp = Extract<NoteOp, { kind: 'save' }>;
 const union = <T>(...lists: (T[] | undefined)[]): T[] => [...new Set(lists.flatMap((l) => l ?? []))];
+/** Who is in one list only. */
+const apart = (x: string[], y: string[]) => [...x.filter((u) => !y.includes(u)), ...y.filter((u) => !x.includes(u))];
 /** A newer version of a waiting save: made on what the first one was made on, knowing what they changed meanwhile. */
 function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
   const was = prev.was ?? (prev.isNew ? prev.note : undefined);
   const base = prev.isNew && was ? assignedTo(was) : prev.before;
   const sent = assignedTo(prev.note);
-  const people = union(prev.tried?.people, next.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
-  const fields = union(prev.tried?.fields, next.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
+  // Changed by the first one, or by this one from what was on screen then (the band's version by now).
+  const people = union(prev.tried?.people, next.tried?.people, apart(sent, base), next.was ? apart(assignedTo(next.note), assignedTo(next.was)) : []);
+  const fields = union(prev.tried?.fields, next.tried?.fields, was ? changedNoteFields(prev.note, was) : [], next.was ? changedNoteFields(next.note, next.was) : []);
   // What they said there, and what I had in front of me when I changed it: on the server, one of
   // these is mine to change, anything else is someone else's.
   const values = Object.fromEntries(

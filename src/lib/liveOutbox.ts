@@ -268,6 +268,8 @@ export function keepRefused(
   const list = readRefusedLiveOps(userId);
   if (op.kind === 'eventChange' && op.clash && list.some((o) => o.kind === 'eventChange' && o.clash?.id === op.clash!.id)) return true;
   if (op.kind === 'eventChange' && op.feeRequest && list.some((o) => o.kind === 'eventChange' && o.feeRequest === op.feeRequest)) return true;
+  // The same song or setlist filed by two tabs (one took the other's pass over): once.
+  if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
   const again = op.kind === 'eventChange' && op.entry ? list.findIndex((o) => o.kind === 'eventChange' && o.entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;

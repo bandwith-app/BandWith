@@ -151,6 +151,16 @@ const userReady = new Promise<void>((resolve) => {
 
 /** temp (offline_*) event id -> real server id, for mutations enqueued after their create synced. */
 const tempIdMap = new Map<string, string>();
+/**
+ * The same, for every gig seen waiting in the queue: the id its create asks for. Another tab may send
+ * it, and only that one learns it landed; here its card still has the offline_* id.
+ */
+const madeHere = new Map<string, string>();
+const noteMade = (items: OfflineMutation[]): void => {
+  for (const m of items) {
+    if (m?.type === 'create_event' && m.payload?.clientId) tempIdsOf(m).forEach((t) => madeHere.set(t, m.payload.clientId));
+  }
+};
 
 /**
  * Serialises every read-modify-write of the stored queue so an enqueue that
@@ -190,7 +200,9 @@ export const withOfflineQueuesHeld = async <T>(fn: () => Promise<T>, waitMs = 60
 
 const readQueue = async (key: string): Promise<OfflineMutation[] | null> => {
   const items = await getOfflineItem<OfflineMutation[]>(key);
-  return Array.isArray(items) ? items : null;
+  if (!Array.isArray(items)) return null;
+  noteMade(items);
+  return items;
 };
 
 /** The queue to change: [] when none is stored; a read that failed throws (it is not written over: Codex rev5 of #703 #1). */
@@ -251,6 +263,7 @@ export const setOfflineQueueUser = (userId: string | null): void => {
   }
   if (!changed) return;
   tempIdMap.clear();
+  madeHere.clear();
   if (userId) {
     withQueueLock(async () => {
       await adoptOrphanQueue(LEGACY_MUTATION_QUEUE_KEY, userId);
@@ -517,11 +530,15 @@ export const enqueueMutation = async (
     }
     // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
     // lost when the app closes).
-    if (opts.first) current.push(withRealEventId({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 }));
-    current.push(withRealEventId(newMutation));
+    const waiting = new Set(current.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
+    const sentSince = new Map([...madeHere].filter(([t]) => !waiting.has(t)));
+    const real = (m: OfflineMutation) => withRealGig(withRealEventId(withRealEventId(m), sentSince), sentSince);
+    if (opts.first) current.push(real({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 }));
+    current.push(real(newMutation));
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
     if (!(await setOfflineItem(key, current))) throw new Error(OFFLINE_SAVE_FAILED);
+    noteMade([newMutation]);
   });
   notifySubscribers();
   return id;
@@ -720,6 +737,7 @@ export const clearOfflineQueue = async (userId?: string | null): Promise<void> =
     await removeOfflineItem(LEGACY_MUTATION_QUEUE_KEY);
   });
   tempIdMap.clear();
+  madeHere.clear();
   notifySubscribers();
 };
 
@@ -1174,6 +1192,33 @@ export const withRealEventId = (m: OfflineMutation, map: Map<string, string> = t
   return real ? { ...m, payload: { ...m.payload, eventId: real } } : m;
 };
 
+/** The id of the gig a rehearsal waiting to be made is for. */
+const forGigOf = (m: OfflineMutation): string | undefined => (m.type === 'create_event' ? m.payload?.eventData?.for_event_id : undefined);
+/** A rehearsal made for a gig made offline too, with that gig's real id once it is known. */
+const withRealGig = (m: OfflineMutation, map: Map<string, string> = tempIdMap): OfflineMutation => {
+  const real = map.get(forGigOf(m) ?? '');
+  if (!real) return m;
+  const { eventData, extras } = m.payload;
+  return { ...m, payload: { ...m.payload, eventData: { ...eventData, for_event_id: real }, ...(extras?.subs ? { extras: { ...extras, subs: { ...extras.subs, gigId: real } } } : {}) } };
+};
+
+/**
+ * Queued changes of a gig made offline that isn't in the queue any more: another tab sent it (or gave
+ * it up). There on the server, its real id is known from here on. False: no answer, ask again later.
+ */
+const findSentElsewhere = async (queue: OfflineMutation[]): Promise<boolean> => {
+  const waiting = new Set(queue.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
+  const named = new Set(queue.map((m) => forGigOf(m) ?? (m.type === 'create_event' ? undefined : m.payload?.eventId)).filter(isTempId));
+  for (const temp of named) {
+    const id = madeHere.get(temp);
+    if (!id || waiting.has(temp) || tempIdMap.has(temp)) continue;
+    const { data, error } = await supabase.from('events').select('id').eq('id', id).maybeSingle();
+    if (error && isTransientSyncError(error)) return false;
+    if (data) tempIdMap.set(temp, id);
+  }
+  return true;
+};
+
 /** Merge an update to a not-yet-synced event into its pending create. */
 const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation): OfflineMutation => {
   const { eventId: _ignored, ...gigFields } = update.payload?.personalGigInput || {};
@@ -1266,7 +1311,7 @@ export const waitingGigs = async (): Promise<Map<string, OfflineMutation>> => {
  */
 export const waitingGigExtras = async (eventId: string): Promise<{ realId?: string; extras: QueuedEventExtras | null }> => {
   const create = (await waitingGigs()).get(eventId);
-  const realId = create ? undefined : tempIdMap.get(eventId);
+  const realId = create ? undefined : tempIdMap.get(eventId) ?? madeHere.get(eventId);
   return { ...(realId ? { realId } : {}), extras: extrasOf(create?.payload) };
 };
 
@@ -1304,12 +1349,15 @@ export interface SyncOptions {
 const FORCED_WAIT_MS = 6000;
 const LOOK_AGAIN_MS = 5000;
 let lookAgain: ReturnType<typeof setTimeout> | undefined;
+let lookAgainForced = false;
 /** Another tab is sending this device's changes: once it is done, count what is left and send it. */
-const lookAgainSoon = () => {
+const lookAgainSoon = (force = false) => {
   clearTimeout(lookAgain);
+  lookAgainForced ||= force;
   lookAgain = setTimeout(() => {
     notifySubscribers();
-    requestSync();
+    requestSync(lookAgainForced);
+    lookAgainForced = false;
   }, LOOK_AGAIN_MS);
 };
 
@@ -1330,7 +1378,7 @@ export const processSyncQueue = async (
   const pass = await takePass(options.waitMs ?? (options.force ? FORCED_WAIT_MS : 0));
   if (!pass) {
     isProcessing = false;
-    lookAgainSoon();
+    lookAgainSoon(options.force);
     return result;
   }
 
@@ -1343,6 +1391,7 @@ export const processSyncQueue = async (
     if (snapshot.length === 0) return result;
     // All of it waits for the token: the next pass looks again.
     if (!(await signedInAs(userId))) return result;
+    if (!(await findSentElsewhere(snapshot).catch(() => false))) return result;
 
     /** ids to delete from storage at the end (applied, folded, cancelled or dropped). */
     const processed = new Set<string>();
@@ -1474,6 +1523,9 @@ export const processSyncQueue = async (
     });
     for (const mutation of ordered) {
       const target = eventOf(mutation);
+      // A rehearsal for a gig that still waits goes after it: sent first, it would have no gig.
+      const itsGig = forGigOf(mutation);
+      if (isTempId(itsGig) && !tempIdMap.has(itsGig) && ordered.some((m) => m.type === 'create_event' && !processed.has(m.id) && tempIdsOf(m).includes(itsGig))) continue;
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
         const gone = refusedSongIds(userId);
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
@@ -1703,7 +1755,7 @@ export const processSyncQueue = async (
       // Mutations still queued for an event whose create synced point at its
       // real id now: the temp -> real map lives in memory only, and after a
       // restart they would be dropped as orphaned.
-      const real = (m: OfflineMutation) => withRealEventId(withRealEventId(m, realIds));
+      const real = (m: OfflineMutation) => withRealGig(withRealGig(withRealEventId(withRealEventId(m, realIds)), realIds));
       const newer = (m: OfflineMutation) => (m.rev ?? 0) > (snapshotRev.get(m.id) ?? 0) && !droppedIds.has(m.id);
       /** What is left of an entry this pass worked on. */
       const leftOf = (m: OfflineMutation): OfflineMutation[] => {
@@ -1712,7 +1764,9 @@ export const processSyncQueue = async (
         if (follow) return follow.id !== m.id && processed.has(follow.id) ? [] : [updated.get(follow.id) ?? follow];
         return processed.has(m.id) ? [] : [updated.get(m.id) ?? m];
       };
-      const afterLanded = new Set([...landed.keys()].flatMap((id) => (foldedInto.get(id)?.edits ?? []).map((e) => e.id)));
+      // Only with their gig still stored: a tab that took this pass over has sent it, and what is left of
+      // its edits is there on its own.
+      const afterLanded = new Set(stored.filter((m) => landed.has(m.id)).flatMap((m) => (foldedInto.get(m.id)?.edits ?? []).map((e) => e.id)));
       const next = stored.flatMap((m) => {
         const behind = landed.get(m.id);
         // In the create's place, in the order they go: the edits, then the invites and the rest.
@@ -1729,7 +1783,7 @@ export const processSyncQueue = async (
         if (m.type === 'create_event') {
           // Not there yet: as it is stored (keepAsSent; later edits apart), with its tries.
           const tried = updated.get(m.id);
-          return [{ ...m, ...(notThere.has(m.id) ? { payload: { ...m.payload, sent: false } } : {}), ...(tried ? { retryCount: tried.retryCount, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
+          return [{ ...real(m), ...(notThere.has(m.id) ? { payload: { ...real(m).payload, sent: false } } : {}), ...(tried ? { retryCount: tried.retryCount, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
         }
         // Made while this pass ran, behind fees it gave up.
         const late = snapshotRev.has(m.id) ? m : givenUp.reduce(rebase, m);
@@ -1743,6 +1797,8 @@ export const processSyncQueue = async (
         result.rsvpsSent = [];
       }
     });
+    // Given up here, or deleted before it was sent: there is no gig to find on the server.
+    for (const m of snapshot) if (m.type === 'create_event' && processed.has(m.id)) tempIdsOf(m).filter((id) => !tempIdMap.has(id)).forEach((id) => madeHere.delete(id));
     notifySubscribers();
 
     if (result.synced > 0 && onSuccessToast) {

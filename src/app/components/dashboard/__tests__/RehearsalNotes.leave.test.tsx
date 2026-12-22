@@ -105,6 +105,32 @@ describe('a note still being sent', () => {
     }
   });
 
+  it.each(['Discard', 'Keep editing'])('the question’s own Save is slow: after 10 seconds %s works', async (way) => {
+    vi.useFakeTimers();
+    try {
+      let done: (ok: boolean) => void = () => {};
+      render(<Host save={(() => new Promise<boolean>((r) => (done = r))) as never} />);
+      fireEvent.change(box(), { target: { value: 'Bridge rushes' } });
+      fireEvent.click(scrim());
+      await act(async () => vi.advanceTimersByTime(500));
+      const q = () => screen.getAllByRole('dialog').find((d) => within(d).queryByRole('button', { name: /Discard/ }))!;
+      fireEvent.click(within(q()).getByRole('button', { name: 'Save' }));
+      await act(async () => vi.advanceTimersByTime(9_000));
+      expect(within(q()).getByRole('button', { name: way })).toBeDisabled();
+      await act(async () => vi.advanceTimersByTime(1_500));
+      fireEvent.click(within(q()).getByRole('button', { name: way }));
+      await act(async () => vi.advanceTimersByTime(500));
+      expect(screen.getByText(way === 'Discard' ? 'sheet closed' : 'sheet open')).toBeTruthy();
+      // Its answer, later, closes nothing and the words are still there.
+      await act(async () => done(true));
+      await act(async () => vi.advanceTimersByTime(500));
+      if (way === 'Keep editing') expect(box()).toHaveValue('Bridge rushes');
+      expect(screen.getByText(way === 'Discard' ? 'sheet closed' : 'sheet open')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('another note opened meanwhile: it stays open with its words, and its Save saves it', async () => {
     const ends: Array<(ok: boolean) => void> = [];
     const save = vi.fn((_n: RehearsalNote) => new Promise<boolean>((r) => ends.push(r)));

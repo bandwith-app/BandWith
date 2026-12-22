@@ -442,3 +442,43 @@ describe("the band's version opened and changed here: saved, never refused", () 
     expect(readRejected(ME)).toEqual([]);
   });
 });
+
+// Train 5 review: no room on the device, a first try that did not go, then an edit of the band's version.
+const ed = (n: RehearsalNote, was: RehearsalNote): NoteOp => ({ kind: 'save', note: n, before: was.assignees.map((a) => a.userId), was });
+/** My edit, no room, not sent; the band changes the note; I open what is there now and change it. */
+const failedFirst = async (was: RehearsalNote) => {
+  onServer(was);
+  db.offline = true;
+  expect(await sendUnkept(ME, ed({ ...was, body: 'Mine' }, was), api)).toBe(false);
+  db.offline = false;
+};
+it('what the band changed, put back by me', async () => {
+  const was = note();
+  await failedFirst(was);
+  db.notes[0].preset = 'groove';
+  const seen = note({ preset: 'groove' as never });
+  expect(await sendUnkept(ME, ed({ ...seen, preset: 'tempo', body: 'Mine' }, seen), api)).toBe(true);
+  expect(db.notes[0]).toMatchObject({ body: 'Mine', preset: 'tempo' });
+});
+it('someone an admin added, taken off by me', async () => {
+  const was = note(forPeople('leo'));
+  await failedFirst(was);
+  db.people.push({ note_id: 'n1', user_id: 'sam', practised_at: null });
+  const seen = note(forPeople('leo', 'sam'));
+  expect(await sendUnkept(ME, ed({ ...note(forPeople('leo')), body: 'Mine' }, seen), api)).toBe(true);
+  expect(people()).toEqual(['leo']);
+});
+it('someone an admin took off, put back by me', async () => {
+  const was = note(forPeople('leo', 'mia'));
+  await failedFirst(was);
+  db.people = db.people.filter((p) => p.user_id !== 'mia');
+  const seen = note(forPeople('leo'));
+  expect(await sendUnkept(ME, ed({ ...note(forPeople('leo', 'mia')), body: 'Mine' }, seen), api)).toBe(true);
+  expect(people()).toEqual(['leo', 'mia']);
+});
+it('the same without a failed first try', async () => {
+  const seen = note({ preset: 'groove' as never });
+  onServer(seen);
+  expect(await sendUnkept(ME, ed({ ...seen, preset: 'tempo', body: 'Mine' }, seen), api)).toBe(true);
+  expect(db.notes[0]).toMatchObject({ body: 'Mine', preset: 'tempo' });
+});
