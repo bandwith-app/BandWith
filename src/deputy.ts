@@ -52,6 +52,8 @@ interface View {
   covered?: boolean;
   /** 253: the gig's setlist, for the booked sub only. */
   setlist?: SetlistSong[];
+  /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
+  notes?: string | null;
 }
 
 interface SetlistSong {
@@ -296,6 +298,11 @@ function setlistCard(songs: SetlistSong[]) {
   return h('section', { class: 'card' }, h('h2', {}, S.setlistTitle), list);
 }
 
+/** The band's notes for the gig (b8 12-20 #280): what to wear, where to park. */
+function notesCard(notes: string) {
+  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, notes));
+}
+
 function calendarCard(v: View) {
   const sub = feedUrl(v, false);
   const file = feedUrl(v, true);
@@ -362,6 +369,7 @@ function render() {
   }
   if (v.changes.length && (v.status === 'available' || v.status === 'maybe')) app.append(changesCard(v));
   app.append(gigCard(v), answerCard(v));
+  if ((v.status === 'available' || v.status === 'maybe') && v.notes?.trim()) app.append(notesCard(v.notes.trim()));
   if (v.status === 'available' && v.setlist?.length) app.append(setlistCard(v.setlist));
   if (v.status === 'available' && v.event_date) app.append(calendarCard(v));
   if (failed) app.append(h('p', { class: 'note', role: 'alert' }, S.error));

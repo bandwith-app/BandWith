@@ -455,6 +455,21 @@ describe('#118: an edit on the copy of the lineup sends only what changed', () =
     expect(server()).toEqual({ me: 300, u3: 150 });
   });
 
+  // Integration review M1: a swap of two equal fees moves the total by 0; sent again, it still does.
+  it.each([0, 1])('one out and one in for the same fee (answers lost: %i): the total stays', async (lost) => {
+    h.lineup = [row('me', 300, 'Vocals'), row('u2', 250, 'Bass')];
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.click(box(/Bo Bass/));
+    fireEvent.click(box(/Cy Keys/));
+    fireEvent.change(screen.getByLabelText('Fee for Cy Keys'), { target: { value: '250' } });
+    h.lostAnswers = lost;
+    await send(await formSave(onCreate), true);
+    await q.processSyncQueue(undefined, { force: true });
+    expect(server()).toEqual({ me: 300, u3: 250 });
+    expect(h.fee).toBe(1200);
+  });
+
   it('Try again reads the lineup and keeps what the admin had changed', async () => {
     const onCreate = await openOnCopy();
     openLineup();

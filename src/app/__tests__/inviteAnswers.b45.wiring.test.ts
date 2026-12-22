@@ -30,3 +30,17 @@ describe('low 3: an answer still being sent', () => {
     expect(between('const [waitingInviteAnswers, setWaitingInviteAnswers]', 'const inboxOpenNowRef')).toMatch(/!isAnswerSending\(r\.requestId\)/);
   });
 });
+
+// Integration review, L1 to L3 (the nav model's own tests show that closing the gig closes its chat).
+describe('the open page after an answer', () => {
+  const accept = () => between('const handleEventAccept = async', 'const handleNotifyConflict');
+  it('L1: a decline that finishes under the gig\'s chat leaves the chat open', () => {
+    expect(between('const closeAnswered = () =>', 'const membershipId')).toMatch(/topOf\(nav\.now\(\)\)\.detail\?\.id !== 'event'\) \{[\s\S]*?return;\s*\}\s*setSelectedEvent\(null\)/);
+  });
+  it('L2: a yes overtaken by a newer answer: the page shows the answer that stands', () => {
+    expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?getUserEventMembership\(eventId, owner\)[\s\S]*?openedMembership\([\s\S]*?setSelectedEventMembership\(membership\)[\s\S]*?return true/);
+  });
+  it('L3: a yes sent is no longer said to be waiting for signal', () => {
+    expect(accept()).toMatch(/setSelectedEventMembership\(updated\);\s*setRsvpWaiting\(null\)/);
+  });
+});

@@ -23,7 +23,9 @@ export type NotificationTarget =
   // The account's requests as a deputy for other bands (migration 086).
   | { screen: 'deputyGigs'; requestId?: string }
   // A date on hold (178): its card on Home, where the member answers.
-  | { screen: 'home'; holdEventId?: string };
+  | { screen: 'home'; holdEventId?: string }
+  // New band files (b8 12-20 #292): the band's files page, for that band.
+  | { screen: 'bandFiles' };
 
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined;
@@ -52,6 +54,9 @@ export function notificationTarget(
     return eventId ? { screen: 'home', holdEventId: eventId } : { screen: 'home' };
   }
   if (kind === 'date_hold_released') return null;
+  // b8 12-20: new band files open the band's files; a poll cancelled has nothing to open.
+  if (kind === 'band_files_added') return { screen: 'bandFiles' };
+  if (kind === 'rehearsal_poll_cancelled') return null;
   // Pushes to a deputy: not their band, so they open their deputy gigs.
   if (kind === 'deputy_request' || kind === 'deputy_gig_changed') {
     const requestId = str(d.deputy_request_id) || str(d.deputyRequestId);
@@ -152,6 +157,8 @@ export function notificationTargetLabel(target: NotificationTarget): string {
       return t('Open sub gigs');
     case 'home':
       return t('Answer on Home');
+    case 'bandFiles':
+      return t('Open band files');
   }
 }
 

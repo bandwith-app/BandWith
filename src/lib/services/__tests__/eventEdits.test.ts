@@ -501,12 +501,28 @@ describe('the lineup sheet of a gig', () => {
     expect(res.feesSaved).toBe(true);
   });
 
+  it('the fee went in and the first try stopped before anyone was told: who it added is told on the second (#742 with #754)', async () => {
+    // Sam's row was written by the first try; the sheet still starts from Marta and Leo.
+    existing.data = [...(existing.data as object[]), { user_id: 'sam', status: 'pending', role: 'Drums' }] as never;
+    const res = await saveLineupEdit({ ...gig, fees: { members: [] } }, wanted, null);
+    expect(res.added).toEqual(['sam']);
+    expect(notifyEventMembersCreated.mock.calls[0][8]).toEqual(['sam']);
+  });
+
+  it('behind a change that still waits: the entry keeps who to invite (#742 with #754)', async () => {
+    waiting.fees = { members: new Map([['leo', 200]]) };
+    await saveLineupEdit(gig, wanted, null);
+    expect(queued().extras).toMatchObject({ lineupOnlyNew: true, invite: { ids: ['sam'] } });
+  });
+
   it('offline: one entry with the lineup and the fee it replaces', async () => {
     setOnline(false);
     await saveLineupEdit(gig, wanted, null);
     expect(queued()).toEqual({
       eventId: 'e1', updates: {}, extrasOnly: true,
-      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: undefined, names: undefined }, invite: expect.objectContaining({ ids: ['sam'] }) },
+      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: undefined, names: undefined },
+        // Who was added is invited once it is sent (#742).
+        invite: expect.objectContaining({ bandId: 'b1', actorId: 'admin', ids: ['sam'], memberFees: { marta: 300, leo: 250, sam: 180 } }) },
       feeSave: { requestId: expect.any(String), title: queued().feeSave.title, members: [LEO] },
     });
     expect(queued().feeSave.title).toBeTruthy();

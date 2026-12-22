@@ -6,6 +6,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { dateName, useT } from '@/lib/i18n';
 import {
+  AlreadyInBandError,
   cancelInvitation,
   inviteLink,
   inviteToBand,
@@ -77,6 +78,8 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
   }, [bandId]);
 
   React.useEffect(() => {
+    // A fresh list: an error about the old one goes with it.
+    setError(null);
     void load();
   }, [load, reloadKey]);
 
@@ -109,8 +112,16 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
         setNotSent(inv);
       }
       await load();
-    } catch {
-      setError(t('We couldn’t send the invite. Try again.'));
+    } catch (e) {
+      // Joined meanwhile: nothing to send again (review L1).
+      if (e instanceof AlreadyInBandError) {
+        setOpenId(null);
+        setNotSent(null);
+        setError(t('{name} is already in this band', { name: whoOf(inv) }));
+        await load();
+      } else {
+        setError(t('We couldn’t send the invite. Try again.'));
+      }
     } finally {
       setBusyId(null);
     }
@@ -159,7 +170,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     }
   };
 
-  if (invites.length === 0 && !notice && !notSent) return null;
+  if (invites.length === 0 && !notice && !notSent && !error) return null;
 
   return (
     <section aria-labelledby="pending-invites-title" className="flex flex-col gap-3 pt-2">

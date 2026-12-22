@@ -3,27 +3,29 @@
 --
 -- #74: "Remove from archive" on a past event deleted it and 178's
 -- bw_trg_event_changed sent the lineup "Gig cancelled … was removed from the
--- calendar" (and 086's bw_trg_deputy_gig_changed told its subs) for a gig
--- played long ago. A deleted event whose show is over in the band's time
--- (bw_event_over, below: as the app's isGigOver, the day after it, or the end
--- of a show that runs past midnight) now tells nobody. A cancelled gig that is
--- deleted is not announced a second time either (the subs' trigger already
--- skipped it). The hold's bookkeeping (bw_date_hold_gone) runs as before.
+-- calendar" for a gig played long ago. A deleted event whose show is over in
+-- the band's time (bw_event_over, below: as the app's isGigOver, the day after
+-- it, or the end of a show that runs past midnight) now tells nobody, its
+-- lineup nor its subs. A repeating event keeps its first date, so it is never
+-- over: deleting one still tells. A cancelled gig that is deleted is not
+-- announced a second time either. The hold's bookkeeping (bw_date_hold_gone)
+-- runs as before.
 --
 -- #75: the app's new "Cancel gig" sets status 'cancelled' (the lineup is told
 -- "Gig cancelled", as 178 does) and keeps the gig and everything on it; Undo
 -- and "Put the gig back" set it to 'confirmed' again. 178 said nothing then:
 -- the people told it was off now get "Gig back on" (event_update, data
--- back_on), and the subs still asked or booked get a new request / their
--- recap again (086's bw_deputy_notify kinds 'request' and 'recap').
+-- back_on); one already past, put back, tells nobody. Its subs hear it from 298's bw_trg_deputy_gig_changed: a new
+-- request or their recap with an account, an email without one.
 --
--- Re-creates 178's bw_trg_event_changed and 086's bw_trg_deputy_gig_changed
--- with the same signatures, SECURITY DEFINER and search_path; their triggers
--- are left as they are. New helper bw_event_over (no grant to anyone: the
--- triggers call it). No table, column, policy or row is changed; no grant
--- changes.
+-- Goes AFTER 298. Re-creates 178's bw_trg_event_changed and 298's
+-- bw_trg_deputy_gig_changed (its whole body, one condition changed) with the
+-- same signatures, SECURITY DEFINER and search_path; their triggers are left
+-- as they are. New helper bw_event_over (no grant to anyone: the triggers call
+-- it). No table, column, policy or row is changed; no grant changes.
 -- Needs 178 (bw_trg_event_changed, bw_event_quote_private), 216
--- (bw_band_time_zone) and 086 (bw_deputy_notify).
+-- (bw_band_time_zone) and 298 (bw_trg_deputy_gig_changed, bw_sub_email_back_on,
+-- bw_sub_email_stop_gig).
 -- ============================================================================
 BEGIN;
 
@@ -33,8 +35,10 @@ BEGIN
      OR to_regprocedure('public.bw_event_quote_private(uuid, text, text, uuid)') IS NULL
      OR to_regprocedure('public.bw_band_time_zone(uuid)') IS NULL
      OR to_regprocedure('public.bw_trg_deputy_gig_changed()') IS NULL
-     OR to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL THEN
-    RAISE EXCEPTION '290 needs 178 (bw_trg_event_changed, bw_event_quote_private), 216 (bw_band_time_zone) and 086 (bw_trg_deputy_gig_changed, bw_deputy_notify)';
+     OR to_regprocedure('public.bw_deputy_notify(uuid, text, text[])') IS NULL
+     OR to_regprocedure('public.bw_sub_email_back_on(uuid, text[])') IS NULL
+     OR to_regprocedure('public.bw_sub_email_stop_gig(uuid, text)') IS NULL THEN
+    RAISE EXCEPTION '290 needs 178 (bw_trg_event_changed, bw_event_quote_private), 216 (bw_band_time_zone), 086 (bw_deputy_notify) and 298 (bw_trg_deputy_gig_changed, bw_sub_email_back_on)';
   END IF;
 END;
 $guard$;
@@ -128,7 +132,8 @@ BEGIN
     -- 290 (Dec 20 feedback #74): removed from the archive, a past event tells
     -- nobody ("Gig cancelled" went out for a gig played a year ago); the
     -- hold's bookkeeping below still runs.
-    v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),
+    -- A repeating event keeps its first date: it is never over.
+    v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),
       coalesce(OLD.start_time, OLD."time"), OLD.end_time);
     IF v_was_quote THEN
       -- 178: the quote's name only to its admins; members: "free again".
@@ -201,6 +206,11 @@ BEGIN
   -- ("Gig di nuovo in calendario"), not "Gig updated" with an English body.
   IF coalesce(OLD.status::text, '') = 'cancelled' AND lower(coalesce(NEW.status::text, '')) IN ('confirmed', 'completed')
      AND NOT v_was_quote AND NOT v_is_quote THEN
+    -- A past one put back is only the archive set right: nobody is told, as its subs (298).
+    IF NOT coalesce(NEW.is_recurring, false) AND public.bw_event_over(NEW.band_id, coalesce(NEW.event_date, NEW.date),
+         coalesce(NEW.start_time, NEW."time"), NEW.end_time) THEN
+      RETURN NEW;
+    END IF;
     v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, false);
     PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_update',
       v_label || ' back on', NEW.title || ' · ' || v_when || ' is on again.',
@@ -284,49 +294,59 @@ EXCEPTION WHEN others THEN
 END;
 $function$;
 
--- 086's, the same two changes for the subs (290).
+-- 298's, whole, with one change: when a deleted gig is over (290, in the DELETE branch).
 CREATE OR REPLACE FUNCTION public.bw_trg_deputy_gig_changed()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+  -- b8 12-20 #278 #281: every sub asked is told, by email without an account.
 DECLARE
   v_changes text[] := '{}';
   v_address boolean := false;
+  v_details text[] := '{}';
+  v_old jsonb;
+  v_lang text;
+  v_key text;
   r record;
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    -- 290 (Dec 20 feedback #74): a past gig removed from the archive tells no sub.
-    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled')
-       AND NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time) THEN
-      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = OLD.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
-        PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+    -- A private quote's subs were never shown it (178): nothing to tell.
+    -- Nor one that is over (played, or its show ended): a delete is a clean-up then.
+    -- 290 (Dec 20 feedback #74): over by the show's own end, as for the lineup and in
+    -- the app. At 1 AM a show that runs until 2 is still on (by push; 292 sends no email
+    -- about yesterday's date). A repeating event never is.
+    IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled', 'completed')
+       AND (coalesce(OLD.is_recurring, false)
+            OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))
+       AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+      -- The band's open requests first, then 292's queue lock: the order a
+      -- request cancelled at the same moment takes them in. The whole band's,
+      -- so a series or a band deleted in one go holds them all from its first gig.
+      PERFORM 1 FROM public.deputy_requests q
+        WHERE q.event_id = OLD.id OR (q.band_id = OLD.band_id AND q.status IN ('pending', 'maybe', 'available'))
+        ORDER BY q.id FOR UPDATE;
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
+        IF r.user_id IS NOT NULL THEN
+          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+        ELSE
+          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
+        END IF;
       END LOOP;
     END IF;
     RETURN OLD;
   END IF;
 
   IF coalesce(NEW.status, '') = 'draft' THEN RETURN NEW; END IF;
-
-  -- 290 (Dec 20 feedback #75): the gig is back on after "Cancel gig": a sub
-  -- who said yes is confirmed again, one still asked is asked again.
-  IF coalesce(OLD.status, '') = 'cancelled' AND coalesce(NEW.status, '') <> 'cancelled' THEN
-    FOR r IN SELECT q.id, q.status FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-              WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
-      PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
-    END LOOP;
-    RETURN NEW;
-  END IF;
-
-  IF coalesce(NEW.status, '') = 'cancelled' THEN
-    IF coalesce(OLD.status, '') <> 'cancelled' THEN
-      FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-                WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe') LOOP
-        PERFORM public.bw_deputy_notify(r.id, 'cancelled');
-      END LOOP;
-    END IF;
+  -- 178 hides a private quote from its subs (bw_event_deputy_hidden): no
+  -- name, notes, change or cancel reaches them, by push or by email.
+  IF public.bw_event_quote_private(NEW.id, NEW.status::text, NEW.event_type::text, NEW.quote_id)
+     OR (coalesce(NEW.status, '') = 'cancelled'
+         AND public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id)) THEN
+    -- An email still waiting (a change a moment ago) is not sent either.
+    PERFORM public.bw_sub_email_drop_waiting(q.id) FROM public.deputy_requests q WHERE q.event_id = NEW.id;
     RETURN NEW;
   END IF;
 
@@ -346,13 +366,111 @@ BEGIN
   END IF;
   v_address := NEW.venue_address IS DISTINCT FROM OLD.venue_address;
 
-  IF cardinality(v_changes) = 0 AND NOT v_address THEN RETURN NEW; END IF;
+  IF coalesce(NEW.status, '') = 'cancelled' THEN
+    IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+        IF r.user_id IS NOT NULL THEN
+          PERFORM public.bw_deputy_notify(r.id, 'cancelled');
+        ELSE
+          PERFORM public.bw_sub_email_enqueue(r.id, 'cancelled');
+        END IF;
+      END LOOP;
+    END IF;
+    -- Moved while it is off (or in the save that calls it off): told if it is back on.
+    IF cardinality(v_changes) > 0 OR v_address THEN
+      PERFORM public.bw_sub_email_undo_add(q.id, jsonb_build_object('changes',
+                CASE WHEN v_address AND q.status = 'available' AND NOT ('venue' = ANY (v_changes))
+                     THEN array_append(v_changes, 'address'::text) ELSE v_changes END))
+         FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe');
+    END IF;
+    RETURN NEW;
+  END IF;
 
-  -- Only deputies who answered yes or maybe (the address only counts for a
-  -- yes: before that they never saw it).
-  FOR r IN SELECT q.id, q.status FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-            WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('available', 'maybe') LOOP
-    IF cardinality(v_changes) > 0 THEN
+  -- Over (where the band is) or done: no change to tell.
+  IF coalesce(NEW.status, '') = 'completed'
+     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+    -- Called off by mistake a moment ago, then marked as played: no "cancelled".
+    IF coalesce(OLD.status, '') = 'cancelled' THEN
+      PERFORM public.bw_sub_email_stop_gig(q.id, 'cancelled') FROM public.deputy_requests q WHERE q.event_id = NEW.id;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- 290 (Dec 20 feedback #75): the gig is back on after "Cancel gig": a sub
+  -- who said yes is confirmed again, one still asked is asked again. By email
+  -- without an account; the waiting "cancelled" of one who joined since stops too.
+  IF coalesce(OLD.status, '') = 'cancelled' AND coalesce(NEW.status, '') <> 'cancelled' THEN
+    FOR r IN SELECT q.id, q.status, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+              WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
+      PERFORM public.bw_sub_email_back_on(r.id, CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
+                                                     THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
+      IF r.user_id IS NOT NULL THEN
+        PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
+      END IF;
+    END LOOP;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
+  IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
+    v_details := array_append(v_details, 'notes'::text);
+  END IF;
+
+  IF cardinality(v_changes) = 0 AND NOT v_address THEN
+    -- 280: only the name or the notes: a quiet line in the inbox of the subs
+    -- with an account who play (yes or maybe); the others read it on their link.
+    IF cardinality(v_details) > 0 AND NOT EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
+                                                   WHERE m.txid = txid_current() AND m.series_id = NEW.series_id)
+       AND lower(coalesce(NEW.status::text, '')) NOT IN ('cancelled', 'canceled', 'completed')
+       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+       -- Its old name or notes were never theirs to see (a draft, a private quote).
+       AND coalesce(OLD.status::text, '') <> 'draft'
+       AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+      v_key := CASE WHEN cardinality(v_details) = 2 THEN 'details.both.title'
+                    WHEN v_details[1] = 'title' THEN 'details.name.title' ELSE 'details.notes.title' END;
+      FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+                WHERE q.event_id = NEW.id AND d.user_id IS NOT NULL AND q.status IN ('available', 'maybe') LOOP
+        v_lang := public.bw_series_lang(r.user_id);
+        WITH gone AS (
+          DELETE FROM public.notifications x
+           WHERE x.user_id = r.user_id AND x.reference_id = r.id AND x.type = 'deputy_gig_changed'
+             AND x.data ->> 'kind' = 'details' AND NOT coalesce(x.read, false)
+          RETURNING x.id)
+        SELECT jsonb_agg(id) INTO v_old FROM gone;
+        INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+        VALUES (r.user_id, NULL, 'deputy_gig_changed',
+          left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, 'Gig'))), 250),
+          NULL,
+          CASE WHEN v_old IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_old) END ||
+          jsonb_build_object('kind', 'details', 'deputy_request_id', r.id, 'event_title', NEW.title,
+                             'event_date', coalesce(NEW.event_date, NEW.date), 'details', to_jsonb(v_details),
+                             'skip_push', 'true',
+                             'b8_title', left(public.bw_b8_text(v_key, v_lang, jsonb_build_object('title', coalesce(NEW.title, 'Gig'))), 250),
+                             'b8_body', CASE WHEN 'notes' = ANY (v_details) THEN left(coalesce(NEW.notes, ''), 300)
+                                             ELSE public.bw_b8_text('details.name.body', v_lang, jsonb_build_object('old', OLD.title)) END),
+          false, r.id, 'deputy_request');
+      END LOOP;
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- With an account: who said yes or maybe (as 086), and now who hasn't
+  -- answered yet (278: the address only counts for a yes).
+  FOR r IN SELECT q.id, q.status, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+            WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
+    IF r.user_id IS NULL THEN
+      -- 278, 279: by email, every change of the next two minutes in one.
+      IF cardinality(v_changes) > 0 OR r.status = 'available' THEN
+        -- The address counts for a booked sub, as with an account.
+        PERFORM public.bw_sub_email_enqueue(r.id, 'changed',
+          CASE WHEN cardinality(v_changes) = 0 THEN ARRAY['address']::text[]
+               WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes)) THEN array_append(v_changes, 'address'::text)
+               ELSE v_changes END);
+      END IF;
+    ELSIF cardinality(v_changes) > 0 THEN
       PERFORM public.bw_deputy_notify(r.id, 'changed',
         CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
              THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
@@ -363,6 +481,7 @@ BEGIN
   RETURN NEW;
 EXCEPTION WHEN others THEN
   -- Never block the calendar because of a notification.
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   RAISE WARNING 'bw_trg_deputy_gig_changed: %', SQLERRM;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;

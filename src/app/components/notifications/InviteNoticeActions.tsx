@@ -2,7 +2,7 @@ import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
-import { decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
+import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
 export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknown> }): 'join_request' | 'invite_declined' | null => {
@@ -38,22 +38,27 @@ export const INVITE_SHEET_EVENT = OPEN_INVITE_KEY;
 
 const OPEN_DELETE_KEY = 'bw:members-open-delete-band';
 
+/** A request older than this was not followed to Band members (re-review N2). */
+const DELETE_REQUEST_MS = 30_000;
+
 /** Band members opens with its Delete band sheet (Settings, alone in the band: 216). */
-export function requestDeleteBandSheet() {
+export function requestDeleteBandSheet(bandId: string) {
   try {
-    sessionStorage.setItem(OPEN_DELETE_KEY, '1');
+    sessionStorage.setItem(OPEN_DELETE_KEY, JSON.stringify({ bandId, at: Date.now() }));
   } catch {
     /* storage blocked: Members just opens */
   }
   window.dispatchEvent(new Event(OPEN_DELETE_KEY));
 }
 
-/** Band members: asked to open its Delete band sheet? Asks once. */
-export function takeDeleteBandSheetRequest(): boolean {
+/** Band members: asked to open this band's Delete sheet? Asks once: any request is used up. */
+export function takeDeleteBandSheetRequest(bandId: string): boolean {
   try {
-    if (sessionStorage.getItem(OPEN_DELETE_KEY) !== '1') return false;
+    const raw = sessionStorage.getItem(OPEN_DELETE_KEY);
+    if (!raw) return false;
     sessionStorage.removeItem(OPEN_DELETE_KEY);
-    return true;
+    const asked = JSON.parse(raw) as { bandId?: string; at?: number } | null;
+    return asked?.bandId === bandId && Date.now() - (asked.at ?? 0) < DELETE_REQUEST_MS;
   } catch {
     return false;
   }
@@ -120,12 +125,20 @@ export const InviteNoticeActions: React.FC<{
         invitationId: String(d.invitation_id),
         ...(profile?.full_name ? { inviterName: profile.full_name } : {}),
       });
+      // Re-review N4: refused as sent minutes ago is not "Email not sent".
       setDone(
-        result.emailSent
+        result.emailRecent
+          ? { text: t('Email already sent to {name} a few minutes ago.', { name }) }
+          : result.emailSent
           ? { text: t('Invite sent again to {email}.', { email: name.replace(/\.+$/, '') }) }
           : { text: t('Invite renewed for {name}. Email not sent: share the link from Band members.', { name }), warn: true },
       );
     } catch (e) {
+      // Joined meanwhile: nothing to send again (review L1).
+      if (e instanceof AlreadyInBandError) {
+        setDone({ text: t('{name} is already in this band', { name }) });
+        return;
+      }
       // Cancelled meanwhile (invite-member: 404 Invitation not found).
       const status = (e as { status?: number; context?: { status?: number } } | null);
       setError(

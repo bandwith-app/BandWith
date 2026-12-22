@@ -63,6 +63,17 @@
   margin: 0;
 }
 
+/* The menu down the left edge: the docked nav of a landscape tablet or desktop
+   (tablet.css), or the Duo's rail when the system column is on the left. The
+   leading page's width counts from the window's edge, so whatever is placed on
+   it starts after the menu. */
+:root {
+  --bw-lead-x: var(--bw-nav-left, 0px);
+}
+[data-bw-rail-edge="left"] {
+  --bw-lead-x: var(--bw-rail-w, 0px);
+}
+
 /* ── Hubs on the leading page ─────────────────────────────────────────── */
 /* Bars inside a hub (expanded dashboard cards) stop at the page, not at the
    rail, which is on the other side of the fold. */
@@ -70,28 +81,28 @@
   right: 0 !important;
 }
 [data-bw-two-pane] .bw-pane-hub .bw-rail-clear.fixed {
-  left: 0 !important;
+  left: var(--bw-lead-x) !important;
   right: auto !important;
-  width: var(--bw-pane-leading-w) !important;
+  width: calc(var(--bw-pane-leading-w) - var(--bw-lead-x)) !important;
 }
 /* Toasts and status pills of a hub stay on its page. */
 [data-bw-two-pane] .bw-pane-leading-float {
-  left: 16px !important;
+  left: calc(var(--bw-lead-x) + 16px) !important;
   right: auto !important;
-  width: calc(var(--bw-pane-leading-w) - 32px) !important;
+  width: calc(var(--bw-pane-leading-w) - var(--bw-lead-x) - 32px) !important;
   margin: 0 !important;
 }
 [data-bw-two-pane] .bw-pane-leading-center {
-  left: calc(var(--bw-pane-leading-w) / 2) !important;
+  left: calc((var(--bw-lead-x) + var(--bw-pane-leading-w)) / 2) !important;
 }
 /* A sheet that belongs to the leading page (Figma "Open · Home / Switch band
    | Band / Create band": the band list stays on the left while the new band
    is created on the right). */
 [data-bw-rail-host][data-bw-two-pane] .bw-rail-sheet.bw-leading-sheet,
 [data-bw-two-pane]:not([data-bw-wide]) .bw-rail-sheet.bw-leading-sheet {
-  left: 0 !important;
+  left: var(--bw-lead-x) !important;
   right: auto !important;
-  width: var(--bw-pane-leading-w) !important;
+  width: calc(var(--bw-pane-leading-w) - var(--bw-lead-x)) !important;
   max-width: none !important;
 }
 
@@ -173,10 +184,15 @@
 /* Figma "Open · Event detail / Gig – Admin | Chat / Event thread": the gig
    stays on the leading page while the band talks about it. */
 [data-bw-two-pane][data-bw-chat-over-event] .bw-event-detail {
-  left: 0 !important;
+  left: var(--bw-nav-left, 0px) !important;
   right: auto !important;
-  width: var(--bw-pane-leading-w) !important;
+  width: calc(var(--bw-pane-leading-w) - var(--bw-nav-left, 0px)) !important;
   padding-right: 0 !important;
+}
+/* Duo with the rail on the left: only the content moves over, the event's
+   color still runs under the rail. */
+[data-bw-two-pane][data-bw-rail-edge="left"][data-bw-chat-over-event] .bw-event-detail {
+  padding-left: var(--bw-rail-w) !important;
 }
 
 /* Toasts belong to the trailing page on the open display (Figma "State /
@@ -205,6 +221,7 @@
   right: auto !important;
   width: var(--bw-pane-leading-w) !important;
   padding-right: 0 !important;
+  padding-left: var(--bw-lead-x) !important;
 }
 [data-bw-chat-over-event] .bw-chat-context-pane {
   display: none;

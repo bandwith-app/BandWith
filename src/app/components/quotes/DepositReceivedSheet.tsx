@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
-import { BwSheet, Tag } from '@/app/components/bw/Screen';
+import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';

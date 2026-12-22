@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -12,6 +12,10 @@ import { TellSubButtons } from './TellSubButtons';
 export interface SubToTell {
   deputy: Deputy;
   request: DeputyRequest;
+  /** Several nights called off together (End a residency early): one message names them all. */
+  gigs?: { title: string; dateLabel: string }[];
+  /** An "off" email of theirs that is not about this time (oldOffEmails). Null: unread. */
+  offBefore?: string | null;
 }
 
 const CHANGE_KEY = /date|time|venue|address|city|location/i;
@@ -20,8 +24,8 @@ const CHANGE_KEY = /date|time|venue|address|city|location/i;
 export const gigChangeForSubs = (patch: Record<string, unknown> | null | undefined): boolean =>
   !!patch && Object.keys(patch).some((k) => CHANGE_KEY.test(k));
 
-/** Why the subs are told: the gig changed (date, times, place) or is called off (deleted or cancelled). */
-export type TellReason = 'changed' | 'called_off';
+/** Why the subs are told: the gig changed (date, times, place), is called off (deleted or cancelled) or is on again. */
+export type TellReason = 'changed' | 'called_off' | 'back_on';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -51,18 +55,28 @@ export async function subsToTell(
     const deputy = data.find((d) => d.id === request.deputy_id);
     if (!deputy) continue;
     if (deputy.user_id) linked += 1;
-    // Our email about a called-off gig goes only to a sub who answered.
-    else if (reason === 'changed' || request.status === 'pending' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
+    // Our email about a called-off gig goes to a sub still asked too (298), within its limits.
+    else if (reason !== 'called_off' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
     else byEmail.push({ deputy, request });
+  }
+  if (byEmail.length > 0) {
+    // Unread never stops the gig from being called off: they are listed after it.
+    const old = await oldOffEmails(byEmail.map((s) => s.request.id));
+    for (const s of byEmail) s.offBefore = old ? old.get(s.request.id) : null;
   }
   return { data: out, linked, error: null, byEmail };
 }
 
 /** Called off already: the subs with no account our email did not go to. */
 export async function subsNotEmailed(subs: { data: SubToTell[]; byEmail?: SubToTell[] }): Promise<SubToTell[]> {
-  const byEmail = subs.byEmail ?? [];
-  const told = byEmail.length > 0 ? await emailedRequests(byEmail.map((s) => s.request.id)) : new Set<string>();
-  return [...subs.data, ...byEmail.filter((s) => !told.has(s.request.id))];
+  return [...subs.data, ...(await notEmailed(subs.byEmail ?? []))];
+}
+/** Of these, those our email about the gig just called off did not go to. */
+export async function notEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
+  const ask = subs.filter((s) => s.offBefore !== null);
+  if (ask.length === 0) return subs;
+  const told = await emailedRequests(ask.map((s) => s.request.id), new Map(ask.flatMap((s) => (s.offBefore ? [[s.request.id, s.offBefore] as const] : []))));
+  return subs.filter((s) => !told.has(s.request.id));
 }
 
 /**
@@ -113,9 +127,11 @@ export const TellSubsSheet: React.FC<{
   reason?: TellReason;
   /** The step after telling them (deleting the gig): its button, under the list; Cancel closes. */
   action?: { label: string; onClick: () => void; danger?: boolean; busy?: boolean };
+  /** Above the list: what the next step does (deleting: what goes too, who is told). */
+  note?: string;
   /** M3: after the gig is deleted, the subs our email did not go to. */
   notEmailed?: boolean;
-}> = ({ open, onClose, ctx, subs, reason = 'changed', action, notEmailed }) => {
+}> = ({ open, onClose, ctx, subs, reason = 'changed', action, note, notEmailed }) => {
   const t = useT();
   const off = reason === 'called_off';
   // As "Find a sub" writes it: the request's own currency, with cents when there are any.
@@ -145,11 +161,16 @@ export const TellSubsSheet: React.FC<{
         )
       }
     >
+      {note && <p className="bw-body-md text-sheet-foreground/80 mb-3">{note}</p>}
       <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
-        {subs.map(({ deputy, request }) => (
+        {subs.map(({ deputy, request, gigs }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
-              {notEmailed
+              {reason === 'back_on'
+                ? t('We didn’t email {name}. Tell them the gig is back on.', { name: deputy.name })
+                : gigs && gigs.length > 1
+                ? t('We didn’t email {name}. Tell them {n} nights are off.', { name: deputy.name, n: gigs.length })
+                : notEmailed
                 ? t('We didn’t email {name}. Tell them the gig is off.', { name: deputy.name })
                 : off
                 ? t('{name} has no account. Tell them the gig is off.', { name: deputy.name })
@@ -162,12 +183,14 @@ export const TellSubsSheet: React.FC<{
               subject={
                 off
                   ? t('{band}: {event} is off', { band: ctx.bandName, event: ctx.eventTitle })
+                  : reason === 'back_on'
+                  ? t('{band}: {event} is back on', { band: ctx.bandName, event: ctx.eventTitle })
                   : t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
               }
               text={
                 off
-                  ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
-                  : deputyUpdateText({
+                  ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
+                  : (reason === 'back_on' ? deputyBackOnText : deputyUpdateText)({
                       deputyName: deputy.name,
                       bandName: ctx.bandName,
                       eventTitle: ctx.eventTitle,

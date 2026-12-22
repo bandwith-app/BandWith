@@ -197,7 +197,8 @@ export const feeAfterChange = async (
     for (const id of back ?? []) delta += feeOf.get(id) ?? 0;
   }
   const next = Math.max(0, Math.round((current + delta) * 100) / 100);
-  // Kept also when it stays the same: a second try, with someone off already, must not move it.
+  // Kept also when the total stays the same (a swap of two equal fees): a second
+  // try, with the lineup already changed, would count one of them again (1450 for 1200).
   change.from = current;
   change.to = next;
   return next === current ? undefined : next;

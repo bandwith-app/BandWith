@@ -175,17 +175,18 @@ test('@smoke 78 79 the lineup does not save and another gig is opened meanwhile:
   await createGig(app, async () => {
     await app.page.evaluate((other) => {
       localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 'fail' }));
-      const shown = (name: RegExp) => [...document.querySelectorAll('button')].some((b) => name.test(b.textContent ?? '') && b.getClientRects().length > 0);
-      // Once the wizard is gone, another gig is opened while the new one loads.
-      const timer = window.setInterval(() => {
-        if (shown(/create gig/i)) return;
-        if (/not everything was saved/.test(document.body.textContent ?? '')) return window.clearInterval(timer);
-        window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: other } }));
-      }, 60);
-      window.setTimeout(() => window.clearInterval(timer), 12_000);
+      // The lineup was refused: another gig (a push tapped) is asked for while the new one is still loading.
+      const said = console.error;
+      console.error = (...a: unknown[]) => {
+        said(...a);
+        if (!String(a[0]).startsWith('Member persist issue')) return;
+        console.error = said;
+        window.setTimeout(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: other } })), 0);
+      };
     }, TECH);
   });
-  const toast = app.page.getByRole('alert').filter({ hasText: 'Event created, but not everything was saved or sent.' });
+  // The toast people see (the alert region itself is only for screen readers).
+  const toast = app.page.locator('.bw-toast').filter({ hasText: 'Event created, but not everything was saved or sent.' }).filter({ visible: true }).first();
   await expect(toast).toBeVisible({ timeout: 15_000 });
   await shot(app, '79-unsaved-elsewhere');
   // Open brings the new gig, with what did not save.

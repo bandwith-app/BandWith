@@ -227,7 +227,7 @@ export async function saveLineupEdit(
   const roleOf = new Map(existing.map((r) => [r.user_id, r.role ?? null]));
   const diff = lineupDiff(existing, wanted, ctx.loadedIds);
   const removed = diff.removed;
-  // No role given: the one already on the lineup stays.
+  // No role given: the one already on the lineup stays. A gig's fees went on their own (above).
   const rows = diff.rows
     .filter((r) => !onlyNew || !statusOf.has(r.user_id))
     .map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));

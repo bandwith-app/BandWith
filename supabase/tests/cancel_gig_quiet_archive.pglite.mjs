@@ -5,8 +5,9 @@
 //      hears "Gig back on", a sub who said yes gets the recap again. 178 said
 //      nothing then.
 //
-// PGlite with stand-ins for 178's helpers, the 178 / 086 trigger functions as
-// written in their files, then 290. Failing first: with /dev/null as 290 the
+// PGlite with stand-ins for 178's and 298's helpers, the 178 / 298 trigger
+// functions as written in their files, then 290. (every_change_told_once runs
+// 290 after the whole of 292 and 298: the subs' emails.) Failing first: with /dev/null as 290 the
 // past-delete and back-on cases FAIL.
 //
 //   cd <dir with @electric-sql/pglite> && node cancel_gig_quiet_archive.pglite.mjs <repo> <290-file>
@@ -42,7 +43,8 @@ CREATE TABLE public.bands (id uuid PRIMARY KEY, name text, time_zone text);
 CREATE TABLE public.events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
   event_date date, date date, start_time time, end_time time, "time" time, load_in_time time, soundcheck_time time,
-  venue text, venue_name text, venue_address text, venue_city text, quote_id uuid, currency text);
+  venue text, venue_name text, venue_address text, venue_city text, quote_id uuid, currency text,
+  notes text, series_id uuid, is_recurring boolean DEFAULT false);
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, preferred_language text);
 CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, status text);
 CREATE TABLE public.quotes (id uuid PRIMARY KEY, converted_to_event_id uuid);
@@ -52,7 +54,8 @@ CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   title varchar(255), body text, data jsonb DEFAULT '{}'::jsonb, read boolean DEFAULT false, reference_id uuid,
   reference_type varchar(50), created_at timestamptz DEFAULT now());
 CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, user_id uuid);
-CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY, event_id uuid, deputy_id uuid, status text);
+CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY, event_id uuid, deputy_id uuid, status text, band_id uuid);
+CREATE TABLE public.gig_series_bulk_marks (txid bigint, series_id uuid);
 CREATE TABLE public.deputy_log (request_id uuid, kind text);
 
 -- Stand-ins for the live helpers (046, 178, 216, 086).
@@ -83,9 +86,23 @@ CREATE FUNCTION public.bw_deputy_notify(p_request_id uuid, p_kind text, p_change
   LANGUAGE sql AS $f$ INSERT INTO deputy_log VALUES (p_request_id, p_kind) RETURNING 1 $f$;
 `);
 
-// The functions as they are live before 290 (178's and 086's), and their triggers (046, 086).
+// 298's helpers: an email shows in the log as "email:<kind>".
+await db.exec(`
+CREATE FUNCTION public.bw_b8_event_past(p_band uuid, p_day date, p_recurring boolean) RETURNS boolean LANGUAGE sql STABLE AS $f$
+  SELECT p_day IS NOT NULL AND NOT coalesce(p_recurring, false) AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date $f$;
+CREATE FUNCTION public.bw_sub_email_enqueue(p_request uuid, p_kind text, p_changes text[] DEFAULT NULL) RETURNS uuid
+  LANGUAGE sql AS $f$ INSERT INTO deputy_log VALUES (p_request, 'email:' || p_kind) RETURNING request_id $f$;
+CREATE FUNCTION public.bw_sub_email_back_on(p_request uuid, p_changes text[] DEFAULT NULL) RETURNS void LANGUAGE sql AS $f$
+  INSERT INTO deputy_log SELECT q.id, 'email:back_on' FROM deputy_requests q JOIN band_deputies d ON d.id = q.deputy_id
+   WHERE q.id = p_request AND d.user_id IS NULL $f$;
+CREATE FUNCTION public.bw_sub_email_stop_gig(uuid, text) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_sub_email_drop_waiting(uuid) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_sub_email_undo_add(uuid, jsonb) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+`);
+
+// The functions as they are live before 290 (178's and 298's), and their triggers (046, 086).
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_trg_event_changed', '$function$;'));
-await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_gig_changed', '$$;'));
+await db.exec(fnFrom('298_every_change_told_once.sql', 'bw_trg_deputy_gig_changed', '\n$$;'));
 await db.exec(`
 CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();
 CREATE TRIGGER bw_event_deleted_notify BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();
@@ -109,23 +126,32 @@ console.log(mig.trim() ? `290 applied (${MIG})` : 'no 290 (before)');
 // The admin acts.
 await db.exec(`SET request.jwt.claims = '{"sub":"${ADMIN}"}'`);
 await db.exec(`INSERT INTO bands VALUES ('${BAND}', 'Night Owls', 'America/New_York');
-  INSERT INTO band_deputies VALUES ('${id(50)}', '${DEPUSER}');`);
+  INSERT INTO band_deputies VALUES ('${id(50)}', '${DEPUSER}'), ('${id(51)}', NULL);`);
+
+// A band where it is a little after 1 AM now, whatever the hour the suite runs at.
+const utc = new Date().getUTCHours();
+const ahead = utc <= 13 ? 1 - utc : 25 - utc;
+const NIGHT = id(60);
+await db.query(`INSERT INTO bands VALUES ($1, 'Late Set', $2)`, [NIGHT, ahead === 0 ? 'UTC' : `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`]);
 
 let n = 100;
-/** A gig with Nina and Sam on it (and a sub who said yes), `days` from today in New York. */
+/** A gig with Nina and Sam on it (a sub with an account and one without said yes), `days` from today where the band is. */
 async function gig(days, extra = {}) {
   const ev = id(n++);
   const req = id(n++);
-  const { rows } = await db.query(`SELECT ((now() AT TIME ZONE 'America/New_York')::date + $1::int)::text AS d`, [days]);
+  const mail = id(n++);
+  const band = extra.band ?? BAND;
+  const { rows } = await db.query(`SELECT ((now() AT TIME ZONE public.bw_band_time_zone($2))::date + $1::int)::text AS d`, [days, band]);
   const d = rows[0].d;
   await db.query(
-    `INSERT INTO events (id, band_id, title, event_type, status, event_date, date, start_time, end_time, venue_name)
-     VALUES ($1, $2, $3, 'gig', $4, $5, $5, $6, $7, 'Blue Lantern')`,
-    [ev, BAND, extra.title ?? 'Summer Fest', extra.status ?? 'confirmed', d, extra.start ?? '21:00', extra.end ?? '23:30'],
+    `INSERT INTO events (id, band_id, title, event_type, status, event_date, date, start_time, end_time, venue_name, is_recurring)
+     VALUES ($1, $2, $3, $8, $4, $5, $5, $6, $7, 'Blue Lantern', $9)`,
+    [ev, band, extra.title ?? 'Summer Fest', extra.status ?? 'confirmed', d, extra.start ?? '21:00', extra.end ?? '23:30',
+      extra.type ?? 'gig', extra.recurring ?? false],
   );
   await db.query(`INSERT INTO event_members VALUES ($1, $2, 'confirmed'), ($1, $3, 'pending'), ($1, $4, 'confirmed')`, [ev, ADMIN, NINA, SAM]);
-  await db.query(`INSERT INTO deputy_requests VALUES ($1, $2, '${id(50)}', 'available')`, [req, ev]);
-  return { ev, req };
+  await db.query(`INSERT INTO deputy_requests VALUES ($1, $2, '${id(50)}', 'available', $4), ($3, $2, '${id(51)}', 'available', $4)`, [req, ev, mail, band]);
+  return { ev, req, mail };
 }
 const notes = async (ev, type) =>
   (await db.query(`SELECT user_id, type, title, data FROM notifications WHERE reference_id = $1 ${type ? 'AND type = $2' : ''}`, type ? [ev, type] : [ev])).rows;
@@ -144,6 +170,26 @@ const subLog = async (req) => (await db.query(`SELECT kind FROM deputy_log WHERE
   const { ev } = await gig(-1);
   await db.query(`DELETE FROM events WHERE id = $1`, [ev]);
   ok((await notes(ev)).length === 0, '#74 yesterday\'s gig removed: no notification');
+}
+{
+  // 1 AM, the show runs until 2: it is still on, so everyone hears it is off.
+  const { ev, req, mail } = await gig(-1, { band: NIGHT, start: '22:00', end: '02:00' });
+  await db.query(`DELETE FROM events WHERE id = $1`, [ev]);
+  ok((await notes(ev, 'event_cancelled')).length === 2, `a show until 2 AM deleted at 1 AM: its lineup told (${(await notes(ev, 'event_cancelled')).length})`);
+  ok((await subLog(req)).join() === 'cancelled', `…and its sub with an account (${(await subLog(req)).join() || 'none'})`);
+  ok((await subLog(mail)).join() === 'email:cancelled', `…and its sub without one, by email (${(await subLog(mail)).join() || 'none'})`);
+  // The same night's show that ended at 12:30 is over: quiet.
+  const done = await gig(-1, { band: NIGHT, start: '21:00', end: '00:30' });
+  await db.query(`DELETE FROM events WHERE id = $1`, [done.ev]);
+  ok((await notes(done.ev)).length + (await subLog(done.req)).length + (await subLog(done.mail)).length === 0, 'a show that ended at 12:30 AM deleted at 1 AM: nobody told');
+}
+{
+  // A repeating rehearsal keeps its first date (two months ago): deleting it is not a clean-up.
+  const { ev, req, mail } = await gig(-60, { type: 'rehearsal', recurring: true, title: 'Tuesday rehearsal' });
+  await db.query(`DELETE FROM events WHERE id = $1`, [ev]);
+  const sent = await notes(ev, 'event_cancelled');
+  ok(sent.length === 2 && sent[0]?.title === 'Rehearsal cancelled', `a repeating rehearsal deleted: its people told (${sent.length})`);
+  ok([...(await subLog(req)), ...(await subLog(mail))].join() === 'cancelled,email:cancelled', `…and its subs (${[...(await subLog(req)), ...(await subLog(mail))].join() || 'none'})`);
 }
 {
   // Control: an upcoming gig deleted still tells its lineup (not the admin who deletes) and its sub.
@@ -180,6 +226,12 @@ const subLog = async (req) => (await db.query(`SELECT kind FROM deputy_log WHERE
   ok((await body(NINA)).includes('è di nuovo in calendario') && !(await body(NINA)).includes('is on again'), `M1 Italian: body (got ${await body(NINA)})`);
   ok(loc[SAM]?.title === 'Concierto de nuevo en el calendario', `M1 Spanish: title (got ${loc[SAM]?.title})`);
   ok(loc[NINA]?.data.back_on === true, 'M1 back_on stays in the data');
+
+  // A past gig, cancelled by mistake and put back: only the archive set right.
+  const old = await gig(-30);
+  await db.query(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [old.ev]);
+  await db.query(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [old.ev]);
+  ok((await notes(old.ev, 'event_update')).length === 0, `a past gig put back: no "back on" (${(await notes(old.ev, 'event_update')).length})`);
 
   // Deleting a gig already cancelled tells nobody a second time.
   await db.query(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);

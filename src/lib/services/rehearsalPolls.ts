@@ -1117,12 +1117,21 @@ export const finalizePollIntoRehearsal = async ({
       return true;
     });
 
+    // Who voted for the date picked is going already (b8 12-20 #286): they
+    // said yes to it, so they are not asked again. The others answer as before.
+    const { data: winVotes } = await supabase
+      .from('rehearsal_poll_votes')
+      .select('user_id')
+      .eq('poll_id', pollId)
+      .eq('option_id', winningOptionId);
+    const votedForIt = new Set(((winVotes || []) as Array<{ user_id: string | null }>).map((v) => v.user_id).filter(Boolean));
+
     // Rehearsals have no member fee: the default gig fee is not copied (116).
     const roster = uniqueBandMembers.map((bm: any) => ({
       user_id: bm.user_id,
       role: bm.role || 'member',
       fee: 0,
-      status: bm.user_id === adminId ? 'confirmed' : 'pending',
+      status: bm.user_id === adminId || votedForIt.has(bm.user_id) ? 'confirmed' : 'pending',
     }));
 
     // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
@@ -1247,8 +1256,11 @@ export const finalizePollIntoRehearsal = async ({
     // rehearsal; the screen says the band wasn't told (Dec 20 feedback 272).
     let unsent: UnsentNotices | null = null;
     try {
-      if (uniqueBandMembers && uniqueBandMembers.length > 0) {
-        const notifPayload = uniqueBandMembers.map((m: any) => ({
+      // Not the admin who locked it in: it is pushed now (b8 12-20 #286), and
+      // nobody is told of their own action.
+      const toTell = (uniqueBandMembers || []).filter((m: any) => m.user_id !== adminId);
+      if (toTell.length > 0) {
+        const notifPayload = toTell.map((m: any) => ({
           user_id: m.user_id,
           band_id: bandId,
           type: 'rehearsal_poll_finalized' as const,
@@ -1326,6 +1338,7 @@ export const declineProposal = async (pollId: string): Promise<{ declined: boole
  * poll in three requests: the last one failing left a poll with nothing in it. A delete the
  * database refuses quietly (0 rows) is not a success: the poll is cancelled instead, and if that
  * is refused too the error comes back.
+ * The votes are still there when the poll goes: the server tells who had voted (migration 301, #287).
  */
 export const deletePoll = async (pollId: string): Promise<{ error: Error | null }> => {
   try {
