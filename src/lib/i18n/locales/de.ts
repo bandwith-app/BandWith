@@ -7388,6 +7388,17 @@ const dict: Dictionary = {
   "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Diese OneDrive-Datei lässt sich nicht abspielen. Gib sie in OneDrive für „Jeden mit dem Link“ frei oder lade die Aufnahme (MP3, M4A…) beim Song hoch.",
   "Tap a name above first, then their lines": "Tippe zuerst oben auf einen Namen, dann auf seine Zeilen",
   "This device shows PDF scores in its own viewer.": "Dieses Gerät zeigt PDF-Noten in seinem eigenen Viewer.",
+  // Audit of #754 (12-22): quotes not loaded, documents changed meanwhile, an email with no clear answer.
+  "Couldn’t load your quotes": "Deine Angebote konnten nicht geladen werden",
+  "This contract was signed meanwhile, so nothing was changed.": "Dieser Vertrag wurde inzwischen unterschrieben, deshalb wurde nichts geändert.",
+  "This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.": "Dieses Dokument hat sich inzwischen geändert, deshalb wurde nichts geändert. Du siehst jetzt den aktuellen Stand: Prüf ihn und versuch es noch einmal.",
+  "This contract is signed, so it isn’t marked as sent.": "Dieser Vertrag ist unterschrieben und wird deshalb nicht als gesendet markiert.",
+  "Couldn’t undo: the document changed since.": "Rückgängig nicht möglich: Das Dokument hat sich inzwischen geändert.",
+  "The document changed since then. Here it is as saved.": "Das Dokument hat sich seitdem geändert. Hier siehst du den gespeicherten Stand.",
+  "This contract was signed while you were editing, so it can’t be changed. Your changes were not saved.": "Dieser Vertrag wurde unterschrieben, während du ihn bearbeitet hast, und kann deshalb nicht mehr geändert werden. Deine Änderungen wurden nicht gespeichert.",
+  "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Jemand anderes hat dieses Dokument geändert, während du es bearbeitet hast. Deine Änderungen sind noch da, aber noch nicht gespeichert.",
+  "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Lade die neueste Version, um die anderen Änderungen zu sehen (deine bleiben als Entwurf), oder speichere deine über die anderen.",
+  "{email} may or may not have received it: check with them before you send it again.": "{email} hat sie vielleicht erhalten, vielleicht auch nicht: Frag beim Kunden nach, bevor du sie erneut sendest.",
 };
 
 export default dict;
