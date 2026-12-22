@@ -1530,7 +1530,7 @@ const music: AreaText = {
             { role: "deputy", text: "Sin el Live para los sustitutos: una vez contratados, solo leen la setlist de ese concierto y las canciones de sus ensayos." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "La setlist en el Live el día del concierto: horario, setlist y Anterior / Siguiente." },
+        { type: "shot", id: "music-stage", caption: "La setlist en el Live el día del concierto, con el tono de las canciones y Anterior / Siguiente." },
       ],
     },
     {
@@ -2173,7 +2173,7 @@ const music: AreaText = {
           tone: "tip",
           text: "Los miembros cercanos ven el nuevo orden del líder al momento por Bluetooth, antes de que se guarde.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "El Live sin señal: la etiqueta del contenido y, debajo, los cambios esperando señal." },
+        { type: "shot", id: "stage-offline-banner", caption: "El Live sin señal: arriba, los cambios esperando señal, y la etiqueta que dice de cuándo es el contenido." },
       ],
     },
     {

@@ -1594,7 +1594,7 @@ const music: AreaText = {
             { role: "deputy", text: "Niente Live per i sostituti: una volta ingaggiati, leggono solo la scaletta di quel gig e i brani delle sue prove." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "La scaletta in Live il giorno del gig: programma, scaletta e Indietro / Avanti." },
+        { type: "shot", id: "music-stage", caption: "La scaletta in Live il giorno del gig, con la tonalità dei brani e Indietro / Avanti." },
       ],
     },
     {
@@ -2248,7 +2248,7 @@ const music: AreaText = {
           tone: "tip",
           text: "I membri vicini vedono subito il nuovo ordine del leader via Bluetooth, prima che venga salvato.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "Live senza campo: l’etichetta dei contenuti e, sotto, le modifiche in attesa di segnale." },
+        { type: "shot", id: "stage-offline-banner", caption: "Live senza campo: in alto le modifiche in attesa di segnale, e l’etichetta che dice a quando risalgono i contenuti." },
       ],
     },
     {

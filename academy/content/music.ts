@@ -1591,7 +1591,7 @@ const music: AreaModule = {
             { role: "deputy", text: "No Live for subs: once booked, they only read the setlist of that gig and the songs of its rehearsals." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "The setlist in Live on gig day: run of show, setlist and Prev / Next." },
+        { type: "shot", id: "music-stage", caption: "The setlist in Live on gig day, with each song's key and Prev / Next." },
       ],
     },
     {
@@ -2243,7 +2243,7 @@ const music: AreaModule = {
           tone: "tip",
           text: "Members nearby see the leader's new order at once over Bluetooth, before it is saved.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "Live with no signal: the content tag and, under it, the changes waiting for signal." },
+        { type: "shot", id: "stage-offline-banner", caption: "Live with no signal: the changes waiting for signal at the top, and the tag that says when the content was saved." },
       ],
     },
     {
@@ -2488,7 +2488,7 @@ const music: AreaModule = {
     },
     {
       id: "stage-offline-banner",
-      how: "As a member, open Rooftop Session with signal, turn the network off, tap Open Live, the Lyrics & chords tab, add a note on the whole song (Paper Boats) and send a second one with Suggest to the band, so the tags say Offline · content from … and 2 changes waiting for signal.",
+      how: "As a member, open Rooftop Session with signal, turn the network off, tap Open Live, then Options › Add note: one on the whole song (Paper Boats) and a second one sent with Suggest to the band, so the line at the top says 2 changes waiting for signal and the tag Offline · content from ….",
       role: "member",
       viewport: "phone",
     },

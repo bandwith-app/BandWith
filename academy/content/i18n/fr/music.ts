@@ -1594,7 +1594,7 @@ const music: AreaText = {
             { role: "deputy", text: "Pas du Live pour les remplaçants : une fois engagés, ils lisent seulement la setlist de ce concert et les morceaux de ses répétitions." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "La setlist dans le Live le jour du concert : déroulé, setlist et Précédent / Suivant." },
+        { type: "shot", id: "music-stage", caption: "La setlist dans le Live le jour du concert, avec la tonalité des morceaux et Précédent / Suivant." },
       ],
     },
     {
@@ -2244,7 +2244,7 @@ const music: AreaText = {
           tone: "tip",
           text: "Les membres à proximité voient tout de suite le nouvel ordre du leader en Bluetooth, avant qu’il soit enregistré.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "Le Live sans réseau : l’étiquette du contenu et, dessous, les modifications en attente de réseau." },
+        { type: "shot", id: "stage-offline-banner", caption: "Le Live sans réseau : en haut, les modifications en attente de réseau, et l’étiquette qui dit de quand date le contenu." },
       ],
     },
     {

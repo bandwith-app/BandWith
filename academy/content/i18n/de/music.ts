@@ -1594,7 +1594,7 @@ const music: AreaText = {
             { role: "deputy", text: "Kein Live für Vertretungen: Sobald sie gebucht sind, lesen sie nur die Setlist dieses Gigs und die Songs seiner Proben." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "Die Setlist in Live am Gig-Tag: Ablauf, Setlist und Zurück / Weiter." },
+        { type: "shot", id: "music-stage", caption: "Die Setlist in Live am Gig-Tag, mit der Tonart der Songs und Zurück / Weiter." },
       ],
     },
     {
@@ -2218,7 +2218,7 @@ const music: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Mitglieder in der Nähe sehen die neue Reihenfolge des Leaders sofort per Bluetooth, noch bevor sie gespeichert ist." },
-        { type: "shot", id: "stage-offline-banner", caption: "Live ohne Empfang: der Inhalts-Hinweis und darunter die Änderungen, die auf Empfang warten." },
+        { type: "shot", id: "stage-offline-banner", caption: "Live ohne Empfang: oben die Änderungen, die auf Empfang warten, und der Hinweis, von wann der Inhalt ist." },
       ],
     },
     {
