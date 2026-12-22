@@ -390,10 +390,6 @@
 .bw-event-detail [data-spot] {
   scroll-margin-top: calc(var(--safe-top) + 24px);
 }
-/* The lineup focused by the light on one of its rows: no second frame around the list. */
-.bw-event-detail [data-spot-quiet] {
-  outline: none !important;
-}
 /* The venue and its street sit 4px apart: the outline of one stays off the other. */
 .bw-event-detail [data-spotlight]:is([data-spot-part="venue"], [data-spot-part="address"]) {
   outline-offset: 0 !important;
