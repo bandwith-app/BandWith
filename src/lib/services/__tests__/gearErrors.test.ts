@@ -38,7 +38,7 @@ describe('gear services: no server text', () => {
       (await deleteInventoryItem('i1')).error,
       (await listBandKits('b1')).error,
       (await loadGigKits('e1', 'b1')).error,
-      (await createKit('b1', 'Club kit', '', [])).error,
+      (await createKit('b1', 'Club kit', '', [], 'k1')).error,
       (await addKitToGig('k1', 'e1')).error,
     ];
     for (const e of errors) {
@@ -50,7 +50,7 @@ describe('gear services: no server text', () => {
 
   it('an unknown server error: the app’s words with Try again', async () => {
     db.result = { data: null, error: { message: 'duplicate key value violates unique constraint "x"', code: '23505' } };
-    const { error } = await createKit('b1', 'Club kit', '', []);
+    const { error } = await createKit('b1', 'Club kit', '', [], 'k1');
     expect(error?.message).toBe('Could not create the kit. Try again.');
   });
 });

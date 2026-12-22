@@ -291,17 +291,19 @@ describe('review: saves that are already running', () => {
     expect(svc.update).toHaveBeenCalledTimes(1);
   });
 
-  it('a new kit whose items failed: Try again updates that kit, no second kit', async () => {
+  it('a new kit whose items failed: Try again goes on with that kit, no second one', async () => {
     const kit = { id: 'kit-1', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' };
     svc.createKit.mockResolvedValueOnce({ data: kit, error: new Error('Failed to fetch') });
-    svc.updateKit.mockResolvedValueOnce({ data: kit, error: null });
+    svc.createKit.mockResolvedValueOnce({ data: kit, error: null });
     renderGear();
     fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
     fireEvent.click((await screen.findAllByRole('button', { name: 'New kit' }))[0]);
     fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(svc.updateKit).toHaveBeenCalledTimes(1));
-    expect(svc.createKit).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(svc.createKit).toHaveBeenCalledTimes(2));
+    const [first, second] = svc.createKit.mock.calls.map((c) => c[4]);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
   });
 });

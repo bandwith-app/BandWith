@@ -53,6 +53,14 @@ it('found in the list since (it had been saved): it may be in a kit by now, and 
   expect(svc.removeAll).not.toHaveBeenCalled();
 });
 
+it('typed again in other letters: the same item', async () => {
+  const { result } = renderHook(() => useGearForKit('b1', [], vi.fn()));
+  svc.create.mockResolvedValueOnce(lost);
+  await expect(result.current.add({ ...mic(1), name: 'DI box' })).rejects.toThrow();
+  await result.current.add({ ...mic(1), name: 'di box' });
+  expect(id(1)).toBe(id(0));
+});
+
 it('given up, then typed again while the delete is on its way: a new one, which that delete never takes', async () => {
   const { result } = renderHook(() => useGearForKit('b1', [], vi.fn()));
   svc.create.mockResolvedValueOnce(lost);

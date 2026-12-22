@@ -327,6 +327,12 @@ describe('add gear', { timeout: 30_000 }, () => {
     expect(within(sheet).queryByText('Old rug')).toBeNull();
   });
 
+  it('a phone never “corrects” a brand or a model', async () => {
+    const { field } = await openAdd();
+    expect(field).toHaveAttribute('autocorrect', 'off');
+    expect(field).toHaveAttribute('spellcheck', 'false');
+  });
+
   it('a category picked by hand stays, also when a list is pasted after it', async () => {
     render(<InventoryView onBack={() => {}} bandId="band-1" canEdit />);
     await screen.findByText('Snare');

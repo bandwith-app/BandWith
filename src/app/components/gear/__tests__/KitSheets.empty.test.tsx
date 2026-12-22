@@ -175,7 +175,7 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     enter();
     typeIn('Sax');
     await act(async () => no());
-    typeIn('DI box');
+    typeIn('di box');
     enter();
     await waitFor(() => expect(screen.getByText('1 selected')).toBeTruthy());
     expect(screen.queryByRole('list', { name: 'Not added yet' })).toBeNull();
@@ -190,6 +190,51 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Club', notes: '', itemIds: ['i1'] }));
     expect(base.onAddNew).not.toHaveBeenCalled();
+  });
+
+  it('ticked or unticked by hand: what is in the field was only a search, and Save adds nothing by itself', async () => {
+    base.onAddNew.mockReset();
+    const onSave = vi.fn(async () => true);
+    const gear = [{ ...(stand as object), id: 'i1', name: 'Snare' }, { ...(stand as object), id: 'i2', name: 'Snare stand' }] as never[];
+    const saved = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      const { itemIds } = (onSave.mock.calls[0] as unknown as [{ itemIds: string[] }])[0];
+      onSave.mockClear();
+      cleanup();
+      return itemIds;
+    };
+    // Found by its whole name and taken out: it stays out.
+    render(<KitEditorSheet {...base} kit={club} inventory={gear} initialItemIds={['i1', 'i2']} onSave={onSave} />);
+    typeIn('Snare');
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Snare(?! stand)/ }));
+    expect(await saved()).toEqual(['i2']);
+    // Another one picked from what was found.
+    render(<KitEditorSheet {...base} kit={club} inventory={gear} onSave={onSave} />);
+    typeIn('Snare');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Snare stand/ }));
+    expect(await saved()).toEqual(['i2']);
+    // With a quantity: no new item in the band's gear.
+    render(<KitEditorSheet {...base} kit={club} inventory={[gear[1]]} onSave={onSave} />);
+    typeIn('Snare x4');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Snare stand/ }));
+    expect(await saved()).toEqual(['i2']);
+    expect(base.onAddNew).not.toHaveBeenCalled();
+  });
+
+  it('found in the gear since, and the kit not saved: no old error about adding it, never sent again', async () => {
+    base.onAddNew.mockReset();
+    base.onAddNew.mockRejectedValue(new Error('Failed to fetch'));
+    const onSave = vi.fn(async () => false);
+    const { rerender } = render(<KitEditorSheet {...base} kit={club} onSave={onSave} />);
+    typeIn('Snare stand');
+    enter();
+    await screen.findByRole('alert');
+    rerender(<KitEditorSheet {...base} kit={club} inventory={[stand]} onSave={onSave} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Club', notes: '', itemIds: ['i1'] }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(base.onAddNew).toHaveBeenCalledOnce();
   });
 
   it('while Save adds what was typed, nothing else can be changed; not added, it all opens again', async () => {

@@ -399,6 +399,8 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
               ref={field}
               autoFocus
               tone={light ? 'default' : 'sheet'}
+              autoCorrect="off" // a phone "corrects" brands and model names
+              spellCheck={false}
               label={t('What is it?')}
               placeholder={t('Shure SM58 x4')}
               value={line}
@@ -509,7 +511,7 @@ export function useGearForKit(bandId: string, items: InventoryItem[], onAdded: (
     });
   };
   const add = async ({ name, quantity, category }: GearLine): Promise<string> => {
-    const key = JSON.stringify([name, quantity]);
+    const key = JSON.stringify([name.toLowerCase(), quantity]);
     const id = ids.current.get(key) ?? generateClientId();
     ids.current.set(key, id);
     await sweep(id);

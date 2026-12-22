@@ -70,6 +70,8 @@ export const KitEditorSheet: React.FC<{
   /** Save adds what is typed first: nothing else changes meanwhile. */
   const [keeping, setKeeping] = useState(false);
   const [said, setSaid] = useState('');
+  /** Something was ticked or unticked by hand since: what is in the field only looks for things. */
+  const [looking, setLooking] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const addErrorText = useAddGearError();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -85,6 +87,7 @@ export const KitEditorSheet: React.FC<{
     setAgain(null);
     setLeft([]);
     setSaid('');
+    setLooking(false);
     setConfirmDelete(false);
     // Reset only when the sheet opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,14 +121,14 @@ export const KitEditorSheet: React.FC<{
   /** There already, under the name typed (or read from it): Enter and Save tick it. */
   const named = (n?: string) => (n ? inventory.find((i) => i.name.trim().toLowerCase() === n.toLowerCase()) : undefined);
   const match = q ? named(q) ?? named(again ? again.name : line?.name) : undefined;
-  const unticked = match && !selected.has(match.id) ? match : null;
+  const unticked = match && !looking && !selected.has(match.id) ? match : null;
   /** Typed and not added yet, as Enter or its button would add it. A word that only filters isn't. */
-  const pending = match ? null : again ?? (offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
+  const pending = match ? null : again ?? (!looking && offers[0] && (shown.length === 0 || offers[0].typed) ? offers[0] : null);
   /** Those not added before, in order, then the one in the field. Their ids, or null: one wasn't (said by the field). */
   const addThem = async (listed: GearLine[], typed: GearLine | null): Promise<string[] | null> => {
     if (adding) return null;
     const text = query;
-    const same = (a: GearLine) => (b: GearLine) => a.name === b.name && a.quantity === b.quantity;
+    const same = (a: GearLine) => (b: GearLine) => a.name.toLowerCase() === b.name.toLowerCase() && a.quantity === b.quantity;
     let mine = typed;
     setAdding(true);
     if (mine) {
@@ -171,7 +174,7 @@ export const KitEditorSheet: React.FC<{
    */
   const enter = () => {
     if (match) {
-      if (unticked) toggle(match.id);
+      if (!selected.has(match.id)) toggle(match.id);
       setQuery('');
       setAgain(null);
       setSaid(t('{name} added', { name: match.name }));
@@ -203,6 +206,7 @@ export const KitEditorSheet: React.FC<{
     if (unticked) {
       setItemIds((prev) => (prev.includes(unticked.id) ? prev : [...prev, unticked.id]));
       setQuery('');
+      setAgain(null);
       made = [unticked.id, ...made];
     }
     return (await onSave({ name, notes, itemIds: [...new Set([...itemIds, ...made])] })) !== false;
@@ -273,11 +277,14 @@ export const KitEditorSheet: React.FC<{
                 inline
                 inputRef={search}
                 enterKeyHint="done"
+                autoCorrect="off" // a phone "corrects" brands and model names
+                spellCheck={false}
                 value={query}
                 onChange={(v) => {
                   setQuery(v);
                   setAgain(null);
                   setSaid('');
+                  setLooking(false);
                 }}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -337,7 +344,7 @@ export const KitEditorSheet: React.FC<{
                     const on = selected.has(item.id);
                     return (
                       <li key={item.id}>
-                        <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(item.id)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
+                        <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
                           <DotCheckbox checked={on} activeColor="#fff" checkColor="#000" inactiveColor="rgba(255,255,255,0.5)" />
                           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                             <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">

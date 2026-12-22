@@ -22,6 +22,8 @@
 -- band's admins, members of the band today. Nobody else reads or writes. Rows are written by the function only.
 -- They go with the gig, with the item, and with the account of who ticked.
 -- Nothing here names a kit: change the kit and the items still in it keep their tick.
+-- Also: a new kit can be saved with the id the phone gave it, so one whose answer got
+-- lost is found again and never made twice (the primary key and the band's rules stay).
 -- Additive: older apps never ask for it, and an app on a database without it shows
 -- the kit as before.
 -- ============================================================================
@@ -139,6 +141,8 @@ BEGIN
   END IF;
 END;
 $$;
+
+GRANT INSERT (id) ON public.gear_kits TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

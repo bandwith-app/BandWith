@@ -69,7 +69,7 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     fireEvent.change(within(sheet).getByLabelText(/Kit name/), { target: { value: 'Club kit' } });
     fireEvent.click(within(sheet).getByRole('checkbox', { name: /Shure SM58/ }));
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
-    await waitFor(() => expect(svc.createKit).toHaveBeenCalledWith('band-1', 'Club kit', '', ['inv-1']));
+    await waitFor(() => expect(svc.createKit).toHaveBeenCalledWith('band-1', 'Club kit', '', ['inv-1'], expect.any(String)));
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalledWith('k-new', 'g1'));
   });
 
@@ -127,10 +127,11 @@ describe('264 · a gig with no gear kit', { timeout: 30_000 }, () => {
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalled());
     expect(await within(sheet).findByText('Could not add the kit to the gig. Check your connection and try again.')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: /New kit/ })).toBeTruthy();
-    // Create kit again: only the link is tried again, no second kit.
+    // Create kit again: the same kit (its id), no second one.
     fireEvent.click(within(sheet).getByRole('button', { name: 'Create kit' }));
     await waitFor(() => expect(svc.addKitToGig).toHaveBeenCalledTimes(2));
-    expect(svc.createKit).toHaveBeenCalledTimes(1);
+    const ids = svc.createKit.mock.calls.map((c) => c[4]);
+    expect(ids[1]).toBe(ids[0]);
     expect(svc.addKitToGig).toHaveBeenLastCalledWith('k-new', 'g1');
   });
 });

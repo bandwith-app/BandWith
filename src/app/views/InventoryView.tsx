@@ -28,6 +28,7 @@ import { isItemReady, summarizeKit, type EventGearKit, type GearKit, type GearKi
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
 import { GearStatus, KitCard, gearCategoryLabel, gearStatusLabel, kitGigDate } from '@/app/components/gear/KitParts';
 import { BUILT_IN_CATEGORIES, GearFields, GearStatusField, type SetGearField } from '@/app/components/gear/GearFields';
+import { generateClientId } from '@/lib/offline/syncQueue';
 import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/useAddGear';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { KitDetail } from '@/app/components/gear/KitDetail';
@@ -111,10 +112,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [kitsLoading, setKitsLoading] = useState(true);
   const [openKitId, setOpenKitId] = useState<string | null>(null);
   const [kitEditor, setKitEditor] = useState<GearKit | 'new' | null>(null);
-  // A new kit created on the server whose item links failed: its retry updates it.
-  const partialKitRef = useRef<GearKit | null>(null);
+  // The kit being made keeps its id at every try, so it is never made twice.
+  const newKitId = useRef<string | null>(null);
   useEffect(() => {
-    if (kitEditor !== 'new') partialKitRef.current = null;
+    if (kitEditor !== 'new') newKitId.current = null;
   }, [kitEditor]);
   const [kitSaving, setKitSaving] = useState(false);
   const [kitRefused, setKitRefused] = useState(false);
@@ -235,18 +236,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (!kitEditor || kitSaving) return false;
     setKitSaving(true);
     setKitFormError(null);
-    const target = kitEditor === 'new' ? partialKitRef.current : kitEditor;
-    const res = !target
-      ? await createKit(bandId, name, notes, itemIds)
-      : await updateKit(target, name, notes, kitItemIds(target.id), itemIds);
+    const res = kitEditor === 'new'
+      ? await createKit(bandId, name, notes, itemIds, (newKitId.current ??= generateClientId()))
+      : await updateKit(kitEditor, name, notes, kitItemIds(kitEditor.id), itemIds);
     setKitSaving(false);
     if (res.data) setKits((prev) => [...prev.filter((k) => k.id !== res.data!.id), res.data!].sort((a, b) => a.name.localeCompare(b.name)));
     if (res.error) {
       setKitFormError(userMessage(res.error, t('Not saved')));
       setKitRefused(isRefusal(res.error));
-      // Review: the kit exists though its items failed; Try again updates it
-      // instead of creating a second one (the sheet stays as typed).
-      if (res.data && kitEditor === 'new') partialKitRef.current = res.data;
       if (res.data) fetchKits();
       return false;
     }

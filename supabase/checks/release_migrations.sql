@@ -1313,8 +1313,10 @@ FROM (VALUES
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
           AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.event_gear_packed') AND c.relrowsecurity)
-          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_gear_packed'), 'INSERT, UPDATE, DELETE'), false),
-          'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only'),
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_gear_packed'), 'INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.gear_kits') AND a.attname = 'id'
+                      AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')),
+          'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only; a new gear kit may bring its id'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
