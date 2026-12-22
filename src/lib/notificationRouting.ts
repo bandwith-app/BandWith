@@ -84,7 +84,7 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
 
   if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return spotOf('payout', d.user_id);
   if (kind === 'fee_changed' || kind.startsWith('payment_')) return spotOf('fee');
-  if (kind === 'task_assigned') return spotOf('todo', d.task_id);
+  if (kind === 'task_assigned' || kind === 'event_task_assigned') return spotOf('todo', (list(d.task_ids)?.length ?? 0) > 1 ? undefined : d.task_id);
   if (kind === 'setlist_updated') return spotOf('setlist');
   if (kind === 'event_invite' || d.kind === 'date_changed_declined') return spotOf('answer');
   if (kind === 'member_dropped_out' || (kind === 'event_confirmed' && !!d.response) || d.kind === 'answer_note') {
