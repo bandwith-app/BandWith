@@ -369,6 +369,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   // ── The entry a notification is about ("Payment received"), lit in the list ──
   const ask = useSpotAsk('transaction');
   const [wanted, setWanted] = useState<{ id: string; at: number } | null>(null);
+  /** The rows asked for: drawn at once, and left as they are when another one is asked for. */
+  const askedAt = useRef(new Map<string, number>());
   /** It is older than the ones listed: read by itself and shown with them (the totals don't move). */
   const [older, setOlder] = useState<Transaction | null>(null);
   const olderRef = useRef(older);
@@ -382,6 +384,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   useEffect(() => {
     if (!ask?.id) return;
     setWanted({ id: ask.id, at: ask.at });
+    askedAt.current.set(ask.id, ask.at);
     setAskFailed(false);
     // An entry open over the list, with nothing typed, makes way for it.
     const now = askNow.current;
@@ -550,8 +553,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
               {displayTransactions.map((tx, i) => (
                 <motion.div
                   // Asked for by a notification: drawn anew, all there at once, not faded in while it is lit.
-                  key={tx.row.id === wanted?.id ? `${tx.id}:${wanted.at}` : tx.id}
-                  initial={tx.row.id === wanted?.id ? false : { opacity: 0, y: 8 }}
+                  key={askedAt.current.has(tx.row.id) ? `${tx.id}:${askedAt.current.get(tx.row.id)}` : tx.id}
+                  initial={askedAt.current.has(tx.row.id) ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3 + i * 0.03 }}
                 >

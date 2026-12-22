@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { useNavStore } from '../useNav';
+import { useLayerValue, useNavStore } from '../useNav';
 import { useNoticeInFront } from '../useNoticeInFront';
 
 const start = () =>
@@ -56,5 +56,43 @@ describe('a page opened from a notification', () => {
     expect(r.current.notice.inFront).toBe(false);
     act(() => { r.current.nav.openTab('Home'); r.current.notice.mark(); });
     expect(r.current.notice.inFront).toBe(false);
+  });
+
+  /** As the app opens a gig (setSelectedEvent). */
+  const withGigs = () =>
+    renderHook(() => {
+      const nav = useNavStore('Home');
+      const [gig, setGig] = useLayerValue<{ id: string }>(nav, 'event', { same: (a, b) => a.id === b.id });
+      return { nav, gig, setGig, notice: useNoticeInFront(nav) };
+    }).result;
+
+  it('two columns, the gig Home already shows: a step of its own, held back until Back, and Home keeps its gig', () => {
+    const r = withGigs();
+    act(() => r.current.nav.inFront(() => r.current.setGig({ id: 'g1' }), { own: true }));
+    act(() => r.current.notice.mark(true));
+    act(() => { r.current.nav.inFront(() => r.current.setGig({ id: 'g1' })); r.current.notice.mark(); });
+    expect(r.current.notice.inFront).toBe(true);
+    act(() => { r.current.nav.back(); });
+    expect(r.current.notice.inFront).toBe(false);
+    expect(r.current.gig?.id).toBe('g1');
+    expect(r.current.nav.top.detail?.own).toBe(true);
+  });
+
+  it('a gig opened over the Inbox: Back to the Inbox is leaving it', () => {
+    const r = withGigs();
+    act(() => r.current.nav.openHub('inbox'));
+    act(() => r.current.notice.mark(true));
+    act(() => { r.current.nav.inFront(() => r.current.setGig({ id: 'g1' })); r.current.notice.mark(); });
+    expect(r.current.notice.inFront).toBe(true);
+    act(() => { r.current.nav.back(); });
+    expect(r.current.nav.top.hub?.id).toBe('inbox');
+    expect(r.current.notice.inFront).toBe(false);
+  });
+
+  it('clear() is about a gig still loading, never about the page already open', () => {
+    const r = start();
+    act(() => { r.current.nav.openHub('members'); r.current.notice.mark(); });
+    act(() => r.current.notice.clear());
+    expect(r.current.notice.inFront).toBe(true);
   });
 });

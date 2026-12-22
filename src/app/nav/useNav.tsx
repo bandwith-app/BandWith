@@ -327,7 +327,8 @@ export function useLayerValue<T>(
       if (nav.isInFront() && !isHubId(id)) {
         const shown = top.detail?.id === id ? (top.detail.arg as T) : null;
         const same = shown !== null && (v === shown || !!optsRef.current.same?.(shown, v));
-        if (same && nav.isInFront() === 'again') nav.openDetail(id, v, 'detail', { again: true });
+        // The gig Home shows by itself, asked for: a step of the user's own over it, so there is something to leave.
+        if (same && (nav.isInFront() === 'again' || top.detail?.own)) nav.openDetail(id, v, 'detail', { again: true });
         else if (same) nav.update(id, v);
         else nav.openDetail(id, v, 'detail');
         return;
