@@ -113,7 +113,7 @@ describe('bell: unread items it would not show', () => {
   // when their detail opens or they are answered.
   it('opening the bell marks nothing read', () => {
     const open = appSource.slice(appSource.indexOf('const handleOpenNotifications'), appSource.indexOf('// Computed values'));
-    expect(open).toContain("nav.openHub('inbox')");
+    expect(open).toContain("nav.openHub('inbox'");
     expect(open).not.toMatch(/markIdsAsRead|markAllNotificationsAsRead|markAsRead/);
     expect(appSource).toMatch(/withOlderUnread: 100/);
   });
