@@ -40,7 +40,7 @@ import {
   type GigFill,
   type QuoteTerms,
 } from '@/lib/contractForm';
-import { ContractSendSheet } from '@/app/components/contracts/ContractSendSheet';
+import { ContractSendSheet, type SendCheck } from '@/app/components/contracts/ContractSendSheet';
 import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import { getBandStage } from '@/lib/services/bandStage';
 import { riderDocumentStage } from '@/lib/bandRider';
@@ -1034,7 +1034,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
   };
 
-  const checkSend = async (contract: Contract): Promise<'ok' | 'limit' | 'error'> => {
+  const checkSend = async (contract: Contract): Promise<SendCheck> => {
+    // Audit of #764 (C1, C3, C4): only what is on the screen goes out. Changed or signed since: said, with the
+    // document as it is now. Not read (no connection): nothing goes out unseen.
+    const now = (await fetchContract(contract.id)).data;
+    if (!now) throw new Error('not read');
+    if (!sameDocument(contract, now)) {
+      replaceContract(now);
+      return { changed: new ContractChangedError(now).message };
+    }
     // F11 (12-13): the month's client-event limit, checked before the PDF goes out.
     const check = await checkContractSend(contract.id);
     if (!check.error) return 'ok';
@@ -1042,10 +1050,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     throw new Error('check failed');
   };
 
-  const markSent = async (contract: Contract, email: string | null): Promise<string | null> => {
-    const { data, error } = await markContractSent(contract.id, email);
+  const markSent = async (contract: Contract, email: string | null, went?: { shown: Contract; out: boolean }): Promise<string | null> => {
+    const { data, error } = await markContractSent(contract.id, email, undefined, went?.shown);
     if (error || !data) {
-      if (takeFresh(error)) return error!.message;
+      if (takeFresh(error)) return went?.out ? `${t('Shared, but not marked as sent.')} ${error!.message}` : error!.message;
       return t('The document was shared, but its status couldn\'t be updated. {message}', { message: error?.message ?? '' }).trim();
     }
     replaceContract(data);
@@ -1071,12 +1079,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     }
     // As the server has it now: what this send changes is measured on it, and a text changed or signed since isn't sent unseen.
     const now = (await fetchContract(contract.id)).data;
-    if (now) {
-      replaceContract(now);
-      // Compared with what the screen showed, but for the address just saved.
-      if (!sameDocument({ ...contract, client_email: before.client_email }, now)) return { ok: false, code: now.status === 'signed' ? 'contract_signed' : 'changed' };
-      before = now;
-    }
+    if (!now) return { ok: false, code: 'not_read' };
+    replaceContract(now);
+    // Compared with what the screen showed, but for the address just saved.
+    if (!sameDocument({ ...contract, client_email: before.client_email }, now)) return { ok: false, code: now.status === 'signed' ? 'contract_signed' : 'changed' };
+    before = now;
     const res = await sendContractEmail(contract.id, lang);
     // Refused with its reason, or before anything was sent: nothing went out.
     const refused = !res.ok && (!!res.code || (!!res.httpStatus && res.httpStatus < 500));

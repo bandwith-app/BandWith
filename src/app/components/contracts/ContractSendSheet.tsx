@@ -10,7 +10,7 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { showPlanLimit } from '@/lib/planLimit';
-import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, type Contract } from '@/lib/services/contracts';
+import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, sameDocument, type Contract } from '@/lib/services/contracts';
 
 /**
  * 12-20 #167: a contract (or rider) goes out like a quote. The send screen
@@ -42,9 +42,12 @@ export interface ContractSendSheetProps {
   /** The PDF in the client's language. */
   makePdf: (contract: Contract, lang: Locale) => Promise<Blob>;
   /** F11: may it go now? false when the plan refused (its sheet opens by itself) or on an error already shown. */
-  checkSend: (contract: Contract) => Promise<'ok' | 'limit' | 'error'>;
-  /** Records the send; resolves to an error to show, or null. */
-  markSent: (contract: Contract, email: string | null) => Promise<string | null>;
+  checkSend: (contract: Contract) => Promise<SendCheck>;
+  /**
+   * Records the send; resolves to an error to show, or null. `went.shown`: the version that goes out, the only one
+   * marked (C1); `went.out`: it has gone already.
+   */
+  markSent: (contract: Contract, email: string | null, went?: { shown: Contract; out: boolean }) => Promise<string | null>;
   /** Riders: copy the venue's web link (records it as sent). */
   onCopyRiderLink?: (contract: Contract) => Promise<void>;
   /** Review M1: the contract's client link (/contract.html) in the client's language. */
@@ -54,6 +57,9 @@ export interface ContractSendSheetProps {
   /** Review 2 M3: the email went out and the server marked the contract Sent: close, nothing more to record. */
   emailedAndMarked?: (contract: Contract) => void;
 }
+
+/** `changed`: the document isn't the one on the screen any more: why, in words. */
+export type SendCheck = 'ok' | 'limit' | 'error' | { changed: string };
 
 /** Starts a clipboard write inside the tap (iOS keeps it only there) for a text that comes later. */
 const copyLater = (text: Promise<string>): Promise<void> => {
@@ -126,6 +132,12 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     onClose();
   };
 
+  /** The version whose PDF was handed over. A newer one on the screen: it is that one to send, not to mark. */
+  const handedOver = useRef<Contract | null>(null);
+  useEffect(() => {
+    if (handedTo && contract && handedOver.current && !sameDocument(handedOver.current, contract)) setHandedTo(null);
+  }, [contract, handedTo]);
+
   const recipient = contract?.client_name?.trim();
   /** Review M1: a contract goes out as its client link (a rider keeps its PDF). */
   const byLink = !!contract && !isRider(contract) && !!contractLink && !!emailContract;
@@ -135,8 +147,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       : buildSendMessage({ ...contract, client_email: isValidEmail(email) ? email.trim() : contract.client_email }, bandName, lang)
     : null;
 
-  const finish = async (c: Contract, to: string | null) => {
-    const err = await markSent(c, to);
+  const finish = async (c: Contract, to: string | null, went?: { shown: Contract; out: boolean }) => {
+    const err = await markSent(c, to, went);
     if (err) {
       setError(err);
       return false;
@@ -170,6 +182,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       const allowed = await checkSend(contract);
       if (allowed !== 'ok') {
         pending?.close();
+        if (typeof allowed === 'object') setError(allowed.changed);
         return;
       }
       if (to && isValidEmail(to)) rememberDocLanguage(to, lang);
@@ -184,7 +197,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         const result = await shareFile(blob, name, { title: subject, text: body, dialogTitle: t('Send to client') });
         if (result === 'cancelled') return;
         if (result === 'shared') {
-          await finish(c, channel === 'email' ? to : null);
+          await finish(c, channel === 'email' ? to : null, { shown: contract, out: true });
           return;
         }
       } else {
@@ -198,6 +211,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         if (pending) pending.location.href = wa;
         else await openExternal(wa);
       }
+      handedOver.current = contract;
       setHandedTo(channel);
     } catch (err) {
       pending?.close();
@@ -246,7 +260,10 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     let delivered = false;
     try {
       const allowed = await checkSend(contract);
-      if (allowed !== 'ok') return;
+      if (allowed !== 'ok') {
+        if (typeof allowed === 'object') setError(allowed.changed);
+        return;
+      }
       if (isValidEmail(to)) rememberDocLanguage(to, lang);
       await loadLocale(lang);
       const link = await contractLink(contract, lang);
@@ -301,7 +318,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         return;
       }
       // F11: recorded (Sent) before the client gets the link.
-      if (!(await finish(c, null))) return;
+      if (!(await finish(c, null, { shown: contract, out: false }))) return;
       const { body } = buildLinkMessage(c, bandName, lang, link.data);
       delivered = true;
       if (channel === 'copy') {
@@ -350,7 +367,9 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setBusy('confirm');
     setError(null);
     // By link, the address was saved on the contract before the email: written again, it could undo a correction.
-    await finish(contract, !byLink && handedTo === 'email' ? email.trim() : null);
+    // A PDF: only the version that was handed over is marked. A link always shows the current one.
+    const shown = !byLink && handedTo ? handedOver.current : null;
+    await finish(contract, !byLink && handedTo === 'email' ? email.trim() : null, shown ? { shown, out: true } : undefined);
     setBusy(null);
   };
 

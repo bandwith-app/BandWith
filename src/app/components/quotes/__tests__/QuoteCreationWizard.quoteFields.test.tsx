@@ -251,3 +251,23 @@ describe('leave guard on a quote opened to edit (from Quotes or its gig)', () =>
     expect(await screen.findByText('Save your changes?')).toBeTruthy();
   });
 });
+
+describe('an event date that has already passed', () => {
+  it('is said on a new quote, and does not block it', async () => {
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={{ eventDate: '2020-06-12' } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('New quote');
+    await settle();
+    await next();
+    expect(screen.getByTestId('quote-date-past').textContent).toBe('This date has already passed.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+  });
+
+  it('a date to come says nothing', async () => {
+    await openNew();
+    await next();
+    expect(screen.getByText('Event date')).toBeTruthy();
+    expect(screen.queryByTestId('quote-date-past')).toBeNull();
+  });
+});

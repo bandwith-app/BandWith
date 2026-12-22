@@ -46,6 +46,15 @@ interface FinanceExpandedProps {
   onTransactionAdded?: () => void;
 }
 
+/** A row in the form's fields. */
+const fieldsOf = (tr: Transaction): { type: 'income' | 'expense'; title: string; amount: string; category: string; date: string } => ({
+  type: tr.type === 'expense' ? 'expense' : 'income',
+  title: tr.title || '',
+  amount: String(Math.abs(Number(tr.amount) || 0)),
+  category: tr.category || 'OTHER',
+  date: String(tr.date || todayLocal()).slice(0, 10),
+});
+
 export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   bandId,
   onClose,
@@ -130,15 +139,40 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   /** 184: the row as it was saved, in the same fields it was created with. */
   const openEdit = (tr: Transaction) => {
     sheetSeq.current += 1;
+    const row = fieldsOf(tr);
     setEditing(tr);
-    setTxType(tr.type === 'expense' ? 'expense' : 'income');
-    setTxTitle(tr.title || '');
-    setTxAmount(String(Math.abs(Number(tr.amount) || 0)));
-    setTxCategory(tr.category || 'OTHER');
-    setTxDate(String(tr.date || todayLocal()).slice(0, 10));
+    setTxType(row.type);
+    setTxTitle(row.title);
+    setTxAmount(row.amount);
+    setTxCategory(row.category);
+    setTxDate(row.date);
     setTxError(null);
     setShowAddTransaction(true);
   };
+
+  /** The opened row was just replaced by a newer one, under what is typed: the message about it stays. */
+  const rebased = useRef(false);
+  /**
+   * Someone else changed what is being changed here (audit of #764, C2): what was typed stays, the rest
+   * shows theirs, and saving again goes over it.
+   */
+  const takeNewer = (from: Transaction, now: Transaction) => {
+    const was = fieldsOf(from);
+    const row = fieldsOf(now);
+    rebased.current = true;
+    setEditing(now);
+    if (txType === was.type) setTxType(row.type);
+    if (txTitle === was.title) setTxTitle(row.title);
+    if (txAmount === was.amount) setTxAmount(row.amount);
+    if (txCategory === was.category) setTxCategory(row.category);
+    if (txDate === was.date) setTxDate(row.date);
+  };
+  const describe = (tr: Transaction) =>
+    [
+      tr.title,
+      `${tr.type === 'income' ? '+' : '-'}${symOf(tr)}${Math.abs(Number(tr.amount) || 0).toFixed(2)}`,
+      parseLocalDate(tr.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }),
+    ].join(' · ');
 
   /**
    * 158: a save says how it went. "Saved" as the sheet closes; a failure stays next to the
@@ -164,12 +198,33 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         // A mileage row (204) whose amount changes is no longer distance × rate: it becomes a plain amount.
         const was = editing as Transaction & { distance?: number | null };
         const dropDistance = was.distance != null && Math.abs(amount - Number(editing.amount)) >= 0.005;
-        requireWritten(
-          await updateTransaction(
+        // Only what was changed here, and only over what the row had when it was opened (audit of #764, C2):
+        // a description fixed never puts back an amount another admin has changed since.
+        const row = fieldsOf(editing);
+        const changed: Partial<Transaction> = {
+          ...(fields.title !== row.title.trim() ? { title: fields.title } : {}),
+          ...(amount !== Number(row.amount) ? { amount } : {}),
+          ...(fields.type !== row.type ? { type: fields.type } : {}),
+          ...(fields.category !== row.category ? { category: fields.category } : {}),
+          ...(fields.date !== row.date ? { date: fields.date } : {}),
+        };
+        if (Object.keys(changed).length > 0) {
+          const over = new Set(Object.keys(changed) as (keyof Transaction)[]);
+          // An amount is money in or money out: the two are one.
+          if (over.has('amount') || over.has('type')) over.add('amount').add('type');
+          const res = await updateTransaction(
             editing.id,
-            dropDistance ? ({ ...fields, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : fields,
-          ),
-        );
+            dropDistance ? ({ ...changed, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : changed,
+            Object.fromEntries([...over].map((key) => [key, editing[key] ?? null])) as Partial<Transaction>,
+          );
+          if (res.changed) {
+            const now = { ...editing, ...res.changed };
+            if (seq === sheetSeq.current) takeNewer(editing, now);
+            onTransactionAdded?.();
+            throw new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details: describe(now) }));
+          }
+          requireWritten(res);
+        }
       } else {
         const typed = JSON.stringify(fields);
         const last = tried.current;
@@ -237,6 +292,10 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const { reset: resetSave } = save;
   const { reset: resetDelete } = del;
   useEffect(() => {
+    if (rebased.current) {
+      rebased.current = false;
+      return;
+    }
     resetSave();
     resetDelete();
   }, [txTitle, txAmount, txType, txCategory, txDate, editing, showAddTransaction, resetSave, resetDelete]);
@@ -274,11 +333,11 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const dirty =
     showAddTransaction &&
     (editing
-      ? txTitle !== (editing.title || '') ||
-        txAmount !== String(Math.abs(Number(editing.amount) || 0)) ||
-        txType !== (editing.type === 'expense' ? 'expense' : 'income') ||
-        txCategory !== (editing.category || 'OTHER') ||
-        txDate !== String(editing.date || todayLocal()).slice(0, 10)
+      ? txTitle !== fieldsOf(editing).title ||
+        txAmount !== fieldsOf(editing).amount ||
+        txType !== fieldsOf(editing).type ||
+        txCategory !== fieldsOf(editing).category ||
+        txDate !== fieldsOf(editing).date
       : txTitle.trim() !== '' || txAmount !== '');
 
   // Review L7: a gig's expense (event_id) stays an expense: income is the gig's fee, not a ledger row.

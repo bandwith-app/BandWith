@@ -149,11 +149,39 @@ export const createTransaction = async (
   }
 };
 
+/** One column of two copies of a row, compared as the ledger stores it. */
+const sameColumn = (key: string, a: unknown, b: unknown): boolean => {
+  if (a == null || b == null) return a == null && b == null;
+  if (key === 'amount') return Math.abs(Number(a) - Number(b)) < 0.0051;
+  return key === 'date' ? String(a).slice(0, 10) === String(b).slice(0, 10) : String(a) === String(b);
+};
+
+/**
+ * `opened`: the values the edit was made over. It is written only while the row still has them; changed by
+ * someone else since, nothing is written and `changed` is the row as it is now (audit of #764, C2).
+ */
 export const updateTransaction = async (
   transactionId: string,
-  updates: Partial<Transaction>
-): Promise<{ data: Transaction | null; error: Error | null }> => {
+  updates: Partial<Transaction>,
+  opened?: Partial<Transaction>,
+): Promise<{ data: Transaction | null; error: Error | null; changed?: Transaction }> => {
   try {
+    if (opened) {
+      let query = supabase.from('transactions').update(updates).eq('id', transactionId);
+      for (const [key, value] of Object.entries(opened)) query = value == null ? query.is(key, null) : query.eq(key, value);
+      const { data: written, error: writeError } = await query.select();
+      if (writeError) throw writeError;
+      if (written?.length) return { data: written[0] as Transaction, error: null };
+      const { data: now, error: readError } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
+      if (readError) throw readError;
+      const has = (values: Partial<Transaction>) =>
+        !!now && Object.entries(values).every(([key, value]) => sameColumn(key, (now as Record<string, unknown>)[key], value));
+      // Written by a first try whose answer was lost.
+      if (has(updates)) return { data: now as Transaction, error: null };
+      // Gone, or not writable any more: no row, as below.
+      if (!now || has(opened)) return { data: null, error: null };
+      return { data: null, error: null, changed: now as Transaction };
+    }
     const { data, error } = await supabase
       .from('transactions')
       .update(updates)

@@ -8,11 +8,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 
 // 158: a save returns the row it wrote (no row back is a refusal, not "Saved").
 const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: { id: 'new' }, error: null }));
-const updateTransaction = vi.fn(async (id: string, _u: Record<string, unknown>) => ({ data: { id }, error: null }));
+type Written = { data: Record<string, unknown> | null; error: null; changed?: Record<string, unknown> };
+const updateTransaction = vi.fn(async (id: string, _u: Record<string, unknown>, _opened?: Record<string, unknown>): Promise<Written> => ({ data: { id }, error: null }));
 const deleteTransaction = vi.fn(async (_id: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({
   createTransaction: (row: Record<string, unknown>) => createTransaction(row),
-  updateTransaction: (id: string, u: Record<string, unknown>) => updateTransaction(id, u),
+  updateTransaction: (id: string, u: Record<string, unknown>, opened?: Record<string, unknown>) => updateTransaction(id, u, opened),
   deleteTransaction: (id: string) => deleteTransaction(id),
 }));
 
@@ -81,7 +82,9 @@ describe('Money: a manual movement can be edited and deleted (184)', () => {
     await waitFor(() =>
       expect(updateTransaction).toHaveBeenCalledWith(
         strings.id,
-        expect.objectContaining({ amount: 45, title: 'Strings', type: 'expense', category: 'EQUIPMENT', date: '2026-11-12' }),
+        // Only what changed, over what the row had (audit of #764, C2).
+        { amount: 45 },
+        { amount: 4500, type: 'expense' },
       ),
     );
     expect(createTransaction).not.toHaveBeenCalled();
@@ -151,9 +154,11 @@ describe('Money: a manual movement can be edited and deleted (184)', () => {
     expect(within(type).queryByRole('button', { name: 'Income' })).toBeNull();
     const expense = within(type).queryByRole('button', { name: 'Expense' });
     if (expense) fireEvent.click(expense);
+    // Only the words changed: the type and category stay the row's.
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'New words' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(updateTransaction).toHaveBeenCalledWith(van.id, expect.objectContaining({ type: 'expense', category: 'RENTAL' })),
+      expect(updateTransaction).toHaveBeenCalledWith(van.id, { title: 'New words' }, { title: van.title }),
     );
   });
 
@@ -163,9 +168,53 @@ describe('Money: a manual movement can be edited and deleted (184)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Studio day/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Expense' }));
+    // Only the words changed: the type and category stay the row's.
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'New words' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
-      expect(updateTransaction).toHaveBeenCalledWith(studio.id, expect.objectContaining({ type: 'expense', category: 'STUDIO' })),
+      expect(updateTransaction).toHaveBeenCalledWith(studio.id, { title: 'New words' }, { title: studio.title }),
     );
+  });
+});
+
+// Audit of #764 (C2): A opens the row, B changes its amount, A fixes the description: the amount went back.
+describe('Money: two admins edit the same movement', () => {
+  beforeEach(() => updateTransaction.mockClear());
+  const open = async (rows?: Transaction[]) => {
+    const refetch = renderMoney(vi.fn(), rows);
+    fireEvent.click(screen.getByRole('button', { name: /Strings/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    return { sheet, refetch };
+  };
+  const field = (sheet: HTMLElement, name: string | RegExp) => within(sheet).getByLabelText(name) as HTMLInputElement;
+  const save = (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+  it('a description fixed sends the description alone', async () => {
+    const { sheet } = await open();
+    fireEvent.change(field(sheet, 'Description'), { target: { value: 'Bass strings' } });
+    save(sheet);
+    await waitFor(() => expect(updateTransaction).toHaveBeenCalledWith(strings.id, { title: 'Bass strings' }, { title: 'Strings' }));
+  });
+
+  it('the same amount changed by both: says theirs, keeps what was typed, and saves over it only when asked again', async () => {
+    updateTransaction.mockResolvedValueOnce({ data: null, error: null, changed: { ...strings, title: 'Guitar strings', amount: 60 } });
+    const { sheet, refetch } = await open();
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
+    save(sheet);
+    const said = await within(sheet).findByText(/Someone else changed this transaction meanwhile/);
+    expect(said.textContent).toMatch(/Guitar strings · -\S60\.00 · Nov 12, 2026/);
+    expect(field(sheet, /^Amount/).value).toBe('45');
+    // What was not changed here shows theirs.
+    expect(field(sheet, 'Description').value).toBe('Guitar strings');
+    expect(refetch).toHaveBeenCalled();
+    save(sheet);
+    await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 45 }, { amount: 60, type: 'expense' }));
+  });
+
+  it('nothing changed: nothing is written, the sheet closes', async () => {
+    const { sheet } = await open();
+    save(sheet);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull(), { timeout: 5000 });
+    expect(updateTransaction).not.toHaveBeenCalled();
   });
 });

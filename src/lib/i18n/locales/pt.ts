@@ -7614,6 +7614,8 @@ const dict: Dictionary = {
   "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Outra pessoa alterou este documento enquanto você editava. Suas alterações continuam aqui, ainda não salvas.",
   "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Carregue a versão mais recente para ver as alterações da outra pessoa (as suas ficam como rascunho), ou salve as suas por cima.",
   "{email} may or may not have received it: check with them before you send it again.": "{email} pode ou não ter recebido: confirme com o cliente antes de enviar de novo.",
+  "Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.": "Enquanto isso, outra pessoa alterou esta transação. Agora é {details}. A sua ainda não foi salva: salve de novo para manter a sua.",
+  "This date has already passed.": "Esta data já passou.",
 };
 
 export default dict;

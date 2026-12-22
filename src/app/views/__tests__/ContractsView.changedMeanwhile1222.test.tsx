@@ -16,6 +16,8 @@ const db = vi.hoisted(() => ({
   email: (async () => ({ data: { success: true, marked: true }, error: null })) as () => Promise<any>,
   /** The next update is written but its answer is lost. */
   loseAnswer: false,
+  /** The next reads of one contract get no answer. */
+  noRead: false,
 }));
 const stamp = () => new Date(Date.UTC(2026, 11, 20, 10, 0, ++db.clock)).toISOString();
 /** Another admin, or the server, writes the row. */
@@ -46,6 +48,7 @@ vi.mock('@/lib/supabase', async (orig) => {
       eq: (k: string, v: unknown) => (conds.push((r) => r[k] === v), b),
       neq: (k: string, v: unknown) => (conds.push((r) => r[k] !== v), b),
       maybeSingle: async () => {
+        if (db.noRead && table === 'contracts') return { data: null, error: { message: 'Failed to fetch' } };
         const { data, error } = run();
         return { data: data?.[0] ?? null, error };
       },
@@ -69,6 +72,8 @@ vi.mock('@/lib/planNudge', () => ({ notePlanUse: vi.fn() }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
+const files = vi.hoisted(() => ({ share: vi.fn(async () => 'downloaded' as string), external: vi.fn(async () => undefined) }));
+vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<object>()), shareFile: files.share, openExternal: files.external }));
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -94,6 +99,7 @@ beforeEach(() => {
   db.rows = [wedding()];
   db.clock = 0;
   db.loseAnswer = false;
+  db.noRead = false;
   db.email = async () => ({ data: { success: true, marked: true }, error: null });
   toasts.length = 0;
   window.addEventListener('bw:toast', onToast);
@@ -567,6 +573,108 @@ describe('M3 an email with no clear answer', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
     await within(sheet).findByText(/This document changed meanwhile/);
     expect((within(sheet).getByLabelText('Client email') as HTMLInputElement).value).toBe('new@example.com');
+    expect(db.email).not.toHaveBeenCalled();
+  });
+});
+
+// Audit of #764 (C1, C3, C4): what goes out is what is on the screen, and only that version is marked as sent.
+describe('C1 a send from an older copy', () => {
+  const openSend = async () => {
+    await menu(row().type === 'rider' ? 'Send rider' : 'Send to client').catch(async () => {
+      fireEvent.click(await screen.findByRole('menuitem', { name: /^(Send|Resend)/ }));
+    });
+    return screen.findByTestId('contract-send');
+  };
+  const showRider = async () => {
+    db.rows = [wedding({ type: 'rider', status: 'draft' })];
+    await show();
+    return openSend();
+  };
+  const newVersion = () => elsewhere('c-1', { version: 2, content: 'Three wedges.', client_email: 'new@example.com' });
+  beforeEach(() => {
+    files.share.mockReset().mockResolvedValue('downloaded');
+    files.external.mockClear();
+    window.open = vi.fn(() => null) as unknown as typeof window.open;
+  });
+
+  it('a rider with a newer version: the old PDF is not made, and the new version stays a Draft', async () => {
+    const sheet = await showRider();
+    newVersion();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText(/This document changed meanwhile/)).toBeTruthy();
+    expect(files.share).not.toHaveBeenCalled();
+    expect(row()).toMatchObject({ status: 'draft', version: 2, client_email: 'new@example.com' });
+  });
+
+  it('a new version made while the old PDF was being sent: it is not marked, and marking again does not mark it either', async () => {
+    const sheet = await showRider();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    const mark = await screen.findByRole('button', { name: 'Mark as sent' });
+    newVersion();
+    fireEvent.click(mark);
+    expect(await within(sheet).findByText(/Shared, but not marked as sent\. This document changed meanwhile/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull());
+    expect(row()).toMatchObject({ status: 'draft', version: 2, client_email: 'new@example.com' });
+  });
+
+  it('handed over by the share sheet of a phone: same', async () => {
+    const sheet = await showRider();
+    Object.assign(navigator, { share: vi.fn(), canShare: () => true });
+    try {
+      files.share.mockImplementation(async () => (newVersion(), 'shared'));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'WhatsApp' }));
+      expect(await within(sheet).findByText(/Shared, but not marked as sent/)).toBeTruthy();
+      expect(row().status).toBe('draft');
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).share;
+      delete (navigator as unknown as Record<string, unknown>).canShare;
+    }
+  });
+
+  it('nothing changed: the rider is marked as sent, with the address typed', async () => {
+    const sheet = await showRider();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'sound@example.com' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+    await waitFor(() => expect(row()).toMatchObject({ status: 'sent', client_email: 'sound@example.com' }));
+  });
+
+  it('marking it whose answer was lost: tapping again is saved, not "changed"', async () => {
+    const shown = { ...row() } as unknown as Contract;
+    db.loseAnswer = true;
+    expect((await markContractSent('c-1', 'sound@example.com', undefined, shown)).error).toBeTruthy();
+    const again = await markContractSent('c-1', 'sound@example.com', undefined, shown);
+    expect(again.error).toBeNull();
+    expect(again.data?.status).toBe('sent');
+  });
+
+  it('another version was sent by someone else meanwhile: this one is not taken for it', async () => {
+    const shown = { ...row() } as unknown as Contract;
+    elsewhere('c-1', { version: 2, status: 'sent', sent_at: '2026-12-20T09:00:00Z' });
+    expect((await markContractSent('c-1', null, undefined, shown)).error).toBeInstanceOf(ContractChangedError);
+  });
+
+  it('C3 WhatsApp and Copy link: a text someone is changing is not marked as sent unseen', async () => {
+    db.rows = [wedding({ status: 'sent', sent_at: '2026-12-10T10:00:00Z' })];
+    await show();
+    const sheet = await openSend();
+    elsewhere('c-1', { status: 'draft', content: 'One set.' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'WhatsApp' }));
+    expect(await within(sheet).findByText(/This document changed meanwhile/)).toBeTruthy();
+    expect(files.external).not.toHaveBeenCalled();
+    expect(row().status).toBe('draft');
+    // It shows as it is now: sent again, it goes.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'WhatsApp' }));
+    await waitFor(() => expect(row().status).toBe('sent'));
+  });
+
+  it('C4 the document could not be read first: no email goes out', async () => {
+    db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
+    await show();
+    const sheet = await openSend();
+    db.noRead = true;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText(/Couldn't share the document/)).toBeTruthy();
     expect(db.email).not.toHaveBeenCalled();
   });
 });
