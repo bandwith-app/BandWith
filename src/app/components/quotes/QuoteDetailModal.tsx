@@ -30,6 +30,7 @@ import { cachedBandPricing, getBandPricing, type BandPricingSettings } from '@/l
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { useSystemBack } from '@/lib/backStack';
+import { spotScope } from '@/lib/spotlight';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -289,6 +290,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
+        {...spotScope(String(quote.id))}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
           'bw-pane-detail fixed inset-0 z-[120] flex flex-col overflow-y-auto overscroll-contain text-foreground',
