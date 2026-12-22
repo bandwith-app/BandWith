@@ -155,8 +155,12 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
           {label}
         </label>
         <div
+          // The whole pill is the target, not only the line of text in it.
+          onClick={(e) => {
+            if (e.target === e.currentTarget) e.currentTarget.querySelector('input')?.focus();
+          }}
           className={cn(
-            'flex items-center gap-3 h-[52px] px-4 rounded-full border transition-[border-color,box-shadow]',
+            'flex items-center gap-3 h-[52px] px-4 rounded-full border cursor-text transition-[border-color,box-shadow]',
             sheet ? 'bg-white/10 border-white/20 text-white' : 'bg-field border-border text-foreground',
             error
               ? 'border-2 border-destructive'

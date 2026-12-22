@@ -279,8 +279,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).filter({ visible: true }).last().click();
     const fields = app.page.locator('.bw-fold-form input:visible, .bw-fold-form textarea:visible');
     await expect(fields.first()).toBeVisible();
+    // The text, on top, then the title in Details.
     await typeOnDeck(app, fields.first(), duo!.foldBand!);
-    await typeOnDeck(app, fields.last(), duo!.foldBand!);
+    await typeOnDeck(app, app.page.getByLabel(app.t('Document title *')), duo!.foldBand!);
     await app.check('New contract after typing');
   });
 

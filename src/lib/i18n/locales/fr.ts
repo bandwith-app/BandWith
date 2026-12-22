@@ -7706,6 +7706,7 @@ const dict: Dictionary = {
   "signed copy saved": "copie signée enregistrée",
   "{client} hasn’t opened it yet. When it comes back signed, tap “{action}”.": "{client} ne l’a pas encore ouvert. Quand il revient signé, touche « {action} ».",
   "{client} opened it. When it comes back signed, tap “{action}”.": "{client} l’a ouvert. Quand il revient signé, touche « {action} ».",
+  "The text below was written without these terms. Check it before you send.": "Le texte ci-dessous a été écrit sans ces conditions. Vérifie-le avant d’envoyer.",
 };
 
 export default dict;

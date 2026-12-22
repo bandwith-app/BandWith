@@ -49,7 +49,7 @@ async function targets(app: App, testId: string) {
   const bad = await app.page.getByTestId(testId).filter({ visible: true }).last().evaluate((root) =>
     [...root.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [role="button"]')]
       .filter((el) => el.offsetParent !== null && !(el as HTMLInputElement).hidden)
-      .map((el) => ({ el, r: el.getBoundingClientRect(), a: getComputedStyle(el, '::after') }))
+      .map((el) => ({ el, /* A field is its whole pill: a tap anywhere on it types. */ r: (el.tagName === 'INPUT' ? el.parentElement! : el).getBoundingClientRect(), a: getComputedStyle(el, '::after') }))
       .filter(({ r, a }) => {
         const grow = (x: string, y: string) => (a.content !== 'none' && a.position === 'absolute' ? -(parseFloat(x) || 0) - (parseFloat(y) || 0) : 0);
         return r.height + grow(a.top, a.bottom) < 43.5 || r.width + grow(a.left, a.right) < 43.5 || r.left < -0.5 || r.right > innerWidth + 0.5;
@@ -209,6 +209,11 @@ test('@desktop Contracts: keyboard only, from the gigs to the ways to send and b
   for (let i = 0; i < 30 && (await focused()) !== app.t('Edit the text'); i++) await key('Tab');
   await key('Enter');
   await expect(app.page.getByLabel(app.t('Notes & terms'))).toBeFocused();
+  // Escape typed in the text is the text's: Done first, which gives the focus back to Edit the text.
+  await key('Shift+Tab');
+  expect(await focused()).toBe(app.t('Done'));
+  await key('Enter');
+  await expect.poll(focused).toBe(app.t('Edit the text'));
   // Escape: nothing typed, so back to the gigs, on the gig it came from.
   await key('Escape');
   await expect(form(app)).toBeHidden();
@@ -225,8 +230,9 @@ for (const lang of ['de', 'fr'] as const) {
     test('@desktop nothing is cut, also with the text at 200 %', async ({ app }) => {
       test.skip(!['phone-portrait', 'desktop'].includes(test.info().project.name), 'one phone and one computer engine are enough');
       await seed(app);
-      await app.page.setViewportSize({ width: 320, height: 700 });
       await open(app);
+      await app.page.setViewportSize({ width: 320, height: 700 });
+      await app.settle();
       await nothingCut(app, 'contract-gig-picker', 'the gigs');
       await bigText(app, 'contract-gig-picker');
       await nothingCut(app, 'contract-gig-picker', 'the gigs at 200 %');

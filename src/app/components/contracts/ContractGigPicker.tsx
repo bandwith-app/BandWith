@@ -75,7 +75,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
   const { twoPane } = useRailLayout();
   const pageRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(pageRef, !twoPane);
-  usePaneFocus(pageRef, twoPane);
+  usePaneFocus(pageRef, true, twoPane);
 
   // Once the rows are there: back where the person was.
   const returned = useRef(false);
@@ -157,7 +157,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
       </div>
 
       <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-xl mx-auto w-full flex flex-wrap gap-2">
+        <div className="max-w-[544px] mx-auto w-full flex flex-wrap gap-2">
           <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} data-pick={rider ? 'rider' : 'nogig'} onClick={onNoGig}>
             {t('No gig')}
           </PillButton>

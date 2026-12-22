@@ -319,4 +319,51 @@ describe('After the review', () => {
     fireEvent.click(await screen.findByText('Stage rider'));
     expect((await screen.findByTestId('contract-next')).textContent).toBe('Sent Nov 10');
   });
+
+  const unread = async () => {
+    h.terms.mockRejectedValueOnce(new Error('offline'));
+    show({ prefill: { eventId: 'g-quoted', eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-01-16' } });
+    const form = await screen.findByTestId('contract-form');
+    await within(form).findByText('Couldn’t load the quote');
+    return form;
+  };
+  it('its quote read later: the standard terms put in meanwhile give way to it', async () => {
+    const form = await unread();
+    fireEvent.click(within(form).getByRole('button', { name: 'Use standard terms' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(within(form).getByTestId('contract-paper').textContent).toContain('the fee is $3,600'));
+    expect(within(form).queryByTestId('terms-apart')).toBeNull();
+  });
+  it('its quote read later: words typed meanwhile stay, and the page says the terms are not in them', async () => {
+    const form = await unread();
+    fireEvent.change(within(form).getByLabelText('Notes & terms'), { target: { value: 'Our own words.' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Try again' }));
+    expect(await within(form).findByTestId('terms-apart')).toBeTruthy();
+    expect((within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toBe('Our own words.');
+  });
+
+  it('the quote changed since the draft: opened, the page says its text doesn’t have these terms', async () => {
+    const base = { type: 'contract', title: 'Performance agreement · Hudson Valley Wedding', eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2027-01-16', validUntil: '', eventId: 'g-quoted' };
+    keep('quote-g-quoted', { ...base, notes: 'The fee is $3,000. Ours.', base: { ...base, notes: 'The fee is $3,000.' }, terms: { ...TERMS, notes: 'The fee is $3,000.' } });
+    show();
+    const picker = await openPicker();
+    fireEvent.click(await within(picker).findByRole('button', { name: /Hudson Valley/ }));
+    fireEvent.click(within(await screen.findByTestId('contract-draft-offered')).getByRole('button', { name: 'Open it' }));
+    expect((await screen.findByTestId('contract-paper')).textContent).toContain('$3,000. Ours.');
+    expect(screen.getByTestId('terms-apart')).toBeTruthy();
+  });
+
+  it('two pages: a document tapped in the list while one is being written asks first', async () => {
+    twoPane.on = true;
+    show();
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+    fireEvent.change(await screen.findByLabelText('Client / venue *'), { target: { value: 'Pier 17' } });
+    fireEvent.click(screen.getByText('Wedding agreement'));
+    expect(screen.queryByTestId('doc-actions')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByTestId('doc-actions')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
+    expect(screen.queryByTestId('contract-gig-picker')).toBeNull();
+  });
 });

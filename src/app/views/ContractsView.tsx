@@ -303,6 +303,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** Opened from a gig whose quotes could not be read: said, with Try again (the gig's id). */
   const [quoteUnread, setQuoteUnread] = useState<string | null>(null);
   const [rereading, setRereading] = useState(false);
+  /** The text was written without the quote's terms as they are now: said by them. */
+  const [termsApart, setTermsApart] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   // Create form state
@@ -384,6 +386,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setWriting(false);
     setMissingShown(false);
     setQuoteUnread(null);
+    setTermsApart(false);
   };
 
   // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
@@ -427,16 +430,17 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setPickedId(null);
     setPicking(selectedTab === 'Riders' ? 'rider' : 'contract');
   };
-  const openCreate = () => {
+  /** Two pages side by side: the list can be tapped with a document still being written, which asks first. */
+  const leaveForm = (then: () => void) => {
     if (preparing) stopPreparing.current();
-    // Two pages side by side: the list can be tapped with a document still being written.
-    if (showCreateModal)
+    if (!showCreateModal) then();
+    else
       formGuard.leave(() => {
         closeForm();
-        startPicking();
+        then();
       });
-    else startPicking();
   };
+  const openCreate = () => leaveForm(startPicking);
 
   const kindTitle = (type: DocForm['type']) => (type === 'rider' ? t('Technical rider') : t('Performance agreement'));
   /** The page for a new document, filled with what the app knows: the gig, then its quote's terms or the standard ones. */
@@ -495,14 +499,16 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   const openEdit = (contract: Contract) => {
     setMenuOpenId(null);
-    setPicking(null);
-    setViewingId(null);
-    resetForm();
-    editDocument(contract);
-    // Editing is what was asked for: everything open.
-    setDetailsOpen(true);
-    setWriting(true);
-    openForm(contract.id, formOf(contract));
+    leaveForm(() => {
+      setPicking(null);
+      setViewingId(null);
+      resetForm();
+      editDocument(contract);
+      // Editing is what was asked for: everything open.
+      setDetailsOpen(true);
+      setWriting(true);
+      openForm(contract.id, formOf(contract));
+    });
   };
 
   /** The form edits `contract`, as it is in this row. */
@@ -574,8 +580,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         const terms = all[gig] ?? null;
         setQuoteUnread(null);
         setQuoteTerms(terms);
-        if (written.current.trim()) return;
-        const notes = terms?.notes ?? standardTerms('contract', getLocale(), stageUnits);
+        // The standard terms put in meanwhile are nobody's words: the quote's take their place.
+        const standard = standardTerms('contract', getLocale(), stageUnits);
+        if (written.current.trim() && written.current !== standard) {
+          setTermsApart(!!terms);
+          return;
+        }
+        const notes = terms?.notes ?? standard;
         setFormNotes(notes);
         setFormBase((b) => ({ ...b, notes }));
         setWriting(false);
@@ -805,6 +816,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const { behind = null, ...value } = offeredDraft.value;
     const opened = { ...EMPTY_FORM, ...value };
     setForm(opened);
+    // Written over another version of the quote (or none): its text may state another fee.
+    setTermsApart(!!quoteTerms && value.terms?.notes !== quoteTerms.notes);
     // On the device before it leaves its place there.
     if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase });
     offerDraft(formDirty ? { value: inFront(draftValue, behind), savedAt: new Date().toISOString() } : behind);
@@ -925,10 +938,12 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const handleView = (contract: Contract) => {
-    setActionError(null);
-    setPicking(null);
-    setViewingId(contract.id);
     setMenuOpenId(null);
+    leaveForm(() => {
+      setActionError(null);
+      setPicking(null);
+      setViewingId(contract.id);
+    });
   };
 
   /**
@@ -1315,11 +1330,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const editTextRef = React.useRef<HTMLButtonElement | null>(null);
   const docRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(formRef, showCreateModal && !twoPane);
-  usePaneFocus(formRef, showCreateModal && twoPane);
+  usePaneFocus(formRef, showCreateModal, twoPane);
   // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
   const hubShell = useHubShell();
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
-  usePaneFocus(docRef, !!hubShell && !!viewingContract);
+  usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
@@ -1992,19 +2007,25 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         </React.Fragment>
                       ))}
                   </dl>
+                  {termsApart && (
+                    <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
+                    </p>
+                  )}
                 </section>
               )}
 
               {standard && !editingId && <p className="bw-body-md" data-testid="standard-terms">{t('These are the standard terms: they don’t say your fee. Add it before you send.')}</p>}
 
-              {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} />}
+              {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} retrying={rereading} />}
               {editingId ? detailsRow : docText}
               {editingId ? docText : detailsRow}
               </fieldset>
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+              <div className="max-w-[544px] mx-auto w-full flex flex-col gap-2">
                 {conflict ? (
                   <div className="flex flex-col gap-3" data-testid="contract-changed">
                     <p role="alert" className="bw-body-md flex gap-3 items-start">
@@ -2034,15 +2055,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <SaveStatus save={persist} />
                     {!refused && (
                       editingId ? (
-                        <PillButton onClick={() => handleSaveContract()} loading={saving} icon={<FileText className="w-[18px] h-[18px]" />}>
+                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} icon={<FileText className="w-[18px] h-[18px]" />}>
                           {t('Save changes')}
                         </PillButton>
                       ) : (
                         <>
-                          <PillButton onClick={() => handleSaveContract(true)} loading={saving && sendAfter.current} disabled={saving} icon={<Send className="w-[18px] h-[18px]" />}>
+                          <PillButton className={WRAP} onClick={() => handleSaveContract(true)} loading={saving && sendAfter.current} disabled={saving} icon={<Send className="w-[18px] h-[18px]" />}>
                             {t('Send')}
                           </PillButton>
-                          <PillButton size="md" variant="ghost" onClick={() => handleSaveContract()} loading={saving && !sendAfter.current} disabled={saving}>
+                          <PillButton size="md" variant="ghost" className={WRAP_MD} onClick={() => handleSaveContract()} loading={saving && !sendAfter.current} disabled={saving}>
                             {t('Save for later')}
                           </PillButton>
                         </>
@@ -2234,6 +2255,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      data-testid="contracts-hub"
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{
         overscrollBehaviorX: 'none',
