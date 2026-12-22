@@ -64,6 +64,8 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 /** The check's plain name, for what is left out. */
 export const readinessName = (key: ReadinessKey, t: T): string =>
   key === 'rider' ? t('Rider & stage') : key === 'contract' ? t('Contract') : key === 'setlist' ? t('Setlist') : t('Lyrics & charts');
+/** "2 not needed". */
+export const leftOutCount = (count: number, t: T): string => (count === 1 ? t('1 not needed') : t('{count} not needed', { count }));
 /** "Rider & stage, Contract". */
 export const notNeededWords = (v: unknown, t: T): string => notNeededOf(v).map((k) => readinessName(k, t)).join(', ');
 

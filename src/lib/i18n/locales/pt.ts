@@ -7648,11 +7648,21 @@ const dict: Dictionary = {
   "Turn off what you don’t use. You can add it later.": "Desligue o que você não usa. Dá para adicionar depois.",
   "Not needed: {items}": "Não precisa: {items}",
   "Rider & stage · not needed": "Rider e palco · não precisa",
+  "1 not needed": "1 não precisa",
   "{count} not needed": "{count} não precisam",
   "Not needed for this gig": "Não precisa neste show",
   "Not needed for this gig · {count}": "Não precisam neste show · {count}",
   "We won’t ask for it or count it.": "Não vamos pedir nem contar.",
   "Skip: {item}. Not needed for this gig": "Pular: {item}. Não precisa neste show",
+  "This night": "Esta noite",
+  "All upcoming nights": "Todas as próximas noites",
+  "This one and every night still to come.": "Esta e todas as noites que ainda vêm.",
+  "Needs an internet connection.": "É preciso ter conexão com a internet.",
+  "Not needed on all upcoming nights": "Não precisa em nenhuma das próximas noites",
+  "Not saved on {n} of {total} nights.": "Não foi salvo em {n} de {total} noites.",
+  "Saved on every night.": "Salvo em todas as noites.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram criadas, mas o que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram adicionadas, mas o que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
 };
 
 export default dict;

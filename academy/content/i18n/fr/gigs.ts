@@ -680,6 +680,7 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un concert peut se passer de certaines choses. Sur **Pas encore de fiche technique**, **Pas encore de contrat**, **Pas encore de setlist** ou la ligne des paroles encore ouverte, les admins touchent **Passer** : la ligne reste là avec **Pas besoin pour ce concert** et **Annuler**, et le décompte ne la prend plus en compte. Quand tu rouvres le concert, elle est sous **Pas besoin pour ce concert · {count}**, où **Remettre** la redemande. L’accueil et le bouton principal du concert ne la citent plus non plus." },
         { type: "p", text: "On ne peut passer que ce qui n’existe pas encore. Une fiche technique ou un contrat qui existe reste toujours dans la liste, comme l’horaire, la salle, le line-up, les tâches et l’acompte." },
+        { type: "p", text: "Pour une soirée d’une résidence, **Passer** et **Remettre** demandent où : **Cette soirée** ou **Toutes les prochaines soirées**. Les soirées déjà jouées restent telles quelles." },
         {
           type: "roles",
           rows: [
@@ -1472,6 +1473,7 @@ const gigs: AreaText = {
             "Commence un nouveau concert ([[create-a-gig]]) et choisis **Résidence** en haut de la première étape (**Une soirée** est un concert unique).",
             "Cherche la **Salle**, choisis les jours (par exemple vendredi et samedi) et règle l’heure de début et de fin.",
             "La première soirée part d’aujourd’hui ; change **Du** si besoin. Puis choisis quand elle se termine : **Une dernière date** ou **Un nombre de soirées**.",
+            "Sous **De quoi ce concert a-t-il besoin ?**, désactive **Fiche technique & scène** ou **Contrat** si les soirées s’en passent. Cela vaut pour toutes les soirées, y compris celles que tu ajoutes ensuite avec **Prolonger**.",
             "La formation part de celle habituelle du groupe, comme pour un nouveau gig ; coche qui joue et vérifie le cachet par soirée de chaque musicien. Les admins peuvent aussi indiquer ce que la salle paie par soirée.",
             "Vérifie le résumé, par exemple « 29 soirées · chaque ven. et sam. · 19 déc. – 27 mars · Blue Note », et touche le bouton qui crée toutes les soirées.",
           ],

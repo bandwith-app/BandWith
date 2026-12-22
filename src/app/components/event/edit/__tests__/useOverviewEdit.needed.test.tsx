@@ -5,6 +5,11 @@ import { useState } from 'react';
 
 const save = vi.fn();
 vi.mock('@/lib/services/eventEdits', () => ({ saveEventFields: (...a: unknown[]) => save(...a), saveLineupEdit: vi.fn(), saveTasksEdit: vi.fn() }));
+const nights = vi.fn();
+const upcoming = vi.fn();
+vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeed: (...a: unknown[]) => nights(...a), upcomingNights: (...a: unknown[]) => upcoming(...a) }));
+const appToast = vi.fn();
+vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => appToast(...a) }));
 vi.mock('@/lib/services/rehearsalSkip', () => ({ moveRehearsalDateOnly: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => null }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }));
@@ -14,13 +19,16 @@ import { useOverviewEdit } from '../useOverviewEdit';
 const onToast = vi.fn();
 const setup = (notNeeded?: string[]) =>
   renderHook(() => {
-    const [event, setEvent] = useState({ eventId: 'e1', band_id: 'b1', title: 'Friday at Harbor Bar', notNeeded } as any);
+    const [event, setEvent] = useState({ eventId: 'e1', band_id: 'b1', title: 'Friday at Harbor Bar', seriesId: 's1', notNeeded } as any);
     const api = useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: (p) => setEvent((e: any) => ({ ...e, ...p })), onToast, reloadMembers: vi.fn(), reloadTasks: vi.fn() });
     return { api, event };
   });
 const edits = () => save.mock.calls.map((c) => c[1]);
 
 beforeEach(() => {
+  appToast.mockReset();
+  upcoming.mockReset().mockResolvedValue(['e1', 'e2', 'e3']);
+  nights.mockReset().mockImplementation(async (ids: string[]) => ({ changed: ids, failed: [] }));
   onToast.mockReset();
   save.mockReset().mockImplementation(async (_id: string, e: { updates: { not_needed: string[] } }) => ({ error: null, row: { not_needed: e.updates.not_needed } }));
 });
@@ -28,7 +36,7 @@ beforeEach(() => {
 describe('leaving a check out', () => {
   it('shows at once, says it only on the row, and what was there before goes with it', async () => {
     const { result } = setup();
-    let done!: Promise<boolean>;
+    let done!: Promise<unknown>;
     act(() => void (done = result.current.api.saveNeeded('rider', false)));
     expect(result.current.event.notNeeded).toEqual(['rider']);
     await act(async () => expect(await done).toBe(true));
@@ -40,7 +48,7 @@ describe('leaving a check out', () => {
     let first!: (v: unknown) => void;
     save.mockImplementationOnce(() => new Promise((r) => (first = r)));
     const { result } = setup();
-    let both!: Promise<boolean[]>;
+    let both!: Promise<unknown[]>;
     act(() => void (both = Promise.all([result.current.api.saveNeeded('rider', false), result.current.api.saveNeeded('contract', false)])));
     expect(result.current.event.notNeeded).toEqual(['rider', 'contract']);
     await act(async () => void (await Promise.resolve()));
@@ -74,5 +82,43 @@ describe('leaving a check out', () => {
     const { result } = setup();
     await act(async () => void (await result.current.api.saveNeeded('rider', false)));
     expect(result.current.event.notNeeded).toEqual(['rider', 'lyrics']);
+  });
+});
+
+describe('on all the upcoming nights of a residency', () => {
+  it('Undo is for the nights that tap changed, never for one skipped before', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: [] });
+    const { result } = setup();
+    await act(async () => expect(await result.current.api.saveNeeded('rider', false, 'upcoming')).toBe(true));
+    expect(upcoming).toHaveBeenCalledWith('s1', 'b1', 'e1');
+    expect(result.current.event.notNeeded).toEqual(['rider']);
+    await act(async () => void (await result.current.api.saveNeeded('rider', true, 'undo')));
+    expect(nights.mock.calls[1]).toEqual([['e1', 'e3'], 'rider', true]);
+    expect(result.current.event.notNeeded).toEqual([]);
+  });
+
+  it('another night was not saved: says how many, and Try again sends only those', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: ['e2'] });
+    const { result } = setup();
+    await act(async () => expect(await result.current.api.saveNeeded('rider', false, 'upcoming')).toBe('some'));
+    expect(result.current.event.notNeeded).toEqual(['rider']);
+    const [text, type, action] = appToast.mock.calls[0];
+    expect([text, type, action.label]).toEqual(['Not saved on 1 of 3 nights.', 'error', 'Try again']);
+    await act(async () => void (await action.onClick()));
+    expect(nights.mock.calls[1]).toEqual([['e2'], 'rider', false]);
+    expect(appToast).toHaveBeenLastCalledWith('Saved on every night.', 'success');
+    await act(async () => void (await result.current.api.saveNeeded('rider', true, 'undo')));
+    expect([...nights.mock.calls[2][0]].sort()).toEqual(['e1', 'e2', 'e3']);
+  });
+
+  it('this night was not saved, or the nights could not be read: not shown as skipped', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e2'], failed: ['e1', 'e3'] });
+    const { result } = setup();
+    await act(async () => expect(await result.current.api.saveNeeded('rider', false, 'upcoming')).toBe(false));
+    expect(result.current.event.notNeeded).toEqual([]);
+    expect(onToast).toHaveBeenLastCalledWith('Not saved on 2 of 3 nights.', 'error');
+    upcoming.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => expect(await result.current.api.saveNeeded('rider', false, 'upcoming')).toBe(false));
+    expect(result.current.event.notNeeded).toEqual([]);
   });
 });

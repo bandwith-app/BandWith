@@ -1,12 +1,15 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, Minus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
-import { canSkip, readinessName, type Readiness, type ReadinessItem, type ReadinessKey } from '@/lib/readiness';
+import { canSkip, leftOutCount, readinessName, type Readiness, type ReadinessItem, type ReadinessKey } from '@/lib/readiness';
 import { spot, useSpotAsk } from '@/lib/spotlight';
+import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
+import { ActionSheet } from '@/app/components/bw/Sheets';
+import type { NeededOn, NeededSaved } from './edit/useOverviewEdit';
 import { SectionTitle } from './parts';
 
 type T = ReturnType<typeof useT>;
@@ -71,12 +74,17 @@ export const ReadinessSection: React.FC<{
   readiness: Readiness;
   onOpen?: Partial<Record<ReadinessKey, () => void>>;
   /** Admins: a check this gig goes without (false), or asks for again (true). False when it wasn't saved. */
-  onNeeded?: (key: ReadinessKey, needed: boolean) => Promise<boolean>;
-}> = ({ readiness, onOpen, onNeeded }) => {
+  onNeeded?: (key: ReadinessKey, needed: boolean, on?: NeededOn) => Promise<NeededSaved>;
+  /** A night of a residency: Skip and Bring back ask "This night" or "All upcoming nights". */
+  residencyNight?: boolean;
+}> = ({ readiness, onOpen, onNeeded, residencyNight }) => {
   const t = useT();
   const [showSkipped, setShowSkipped] = useState(false);
   // Skipped since the page was opened: still in their place.
   const [justSkipped, setJustSkipped] = useState<ReadinessKey[]>([]);
+  // Of those, the ones skipped on every upcoming night: 'some' when a night wasn't saved.
+  const [onNights, setOnNights] = useState<Partial<Record<ReadinessKey, 'all' | 'some'>>>({});
+  const [asking, setAsking] = useState<{ item: ReadinessItem; need: boolean } | null>(null);
   const [said, setSaid] = useState('');
   const lineId = useId();
   const isSkipped = (item: ReadinessItem) => readiness.skipped.includes(item);
@@ -90,15 +98,34 @@ export const ReadinessSection: React.FC<{
     if (revealed) setShowSkipped(true);
   }, [revealed]);
 
-  const needed = (item: ReadinessItem, need: boolean) => {
+  const tapNeeded = (item: ReadinessItem, need: boolean) => {
+    // Undo takes back what the tap before did, on the same nights.
+    if (need && justSkipped.includes(item.key)) needed(item, true, onNights[item.key] ? 'undo' : 'this');
+    else if (residencyNight) setAsking({ item, need });
+    else needed(item, need, 'this');
+  };
+  // "Bring back" goes away with its row: the focus goes on to that check's own button.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [focusOn, setFocusOn] = useState<ReadinessKey | null>(null);
+  useEffect(() => {
+    if (!focusOn) return;
+    listRef.current?.querySelector<HTMLElement>(`:scope > [data-readiness="${focusOn}"] button:last-of-type`)?.focus({ preventScroll: true });
+    setFocusOn(null);
+  }, [focusOn]);
+  const needed = (item: ReadinessItem, need: boolean, on: NeededOn) => {
     if (!onNeeded) return;
     haptic.tap();
+    const wasHere = justSkipped.includes(item.key);
     const here = (on: boolean) => setJustSkipped((v) => (on ? [...v.filter((k) => k !== item.key), item.key] : v.filter((k) => k !== item.key)));
     here(!need);
+    if (need && !wasHere) setFocusOn(item.key);
+    const nights = (v: 'all' | 'some' | undefined) => setOnNights((n) => ({ ...n, [item.key]: v }));
+    if (!need) nights(on === 'upcoming' ? 'all' : undefined);
     setSaid(need ? `${readinessItemLabel(item, t)}: ${t('To do')}` : skipSentence(item.key, t));
-    void onNeeded(item.key, need).then((ok) => {
+    void onNeeded(item.key, need, on).then((ok) => {
+      if (ok === 'some' && !need) nights('some');
       if (ok) return;
-      if (!need) here(false);
+      here(need && wasHere);
       setSaid('');
     });
   };
@@ -107,9 +134,9 @@ export const ReadinessSection: React.FC<{
     <section {...spot('readiness')} className="flex flex-col gap-6" aria-label={t('Show readiness')}>
       <SectionTitle
         title={t('SHOW READINESS · {done}/{total}', { done: readiness.done, total: readiness.total })}
-        meta={readiness.skipped.length > 0 ? t('{count} not needed', { count: readiness.skipped.length }) : undefined}
+        meta={readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : undefined}
       />
-      <ul className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
+      <ul ref={listRef} className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
         {rows.map((item, i) => {
           const skipped = isSkipped(item);
           const canAct = !!onNeeded && canSkip(item);
@@ -134,7 +161,7 @@ export const ReadinessSection: React.FC<{
                 {skipped ? (
                   <>
                     <span>{readinessName(item.key, t)}</span>
-                    <span className="bw-body-sm text-foreground">{t('Not needed for this gig')}</span>
+                    <span className="bw-body-sm text-foreground">{onNights[item.key] === 'all' ? t('Not needed on all upcoming nights') : t('Not needed for this gig')}</span>
                     <span className="bw-body-sm">{t('We won’t ask for it or count it.')}</span>
                   </>
                 ) : (
@@ -163,7 +190,7 @@ export const ReadinessSection: React.FC<{
                 // One button for both, so the focus stays on it: Skip, then Undo.
                 <button
                   type="button"
-                  onClick={() => needed(item, skipped)}
+                  onClick={() => tapNeeded(item, skipped)}
                   className={READINESS_ROW_ACTION}
                   aria-label={skipped ? `${t('Undo')}: ${readinessName(item.key, t)}` : t('Skip: {item}. Not needed for this gig', { item: readinessName(item.key, t) })}
                 >
@@ -182,7 +209,7 @@ export const ReadinessSection: React.FC<{
               aria-controls={lineId}
               className="w-full min-h-11 flex items-center gap-3 py-2 text-left cursor-pointer text-muted-foreground"
             >
-              <span className="flex-1 min-w-0 bw-body-sm">{t('Not needed for this gig · {count}', { count: folded.length })}</span>
+              <span className="flex-1 min-w-0 bw-body-sm">{folded.length === 1 ? `${t('Not needed for this gig')} · 1` : t('Not needed for this gig · {count}', { count: folded.length })}</span>
               <ChevronDown className={cn('w-4 h-4 shrink-0 transition-transform motion-reduce:transition-none', showSkipped && 'rotate-180')} aria-hidden />
             </button>
             <ul id={lineId} hidden={!showSkipped} className={cn(showSkipped && 'flex flex-col pb-2')}>
@@ -191,7 +218,7 @@ export const ReadinessSection: React.FC<{
                   <li key={item.key} {...spot('readiness', item.key)} data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
                     <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{readinessName(item.key, t)}</span>
                     {onNeeded && (
-                      <button type="button" onClick={() => needed(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
+                      <button type="button" onClick={() => tapNeeded(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
                         {t('Bring back')}
                       </button>
                     )}
@@ -202,6 +229,28 @@ export const ReadinessSection: React.FC<{
         )}
       </ul>
       <span className="sr-only" role="status">{said}</span>
+      {residencyNight && onNeeded && (
+        <ActionSheet
+          open={!!asking}
+          onClose={() => setAsking(null)}
+          tone="light"
+          title={asking ? `${asking.need ? t('Bring back') : t('Skip')}: ${readinessName(asking.item.key, t)}` : ''}
+          actions={
+            asking
+              ? [
+                  { key: 'this-night', label: t('This night'), onSelect: () => needed(asking.item, asking.need, 'this') },
+                  {
+                    key: 'upcoming-nights',
+                    label: t('All upcoming nights'),
+                    hint: getIsNetworkOnline() ? t('This one and every night still to come.') : t('Needs an internet connection.'),
+                    disabled: !getIsNetworkOnline(),
+                    onSelect: () => needed(asking.item, asking.need, 'upcoming'),
+                  },
+                ]
+              : []
+          }
+        />
+      )}
     </section>
   );
 };

@@ -7648,11 +7648,21 @@ const dict: Dictionary = {
   "Turn off what you don’t use. You can add it later.": "Désactive ce que tu n’utilises pas. Tu pourras l’ajouter plus tard.",
   "Not needed: {items}": "Pas besoin : {items}",
   "Rider & stage · not needed": "Fiche technique & scène · pas besoin",
+  "1 not needed": "1 pas nécessaire",
   "{count} not needed": "{count} pas nécessaires",
   "Not needed for this gig": "Pas besoin pour ce concert",
   "Not needed for this gig · {count}": "Pas besoin pour ce concert · {count}",
   "We won’t ask for it or count it.": "On ne le demandera plus et ça ne compte pas.",
   "Skip: {item}. Not needed for this gig": "Passer : {item}. Pas besoin pour ce concert",
+  "This night": "Cette soirée",
+  "All upcoming nights": "Toutes les prochaines soirées",
+  "This one and every night still to come.": "Celle-ci et toutes les soirées à venir.",
+  "Needs an internet connection.": "Une connexion internet est nécessaire.",
+  "Not needed on all upcoming nights": "Pas besoin pour toutes les prochaines soirées",
+  "Not saved on {n} of {total} nights.": "Pas enregistré pour {n} soirées sur {total}.",
+  "Saved on every night.": "Enregistré pour toutes les soirées.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Les soirées sont créées, mais ce qui n’est pas nécessaire n’a pas été enregistré. Ouvre une soirée et touche Passer, puis « Toutes les prochaines soirées ».",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Les soirées sont ajoutées, mais ce qui n’est pas nécessaire n’a pas été enregistré. Ouvre une soirée et touche Passer, puis « Toutes les prochaines soirées ».",
 };
 
 export default dict;

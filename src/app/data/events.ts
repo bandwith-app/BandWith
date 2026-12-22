@@ -44,6 +44,8 @@ bookedUserIds?: string[];
   performanceMinutes?: number;
   /** events.not_needed (307): checks this gig goes without. */
   notNeeded?: string[];
+  /** events.created_at. */
+  createdAt?: string;
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;

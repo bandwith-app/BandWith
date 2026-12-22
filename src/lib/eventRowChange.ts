@@ -154,7 +154,9 @@ export function compareRow({ updates, opened }: RowEdit, current: EventRow): { w
       // One check at a time, so never a question: what was left out or brought back here goes over the list as it is now.
       const [was, wants, now] = [opened, updates, current].map((r) => notNeededOf(r.not_needed));
       const next = [...now.filter((k) => wants.includes(k) || !was.includes(k)), ...wants.filter((k) => !was.includes(k) && !now.includes(k))];
-      if (!same('not_needed', { not_needed: next }, current)) write.not_needed = next;
+      // A check a later version knows stays as it is.
+      const others = (Array.isArray(current.not_needed) ? (current.not_needed as string[]) : []).filter((k) => notNeededOf([k]).length === 0);
+      if (!same('not_needed', { not_needed: next }, current)) write.not_needed = [...next, ...others];
       continue;
     }
     // Mine already (an earlier send whose answer was lost, or the same change made there).

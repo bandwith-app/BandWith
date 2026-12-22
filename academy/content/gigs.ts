@@ -689,6 +689,7 @@ const gigs: AreaModule = {
         },
         { type: 'p', text: 'A gig can go without some of it. On **No rider yet**, **No contract yet**, **No setlist yet** or an open lyrics line, admins tap **Skip**: the line stays there with **Not needed for this gig** and **Undo**, and the count leaves it out. When you open the gig again it is under **Not needed for this gig · {count}**, where **Bring back** asks for it again. Home and the gig’s main button stop naming it too.' },
         { type: 'p', text: 'Only what isn’t there yet can be skipped. A rider or a contract that exists always stays on the list, and so do the time, the venue, the lineup, the tasks and the deposit.' },
+        { type: 'p', text: 'On a night of a residency, **Skip** and **Bring back** ask where: **This night** or **All upcoming nights**. The nights already played stay as they are.' },
         {
           type: 'roles',
           rows: [
@@ -1481,6 +1482,7 @@ const gigs: AreaModule = {
             'Start a new gig ([[create-a-gig]]) and pick **Residency** at the top of the first step (**One night** is a single gig).',
             'Search the **Venue**, pick the days (for example Friday and Saturday) and set the start and end time.',
             'The first night starts today; change **From** if needed. Then pick when it ends: **A last date** or **A number of nights**.',
+            'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if the nights go without. It counts for every night, and for the ones you add later with **Extend**.',
             'The lineup starts as the band’s usual one, the same as a new gig’s; tick who plays and check each musician’s fee per night. Admins can also set what the venue pays per night.',
             'Check the summary, for example “29 nights · every Fri & Sat · Dec 19 – Mar 27 · Blue Note”, and tap the button that creates every night.',
           ],

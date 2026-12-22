@@ -675,6 +675,7 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un concierto puede prescindir de algo. En **Aún no hay rider**, **Aún no hay contrato**, **Aún no hay setlist** o en la línea de letras aún abierta, los admins tocan **Omitir**: la línea se queda ahí con **No hace falta para este concierto** y **Deshacer**, y el recuento ya no la incluye. Al volver a abrir el concierto está bajo **No hacen falta para este concierto · {count}**, donde **Recuperar** la vuelve a pedir. Inicio y el botón principal del concierto también dejan de nombrarla." },
         { type: "p", text: "Solo se puede omitir lo que todavía no existe. Un rider o un contrato que ya existe sigue siempre en la lista, igual que la hora, el lugar, la formación, las tareas y el anticipo." },
+        { type: "p", text: "En una noche de una residencia, **Omitir** y **Recuperar** preguntan dónde: **Esta noche** o **Todas las próximas noches**. Las noches ya tocadas se quedan como están." },
         {
           type: "roles",
           rows: [
@@ -1464,6 +1465,7 @@ const gigs: AreaText = {
             "Empieza un bolo nuevo ([[create-a-gig]]) y elige **Residencia** arriba del primer paso (**Una noche** es un bolo suelto).",
             "Busca la **Sala**, elige los días (por ejemplo viernes y sábado) y pon la hora de inicio y de fin.",
             "La primera noche empieza hoy; cambia **Desde** si hace falta. Luego elige cuándo termina: **Una última fecha** o **Un número de noches**.",
+            "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si las noches no los necesitan. Vale para todas las noches, también para las que añadas después con **Extender**.",
             "La formación empieza con la habitual de la banda, como en un nuevo gig; marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
             "Revisa el resumen, por ejemplo “29 noches · cada vie y sáb · 19 dic – 27 mar · Blue Note”, y toca el botón que crea todas las noches.",
           ],

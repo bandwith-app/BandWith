@@ -30,9 +30,17 @@ export const SectionTitle: React.FC<{
   onAction?: () => void;
 }> = ({ title, meta, actionLabel, onAction }) => (
   <div className="flex items-center justify-between gap-3 min-h-10">
-    <h2 className="bw-h1 min-w-0">
-      {title}
-      {meta && <span className="bw-label-md normal-case text-muted-foreground align-middle">{` · ${meta}`}</span>}
+    {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
+    <h2 className="bw-h1 min-w-0 [overflow-x:clip]">
+      {meta ? <span className="pr-3.5">{title}</span> : title}
+      {meta && (
+        <>
+          {' '}
+          <span className="relative inline-block -ml-3.5 pl-3.5 bw-label-md normal-case text-muted-foreground align-middle">
+            <span className="absolute left-0">·</span> {meta}
+          </span>
+        </>
+      )}
     </h2>
     {actionLabel && onAction && (
       <button
