@@ -1041,7 +1041,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   useEffect(() => {
     if (shown && answerScope) askSpot({ kind: 'answer' }, { scope: answerScope });
   }, [shown, answerScope]);
-  const answerSpot = answerScope ? { ...spotScope(answerScope), ...spot('answer') } : {};
+  const answerSpot = answerScope ? { ...spotScope(answerScope), ...spot('answer'), 'data-spot-around': '' } : {};
   const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
   const renderDetailCta = () =>
     detailNotif && detailWaiting ? (
