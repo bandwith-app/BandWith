@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import dataSource from '@/app/hooks/useData.ts?raw';
+import { isNew, needsYourAnswer } from '../inboxClear';
 import { collapseInbox, rowIds, withInserted, withoutRows, type InboxRow } from '../inboxDuplicates';
 
 const row = (id: string, over: Partial<InboxRow> = {}): InboxRow => ({
@@ -87,6 +88,23 @@ describe('inbox duplicates', () => {
     expect(next[0].read).toBe(false);
     expect(withInserted(next, row('b', { type: 'event_invite' }))).toBe(next); // same row twice: no change
     expect(withInserted(list, row('z', { title: 'Other' })).map((n) => n.id)).toEqual(['z', 'a']);
+  });
+
+  // Owner, Dec 22: opening takes a row off the number; an invite sent again is news.
+  it('an invite sent again after the first was opened brings the number back, live and in the list', () => {
+    const first = row('a', { type: 'event_invite', read_at: '2026-12-22T14:00:00Z' });
+    const again = row('b', { type: 'event_invite' });
+    for (const [n] of [withInserted([first], again), collapseInbox([again, first]), collapseInbox([first, again])]) {
+      expect([isNew(n), needsYourAnswer(n)]).toEqual([true, true]);
+    }
+  });
+
+  it('copies all opened: out of the number, still to answer; one answered, one not: still to answer', () => {
+    const at = { type: 'event_invite', read_at: '2026-12-22T14:00:00Z' };
+    const [open] = collapseInbox([row('a', at), row('b', at)]);
+    expect([isNew(open), needsYourAnswer(open)]).toEqual([false, true]);
+    const [half] = collapseInbox([row('a', { ...at, read: true }), row('b', at)]);
+    expect([isNew(half), needsYourAnswer(half)]).toEqual([false, true]);
   });
 
   it('the app uses them everywhere a notification is shown, removed or marked read', () => {
