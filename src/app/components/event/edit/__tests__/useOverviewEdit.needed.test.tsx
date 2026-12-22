@@ -196,4 +196,39 @@ describe('on all the upcoming nights of a residency', () => {
     });
     expect(result.current.event.notNeeded).toEqual(['rider']);
   });
+
+  it('another admin left one out on this night while it was saving: theirs shows too', async () => {
+    let land!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r)));
+    const { result } = setup();
+    let saving!: Promise<unknown>;
+    act(() => void (saving = result.current.api.saveNeeded('rider', false, 'upcoming')));
+    await act(async () => void (await new Promise((r) => setTimeout(r))));
+    act(() => result.current.refresh(['contract']));
+    await act(async () => {
+      land({ changed: ['e1', 'e2', 'e3'], failed: [] });
+      await saving;
+    });
+    expect([...result.current.event.notNeeded].sort()).toEqual(['contract', 'rider']);
+  });
+
+  it('"Try again" on its way from a page since closed: Bring back on the one opened again lands after it', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: ['e2'] });
+    const first = setup();
+    await act(async () => void (await first.result.current.api.saveNeeded('rider', false, 'upcoming')));
+    let land!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r)));
+    act(() => void appToast.mock.calls[0][2].onClick());
+    await act(async () => void (await new Promise((r) => setTimeout(r))));
+    first.unmount();
+    const again = setup(['rider']);
+    await act(async () => {
+      const back = again.result.current.api.saveNeeded('rider', true, 'upcoming');
+      await new Promise((r) => setTimeout(r));
+      expect(nights).toHaveBeenCalledTimes(2);
+      land({ changed: ['e2'], failed: [] });
+      await back;
+    });
+    expect(nights.mock.calls[2]).toEqual([['e1', 'e2', 'e3'], 'rider', true]);
+  });
 });
