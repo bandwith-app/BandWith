@@ -12,8 +12,8 @@ export function useBeneath(page: unknown, frontKey: number | null | undefined): 
   return page != null && frontKey != null && frontKey !== opened.current.over;
 }
 
-/** Keeps `ref` true while a page drawn over the gig or chat beside its hub is what the user sees. */
-export function usePageInFront(ref: MutableRefObject<boolean> | undefined, shown: boolean): void {
+/** Keeps in `ref` the page drawn over the gig or chat beside its hub while it is what the user sees (else false). */
+export function usePageInFront<T>(ref: MutableRefObject<T | false> | undefined, shown: T | false): void {
   useEffect(() => {
     if (!ref) return;
     ref.current = shown;

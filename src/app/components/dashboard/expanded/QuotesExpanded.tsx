@@ -114,8 +114,8 @@ interface QuotesExpandedProps {
   focusQuoteId?: string | null;
   /** The gig or chat on screen (its key): one opened after a quote is in front of it. */
   frontKey?: number | null;
-  /** Kept true while a quote or its editor is what the user sees. */
-  pageInFrontRef?: React.MutableRefObject<boolean>;
+  /** The quote's id (true: a new one's editor) while it is what the user sees, else false. */
+  pageInFrontRef?: React.MutableRefObject<boolean | string>;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event
@@ -312,7 +312,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [picks, setPicks] = useState(0);
   const openPage = isCreating ? `editor:${picks}` : selectedQuote ? `${selectedQuote.id}:${picks}` : null;
   const beneath = useBeneath(openPage, frontKey);
-  usePageInFront(pageInFrontRef, openPage !== null && !beneath);
+  usePageInFront(pageInFrontRef, openPage !== null && !beneath && ((isCreating ? editingQuote?.id : selectedQuote?.id) || true));
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);

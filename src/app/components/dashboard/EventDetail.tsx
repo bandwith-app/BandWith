@@ -159,6 +159,7 @@ import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/com
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
 import { useWaitingFees } from '@/app/hooks/useWaitingFees';
@@ -1495,6 +1496,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+  // On two columns this page stays beside a chat opened by a notification: its
+  // sheets would cover it (12-21). Typed text was asked about first.
+  useCloseOnNavigate(true, () => {
+    setOptionsOpen(false);
+    setCalendarOpen(false);
+    setShareOpen(false);
+    setStatementsOpen(false);
+    setActiveSheet(null);
+    setIsShareQuoteOpen(false);
+    setIsBalanceOpen(false);
+    setExpenseOpen(false);
+    setEditingExpenseId(null);
+    setEditCard(null);
+    setSwitchTo(null);
+  });
 
   const answerBarRef = useAnswerBarHeight();
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {

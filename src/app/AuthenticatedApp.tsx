@@ -97,7 +97,7 @@ import { closeToPractise, openToPractise, useToPractisePage } from "@/lib/toPrac
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
-import { openSongSuggestions, closeSongSuggestions, closeSuggestChange } from "@/lib/services/songSuggestions";
+import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
@@ -513,6 +513,8 @@ export default function AuthenticatedApp() {
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
   nav.twoPane.current = twoPane;
+  // The gig or chat the user opened, for a hub's own page beside it (useBeneath): never Home's next gig, which the app shows by itself.
+  const frontKey = nav.top.detail?.own ? null : nav.top.detail?.key;
   // One pane: a page opened from a hub (a gig from a Home card, Gear, a
   // residency) is in front of it; the hub stays mounted, not drawn (case 10).
   const detailFront = !twoPane && !!nav.top.detail && !!nav.top.hub && !nav.top.over;
@@ -1870,10 +1872,10 @@ export default function AuthenticatedApp() {
   // To practice and Band files are outside the model (src/app/nav): closed for a
   // notification's page, Back from it opens them again. Set below, with their state.
   const pageInFrontRef = useRef<(() => void) | null>(null);
-  /** A quote (or its editor) is on screen, over the gig beside Quotes: set by QuotesExpanded. */
-  const quotePageInFrontRef = useRef(false);
+  /** A quote (its id) or a new quote's editor is on screen, over the gig beside Quotes: set by QuotesExpanded. */
+  const quotePageInFrontRef = useRef<boolean | string>(false);
   /** The song suggestions are on screen, over the song or gig beside the Repertoire. */
-  const suggestionsInFrontRef = useRef(false);
+  const suggestionsInFrontRef = useRef<false | SuggestionsScreen>(false);
   const reopensRef = useRef<Array<{ depth: number; place: string; goes: number; left: boolean; open: () => void }>>([]);
   /** Marks the notification of a gig still loading as read, for when it can't open. */
   const unreadGigRef = useRef<(() => void) | null>(null);
@@ -1890,7 +1892,7 @@ export default function AuthenticatedApp() {
       // UX audit B-16: an inbox row is marked read once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
-      /** To practice or Band files, in front at the tap: Back opens it again. */
+      /** To practice, Band files, a quote or the song suggestions, in front at the tap: Back opens it again. */
       let reopen: (() => void) | null = null;
       let waiting: (typeof reopensRef.current)[number] | null = null;
       /** Home in front of the page on screen; Back returns to that page. */
@@ -1916,8 +1918,13 @@ export default function AuthenticatedApp() {
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
       reopen = pageInFrontRef.current;
+      // Another page takes Quotes or the Repertoire off screen: Back opens the quote, or the suggestions, again.
+      const quote = quotePageInFrontRef.current;
+      const suggestions = suggestionsInFrontRef.current;
+      if (!reopen && typeof quote === "string") reopen = () => setQuoteFocus(quote);
+      if (!reopen && suggestions) reopen = () => openSongSuggestions(suggestions);
       /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
-      const again = !!reopen || quotePageInFrontRef.current || suggestionsInFrontRef.current;
+      const again = !!reopen || !!quote || !!suggestions;
       const from = nav.now();
       const goes = nav.goes.current;
       eventOpenSeqRef.current += 1;
@@ -3499,7 +3506,8 @@ export default function AuthenticatedApp() {
         setShowNewChat(false);
         return true;
       }
-      if (s.showEditProfile) {
+      // Beneath a gig or a chat opened from it, it stays: that one closes, below.
+      if (s.showEditProfile && topOf(nav.now()).detail?.id === 'profile') {
         setShowEditProfile(false);
         return true;
       }
@@ -4415,6 +4423,7 @@ export default function AuthenticatedApp() {
         proposeRehearsal: showProposeRehearsalModal,
         newChat: showNewChat,
         toPractise: toPractiseOpen,
+        bandFiles: !!bandFiles,
       }),
       // Bands still loading: which band's gig is not known yet (cold launch).
       loading: eventsLoading || bandsLoading,
@@ -4428,7 +4437,7 @@ export default function AuthenticatedApp() {
     // Not the user's: Back from Home never stops at it.
     nav.inFront(() => handleEventCardClick(next), { own: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError, nav.top.detail]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, bandFiles, eventLoadError, nav.top.detail]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not
@@ -5801,7 +5810,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={nav.top.detail?.key} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -6769,7 +6778,7 @@ export default function AuthenticatedApp() {
       <LeadingCompanionSlot />
       <MiniPlayer />
       <LyricsViewer />
-      <SongSuggestionsView frontKey={nav.top.detail?.key} pageInFrontRef={suggestionsInFrontRef} />
+      <SongSuggestionsView frontKey={frontKey} pageInFrontRef={suggestionsInFrontRef} />
       <ToPractisePage />
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
       <BandFilesPage />

@@ -35,6 +35,7 @@ import {
   type SuggestionStatus,
 } from '@/lib/songSuggestions';
 import {
+  type SuggestionsScreen,
   closeSongSuggestions,
   countSongSuggestions,
   getSongSuggestion,
@@ -65,7 +66,7 @@ const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
  * page beside the repertoire on the open Duo and iPad. Mounted once
  * (AuthenticatedApp), opened with openSongSuggestions().
  */
-export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null; /** Kept true while this page is what the user sees. */ pageInFrontRef?: React.MutableRefObject<boolean> }> = ({ frontKey, pageInFrontRef }) => {
+export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null; /** What this page shows while it is what the user sees, else false. */ pageInFrontRef?: React.MutableRefObject<false | SuggestionsScreen> }> = ({ frontKey, pageInFrontRef }) => {
   const t = useT();
   const screen = useSongSuggestionsScreen();
   const { selectedBand, isAdmin } = useBand();
@@ -73,7 +74,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const bandId = selectedBand?.id;
   const open = !!screen && !!bandId;
   const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
-  usePageInFront(pageInFrontRef, shownNow);
+  usePageInFront(pageInFrontRef, shownNow && !!screen && screen);
 
   const [tab, setTab] = React.useState<Tab>('pending');
   const [songs, setSongs] = React.useState<Record<string, SongRow>>({});
