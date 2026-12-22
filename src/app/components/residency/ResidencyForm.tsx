@@ -235,7 +235,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       fee: isAdmin ? amount(fees[id]) : null,
     }));
     // 260: the same request on a retry (a lost answer), so the nights are made once.
-    const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup])));
+    const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup]))).catch((e: Error) => ({ data: null, error: e }));
     if (err || !data) {
       setSaving(false);
       onSaving?.(false);
