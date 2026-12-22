@@ -406,12 +406,14 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     if (exact && timeline.source === 'chart') {
       const pickup = occ.end > occ.secEnd + 1e-9;
       for (const e of events) {
+        // Two chords on one beat: the first has no time of its own, and NEXT must not count down to it.
+        if (e.tick >= e.end - 1e-9) continue;
         const name = nameOf(e.chord);
         const lit = sync.chart
           .filter((c) => c.tick < e.end - 1e-9 && c.end > e.tick + 1e-9)
           .map((c) => ({ tick: Math.max(c.tick, e.tick), end: Math.min(c.end, e.end), on: nameOf(c.chord) === name }));
         if (!pickup && !lit[0]?.on) {
-          sync.lyric.push(...(e.tick < e.end - 1e-9 ? [e] : []));
+          sync.lyric.push(e);
           continue;
         }
         let run: ChordEvent | null = null;

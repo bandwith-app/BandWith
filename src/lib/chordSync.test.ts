@@ -722,6 +722,18 @@ describe('a synced line sung across a section boundary', () => {
     expect(at('[F]Oh the last train')).toEqual([['F', 20, 24]]);
   });
 
+  it('NEXT never counts down to a chord with no time of its own', () => {
+    // The words are headed as the section that ends, so they stay in its last beat: G and C both land on it.
+    const c = song([{ label: 'Chorus', bars: bars('C', 'C', 'C', 'G') }, { label: 'Chorus 2', bars: bars('C', 'F', 'Am', 'G') }]);
+    const { timeline, sync } = built(c, '# Chorus\n[G]The [C]last train\n[Am]Hold on', [15, 24]);
+    expect(sync.lyric.filter((e) => e.end <= e.tick)).toEqual([]);
+    const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 0 });
+    // Beat 8: the next chord is the one that lights on beat 15.
+    const next = chordFrame(sync.lyric, sync, playheadAt(timeline, head, 8 * 500), { anticipation: 0 }).next;
+    expect(next).toMatchObject({ chord: 'C', beatsLeft: 7 });
+    expect(chordFrame(sync.lyric, sync, playheadAt(timeline, head, 15 * 500 + 100), { anticipation: 0 }).now?.chord).toBe('C');
+  });
+
   it('with no chart too: a synced pickup line keeps its whole length', () => {
     const words = '# Verse\n[C]Down on Canal\n# Chorus\n[G]Hold [C]on\n[F]Hold on';
     // The chorus starts on bar 5 (tick 16), its first line a beat before; the next one on bar 7.
