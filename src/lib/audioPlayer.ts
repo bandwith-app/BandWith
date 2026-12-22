@@ -5,6 +5,7 @@ import { savedAudioUrl } from './regiaAudio';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
+import { onDeviceAccountLeaves } from './deviceAccount';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
@@ -62,6 +63,9 @@ let audio: HTMLAudioElement | null = null;
 /** The recording stopped to wait for data, at this time (null: it isn't waiting). */
 let waiting: { at: number } | null = null;
 let loadToken = 0;
+/** Its file isn't in the element yet; `held`: paused meanwhile, it waits when it comes. */
+let fetching = false;
+let held = false;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
@@ -191,6 +195,8 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   }
   dropCopy();
   waiting = null;
+  fetching = true;
+  held = false;
   set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
@@ -228,6 +234,8 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
 
 async function start(a: HTMLAudioElement, url: string, token: number): Promise<void> {
   a.src = url;
+  fetching = false;
+  if (held) return;
   try {
     await a.play();
   } catch (err) {
@@ -241,7 +249,13 @@ export function togglePlay(): void {
   const a = audio;
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
-  if (a.paused) void a.play().catch(() => set({ status: 'paused' }));
+  if (held) {
+    held = false;
+    if (fetching) return set({ status: 'loading' });
+  }
+  const token = loadToken;
+  // Refused: paused. Its file can't play: the error stays. Another song since: not its answer.
+  if (a.paused) void a.play().catch(() => token === loadToken && state.status !== 'error' && set({ status: 'paused' }));
   else a.pause();
 }
 
@@ -281,6 +295,16 @@ export function pausePlayer(): void {
   if (state.status === 'playing') set({ status: 'paused' });
 }
 
+/** Pause from the system's controls: a recording still on its way stays paused when it comes. */
+export function holdPlayer(): void {
+  if (state.status === 'playing') togglePlay();
+  else if (state.status === 'loading') {
+    held = true;
+    audio?.pause();
+    set({ status: 'paused' });
+  }
+}
+
 /**
  * Stop (case 47, 12-20): back to the start, paused, and the player stays
  * with its song (Play starts it again from 0:00). Closing it is stopPlayer.
@@ -299,6 +323,13 @@ export function rewindPlayer(): void {
   }
   waiting = null;
   set({ status: state.status === 'error' ? 'error' : 'paused', position: 0 });
+}
+
+/** The recording loaded, from its start (Practice a setlist: the same song again, or one left paused in the player). */
+export function restartPlayer(): void {
+  if (!state.track || state.status === 'loading' || state.status === 'error') return;
+  seekTo(0);
+  if (audio?.paused) togglePlay();
 }
 
 const endedListeners = new Set<(trackId: string) => void>();
@@ -328,8 +359,23 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const getState = () => state;
+/** Every change of the player, for code outside React (practiceSession, mediaControls). */
+export const onPlayerChange = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+// Its account left the device: the next one never hears it, nor finds it in the system's controls.
+onDeviceAccountLeaves(() => {
+  if (state.track) stopPlayer();
+});
 
 export const usePlayer = (): PlayerState => useSyncExternalStore(subscribe, getState, getState);
+
+/** Only what it is doing: a big page doesn't draw again with every tick of the song. */
+const getStatus = () => state.status;
+export const usePlayerStatus = (): PlayerState['status'] => useSyncExternalStore(subscribe, getStatus, getStatus);
 
 /** The player now, outside React (Practice a setlist: is this song's recording already loaded?). */
 export const playerState = (): PlayerState => state;

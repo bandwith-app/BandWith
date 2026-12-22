@@ -8,14 +8,24 @@
  * itself. The songs, the place and the setlist's name live here; the reader
  * shows the song LyricsDoc gives it.
  *
+ * The lyrics may be closed while a setlist plays (owner, 12-22, on a
+ * computer): the setlist goes on by itself, from the mini player and from
+ * the system's own media controls (mediaControls.ts), and the reader never
+ * opens again over what the person is doing. A song with no recording has
+ * nothing to play then: Previous, Next and the end of a song pass over it.
+ * One whose recording can't play here (a Drive link in a browser, no internet) is passed over too
+ * when the setlist came to it by itself; chosen in the mini player, it says why. When none further on
+ * plays either (the signal is gone), it waits on the first that failed, for Resume.
+ * With the reader open both are practiced at their BPM, as before.
+ *
  * Every Practice also carries the song's score (case 46), its YouTube video
  * (49) and Spotify track (50), so the reader can show them.
  */
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
-import { onPlayerEnded, playTrack, playerState, stopPlayer } from './audioPlayer';
+import { onPlayerChange, onPlayerEnded, playTrack, playerState, restartPlayer, stopPlayer, togglePlay } from './audioPlayer';
 import { asSongChart, type SongChart } from './ireal';
-import { currentLyricsDoc, openLyrics, type LyricsDoc } from './lyrics';
+import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
 
@@ -49,7 +59,11 @@ export interface PracticeSession {
   index: number;
   /** The setlist's name (null: one song). */
   name: string | null;
+  /** The setlist practiced (its page shows it is running). */
+  setlistId?: string | null;
   view?: SongView;
+  /** Its last song was played to the end. */
+  done?: boolean;
 }
 
 let session: PracticeSession | null = null;
@@ -95,34 +109,127 @@ export function practiceDocOf(
   };
 }
 
-let unsubscribeEnded: (() => void) | null = null;
-/** A setlist's song played to its end: the next one opens and starts by itself. */
-function listenForTheEnd() {
-  if (unsubscribeEnded) return;
-  unsubscribeEnded = onPlayerEnded((trackId) => {
-    const doc = currentLyricsDoc();
-    if (!session || !doc?.queue || doc.songId !== trackId || session.songs[session.index]?.id !== trackId) return;
-    practiceStep(1, { auto: true });
-  });
+/** The reader is open on the setlist's song now (closed, or on another song: the setlist goes on without it). */
+export const readerOnSession = (s: PracticeSession | null = session, doc: LyricsDoc | null = currentLyricsDoc()): boolean =>
+  !!s && !!doc?.songId && doc.songId === s.songs[s.index]?.id && (!!doc.queue || s.songs.length < 2);
+
+/** The song `delta` away: any song with the reader open, the nearest one with a recording without it. */
+function songAt(s: PracticeSession, delta: 1 | -1, reader: boolean): number | null {
+  for (let i = s.index + delta; i >= 0 && i < s.songs.length; i += delta) if (reader || s.songs[i].audio_url) return i;
+  return null;
 }
 
-function show(opts: { chart?: SongChart | null; auto?: boolean; offline?: boolean; play?: ((song: PracticeSongRow) => void) | null } = {}) {
+/** Which way a setlist can move now (null: one song, or nothing practiced). */
+export function practiceSides(s: PracticeSession | null = session, doc: LyricsDoc | null = currentLyricsDoc()): { previous: boolean; next: boolean } | null {
+  if (!s?.name || s.songs.length < 2) return null;
+  const reader = readerOnSession(s, doc);
+  return { previous: songAt(s, -1, reader) !== null, next: songAt(s, 1, reader) !== null };
+}
+
+/** The setlist is changing song: the one before, pausing on its way out, is not another song being played. */
+let moving = false;
+/** Which way to go on from a recording that can't play (null: chosen by hand in the app, it stays). */
+let byItself: 1 | -1 | null = null;
+/** The first of the recordings failing in a row. */
+let failedFrom: number | null = null;
+/** Gone back to that one, no other plays: if it starts and fails again it stays there (else round and round, nobody there). */
+let retried = false;
+/** The player before its last change: a recording paused, then failing, starts nothing. */
+let wasPaused = false;
+let unsubscribe: (() => void)[] = [];
+/** While a setlist is practiced: its songs' ends, the player closed or given another song, the reader closed. */
+function listen() {
+  if (unsubscribe.length) return;
+  unsubscribe = [
+    // A song played to its end: the next one starts by itself.
+    onPlayerEnded((trackId) => {
+      if (session?.name && session.songs[session.index]?.id === trackId) practiceStep(1, { auto: true });
+    }),
+    onPlayerChange(() => {
+      const { track, status } = playerState();
+      const paused = wasPaused;
+      wasPaused = status === 'paused' || (status === 'error' && paused);
+      if (status === 'playing') {
+        // It plays: if it fails later, the setlist goes on forward.
+        if (!retried) byItself = 1;
+        failedFrom = null;
+      } else if (status === 'error' && readerOnSession()) failedFrom = null;
+      if (!session?.name || moving) return;
+      const song = session.songs[session.index];
+      // Another song was played, or the player closed (its X, the system's stop, Stage's own audio): the setlist ends.
+      if (track ? track.id !== song?.id : !!song?.audio_url) leave();
+      else if (session.done && status === 'playing') {
+        session = { ...session, done: false };
+        emit();
+      } else if (status === 'error' && !paused && byItself && !readerOnSession()) {
+        // Nobody is there to press Next: a recording that can't play doesn't stop the setlist.
+        passOver(byItself);
+      }
+    }),
+    onLyricsChange(() => {
+      // The lyrics closed on a song with no recording, and no other song has one: nothing is left to play.
+      if (session?.name && !readerOnSession() && !session.songs.some((s) => s.audio_url)) endPractice();
+    }),
+  ];
+}
+
+/** The song's recording can't play: on to the next that does; none does: back to the first that failed. */
+function passOver(delta: 1 | -1) {
   if (!session) return;
-  const { songs, index, name, view } = session;
+  const first = failedFrom ?? session.index;
+  if (songAt(session, delta, false) !== null) {
+    failedFrom = first;
+    practiceStep(delta, { auto: true });
+    return;
+  }
+  failedFrom = null;
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (first === session.index) {
+    // The last song, and only its own file is at fault: the setlist was played to its end.
+    if (delta > 0 && online) practiceStep(1, { auto: true });
+    return;
+  }
+  byItself = null;
+  retried = true;
+  session = { ...session, index: first, done: false };
+  emit();
+  show({ reader: false });
+}
+
+function show(
+  opts: { chart?: SongChart | null; auto?: boolean; offline?: boolean; play?: ((song: PracticeSongRow) => void) | null; reader?: boolean } = {},
+) {
+  if (!session) return;
+  const { songs, index, name } = session;
   const song = songs[index];
   if (!song) return;
   const p = playerState();
-  if (song.audio_url) {
-    // Its recording, not another file of it still in the player (replaced since it was loaded).
-    const loaded = opts.play === null || (p.track?.id === song.id && (p.ref ?? song.audio_url) === song.audio_url && p.status !== 'error');
-    if (!loaded) {
-      if (opts.play) opts.play(song);
-      else void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url);
+  moving = true;
+  try {
+    if (song.audio_url) {
+      // Its recording, not another file of it still in the player (replaced since it was loaded).
+      const loaded = opts.play === null || (p.track?.id === song.id && (p.ref ?? song.audio_url) === song.audio_url && p.status !== 'error');
+      if (!loaded) {
+        if (opts.play) opts.play(song);
+        else playSong(song);
+      } else if (name) restartPlayer();
+    } else if (name && p.track && p.track.id !== song.id) {
+      // The setlist moved on to a song with no recording: the one before doesn't stay in the player.
+      stopPlayer();
     }
-  } else if (name && p.track && p.track.id !== song.id) {
-    // The setlist moved on to a song with no recording: the one before doesn't stay in the player.
-    stopPlayer();
+  } finally {
+    moving = false;
   }
+  if (opts.reader !== false) openReader(opts);
+}
+
+const playSong = (song: PracticeSongRow) =>
+  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url!);
+
+function openReader(opts: { chart?: SongChart | null; auto?: boolean; offline?: boolean } = {}) {
+  const song = session?.songs[session.index];
+  if (!session || !song) return;
+  const { songs, index, name, view } = session;
   const queue = name && songs.length > 1 ? { index, total: songs.length, name, next: songs[index + 1]?.title ?? null } : null;
   openLyrics(practiceDocOf(song, { view, chart: opts.chart, queue, autoStart: opts.auto, offline: opts.offline }));
 }
@@ -137,6 +244,7 @@ export function startPractice(
   index = 0,
   opts: {
     name?: string | null;
+    setlistId?: string | null;
     view?: SongView;
     chart?: SongChart | null;
     offline?: boolean;
@@ -145,21 +253,88 @@ export function startPractice(
   } = {},
 ): void {
   if (!songs.length) return;
-  session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, view: opts.view };
-  if (session.name) listenForTheEnd();
+  byItself = null;
+  failedFrom = null;
+  retried = false;
+  session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
+  if (session.name) listen();
   emit();
   show({ chart: opts.chart, offline: opts.offline, play: opts.play });
 }
 
-/** The setlist's previous or next song (`auto`: the one before ended; it starts by itself). */
+/**
+ * The setlist's previous or next song (`auto`: the one before ended; it starts
+ * by itself). The reader follows when it is open on the setlist; closed, it
+ * stays closed.
+ */
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean } = {}): boolean {
   if (!session) return false;
-  const next = session.index + delta;
-  if (next < 0 || next >= session.songs.length) return false;
-  session = { ...session, index: next };
+  const reader = !session.name || readerOnSession();
+  const next = songAt(session, delta, reader);
+  if (next === null) {
+    if (opts.auto && delta > 0 && session.name && !session.done) {
+      session = { ...session, done: true };
+      emit();
+    }
+    return false;
+  }
+  byItself = opts.auto ? delta : null;
+  if (!opts.auto) failedFrom = null;
+  retried = false;
+  session = { ...session, index: next, done: false };
   emit();
-  show({ auto: opts.auto });
+  show({ auto: opts.auto, reader });
   return true;
+}
+
+/**
+ * The setlist practiced was changed and saved: it goes on in the new order, from the song it is on.
+ * A song taken out while it plays: the setlist stays as it was started.
+ */
+export function updatePractice(setlistId: string, songs: PracticeSongRow[], name: string): void {
+  const s = session;
+  if (!s?.name || s.setlistId !== setlistId) return;
+  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null])]);
+  if (key(songs, name) === key(s.songs, s.name)) return;
+  const now = s.songs[s.index]?.id;
+  const at = songs.map((x, i) => (x.id === now ? i : -1)).filter((i) => i >= 0);
+  if (!at.length) return;
+  // In the setlist more than once: the one nearest to where it was.
+  const index = at.reduce((a, b) => (Math.abs(b - s.index) < Math.abs(a - s.index) ? b : a));
+  failedFrom = null;
+  session = { ...s, songs, name, index };
+  emit();
+}
+
+/** The setlist's song in the reader again (the mini player's Lyrics): the music goes on. */
+export const openPracticeReader = (): void => openReader();
+
+/** Resume on the setlist's page: the recording plays on; one that failed is tried again; none: its song opens in the reader. */
+export function resumePractice(): void {
+  const song = session?.songs[session.index];
+  if (!song) return;
+  if (!song.audio_url) openReader();
+  else if (playerState().track?.id !== song.id || playerState().status === 'error') {
+    // Failed, or given a recording since the setlist stopped on it.
+    byItself = null;
+    retried = false;
+    playSong(song);
+  }
+  else togglePlay();
+}
+
+/** The session is over: the reader, if open on it, keeps its song on its own. */
+function leave() {
+  const doc = readerOnSession() ? currentLyricsDoc() : null;
+  session = null;
+  emit();
+  if (doc) openLyrics({ ...doc, queue: null, autoStart: false });
+}
+
+/** Close the player: the setlist practiced ends with it. */
+export function endPractice(): void {
+  leave();
+  stopPlayer();
 }
 
 const subscribe = (l: () => void) => {
@@ -167,12 +342,20 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const get = () => session;
+/** The session now, and its changes, outside React (mediaControls). */
+export const practiceSession = get;
+export const onPracticeChange = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 export const usePracticeSession = (): PracticeSession | null => useSyncExternalStore(subscribe, get, get);
 
 /** Test hook. */
 export const __resetPracticeSession = () => {
   session = null;
-  unsubscribeEnded?.();
-  unsubscribeEnded = null;
+  unsubscribe.forEach((off) => off());
+  unsubscribe = [];
   emit();
 };

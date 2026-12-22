@@ -144,6 +144,8 @@ export const DEVICE_PROJECTS: DeviceProject[] = [
     },
   },
   { name: 'duo-open', full: false, use: { ...duo(669, 951, { posture: 'open-flat', regions: DUO_OPEN }), profileId: 'duo-open' } },
+  // The app in a computer's browser (owner, 12-22: Practice setlist's faults were only seen there). Runs only the tests tagged @desktop.
+  { name: 'desktop', full: false, use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, screen: { width: 1440, height: 900 }, defaultBrowserType: 'chromium', profileId: 'desktop' } },
 ];
 
 /**

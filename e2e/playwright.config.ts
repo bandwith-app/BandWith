@@ -44,11 +44,12 @@ export default defineConfig({
   // Tags: @smoke runs everywhere; @laptop only on the Duo in Laptop pose
   // (fold checks); @duo-book only on the Duo in book posture (lifecycle
   // model paths that need its two panes); @phone-portrait-only (lifecycle
-  // model paths) only on phone-portrait; untagged tests are the full flow set.
+  // model paths) only on phone-portrait; @desktop also on a computer (the only
+  // ones there); untagged tests are the full flow set.
   projects: DEVICE_PROJECTS.map((p) => ({
     name: p.name,
     use: p.use,
-    grep: p.full ? undefined : p.name === 'duo-laptop' ? /@smoke|@laptop/ : p.name === 'duo-book' ? /@smoke|@duo-book/ : /@smoke/,
+    grep: p.full ? undefined : p.name === 'duo-laptop' ? /@smoke|@laptop/ : p.name === 'duo-book' ? /@smoke|@duo-book/ : p.name === 'desktop' ? /@desktop/ : /@smoke/,
     grepInvert: p.full ? (p.name === 'phone-portrait' ? /@laptop|@duo-book/ : /@laptop|@duo-book|@phone-portrait-only/) : undefined,
   })),
   webServer: {

@@ -655,6 +655,37 @@
   height: max(0px, calc(var(--bw-mini-player-clear, 0px) - var(--bw-end-below, 0px)));
 }
 
+/* A setlist's page in Laptop pose: its bar already rests above the Deck bar (the page keeps that
+   room), and above the player too, which sat on its button (owner, 12-22). */
+:root[data-bw-mini-player][data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-setlist-bar {
+  padding-bottom: max(calc(var(--safe-bottom, 0px) + 16px), calc(var(--bw-mini-player-clear, 0px) - var(--content-bottom-clearance, 0px))) !important;
+}
+
+/* A setlist practiced from the mini player, on a low screen held sideways: one row, not two
+   (it took a third of the page). */
+@media (max-height: 500px) and (min-width: 600px) {
+  .bw-mini-player[data-setlist] {
+    max-width: 620px;
+  }
+  .bw-mini-player[data-setlist] .bw-mini-rows {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .bw-mini-player[data-setlist] .bw-mini-head {
+    display: contents;
+  }
+  .bw-mini-player[data-setlist] .bw-mini-transport {
+    order: 1;
+  }
+  .bw-mini-player[data-setlist] .bw-mini-transport > span {
+    flex: none;
+  }
+  .bw-mini-player[data-setlist] .bw-mini-end {
+    order: 2;
+  }
+}
+
 /* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its
    head (title, chips, tabs) holds the Display and stays, with the tabs
    resting just above the hinge; the words, notes and the pinned Practise bar

@@ -18,8 +18,9 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) })
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
-const practice = vi.hoisted(() => ({ start: vi.fn() }));
-vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start }));
+const practice = vi.hoisted(() => ({ start: vi.fn(), resume: vi.fn(), update: vi.fn(), toggle: vi.fn(), session: null as null | object, status: 'idle' }));
+vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
+vi.mock('@/lib/audioPlayer', () => ({ playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
 
 const songs = [
   { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245, status: 'ready', genre: null },
@@ -67,6 +68,10 @@ vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => {
   cleanup();
   practice.start.mockClear();
+  practice.resume.mockClear();
+  practice.toggle.mockClear();
+  practice.session = null;
+  practice.status = 'idle';
 });
 
 const open = async () => {
@@ -98,6 +103,53 @@ describe('51 an opened setlist reads first, Practice setlist for everyone', () =
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(await screen.findByDisplayValue('Rooftop set')).toBeTruthy();
     expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
+  });
+});
+
+// Owner, 12-22: with the setlist playing its page still said "Practice setlist", as if nothing had started.
+describe('the setlist being practiced', () => {
+  const session = (over: object = {}) => ({ songs: [songs[1], songs[0], songs[2]], index: 1, name: 'Rooftop set', setlistId: 'sl-1', ...over });
+  const show = async () => {
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByText('Rooftop set'));
+    await screen.findByText('3 songs · 12 min');
+  };
+
+  it('its button pauses it and its song is marked', async () => {
+    practice.session = session();
+    practice.status = 'playing';
+    await show();
+    expect(screen.queryByRole('button', { name: 'Practice setlist' })).toBeNull();
+    expect(screen.getByTestId('practiced-row').parentElement?.textContent).toContain('Superstition');
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(practice.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('the page open on it hands over its songs and name, as last saved', async () => {
+    practice.session = session({ name: 'Old name' });
+    await show();
+    expect(practice.update).toHaveBeenLastCalledWith('sl-1', expect.arrayContaining([expect.objectContaining({ id: 's2' })]), 'Rooftop set');
+  });
+
+  it('paused: its button resumes it', async () => {
+    practice.session = session();
+    practice.status = 'paused';
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(practice.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['another setlist', { setlistId: 'sl-2' }],
+    ['this one, played to its end', { done: true }],
+  ])('%s: Practice setlist starts it, no song marked', async (_, over) => {
+    practice.session = session(over);
+    practice.status = 'playing';
+    await show();
+    expect(screen.queryByTestId('practiced-row')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice setlist' }));
+    expect(practice.start.mock.calls[0][2]).toMatchObject({ setlistId: 'sl-1' });
   });
 });
 

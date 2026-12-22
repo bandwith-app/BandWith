@@ -1003,6 +1003,8 @@ const dict: Dictionary = {
   "Next song": "Próxima música",
   "Song {index} of {count}": "Música {index} de {count}",
   "{time} left": "faltam {time}",
+  "No recording": "Sem gravação",
+  "Practicing now": "Ensaiando agora",
   "Now playing": "Tocando agora",
   "Song controls": "Controles da música",
 
