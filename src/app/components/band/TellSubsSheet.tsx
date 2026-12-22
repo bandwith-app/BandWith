@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, latestSubEmails, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, gigSavedAt, latestSubEmails, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -97,7 +97,13 @@ export async function changeByEmail(
 ): Promise<{ tell: SubToTell[]; emailed: SubToTell[] }> {
   const ask = subs.filter((s) => EMAIL_RE.test(String(s.deputy.email ?? '').trim()));
   if (ask.length === 0) return { tell: subs, emailed: [] };
-  const rows = await latestSubEmails(ask.map((s) => s.request.id), ['changed']);
+  const eventId = ask[0].request.event_id;
+  // The email's time is the server's, so the save's is too: this device's clock may be wrong.
+  const [rows, savedAt] = await Promise.all([
+    latestSubEmails(ask.map((s) => s.request.id), ['changed']),
+    eventId ? gigSavedAt(eventId) : null,
+  ]);
+  const at = savedAt ?? now;
   // Unread: they are listed, with no word about an email.
   if (!rows) return { tell: subs, emailed: [] };
   // A new address alone is told only to a sub who said yes.
@@ -111,7 +117,7 @@ export async function changeByEmail(
       continue;
     }
     const row = rows.get(s.request.id);
-    const ours = !!row?.emailed && now - Date.parse(row.at) < CHANGE_EMAIL_MS && !(addressOnly && s.request.status !== 'available');
+    const ours = !!row?.emailed && at - Date.parse(row.at) < CHANGE_EMAIL_MS && !(addressOnly && s.request.status !== 'available');
     if (ours) emailed.push(s);
     else tell.push({ ...s, notEmailed: true });
   }

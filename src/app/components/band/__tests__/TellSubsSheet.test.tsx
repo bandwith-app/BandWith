@@ -8,10 +8,12 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 
 const list = vi.fn();
 const results = vi.fn();
+const serverSavedAt = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
   latestSubEmails: (...a: unknown[]) => results(...a),
+  gigSavedAt: (...a: unknown[]) => serverSavedAt(...a),
 }));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
@@ -32,6 +34,7 @@ const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTit
 beforeEach(() => {
   list.mockReset().mockResolvedValue({ data: [sam, luca, ivo], error: null });
   results.mockReset().mockResolvedValue(new Map());
+  serverSavedAt.mockReset().mockResolvedValue(null);
   opened.urls.length = 0;
 });
 
@@ -170,6 +173,18 @@ describe('298: a changed gig, and the subs our email already tells', () => {
   it('an email of an earlier change does not count for this one', async () => {
     results.mockResolvedValue(new Map([['r3', { at: ago(60), emailed: true }]]));
     expect((await changeByEmail([ivoToTell()], time, NOW)).tell.map((s) => s.notEmailed)).toEqual([true]);
+  });
+
+  it('the phone’s clock is wrong: the email is set against the server’s own time of the save', async () => {
+    const saved = Date.parse(ago(0));
+    serverSavedAt.mockResolvedValue(saved);
+    for (const phone of [NOW + 3 * 3600_000, NOW - 3 * 3600_000]) {
+      results.mockResolvedValue(new Map([['r3', { at: ago(0), emailed: true }]]));
+      expect((await changeByEmail([ivoToTell()], time, phone)).tell, 'this save’s email').toEqual([]);
+      results.mockResolvedValue(new Map([['r3', { at: ago(60), emailed: true }]]));
+      expect((await changeByEmail([ivoToTell()], time, phone)).tell, 'an hour old: another change’s').toHaveLength(1);
+    }
+    expect(serverSavedAt).toHaveBeenCalledWith('e1');
   });
 
   it('only the address changed: the server emails a yes, not one still asked', async () => {
