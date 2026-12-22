@@ -165,7 +165,7 @@ async function openNextNight(app: App, profile: string): Promise<void> {
     await app.page.getByTestId('residency-screen').getByTestId('residency-night').filter({ hasText: 'Nov 20' }).getByRole('button').first().click();
   }
   await app.settle();
-  await expect(eventDetail(app)).toContainText(/Nov(ember)? 20/i);
+  await expect(eventDetail(app).getByRole('img', { name: /Nov 20/i }).first()).toBeAttached();
 }
 
 test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones @smoke', async ({ app }, info) => {
