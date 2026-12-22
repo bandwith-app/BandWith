@@ -44,9 +44,10 @@ CREATE TABLE public.events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
   event_date date, date date, start_time time, end_time time, "time" time, load_in_time time, soundcheck_time time,
   venue text, venue_name text, venue_address text, venue_city text, quote_id uuid, currency text,
-  notes text, series_id uuid, is_recurring boolean DEFAULT false);
+  notes text, series_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb);
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, preferred_language text);
-CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, status text);
+CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, status text, responded_at timestamptz);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, is_active boolean);
 CREATE TABLE public.quotes (id uuid PRIMARY KEY, converted_to_event_id uuid);
 CREATE TABLE public.event_date_holds (event_id uuid PRIMARY KEY, band_id uuid, announced_at timestamptz, released_at timestamptz,
   release_reason text, confirmed_once_at timestamptz);
@@ -98,6 +99,22 @@ CREATE FUNCTION public.bw_sub_email_back_on(p_request uuid, p_changes text[] DEF
 CREATE FUNCTION public.bw_sub_email_stop_gig(uuid, text) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
 CREATE FUNCTION public.bw_sub_email_drop_waiting(uuid) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
 CREATE FUNCTION public.bw_sub_email_undo_add(uuid, jsonb) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+`);
+
+// What 290's "back on another day" needs (182, 250, 258, 298), here only for its guard and the
+// gigs put back as they were: every_change_told_once runs it with the real ones.
+await db.exec(`
+CREATE FUNCTION public.bw_event_status_cancelled(p_status text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
+  SELECT coalesce(lower(btrim(p_status)) IN ('cancelled', 'canceled'), false) $f$;
+CREATE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$ SELECT p_start $f$;
+CREATE FUNCTION public.bw_series_lang(p_user uuid) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT 'en' $f$;
+CREATE FUNCTION public.bw_series_date(p_date date, p_lang text) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT p_date::text $f$;
+CREATE FUNCTION public.bw_trg_event_reask() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RETURN NULL; END $f$;
+CREATE FUNCTION public.bw_reask_skips(p_band uuid, p_status text, p_type text, p_quote uuid) RETURNS boolean LANGUAGE sql AS $f$
+  SELECT p_band IS NULL OR lower(btrim(coalesce(p_status, ''))) IN ('draft', 'cancelled', 'canceled', 'completed') $f$;
+CREATE FUNCTION public.bw_b8_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb) RETURNS text LANGUAGE sql AS $f$ SELECT p_key $f$;
+CREATE FUNCTION public.bw_b8_change_words(p_changes jsonb, p_lang text) RETURNS text LANGUAGE sql AS $f$ SELECT p_changes::text $f$;
+CREATE FUNCTION public.bw_b8_time(p_t time, p_lang text) RETURNS text LANGUAGE sql AS $f$ SELECT p_t::text $f$;
 `);
 
 // The functions as they are live before 290 (178's and 298's), and their triggers (046, 086).

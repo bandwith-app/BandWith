@@ -18,14 +18,37 @@
 -- back_on); one already past, put back, tells nobody. Its subs hear it from 298's bw_trg_deputy_gig_changed: a new
 -- request or their recap with an account, an email without one.
 --
+-- Put back on another day (audit of #760): cancel, move the date, put it back
+-- is how a band postpones a gig. The answers were for the old date, and 258
+-- asks nobody while the gig is off, so everyone stayed "Going" on a date they
+-- never saw. Now:
+--   * event_off_dates keeps the gig as it was when it was called off, from its
+--     first change while it is off (private: no grant, no policy);
+--   * back on with another day or start, everyone on the lineup is asked for
+--     the new date, with the old one next to it ("(it was Fri, Jan 8, 8 PM)");
+--     who had said no is told; the others (the admins who don't play) hear it
+--     is back on with both dates. A sub with an account who had said yes or
+--     maybe hears both dates and "Still OK?"; one without gets 298's email;
+--   * back on the same day but with another place or load-in: "Gig back on"
+--     names what is new;
+--   * someone put on the lineup while it was off (nobody is invited to a gig
+--     that is off) is asked now;
+--   * while it is off, a change tells nobody.
+-- A day already past, a quote, a draft or a personal event asks nobody, as in 258.
+--
 -- Goes AFTER 298. Re-creates 178's bw_trg_event_changed and 298's
--- bw_trg_deputy_gig_changed (its whole body, one condition changed) with the
+-- bw_trg_deputy_gig_changed (their whole bodies, a few lines changed) with the
 -- same signatures, SECURITY DEFINER and search_path; their triggers are left
--- as they are. New helper bw_event_over (no grant to anyone: the triggers call
--- it). No table, column, policy or row is changed; no grant changes.
--- Needs 178 (bw_trg_event_changed, bw_event_quote_private), 216
--- (bw_band_time_zone) and 298 (bw_trg_deputy_gig_changed, bw_sub_email_back_on,
--- bw_sub_email_stop_gig).
+-- as they are. 258's trigger bw_event_00_reask is made again with a WHEN (not
+-- for a gig that was off: bw_event_00_back_on asks then). New helpers with no
+-- grant to anyone, and one new table. No existing column, policy or row is
+-- changed; no grant changes.
+-- Needs 178 (bw_trg_event_changed, bw_event_quote_private), 182
+-- (bw_event_status_cancelled, bw_calendar_next_occurrence), 216
+-- (bw_band_time_zone), 250 (bw_series_lang, bw_series_date,
+-- gig_series_bulk_marks), 258 (bw_trg_event_reask, bw_reask_skips) and 298
+-- (bw_trg_deputy_gig_changed, bw_sub_email_back_on, bw_sub_email_stop_gig,
+-- bw_b8_text, bw_b8_change_words, bw_b8_time).
 -- ============================================================================
 BEGIN;
 
@@ -39,6 +62,18 @@ BEGIN
      OR to_regprocedure('public.bw_sub_email_back_on(uuid, text[])') IS NULL
      OR to_regprocedure('public.bw_sub_email_stop_gig(uuid, text)') IS NULL THEN
     RAISE EXCEPTION '290 needs 178 (bw_trg_event_changed, bw_event_quote_private), 216 (bw_band_time_zone), 086 (bw_deputy_notify) and 298 (bw_trg_deputy_gig_changed, bw_sub_email_back_on)';
+  END IF;
+  IF to_regprocedure('public.bw_event_status_cancelled(text)') IS NULL
+     OR to_regprocedure('public.bw_calendar_next_occurrence(jsonb, date, date)') IS NULL
+     OR to_regprocedure('public.bw_series_lang(uuid)') IS NULL
+     OR to_regprocedure('public.bw_series_date(date, text)') IS NULL
+     OR to_regclass('public.gig_series_bulk_marks') IS NULL
+     OR to_regprocedure('public.bw_trg_event_reask()') IS NULL
+     OR to_regprocedure('public.bw_reask_skips(uuid, text, text, uuid)') IS NULL
+     OR to_regprocedure('public.bw_b8_text(text, text, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_b8_change_words(jsonb, text)') IS NULL
+     OR to_regprocedure('public.bw_b8_time(time, text)') IS NULL THEN
+    RAISE EXCEPTION '290 needs 182 (bw_event_status_cancelled, bw_calendar_next_occurrence), 250 (bw_series_lang, bw_series_date, gig_series_bulk_marks), 258 (bw_trg_event_reask, bw_reask_skips) and 298 (bw_b8_text, bw_b8_change_words, bw_b8_time)';
   END IF;
 END;
 $guard$;
@@ -60,6 +95,365 @@ AS $f$
                  ELSE (p_day + 1)::timestamp END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_event_over(uuid, date, time, time) FROM PUBLIC, anon, authenticated;
+
+-- ── Put back on another day (audit of #760) ─────────────────────────────────
+-- The gig as it was when it was called off: what the answers were for.
+-- Written at its first change while it is off, gone when it is back on.
+CREATE TABLE IF NOT EXISTS public.event_off_dates (
+  event_id uuid PRIMARY KEY REFERENCES public.events(id) ON DELETE CASCADE,
+  was jsonb NOT NULL,
+  noted_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.event_off_dates IS 'A cancelled event as it was when it was called off (290): written at its first change while it is off, read and deleted when it is back on. Triggers only.';
+ALTER TABLE public.event_off_dates ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.event_off_dates FROM PUBLIC, anon, authenticated;
+
+-- What a member reads of an event's when and where.
+CREATE OR REPLACE FUNCTION public.bw_event_when_where(e public.events)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT jsonb_build_object(
+    'day', coalesce(e.event_date, e.date), 'start', to_char(coalesce(e.start_time, e."time"), 'HH24:MI'),
+    'end', to_char(e.end_time, 'HH24:MI'), 'load_in', to_char(e.load_in_time, 'HH24:MI'),
+    'soundcheck', to_char(e.soundcheck_time, 'HH24:MI'), 'venue', coalesce(e.venue_name, e.venue),
+    'address', e.venue_address, 'city', e.venue_city)
+$f$;
+REVOKE ALL ON FUNCTION public.bw_event_when_where(public.events) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_back_on_text(p_key text, p_lang text, p_args jsonb DEFAULT '{}'::jsonb)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public' AS $f$
+DECLARE
+  d constant jsonb := $j${
+  "en": {
+    "date.title": "Back on, new date: {title}",
+    "time.title": "Back on, new time: {title}",
+    "same.title": "Back on: {title}",
+    "was": " (it was {when})",
+    "asked": "“{title}” is back on: {now}{was}. Your answer was for the old date: are you still in?",
+    "asked.time": "“{title}” is back on: {now}{was}. Your answer was for the old time: are you still in?",
+    "new": "“{title}” is back on: {now}{was}. Can you make it?",
+    "declined": "“{title}” is back on: {now}{was}. You had said you can’t make it: if this works for you, tell the band.",
+    "told": "“{title}” is back on: {now}{was}.",
+    "sub": "“{title}” is back on: {now}{was}. Still OK?"
+  },
+  "it": {
+    "date.title": "Di nuovo in calendario, nuova data: {title}",
+    "time.title": "Di nuovo in calendario, nuovo orario: {title}",
+    "same.title": "Di nuovo in calendario: {title}",
+    "was": " (prima era {when})",
+    "asked": "“{title}” è di nuovo in calendario: {now}{was}. La tua risposta era per la data precedente: ci sei ancora?",
+    "asked.time": "“{title}” è di nuovo in calendario: {now}{was}. La tua risposta era per l’orario precedente: ci sei ancora?",
+    "new": "“{title}” è di nuovo in calendario: {now}{was}. Ci sei?",
+    "declined": "“{title}” è di nuovo in calendario: {now}{was}. Avevi detto che non potevi: se ora ti va bene, dillo alla band.",
+    "told": "“{title}” è di nuovo in calendario: {now}{was}.",
+    "sub": "“{title}” è di nuovo in calendario: {now}{was}. Ti va ancora bene?"
+  },
+  "es": {
+    "date.title": "De nuevo en el calendario, nueva fecha: {title}",
+    "time.title": "De nuevo en el calendario, nueva hora: {title}",
+    "same.title": "De nuevo en el calendario: {title}",
+    "was": " (antes era {when})",
+    "asked": "“{title}” vuelve a estar en el calendario: {now}{was}. Tu respuesta era para la fecha anterior: ¿sigues disponible?",
+    "asked.time": "“{title}” vuelve a estar en el calendario: {now}{was}. Tu respuesta era para la hora anterior: ¿sigues disponible?",
+    "new": "“{title}” vuelve a estar en el calendario: {now}{was}. ¿Puedes?",
+    "declined": "“{title}” vuelve a estar en el calendario: {now}{was}. Habías dicho que no podías: si ahora te va bien, díselo a la banda.",
+    "told": "“{title}” vuelve a estar en el calendario: {now}{was}.",
+    "sub": "“{title}” vuelve a estar en el calendario: {now}{was}. ¿Te sigue yendo bien?"
+  },
+  "fr": {
+    "date.title": "De nouveau prévu, nouvelle date : {title}",
+    "time.title": "De nouveau prévu, nouvel horaire : {title}",
+    "same.title": "De nouveau prévu : {title}",
+    "was": " (avant : {when})",
+    "asked": "« {title} » est de nouveau au calendrier : {now}{was}. Ta réponse valait pour l’ancienne date : tu es toujours disponible ?",
+    "asked.time": "« {title} » est de nouveau au calendrier : {now}{was}. Ta réponse valait pour l’ancien horaire : tu es toujours disponible ?",
+    "new": "« {title} » est de nouveau au calendrier : {now}{was}. Tu es disponible ?",
+    "declined": "« {title} » est de nouveau au calendrier : {now}{was}. Tu avais dit que tu ne pouvais pas : si cela te convient maintenant, dis-le au groupe.",
+    "told": "« {title} » est de nouveau au calendrier : {now}{was}.",
+    "sub": "« {title} » est de nouveau au calendrier : {now}{was}. Ça te va toujours ?"
+  },
+  "de": {
+    "date.title": "Findet doch statt, neuer Termin: {title}",
+    "time.title": "Findet doch statt, neue Uhrzeit: {title}",
+    "same.title": "Findet doch statt: {title}",
+    "was": " (vorher {when})",
+    "asked": "„{title}“ ist wieder im Kalender: {now}{was}. Deine Antwort galt für den alten Termin: Bist du noch dabei?",
+    "asked.time": "„{title}“ ist wieder im Kalender: {now}{was}. Deine Antwort galt für die alte Uhrzeit: Bist du noch dabei?",
+    "new": "„{title}“ ist wieder im Kalender: {now}{was}. Bist du dabei?",
+    "declined": "„{title}“ ist wieder im Kalender: {now}{was}. Du hattest abgesagt: Wenn es dir jetzt passt, sag der Band Bescheid.",
+    "told": "„{title}“ ist wieder im Kalender: {now}{was}.",
+    "sub": "„{title}“ ist wieder im Kalender: {now}{was}. Passt es dir noch?"
+  },
+  "pt": {
+    "date.title": "De volta na agenda, nova data: {title}",
+    "time.title": "De volta na agenda, novo horário: {title}",
+    "same.title": "De volta na agenda: {title}",
+    "was": " (antes era {when})",
+    "asked": "“{title}” está de volta na agenda: {now}{was}. Sua resposta era para a data anterior: você ainda está disponível?",
+    "asked.time": "“{title}” está de volta na agenda: {now}{was}. Sua resposta era para o horário anterior: você ainda está disponível?",
+    "new": "“{title}” está de volta na agenda: {now}{was}. Você pode?",
+    "declined": "“{title}” está de volta na agenda: {now}{was}. Você tinha dito que não podia: se agora der certo, avise a banda.",
+    "told": "“{title}” está de volta na agenda: {now}{was}.",
+    "sub": "“{title}” está de volta na agenda: {now}{was}. Ainda está tudo certo para você?"
+  }
+}$j$;
+  v text;
+  k text;
+BEGIN
+  v := coalesce(d -> coalesce(p_lang, 'en') ->> p_key, d -> 'en' ->> p_key, p_key);
+  FOR k IN SELECT x FROM jsonb_object_keys(coalesce(p_args, '{}'::jsonb)) x ORDER BY x = 'title' LOOP
+    v := replace(v, '{' || k || '}', coalesce(p_args ->> k, ''));
+  END LOOP;
+  RETURN v;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_back_on_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- One "back on" notice for one reader: p_key is who reads it (asked, new,
+-- declined, told, sub). p_on: title, day and start as they are, old_day and
+-- old_start (what the answers were for), moved (either differs), same_day
+-- (only the start does), changes (what else is new).
+CREATE OR REPLACE FUNCTION public.bw_back_on_words(p_key text, p_lang text, p_on jsonb)
+RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO 'public' AS $f$
+DECLARE
+  v_day date := nullif(p_on ->> 'day', '')::date;
+  v_start time := nullif(p_on ->> 'start', '')::time;
+  v_old_day date := nullif(p_on ->> 'old_day', '')::date;
+  v_old_start time := nullif(p_on ->> 'old_start', '')::time;
+  v_time_only boolean := (p_on ->> 'moved')::boolean AND (p_on ->> 'same_day')::boolean;
+  v_was text := '';
+  v_vars jsonb;
+  v_key text := p_key;
+BEGIN
+  IF (p_on ->> 'moved')::boolean THEN
+    v_was := CASE WHEN v_time_only THEN coalesce(public.bw_b8_time(v_old_start, p_lang), '')
+                  ELSE concat_ws(', ', nullif(public.bw_series_date(v_old_day, p_lang), ''), public.bw_b8_time(v_old_start, p_lang)) END;
+    IF v_was <> '' THEN v_was := public.bw_back_on_text('was', p_lang, jsonb_build_object('when', v_was)); END IF;
+    IF v_time_only AND p_key = 'asked' THEN v_key := 'asked.time'; END IF;
+  END IF;
+  v_vars := jsonb_build_object('title', p_on ->> 'title', 'was', v_was,
+    'now', concat_ws(', ', nullif(public.bw_series_date(v_day, p_lang), ''), public.bw_b8_time(v_start, p_lang)));
+  RETURN jsonb_build_object(
+    'title', left(public.bw_back_on_text(CASE WHEN NOT (p_on ->> 'moved')::boolean THEN 'same.title'
+                                              WHEN v_time_only THEN 'time.title' ELSE 'date.title' END, p_lang, v_vars), 250),
+    'body', public.bw_back_on_text(v_key, p_lang, v_vars)
+            || CASE WHEN jsonb_array_length(p_on -> 'changes') > 0
+                    THEN ' ' || public.bw_b8_text('also', p_lang, jsonb_build_object('changes', public.bw_b8_change_words(p_on -> 'changes', p_lang)))
+                    ELSE '' END);
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_back_on_words(text, text, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- The event just put back in this transaction, as told above; null when it is
+-- back as it was (178's "Gig back on" and the subs' recap say it then).
+CREATE OR REPLACE FUNCTION public.bw_back_on_mark(p_event uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO 'public' AS $f$
+BEGIN
+  RETURN nullif(current_setting('bw.back_on', true), '')::jsonb -> p_event::text;
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_back_on_mark(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_event_back_on()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  v_was jsonb;
+  v_now jsonb := public.bw_event_when_where(NEW);
+  v_today date;
+  v_day date;
+  -- The old day as they knew it: a repeating one's next date, by its rule then.
+  v_old_day date;
+  v_rule jsonb;
+  v_changes text[] := '{}';
+  v_moved boolean;
+  v_on jsonb;
+  v_ids uuid[];
+  v_new uuid[];
+  v_asked uuid[] := '{}';
+  v_declined uuid[] := '{}';
+  v_actor uuid := auth.uid();
+  v_creator text;
+  v_b8 text;
+  v_replaces jsonb;
+  v_data jsonb;
+  v_words jsonb;
+  v_lang text;
+  u uuid;
+BEGIN
+  -- Off, and changed: keep it as it was, once. A private quote's answers are 178's.
+  IF public.bw_event_status_cancelled(NEW.status::text) THEN
+    v_was := public.bw_event_when_where(OLD);
+    IF v_was IS DISTINCT FROM v_now AND NEW.band_id IS NOT NULL
+       AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
+      INSERT INTO event_off_dates (event_id, was) VALUES (NEW.id, v_was || jsonb_build_object('rule', OLD.recurrence_rule)) ON CONFLICT (event_id) DO NOTHING;
+    END IF;
+    RETURN NULL;
+  END IF;
+  IF NEW.status IS NOT DISTINCT FROM OLD.status THEN RETURN NULL; END IF;
+  -- Put back twice in one transaction: each time on its own.
+  IF public.bw_back_on_mark(NEW.id) IS NOT NULL THEN
+    PERFORM set_config('bw.back_on', (current_setting('bw.back_on', true)::jsonb - NEW.id::text)::text, true);
+  END IF;
+  -- Played after all, or marked so: nothing left to ask.
+  IF lower(coalesce(NEW.status::text, '')) = 'completed' THEN
+    DELETE FROM event_off_dates WHERE event_id = NEW.id;
+    RETURN NULL;
+  END IF;
+  -- A draft or a quote for now: asked when it is a gig again.
+  IF public.bw_reask_skips(NEW.band_id, NEW.status::text, NEW.event_type::text, NEW.quote_id) THEN RETURN NULL; END IF;
+
+  DELETE FROM event_off_dates WHERE event_id = NEW.id RETURNING was INTO v_was;
+  IF v_was IS NULL THEN
+    -- Never changed while it was off; put back and changed in one save.
+    IF NOT public.bw_event_status_cancelled(OLD.status::text)
+       OR public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN RETURN NULL; END IF;
+    v_was := public.bw_event_when_where(OLD) || jsonb_build_object('rule', OLD.recurrence_rule);
+  END IF;
+  v_rule := v_was -> 'rule';
+  v_was := v_was - 'rule';
+  -- On the lineup, not answered and never asked: put on it while it was off.
+  SELECT coalesce(array_agg(em.user_id), '{}'::uuid[]) INTO v_new
+    FROM event_members em
+   WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM v_actor
+     AND lower(btrim(coalesce(em.status::text, ''))) IN ('pending', 'invited', '')
+     AND EXISTS (SELECT 1 FROM band_members bm
+                  WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true))
+     AND NOT EXISTS (SELECT 1 FROM notifications n
+                      WHERE n.user_id = em.user_id AND n.type = 'event_invite' AND n.data ->> 'event_id' = NEW.id::text);
+  IF v_was = v_now AND cardinality(v_new) = 0 THEN RETURN NULL; END IF;
+  -- Moved again in the save that takes it out of a draft: 258 asks.
+  IF NOT public.bw_event_status_cancelled(OLD.status::text)
+     AND ((v_now -> 'day') IS DISTINCT FROM to_jsonb(coalesce(OLD.event_date, OLD.date))
+          OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")) THEN RETURN NULL; END IF;
+
+  -- The next date of a repeating one; a day already past is only the archive set right.
+  v_today := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;
+  v_day := coalesce(NEW.event_date, NEW.date);
+  IF coalesce(NEW.is_recurring, false) AND jsonb_typeof(NEW.recurrence_rule) = 'object' THEN
+    v_day := public.bw_calendar_next_occurrence(NEW.recurrence_rule, v_day, v_today);
+    IF v_day IS NULL THEN RETURN NULL; END IF;
+    v_old_day := public.bw_calendar_next_occurrence(CASE WHEN jsonb_typeof(v_rule) = 'object' THEN v_rule ELSE NEW.recurrence_rule END,
+                                                    nullif(v_was ->> 'day', '')::date, v_today);
+  ELSIF v_day IS NOT NULL AND v_day < v_today THEN
+    RETURN NULL;
+  ELSE
+    v_old_day := nullif(v_was ->> 'day', '')::date;
+  END IF;
+  IF NEW.series_id IS NOT NULL AND EXISTS (
+       SELECT 1 FROM gig_series_bulk_marks m WHERE m.txid = txid_current() AND m.series_id = NEW.series_id) THEN
+    RETURN NULL;
+  END IF;
+
+  v_moved := (v_was -> 'day') IS DISTINCT FROM (v_now -> 'day') OR (v_was -> 'start') IS DISTINCT FROM (v_now -> 'start');
+  IF NOT v_moved AND (v_was -> 'end') IS DISTINCT FROM (v_now -> 'end') THEN v_changes := v_changes || 'time'::text; END IF;
+  IF (v_was -> 'load_in') IS DISTINCT FROM (v_now -> 'load_in') OR (v_was -> 'soundcheck') IS DISTINCT FROM (v_now -> 'soundcheck') THEN
+    v_changes := v_changes || 'load-in / soundcheck'::text;
+  END IF;
+  IF (v_was - ARRAY['day', 'start', 'end', 'load_in', 'soundcheck']) IS DISTINCT FROM (v_now - ARRAY['day', 'start', 'end', 'load_in', 'soundcheck']) THEN
+    v_changes := v_changes || 'venue'::text;
+  END IF;
+  v_on := jsonb_build_object('title', coalesce(NEW.title, 'Gig'), 'moved', v_moved, 'changes', to_jsonb(v_changes),
+    'same_day', (v_was -> 'day') IS NOT DISTINCT FROM (v_now -> 'day'),
+    'day', v_day, 'start', v_now -> 'start', 'old_day', v_old_day, 'old_start', v_was -> 'start');
+
+  -- Another day or start: the members are asked again, as 258 (not who puts it
+  -- back), with those who had not answered yet: their invite was for the old date.
+  IF v_moved THEN
+    WITH r AS (
+      UPDATE event_members em
+         SET status = 'pending', responded_at = NULL
+       WHERE em.event_id = NEW.id
+         AND lower(btrim(coalesce(em.status::text, ''))) IN ('confirmed', 'accepted', 'available', 'maybe', 'tentative')
+         AND em.user_id IS DISTINCT FROM v_actor
+         AND EXISTS (SELECT 1 FROM band_members bm
+                      WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true))
+      RETURNING em.user_id)
+    SELECT coalesce(array_agg(r.user_id), '{}'::uuid[]) INTO v_asked FROM r;
+  END IF;
+
+  -- A notice that fails never blocks the gig (the answers are already reset).
+  BEGIN
+    -- Read by bw_trg_event_changed and bw_trg_deputy_gig_changed, later in this same update.
+    PERFORM set_config('bw.back_on', (coalesce(nullif(current_setting('bw.back_on', true), ''), '{}')::jsonb
+                                      || jsonb_build_object(NEW.id::text, v_on))::text, true);
+    SELECT nullif(btrim(p.full_name), '') INTO v_creator FROM profiles p WHERE p.id = v_actor;
+    -- 298's merge would write its own "moved" over these: they say it all.
+    v_b8 := current_setting('bw.b8_changes', true);
+    PERFORM set_config('bw.b8_changes', '', true);
+    v_data := jsonb_build_object('event_id', NEW.id, 'event_title', v_on ->> 'title', 'event_type', lower(coalesce(NEW.event_type::text, 'gig')),
+      'event_date', v_day, 'event_time', v_on -> 'start', 'back_on', true)
+      || CASE WHEN v_moved THEN jsonb_build_object('old_date', v_on -> 'old_day', 'old_time', v_on -> 'old_start') ELSE '{}'::jsonb END;
+    v_ids := v_new;
+    IF v_moved THEN
+      SELECT coalesce(array_agg(em.user_id) FILTER (WHERE lower(btrim(coalesce(em.status::text, ''))) IN ('pending', 'invited', '')), '{}'::uuid[]),
+             coalesce(array_agg(em.user_id) FILTER (WHERE lower(btrim(coalesce(em.status::text, ''))) = 'declined'), '{}'::uuid[])
+        INTO v_ids, v_declined
+        FROM event_members em
+       WHERE em.event_id = NEW.id AND em.user_id IS DISTINCT FROM v_actor
+         AND EXISTS (SELECT 1 FROM band_members bm
+                      WHERE bm.band_id = NEW.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true));
+    END IF;
+    FOREACH u IN ARRAY v_ids LOOP
+      v_lang := public.bw_series_lang(u);
+      v_words := public.bw_back_on_words(CASE WHEN u = ANY (v_asked) THEN 'asked' ELSE 'new' END, v_lang, v_on);
+      -- One question per person: the unanswered one was for the old date.
+      WITH gone AS (
+        DELETE FROM notifications n
+         WHERE n.user_id = u AND n.type = 'event_invite' AND n.data ->> 'event_id' = NEW.id::text
+        RETURNING n.id)
+      SELECT jsonb_agg(id) INTO v_replaces FROM gone;
+      INSERT INTO notifications (user_id, band_id, type, title, body, data, priority, primary_action, secondary_action,
+                                 reference_id, reference_type, read)
+      VALUES (u, NEW.band_id, 'event_invite', v_words ->> 'title', v_words ->> 'body',
+        v_data || jsonb_build_object('server', 'true', 'kind', CASE WHEN v_moved THEN 'date_changed' ELSE 'back_on' END, 'reask', true, 'requires_rsvp', true,
+                                     'creator_id', v_actor, 'creator_name', v_creator)
+               || CASE WHEN v_replaces IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_replaces) END,
+        'high', 'accept', 'decline', NEW.id, 'event', false);
+    END LOOP;
+    FOREACH u IN ARRAY v_declined LOOP
+      v_words := public.bw_back_on_words('declined', public.bw_series_lang(u), v_on);
+      INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
+      VALUES (u, NEW.band_id, 'event_update', v_words ->> 'title', v_words ->> 'body',
+        v_data || jsonb_build_object('kind', 'date_changed_declined', 'b8_title', v_words ->> 'title', 'b8_body', v_words ->> 'body'),
+        NEW.id, 'event', false);
+    END LOOP;
+    v_ids := ARRAY(SELECT x FROM unnest(public.bw_event_recipient_ids(NEW.id, NEW.band_id, false)) x
+                    WHERE x <> ALL (v_ids || v_declined));
+    -- The others who hear it: the admins who don't play; the rest of the lineup when nobody has to answer again.
+    FOREACH u IN ARRAY v_ids LOOP
+      CONTINUE WHEN u IS NOT DISTINCT FROM v_actor;
+      v_words := public.bw_back_on_words('told', public.bw_series_lang(u), v_on);
+      INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
+      VALUES (u, NEW.band_id, 'event_update', v_words ->> 'title', v_words ->> 'body',
+        v_data || jsonb_build_object('server', true, 'restored', true, 'subtitle', v_on ->> 'title', 'tag', 'event-' || NEW.id,
+                                     'b8_title', v_words ->> 'title', 'b8_body', v_words ->> 'body'),
+        NEW.id, 'event', false);
+    END LOOP;
+  EXCEPTION WHEN others THEN
+    IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+    RAISE WARNING 'bw_trg_event_back_on notice: %', SQLERRM;
+  END;
+  PERFORM set_config('bw.b8_changes', coalesce(v_b8, ''), true);
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_back_on() FROM PUBLIC, anon, authenticated;
+
+-- "00_back_on": after 298's mark ("000a"), before 258's question ("00_reask")
+-- and every notice ("changed_notify", "deputy_notify").
+DROP TRIGGER IF EXISTS bw_event_00_back_on ON public.events;
+CREATE TRIGGER bw_event_00_back_on
+  AFTER UPDATE ON public.events
+  FOR EACH ROW WHEN (NEW.status IS DISTINCT FROM OLD.status OR public.bw_event_status_cancelled(NEW.status::text))
+  EXECUTE FUNCTION public.bw_trg_event_back_on();
+
+-- 258's trigger, but for a gig that was off: the one above asks then.
+DROP TRIGGER IF EXISTS bw_event_00_reask ON public.events;
+CREATE TRIGGER bw_event_00_reask
+  AFTER UPDATE OF event_date, date, start_time, "time" ON public.events
+  FOR EACH ROW WHEN (NOT public.bw_event_status_cancelled(OLD.status::text))
+  EXECUTE FUNCTION public.bw_trg_event_reask();
 
 -- 178's, with the past delete quiet and the gig back on announced (290).
 CREATE OR REPLACE FUNCTION public.bw_trg_event_changed()
@@ -211,6 +605,8 @@ BEGIN
          coalesce(NEW.start_time, NEW."time"), NEW.end_time) THEN
       RETURN NEW;
     END IF;
+    -- Back on another day, or with another place: asked and told already (bw_trg_event_back_on).
+    IF public.bw_back_on_mark(NEW.id) IS NOT NULL THEN RETURN NEW; END IF;
     v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, false);
     PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_update',
       v_label || ' back on', NEW.title || ' · ' || v_when || ' is on again.',
@@ -220,10 +616,13 @@ BEGIN
 
   IF NEW.status::text IS DISTINCT FROM OLD.status::text AND NEW.status::text = 'confirmed'
      AND coalesce(OLD.status::text, 'draft') IN ('draft', 'pending', 'tentative') THEN
-    v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, v_is_quote);
-    PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_confirmed',
-      v_label || ' confirmed', NEW.title || ' · ' || v_when || ' is on. Check your lineup and times.',
-      v_data || jsonb_build_object('gig_confirmed', true), NEW.id, 'event');
+    -- 290: called off, a draft for a while, back on another day: asked already.
+    IF public.bw_back_on_mark(NEW.id) IS NULL THEN
+      v_recipients := public.bw_event_recipient_ids(NEW.id, NEW.band_id, v_is_quote);
+      PERFORM public.bw_notify(v_recipients, NEW.band_id, 'event_confirmed',
+        v_label || ' confirmed', NEW.title || ' · ' || v_when || ' is on. Check your lineup and times.',
+        v_data || jsonb_build_object('gig_confirmed', true), NEW.id, 'event');
+    END IF;
     IF v_was_quote THEN
       PERFORM public.bw_date_hold_sync(NEW.id, false);
       PERFORM public.bw_quote_event_confirmed(NEW.id);
@@ -249,7 +648,9 @@ BEGIN
     v_changes := array_append(v_changes, 'venue'::text);
   END IF;
 
-  IF array_length(v_changes, 1) > 0 THEN
+  -- 290: while it is off, a change tells nobody (audit of #760: "Gig updated"
+  -- for a cancelled gig); what is new is said when it is back on.
+  IF array_length(v_changes, 1) > 0 AND NOT public.bw_event_status_cancelled(NEW.status::text) THEN
     IF v_was_quote OR v_is_quote THEN
       -- 178: a quote's changes, with its name, to its admins only.
       v_recipients := public.bw_active_band_member_ids(NEW.band_id, true);
@@ -294,7 +695,8 @@ EXCEPTION WHEN others THEN
 END;
 $function$;
 
--- 298's, whole, with one change: when a deleted gig is over (290, in the DELETE branch).
+-- 298's, whole, with two changes: when a deleted gig is over (290, in the DELETE
+-- branch), and a gig back on another day or place (its back-on branch).
 CREATE OR REPLACE FUNCTION public.bw_trg_deputy_gig_changed()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -309,6 +711,9 @@ DECLARE
   v_old jsonb;
   v_lang text;
   v_key text;
+  -- 290: back on another day or place (bw_trg_event_back_on), and its words.
+  v_on jsonb;
+  v_words jsonb;
   r record;
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -403,12 +808,31 @@ BEGIN
   -- who said yes is confirmed again, one still asked is asked again. By email
   -- without an account; the waiting "cancelled" of one who joined since stops too.
   IF coalesce(OLD.status, '') = 'cancelled' AND coalesce(NEW.status, '') <> 'cancelled' THEN
+    v_on := public.bw_back_on_mark(NEW.id);
     FOR r IN SELECT q.id, q.status, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
               WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
       PERFORM public.bw_sub_email_back_on(r.id, CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
                                                      THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
       IF r.user_id IS NOT NULL THEN
-        PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
+        -- Another day or place than the one they said yes (or maybe) to: not
+        -- "You're confirmed", but both dates and "Still OK?" (audit of #760).
+        -- Their page shows the change next to their answer.
+        IF ((v_on ->> 'moved')::boolean OR jsonb_array_length(v_on -> 'changes') > 0) AND r.status IN ('available', 'maybe') THEN
+          v_lang := public.bw_series_lang(r.user_id);
+          v_words := public.bw_back_on_words('sub', v_lang, v_on);
+          INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+          SELECT r.user_id, NULL, 'deputy_gig_changed', v_words ->> 'title', v_words ->> 'body',
+                 jsonb_build_object('server', true, 'deputy_request_id', r.id, 'kind', 'changed', 'back_on', true,
+                   'band_name', b.name, 'event_title', v_on ->> 'title', 'event_date', v_on -> 'day',
+                   'changes', CASE WHEN (v_on ->> 'moved')::boolean
+                                   THEN CASE WHEN (v_on ->> 'same_day')::boolean THEN '["time"]'::jsonb ELSE '["date"]'::jsonb END
+                                   ELSE '[]'::jsonb END || (v_on -> 'changes'),
+                   'b8_title', v_words ->> 'title', 'b8_body', v_words ->> 'body'),
+                 false, r.id, 'deputy_request'
+            FROM public.bands b WHERE b.id = NEW.band_id AND r.user_id IS DISTINCT FROM auth.uid();
+        ELSE
+          PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
+        END IF;
       END IF;
     END LOOP;
     RETURN NEW;

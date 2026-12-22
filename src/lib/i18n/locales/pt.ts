@@ -6788,6 +6788,8 @@ const dict: Dictionary = {
   "Couldn’t save: you’re offline. Try again when you’re back online.": "Não foi possível salvar: você está offline. Tente de novo quando estiver online.",
   "Everyone who said yes will be asked again for the new date.": "Quem disse sim será consultado de novo para a nova data.",
   "Everyone who said yes will be asked again for the new time.": "Quem disse sim será consultado de novo para o novo horário.",
+  "The gig is cancelled, so nobody is told now. When you put it back, everyone is asked again for the new date.": "O show está cancelado, então ninguém é avisado agora. Quando você retomar o show, todos serão consultados de novo para a nova data.",
+  "The gig is cancelled, so nobody is told now. When you put it back, everyone is asked again for the new time.": "O show está cancelado, então ninguém é avisado agora. Quando você retomar o show, todos serão consultados de novo para o novo horário.",
   "Type minutes and seconds, like 3:30 or 330.": "Digite minutos e segundos, como 3:30 ou 330.",
   "1 line of lyrics": "1 linha de letra",
   "{count} lines of lyrics": "{count} linhas de letra",

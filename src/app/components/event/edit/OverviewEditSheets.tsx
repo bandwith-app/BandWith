@@ -45,7 +45,7 @@ import {
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
-import { asksLineupAgain } from '@/lib/dateReask';
+import { asksLineupAgain, reaskNote } from '@/lib/dateReask';
 import { localToday } from '@/lib/audioPrefetch';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
@@ -431,9 +431,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       </div>
       {reask && (
         <p className="bw-body-sm text-muted-foreground" role="note">
-          {reask === 'date'
-            ? t('Everyone who said yes will be asked again for the new date.')
-            : t('Everyone who said yes will be asked again for the new time.')}
+          {reaskNote(t, reask)}
         </p>
       )}
       {kind === 'gig' && (

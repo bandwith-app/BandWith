@@ -88,7 +88,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
-import { asksLineupAgain } from '@/lib/dateReask';
+import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 
 export interface BandMember {
   id: string;
@@ -1944,7 +1944,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // (server-side, owner 12-16): said here before Save.
   const reask = editingEvent
     ? asksLineupAgain(
-        { band_id: (editingEvent as { band_id?: string | null }).band_id ?? selectedBand?.id, status: editingEvent.status, eventType: editingEvent.eventType },
+        { band_id: (editingEvent as { band_id?: string | null }).band_id ?? selectedBand?.id, status: editingEvent.status, eventType: editingEvent.eventType, cancelled: editingEvent.cancelled },
         { date: editingEvent.date, startTime: editStartTime(editingEvent) },
         { date: details.date, startTime: details.startTime },
         todayLocal(),
@@ -1952,9 +1952,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     : null;
   const reaskNote = reask ? (
     <p className="bw-body-sm text-muted-foreground" role="note" data-testid="date-reask-note">
-      {reask === 'date'
-        ? t('Everyone who said yes will be asked again for the new date.')
-        : t('Everyone who said yes will be asked again for the new time.')}
+      {reaskWords(t, reask)}
     </p>
   ) : null;
   const renderDateField = () => (
