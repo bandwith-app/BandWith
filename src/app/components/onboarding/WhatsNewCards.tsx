@@ -13,6 +13,7 @@ import { cn } from "@/app/components/ui/utils";
 import { AcademySheet } from "@/app/components/academy/AcademySheet";
 import { useT } from "@/lib/i18n";
 import type { AcademyTarget } from "@/lib/academy";
+import { clearSpot } from "@/lib/spotlight";
 import { useSystemBack } from "@/lib/backStack";
 import { useDeviceRegions } from "@/lib/deviceRegions";
 import { placeTourCard } from "@/lib/guidedTour";
@@ -207,7 +208,7 @@ export const WhatsNewCards: React.FC<{
             {item.article && (
               <button
                 type="button"
-                onClick={() => setAcademy({ article: item.article! })}
+                onClick={() => { clearSpot(); setAcademy({ article: item.article! }); }}
                 className="self-start flex items-center gap-2 min-h-[32px] bw-label-sm text-accent underline underline-offset-4 active:opacity-70"
               >
                 <BookOpen className="w-4 h-4" aria-hidden />

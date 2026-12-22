@@ -2096,10 +2096,12 @@ export default function AuthenticatedApp() {
         };
         markNoticeInFront(true);
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, undefined, { again, ask });
+        const passedOver = () => { if (tap === notificationTapRef.current) clearNoticeInFront(); };
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, passedOver, { again, ask });
       } else if (d.screen === "poll" && d.pollId) {
-        // A sheet: the page on screen stays beneath it.
+        // A sheet: the page on screen stays beneath it. A gig that was on its way doesn't come any more.
         closeLayersFor("sheet");
+        clearNoticeInFront();
         setVotePollId(String(d.pollId));
       } else if (d.screen === "event") {
         closeLayersFor("view");

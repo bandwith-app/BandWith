@@ -213,6 +213,18 @@ describe('Money flow from a payment notification', () => {
     await wait(600);
     expect(lit()[0]).toMatch(/Summer Fest/);
     expect(screen.queryByRole('alert')).toBeNull();
+  }, 20_000);
+
+  it('a second payment asked for: the first row stays as it was drawn', async () => {
+    getTransaction.mockImplementation(async (_band: string, id: string) => ({ data: list.find((r) => r.id === id) ?? null, error: null }));
+    render(page());
+    const drawn = () => screen.getByText('Rooftop Session').closest('button')!.parentElement;
+    ask(uuid(2));
+    await wait(600);
+    const first = drawn();
+    ask(uuid(3));
+    await wait(200);
+    expect(drawn()).toBe(first);
   });
 
   it('waits for the list still loading, and never calls the entry gone meanwhile', async () => {
