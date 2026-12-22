@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
             { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
-            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, chaque changement et l’annulation, dans l’appli ou par e-mail, avec les morceaux. Il répond **Je serai là** ou **Je ne peux pas**. Les autres répétitions du groupe restent cachées." },
+            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je serai là** ou **Je ne peux pas**. Les autres répétitions du groupe restent cachées." },
           ],
         },
         {

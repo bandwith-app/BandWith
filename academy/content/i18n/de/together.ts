@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
             { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
-            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, jede Änderung und Absage, in der App oder per E-Mail, mit den Songs. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
+            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
           ],
         },
         {

@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
             { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
-            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, cada mudança e o cancelamento, no app ou por e-mail, com as músicas. Responde **Eu vou** ou **Não posso**. Os outros ensaios da banda continuam ocultos." },
+            { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, uma nova data, hora ou local e o cancelamento, no app ou por e-mail. As músicas ficam na página dele; músicas novas chegam aos substitutos no BandWith como notificação, sem e-mail. Responde **Eu vou** ou **Não posso**. Os outros ensaios da banda continuam ocultos." },
           ],
         },
         {

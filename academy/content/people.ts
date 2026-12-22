@@ -424,7 +424,7 @@ const people: AreaModule = {
       keywords: ['find a sub', 'ask sub', 'replace member', 'cover gig', 'deputy', 'WhatsApp'],
       related: ['deputies', 'deputy-reply-page', 'deputy-notifications', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**).' },
+        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**). Later, an admin can ask those not asked yet from the rehearsal’s page (**Subs for this rehearsal**).' },
         {
           type: 'steps',
           items: [

@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
             { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
-            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, ogni cambio e annullamento, nell’app o per email, con i brani. Risponde **Ci sono** o **Non posso**. Le altre prove della band restano nascoste." },
+            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Le altre prove della band restano nascoste." },
           ],
         },
         {

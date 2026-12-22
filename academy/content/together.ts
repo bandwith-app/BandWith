@@ -292,7 +292,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
             { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
-            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, every change and a cancellation, in the app or by email, with the songs. They answer **I’ll be there** or **Can’t make it**. Other band rehearsals stay hidden.' },
+            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. Other band rehearsals stay hidden.' },
           ],
         },
         {
