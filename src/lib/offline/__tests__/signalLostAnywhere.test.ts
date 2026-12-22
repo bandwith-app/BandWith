@@ -8,7 +8,7 @@ import { EMPTY_STAGE } from '@/lib/stagePlot';
 
 type Row = Record<string, unknown>;
 const s = vi.hoisted(() => ({
-  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, answer: false, error: {} as Record<string, unknown>, slow: '',
+  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, answer: false, error: {} as Record<string, unknown>, slow: '', late: {} as Record<string, unknown>,
 }));
 vi.mock('@/lib/supabase', () => {
   const key: Record<string, string[]> = { event_members: ['event_id', 'user_id'], event_stage: ['event_id'], setlist_songs: ['setlist_id', 'song_id'] };
@@ -18,7 +18,7 @@ vi.mock('@/lib/supabase', () => {
     const at = s.calls.push(name) - 1;
     const none = { data: null, error: { ...s.error }, status: 0 };
     // The server answers this one, always: it took too long.
-    if (s.slow && name.startsWith(s.slow)) return { data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 };
+    if (s.slow && name.startsWith(s.slow)) return { data: null, error: { ...s.late }, status: s.late.code ? 500 : 504 };
     if (!s.answer) return at >= s.cut ? none : run();
     const out = await run();
     return at === s.cut ? none : out;
@@ -187,8 +187,12 @@ const outages: Record<string, Row> = {
   // The phone's own words, in its language (WebKit passes them on).
   'no signal, as an iPhone in Italian says it': { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' },
   'the server can’t reach its database': { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' },
-  // supabase-js gives a page it can't read as { message: page }: no code, no status.
-  'a gateway answers with its own page': { message: '<!DOCTYPE html><html><head><title>example.com | 504: Gateway time-out</title></head><body><h1>Gateway time-out</h1></body></html>' },
+};
+const TIMED_OUT = { code: '57014', message: 'canceling statement due to statement timeout' };
+/** Each answer that comes too late. supabase-js gives a page it can't read as { message: page }: no code, no status. */
+const lates: Record<string, Row> = {
+  'a change the server always times out on': TIMED_OUT,
+  'a change a gateway always answers with its own page': { message: '<!DOCTYPE html><html><head><title>example.com | 504: Gateway time-out</title></head><body><h1>Gateway time-out</h1></body></html>' },
 };
 
 const pass = async (cut = Infinity) => { s.calls = []; s.cut = cut; await q.processSyncQueue(undefined, { force: true }); };
@@ -251,14 +255,14 @@ it('no answer is told by its shape, not by its words; what the server refused, o
   for (const e of answered) expect([e.message, isNoAnswer(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
 });
 
-it('a gateway’s own page (502, 503, 504, 52x) is an outage; a page that refuses, or a code of the server’s, is not', async () => {
-  const { isServerUnreachable } = await import('../networkErrors');
+it('a gateway’s own page (502, 503, 504, 52x) is an answer too late; a page that refuses, or a code of the server’s, is not', async () => {
+  const { isAnsweredLate } = await import('../networkErrors');
   const { isTransientSyncError } = await import('../syncQueue');
   const page = (title: string) => `<html>\r\n<head><title>${title}</title></head>\r\n<body>Room 502, 11201 Brooklyn</body></html>`;
   const down = [page('502 Bad Gateway'), page('503 Service Temporarily Unavailable'), page('api.example.com | 522: Connection timed out'), 'error code: 502', `Failed to add event members: ${page('502 Bad Gateway')}`];
-  for (const message of down) expect([message, isServerUnreachable({ message }), isTransientSyncError({ message })]).toEqual([message, true, true]);
+  for (const message of down) expect([message, isAnsweredLate({ message }), isTransientSyncError({ message })]).toEqual([message, true, true]);
   const refused = [{ message: page('403 Forbidden') }, { message: page('413 Request Entity Too Large') }, { message: 'error code: 1020' }, { message: page('502 Bad Gateway'), code: '42501' }, { message: 'The fee can’t be over 502' }];
-  for (const e of refused) expect([e.message, isServerUnreachable(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
+  for (const e of refused) expect([e.message, isAnsweredLate(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
 });
 
 // What the person lost: about 43 minutes on a venue's Wi-Fi with no internet, or five quick "Try again".
@@ -286,10 +290,10 @@ it.each([0, 1, 2].flatMap((cut) => ['no signal', 'no signal, as an iPhone says i
 
 // The server answers, but the same change times out every time: that is no outage, and must not hold what is
 // behind it for ever. As in the other outboxes: 10 tries over at least 15 minutes, then "Not saved".
-describe('a change the server always times out on', () => {
+describe.each(Object.keys(lates))('%s', (why) => {
   const MINUTE = 60_000;
   const refused = async () => (await import('@/lib/liveOutbox')).readRefusedLiveOps('u1');
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-02T15:00:00Z') }); });
+  beforeEach(() => { s.late = lates[why]; vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-02T15:00:00Z') }); });
   afterEach(() => { vi.useRealTimers(); });
   const tries = async (n: number, every: number, cut = Infinity) => {
     for (let i = 0; i < n; i++) { await pass(cut); vi.setSystemTime(Date.now() + every); }
@@ -330,7 +334,8 @@ describe('a change the server always times out on', () => {
     expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([queued, 0]);
     await tries(2, 2 * MINUTE);
     // An answer to an invite has no place in "Not saved": it goes on waiting, and holds nothing.
-    const answer = kind === 'an answer to an invite';
+    // Fees with no code from the server may be in: sent again with the same request id, for as long as it takes.
+    const answer = kind === 'an answer to an invite' || (kind === 'the fees' && !s.late.code);
     expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual(answer ? [1, 0] : [0, 1]);
   });
 
@@ -345,6 +350,25 @@ describe('a change the server always times out on', () => {
     await pass();
     expect(await q.getPendingMutations()).toEqual([]);
     expect(s.t.events).toHaveLength(1);
+  });
+
+  // Whatever the words of the refusal are (a gateway's "invalid response…" says neither late nor lost).
+  it.each(['a new gig with everything', 'a solo gig'])('%s refused in words nobody knows: "Not saved" only when it is not on the server', async (kind) => {
+    s.late = { message: 'An invalid response was received from the upstream server' };
+    for (const there of [true, false]) {
+      await start(kind);
+      if (there) s.t.events = [{ id: GIG, title: 'Loft' }];
+      s.slow = 'events.insert';
+      await tries(12, 3 * MINUTE);
+      expect([there, (await q.getPendingMutations()).length, (await refused()).length]).toEqual(there ? [true, 1, 0] : [false, 0, 1]);
+    }
+    await start(kind);
+    s.t.events = [{ id: GIG, title: 'Loft' }];
+    s.slow = 'events.insert';
+    await tries(12, 3 * MINUTE);
+    s.slow = '';
+    await pass();
+    expect([await q.getPendingMutations(), s.t.events.length]).toEqual([[], 1]);
   });
 
   it('two timeouts a day apart are not enough to give up', async () => {

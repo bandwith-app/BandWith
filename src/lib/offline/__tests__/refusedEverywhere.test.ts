@@ -9,8 +9,12 @@ vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
     from: () => {
+      // The one gig on the server: a new one asked for by its id is not there.
+      let id: unknown = 'e1';
       const q: any = new Proxy({}, {
-        get: (_t, p) => (p === 'then' ? (r: any) => Promise.resolve({ data: [], error: null }).then(r) : p === 'maybeSingle' ? async () => ({ data: { id: 'e1', status: m.status }, error: null }) : () => q),
+        get: (_t, p) => (p === 'then' ? (r: any) => Promise.resolve({ data: [], error: null }).then(r)
+          : p === 'maybeSingle' ? async () => ({ data: id === 'e1' ? { id: 'e1', status: m.status } : null, error: null })
+          : p === 'eq' ? (c: string, v: unknown) => { if (c === 'id') id = v; return q; } : () => q),
       });
       return q;
     },

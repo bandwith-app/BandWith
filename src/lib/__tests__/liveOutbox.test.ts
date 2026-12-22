@@ -445,18 +445,14 @@ describe('#271: a change the server never takes', () => {
     expect(readLiveOutbox(me)[0]).not.toHaveProperty('failedTries');
   });
 
-  it('no signal in the phone’s own language (an iPhone in Italian), or a gateway’s page, never counts toward the cap', async () => {
+  it('no signal in the phone’s own language (an iPhone in Italian) never counts toward the cap', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-20T20:00:00Z'));
     queueLiveOp(me, note('n1', 'capo 2 on the bridge'));
-    for (const res of [
-      { error: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' }, status: 0 },
-      { error: { message: '<html><head><title>502 Bad Gateway</title></head><body></body></html>' }, status: 502 },
-    ]) {
-      for (let i = 0; i < 12; i++) {
-        expect(await flushLiveOutbox(me, { ...api503('none'), note: async () => res }, { force: true })).toEqual({ sent: 0, dropped: 0, left: 1 });
-        vi.setSystemTime(Date.now() + 5 * 60_000);
-      }
+    const res = { error: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' }, status: 0 };
+    for (let i = 0; i < 12; i++) {
+      expect(await flushLiveOutbox(me, { ...api503('none'), note: async () => res }, { force: true })).toEqual({ sent: 0, dropped: 0, left: 1 });
+      vi.setSystemTime(Date.now() + 5 * 60_000);
     }
     expect(readRefusedLiveOps(me)).toEqual([]);
     expect(readLiveOutbox(me)[0]).not.toHaveProperty('failedTries');

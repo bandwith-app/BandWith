@@ -783,7 +783,7 @@ export const isTransientSyncError = (error: any): boolean => {
     return /^(08|40|53|57)/.test(code);
   }
   // PostgREST could not reach its database: the server's outage, not a refusal.
-  if (isServerUnreachable(err)) return true;
+  if (isServerUnreachable(err) || isAnsweredLate(err)) return true;
   if (code && code.startsWith('PGRST')) return false;
   const status = Number(err?.status);
   if (status === 401 || status === 408 || status === 429 || status >= 500) return true;
@@ -1709,7 +1709,7 @@ export const processSyncQueue = async (
         break;
       }
 
-      if ((bandGig || (late && mutation.type === 'create_event')) && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
+      if (mutation.type === 'create_event' && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
       // Only a setlist waiting for room in the refused list (#292): tried
       // again later, never dropped.
       const waiting = !!outcome.extrasLeft?.waiting;
@@ -1720,10 +1720,12 @@ export const processSyncQueue = async (
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(late ? late.tries : retried.retryCount);
-      // Not given up: an answer to an invite (it has no place in "Not saved"), and a gig that may be on
-      // the server (typed again, there would be two).
-      const keeps = mutation.type === 'rsvp' || (mutation.type === 'create_event' && !notThere.has(mutation.id));
-      const over = late ? !keeps && late.tries >= MAX_RETRIES && isStuck(late.tries, Date.now() - late.since) : retried.retryCount >= MAX_RETRIES;
+      // Never given up: a gig that may be on the server (typed again, there would be two). Nor, answered
+      // too late, an answer to an invite (it has no place in "Not saved").
+      const maybeSaved = mutation.type === 'create_event' && !notThere.has(mutation.id);
+      const over = late
+        ? !maybeSaved && mutation.type !== 'rsvp' && late.tries >= MAX_RETRIES && isStuck(late.tries, Date.now() - late.since)
+        : !maybeSaved && retried.retryCount >= MAX_RETRIES;
       if (target && !over) {
         if (feeQueued(retried)) extrasPending.add(target);
         if (retried.type === 'update_event') rowsPending.add(target);

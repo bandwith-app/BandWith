@@ -145,6 +145,7 @@ describe('audit 06 #5: a server error never throws a note away', () => {
       { error: { message: 'Too Many Requests' }, status: 429 },
       { error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 },
       { error: { message: 'Bad Gateway', status: 502 } },
+      { error: { message: '<html><head><title>502 Bad Gateway</title></head><body></body></html>' } },
     ]) {
       localStorage.clear();
       clearNoteBackoff();

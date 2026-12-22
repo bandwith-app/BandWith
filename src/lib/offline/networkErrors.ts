@@ -53,21 +53,20 @@ export const isNoAnswer = (err: any): boolean => {
 
 /**
  * The server did answer: this change took too long (57014), or met another one (40xxx: deadlock,
- * serialization). Worth trying again, but not for ever, unlike no signal or a server that is down.
+ * serialization). Or a gateway on the way answered for it with its own page (502, 503, 504, Cloudflare's
+ * 52x): supabase-js gives that as the page's text alone, no code and no status, so its title tells.
+ * Worth trying again, but not for ever, unlike no signal or a server that can't reach its database.
  */
-export const isAnsweredLate = (err: any): boolean => /^(57014|40[0-9A-Z]{3})$/.test(String(causeOf(err)?.code ?? ''));
+export const isAnsweredLate = (err: any): boolean => {
+  const e = causeOf(err);
+  if (e?.code) return /^(57014|40[0-9A-Z]{3})$/.test(String(e.code));
+  return /<title>[^<]*\b5(0[234]|2\d)\b|(^|: )error code: 5(0[234]|2\d)\b/i.test(String(e?.message ?? ''));
+};
 
 /**
  * PostgREST could not reach its database: PGRST000 (connect), 001 (connection
  * error), 002 (schema cache loading), 003 (pool timeout). The server's outage,
  * not a refusal of the request (every other PGRST code is about the request),
  * and it often comes without an HTTP status.
- *
- * Or a gateway on the way answered for it with its own page (502, 503, 504, Cloudflare's 52x): supabase-js
- * gives that as the page's text alone, with no code and no status, so the page's title tells.
  */
-export const isServerUnreachable = (err: any): boolean => {
-  const e = causeOf(err);
-  if (e?.code) return /^PGRST00[0-3]$/.test(String(e.code));
-  return /<title>[^<]*\b5(0[234]|2\d)\b|(^|: )error code: 5(0[234]|2\d)\b/i.test(String(e?.message ?? ''));
-};
+export const isServerUnreachable = (err: any): boolean => /^PGRST00[0-3]$/.test(String(causeOf(err)?.code ?? ''));
