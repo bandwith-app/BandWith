@@ -3,7 +3,7 @@
  * same names, attributes and text the browser's own parser gives.
  */
 import { describe, expect, it } from 'vitest';
-import { parseMusicXml } from '../musicxml';
+import { musicXmlLyrics, parseMusicXml, readScore } from '../musicxml';
 import { parseXmlData, type XmlElement } from '../xmlData';
 
 type Plain = { name: string; attrs: [string, string][]; text: string; children: Plain[] };
@@ -59,12 +59,21 @@ describe('parseXmlData', () => {
   it('a small file made of nested text is refused, not read for minutes', () => {
     const nested = (depth: number, fill: number) =>
       `<score-partwise><part><measure>${'<words>x'.repeat(depth)}${'<a>y</a>'.repeat(fill)}${'</words>'.repeat(depth)}<harmony><root><root-step>C</root-step></root><kind>major</kind></harmony></measure></part></score-partwise>`;
-    expect(() => parseMusicXml(nested(190, 1000))).toThrow('not-musicxml');
-    expect(() => parseXmlData(`<s>${'<a/>'.repeat(1_000_001)}</s>`)).toThrow('not-xml');
+    expect(() => parseMusicXml(nested(30, 1000))).toThrow('not-musicxml');
+    expect(() => parseXmlData(`<s>${'<a/>'.repeat(1_000_001)}</s>`)).toThrow('too-large');
+    expect(() => parseMusicXml(`<score-partwise>${'<a/>'.repeat(1_000_001)}</score-partwise>`)).toThrow('too-large');
     // As deep as it may go, and big: still quick.
     const from = performance.now();
-    parseMusicXml(nested(30, 100_000));
+    parseMusicXml(nested(15, 100_000));
     expect(performance.now() - from).toBeLessThan(6000);
+  });
+
+  it('words nested in words are not repeated', () => {
+    const inner = '<lyric><text>la</text></lyric>';
+    const nested = `<score-partwise><part><measure><note>${'<lyric><text>x'.repeat(5)}${inner}${'</text></lyric>'.repeat(5)}</note></measure></part></score-partwise>`;
+    // The first one's text already holds what is inside; the inner ones add only their own.
+    expect(musicXmlLyrics(readScore(nested), { verse: 'Verse' }).length).toBeLessThan(60);
+    expect(musicXmlLyrics(readScore('<score-partwise><part><measure><note><lyric><text>Hold</text><elision/><text>the</text></lyric></note></measure></part></score-partwise>'), { verse: 'Verse' })).toBe('Hold the');
   });
 
   it('a long broken tag is refused at once', () => {

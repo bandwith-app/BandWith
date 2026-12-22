@@ -124,7 +124,11 @@ function useStoredParts(
   return {
     unread: unknown && failed,
     loading: unknown && !failed,
-    retry: () => setTries((n) => n + 1),
+    // Every value is asked again, so every one is waited for again.
+    retry: () => {
+      setRead(new Set());
+      setTries((n) => n + 1);
+    },
     song: songId ? (cache.has(`s:${songId}`) ? cache.get(`s:${songId}`) ?? null : heldSong) : null,
     setlist: rowId ? (cache.has(`r:${rowId}`) ? cache.get(`r:${rowId}`) ?? null : heldSetlist) : null,
   };

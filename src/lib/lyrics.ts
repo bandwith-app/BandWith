@@ -94,7 +94,7 @@ export function parseLyrics(raw: string | null | undefined): LyricsSection[] {
       push();
       cur = { name: h[1].trim(), lines: [] };
     } else if (line.trim() || cur.lines.length) {
-      cur.lines.push(line.replace(/\s+$/, ''));
+      cur.lines.push(line.trimEnd());
     }
   }
   push();

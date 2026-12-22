@@ -196,14 +196,15 @@ export function readScore(xml: string): XmlElement {
   let score: XmlElement | null = null;
   try {
     score = parseXmlData(xml);
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === 'too-large') throw e;
     // Not XML at all.
   }
   if (score?.nodeName !== 'score-partwise') throw new Error('not-musicxml');
   return score;
 }
 
-/** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml' or 'no-chords'. */
+/** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml', 'no-chords' or 'too-large'. */
 export const parseMusicXml = (xml: string, fileName?: string): SongChart => scoreChart(readScore(xml), fileName);
 
 function scoreChart(score: XmlElement, fileName?: string): SongChart {
@@ -445,7 +446,7 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
         pendingChord = plainChord(tok);
       } else if (el.nodeName === 'lyric') {
         const v = el.getAttribute('number') || '1';
-        const texts = Array.from(el.getElementsByTagName('text')).map((x) => x.textContent ?? '');
+        const texts = el.children.filter((x) => x.nodeName === 'text').map((x) => x.textContent);
         if (!texts.join('').trim()) continue;
         const syllabic = el.getElementsByTagName('syllabic')[0]?.textContent?.trim() || 'single';
         if (v === '1') placeChord();

@@ -55,8 +55,9 @@ export class XmlElement {
 }
 
 /** Deeper and larger than any score (one goes about 12 deep): a file made to exhaust the reader stops here. */
-const MAX_DEPTH = 40;
+const MAX_DEPTH = 20;
 const MAX_ELEMENTS = 1_000_000;
+const NO_ATTRIBUTES: ReadonlyMap<string, string> = new Map();
 const NAMED: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 
 /** "&amp;" and "&#233;" → their characters; anything else stays as written. */
@@ -71,7 +72,7 @@ const decode = (s: string) =>
 
 const isSpace = (c: string) => c === ' ' || c === '\n' || c === '\t' || c === '\r';
 
-/** The root element. Throws 'not-xml' when the text isn't well formed. */
+/** The root element. Throws 'not-xml' when the text isn't well formed, 'too-large' over a million elements. */
 export function parseXmlData(source: string): XmlElement {
   const src = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const fail = (): never => {
@@ -131,7 +132,7 @@ export function parseXmlData(source: string): XmlElement {
         while (p < src.length && isSpace(src[p])) p++;
       };
       const name = word();
-      const attributes = new Map<string, string>();
+      let attributes: Map<string, string> | null = null;
       for (spaces(); p < src.length && src[p] !== '>' && src[p] !== '/'; spaces()) {
         const key = word();
         spaces();
@@ -141,7 +142,7 @@ export function parseXmlData(source: string): XmlElement {
         const quote = src[p];
         if (quote !== '"' && quote !== "'") return fail();
         const end = after(quote, p + 1);
-        attributes.set(key, decode(src.slice(p + 1, end - 1).replace(/[\n\t]/g, ' ')));
+        (attributes ??= new Map()).set(key, decode(src.slice(p + 1, end - 1).replace(/[\n\t]/g, ' ')));
         p = end;
       }
       const empty = src[p] === '/';
@@ -149,8 +150,8 @@ export function parseXmlData(source: string): XmlElement {
       if (src[p] !== '>') return fail();
       i = p + 1;
       if (!current && root) return fail();
-      if (++count > MAX_ELEMENTS) return fail();
-      const el: XmlElement = new XmlElement(name, attributes, current);
+      if (++count > MAX_ELEMENTS) throw new Error('too-large');
+      const el: XmlElement = new XmlElement(name, attributes ?? NO_ATTRIBUTES, current);
       if (current) current.add(el);
       else root = el;
       if (!empty) {

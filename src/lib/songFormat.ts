@@ -97,6 +97,8 @@ export interface SectionName {
  */
 export function parseSectionName(name: string, opts: { letters?: boolean } = {}): SectionName {
   const raw = name.trim();
+  // A line this long is no section name, and the patterns below would take seconds on it.
+  if (raw.length > 200) return { kind: null, number: null, suffix: '', raw };
   // Repeat marks and notes after the name stay as written.
   const sm = raw.match(/^(.*?)(\s+(?:x\s?\d+|\d+\s?x|\(.*\)|[-–—].*))$/i);
   const head = (sm ? sm[1] : raw).trim();
@@ -214,16 +216,16 @@ export function mergeChordLine(chords: string, lyric: string): string {
   });
   out += lyric.slice(last);
   if (after.length) out += ` ${after.map((c) => `[${c}]`).join(' ')}`;
-  return out.replace(/\s+$/, '');
+  return out.trimEnd();
 }
 
 /** "[Am] word" → "[Am]word": a chord before a space belongs to the next word. Chord-only lines stay. */
 export function attachChords(line: string): string {
   const words = line.replace(BRACKET, (all, c: string) => (isChordToken(c) ? '' : all)).trim();
-  if (!words) return line.replace(/\s+$/, '');
+  if (!words) return line.trimEnd();
   return line
     .replace(/\[([^\]\s]{1,16})\]\s+(?=[^\s[])/g, (all, c: string) => (isChordToken(c) ? `[${c}]` : all))
-    .replace(/\s+$/, '');
+    .trimEnd();
 }
 
 /** Every chord in the text, in order of first appearance. */
@@ -395,7 +397,7 @@ export function jsonLyricsAsText(raw: string | null | undefined): string | null 
   const sections = parseJsonLyrics(raw);
   if (!sections) return null;
   return sections
-    .map((s) => [...(s.name ? [`# ${s.name}`] : []), ...s.lines.map((l) => l.replace(/\s+$/, ''))].join('\n'))
+    .map((s) => [...(s.name ? [`# ${s.name}`] : []), ...s.lines.map((l) => l.trimEnd())].join('\n'))
     .join('\n\n');
 }
 
@@ -421,7 +423,7 @@ export function normalizeLyrics(raw: string | null | undefined): string {
   const lines = text.split('\n');
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].replace(/\s+$/, '');
+    const line = lines[i].trimEnd();
     const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
     if (h && !(line.trim().startsWith('[') && isChordToken(h[1]))) {
       out.push(`# ${canonicalSectionName(h[1])}`);
@@ -436,7 +438,7 @@ export function normalizeLyrics(raw: string | null | undefined): string {
     if (isBareChordLine(line)) {
       const next = lines[i + 1];
       if (next !== undefined && next.trim() && !isBareChordLine(next) && !isHeading(next) && !/\[[^\]]+\]/.test(next)) {
-        out.push(mergeChordLine(line, next.replace(/\s+$/, '')));
+        out.push(mergeChordLine(line, next.trimEnd()));
         i++;
       } else {
         out.push(
@@ -583,8 +585,8 @@ export function serializeLine(model: LineModel): string {
     }
     out += s + w.text.slice(last) + w.after;
   });
-  if (model.tail.length) out = `${out.replace(/\s+$/, '')}${model.words.length ? ' ' : ''}${model.tail.map((c) => `[${c}]`).join(' ')}`;
-  return out.replace(/\s+$/, '');
+  if (model.tail.length) out = `${out.trimEnd()}${model.words.length ? ' ' : ''}${model.tail.map((c) => `[${c}]`).join(' ')}`;
+  return out.trimEnd();
 }
 
 /** One chord on one word (replacing the ones it had); null removes them. */

@@ -98,7 +98,7 @@ const CLOSE_RE = '\\{\\/(?:v2|bv|all|sp)\\}';
 /** One line's markers in the band's form (lower case, balanced, opening before the word's chord). */
 function tidyLine(line: string, carry: VoiceTag | null): { line: string; open: VoiceTag | null } {
   const lead = line.match(/^\s*/)![0];
-  const source = (carry ? `${lead}{${carry}}${line.slice(lead.length)}` : line).replace(/\s+$/, '');
+  const source = (carry ? `${lead}{${carry}}${line.slice(lead.length)}` : line).trimEnd();
   let out = '';
   let open: VoiceTag | null = null;
   let last = 0;
@@ -117,7 +117,7 @@ function tidyLine(line: string, carry: VoiceTag | null): { line: string; open: V
     }
   }
   out += source.slice(last);
-  if (open) out = `${out.replace(/\s+$/, '')}{/${open}}`;
+  if (open) out = `${out.trimEnd()}{/${open}}`;
   let prev = '';
   while (prev !== out) {
     prev = out;
@@ -132,7 +132,7 @@ function tidyLine(line: string, carry: VoiceTag | null): { line: string; open: V
       // Empty parts go.
       .replace(/\{(v2|bv|all|sp)\}\{\/\1\}/g, '');
   }
-  return { line: out.replace(/\s+$/, ''), open };
+  return { line: out.trimEnd(), open };
 }
 
 /**

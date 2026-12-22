@@ -348,6 +348,25 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       expect(svc.save).not.toHaveBeenCalled();
     });
 
+    it('after Try again both are waited for: the song read before is not saved over a newer one', async () => {
+      svc.save.mockClear();
+      svc.fetchSong = async () => ({ 'song-1': { lead: [LEO] } });
+      svc.fetchRow = async () => ({});
+      render(
+        <VoiceAssignmentScope songId="song-1" setlistSongId="row-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      const again = await screen.findByRole('button', { name: 'Try again' });
+      const answer = later();
+      svc.fetchRow = async () => ({ 'row-1': null });
+      await act(async () => fireEvent.click(again));
+      expect(saveOff()).toBe(true);
+      await answer({ 'song-1': REAL });
+      await showsAndSavesReal();
+    });
+
     it('a live pack’s copy is not what Save starts from', async () => {
       const answer = later();
       svc.save.mockClear();

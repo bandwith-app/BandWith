@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lyricHeading } from '../lyricHeading';
 import { parseLyrics } from '../lyrics';
+import { normalizeLyrics, parseSectionName } from '../songFormat';
 
 describe('lyricHeading', () => {
   it('reads what the pattern it replaces read, on every short line', () => {
@@ -13,6 +14,13 @@ describe('lyricHeading', () => {
     }
     for (const l of ['## Chorus ##', '# Verse 1 # x', '   ###### Bridge', '####### no', '#no', '# C# minor #', '    # four spaces'])
       expect([l, lyricHeading(l)?.[1] ?? null]).toEqual([l, was(l)]);
+  });
+
+  it('nor does a line of thousands of spaces or open brackets', () => {
+    const from = performance.now();
+    for (const line of [`# a${' '.repeat(40_000)}b`, `a${' '.repeat(40_000)}b`, `# a${' ('.repeat(20_000)}x`]) normalizeLyrics(`${line}\nHold the rail`);
+    expect(performance.now() - from).toBeLessThan(1500);
+    expect(parseSectionName('Chorus x2')).toMatchObject({ kind: 'chorus', suffix: 'x2' });
   });
 
   it('a line of thousands of "#" does not hold up the song', () => {
