@@ -26,6 +26,10 @@ export class SetlistUnknownError extends SetlistConflictError {
   code = 'BW_SETLIST_UNKNOWN';
 }
 
+type PlayedSong = { song_id: string; set_number?: number };
+const sameSongs = (a: PlayedSong[], b: PlayedSong[]): boolean =>
+  a.length === b.length && a.every((s, i) => s.song_id === b[i].song_id && (s.set_number ?? 1) === (b[i].set_number ?? 1));
+
 /**
  * The gig wizard's save over the gig's existing setlist (online and the
  * offline replay). It keeps the setlist's own name, and with what the wizard
@@ -48,6 +52,8 @@ export async function saveExistingGigSetlist(
   if (loaded.id !== setlistId) throw new SetlistConflictError();
   const res = await replaceSetlistSongs(setlistId, songs, { expected: { songs: loaded.songs } });
   if (res.error) throw res.error;
+  // Exactly this already: an earlier send of it went in and its answer was lost (final audit M2).
+  if (res.conflict && sameSongs(res.conflict.songs ?? [], songs)) return [];
   if (res.conflict) throw new SetlistConflictError((res.conflict.songs?.length ?? 0) > 0);
   return res.previous ?? [];
 }

@@ -303,8 +303,9 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     if (setlist.songs.length === 0 && !setlist.cleared) return;
     // A queued create retried after an earlier try made and linked its own
     // setlist (the answer was lost): done, nothing to refuse (urgent 233
-    // review, item 7). The link comes only once its songs are in (B9).
-    if (!setlist.loaded && setlist.clientId && existingId === setlist.clientId) return;
+    // review, item 7). The link comes only once its songs are in (B9). The same for a gig opened with
+    // no setlist (final audit M2: it was refused as someone else's).
+    if (!setlist.loaded?.id && setlist.clientId && existingId === setlist.clientId) return;
     // Songs and count in one transaction (188); the setlist keeps its name.
     const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
     try {
