@@ -974,7 +974,7 @@ Deno.serve(async (req: Request) => {
       tokens.splice(0, tokens.length);
     }
 
-    // Per recipient: the icon badge is their own unread count (a band message
+    // Per recipient: the icon badge is their own number (a band message
     // used to set everyone's to 1), and the subtitle label is in their language.
     const tokenUserIds: string[] = [...new Set(tokens.map((tk: any) => String(tk.user_id)))];
     // Android tokens that check the signed-in account on the phone (184) get
@@ -983,16 +983,12 @@ Deno.serve(async (req: Request) => {
     const sendToFCM = (deviceToken: string, ...rest: FcmRest) => sendFcmMessage(fcmGates.get(deviceToken), deviceToken, ...rest);
     const badgeByUser = new Map<string, number>();
     if (badge === undefined && !silent) {
-      await Promise.all(tokenUserIds.map(async (uid) => {
-        const { count, error } = await supabase
-          .from('notifications')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', uid)
-          .eq('read', false)
-          // Opened, its answer still missing: not in the number (the app's getUnreadCount).
-          .is('read_at', null);
-        if (!error) badgeByUser.set(uid, Math.max(1, count ?? 1));
-      }));
+      // The bell plus the unread messages, as the app counts them (309); 0 too:
+      // a push about something already read puts nothing on the icon.
+      const { data: numbers, error: numbersError } = await supabase.rpc('bw_icon_number_send', { p_users: tokenUserIds });
+      // Not known: the icon is left as it is (sendToAPNs).
+      if (numbersError) console.error('[send-push] icon number:', numbersError.message);
+      for (const row of (numbers ?? []) as { user_id: string; n: number }[]) badgeByUser.set(String(row.user_id), row.n);
     }
     const collapseId = pushCollapseId(notificationType, data);
     // A push that is not a chat names its band (someone in two bands must see

@@ -88,9 +88,9 @@ import { receiptFor, removeChatFromList, createChat as createChatService, chatEr
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
-import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
+import { deleteNotification as deleteNotificationService, createNotification } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
-import { lowerAppBadge, syncAppBadge } from "@/lib/services/appBadge";
+import { useAppIconNumber } from "@/app/hooks/useAppIconNumber";
 import { ErrorState } from "@/app/components/ui/ErrorState";
 import { LeadingCompanionSlot } from "@/app/components/duo";
 import { usePosture } from "@/lib/posture";
@@ -958,7 +958,7 @@ export default function AuthenticatedApp() {
   const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
   // Opened since the app started: the pop-up at the start doesn't ask about them again before the next one.
   const openedThisVisit = useRef(new Set<string>());
-  const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications } = useNotifications({
+  const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications, wasRead: notificationsRead } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
     limit: 20,
@@ -1009,24 +1009,6 @@ export default function AuthenticatedApp() {
   // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
   const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
   const layerOpen = anyLayer || noticeInFront;
-
-  // App icon badge = the exact unread count on the server, refreshed whenever
-  // the list changes (read, deleted, new) and when the app comes back.
-  useEffect(() => {
-    if (!isNative || notificationsLoading) return;
-    let cancelled = false;
-    getUnreadCount().then(({ data }) => {
-      if (!cancelled && data !== null && isDeviceAccount(user?.id)) syncAppBadge(data);
-    });
-    return () => { cancelled = true; };
-  }, [isNative, notificationsLoading, realNotifications, user?.id]);
-  useEffect(() => {
-    if (!isNative) return;
-    const sub = App.addListener("resume", () => {
-      getUnreadCount().then(({ data }) => { if (data !== null && isDeviceAccount(user?.id)) syncAppBadge(data); });
-    });
-    return () => { void sub.then((h) => h.remove()); };
-  }, [isNative, user?.id]);
 
   // Check for initial unread event invite or rehearsal poll on mount (small non-intrusive pop up, prompt once per session)
   const hasPromptedInitialNotifs = useRef(false);
@@ -1144,7 +1126,7 @@ export default function AuthenticatedApp() {
     // 3. Dismiss the small pop up (invites and polls opened their sheet above).
     setUrgentNotification(null);
   }, [realNotifications, refetchNotifications, setRealNotifications]);
-  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats } = useChats();
+  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats, wasRead: chatsRead } = useChats();
   // Back from the background: realtime missed while suspended is not replayed,
   // so the chat list, previews, tab badge and inbox are fetched again.
   useEffect(() => {
@@ -2685,7 +2667,6 @@ export default function AuthenticatedApp() {
     ]);
     const at = new Date().toISOString();
     const seen = <T extends InboxRow>(n: T): T => (set.has(n.id) ? seenAs(n, how, at) : n);
-    if (isNative && isDeviceAccount(user?.id)) lowerAppBadge(unique.filter((id) => { const n = known.get(id); return !!n && isNew(n); }).length);
     for (const id of unique) openedThisVisit.current.add(id);
     setUrgentNotification((n) => (n && set.has(n.id) ? null : n));
     setRealNotifications((list) => (list || []).map(seen));
@@ -2916,6 +2897,13 @@ export default function AuthenticatedApp() {
     });
     return counts;
   }, [convertedChats]);
+  useAppIconNumber({
+    userId: user?.id,
+    bell: notifications,
+    unreadMessages: chatUnreadCounts.all,
+    lists: [realNotifications, realChats],
+    read: () => notificationsRead() && chatsRead(),
+  });
 
   // ═══ GROUPED EVENTS (client-side, derived from visuallyFilteredEvents) ═══
   const groupedEvents = useMemo(() => {
