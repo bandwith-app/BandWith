@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { CountInRoomArea, setCountInStrip } from '../countInRoom';
+import { CountInRoomArea, hideCut, setCountInStrip, showCut } from '../countInRoom';
 
 const song = (songId: string, running: boolean, light = true) => (
   <CountInRoomArea songId={songId} running={running} light={light} accent="#fff">
@@ -63,5 +63,35 @@ describe('the room under the count-in strip', () => {
     expect(lit()).toBe('First');
     go();
     expect(lit()).toBeNull();
+  });
+});
+
+describe('rows the strip would show cut in half', () => {
+  const at = (top: number, bottom: number, inner = '', tag = 'div', id = '') => `<${tag} id="${id}" data-at="${top},${bottom}">${inner}</${tag}>`;
+  const lay = (html: string) => {
+    document.body.innerHTML = `<div data-bw-stage>${html}</div>`;
+    document.querySelectorAll<HTMLElement>('[data-at]').forEach((el) => {
+      const [top, bottom] = el.dataset.at!.split(',').map(Number);
+      el.getBoundingClientRect = () => new DOMRect(0, top, 300, bottom - top);
+    });
+    hideCut(new DOMRect(0, 0, 300, 100));
+    return Array.from(document.querySelectorAll('[data-count-cut]')).map((e) => e.id);
+  };
+  afterEach(() => void (document.body.innerHTML = ''));
+
+  it('a row across the strip’s foot is hidden whole, and comes back', () => {
+    expect(lay(at(80, 130, at(85, 125, 'Mark', 'button', 'mark'), 'div', 'row') + at(140, 180, 'Whole', 'div', 'whole'))).toEqual(['row']);
+    showCut();
+    expect(document.querySelector('[data-count-cut]')).toBeNull();
+  });
+
+  // Review: the whole panel above the song went blank on an iPad held upright.
+  it('a panel across the foot keeps its rows that are whole under the strip', () => {
+    const panel = at(10, 300, at(20, 60, 'Title', 'p', 'title') + at(70, 130, 'Now', 'p', 'now') + at(140, 160, 'Map', 'p', 'map'), 'section', 'panel');
+    expect(lay(panel)).toEqual(['now']);
+  });
+
+  it('never the song, the transport or a list', () => {
+    expect(lay(at(50, 900, 'Song', 'div', 'song').replace('id="song"', 'id="song" data-count-room') + at(90, 200, '', 'ul', 'list') + at(90, 160, '<button data-count-stop>Stop</button>', 'div', 'bar'))).toEqual([]);
   });
 });

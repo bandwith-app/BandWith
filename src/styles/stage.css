@@ -269,7 +269,7 @@
    Stage mode and its layers all start below the offline bar (--safe-top
    carries its height), so the bar is drawn above them: Stage itself (z 120,
    the bar's own level, later in the page), the floor wedge (125), Song only
-   and the stage manager's player (130), the count-in strip (135) and its
+   and the stage manager's player (130), the count-in strip (170) and its
    sheet (140). It says what waits for signal and holds Send now. Still
    under the Duo rail (190), which it clears anyway. */
 :root:has(.bw-stage) .bw-offline-bar {

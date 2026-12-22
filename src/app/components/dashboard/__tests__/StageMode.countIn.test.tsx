@@ -294,7 +294,7 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(stopped.seq).toBeGreaterThan(mine.seq);
   });
 
-  it('the leader has one Stop: the strip has its own only while the transport’s is out of sight', () => {
+  it('the leader has one Stop: the strip has its own only while the transport’s is out of sight', async () => {
     const size = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 50, 50));
     const at = document.elementFromPoint;
     let over: Element | null = null;
@@ -308,7 +308,7 @@ describe('Stage mode count-in (plan §6)', () => {
       // A sheet over the transport: the strip has it back.
       over = document.body;
       act(() => void document.dispatchEvent(new Event('scroll')));
-      expect(inStrip()).not.toBeNull();
+      await vi.waitFor(() => expect(inStrip()).not.toBeNull());
       view?.unmount?.();
     } finally {
       size.mockRestore();

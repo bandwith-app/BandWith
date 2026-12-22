@@ -71,15 +71,22 @@ const SCREENS = '[data-bw-stage], .bw-song-only, [data-regia-full], .bw-fold-spl
  */
 export function hideCut(strip: DOMRect) {
   const cut = new Set<Element>();
+  /** A box with whole rows under the strip's foot (the panel above the song on an iPad): only its cut rows go. */
+  const rowsBelow = (el: Element): boolean =>
+    !el.matches('button, a, p, h1, h2, h3, h4, svg, [role="img"], [data-v2-now-next]') &&
+    Array.from(el.children).some((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > strip.bottom + 1 && (r.top >= strip.bottom - 1 || rowsBelow(c));
+    });
   const look = (el: Element) => {
     if (el.matches(`[${ROOM}], [data-v2-transport], [data-count-stop]`)) return;
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) {
       // Clear of the strip's foot, whole under it, or beside it (the setlist's column).
       if (r.bottom <= strip.bottom + 1 || r.top >= strip.bottom - 1 || r.right <= strip.left + 1 || r.left >= strip.right - 1) return;
-      const holds = el.matches('ol, ul') || r.height > window.innerHeight * 0.4 || !!el.querySelector(`[${ROOM}], [data-v2-transport], [data-count-stop]`);
+      const holds = el.matches('ol, ul') || !!el.querySelector(`[${ROOM}], [data-v2-transport], [data-count-stop]`) || rowsBelow(el);
       if (!holds) return void cut.add(el);
-    }
+    } else if (getComputedStyle(el).display === 'none') return;
     Array.from(el.children).forEach(look);
   };
   document.querySelectorAll(SCREENS).forEach((screen) => Array.from(screen.children).forEach(look));

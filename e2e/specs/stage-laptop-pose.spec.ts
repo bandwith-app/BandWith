@@ -170,6 +170,8 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     const stop = await box(deckStop);
     expect(stop.y, 'the Deck’s Stop is below the fold').toBeGreaterThanOrEqual(fold.bottom);
     expect(stop.height).toBeGreaterThanOrEqual(44);
+    const rail = await box(app.page.locator('.bw-duo-rail').filter({ visible: true }).first());
+    expect(stop.y + stop.height, 'and above the rail').toBeLessThanOrEqual(rail.y);
     expect(await deckStop.evaluate(tappable), 'nothing covers the Deck’s Stop').toBe(true);
     await deckStop.click();
     await expect(countdown).toHaveCount(0);

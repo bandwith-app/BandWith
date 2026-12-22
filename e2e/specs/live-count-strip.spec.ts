@@ -124,8 +124,12 @@ const look = (page: Page) =>
         return q.height < 120;
       })
       .map((e) => `${e.tagName} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24)}"`);
+    // Hidden with a cut row though it was whole under the strip (the panel above the song on an iPad).
+    const lost = Array.from(document.querySelectorAll<HTMLElement>('[data-count-cut] *'))
+      .filter((e) => !e.closest('button, [data-v2-now-next]') && e.matches('button, p, [role="img"]') && e.getClientRects().length && e.getBoundingClientRect().top >= box.bottom)
+      .map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24));
     const stops = Array.from(document.querySelectorAll<HTMLElement>('[data-count-stop], .bw-countin-button')).filter((b) => b.tagName === 'BUTTON' && b.getClientRects().length && top(b)).length;
-    const panel = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-now-next]')).find((e) => e.getClientRects().length)?.innerText ?? '';
+    const panel = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-now-next]')).find((e) => e.getClientRects().length)?.textContent ?? '';
     const bar = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-transport] button, .bw-regia-dock button')).filter((b) => b.getClientRects().length);
     return {
       strip: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, h: box.height },
@@ -135,6 +139,7 @@ const look = (page: Page) =>
       line: r ? { top: r.top, bottom: r.bottom, lit: line.matches('[data-follow-now], [data-count-first]') } : null,
       under,
       half,
+      lost,
       stops,
       panel,
       transportFree: bar.every(top),
@@ -153,6 +158,7 @@ async function expectReadable(page: Page, app: App, where: string) {
   expect(s.numWhole, `${where}: the number is whole`).toBe(true);
   expect(s.transportFree, `${where}: the transport is free`).toBe(true);
   expect(s.half, `${where}: nothing shows cut in half under the strip`).toEqual([]);
+  expect(s.lost, `${where}: rows whole under the strip stay`).toEqual([]);
   // One button only: the transport's Stop for the leader, Hide for the others.
   expect(s.stops, `${where}: one Stop (or Hide)`).toBe(1);
   // Nothing sounds yet: the chord panel (iPad, Duo) names the first chord, with no beats.
@@ -244,12 +250,13 @@ test('@smoke Live as it was before (one Count in button): the same strip over th
   await openLive(app, 'gig');
   await play(app, false);
   if (isLaptop()) {
-    // Read from the floor: "Chorus in 4" stands where the words were, the count fills the Display.
     await expect(number(app.page)).toHaveText(/^\d$/, { timeout: 8_000 });
     const fold = duo!.foldBand!;
     const box = (await strip(app.page, app).boundingBox())!;
     expect(box.y + box.height, 'the count ends above the fold').toBeLessThanOrEqual(fold.top);
-    expect(box.height, 'the count fills most of the Display').toBeGreaterThan(fold.top * 0.6);
+    const line = (await app.page.locator('[data-line]').filter({ hasText: FIRST, visible: true }).last().boundingBox())!;
+    expect(line.y, 'the first line is under the strip').toBeGreaterThanOrEqual(box.y + box.height);
+    expect(line.y + line.height, 'and above the fold').toBeLessThanOrEqual(fold.top);
     const stop = app.page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true });
     await expect(stop).toHaveCount(1);
     await stop.click({ trial: true });
