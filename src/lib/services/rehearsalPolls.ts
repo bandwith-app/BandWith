@@ -1603,15 +1603,18 @@ export const getRehearsalPoll = async (
     // Admins of the band see every poll (see canSeePoll).
     let viewerIsAdmin = false;
     if (userId) {
-      const { data: me } = await supabase
+      const { data: me, error: roleError } = await supabase
         .from('band_members')
         .select('role')
         .eq('band_id', poll.band_id)
         .eq('user_id', userId)
         .maybeSingle();
+      if (roleError) throw roleError;
       viewerIsAdmin = (me as { role?: string } | null)?.role === 'admin';
     }
-    const { data: polls } = await getRehearsalPolls(poll.band_id, userId, viewerIsAdmin);
+    const { data: polls, error: listError } = await getRehearsalPolls(poll.band_id, userId, viewerIsAdmin);
+    // Not read is not "gone": its notification would be settled unanswered.
+    if (listError) throw listError;
     const found = (polls || []).find((p) => p.id === pollId) || null;
     return { data: found, error: null };
   } catch (error: any) {

@@ -155,3 +155,17 @@ describe('the tap stands', () => {
     await vi.waitFor(() => expect(srv.rows[0].read).toBe(true));
   });
 });
+
+describe('two tabs on one computer', () => {
+  it("one tab's save leaves the other's unsaved tap on the device", async () => {
+    srv.rows = [row('a', 'event_update'), row('b', 'event_update')];
+    await list(); // this tab has read what the device holds
+    // The other tab: opened 'a', its save failed.
+    localStorage.setItem('bw.inboxSeen.me', JSON.stringify([['a', { how: 'opened', at: '2026-12-22T15:01:00Z', asks: false }]]));
+    await markSeen([{ id: 'b', asks: false }], 'opened');
+    reload();
+    expect(isNew(await get('a'))).toBe(false);
+    await list();
+    expect(srv.rows.every((r) => r.read)).toBe(true);
+  });
+});

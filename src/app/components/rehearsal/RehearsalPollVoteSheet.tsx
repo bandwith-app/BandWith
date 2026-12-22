@@ -27,6 +27,7 @@ import {
 import { notifyProposalDeclined } from '@/lib/services/pollNotices';
 import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
+import { isPollGone } from '@/lib/pollAsks';
 import { markAsRead, type Notification } from '@/lib/services/notifications';
 import { PollDetails } from './PollDetails';
 import { PollSubAnswers } from './PollSubAnswers';
@@ -56,6 +57,8 @@ interface RehearsalPollVoteSheetProps {
   isAdminOfBand?: (bandId: string) => boolean;
   onClose: () => void;
   onPollUpdated?: () => void;
+  /** The poll as the server has it, each time it is read (null: gone). What it still asks is decided there (pollAsks.ts). */
+  onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   onOpenAdminWizard?: (proposal: RehearsalPoll) => void;
 }
@@ -68,6 +71,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   isAdminOfBand,
   onClose,
   onPollUpdated,
+  onPollRead,
   onShowToast,
   onOpenAdminWizard,
 }) => {
@@ -112,6 +116,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     return pollId || (notification?.data as any)?.poll_id || '';
   }, [pollId, notification]);
 
+  const onPollReadRef = React.useRef(onPollRead);
+  onPollReadRef.current = onPollRead;
   // Fetch poll data
   // `silent`: a refresh after a vote, without the loading state in between.
   const loadPoll = useCallback(async (opts?: { silent?: boolean }) => {
@@ -127,10 +133,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     const { data, error } = await getRehearsalPoll(effectivePollId, currentUserId);
     if (data) {
       setPoll(data);
-    } else if (!silent && error && !/not found|PGRST116/i.test(`${error.message} ${(error as any).code || ''}`)) {
+    } else if (!silent && error && !isPollGone(error)) {
       // Dec 20 feedback 316: in words, never the server's own text.
       setLoadError(userMessage(error, t('Couldn’t load the poll')));
     }
+    if (data || !error || isPollGone(error)) onPollReadRef.current?.(effectivePollId, data);
     if (!silent) setLoading(false);
   }, [effectivePollId, currentUserId, t]);
 
@@ -342,15 +349,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     return time ? `${day}, ${time}` : day;
   }, [poll]);
 
-  const handleDone = () => {
-    // Closed with no answer given: the poll still needs one ("Needs your answer").
-    const waits = isActivePoll && canVote && !votingClosed && !hasUserVotedAny && !declinedAll;
-    if (notification?.id && !waits) {
-      markAsRead(notification.id).catch(() => {});
-    }
-    onClose();
-  };
-
   const overline = !poll
     ? t('Rehearsal poll')
     : isProposed
@@ -549,7 +547,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   {t('This poll has been finalized into a confirmed rehearsal on your band calendar.')}
                 </p>
               </div>
-              <PillButton onClick={handleDone}>{t('Close')}</PillButton>
+              <PillButton onClick={onClose}>{t('Close')}</PillButton>
             </div>
           ) : (
             /* ACTIVE AVAILABILITY POLL OPTIONS */
@@ -802,7 +800,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 {t('None work')}
               </PillButton>
             )}
-            <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={handleDone}>
+            <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
               {t('Done')}
             </PillButton>
           </div>
@@ -821,7 +819,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           onToggleVote={handleToggleVote}
           onLock={isAdmin ? handleFinalize : undefined}
           locking={isFinalizing}
-          onDone={handleDone}
+          onDone={onClose}
           onClose={onClose}
           onNoneWork={handleNoneWork}
           noneWorkOn={declinedAll}

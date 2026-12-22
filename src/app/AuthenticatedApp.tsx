@@ -70,6 +70,8 @@ import {
   getLineupRows,
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
+import { pollPrompt, settledPollNoticeIds } from "@/lib/pollAsks";
+import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds } from "@/lib/whoIsFree";
@@ -948,6 +950,8 @@ export default function AuthenticatedApp() {
   // still "Needs your answer". Read: answered, or nothing left to do.
   const markRowsReadRef = useRef<(ids: string[]) => void>(() => {});
   const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
+  // Opened since the app started: the pop-up at the start doesn't ask about them again before the next one.
+  const openedThisVisit = useRef(new Set<string>());
   const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
@@ -1024,7 +1028,7 @@ export default function AuthenticatedApp() {
 
     // Look for unread event invite (where user is not the creator)
     const unreadInvite = realNotifications.find(
-      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id)
+      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadInvite) {
       hasPromptedInitialNotifs.current = true;
@@ -1044,7 +1048,7 @@ export default function AuthenticatedApp() {
           return;
         }
         if (prompt === 'ask') {
-          setUrgentNotification(unreadInvite);
+          if (!openedThisVisit.current.has(unreadInvite.id)) setUrgentNotification(unreadInvite);
           return;
         }
         hasPromptedInitialNotifs.current = false;
@@ -1055,11 +1059,24 @@ export default function AuthenticatedApp() {
 
     // Look for unread rehearsal poll
     const unreadPoll = realNotifications.find(
-      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal')
+      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !openedThisVisit.current.has(n.id)
     );
     if (unreadPoll) {
       hasPromptedInitialNotifs.current = true;
-      setUrgentNotification(unreadPoll);
+      const pollId = unreadPoll.data?.poll_id as string | undefined;
+      if (!pollId || !user?.id) {
+        setUrgentNotification(unreadPoll);
+        return;
+      }
+      // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
+      void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
+        if (prompt === 'ask') {
+          if (!openedThisVisit.current.has(unreadPoll.id)) setUrgentNotification(unreadPoll);
+          return;
+        }
+        hasPromptedInitialNotifs.current = false;
+        markRowsReadRef.current([unreadPoll.id]);
+      });
     }
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
 
@@ -2623,19 +2640,31 @@ export default function AuthenticatedApp() {
     const unique = rowIds(inboxShownRef.current, ids);
     if (unique.length === 0) return;
     const set = new Set(unique);
-    const known = new Map(inboxShownRef.current.flatMap((n) => [n.id, ...(n.duplicate_ids ?? [])].map((id) => [id, n] as const)));
+    // A hidden copy goes by its own row where the list has it (it may be opened already).
+    const known = new Map([
+      ...inboxShownRef.current.flatMap((n) => [n.id, ...(n.duplicate_ids ?? [])].map((id) => [id, n] as const)),
+      ...(inboxNotificationsRef.current ?? []).map((n) => [n.id, n as InboxRow] as const),
+    ]);
     const at = new Date().toISOString();
     const seen = <T extends InboxRow>(n: T): T => (set.has(n.id) ? seenAs(n, how, at) : n);
     if (isNative && isDeviceAccount(user?.id)) lowerAppBadge(unique.filter((id) => { const n = known.get(id); return !!n && isNew(n); }).length);
+    for (const id of unique) openedThisVisit.current.add(id);
+    setUrgentNotification((n) => (n && set.has(n.id) ? null : n));
     setRealNotifications((list) => (list || []).map(seen));
     setSelectedNotifications((list) => (list.some((n) => seen(n) !== n) ? list.map(seen) : list));
     setSelectedNotification((n) => (n ? seen(n) : n));
-    markSeen(unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n) } : { id }; }), how).then(() => refetchNotifications?.());
+    const rows = unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n) } : { id }; });
+    // Noted before anything is waited for: a list on its way, or the app closed now, loses nothing.
+    if (user?.id && isDeviceAccount(user.id)) noteSeen(user.id, rows, how, at);
+    markSeen(rows, how).then(() => refetchNotifications?.());
   }, [isNative, user?.id, refetchNotifications, setRealNotifications, setSelectedNotification]);
   const markRowsRead = useCallback((ids: string[]) => markRows(ids, 'done'), [markRows]);
   const markRowsOpened = useCallback((ids: string[]) => markRows(ids, 'opened'), [markRows]);
   markRowsReadRef.current = markRowsRead;
   markRowsOpenedRef.current = markRowsOpened;
+  /** A poll was read: its notifications with nothing left to answer (voted, locked in, gone) are done with. */
+  const settlePollNotices = (pollId: string, poll: RehearsalPoll | null) =>
+    markRowsRead(settledPollNoticeIds([...(realNotifications ?? []), ...(pollNotification ? [pollNotification] : [])], pollId, poll, user?.id));
 
   const inboxNotificationsRef = useRef(inboxNotifications);
   inboxNotificationsRef.current = inboxNotifications;
@@ -6777,6 +6806,8 @@ export default function AuthenticatedApp() {
               adminId={user.id}
               initialProposal={pollModalInitialProposal}
               onSuccess={() => {
+                // Published: the proposal has its answer.
+                if (pollModalInitialProposal) settlePollNotices(pollModalInitialProposal.id, { ...pollModalInitialProposal, status: 'polling' });
                 refetchRehearsalPolls();
                 refetchEvents();
               }}
@@ -6883,6 +6914,7 @@ export default function AuthenticatedApp() {
             // The answer sheets open over the Inbox list, which stays (18).
             onOpenRSVP={(notif, preset) => {
               closeNotification();
+              markRowsOpened([notif.id]);
               setRsvpPreset(preset);
               setRsvpNotification(notif as any);
             }}
@@ -7229,6 +7261,7 @@ export default function AuthenticatedApp() {
             isAdmin={isAdmin}
             isAdminOfBand={isAdminOfBand}
             onClose={() => setPollNotification(null)}
+            onPollRead={settlePollNotices}
             onPollUpdated={() => {
               // Voted (or closed): the poll no longer needs an answer.
               markRowsRead([pollNotification.id]);
@@ -7250,6 +7283,7 @@ export default function AuthenticatedApp() {
             isAdmin={isAdmin}
             isAdminOfBand={isAdminOfBand}
             onClose={() => setVotePollId(null)}
+            onPollRead={settlePollNotices}
             onPollUpdated={() => {
               // Voted from Home: the notification that asked for it is answered too (Codex audit 12-17 #9).
               markRowsRead(unreadPollNotificationIds(realNotifications, votePollId));

@@ -21,23 +21,31 @@ const KEY = 'bw.inboxSeen.';
 const CAP = 300;
 const byUser = new Map<string, Map<string, Entry>>();
 
-function entriesOf(userId: string): Map<string, Entry> {
-  let map = byUser.get(userId);
-  if (!map) {
-    map = new Map();
-    try {
-      const raw = JSON.parse(localStorage.getItem(KEY + userId) ?? '[]') as unknown;
-      if (Array.isArray(raw)) for (const [id, e] of raw as [string, Entry][]) if (typeof id === 'string' && e?.at) map.set(id, e);
-    } catch {
-      /* unreadable or blocked: this visit only */
-    }
-    byUser.set(userId, map);
+function onDisk(userId: string): Map<string, Entry> {
+  const map = new Map<string, Entry>();
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY + userId) ?? '[]') as unknown;
+    if (Array.isArray(raw)) for (const [id, e] of raw as [string, Entry][]) if (typeof id === 'string' && e?.at) map.set(id, e);
+  } catch {
+    /* unreadable or blocked: this visit only */
   }
   return map;
 }
 
+function entriesOf(userId: string): Map<string, Entry> {
+  let map = byUser.get(userId);
+  if (!map) byUser.set(userId, (map = onDisk(userId)));
+  return map;
+}
+
 function store(userId: string): void {
-  const open = [...entriesOf(userId)].filter(([, e]) => e.saved === undefined).slice(-CAP);
+  // Over what is there: another tab's taps, not saved yet, stay.
+  const all = onDisk(userId);
+  for (const [id, e] of entriesOf(userId)) {
+    if (e.saved !== undefined) all.delete(id);
+    else if (!(all.get(id)?.how === 'done' && e.how === 'opened')) all.set(id, e);
+  }
+  const open = [...all].slice(-CAP);
   try {
     if (open.length) localStorage.setItem(KEY + userId, JSON.stringify(open));
     else localStorage.removeItem(KEY + userId);

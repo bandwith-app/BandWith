@@ -28,7 +28,8 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 
 import * as notifications from '@/lib/services/notifications';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
-import { deletePoll, markPollUnavailable } from '@/lib/services/rehearsalPolls';
+import { settledPollNoticeIds } from '@/lib/pollAsks';
+import { deletePoll, getRehearsalPoll, markPollUnavailable } from '@/lib/services/rehearsalPolls';
 import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
@@ -198,18 +199,51 @@ describe('84: "Vote now" in the Calendar opens the vote sheet', () => {
   });
 });
 
-// Owner, Dec 22: opened is not answered. Only a poll with an answer leaves "Needs your answer".
-describe('Done on the vote sheet', () => {
+// Owner, Dec 22: opened is not answered. What a poll's notification still asks is read from the
+// poll as the server has it, never from a tap not saved (pollAsks.ts).
+describe('the notification that asked for the vote', () => {
   const notice = { id: 'n-poll', user_id: 'me', type: 'rehearsal_poll', title: 'Vote on rehearsal times', read: false, created_at: '2026-11-20T10:00:00Z', data: { poll_id: 'p1' } } as notifications.Notification;
-  it.each([[false, 0], [true, 1]])('voted: %s', async (voted, times) => {
-    const read = vi.spyOn(notifications, 'markAsRead').mockResolvedValue({ error: null });
-    svc.poll = { ...poll(), options: poll().options!.map((o, i) => ({ ...o, has_voted: voted && i === 0 })) };
-    const onClose = vi.fn();
-    render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={onClose} />);
+  const unanswered = () => ({ ...poll(), options: poll().options!.map((o) => ({ ...o, has_voted: false })) });
+  const settledBy = (read: ReturnType<typeof vi.fn>) => read.mock.calls.map(([id, p]) => settledPollNoticeIds([notice], id as string, p as RehearsalPoll | null, 'me')).flat();
+
+  it.each([['not voted', false, []], ['voted before', true, ['n-poll']]])('%s', async (_name, voted, ids) => {
+    svc.poll = voted ? poll() : unanswered();
+    const read = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
     await act(async () => {});
     fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
-    expect(onClose).toHaveBeenCalled();
-    expect(read).toHaveBeenCalledTimes(times);
-    read.mockRestore();
+    expect(settledBy(read)).toEqual(ids);
+  });
+
+  it('gone (declined, expired, deleted): nothing left to answer; not read: it still asks', async () => {
+    const read = vi.fn();
+    svc.poll = null;
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    expect(settledBy(read)).toEqual(['n-poll']);
+    cleanup();
+    read.mockClear();
+    vi.mocked(getRehearsalPoll).mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('"None work" then Done at once, and the save fails: the poll still needs an answer', async () => {
+    const mark = vi.spyOn(notifications, 'markAsRead').mockResolvedValue({ error: null });
+    svc.poll = unanswered();
+    let fail = () => {};
+    vi.mocked(markPollUnavailable).mockImplementationOnce(() => new Promise((ok) => { fail = () => ok({ stored: false, error: new Error('offline') } as never); }));
+    const read = vi.fn();
+    const updated = vi.fn();
+    render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} onPollUpdated={updated} />);
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'None work' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
+    await act(async () => fail());
+    expect(mark).not.toHaveBeenCalled();
+    expect(updated).not.toHaveBeenCalled();
+    expect(settledBy(read)).toEqual([]);
+    mark.mockRestore();
   });
 });

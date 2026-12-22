@@ -117,3 +117,28 @@ test('a save that fails does not bring the number back, and goes again later', a
   await expect.poll(() => number(app)).toBe(2);
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);
 });
+
+test('the answer sheet opened from an invitation and closed: off the number, still to answer', async ({ app }) => {
+  await withThree(app);
+  await openInbox(app);
+  // On two columns the first one is already shown beside the list, never tapped.
+  if (!(await vis(app, "Can't make it").count())) await row(app, INVITE).click();
+  await vis(app, "Can't make it").first().click();
+  await app.settle();
+  await backToTheBell(app);
+  await expect.poll(() => number(app)).toBe(2);
+  expect((await app.readDb()).notifications.find((n) => n.title === INVITE)?.read).toBe(false);
+});
+
+test('a poll already voted on elsewhere asks nothing more once it is opened', async ({ app }) => {
+  await withThree(app);
+  await app.editDb((db, { me }) => {
+    const option = (db.rehearsal_poll_options as Array<{ id: string; poll_id: string }>)[0];
+    (db.rehearsal_poll_votes as Array<Record<string, unknown>>).push({ id: 'e2eb0000-0000-4000-8000-0000000000a1', poll_id: option.poll_id, option_id: option.id, user_id: me, created_at: new Date().toISOString() });
+  });
+  await openInbox(app);
+  await row(app, POLL).click();
+  await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === POLL)?.read).toBe(true);
+  await backToTheBell(app);
+  await expect.poll(() => number(app)).toBe(2);
+});
