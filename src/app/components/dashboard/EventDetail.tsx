@@ -33,6 +33,7 @@ import { EventData } from './EventCard';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { isOwedPayout } from '@/lib/payoutsDue';
+import { spotScope } from '@/lib/spotlight';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
 import { isStageManager, stageManagerChoices } from '@/lib/stageManager';
@@ -2501,6 +2502,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         exit={{ opacity: 0, y: 32 }}
         transition={springs.smooth}
         onAnimationComplete={measureToastClear}
+        {...spotScope(event.eventId)}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}
