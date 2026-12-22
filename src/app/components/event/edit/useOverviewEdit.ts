@@ -8,19 +8,25 @@ import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
+import { openedRow } from '@/lib/eventRowChange';
+import { settleFirst } from '@/lib/changedMeanwhile';
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
 import { rehearsalWhen, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { FeeSheetSave } from '@/lib/services/eventFees';
+import type { LineupLeaving } from '@/lib/services/editPageSave';
 import type { EventTaskDraft } from '@/lib/services/eventTasks';
 
 export type OverviewToast = (message: string, type: 'success' | 'error' | 'info') => void;
 
 export interface OverviewEditApi {
-  /** One card's event fields (null: nothing changed). Resolves an error message, or null when saved. */
-  saveFields: (patch: Record<string, unknown> | null) => Promise<string | null>;
+  /**
+   * One card's event fields (null: nothing changed), over the event as the card opened with it: a field
+   * someone else changed too is asked first. Resolves an error message, or null when saved.
+   */
+  saveFields: (patch: Record<string, unknown> | null, opened: EventData) => Promise<string | null>;
   /**
    * The fee sheet: the gig's fields (null: they stay) and the musicians' fees, one save. Refused if
    * a fee is no longer the one the sheet loaded (12-20 #118(b)).
@@ -29,7 +35,7 @@ export interface OverviewEditApi {
   /**
    * The whole lineup after the edit. `loadedIds`: the lineup the sheet showed (only the change from
    * it is saved, A3). `fees`: a gig's fees changed in the sheet, refused if changed elsewhere;
-   * `onFeesSaved`: they went in, but a later step failed.
+   * `onFeesSaved`: they went in, but a later step failed. `leaving`: who the sheet's earlier saves took off.
    */
   saveLineup: (
     wanted: LineupRow[],
@@ -38,10 +44,11 @@ export interface OverviewEditApi {
     loadedIds?: string[],
     fees?: FeeSheetSave,
     onFeesSaved?: () => void,
+    leaving?: LineupLeaving,
   ) => Promise<string | null>;
   saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
   /** One later date of a series to a new date, that date only (Claude #297 round 3). */
-  moveDateOnly?: (values: { title: string; date: string; startTime: string; endTime: string; clientId?: string }) => Promise<string | null>;
+  moveDateOnly?: (values: { date: string; patch: Record<string, unknown>; opened: EventData; clientId?: string }) => Promise<string | null>;
 }
 
 /**
@@ -101,15 +108,17 @@ export function useOverviewEdit(opts: {
   }, [event, onPatched, reloadMembers]);
 
   const saveFields = useCallback<OverviewEditApi['saveFields']>(
-    async (patch) => {
+    async (patch, opened) => {
       if (!patch) return null;
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
-        const res = await saveEventFields(event.eventId, patch, event.title, openedAs);
+        const res = await saveEventFields(event.eventId, { updates: patch, opened: openedRow(opened) }, event.title, openedAs);
         if (res.error) return userMessage(res.error, t('Could not save the event. Please try again.'));
-        onPatched(eventDataPatch(patch, event) as Partial<EventData>);
+        // The fields as they are now: the other version, where that one was picked.
+        const now = res.row ? Object.fromEntries(Object.keys(patch).filter((c) => c in res.row!).map((c) => [c, res.row![c]])) : patch;
+        onPatched(eventDataPatch(now, event) as Partial<EventData>);
         // Kept offline: nobody is told yet, so nobody is counted.
-        const toastShown = !res.offline && onFieldsSaved?.(patch) === true;
+        const toastShown = !res.offline && onFieldsSaved?.(res.written ?? patch) === true;
         done(res.offline, res.online, toastShown);
         return null;
       } catch (err) {
@@ -140,7 +149,7 @@ export function useOverviewEdit(opts: {
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(
-    async (wanted, eventPatch, feeTbd, loadedIds, fees, onFeesSaved) => {
+    async (wanted, eventPatch, feeTbd, loadedIds, fees, onFeesSaved, leaving) => {
       if (!event.eventId || !event.band_id) return t('Could not save the lineup.');
       const user = auth?.user;
       const actorId = currentUserId || user?.id || '';
@@ -164,6 +173,7 @@ export function useOverviewEdit(opts: {
             loadedIds,
             fees,
             editedAs: openedAs,
+            leaving,
           },
           wanted,
           eventPatch,
@@ -220,7 +230,11 @@ export function useOverviewEdit(opts: {
   const moveDateOnly = useCallback<NonNullable<OverviewEditApi['moveDateOnly']>>(
     async (values) => {
       try {
-        const { error } = await moveRehearsalDateOnly(event, values);
+        // The copy has the series' own fields as they are now, with only what was changed here.
+        const { event_date: _d, is_recurring: _r, recurrence_rule: _u, ...updates } = values.patch;
+        const edit = await settleFirst(event.eventId || '', event.title, { updates, opened: openedRow(values.opened) }, { movedTo: values.date });
+        if (!edit) return t('Not saved');
+        const { error } = await moveRehearsalDateOnly(event, { date: values.date, clientId: values.clientId, fields: edit.updates });
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
         // 284: the subs not emailed that the date moved (291).
         const { eventId, band_id, date } = event;

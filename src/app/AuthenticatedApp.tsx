@@ -66,7 +66,6 @@ import {
   getUserEventMembership,
   inviteToEvent,
   createEvent,
-  updateEvent,
   deletePersonalGig,
   getLineupRows,
 } from "@/lib/services/events";
@@ -157,9 +156,13 @@ import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue"
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
+import { changedInForm, openedRow, type EventRow, type RowEdit } from "@/lib/eventRowChange";
+import { saveRowAsking, settleFirst } from "@/lib/changedMeanwhile";
+import { editPageRow } from "@/lib/editPageRow";
+import { ChangedMeanwhileSheet } from "@/app/components/event/edit/ChangedMeanwhileSheet";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
-import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
-import { occurrenceStart } from "@/lib/eventOverviewEdit";
+import { isSkippedOccurrence, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
+import type { EditableEvent } from "@/lib/eventOverviewEdit";
 import { newOfflineId, newUuid } from "@/lib/uuid";
 import { sendPageMoney, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { newQueuedRemoval } from "@/lib/offline/queuedRemoval";
@@ -260,7 +263,6 @@ import type { RehearsalPoll } from "@/lib/services/rehearsalPolls";
 import { useBodyScrollLock } from "@/app/hooks";
 import { usePushNotifications } from "@/app/hooks/usePushNotifications";
 import { useTypingFocus } from "@/lib/focusTrap";
-import { addressWithoutCity } from '@/lib/eventAddress';
 import { repeatDates } from '@/lib/recurrence';
 import { onePerEvent, stillOn } from '@/lib/upcomingList';
 import { conflictNoticeBody } from '@/lib/noticeText';
@@ -624,6 +626,8 @@ export default function AuthenticatedApp() {
     venueName?: string;
     fee?: number;
     notes?: string;
+    /** The gig's fields as it was opened: only what changed over them is saved. */
+    opened?: EventRow;
   } | null>(null);
 
   // Rehearsal Polls & Proposals
@@ -817,10 +821,14 @@ export default function AuthenticatedApp() {
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // Cancelled by another admin while it was being edited: said, and it stays cancelled.
     const cancelledOf = kept === dropped.length ? changedMeanwhile('cancelled', dropped, t, (id) => eventTitleRef.current(id)) : null;
+    // A field someone else changed too (second audit E1): the rest is saved, that one is to pick.
+    const clashOf = kept === dropped.length ? changedMeanwhile('row', dropped, t, (id) => eventTitleRef.current(id)) : null;
     const putBackId = cancelledOf && dropped.some((d) => d.mutation.payload?.editedAs === 'gig') ? String(dropped[0].mutation.payload?.eventId) : null;
     setSaveToast({
       message: cancelledOf
         ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
+        : clashOf
+        ? t('{title} was changed elsewhere too, so part of your changes wasn’t saved. Pick the one to keep in {place}.', { title: clashOf, place })
         : feesOf
         ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: feesOf, place })
         : kept > 0 && kept === dropped.length
@@ -3753,6 +3761,7 @@ export default function AuthenticatedApp() {
         venueName: (selectedEvent as any).venueName || selectedEvent.location,
         fee: selectedEvent.price ? parseFloat(selectedEvent.price.replace(/[^0-9.]/g, '')) : undefined,
         notes: selectedEvent.notes,
+        opened: openedRow(selectedEvent as EditableEvent),
       });
       setSelectedEvent(null);
       setSelectedEventMembership(null);
@@ -4158,9 +4167,14 @@ export default function AuthenticatedApp() {
     const start = series?.date;
     if (!series || !start) return;
     const rule = withSeriesEnd(series.recurrence_rule, extendedSeriesEnd(start, series.recurrence_rule), start);
-    const { error } = await updateEvent(eventId, { recurrence_rule: rule } as any);
-    if (error) {
+    // Moved, or ended elsewhere, by another admin meanwhile: asked, never written over (second audit E1).
+    const out = await saveRowAsking(eventId, series.title || '', { updates: { recurrence_rule: rule }, opened: openedRow(series as EditableEvent) });
+    if (out && out.kind !== 'saved') {
       setSaveToast({ message: t('The series could not be extended. Try again.'), type: 'error' });
+      return;
+    }
+    if (!out || !('recurrence_rule' in out.edit.updates)) {
+      refetchEvents();
       return;
     }
     haptic.confirm();
@@ -5125,91 +5139,18 @@ export default function AuthenticatedApp() {
     let saveEventOffline: ((isEdit: boolean, editingId?: string, online?: boolean) => Promise<void>) | null = null;
 
     try {
-      const venueAddress = isRehearsalWizard ? data.address : data.details?.address;
-      const venueCity = isRehearsalWizard ? data.city : data.details?.city;
-      const clientName = data.details?.clientName || data.clientName;
-
-      // The wizard's address field may still end with the city (older saves
-      // appended it on every edit): keep the street part once, then the city.
-      const street = addressWithoutCity(venueAddress, venueCity);
-      const sameAsCity = !!venueCity && street.toLocaleLowerCase() === String(venueCity).trim().toLocaleLowerCase();
-      const fullAddress = [sameAsCity ? '' : street, venueCity].filter(Boolean).join(', ') || null;
-      // No venue yet: stored empty (the app shows a translated "TBD"), so
-      // calendar feeds and other languages never get the English word.
-      const venueFinal = location || null;
-      // Urgent 12-20 #73 (second review): a gig with no start time keeps
-      // none; 20:00 here asked its lineup's yes again (258).
+      // The wizard's values as the event's fields (editPageRow.ts).
       const timeFinal = time || null;
-      const eventData: Record<string, any> = {
-        band_id: realBand.id,
-        title: title || t('Untitled Event'),
-        event_type: eventType,
-        status: isRehearsalWizard ? (data.status === 'draft' ? 'confirmed' : (data.status || 'confirmed')) : (data.status || 'confirmed'),
-        event_date: date,
-        start_time: timeFinal,
-        end_time: endTime || null,
-        ...(!isRehearsalWizard
-          ? {
-              load_in_time: data.details?.loadInTime || null,
-              soundcheck_time: data.details?.soundcheckTime || null,
-            }
-          : {}),
-        venue_name: venueFinal,
-        venue: venueFinal,
-        venue_address: fullAddress,
-        // The rehearsal wizard has no city, client, notes or setting fields:
-        // it must not blank them when it edits a rehearsal (CR-2).
-        ...(!isRehearsalWizard || venueCity !== undefined ? { venue_city: venueCity || null } : {}),
-        ...(!isRehearsalWizard || clientName !== undefined ? { client_name: clientName || null } : {}),
-        fee: parseFloat(price) || 0,
-        // "Fee TBD" (wizard toggle): confirmed date, money still to agree.
-        ...(!isRehearsalWizard && data.feeTbd
-          ? { payment_status: 'tbd' }
-          : !isRehearsalWizard && data._wasFeeTbd
-            ? { payment_status: 'pending' }
-            : {}),
-        // 190/189: a rehearsal made for a gig is linked to it (migration 291).
-        ...(isRehearsalWizard && data.forEventId && !data._editing ? { for_event_id: data.forEventId } : {}),
-        ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
-        ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
-        // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
-        ...(!isRehearsalWizard
-          ? {
-              estimated_guests: Number(data.details?.guests) > 0 ? Math.round(Number(data.details.guests)) : null,
-              performance_minutes:
-                data.details?.duration != null && Number(data.details.duration) >= 0 ? Math.round(Number(data.details.duration)) : null,
-            }
-          : {}),
-        is_recurring: isRehearsalWizard
-          ? Boolean(data.recurrence && data.recurrence !== 'once')
-          : Boolean(data.is_recurring || (data.recurrence && data.recurrence !== 'once')),
-        // On top of the rule it edits: dates deleted on their own stay deleted
-        // (Codex #297 B2; updateEvent merges the stored rule too).
-        recurrence_rule: (data.recurrence && data.recurrence !== 'once')
-          ? mergeRecurrenceRule(
-              data._editingEventId ? (editingEventData?.recurrence_rule ?? data.recurrence_rule) : null,
-              { frequency: data.recurrence === 'biweekly' ? 'weekly' : data.recurrence, interval: data.recurrence === 'biweekly' ? 2 : 1 },
-            )
-          : (data.recurrence_rule || null),
-      };
-
-      // One later date of a series edited here: the series start is written
-      // only when the date moved (the whole series, by the same days); a
-      // switch to "once" keeps the date on screen (Codex / Claude #297 round 3).
       const moveOnly = !!(data._editing && data._editingEventId && data._moveScope === 'date');
-      const seriesStart = data._editingEventId && !moveOnly
-        ? occurrenceStart(editingEventData, date, !!eventData.is_recurring, 'series')
-        : undefined;
-      if (seriesStart === null) delete eventData.event_date;
-      else if (seriesStart !== undefined) eventData.event_date = seriesStart;
-      // "Ends: never / on a date / after N times" (owner request Dec 15),
-      // counted from the series' first date.
-      if (isRehearsalWizard && !moveOnly && eventData.recurrence_rule && data.seriesEnd) {
-        const seriesFirst = String(eventData.event_date || editingEventData?.seriesDate || editingEventData?.date || date).slice(0, 10);
-        const ruled = withSeriesEnd(eventData.recurrence_rule, data.seriesEnd, seriesFirst);
-        // A new series stores no empty end keys (null only tells an edit to take one out).
-        if (!data._editingEventId) for (const k of ['until', 'count'] as const) if (ruled[k] == null) delete ruled[k];
-        eventData.recurrence_rule = ruled;
+      const editing = data._editing && data._editingEventId ? editingEventData : null;
+      const rowOf = (form: any) => editPageRow(form, { bandId: realBand.id, editing: editing as EditableEvent | null, rehearsal: !!isRehearsalWizard });
+      const eventData = rowOf(data);
+      // An edit writes only the fields changed on the page, over the ones it opened with (second audit
+      // E1): what someone else changed meanwhile stays, and the same field changed twice is asked.
+      let row: RowEdit = { updates: {}, opened: {} };
+      if (editing) {
+        const opened = openedRow(editing as EditableEvent);
+        row = { updates: changedInForm(rowOf({ ...data, ...data._openedForm }), eventData, opened), opened };
       }
 
       /** The lineup this save writes, or why none is written. */
@@ -5231,6 +5172,7 @@ export default function AuthenticatedApp() {
       let money: PageMoneyChange | null = null;
       let staleMoney: PageMoneyChange | null = null;
       let behind = false;
+      let movedMoney: Record<string, unknown> = {};
       // Its earlier save did not know yet who had left the lineup: looked at again first.
       if (pageMoneyRef.current?.of === editingEventData) await pageMoneyRef.current?.again?.();
       const pageBefore = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : null;
@@ -5266,6 +5208,7 @@ export default function AuthenticatedApp() {
           title: title || '',
           symbol: getActiveSymbol(),
           again: addedAgain(feesWaiting, Array.isArray(data._loadedMemberIds) ? loadedMemberIds : null, members),
+          loadedIds: Array.isArray(data._loadedMemberIds) ? loadedMemberIds : null,
           ...(copy ? { copy: { loadedIds: loadedMemberIds, extra: copy.extra, counted: saved?.counted, whole: !!saved?.feeTbd } } : {}),
         });
         if (money && feesWaiting && !madeOnWaiting(money.save, feesWaiting)) {
@@ -5274,14 +5217,12 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Changed elsewhere. Reload to see the latest.'), type: 'error' });
           return false;
         }
-        delete eventData.fee;
-        delete eventData.payment_status;
-        // The page changes neither: a gig cancelled, or a quote's date confirmed, while it was open stays so.
-        delete eventData.status;
-        delete eventData.event_type;
+        // The fees go on their own (money), and the page changes neither the status nor the type: a gig
+        // cancelled, or a quote's date confirmed, while it was open stays so.
+        for (const k of ['fee', 'payment_status', 'status', 'event_type']) delete row.updates[k];
         // One date moved on its own: a new event, its fee goes with it.
         if (moveOnly) {
-          Object.assign(eventData, money?.fees);
+          movedMoney = money?.fees ?? {};
           money = null;
         }
       }
@@ -5298,9 +5239,19 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Moving one date needs a connection. Try again when you are online.'), type: 'error' });
           return false;
         }
+        // The one-off is a copy of the series as it is now, with only what was changed here.
+        for (const k of ['event_date', 'is_recurring', 'recurrence_rule']) delete row.updates[k];
+        try {
+          const settled = await settleFirst(data._editingEventId, title || '', row, { movedTo: date });
+          if (!settled) return false;
+          row = settled;
+        } catch (error) {
+          setSaveToast({ message: userMessage(error, t('Not saved')), type: 'error' });
+          return false;
+        }
         const moved = await moveRehearsalDateOnly(
           { eventId: data._editingEventId, band_id: realBand.id, date: editingEventData?.date ?? null, seriesDate: editingEventData?.seriesDate ?? null },
-          { title: title || '', date, startTime: timeFinal || '', endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
+          { date, clientId: data._moveClientId, fields: { ...row.updates, ...movedMoney } },
         );
         if (moved.error || !moved.eventId) {
           setSaveToast({ message: userMessage(moved.error, t('Not saved')), type: 'error' });
@@ -5324,10 +5275,12 @@ export default function AuthenticatedApp() {
         // 284: the subs not emailed that the date moved (291).
         const from = editingEventData?.date ?? '';
         void tellSubsNotEmailed({ what: 'skipped', bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
-        eventData.event_date = date;
-        eventData.is_recurring = false;
-        eventData.recurrence_rule = null;
+        // Saved with the copy: nothing of it is left to write.
+        row = { updates: {}, opened: {} };
       }
+
+      /** The event as saved: what the invites, the notices and the to-dos' days are made from. */
+      let told = { title: title || 'Event', date, time: timeFinal as string | null, venue: location };
 
       // Event to-dos (create modal, template or rehearsal wizard). Ids count
       // as saved only when the form loaded them from this event.
@@ -5371,7 +5324,7 @@ export default function AuthenticatedApp() {
         const drafts = some ? taskDrafts().filter((d) => !d.id && only!.includes(d.title)) : taskDrafts();
         if (drafts.length === 0 && (some || originalTaskIds.length === 0)) return true;
         try {
-          const { error } = await syncEventTasks(eventId, drafts, date, some ? [] : originalTaskIds);
+          const { error } = await syncEventTasks(eventId, drafts, told.date, some ? [] : originalTaskIds);
           if (error) console.error('Task persist error:', error);
           return !error;
         } catch (err) {
@@ -5589,7 +5542,8 @@ export default function AuthenticatedApp() {
           };
           await enqueueMutation('update_event', {
             eventId: editingId,
-            updates: { ...eventData, _isPendingSync: true },
+            updates: { ...row.updates, _isPendingSync: true },
+            opened: row.opened,
             extras: offlineExtras(true),
             ...(edited ? { editedAs: edited } : {}),
           }, undefined, fees ? { first: fees } : {});
@@ -5663,8 +5617,17 @@ export default function AuthenticatedApp() {
         return false;
       }
 
+      // Changed by someone else too while the page was open: which one stays is asked before anything is
+      // written. No answer from the server: the saves below meet the same and queue.
+      if (editing && !movedHere) {
+        const settled = await settleFirst(data._editingEventId, title || '', row, { timed: (step) => withFastTimeout(step, 4500) }).catch(() => row);
+        if (!settled) return false;
+        row = settled;
+      }
+
       // The fees first, over the ones the page opened with. Changed by someone else meanwhile: theirs
       // stay, everything else is saved and the message says so (as for the setlist).
+      let feesSaved = false;
       if (money) {
         const change = money;
         const out = await withFastTimeout(sendPageMoney(data._editingEventId, change), 4500)
@@ -5679,6 +5642,7 @@ export default function AuthenticatedApp() {
           return false;
         }
         if (out.kind === 'saved') {
+          feesSaved = true;
           // If a later step fails the page stays open: its next save starts from these fees.
           keepPage({ saved: moneySavedHere(pageBefore?.saved ?? null, money, parseFloat(price) || 0) });
         }
@@ -5702,6 +5666,7 @@ export default function AuthenticatedApp() {
       if (!setlistFailed) setlistSaved = true;
       if (setlistId) {
         eventData.setlist_id = setlistId;
+        if (editing) row = { ...row, updates: { ...row.updates, setlist_id: setlistId } };
       }
 
       if (data._editing && data._editingEventId) {
@@ -5716,7 +5681,7 @@ export default function AuthenticatedApp() {
           await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
-        const told = new Set<string>();
+        const toldOff = new Set<string>();
         tellTakenOff = async () => {
           if (!lineup) return;
           await withFastTimeout(lineup.settle(), 4500).catch(() => {});
@@ -5725,17 +5690,29 @@ export default function AuthenticatedApp() {
           if (!user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
           await lineup.handOver({ bandId: realBand.id, eventType, actorId: user.id, actorName: creatorName, noticeId: removalNoticeId }).catch((err) => console.error("Notify error:", err));
-          const takenOff = lineup.toldOff().filter((id) => !told.has(id));
+          const takenOff = lineup.toldOff().filter((id) => !toldOff.has(id));
           if (takenOff.length === 0) return;
-          takenOff.forEach((id) => told.add(id));
+          takenOff.forEach((id) => toldOff.add(id));
           void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff, removalNoticeId)
             .catch((err) => console.error("Notify error:", err));
         };
-        const { error } = movedHere
-          ? (setlistId ? await withFastTimeout(updateEvent(data._editingEventId, { setlist_id: setlistId }), 4500) : { error: null })
-          : await withFastTimeout(updateEvent(data._editingEventId, eventData), 4500);
+        const out = await saveRowAsking(data._editingEventId, title || '', row, (step) => withFastTimeout(step, 6000));
+        if (out) row = out.edit;
+        // Went back to the page, or refused: what is saved already is said.
+        const notSaved = !feesSaved ? t('Not saved') : isRehearsalWizard ? t('The cost was saved, the other changes weren’t.') : t('The fees were saved, the other changes weren’t.');
+        const error = out === null ? new UserError(notSaved) : out.kind === 'error' ? out.error : null;
         if (!error) {
           closeWizard();
+          // Told with what the event has now: someone else may have moved it while the page was open.
+          if (out?.kind === 'saved' && !movedHere) {
+            const now = out.row;
+            told = {
+              title: String(now.title || '') || 'Event',
+              date: now.is_recurring ? date : String(now.event_date ?? date).slice(0, 10),
+              time: String(now.start_time ?? '').slice(0, 5) || null,
+              venue: String(now.venue_name ?? '') || location,
+            };
+          }
           const lineupSaved = await lineup?.write();
           // Not saved: who it was to add, told once it is.
           const addedOnEdit = lineupSaved?.added ?? [];
@@ -5754,13 +5731,13 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { epoch });
+            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? told.title, now?.date ?? told.date, now ? now.time : told.time, eventType, user.id, creatorName, ids, { venue: now ? now.venue : told.venue, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { epoch });
           };
           const tellRemovedOnEdit = async (removed: string[]): Promise<void> => {
             if (removed.length === 0 || !user?.id) return;
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              await notifyEventMembersRemoved(realBand.id, editId, title || "Event", date, eventType, user.id, creatorName, removed, removalNoticeId);
+              await notifyEventMembersRemoved(realBand.id, editId, told.title, told.date, eventType, user.id, creatorName, removed, removalNoticeId);
             } catch (err) { console.error("Notify error:", err); }
           };
           // Dec 20 feedback 78: who was added is invited only once the lineup is saved.
@@ -5836,8 +5813,8 @@ export default function AuthenticatedApp() {
           return true;
         } else {
           await tellTakenOff();
-          // The page stays open, with the fees as typed.
-          setSaveToast(withStale({ message: userMessage(error, t('Not saved')), type: 'error' }, feesStaleText()));
+          // The page stays open, with everything as typed.
+          setSaveToast(withStale({ message: userMessage(error, notSaved), type: 'error' }, feesStaleText()));
           return false;
         }
       } else {
@@ -6656,6 +6633,7 @@ export default function AuthenticatedApp() {
             onDecided={(approved) => { if (approved) void refreshBands().catch(() => {}); }}
             isAdminOfBand={isAdminOfNoticeBand}
           />
+          <ChangedMeanwhileSheet key="changed-meanwhile" />
           {showPersonalGigModal && user?.id && (
             <PersonalGigModal key="personal-gig-modal"
               isOpen={showPersonalGigModal}

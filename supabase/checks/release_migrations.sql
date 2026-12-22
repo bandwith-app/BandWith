@@ -152,7 +152,7 @@
 -- bw_contract_email_done, bw_plan_guard_core (161's guard without its role test) and the
 -- server-only columns' trigger function),
 -- 282 (12-20 #118(b): the fee and lineup sheets save the gig's and the musicians' fees only over the ones they loaded, and a
--- save sent twice writes once: its table event_fee_saves; two lines of its new bw_save_event_fees),
+-- save sent twice writes once: its table event_fee_saves; three lines of its new bw_save_event_fees),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
@@ -487,7 +487,8 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
   ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
   ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
-  ('282', 'bw_save_event_fees', 'WHERE COALESCE(m.fee, 0) <> round(COALESCE(r.expected, 0), 2)) THEN'),
+  ('282', 'bw_save_event_fees', 'WHERE m.user_id IS NULL OR COALESCE(m.fee, 0) <> round(COALESCE(r.expected, 0), 2)) THEN'),
+  ('282', 'bw_save_event_fees', 'WHERE COALESCE(m.fee, 0) <> round(COALESCE(r.fee, 0), 2)) THEN'),
   ('282', 'bw_save_event_fees', 'WHERE s.request_id = p_request AND s.event_id = p_event_id AND s.user_id = v_uid) THEN'),
   ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
   ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),

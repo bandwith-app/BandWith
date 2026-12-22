@@ -1,0 +1,64 @@
+/**
+ * The question asked while saving, when someone else changed the same field of
+ * an event (second audit E1): which version stays. One at a time; the sheet
+ * (ChangedMeanwhileSheet) is mounted once, over every screen that saves.
+ */
+import { settleClash, type RowClash, type RowEdit } from '@/lib/eventRowChange';
+import { rowClashes, saveEventRow, type RowSaveOutcome } from '@/lib/services/eventRowSave';
+
+export interface ClashQuestion {
+  title: string;
+  clashes: RowClash[];
+  /** null: go back to the form, nothing is saved. */
+  answer: (picked: Record<string, 'mine' | 'theirs'> | null) => void;
+}
+
+let current: ClashQuestion | null = null;
+const listeners = new Set<() => void>();
+const set = (q: ClashQuestion | null) => {
+  current = q;
+  listeners.forEach((l) => l());
+};
+
+export const clashQuestion = (): ClashQuestion | null => current;
+export const onClashQuestion = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/** The edit with the picks in it, now made on what the event has; null when the person went back. */
+export async function askClashes(title: string, clashes: RowClash[], edit: RowEdit): Promise<RowEdit | null> {
+  current?.answer(null);
+  const picked = await new Promise<Record<string, 'mine' | 'theirs'> | null>((resolve) =>
+    set({ title, clashes, answer: (p) => { set(null); resolve(p); } }));
+  return picked && clashes.reduce((next, c) => settleClash(next, c, picked[c.unit] ?? 'theirs'), edit);
+}
+
+type Settled<T> = (T & { edit: RowEdit }) | null;
+/** `timed`: the caller's own limit for one server step (never for the person's answer). */
+type Timed = <T>(step: Promise<T>) => Promise<T>;
+const asIs: Timed = (step) => step;
+
+/** Before anything is written: nothing left changed on both sides. null: the person went back. Throws with no answer. */
+export async function settleFirst(eventId: string, title: string, edit: RowEdit, opts: { movedTo?: string; timed?: Timed } = {}): Promise<RowEdit | null> {
+  for (;;) {
+    const clashes = await (opts.timed ?? asIs)(rowClashes(eventId, edit, opts.movedTo));
+    if (clashes.length === 0) return edit;
+    const next = await askClashes(title, clashes, edit);
+    if (!next) return null;
+    // The copy's date goes on its own (moveRehearsalDateOnly).
+    if (opts.movedTo) delete next.updates.event_date;
+    edit = next;
+  }
+}
+
+/** Saves the event's own fields, asking for the ones changed on both sides. null: the person went back, nothing is written. */
+export async function saveRowAsking(eventId: string, title: string, edit: RowEdit, timed: Timed = asIs): Promise<Settled<Exclude<RowSaveOutcome, { kind: 'clash' }>>> {
+  for (;;) {
+    const out = await timed(saveEventRow(eventId, edit));
+    if (out.kind !== 'clash') return { ...out, edit };
+    const next = await askClashes(title, out.clashes, edit);
+    if (!next) return null;
+    edit = next;
+  }
+}

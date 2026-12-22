@@ -36,7 +36,7 @@ vi.mock('@/lib/supabase', () => ({
         if (db.saved.has(a.p_request)) return 2;
         const { expected_fee, members, ...values } = a.p_save;
         if (expected_fee !== undefined && (db.fee ?? 0) !== (expected_fee ?? 0)) return 0;
-        if (members.some((m: any) => m.user_id in db.members && db.members[m.user_id] !== m.expected)) return 0;
+        if (members.some((m: any) => !(m.user_id in db.members) || db.members[m.user_id] !== m.expected)) return 0;
         Object.assign(db, values);
         members.forEach((m: any) => { if (m.user_id in db.members) db.members[m.user_id] = m.fee; });
         db.saved.add(a.p_request);

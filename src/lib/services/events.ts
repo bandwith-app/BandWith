@@ -542,6 +542,17 @@ export const createPersonalGig = async (
   }
 };
 
+/** The earnings row of a personal gig follows its fee (`updatePersonalGig`, and the queue). */
+export const savePersonalGigFee = async (eventId: string, userId: string, fee: unknown): Promise<{ error: Error | null }> => {
+  const { data: { user } } = await getSafeUser();
+  const { error } = await supabase
+    .from('event_members')
+    .update({ fee: Number(fee) || 0 })
+    .eq('event_id', eventId)
+    .eq('user_id', user?.id || userId);
+  return { error: error as Error | null };
+};
+
 export const updatePersonalGig = async (
   input: UpdatePersonalGigInput
 ): Promise<{ data: Event | null; error: Error | null }> => {
@@ -586,11 +597,7 @@ export const updatePersonalGig = async (
       // The earnings row follows the fee; its failure is the save's failure
       // (Codex review 12-13 A16), so the change is retried or queued (both
       // writes can run again) instead of the gig and its earnings disagreeing.
-      const { error: memberError } = await supabase
-        .from('event_members')
-        .update({ fee: personalFee })
-        .eq('event_id', eventId)
-        .eq('user_id', effectiveUserId);
+      const { error: memberError } = await savePersonalGigFee(eventId, effectiveUserId, personalFee);
       if (memberError) throw memberError;
     }
 

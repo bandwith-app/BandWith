@@ -14,6 +14,7 @@ import { skippedDates, withSkippedDate } from '@/lib/recurrenceSkips';
 import { createEvent } from './events';
 import { createSetlist } from './songs';
 import { newUuid } from '@/lib/uuid';
+import { eventStartTime } from '@/lib/inviteWhen';
 import { deviceTimeZone } from '@/lib/deviceTimeZone';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -176,19 +177,25 @@ const newRequestId = (): string => newUuid();
  */
 export async function moveRehearsalDateOnly(
   event: { eventId?: string | null; band_id?: string | null; date?: string | null; seriesDate?: string | null },
-  values: { title: string; date: string; startTime: string; endTime: string; clientId?: string; fields?: Record<string, unknown> },
+  /** `title`, `startTime`, `endTime`: left out when not changed; the copy then has the series' own, as they are now. */
+  values: { title?: string; date: string; startTime?: string; endTime?: string; clientId?: string; fields?: Record<string, unknown> },
 ): Promise<{ error: Error | null; eventId?: string; setlistId?: string | null }> {
   const from = dayOf(event.date);
   const to = dayOf(values.date);
   if (!event.eventId || !event.band_id || !DAY.test(from) || !DAY.test(to)) {
     return { error: new Error(t("This date can't be deleted on its own. Reload and try again.")) };
   }
-  const edited = editedColumns(values.fields);
+  const edited = {
+    ...editedColumns(values.fields),
+    ...(values.title !== undefined ? { title: values.title.trim() } : {}),
+    ...(values.startTime !== undefined ? { start_time: values.startTime || null } : {}),
+    ...(values.endTime !== undefined ? { end_time: values.endTime || null } : {}),
+  };
   const { data, error } = await supabase.rpc('bw_move_rehearsal_date', {
     p_event_id: event.eventId,
     p_date: from,
     p_new_date: to,
-    p_fields: { ...edited, title: values.title.trim(), start_time: values.startTime || null, end_time: values.endTime || null },
+    p_fields: edited,
     p_client_id: values.clientId || newRequestId(),
     // "Today" where the admin is (Codex #297 r8), not the profile's default.
     p_tz: deviceTimeZone(),
@@ -214,7 +221,7 @@ export async function moveRehearsalDateOnly(
   // No 195: the public columns the app may read (081), then the old date out.
   const { data: series, error: readErr } = await supabase
     .from('events')
-    .select('id, band_id, title, event_type, status, venue, venue_name, venue_address, venue_city, venue_country, notes, indoor_outdoor, dress_code, setlist_id, load_in_time, soundcheck_time, is_recurring, recurrence_rule')
+    .select('id, band_id, title, event_type, status, venue, venue_name, venue_address, venue_city, venue_country, notes, indoor_outdoor, dress_code, setlist_id, load_in_time, soundcheck_time, start_time, time, end_time, is_recurring, recurrence_rule')
     .eq('id', event.eventId)
     .maybeSingle();
   if (readErr) return { error: readErr as unknown as Error };
@@ -281,10 +288,10 @@ export async function moveRehearsalDateOnly(
       setlist_id: setlistId,
       load_in_time: row.load_in_time ?? null,
       soundcheck_time: row.soundcheck_time ?? null,
+      start_time: eventStartTime(row),
+      end_time: row.end_time ?? null,
       ...edited,
-      title: values.title.trim() || row.title,
-      start_time: values.startTime || null,
-      end_time: values.endTime || null,
+      title: values.title?.trim() || row.title,
       parent_event_id: event.eventId,
       is_recurring: false,
       recurrence_rule: null,

@@ -8,7 +8,9 @@ import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
-import { createPersonalGig, updatePersonalGig, type Event } from '@/lib/services/events';
+import { changedInForm, type EventRow, type RowEdit } from '@/lib/eventRowChange';
+import { saveRowAsking } from '@/lib/changedMeanwhile';
+import { createPersonalGig, savePersonalGigFee, type Event } from '@/lib/services/events';
 import { enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
@@ -47,6 +49,18 @@ const formFrom = (initialData: PersonalGigModalProps['initialData']): GigForm =>
       }
     : { title: '', eventDate: todayLocal(), startTime: '20:00', endTime: '23:00', venueName: '', fee: '', notes: '' };
 
+/** The form as the gig's fields. */
+const rowOf = (f: GigForm): EventRow => ({
+  title: f.title.trim(),
+  event_date: f.eventDate,
+  start_time: f.startTime,
+  end_time: f.endTime,
+  venue_name: f.venueName.trim() || null,
+  fee: feeOf(f.fee),
+  notes: f.notes.trim() || null,
+});
+const feeOf = (typed: string): number => parseFloat(typed.replace(/[^0-9.]/g, '')) || 0;
+
 interface PersonalGigModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -60,6 +74,8 @@ interface PersonalGigModalProps {
     venueName?: string;
     fee?: number;
     notes?: string;
+    /** The gig's fields as it was opened: only what changed over them is saved. */
+    opened?: EventRow;
   } | null;
   onSaved?: (event: Event) => void;
   /** Opens band creation on top of this form (the form stays open). */
@@ -151,26 +167,22 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     // phone but lands on the server is recognised when the queue replays it,
     // instead of making a second gig (Codex review 12-13 A5).
     const newGigId = isEditing ? undefined : newUuid();
-    const numericFee = fee.trim() ? parseFloat(fee.replace(/[^0-9.]/g, '')) : 0;
-    const cleanFee = isNaN(numericFee) ? 0 : numericFee;
+    const cleanFee = feeOf(fee);
+    // An edit writes only what changed on the form, over the gig as it opened with it (second audit
+    // E1): saved on another device meanwhile, the rest stays, and the same field is asked.
+    let edit: RowEdit = {
+      updates: isEditing ? changedInForm(rowOf(baseline), rowOf(form), initialData?.opened ?? rowOf(baseline)) : {},
+      opened: initialData?.opened ?? rowOf(baseline),
+    };
 
     // `online`: kept behind an earlier change of this gig, with signal: sent right away.
     const savePersonalGigOffline = async (online = false) => {
       if (!online) reportNetworkStatus(false);
       if (isEditing && initialData?.id) {
-        const updates: Partial<Event> = {
-          title: title.trim(),
-          event_date: eventDate,
-          start_time: startTime,
-          end_time: endTime,
-          venue_name: venueName.trim() || undefined,
-          fee: cleanFee,
-          notes: notes.trim() || undefined,
-          _isPendingSync: true,
-        };
         await enqueueMutation('update_event', {
           eventId: initialData.id,
-          updates,
+          updates: { ...edit.updates, _isPendingSync: true },
+          opened: edit.opened,
           isPersonalGig: true,
           personalGigInput: {
             eventId: initialData.id,
@@ -270,18 +282,13 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         ]);
 
       if (isEditing && initialData?.id) {
-        const { data, error: updateErr } = await withFastTimeout(updatePersonalGig({
-          eventId: initialData.id,
-          userId,
-          title: title.trim(),
-          eventDate,
-          startTime,
-          endTime,
-          venueName: venueName.trim() || undefined,
-          fee: cleanFee,
-          notes: notes.trim() || undefined,
-        }));
-
+        const out = await saveRowAsking(initialData.id, title.trim(), edit, withFastTimeout);
+        // Went back to the form: nothing is saved, everything typed is there.
+        if (!out) return;
+        edit = out.edit;
+        const updateErr = out.kind === 'error'
+          ? out.error
+          : 'fee' in edit.updates ? (await withFastTimeout(savePersonalGigFee(initialData.id, userId, edit.updates.fee))).error : null;
         if (updateErr) {
           if (isOfflineError(updateErr)) {
             await savePersonalGigOffline();
@@ -289,7 +296,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           }
           throw updateErr;
         }
-        if (data && onSaved) onSaved(data);
+        if (out.kind === 'saved' && onSaved) onSaved({ ...initialData.opened, band_id: null, created_by: userId, ...out.row } as unknown as Event);
       } else {
         const { data, error: createErr } = await withFastTimeout(createPersonalGig({
           id: newGigId,

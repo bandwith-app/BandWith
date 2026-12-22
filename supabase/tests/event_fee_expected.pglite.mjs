@@ -108,9 +108,25 @@ ok(m3.n === 0 && (await fee(GIG)) === 1000 && (await pay(GIG, MARTA)) === 300 &&
 await reset();
 const m4 = await save(ADMIN, GIG, { members: [{ user_id: MARTA, expected: 300, fee: 320 }] });
 ok(m4.n === 1 && (await pay(GIG, MARTA)) === 320, 'the lineup sheet: one musician\u2019s fee, nothing said of the gig\u2019s');
+// Second audit E3: Leo taken off meanwhile. His new fee was left out, but the gig's went up with it.
+await reset();
 await db.exec(`DELETE FROM public.event_members WHERE event_id = '${GIG}' AND user_id = '${LEO}'`);
-const m5 = await save(ADMIN, GIG, { members: [{ user_id: MARTA, expected: 320, fee: 330 }, { user_id: LEO, expected: 200, fee: 220 }] });
-ok(m5.n === 1 && (await pay(GIG, MARTA)) === 330 && (await pay(GIG, LEO)) === null, 'someone taken off meanwhile is not put back, the others are saved');
+const m5 = await save(ADMIN, GIG, { expected_fee: 1000, fee: 1050, members: [{ user_id: LEO, expected: 200, fee: 250 }] });
+ok(m5.n === 0 && (await fee(GIG)) === 1000 && (await pay(GIG, LEO)) === null, `a fee for someone taken off meanwhile: changed elsewhere, the gig's fee stays (got ${m5.n}, ${await fee(GIG)})`);
+const m5b = await save(ADMIN, GIG, { members: [{ user_id: MARTA, expected: 300, fee: 330 }, { user_id: LEO, expected: 200, fee: 220 }] });
+ok(m5b.n === 0 && (await pay(GIG, MARTA)) === 300, 'and nobody else\u2019s is written');
+// The same when both add Leo, each with their own fee: the total would count this one, the lineup keeps the other.
+const plusLeo = (leo) => ({ expected_fee: 1000, fee: 1000 + leo, added: [{ user_id: LEO, fee: leo }] });
+await db.exec(`INSERT INTO public.event_members VALUES ('${GIG}', '${LEO}', 'Bass', 250, 'pending')`);
+const a1 = await save(ADMIN, GIG, plusLeo(200));
+ok(a1.n === 0 && (await fee(GIG)) === 1000 && (await pay(GIG, LEO)) === 250, `added by both with different fees: changed elsewhere (got ${a1.n}, ${await fee(GIG)})`);
+const a2 = await save(ADMIN, GIG, plusLeo(250));
+ok(a2.n === 1 && (await fee(GIG)) === 1250 && (await pay(GIG, LEO)) === 250, 'added by both with the same fee: saved');
+await reset();
+await db.exec(`DELETE FROM public.event_members WHERE event_id = '${GIG}' AND user_id = '${LEO}'`);
+const a3 = await save(ADMIN, GIG, plusLeo(200));
+ok(a3.n === 1 && (await fee(GIG)) === 1200 && (await pay(GIG, LEO)) === null, 'added only here: the gig\u2019s fee is saved, the lineup step adds them');
+await save(ADMIN, GIG, { members: [{ user_id: MARTA, expected: 300, fee: 330 }] });
 const kept = (await db.query('SELECT role, status FROM public.event_members WHERE event_id = $1 AND user_id = $2', [GIG, MARTA])).rows[0];
 ok(kept?.role === 'Vocals' && kept?.status === 'confirmed', 'the musician keeps role and answer');
 await db.exec(`UPDATE public.event_members SET fee = NULL WHERE event_id = '${GIG}' AND user_id = '${MARTA}'`);
@@ -150,7 +166,7 @@ const r6 = await save(MARTA, GIG, { expected_fee: 1000, members: both(9000, 200)
 ok(r6.code === '42501' && (await pay(GIG, MARTA)) === 300, `a member who is not an admin is refused (${r6.code ?? 'accepted'})`);
 const r7 = await save(OUTSIDER, GIG, { expected_fee: 1000, fee: 5 });
 ok(r7.code === '42501' && (await fee(GIG)) === 1000, `someone outside the band is refused (${r7.code ?? 'accepted'})`);
-const bad = [{ fee: 5 }, { title: 'x' }, { members: { user_id: MARTA } }, []];
+const bad = [{ fee: 5 }, { title: 'x' }, { members: { user_id: MARTA } }, { added: 'x' }, []];
 const codes = [];
 for (const b of bad) codes.push((await save(ADMIN, GIG, b)).code);
 const noId = await save(ADMIN, GIG, { expected_fee: 1000, fee: 5 }, null);

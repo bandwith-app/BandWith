@@ -57,6 +57,13 @@ vi.mock('@/lib/offline/syncQueue', () => ({
   isOfflineEventId: () => false,
   rereadSyncQueue: () => rereadSyncQueue(),
 }));
+vi.mock('../eventRowSave', () => ({
+  rowClashes: async () => [],
+  saveEventRow: async (id: string, edit: { updates: Record<string, unknown> }) => {
+    const { error } = await updateEvent(id, edit.updates);
+    return error ? { kind: 'error', error } : { kind: 'saved', row: edit.updates };
+  },
+}));
 vi.mock('@/lib/offline/syncNow', () => ({ requestSync: () => requestSync() }));
 
 import { unsavedParts, retryUnsavedParts, clearUnsavedPartsForTests } from '@/lib/unsavedEventParts';
@@ -94,18 +101,18 @@ afterEach(() => setOnline(true));
 
 describe('saveEventFields', () => {
   it('updates the event row (the database trigger tells the lineup)', async () => {
-    const res = await saveEventFields('e1', { event_date: '2026-12-06' }, 'Wedding');
-    expect(res).toEqual({ error: null });
+    const res = await saveEventFields('e1', { updates: { event_date: '2026-12-06' }, opened: {} }, 'Wedding');
+    expect(res).toMatchObject({ error: null });
     expect(updateEvent).toHaveBeenCalledWith('e1', { event_date: '2026-12-06' });
     expect(notifyEventMembersCreated).not.toHaveBeenCalled();
   });
 
   it('queues the edit offline, like the Edit page', async () => {
     setOnline(false);
-    const res = await saveEventFields('e1', { notes: 'x' }, 'Wedding');
+    const res = await saveEventFields('e1', { updates: { notes: 'x' }, opened: {} }, 'Wedding');
     expect(res).toEqual({ error: null, offline: true });
     expect(updateEvent).not.toHaveBeenCalled();
-    expect(enqueueMutation).toHaveBeenCalledWith('update_event', { eventId: 'e1', updates: { notes: 'x', _isPendingSync: true } });
+    expect(enqueueMutation).toHaveBeenCalledWith('update_event', { eventId: 'e1', updates: { notes: 'x', _isPendingSync: true }, opened: {} });
   });
 });
 
@@ -113,19 +120,19 @@ describe('cancelled by another admin while a card was open (review 4)', () => {
   const said = 'This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.';
   it('a new date, a fee and the to-dos are not saved: the lineup hears nothing of a gig that is off', async () => {
     status.now = 'cancelled';
-    expect((await saveEventFields('e1', { event_date: '2026-12-06' }, 'Wedding', 'gig')).error?.message).toBe(said);
+    expect((await saveEventFields('e1', { updates: { event_date: '2026-12-06' }, opened: {} }, 'Wedding', 'gig')).error?.message).toBe(said);
     expect((await saveEventFees('e1', { fee: 900 }, 'Wedding', { expectedFee: 800, members: [] }, 'gig')).error?.message).toBe(said);
     expect((await saveTasksEdit('e1', [], null, ['t1'], 'Wedding', 'gig')).error?.message).toBe(said);
     expect(updateEvent).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
     expect(syncEventTasks).not.toHaveBeenCalled();
     // Open as cancelled already: edited as before.
-    expect((await saveEventFields('e1', { notes: 'x' }, 'Wedding', null)).error).toBeNull();
+    expect((await saveEventFields('e1', { updates: { notes: 'x' }, opened: {} }, 'Wedding', null)).error).toBeNull();
   });
 
   it('kept with no signal: the date and the fee are checked when they are sent', async () => {
     setOnline(false);
-    await saveEventFields('e1', { event_date: '2026-12-06' }, 'Wedding', 'gig');
+    await saveEventFields('e1', { updates: { event_date: '2026-12-06' }, opened: {} }, 'Wedding', 'gig');
     await saveEventFees('e1', { fee: 900 }, 'Wedding', { expectedFee: 800, members: [] }, 'gig');
     expect(enqueueMutation.mock.calls.map((c) => (c[1] as { editedAs?: string }).editedAs)).toEqual(['gig', 'gig']);
   });
@@ -249,7 +256,7 @@ describe('saveLineupEdit', () => {
       once: true,
     });
     // Not who had already declined.
-    expect(notifyEventMembersRemoved).toHaveBeenCalledWith('b1', 'e1', 'Wedding', '2026-12-05', 'wedding', 'admin', 'Ada Admin', ['u-gone']);
+    expect(notifyEventMembersRemoved).toHaveBeenCalledWith('b1', 'e1', 'Wedding', '2026-12-05', 'wedding', 'admin', 'Ada Admin', ['u-gone'], expect.any(String));
   });
 
   it('never notifies the admin who edits, and sends nothing when no one was added or removed', async () => {

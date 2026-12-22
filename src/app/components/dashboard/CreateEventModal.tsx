@@ -769,6 +769,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     };
     return { ...base, ...(ds?.details || {}) } as typeof base;
   });
+  /** The page as it opened: an edit saves only what differs from it (second audit E1). */
+  const [openedDetails] = useState(details);
   // The duration set by hand stays; until then it follows the start and end times.
   const [durationManual, setDurationManual] = useState(
     () => (editingEvent ? editingEvent.performanceMinutes != null : !!ds?.durationManual),
@@ -1295,7 +1297,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             { _stage: draftStage.pending, _createRider: false }
           : {}),
       ...(isEditing && editingEvent
-        ? { _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id }
+        ? {
+            _editing: true, _editingEventId: editingEvent.eventId, _editingLocalId: editingEvent.id,
+            _openedForm: {
+              details: { ...openedDetails, duration: editingEvent.performanceMinutes ?? null, time: openedDetails.startTime },
+              notes: editingEvent.notes || '',
+              setting: editingEvent.indoorOutdoor ?? null,
+            },
+          }
         : {}),
     };
     setIsSaving(true);
