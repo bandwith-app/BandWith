@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 /*
  * Feedback 12-20, case 56: the song's links (YouTube, Spotify, the chords
@@ -72,13 +72,15 @@ afterEach(() => {
 
 describe('a song’s links open inside the app (case 56)', () => {
   it.each([
-    ['Open in YouTube', 'https://www.youtube.com/watch?v=ferry123'],
-    ['Open in Spotify', 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'],
-    ['Open the chords link', 'https://tabs.ultimate-guitar.com/tab/ferry-lights-123'],
+    ['YouTube video', 'https://www.youtube.com/watch?v=ferry123'],
+    ['Spotify', 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'],
+    ['Chords link', 'https://tabs.ultimate-guitar.com/tab/ferry-lights-123'],
   ])('%s', (label, url) => {
     render(<SongPage {...props()} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Audio & files' }));
-    fireEvent.click(screen.getByRole('button', { name: label }));
+    const row = screen.getAllByRole('listitem').find((li) => within(li).queryByText(label))!;
+    // On a computer; on a phone or tablet the row says "Opens inside the app".
+    expect(row.textContent).toContain('Link · Opens in a new tab');
+    fireEvent.click(within(row).getByRole('button', { name: /^Open/ }));
     expect(links.inApp).toHaveBeenCalledWith(url);
     expect(links.external).not.toHaveBeenCalled();
   });

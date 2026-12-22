@@ -45,7 +45,7 @@ export interface Nav {
   /** The menu item: everything else closes. Unsaved edits are asked about first (unless `force`). */
   go: (section: Section | TabName, opts?: { force?: boolean }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
-  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean }) => void;
+  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
   openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => void;
   close: (id: LayerId) => void;
   /** One step back; false when there is nowhere to go. */
@@ -120,7 +120,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const openHub = useCallback(
-    (id: HubId, arg?: unknown, opts?: { over?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over }),
+    (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again }),
     [dispatch],
   );
   const openDetail = useCallback(

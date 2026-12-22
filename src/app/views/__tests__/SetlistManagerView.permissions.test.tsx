@@ -53,6 +53,9 @@ describe('SetlistManagerView permissions', () => {
   it('a member reads setlists but cannot create, edit or delete them', async () => {
     band.isAdmin = false;
     await openSetlist();
+    // Case 51: Practice setlist is for everyone; Edit is not there.
+    expect(await screen.findByRole('button', { name: 'Practice setlist' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     await openEditorOptions();
     expect(screen.queryByRole('button', { name: /new setlist/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /delete setlist/i })).toBeNull();
@@ -65,6 +68,10 @@ describe('SetlistManagerView permissions', () => {
   it('an admin keeps every action', async () => {
     band.isAdmin = true;
     await openSetlist();
+    // Case 51: it reads first, Practice setlist and Edit apart; Edit gives the editor.
+    expect(await screen.findByRole('button', { name: 'Practice setlist' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /save setlist/i })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await openEditorOptions();
     await waitFor(() => expect(screen.getByRole('button', { name: /delete setlist/i })).toBeTruthy());
     expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();

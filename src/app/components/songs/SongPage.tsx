@@ -5,9 +5,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Check,
-  Edit3,
   FileMusic,
-  FileText,
   Guitar,
   Link as LinkIcon,
   Lock,
@@ -16,6 +14,7 @@ import {
   MoreHorizontal,
   Music2,
   Pause,
+  Pencil,
   Play,
   Plus,
   StickyNote,
@@ -24,15 +23,16 @@ import {
 } from '@/app/components/icons';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import { useCopyToBands } from './CopyToBandsSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { closeLyrics, openLyrics, useLyricsDoc } from '@/lib/lyrics';
+import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
-import { practiceSongOf } from '@/lib/practiceFollow';
+import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
@@ -42,40 +42,54 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
-import { openChordEditor } from '@/app/components/songs/ChordEditor';
-import { SectionHead, SongFilesSheet, SongInfoSheet, SongLyricsSheet, SongNotesSheet, type SongSection } from '@/app/components/songs/SongSectionSheets';
-import { LIVE_STEP_OF_CHECK, SongLiveSection, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { fileNameOf, SongEditor } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
-import { isStoredSongFile } from '@/lib/services/songFiles';
-import { OPEN_SONG_SECTION, splitChordsLink } from '@/lib/songEdit';
+import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
 import { openLinkInApp } from '@/lib/openLink';
 import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
 import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
 
-/** Ask an open song page to show a section (the chord editor's "Add the lyrics"). */
+/** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
 
 /**
- * Song editor redesign (12-15): the song page is the song's home. Adding a
- * song takes ten seconds (AddSongSheet); preparing it happens here, section
- * by section, each with its own pencil and sheet (one save model):
- *   Info (the header) · Lyrics & chords · Audio & files · Get ready for Live
- *   · Band notes · Just for you (only you see it).
- *
- * Part U · U2.4 the song page (designs a/16 phone, a/17 iPad detail, a/18
- * portrait slide-over, a/19 Duo right page). Tapping a song opens it, in
- * place of the row's hidden menu of up to 12 actions:
- *   header  artist · in N setlists, the title, chips key / BPM / meter / length / status
- *   tabs    Lyrics & chords · Chart · Audio · Band notes · My notes
- *   bottom  the lime Practice (the song full screen, its recording playing)
- *           and Options (edit or suggest a change, status, chords, delete).
+ * The song page (Dec 20 feedback, block 3, case 33): a page for playing.
+ *   head    artist · in N setlists, the title, chips key / BPM / meter /
+ *           length / status, and the views the song has: Lyrics · Chords ·
+ *           Chart · Score
+ *   body    the band's notes, the song in the view picked, its files (what
+ *           each is and where the band uses it, case 45) and "Just for you"
+ *   bottom  the lime Practice, the Editor (admins) and Options
+ * Admins edit in the Editor, which opens in this page (case 34): Easy or
+ * Expert, one draft, one Save (SongEditor). No tabs of sections, no pencils.
  * Phones: a full-screen page. Tablets and the open Duo: the hub's detail
  * pane (tablet.css / duo-panes.css place `.bw-pane-detail`).
  */
 
-export type SongPageTab = 'lyrics' | 'audio' | 'live' | 'band' | 'mine';
+/** The old sections, still accepted by callers (they open the editor at their step). */
+export type SongSection = 'info' | 'lyrics' | 'files' | 'notes';
+/** The views of the page: the three of the song's text and its score file. */
+type PageView = SongView | 'score';
+
+/** Where the page opens: a step of the editor (admins), the page itself for members. */
+export type SongOpenAt = {
+  id?: string;
+  step?: SongStep | LiveStep;
+  section?: SongSection | 'live';
+} | null;
+
+/** A legacy section or Live step → the editor's step. */
+export const stepOf = (at: { section?: string; step?: string } | null | undefined): SongStep | null => {
+  if (!at) return null;
+  if (at.step) return at.step as SongStep;
+  if (at.section === 'live') return 'timing';
+  if (at.section === 'files' || at.section === 'notes' || at.section === 'lyrics' || at.section === 'info') return at.section;
+  return null;
+};
 
 export interface SongPageProps {
   song: Song | null;
@@ -85,20 +99,26 @@ export interface SongPageProps {
   onClose: () => void;
   onPlay: (song: Song) => void;
   onOpenChart: (song: Song) => void;
-  /** @deprecated the sections edit the song now; kept for callers still passing it. */
+  /** @deprecated the Editor edits the song now; kept for callers still passing it. */
   onEdit?: (song: Song) => void;
-  /** A section saved the song: the list shows the saved values. */
+  /** The editor saved the song: the list shows the saved values. */
   onSaved?: (song: Song) => void;
-  /** Open on a section's sheet or a Get-ready-for-Live step. */
-  openAt?: { section?: SongSection | 'live'; step?: LiveStep } | null;
+  /** Open on a step: the editor there (admins), else the page. */
+  openAt?: SongOpenAt;
   onSuggestChange: (song: Song) => void;
   /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
-  onSetStatus: (song: Song, status: Song['status']) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
+  /** More options (e.g. "Copy to my bands"), after the page's own. */
+  extraActions?: (song: Song) => SheetAction[];
 }
 
+/** The openAt requests already followed (a page opened again doesn't follow it again). */
+const openedAt = new WeakSet<object>();
+
 const formatLength = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : null);
+const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
   const { song, pane, onClose } = props;
@@ -153,21 +173,22 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   onOpenExternal,
   onSaved,
   openAt,
+  extraActions,
 }) => {
   const t = useT();
   const player = usePlayer();
   // Practising the song, hands on the instrument: the screen stays on while
-  // its page is open, whatever the tab (owner, 12-11), and may sleep once closed.
-  const [tab, setTab] = React.useState<SongPageTab>('lyrics');
+  // its page is open, and may sleep once closed.
   useKeepAwake(true);
   const { size } = useLyricsSize();
   const [optionsOpen, setOptionsOpen] = React.useState(false);
-  /** The section sheet open (admins), and the Live step brought into view. */
-  const [editing, setEditing] = React.useState<SongSection | null>(null);
-  /** A sheet closes only itself: a late save never closes the section opened since (Codex re-audit 12-18, #8). */
-  const closeSheet = (section: SongSection) => () => setEditing((open) => (open === section ? null : open));
-  const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(null);
-  // The page shows what a section just saved, before the list catches up.
+  /** The editor, open in this page (admins), at a step; `rev` re-applies the same step. */
+  const [editing, setEditing] = React.useState<{
+    step: SongStep | null;
+    rev: number;
+  } | null>(null);
+  const edit = React.useCallback((step: SongStep | null) => setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1 })), []);
+  // The page shows what the editor just saved, before the list catches up.
   const [local, setLocal] = React.useState<Song>(song);
   React.useEffect(() => setLocal(song), [song]);
   const current = local.id === song.id ? local : song;
@@ -197,137 +218,255 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const lyrics = normalizeLyrics(current.lyrics);
   const chart = asSongChart(current.chord_chart);
   const content = React.useMemo(() => ({ lyrics, chart }), [lyrics, chart]);
-  const views = availableViews(content);
+  const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
-  const hasStructure = views.includes('structure');
+  const score = current.chart_url || null;
+  const views: PageView[] = [...textViews, ...(score ? (['score'] as const) : [])];
   const isThisTrack = player.track?.id === song.id;
   const playing = isThisTrack && player.status === 'playing';
 
-  // Lyrics & chords: the person's own pick between words, chords and the chart.
+  // The person's own pick between the views, kept for every song (SongViews).
   const [preferred, setPreferred] = useSongViewPreference();
-  const [chartView, setChartView] = React.useState(false);
-  const wordsView: SongView = preferred === 'lyrics' || !hasChords ? 'lyrics' : 'chords';
-  const shownView: SongView = chartView && hasStructure ? 'structure' : wordsView;
+  const [scoreView, setScoreView] = React.useState(false);
+  const textView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
+  const shownView: PageView | null = scoreView && score ? 'score' : textView ?? (score ? 'score' : null);
   const [semitones, setSemitones] = useSongTranspose(song.id);
   const songKey = current.key || keyLabel(chart?.key) || null;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
   const liveV2 = useLiveV2(song.band_id);
 
-  const tabs: { key: SongPageTab; label: string }[] = [
-    { key: 'lyrics', label: hasChords ? t('Lyrics & chords') : t('Lyrics') },
-    { key: 'audio', label: t('Audio & files') },
-    // Every band plays Live (time signature, count-in); the steps on the recording come with the new Live.
-    { key: 'live', label: t('Get ready for Live') },
-    { key: 'band', label: t('Band notes') },
-    { key: 'mine', label: t('Just for you') },
-  ];
   React.useEffect(() => {
-    setTab('lyrics');
     setEditing(null);
-    setLiveFocus(null);
-    setChartView(false);
+    setScoreView(false);
   }, [song.id]);
 
-  /** Opens a section: its sheet for admins, the Live step for everyone. */
-  const openSection = React.useCallback(
-    (section?: SongSection | 'live', step?: LiveStep) => {
-      if (section === 'live' || step) {
-        setTab('live');
-        setLiveFocus(step ?? null);
+  // Members land on the page; a step that is about files or notes brings that block into view.
+  const blockRefs = React.useRef<Partial<Record<'files' | 'notes', HTMLElement | null>>>({});
+  const open = React.useCallback(
+    (step: SongStep | null) => {
+      if (isAdmin) {
+        edit(step);
         return;
       }
-      if (!section) return;
-      setTab(section === 'files' ? 'audio' : section === 'notes' ? 'band' : section === 'lyrics' ? 'lyrics' : tab);
-      if (isAdmin) setEditing(section);
+      const block = step === 'files' || step === 'recording' ? 'files' : step === 'notes' ? 'notes' : null;
+      if (block)
+        blockRefs.current[block]?.scrollIntoView?.({
+          block: 'start',
+          behavior: 'smooth',
+        });
     },
-    [isAdmin, tab],
+    [isAdmin, edit],
   );
   React.useEffect(() => {
-    if (openAt) openSection(openAt.section, openAt.step);
+    // Once, and only for its song: the page opened again later starts on the page.
+    if (!openAt || openedAt.has(openAt) || (openAt.id && openAt.id !== song.id)) return;
+    openedAt.add(openAt);
+    open(stepOf(openAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when asked
   }, [openAt]);
-  // The chord editor's "Add the lyrics first" and other deep links.
+  // openSongAt, the chord editor's "Add the lyrics" and other deep links.
   React.useEffect(() => {
     const on = (e: Event) => {
-      const d = (e as CustomEvent<{ id?: string; section?: SongSection | 'live'; step?: LiveStep }>).detail;
+      const d = (
+        e as CustomEvent<{
+          id?: string;
+          section?: SongSection | 'live';
+          step?: SongStep | LiveStep;
+        }>
+      ).detail;
       if (d?.id !== song.id) return;
       e.preventDefault();
-      openSection(d.section, d.step);
+      open(stepOf(d));
     };
     window.addEventListener(OPEN_SONG_SECTION, on);
     return () => window.removeEventListener(OPEN_SONG_SECTION, on);
-  }, [song.id, openSection]);
+  }, [song.id, open]);
 
-  const mine = React.useMemo(() => ({ id: song.id, band_id: song.band_id, title: current.title, lyrics }), [song.id, song.band_id, current.title, lyrics]);
+  const mine = React.useMemo(
+    () => ({
+      id: song.id,
+      band_id: song.band_id,
+      title: current.title,
+      lyrics,
+    }),
+    [song.id, song.band_id, current.title, lyrics],
+  );
   const statusLabel = current.status === 'ready' ? t('Ready') : current.status === 'learning' ? t('Learning') : t('Suggested');
-  const chips = [
-    songKey,
-    current.bpm ? `${current.bpm} BPM` : null,
-    current.time_signature || chart?.time || null,
-    formatLength(current.duration_seconds),
-  ].filter(Boolean) as string[];
-  const overline = [
-    current.artist || t('Unknown artist'),
-    setlists && setlists.length > 0
-      ? setlists.length === 1
-        ? t('In 1 setlist')
-        : t('In {count} setlists', { count: setlists.length })
-      : null,
-  ]
+  const chips = [songKey, current.bpm ? `${current.bpm} BPM` : null, current.time_signature || chart?.time || null, formatLength(current.duration_seconds)].filter(Boolean) as string[];
+  const overline = [current.artist || t('Unknown artist'), setlists && setlists.length > 0 ? (setlists.length === 1 ? t('In 1 setlist') : t('In {count} setlists', { count: setlists.length })) : null]
     .filter(Boolean)
     .join(' · ');
 
-  /* Practice: the song full screen in the reader, its recording playing when it has one. */
-  const practice = () => {
-    // Its recording, not another file of it still in the player (replaced since it was loaded).
-    if (current.audio_url && !(isThisTrack && (player.ref ?? current.audio_url) === current.audio_url)) onPlay(current);
-    openLyrics({
-      songId: song.id,
-      bandId: song.band_id,
-      title: current.title,
-      artist: current.artist,
-      songKey: current.key,
-      lyrics: current.lyrics || '',
-      chart,
-      view: shownView,
-      notes: current.notes,
-      // Follow the tempo: the line and the chord follow the recording, or the song's BPM.
-      practice: practiceSongOf(current),
-    });
-  };
+  /* Practice: the song full screen in the reader, its recording playing (practiceSession.ts, block 3). */
+  const practice = () => startPractice([current], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? current.audio_url) === current.audio_url ? null : () => onPlay(current) });
 
   const tellAdmin = (note: string) =>
-    openSuggestChange({ id: song.id, band_id: song.band_id, title: current.title, artist: current.artist, lyrics: current.lyrics, notes: current.notes, key: current.key, bpm: current.bpm, duration_seconds: current.duration_seconds, start: 'note', note });
+    openSuggestChange({
+      id: song.id,
+      band_id: song.band_id,
+      title: current.title,
+      artist: current.artist,
+      lyrics: current.lyrics,
+      notes: current.notes,
+      key: current.key,
+      bpm: current.bpm,
+      duration_seconds: current.duration_seconds,
+      start: 'note',
+      note,
+    });
 
-  // Options: the status, the outside link and Delete. Editing sits on each section (pencils).
+  // Copy to my bands (case 55): an admin of another band too.
+  const copyTo = useCopyToBands(current, isAdmin);
+  // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
-    ...(!isAdmin ? [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => onSuggestChange(current) }] : []),
+    // Members: always here; the bar shows it too where it fits (case 33).
+    ...(isAdmin ? [] : [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => onSuggestChange(current) }]),
     ...(isAdmin && current.status !== 'ready'
-      ? [{ key: 'ready', label: t('Mark as ready'), icon: <CheckCircle2 />, onSelect: () => onSetStatus(current, 'ready') }]
+      ? [
+          {
+            key: 'ready',
+            label: t('Mark as ready'),
+            icon: <CheckCircle2 />,
+            onSelect: () => onSetStatus(current, 'ready'),
+          },
+        ]
       : []),
     ...(isAdmin && current.status !== 'learning'
-      ? [{ key: 'learning', label: current.status === 'suggested' ? t('Approve · learning') : t('Back to learning'), icon: <Music2 />, onSelect: () => onSetStatus(current, 'learning') }]
+      ? [
+          {
+            key: 'learning',
+            label: current.status === 'suggested' ? t('Approve · learning') : t('Back to learning'),
+            icon: <Music2 />,
+            onSelect: () => onSetStatus(current, 'learning'),
+          },
+        ]
       : []),
-    { key: 'ug', label: t('Open in Ultimate Guitar'), icon: <Guitar />, onSelect: () => onOpenExternal(current) },
+    {
+      key: 'ug',
+      label: t('Open in Ultimate Guitar'),
+      icon: <Guitar />,
+      onSelect: () => onOpenExternal(current),
+    },
+    ...copyTo.actions,
+    ...(extraActions ? extraActions(current) : []),
     ...(isAdmin
-      ? [{ key: 'delete', label: t('Delete'), hint: t('You can undo for 10 seconds'), icon: <Trash2 />, danger: true, onSelect: () => onDelete(current) }]
+      ? [
+          {
+            key: 'delete',
+            label: t('Delete'),
+            hint: t('You can undo for 10 seconds'),
+            icon: <Trash2 />,
+            danger: true,
+            onSelect: () => onDelete(current),
+          },
+        ]
       : []),
   ];
 
   const bandNotes = splitChordsLink(current.notes);
-  const firstBandNote = bandNotes.notes.split('\n').find((l) => l.trim());
-  const edit = (section: SongSection) => (isAdmin ? () => setEditing(section) : undefined);
+  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : t('Score'));
+  const pickView = (v: PageView) => {
+    if (v === 'score') {
+      setScoreView(true);
+      return;
+    }
+    setScoreView(false);
+    setPreferred(v);
+  };
+
+  if (editing && isAdmin) {
+    return <SongEditor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
+  }
+
+  // Where a link opens (12-20 case 56): inside the app on a phone or tablet, in a new tab on a computer.
+  const linkUse = `${t('Link')} · ${Capacitor.isNativePlatform() ? t('Opens inside the app') : t('Opens in a new tab')}`;
+  const files: FileItem[] = [
+    ...(current.audio_url
+      ? [
+          {
+            key: 'recording',
+            icon: <Mic className="w-5 h-5" />,
+            name: nameOfRef(current.audio_url),
+            use: `${t('Recording')} · ${t('Practice, Live, rehearsals')}`,
+            action: {
+              label: playing ? t('Pause') : t('Play'),
+              icon: playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />,
+              onClick: () => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current)),
+            },
+          },
+        ]
+      : []),
+    ...(score
+      ? [
+          {
+            key: 'score',
+            icon: isImage(score) ? <ScoreThumb refUrl={score} /> : <FileMusic className="w-5 h-5" />,
+            name: nameOfRef(score),
+            use: `${t('Score')} · ${t('Practice, Live, rehearsals')}`,
+            action: {
+              label: t('Open', { context: 'verb' }),
+              icon: <ArrowUpRight className="w-4 h-4" />,
+              onClick: () => onOpenChart(current),
+            },
+          },
+        ]
+      : []),
+    ...(current.youtube_url
+      ? [
+          {
+            key: 'youtube',
+            icon: <Youtube className="w-5 h-5" />,
+            name: t('YouTube video'),
+            use: linkUse,
+            action: {
+              label: t('Open', { context: 'verb' }),
+              icon: <ArrowUpRight className="w-4 h-4" />,
+              onClick: () => void openLinkInApp(current.youtube_url!),
+            },
+          },
+        ]
+      : []),
+    ...(current.spotify_id
+      ? [
+          {
+            key: 'spotify',
+            icon: <Music2 className="w-5 h-5" />,
+            name: t('Spotify'),
+            use: linkUse,
+            action: {
+              label: t('Open', { context: 'verb' }),
+              icon: <ArrowUpRight className="w-4 h-4" />,
+              onClick: () => void openLinkInApp(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`),
+            },
+          },
+        ]
+      : []),
+    ...(bandNotes.chordsUrl
+      ? [
+          {
+            key: 'chords',
+            icon: <LinkIcon className="w-5 h-5" />,
+            name: t('Chords link'),
+            use: linkUse,
+            action: {
+              label: t('Open', { context: 'verb' }),
+              icon: <ArrowUpRight className="w-4 h-4" />,
+              onClick: () => void openLinkInApp(bandNotes.chordsUrl),
+            },
+          },
+        ]
+      : []),
+  ];
 
   return (
     <PersonalLayerScope song={mine}>
-      {/* The head (title, chips, tabs): in the Duo's Laptop pose it holds the
-          Display and stays, and the tab's content scrolls on the Deck under
-          it, so no line rests across the fold (index.css). */}
+      {/* The head (title, chips, views): in the Duo's Laptop pose it holds the
+          Display and stays, and the song scrolls on the Deck under it, so no
+          line rests across the fold (index.css). */}
       <div className="bw-song-head shrink-0">
-      <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
-      <div className="bw-song-head-tabs px-4 flex flex-col gap-4 w-full">
-        <div className="flex items-start gap-2">
-          <ul className="flex flex-wrap gap-2 flex-1 min-w-0" aria-label={t('Song details')}>
+        <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
+        <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
+          <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
             {chips.map((c) => (
               // The key keeps its case: "Bb" and "F#m" in capitals read as "BB" and a major "F#M".
               <li key={c} className={cn('min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center', c === songKey && 'normal-case')}>
@@ -339,266 +478,238 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               {statusLabel}
             </li>
           </ul>
-          {isAdmin ? (
-            <IconButton label={t('Edit song info')} icon={<Edit3 />} variant="outline" size="sm" onClick={() => setEditing('info')} data-section-edit="info" />
-          ) : (
-            <PillButton size="sm" variant="outline" fullWidth={false} icon={<MessageSquare className="w-4 h-4" />} onClick={() => onSuggestChange(current)}>
-              {t('Suggest a change')}
-            </PillButton>
+          {/* Live-ready songs (§4): what Live needs to follow it; each warning opens its step. */}
+          {liveV2 && (
+            <SongReadinessRow
+              song={current}
+              isAdmin={isAdmin}
+              onFix={(key) => {
+                const step = LIVE_STEP_OF_CHECK[key];
+                edit(step === 'lyrics' ? 'lyrics' : step);
+              }}
+              onTellAdmin={tellAdmin}
+            />
+          )}
+          {views.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+              <div role="tablist" aria-label={t('Song view')} className="flex flex-wrap items-center gap-1">
+                {views.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={shownView === v}
+                    onClick={() => pickView(v)}
+                    className={cn('min-h-9 px-3 rounded-full bw-label-sm', shownView === v ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}
+                  >
+                    {viewLabel(v)}
+                  </button>
+                ))}
+              </div>
+              {shownView !== 'lyrics' && shownView !== 'score' && hasChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+            </div>
           )}
         </div>
-        {/* Live-ready songs (§4): what Live needs to follow it; each warning opens its step. */}
-        {liveV2 && (
-          <SongReadinessRow
-            song={current}
-            isAdmin={isAdmin}
-            onFix={(key) => {
-              const step = LIVE_STEP_OF_CHECK[key];
-              if (step === 'lyrics') openSection('lyrics');
-              else openSection('live', step);
-            }}
-            onTellAdmin={tellAdmin}
-          />
-        )}
-        <div role="tablist" aria-label={t('Song')} className="flex gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 border-b border-border">
-          {tabs.map((x) => (
-            <button
-              key={x.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === x.key}
-              onClick={() => setTab(x.key)}
-              className={cn(
-                'shrink-0 min-h-11 px-3 flex items-center gap-1.5 border-b-2 font-mono uppercase text-[12px] tracking-[0.06em] whitespace-nowrap',
-                tab === x.key ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground',
-              )}
-            >
-              {tab === x.key && <Check className="w-3.5 h-3.5" aria-hidden />}
-              {x.label}
-            </button>
-          ))}
-        </div>
-      </div>
       </div>
 
-      <div className="flex-1 px-4 pt-4 pb-6 w-full" role="tabpanel" aria-label={tabs.find((x) => x.key === tab)?.label}>
-        {tab === 'lyrics' && (
-          <div className="flex flex-col gap-4">
-            {firstBandNote && (
-              <button
-                type="button"
-                onClick={() => setTab('band')}
-                className="flex items-start gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3 text-left"
-              >
-                <StickyNote className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                <span className="bw-body-md line-clamp-2 [overflow-wrap:anywhere]">{firstBandNote}</span>
-              </button>
-            )}
-            {(hasChords || hasStructure || isAdmin) && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {(hasChords || hasStructure) && (lyrics || '').trim() ? (
-                  <div role="group" aria-label={t('Song view')} className="flex items-center gap-1">
-                    {(['lyrics', 'chords', ...(hasStructure ? (['structure'] as const) : [])] as const)
-                      .filter((v) => v !== 'chords' || hasChords)
-                      .map((v) => {
-                        const on = v === 'structure' ? shownView === 'structure' : !chartView && wordsView === v;
-                        return (
-                          <button
-                            key={v}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => {
-                              if (v === 'structure') setChartView(true);
-                              else {
-                                setChartView(false);
-                                setPreferred(v);
-                              }
-                            }}
-                            className={cn('min-h-9 px-3 rounded-full bw-label-sm', on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}
-                          >
-                            {v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Lyrics & chords') : t('Chart')}
-                          </button>
-                        );
-                      })}
-                  </div>
-                ) : (
-                  <span />
-                )}
-                <div className="flex items-center gap-2">
-                  {shownView !== 'lyrics' && hasChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
-                  {/* The chord editor: tap a word, pick its chord (it used to sit in Options as Edit chords). */}
-                  {isAdmin && (lyrics || '').trim() && (
-                    <IconButton label={t('Place chords')} icon={<Music2 />} variant="outline" size="sm" onClick={() => openChordEditor(song.id)} />
-                  )}
-                  {isAdmin && <IconButton label={t('Edit lyrics & chords')} icon={<Edit3 />} variant="outline" size="sm" onClick={() => setEditing('lyrics')} data-section-edit="lyrics" />}
-                </div>
-              </div>
-            )}
+      <div className="flex-1 px-4 pt-4 pb-6 w-full flex flex-col gap-6">
+        {/* The band's note, before the song: what to know before playing it. */}
+        <section
+          ref={(el) => {
+            blockRefs.current.notes = el;
+          }}
+          aria-label={t('Band notes')}
+          className="flex flex-col gap-2"
+        >
+          {bandNotes.notes ? (
+            <div className="flex items-start gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-3">
+              <StickyNote className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+              <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] min-w-0">{bandNotes.notes}</p>
+            </div>
+          ) : isAdmin ? (
+            <button
+              type="button"
+              onClick={() => edit('notes')}
+              className="self-start min-h-11 inline-flex items-center gap-2 px-4 rounded-full border-[1.5px] border-dashed border-foreground/25 bw-label-md"
+            >
+              <Plus className="w-4 h-4" aria-hidden />
+              {t('Add a band note')}
+            </button>
+          ) : null}
+          <FromRehearsalStrip
+            songId={song.id}
+            bandId={song.band_id}
+            title={current.title}
+            lyrics={current.lyrics}
+            onSaved={(patch) => saved({ ...current, ...patch })}
+          />
+        </section>
+
+        <div role="tabpanel" aria-label={shownView ? viewLabel(shownView) : t('Lyrics')} className="flex flex-col gap-4">
+          {shownView === 'score' && score ? (
+            <ScoreView refUrl={score} onOpen={() => onOpenChart(current)} />
+          ) : shownView ? (
             <TransposeProvider semitones={semitones} songKey={songKey}>
               <VoiceAssignmentScope songId={song.id} songTitle={current.title} lyrics={lyrics}>
-                <SongBody song={content} view={shownView} size={size} className="w-full flex flex-col gap-8" />
+                <SongBody song={content} view={shownView as SongView} size={size} className="w-full flex flex-col gap-8" />
               </VoiceAssignmentScope>
             </TransposeProvider>
-            {/* No words yet: the way to add them (admins) or to send them in (members). */}
-            {!(lyrics || '').trim() && !chart && (
-              isAdmin ? (
-                <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setEditing('lyrics')}>
-                  {t('Add lyrics & chords')}
-                </PillButton>
-              ) : (
-                <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
-                  {t('Suggest the lyrics')}
-                </PillButton>
-              )
-            )}
-          </div>
-        )}
-
-        {tab === 'audio' && (
-          <div className="flex flex-col gap-3">
-            <SectionHead title={t('Audio & files')} onEdit={edit('files')} editLabel={t('Edit audio & files')} section="files" />
-            {/* Recording: play it, or add one (admins). */}
-            {current.audio_url || current.spotify_id || current.youtube_url ? (
-              <>
-                <PillButton
-                  variant="outline"
-                  icon={playing ? <Pause className="w-[18px] h-[18px]" /> : current.audio_url ? <Play className="w-[18px] h-[18px]" /> : <ArrowUpRight className="w-[18px] h-[18px]" />}
-                  onClick={() => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current))}
-                >
-                  {playing ? t('Pause') : current.audio_url ? t('Play the recording') : current.spotify_id ? t('Open in Spotify') : t('Open in YouTube')}
-                </PillButton>
-                <p className="bw-body-sm text-muted-foreground">
-                  {current.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : Capacitor.isNativePlatform() ? t('It opens inside the app; closing it brings you back here.') : t('It opens in a new tab.')}
-                </p>
-                {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
-              </>
-            ) : null}
-            <ul className="flex flex-col gap-2" aria-label={t('Audio & files')}>
-              <FileRow icon={<Mic className="w-5 h-5" />} label={t('Recording')} value={current.audio_url ? (isStoredSongFile(current.audio_url) ? t('Uploaded') : t('Link')) : null} onAdd={edit('files')} addLabel={t('Add a recording')} />
-              <FileRow
-                icon={<FileMusic className="w-5 h-5" />}
-                label={t('Chart / sheet music')}
-                value={current.chart_url ? (isStoredSongFile(current.chart_url) ? t('Uploaded') : t('Link')) : null}
-                onOpen={current.chart_url ? () => onOpenChart(current) : undefined}
-                openLabel={t('Open chart')}
-                onAdd={edit('files')}
-                addLabel={t('Add a chart')}
-              />
-              <FileRow icon={<Youtube className="w-5 h-5" />} label={t('YouTube video')} value={current.youtube_url ? t('Link') : null} onOpen={current.youtube_url ? () => void openLinkInApp(current.youtube_url!) : undefined} openLabel={t('Open in YouTube')} onAdd={edit('files')} addLabel={t('Add a YouTube link')} />
-              <FileRow icon={<Music2 className="w-5 h-5" />} label={t('Spotify')} value={current.spotify_id ? t('Link') : null} onOpen={current.spotify_id ? () => void openLinkInApp(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`) : undefined} openLabel={t('Open in Spotify')} onAdd={edit('files')} addLabel={t('Add a Spotify link')} />
-              <FileRow icon={<LinkIcon className="w-5 h-5" />} label={t('Chords link')} value={bandNotes.chordsUrl ? t('Link') : null} onOpen={bandNotes.chordsUrl ? () => void openLinkInApp(bandNotes.chordsUrl) : undefined} openLabel={t('Open the chords link')} onAdd={edit('files')} addLabel={t('Add a chords link')} />
-            </ul>
-          </div>
-        )}
-
-        {tab === 'live' && (
-          <SongLiveSection song={current} isAdmin={isAdmin} onOpenFiles={() => setEditing('files')} onSaved={saved} focus={liveFocus} onTellAdmin={tellAdmin} v2={liveV2} />
-        )}
-
-        {tab === 'band' && (
-          <div className="flex flex-col gap-4">
-            <SectionHead title={t('Band notes')} onEdit={edit('notes')} editLabel={t('Edit band notes')} section="notes" />
-            <FromRehearsalStrip songId={song.id} bandId={song.band_id} title={current.title} lyrics={current.lyrics} onSaved={(patch) => saved({ ...current, ...patch })} />
-            {bandNotes.notes ? (
-              <p className="rounded-[20px] bg-card text-card-foreground px-4 py-3 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{bandNotes.notes}</p>
+          ) : null}
+          {/* No words yet: the way to add them (admins) or to send them in (members). */}
+          {!(lyrics || '').trim() &&
+            !chart &&
+            (isAdmin ? (
+              <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => edit('lyrics')}>
+                {t('Add lyrics & chords')}
+              </PillButton>
             ) : (
-              <p className="bw-body-md text-muted-foreground">{t('No band notes on this song yet.')}</p>
+              <PillButton variant="outline" fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+                {t('Suggest the lyrics')}
+              </PillButton>
+            ))}
+        </div>
+
+        {(files.length > 0 || isAdmin) && (
+          <section
+            ref={(el) => {
+              blockRefs.current.files = el;
+            }}
+            className="flex flex-col gap-3"
+          >
+            <h2 className="bw-label-md">{t('Files')}</h2>
+            {files.length > 0 && (
+              <ul className="flex flex-col gap-2" aria-label={t('Files')}>
+                {files.map((f) => (
+                  <li key={f.key} className="min-h-14 flex items-center gap-3 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
+                    <span className="shrink-0 flex">{f.icon}</span>
+                    <span className="flex flex-col flex-1 min-w-0">
+                      <span className="bw-label-md normal-case truncate">{f.name}</span>
+                      <span className="bw-body-sm text-muted-foreground">{f.use}</span>
+                    </span>
+                    <PillButton size="sm" variant="outline" fullWidth={false} icon={f.action.icon} onClick={f.action.onClick} aria-label={`${f.action.label} · ${f.name}`}>
+                      {f.action.label}
+                    </PillButton>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+            {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
+            {isAdmin && (
+              <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
+                {t('Add a file')}
+              </PillButton>
+            )}
+          </section>
         )}
 
-        {tab === 'mine' && (
-          <div className="flex flex-col gap-4" data-testid="just-for-you">
+        <section className="flex flex-col gap-3" data-testid="just-for-you" aria-label={t('Just for you')}>
+          <div className="flex items-center gap-2">
+            <h2 className="bw-label-md flex-1">{t('Just for you')}</h2>
             {/* Never confused with the band's data: its own label and look. */}
-            <p className="self-start inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-dashed border-foreground/40 bw-label-sm">
+            <span className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-dashed border-foreground/40 bw-label-sm">
               <Lock className="w-3.5 h-3.5" aria-hidden />
               {t('Only you see this')}
-            </p>
-            {hasChords && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-dashed border-foreground/25 px-4 py-3">
-                <span className="flex flex-col min-w-0">
-                  <span className="bw-label-md">{t('My key')}</span>
-                  <span className="bw-body-sm text-muted-foreground">{t('Moves the chords on your screen only.')}</span>
-                </span>
-                <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />
-              </div>
-            )}
-            <p className="bw-body-md text-muted-foreground">{t('Your notes and files. Add a note to the song, or hold a line of the lyrics to note it there. When the band says who sings what, your part is highlighted.')}</p>
-            <MyNotesBar />
+            </span>
           </div>
-        )}
+          <MyNotesBar />
+        </section>
       </div>
 
-      <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practice}>
-          <span className="flex flex-col items-start leading-tight">
+      {/* Fits a 360 px phone and the Duo's pane: Practice gives way first, a member's Suggest a change moves to Options. */}
+      <div className="bw-sticky-cta @container sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <PillButton className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
+          <span className="flex flex-col items-start leading-tight min-w-0">
             <span>{t('Practice')}</span>
-            <span className="bw-label-xs opacity-80 font-mono normal-case">
-              {current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}
-            </span>
+            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full truncate">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}</span>
           </span>
         </PillButton>
-        <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
+        {isAdmin ? (
+          <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>
+            {t('Editor')}
+          </PillButton>
+        ) : (
+          <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4 hidden @min-[520px]:inline-flex" icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={() => onSuggestChange(current)}>
+            {t('Suggest a change')}
+          </PillButton>
+        )}
+        <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" className="shrink-0" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
       </div>
-      <OptionsSheet
-        open={optionsOpen}
-        onClose={() => setOptionsOpen(false)}
-        title={current.title}
-        actions={actions}
-        zIndex={110}
-      />
-      {isAdmin && (
-        <>
-          <SongInfoSheet song={current} open={editing === 'info'} onClose={closeSheet('info')} onSaved={saved} onSetStatus={onSetStatus} />
-          <SongLyricsSheet song={current} open={editing === 'lyrics'} onClose={closeSheet('lyrics')} onSaved={saved} />
-          <SongFilesSheet song={current} open={editing === 'files'} onClose={closeSheet('files')} onSaved={saved} />
-          <SongNotesSheet song={current} open={editing === 'notes'} onClose={closeSheet('notes')} onSaved={saved} />
-        </>
-      )}
+      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
+      {copyTo.sheet}
     </PersonalLayerScope>
   );
 };
 
-/** One line of Audio & files: what is there (open it), or a tappable empty slot (admins). */
-const FileRow: React.FC<{
+interface FileItem {
+  key: string;
   icon: React.ReactNode;
-  label: string;
-  value: string | null;
-  onOpen?: () => void;
-  openLabel?: string;
-  onAdd?: () => void;
-  addLabel: string;
-}> = ({ icon, label, value, onOpen, openLabel, onAdd, addLabel }) => {
-  if (!value && !onAdd) return null;
+  name: string;
+  use: string;
+  action: { label: string; icon: React.ReactNode; onClick: () => void };
+}
+
+/** A file's name: an upload's own name, or a link's site and last part. */
+const nameOfRef = (ref: string): string => {
+  if (isStoredSongFile(ref)) return fileNameOf(ref);
+  try {
+    const u = new URL(ref);
+    const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+    return last ? `${u.hostname.replace(/^www\./, '')} · ${last}` : u.hostname.replace(/^www\./, '');
+  } catch {
+    return ref;
+  }
+};
+
+/** A picture score's preview in the Files list (its icon until it loads, or if it can't). */
+const ScoreThumb: React.FC<{ refUrl: string }> = ({ refUrl }) => {
+  const [src, setSrc] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    setSrc(null);
+    setFailed(false);
+    void resolveSongFileUrl(refUrl)
+      .then((u) => live && setSrc(u))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [refUrl]);
+  if (!src || failed) return <FileMusic className="w-5 h-5" />;
+  return <img src={src} alt="" data-file-preview className="w-10 h-10 rounded-[8px] object-cover bg-white" onError={() => setFailed(true)} />;
+};
+
+/** The Score view: a picture inline, a PDF (or a link) opened full screen. */
+const ScoreView: React.FC<{ refUrl: string; onOpen: () => void }> = ({ refUrl, onOpen }) => {
+  const t = useT();
+  const [src, setSrc] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const image = isImage(refUrl);
+  React.useEffect(() => {
+    if (!image) return;
+    let live = true;
+    setSrc(null);
+    setFailed(false);
+    void resolveSongFileUrl(refUrl)
+      .then((u) => live && (u ? setSrc(u) : setFailed(true)))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [refUrl, image]);
   return (
-    <li>
-      {value ? (
-        <div className="min-h-14 flex items-center gap-3 px-4 py-2 rounded-[16px] bg-card text-card-foreground">
-          <span className="shrink-0 flex">{icon}</span>
-          <span className="flex flex-col flex-1 min-w-0">
-            <span className="bw-label-md truncate">{label}</span>
-            <span className="bw-body-sm text-muted-foreground truncate">{value}</span>
-          </span>
-          {onOpen && (
-            <PillButton size="sm" variant="outline" fullWidth={false} icon={<FileText className="w-4 h-4" />} onClick={onOpen} aria-label={openLabel}>
-              {openLabel}
-            </PillButton>
-          )}
+    <div className="flex flex-col gap-3">
+      {image && src && <img src={src} alt={t('Score')} className="w-full rounded-[16px] bg-white" onError={() => setFailed(true)} />}
+      {image && failed && <p className="bw-body-md text-muted-foreground">{t('Couldn’t load the score.')}</p>}
+      {!image && (
+        <div className="flex items-center gap-3 rounded-[16px] bg-card text-card-foreground px-4 py-3">
+          <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
+          <span className="bw-label-md normal-case flex-1 min-w-0 truncate">{nameOfRef(refUrl)}</span>
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onAdd}
-          data-empty-slot
-          className="w-full min-h-14 flex items-center gap-3 px-4 py-2 rounded-[16px] border-[1.5px] border-dashed border-foreground/25 text-left active:scale-[0.99] transition-transform"
-        >
-          <span className="shrink-0 flex text-muted-foreground">{icon}</span>
-          <span className="bw-label-md flex items-center gap-1 flex-1 min-w-0">
-            <Plus className="w-4 h-4 shrink-0" aria-hidden />
-            <span className="truncate">{addLabel}</span>
-          </span>
-        </button>
       )}
-    </li>
+      <PillButton variant="outline" fullWidth={false} className="self-start" icon={<ArrowUpRight className="w-4 h-4" />} onClick={onOpen}>
+        {t('Open the score')}
+      </PillButton>
+    </div>
   );
 };

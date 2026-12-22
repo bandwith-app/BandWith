@@ -53,7 +53,7 @@ const liveValuesOf = (song: Song): LiveTempoValues => ({
 export const SongLiveSection: React.FC<{
   song: Song;
   isAdmin: boolean;
-  /** Opens the Audio & files sheet (step 1). */
+  /** Opens where the recording is added (step 1: the editor's Files). */
   onOpenFiles: () => void;
   onSaved: (song: Song) => void;
   /** A step to bring into view (a Ready-for-Live warning). */
@@ -62,7 +62,11 @@ export const SongLiveSection: React.FC<{
   onTellAdmin: (note: string) => void;
   /** The new Live (v2): the steps on the recording (tempo changes, song parts, lyrics timing) and the warnings. */
   v2: boolean;
-}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2 }) => {
+  /** Only these steps (the song editor's Timing tab shows the ones on the recording: block 3, case 36). */
+  steps?: LiveStep[];
+  /** A tempo found on the recording goes here instead of being saved (the editor's one Save, case 41). */
+  onBpm?: (bpm: string) => void;
+}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2, steps: only, onBpm }) => {
   const t = useT();
   const chart = asSongChart(song.chord_chart);
   const readiness = React.useMemo(() => readinessOfSong(song as never), [song]);
@@ -99,7 +103,7 @@ export const SongLiveSection: React.FC<{
   const bpmNum = Number(bpm) > 0 ? Number(bpm) : null;
   const meter = songMeter({ timeSignature: live.timeSignature || null, chart });
   const liveChanged = JSON.stringify(live) !== JSON.stringify(liveValuesOf(song));
-  const needsTrack = <p className="bw-body-sm text-muted-foreground">{t('Needs an uploaded recording (step 1).')}</p>;
+  const needsTrack = <p className="bw-body-sm text-muted-foreground">{t('Needs an uploaded recording: add it in Words, under Files.')}</p>;
 
   const steps: { key: LiveStep; title: string; done: boolean; problem: boolean; body: React.ReactNode; tell?: string }[] = [
     {
@@ -185,7 +189,7 @@ export const SongLiveSection: React.FC<{
             pendingAudio={false}
             bpm={bpmNum}
             meter={meter}
-            onBpm={(v) => void save('tempo', { bpm: String(v).slice(0, 3) })}
+            onBpm={(v) => (onBpm ? onBpm(String(v).slice(0, 3)) : void save('tempo', { bpm: String(v).slice(0, 3) }))}
             // Case 39: the step (and Ready for Live) shows done at once, not after a reload.
             onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs } as Song)}
           />
@@ -232,7 +236,7 @@ export const SongLiveSection: React.FC<{
       problem: statusOf('lines') === 'fix',
       tell: t('“{title}”: the lyrics need timing again for Live.', { title: song.title }),
       body: !song.lyrics?.trim() ? (
-        <p className="bw-body-sm text-muted-foreground">{t('Needs the lyrics (Lyrics & chords).')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Needs the lyrics: add them in Words.')}</p>
       ) : isAdmin ? (
         <>
           <p className="bw-body-sm text-muted-foreground">{t('When each line starts, so the words light up on time.')}</p>
@@ -263,7 +267,7 @@ export const SongLiveSection: React.FC<{
         {isAdmin ? t('Go step by step: each one needs the one before.') : t('What Live needs to follow this song. Your admins set it up.')}
       </p>
       <ol className="flex flex-col gap-3">
-        {steps.filter((s) => v2 || !V2_STEPS.includes(s.key)).map((s, i) => (
+        {steps.filter((s) => (v2 || !V2_STEPS.includes(s.key)) && (!only || only.includes(s.key))).map((s, i) => (
           <li
             key={s.key}
             ref={(el) => {

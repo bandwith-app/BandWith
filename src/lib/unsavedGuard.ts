@@ -88,6 +88,19 @@ export function confirmLeave(): Promise<boolean> {
   return new Promise((resolve) => runGuarded(() => resolve(true), () => resolve(false)));
 }
 
+/** While `dirty`, the browser asks before a reload or closing the tab (useLeaveGuard does it by itself). */
+export function useAskBeforeUnload(dirty: boolean): void {
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [dirty]);
+}
+
 /**
  * While `dirty`, navigation through `runGuarded` calls `ask(proceed, cancel)`
  * instead of leaving; the screen shows its "Unsaved changes" sheet and calls

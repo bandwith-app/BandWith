@@ -1,0 +1,77 @@
+/* Who sings each line (12-20 feedback, cases 53/54): every singer of a song
+   gets a color, always drawn with their name (never the color alone). Eight
+   colors, then round again; lighter ones on dark screens (the reader in the
+   dark theme, Stage, the sheet). */
+:root {
+  --singer-1: #0147ff;
+  --singer-2: #c2004e;
+  --singer-3: #0a7f50;
+  --singer-4: #b04f00;
+  --singer-5: #6d32e8;
+  --singer-6: #00727d;
+  --singer-7: #8a6a00;
+  --singer-8: #a3248f;
+}
+.dark,
+.bw-stage,
+.bw-song-only,
+.bg-black,
+.bg-sheet {
+  --singer-1: #8aa8ff;
+  --singer-2: #ff4d8f;
+  --singer-3: #4fd69a;
+  --singer-4: #ffa050;
+  --singer-5: #b99bff;
+  --singer-6: #4fd3df;
+  --singer-7: #f0c94a;
+  --singer-8: #f07ade;
+}
+[data-singer-color='1'] { --singer: var(--singer-1); }
+[data-singer-color='2'] { --singer: var(--singer-2); }
+[data-singer-color='3'] { --singer: var(--singer-3); }
+[data-singer-color='4'] { --singer: var(--singer-4); }
+[data-singer-color='5'] { --singer: var(--singer-5); }
+[data-singer-color='6'] { --singer: var(--singer-6); }
+[data-singer-color='7'] { --singer: var(--singer-7); }
+[data-singer-color='8'] { --singer: var(--singer-8); }
+
+/* Before a line: a dot of the singer's color and their name, small, in the line's flow. */
+.bw-singer-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-right: 0.5em;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.55em;
+  font-weight: 700;
+  font-style: normal;
+  font-variant-caps: normal;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: 0.2em;
+  color: var(--singer, currentColor);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bw-singer-tag::before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 999px;
+  background: var(--singer, currentColor);
+  flex: none;
+}
+/* Everyone: an outlined dot in the text color. */
+.bw-singer-tag:not([data-singer-color])::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.12em currentColor;
+}
+/* The swatch of a singer in "Who sings what". */
+.bw-singer-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--singer, currentColor);
+  flex: none;
+}

@@ -128,4 +128,12 @@ describe('mini player and Google Drive links', () => {
     expect(state().error).toMatch(/Google Drive doesn't let/);
     expect(state().error).not.toMatch(/Anyone with the link/);
   });
+
+  it('review M6: a OneDrive link that does not play says how to share it, not a generic error', async () => {
+    native.on = false;
+    await playTrack(track, 'https://1drv.ms/u/s!AbCdEf');
+    heard.error();
+    expect(state().error).toMatch(/OneDrive/);
+    expect(state().error).toMatch(/Anyone with the link/);
+  });
 });
