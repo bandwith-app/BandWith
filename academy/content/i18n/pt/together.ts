@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Abra o ensaio.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
-            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos convidados para essa data que não receberam o email aparecem numa lista, com a mensagem pronta para enviar.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem numa lista quando o aviso com **Desfazer** some, com a mensagem pronta para enviar.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**.",
+          text: "A exclusão de um ensaio ou de uma série inteira não pode ser desfeita. Uma única data excluída pode voltar: um admin abre a série e toca em **RESTAURAR** ao lado dela, em **Datas excluídas**. Os substitutos que sabiam que não ia acontecer são então avisados de que está de pé de novo, ou aparecem na lista com a mensagem pronta.",
         },
         {
           type: "p",

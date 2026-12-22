@@ -1,6 +1,6 @@
 // The emails 291 (block 4-5 H1) sends a sub with no BandWith account: asked to
-// a rehearsal for a gig they cover, one of its dates skipped (payload.what
-// 'skipped'), or a poll for its date ('poll'). The row comes from 292's
+// a rehearsal for a gig they cover, or a poll for its date (payload.what
+// 'poll'). The row comes from 292's
 // sub_email_outbox (kind 'rehearsal', server only), reserved by
 // bw_sub_email_reserve; every typed text in its payload went through
 // bw_sub_email_text and is escaped by renderEmail. The subjects are fixed.
@@ -19,7 +19,6 @@ export interface RehearsalEmailRow {
 }
 
 export const REHEARSAL_SUBJECT = "A rehearsal for a gig you cover";
-export const SKIPPED_SUBJECT = "A rehearsal date is off";
 export const POLL_SUBJECT = "When can you rehearse?";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -66,7 +65,7 @@ export function subRehearsalEmail(
   const where = [clean(p.venue), clean(p.city)].filter(Boolean).join(", ");
   const hi = name ? `Hi ${name.split(/\s+/)[0]}, ` : "";
   const replyUrl = `${appUrl}/deputy.html?t=${encodeURIComponent(token)}`;
-  // The same in the three emails.
+  // The same in both emails.
   const common = {
     To: to,
     ReplyURL: replyUrl,
@@ -80,25 +79,6 @@ export function subRehearsalEmail(
     AppURL: appUrl,
     StopURL: subStopPageUrl(appUrl, row.stop_token),
   };
-  if (p.what === "skipped") {
-    const day = shortDay(clean(p.day));
-    if (!day) return null;
-    const intro = `${hi}${band} won’t rehearse on ${day}. The other dates stay as they are.`;
-    return {
-      to,
-      vars: {
-        ...common,
-        Subject: SKIPPED_SUBJECT,
-        Preheader: intro,
-        Kicker: "Rehearsal off",
-        Headline: `No rehearsal on ${day}`,
-        Intro: intro,
-        CtaLabel: "See the rehearsal",
-        When: `Not on ${day}`,
-        Note: "The link is yours: it shows the rehearsal, its other dates and its songs.",
-      },
-    };
-  }
   if (p.what === "poll") {
     const days = [...new Set(pollDates.map((d) => shortDay(clean(d))).filter(Boolean))];
     if (days.length === 0) return null;

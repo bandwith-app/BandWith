@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs, die für diesen Termin gefragt waren und keine E-Mail bekommen haben, stehen in einer Liste, mit der fertigen Nachricht.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen in einer Liste, sobald der Hinweis mit **Rückgängig** verschwunden ist, mit der fertigen Nachricht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**.",
+          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Subs, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
         },
         {
           type: "p",

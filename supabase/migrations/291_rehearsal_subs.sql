@@ -31,9 +31,13 @@
 --     under 292's caps and stops. Otherwise the admin sends the link.
 --  5. Changes: subs on BandWith who have not answered yet get a push (086
 --     pushes those who answered), as do all asked for a skipped date or new
---     songs. A skipped date is emailed to the subs with no account too, once
---     per date (292's gate); a move or a cancel is 298's email.
---     For a repeating rehearsal the request covers every date.
+--     songs; a date moved on its own says where it went, and a date put back
+--     says it is on again. Nothing for a date gone by. 291 emails none of
+--     this: a skipped, moved or restored date, a move and a cancel are 298's
+--     emails. Whom no email reaches, the admin's app lists
+--     (bw_rehearsal_date_to_tell), by what each sub last heard
+--     (rehearsal_sub_dates). For a repeating rehearsal the request covers
+--     every date.
 --  6. bw_deputy_request_rehearsal(token): what the sub's page and app add
 --     for a rehearsal: the gig it is for and its songs (title, artist, key,
 --     BPM). Nothing else of the band.
@@ -184,6 +188,10 @@ BEGIN
     WHEN 'cancelled.title' THEN '{"en":"Rehearsal cancelled","it":"Prova annullata","es":"Ensayo cancelado","fr":"Répétition annulée","de":"Probe abgesagt","pt":"Ensaio cancelado"}'
     WHEN 'cancelled.body' THEN '{"en":"{band} · {when}: it won''t happen.","it":"{band} · {when}: non si fa.","es":"{band} · {when}: no se hace.","fr":"{band} · {when} : elle n''aura pas lieu.","de":"{band} · {when}: findet nicht statt.","pt":"{band} · {when}: não vai acontecer."}'
     WHEN 'skipped.title' THEN '{"en":"No rehearsal on {day}","it":"Niente prova {day}","es":"No hay ensayo el {day}","fr":"Pas de répétition le {day}","de":"Keine Probe am {day}","pt":"Sem ensaio em {day}"}'
+    WHEN 'restored.title' THEN '{"en":"Rehearsal back on {day}","it":"La prova {day} si fa","es":"Sí hay ensayo el {day}","fr":"Répétition maintenue le {day}","de":"Doch Probe am {day}","pt":"Ensaio confirmado em {day}"}'
+    WHEN 'restored.body' THEN '{"en":"{band} · {title}: it is on again.","it":"{band} · {title}: è di nuovo in programma.","es":"{band} · {title}: vuelve a estar en pie.","fr":"{band} · {title} : elle est de nouveau prévue.","de":"{band} · {title}: Der Termin findet wieder statt.","pt":"{band} · {title}: está de pé de novo."}'
+    WHEN 'date_moved.title' THEN '{"en":"Rehearsal on {day} moved","it":"La prova {day} è spostata","es":"El ensayo del {day} se mueve","fr":"La répétition du {day} est déplacée","de":"Probe am {day} verschoben","pt":"O ensaio de {day} mudou"}'
+    WHEN 'date_moved.body' THEN '{"en":"{band} · {title}: now {to}.","it":"{band} · {title}: ora {to}.","es":"{band} · {title}: ahora {to}.","fr":"{band} · {title} : maintenant {to}.","de":"{band} · {title}: jetzt {to}.","pt":"{band} · {title}: agora {to}."}'
     WHEN 'skipped.body' THEN '{"en":"{band} · {title}: the other dates stay.","it":"{band} · {title}: le altre date restano.","es":"{band} · {title}: las demás fechas siguen.","fr":"{band} · {title} : les autres dates restent.","de":"{band} · {title}: Die anderen Termine bleiben.","pt":"{band} · {title}: as outras datas continuam."}'
     WHEN 'setlist.title' THEN '{"en":"New songs for the rehearsal","it":"Nuovi brani per la prova","es":"Nuevas canciones para el ensayo","fr":"Nouveaux morceaux pour la répétition","de":"Neue Songs für die Probe","pt":"Novas músicas para o ensaio"}'
     WHEN 'setlist.body' THEN '{"en":"{band} · {when}: check the songs, keys and files.","it":"{band} · {when}: guarda brani, tonalità e file.","es":"{band} · {when}: revisa canciones, tonos y archivos.","fr":"{band} · {when} : vérifie morceaux, tonalités et fichiers.","de":"{band} · {when}: Check Songs, Tonarten und Dateien.","pt":"{band} · {when}: confira músicas, tons e arquivos."}'
@@ -207,7 +215,7 @@ $$;
 -- send-email reads them again: undone meanwhile, nothing goes. One we can't
 -- email keeps its reason in the outbox (bw_sub_email_results), so the admin's
 -- app offers the message. p_kind: rehearsal (asked) | changed | skipped |
--- setlist | poll.
+-- date_moved | restored | setlist | poll. A date's kinds are pushes only.
 -- Returns push | email (reserved, or already sent for this rehearsal) | link
 -- (nothing was sent: the admin sends the link) | none.
 CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_notify(
@@ -251,7 +259,7 @@ BEGIN
       ARRAY[v_uid], NULL,
       CASE WHEN p_kind IN ('rehearsal', 'poll') THEN 'deputy_request' ELSE 'deputy_gig_changed' END,
       public.bw_sub_rehearsal_text(CASE p_kind WHEN 'rehearsal' THEN 'invite' ELSE p_kind END || '.title', 'en',
-                                   jsonb_build_object('day', coalesce(p_extra ->> 'skipped_date', ''))),
+                                   jsonb_build_object('day', coalesce(p_extra ->> 'skipped_date', p_extra ->> 'restored_date', ''))),
       coalesce(v_band, '') || ' · ' || coalesce(v_ev.title, ''),
       jsonb_strip_nulls(jsonb_build_object(
         'deputy_request_id', v_req.id,
@@ -270,28 +278,24 @@ BEGIN
     RETURN 'push';
   END IF;
 
-  IF p_kind NOT IN ('rehearsal', 'skipped', 'poll') OR (p_kind = 'rehearsal' AND v_ev.for_event_id IS NULL) THEN RETURN 'link'; END IF;
+  IF p_kind NOT IN ('rehearsal', 'poll') OR (p_kind = 'rehearsal' AND v_ev.for_event_id IS NULL) THEN RETURN 'link'; END IF;
   -- The sub's yes to the gig: 292 checks it was answered, from this address.
   SELECT r.id INTO v_gig_req FROM public.deputy_requests r
    WHERE r.event_id = v_ev.for_event_id AND r.deputy_id = v_req.deputy_id AND r.status = 'available'
    ORDER BY r.responded_at DESC NULLS LAST LIMIT 1;
-  IF p_kind IN ('skipped', 'poll') THEN
-    -- A poll's request is the gig's own; a rehearsal without a gig has only its own.
+  IF p_kind = 'poll' THEN
+    -- A poll's request is the gig's own.
     v_res := public.bw_sub_email_reserve(
       coalesce(v_gig_req, v_req.id), 'rehearsal',
-      p_kind || ':' || CASE p_kind WHEN 'poll' THEN p_extra ->> 'poll_id' ELSE v_req.event_id::text || ':' || (p_extra ->> 'skipped_date') END,
-      CASE p_kind WHEN 'skipped' THEN (p_extra ->> 'skipped_date')::date END,
+      'poll:' || (p_extra ->> 'poll_id'),
+      NULL,
       now() + interval '2 minutes',
       jsonb_strip_nulls(jsonb_build_object(
         'what', p_kind,
         'name', public.bw_sub_email_text(v_req.deputy_name, 80),
         'band', public.bw_sub_email_text(v_band, 80),
         'for_title', public.bw_sub_email_text(v_for, 80),
-        'venue', CASE WHEN p_kind = 'skipped' THEN public.bw_sub_email_text(v_ev.venue, 80) END,
-        'city', CASE WHEN p_kind = 'skipped' THEN public.bw_sub_email_text(v_ev.city, 80) END,
-        'day', p_extra ->> 'skipped_date',
         'poll_id', p_extra ->> 'poll_id',
-        'rehearsal_id', CASE WHEN p_kind = 'skipped' THEN v_req.event_id END,
         'rehearsal_request_id', v_req.id
       )));
     RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;
@@ -321,6 +325,125 @@ EXCEPTION WHEN others THEN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_sub_rehearsal_notify(uuid, text, text[], jsonb) FROM PUBLIC, anon, authenticated;
+
+-- 5b · One date of a repeating rehearsal off, moved or back on -----------------
+-- What each sub last heard about a date (no row: it is on). It changes when
+-- an email naming the date has really left (298 writes it, 292 sends it),
+-- when a push goes, or when it is left to the admin. tell: the last change is
+-- for the admin to write (no account, no email waiting). moved_to: where the
+-- date went ({day, time, place}; place only if different).
+CREATE TABLE IF NOT EXISTS public.rehearsal_sub_dates (
+  request_id uuid NOT NULL REFERENCES public.deputy_requests(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  heard_off boolean NOT NULL DEFAULT false,
+  tell boolean NOT NULL DEFAULT false,
+  moved_to jsonb,
+  PRIMARY KEY (request_id, day)
+);
+ALTER TABLE public.rehearsal_sub_dates ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.rehearsal_sub_dates FROM PUBLIC, anon, authenticated;
+
+-- One sub, one date that just came off (p_off) or back. A sub on BandWith
+-- gets a push. With no account 298's waiting email says it, when there is one;
+-- with none waiting, nobody is told what they already know, and the rest is
+-- the admin's. A change undone before its email left is in that second case.
+CREATE OR REPLACE FUNCTION public.bw_sub_rehearsal_date(p_request_id uuid, p_day date, p_off boolean, p_moved jsonb)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_day text := to_char(p_day, 'YYYY-MM-DD');
+  v_heard boolean;
+  v_tell boolean := false;
+BEGIN
+  SELECT heard_off INTO v_heard FROM public.rehearsal_sub_dates WHERE request_id = p_request_id AND day = p_day FOR UPDATE;
+  v_heard := coalesce(v_heard, false);
+  IF EXISTS (SELECT 1 FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+              WHERE q.id = p_request_id AND d.user_id IS NOT NULL) THEN
+    -- Back on: only for whoever heard it was off.
+    IF p_off OR v_heard THEN
+      PERFORM public.bw_sub_rehearsal_notify(p_request_id,
+        CASE WHEN NOT p_off THEN 'restored' WHEN p_moved IS NOT NULL THEN 'date_moved' ELSE 'skipped' END, NULL,
+        CASE WHEN NOT p_off THEN jsonb_build_object('restored_date', v_day)
+             ELSE jsonb_strip_nulls(jsonb_build_object('skipped_date', v_day, 'moved_day', p_moved ->> 'day',
+                    'moved_time', p_moved ->> 'time', 'moved_place', p_moved ->> 'place')) END);
+      v_heard := p_off;
+    END IF;
+  ELSIF NOT EXISTS (
+      SELECT 1 FROM public.bw_sub_email_waiting(p_request_id, 'changed') w
+       CROSS JOIN LATERAL jsonb_array_elements(coalesce(w.payload -> 'gigs', '[]'::jsonb)) g
+       WHERE g ->> 'request_id' = p_request_id::text AND (g -> 'dates') ? v_day) THEN
+    IF v_heard IS DISTINCT FROM p_off THEN
+      v_heard := p_off;
+      v_tell := true;
+    END IF;
+  END IF;
+  INSERT INTO public.rehearsal_sub_dates (request_id, day, heard_off, tell, moved_to)
+  VALUES (p_request_id, p_day, v_heard, v_tell, CASE WHEN p_off THEN p_moved END)
+  ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off, tell = EXCLUDED.tell, moved_to = EXCLUDED.moved_to;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_rehearsal_date(uuid, date, boolean, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- An email that names a date has left: that is what the sub last heard.
+CREATE OR REPLACE FUNCTION public.bw_trg_sub_rehearsal_heard()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.rehearsal_sub_dates (request_id, day, heard_off)
+  SELECT q.id, k.key::date, coalesce(k.value ->> 'k', '') <> 'back'
+    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(NEW.payload -> 'gigs') = 'array' THEN NEW.payload -> 'gigs' ELSE '[]'::jsonb END) g
+   CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(g -> 'dates') = 'object' THEN g -> 'dates' ELSE '{}'::jsonb END) k
+    JOIN public.deputy_requests q ON q.id::text = g ->> 'request_id'
+  ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  -- Never undo "sent" over this.
+  RAISE WARNING 'bw_trg_sub_rehearsal_heard: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_sub_rehearsal_heard() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_sub_email_rehearsal_heard ON public.sub_email_outbox;
+CREATE TRIGGER bw_sub_email_rehearsal_heard AFTER UPDATE OF sent_at ON public.sub_email_outbox
+  FOR EACH ROW WHEN (OLD.sent_at IS NULL AND NEW.sent_at IS NOT NULL AND NEW.kind = 'changed' AND NEW.reason IS NULL AND NEW.replaced_at IS NULL)
+  EXECUTE FUNCTION public.bw_trg_sub_rehearsal_heard();
+
+-- Right after a date came off, moved or back: whom the admin writes to.
+-- Admins only: each comes with their reply link.
+CREATE OR REPLACE FUNCTION public.bw_rehearsal_date_to_tell(p_event_id uuid, p_date date)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_band uuid;
+BEGIN
+  SELECT e.band_id INTO v_band FROM public.events e WHERE e.id = p_event_id;
+  IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object('request_id', q.id, 'deputy_id', q.deputy_id, 'name', q.deputy_name, 'token', q.token,
+                                        'off', l.heard_off, 'moved_to', l.moved_to)
+                     ORDER BY q.deputy_name)
+      FROM public.rehearsal_sub_dates l
+      JOIN public.deputy_requests q ON q.id = l.request_id
+      JOIN public.band_deputies d ON d.id = q.deputy_id
+     WHERE q.event_id = p_event_id AND l.day = p_date AND l.tell
+       AND d.user_id IS NULL AND q.status IN ('pending', 'available', 'maybe')
+  ), '[]'::jsonb);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_rehearsal_date_to_tell(uuid, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_rehearsal_date_to_tell(uuid, date) TO authenticated;
 
 -- 3 · The gig's booked subs ---------------------------------------------------
 CREATE OR REPLACE FUNCTION public.bw_gig_subs_for_rehearsal(p_gig_id uuid)
@@ -446,7 +569,10 @@ DECLARE
   v_changes text[] := '{}';
   v_old_skips text[];
   v_new_skips text[];
-  v_skipped text;
+  v_restoring boolean := coalesce(current_setting('bw.restore_skip', true), '') = 'on';
+  v_moved text := coalesce(current_setting('bw.skip_moved_to', true), '');
+  v_to jsonb;
+  v_day text;
   r record;
 BEGIN
   IF coalesce(NEW.status, '') IN ('draft', 'cancelled') THEN RETURN NEW; END IF;
@@ -470,13 +596,31 @@ BEGIN
     END LOOP;
   END IF;
 
-  -- One date of a repeating rehearsal taken out.
-  v_old_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(OLD.recurrence_rule -> 'skip_dates') = 'array' THEN OLD.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
-  v_new_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(NEW.recurrence_rule -> 'skip_dates') = 'array' THEN NEW.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
-  SELECT min(x) INTO v_skipped FROM unnest(v_new_skips) x WHERE NOT (x = ANY (v_old_skips));
-  IF v_skipped IS NOT NULL THEN
-    FOR r IN SELECT q.id FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
-      PERFORM public.bw_sub_rehearsal_notify(r.id, 'skipped', NULL, jsonb_build_object('skipped_date', v_skipped));
+  -- Dates of a repeating rehearsal taken out, or put back (195's own step),
+  -- under 298's rules: not one gone by (the band's zone), not a done
+  -- rehearsal, not when the series itself moves.
+  IF coalesce(NEW.event_date, NEW.date) IS NOT DISTINCT FROM coalesce(OLD.event_date, OLD.date)
+     AND coalesce(NEW.status, '') <> 'completed' THEN
+    v_old_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(OLD.recurrence_rule -> 'skip_dates') = 'array' THEN OLD.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
+    v_new_skips := ARRAY(SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(NEW.recurrence_rule -> 'skip_dates') = 'array' THEN NEW.recurrence_rule -> 'skip_dates' ELSE '[]'::jsonb END));
+    -- 195's "only this date": where it went, the place only if different.
+    IF NOT v_restoring AND v_moved ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+      SELECT jsonb_strip_nulls(jsonb_build_object(
+               'day', coalesce(e.event_date, e.date),
+               'time', left(coalesce(e.start_time, e.time)::text, 5),
+               'place', nullif(concat_ws(', ', nullif(btrim(coalesce(e.venue_name, e.venue)), ''), nullif(btrim(e.venue_city), '')),
+                               concat_ws(', ', nullif(btrim(coalesce(NEW.venue_name, NEW.venue)), ''), nullif(btrim(NEW.venue_city), '')))))
+        INTO v_to FROM public.events e WHERE e.id = v_moved::uuid AND e.band_id = NEW.band_id;
+      IF v_to ->> 'place' = '' THEN v_to := v_to - 'place'; END IF;
+    END IF;
+    FOR v_day IN SELECT x FROM unnest(CASE WHEN v_restoring THEN v_old_skips ELSE v_new_skips END) x
+                  WHERE x ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                    AND NOT (x = ANY (CASE WHEN v_restoring THEN v_new_skips ELSE v_old_skips END))
+                    AND x >= to_char(public.bw_sub_email_today(NEW.band_id), 'YYYY-MM-DD')
+                  ORDER BY x LOOP
+      FOR r IN SELECT q.id FROM public.deputy_requests q WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
+        PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);
+      END LOOP;
     END LOOP;
   END IF;
 
@@ -729,7 +873,7 @@ DECLARE
   v_vars jsonb;
   v_key text;
 BEGIN
-  IF v_kind NOT IN ('rehearsal', 'changed', 'cancelled', 'skipped', 'setlist', 'poll') THEN RETURN NEW; END IF;
+  IF v_kind NOT IN ('rehearsal', 'changed', 'cancelled', 'skipped', 'date_moved', 'restored', 'setlist', 'poll') THEN RETURN NEW; END IF;
   BEGIN
     v_req := nullif(d ->> 'deputy_request_id', '')::uuid;
   EXCEPTION WHEN others THEN v_req := NULL;
@@ -763,7 +907,8 @@ BEGIN
     'when', public.bw_i18n_short_date(v_date, v_lang)
              || coalesce(' · ' || nullif(d ->> 'start_time', ''), ''),
     'venue', coalesce(' · ' || v_venue, ''),
-    'day', public.bw_i18n_short_date(nullif(d ->> 'skipped_date', '')::date, v_lang));
+    'day', public.bw_i18n_short_date(nullif(coalesce(d ->> 'skipped_date', d ->> 'restored_date'), '')::date, v_lang),
+    'to', concat_ws(' · ', public.bw_i18n_short_date(nullif(d ->> 'moved_day', '')::date, v_lang), nullif(d ->> 'moved_time', ''), nullif(d ->> 'moved_place', '')));
 
   v_key := CASE v_kind
     WHEN 'rehearsal' THEN 'invite'

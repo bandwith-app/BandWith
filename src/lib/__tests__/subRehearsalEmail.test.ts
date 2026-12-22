@@ -41,17 +41,6 @@ describe('sub rehearsal email', () => {
     }
   });
 
-  it('284: a skipped date says which one, and that the others stay', () => {
-    const e = subRehearsalEmail({ ...row, payload: { ...row.payload, what: 'skipped', day: '2027-01-19' } }, APP, 'abc')!;
-    expect(e.vars.Intro).toBe('Hi Sam, The Hudson Line won’t rehearse on Tue, Jan 19. The other dates stay as they are.');
-    expect(e.vars.When).toBe('Not on Tue, Jan 19');
-    const { subject, html } = renderEmail('sub-rehearsal', e.vars);
-    expect(subject).toBe('A rehearsal date is off');
-    expect(html).toContain('https://app.bandwith.fun/deputy.html?stop=st-1');
-    expect(html).not.toMatch(/\{\{\w+\}\}/);
-    expect(html).not.toContain('Answer the band');
-  });
-
   it('285: a poll asks which dates they can make', () => {
     const poll = { ...row, payload: { name: 'Sam Okafor', band: 'The Hudson Line', for_title: 'Rooftop Session', what: 'poll', poll_id: 'p1' } };
     const e = subRehearsalEmail(poll, APP, 'abc', ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-20'])!;

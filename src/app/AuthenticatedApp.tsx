@@ -1,5 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
-import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, tellSubsNotEmailed, useRehearsalTell } from '@/lib/rehearsalTell';
+import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useRehearsalTell } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
@@ -3796,7 +3796,7 @@ export default function AuthenticatedApp() {
   // date's banner, "Deleted dates"; Claude #297 r5 minor 5).
   const handleRestoreDate = async (date: string | null | undefined, eventId?: string | null) => {
     const id = eventId ?? selectedEvent?.eventId;
-    const { error, skipDates } = await restoreRehearsalDate(id, date);
+    const { error, skipDates } = await restoreAndTell({ bandId: selectedEvent?.band_id, eventId: id, date }, () => restoreRehearsalDate(id, date));
     if (error) {
       setSaveToast({ message: error.message, type: 'error' });
       return;
@@ -3832,7 +3832,7 @@ export default function AuthenticatedApp() {
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
       ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
       : prev);
-    if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, whenLabel: rehearsalWhen(date) });
+    if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date, whenLabel: rehearsalWhen(date) });
     setSaveToast({
       message: t('Rehearsal date cancelled'),
       type: 'success',
@@ -3873,7 +3873,7 @@ export default function AuthenticatedApp() {
         // series' "Deleted dates".
         const seriesId = selectedEvent.eventId;
         const deletedDay = selectedEvent.date;
-        if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, whenLabel: rehearsalWhen(deletedDay) });
+        if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date: deletedDay, whenLabel: rehearsalWhen(deletedDay) });
         setSaveToast({
           message: t('Rehearsal date deleted'),
           type: 'success',
@@ -4686,6 +4686,9 @@ export default function AuthenticatedApp() {
           _setlistExpected: loadedAfterMove(data._setlistExpected, movedSetlistId),
         };
         movedHere = true;
+        // 284: the subs not emailed that the date moved (291).
+        const from = editingEventData?.date ?? '';
+        void tellSubsNotEmailed({ what: 'skipped', now: true, bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
         eventData.event_date = date;
         eventData.is_recurring = false;
         eventData.recurrence_rule = null;

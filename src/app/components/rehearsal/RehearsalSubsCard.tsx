@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw';
+import { SelectPill } from '@/app/components/bw/SelectPill';
 import { t, intlLocale } from '@/lib/i18n';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
@@ -115,11 +116,11 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         {gigs === null && !fixedGig ? (
           <p className="bw-body-sm text-muted-foreground h-12 flex items-center">{t('Loading…')}</p>
         ) : (
-        <select
+        <SelectPill
+          size="md"
           id={selectId}
           value={forEventId ?? ''}
           onChange={(e) => onChange({ forEventId: e.target.value || undefined, subIds: undefined })}
-          className="h-12 w-full min-w-0 px-4 rounded-full bg-field border border-border bw-body-md text-foreground truncate"
         >
           <option value="">{t('No gig')}</option>
           {options.map((g) => (
@@ -127,7 +128,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
               {[g.title || t('Gig'), dayLabel(g.date)].filter(Boolean).join(' · ')}
             </option>
           ))}
-        </select>
+        </SelectPill>
         )}
         {gigsFailed && (
           <p className="bw-body-sm text-muted-foreground flex items-center gap-2 flex-wrap">

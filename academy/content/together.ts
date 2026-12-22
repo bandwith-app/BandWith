@@ -182,13 +182,13 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal.',
             'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
-            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs who were asked to that date and could not be emailed are listed, with the message ready to send.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes. Subs with no account who were asked to that date and get no email about it are listed after the **Undo** notice goes, with the message ready to send.',
           ],
         },
         {
           type: 'note',
           tone: 'warning',
-          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**.',
+          text: 'Deleting a rehearsal or a whole series cannot be undone. One deleted date can come back: an admin opens the series and taps **RESTORE** next to it under **Deleted dates**. Subs who knew it was off are then told it is on again, or listed with the message ready.',
         },
         {
           type: 'p',

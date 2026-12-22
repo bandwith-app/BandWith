@@ -190,7 +190,7 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
     const body = appSource.slice(start, appSource.indexOf('if (!selectedEvent.band_id)', start));
     expect(body).toMatch(/action: \{ label: t\('Undo'\), onClick: \(\) => handleRestoreDate\(deletedDay, seriesId\) \}/);
     expect(appSource).toMatch(/onRestoreDate=\{\(day\) => inItemBand\(selectedEvent\.band_id, "restore this date", \(\) => handleRestoreDate\(day\)\)\}/);
-    expect(appSource).toMatch(/const handleRestoreDate = async[\s\S]{0,200}restoreRehearsalDate\(id, date\)/);
+    expect(appSource).toMatch(/const handleRestoreDate = async[\s\S]{0,300}restoreRehearsalDate\(id, date\)/);
   });
 
   it('minor 2: "Only this date" sends the wizard\'s edits with the move and no second full update', () => {

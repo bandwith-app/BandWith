@@ -1,15 +1,21 @@
 /**
  * Dec 20 feedback 284 and 285: a date taken off a repeating rehearsal, or a
  * new poll: subs with no account who were not emailed are listed for the
- * admin, never a silent miss. Made-up band (New York).
+ * admin, never a silent miss. For a date (off, moved, back) the database says
+ * who (bw_rehearsal_date_to_tell, migration 291). Made-up band (New York).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const db = vi.hoisted(() => ({
   requests: [] as Record<string, unknown>[],
   requestsError: null as unknown,
   deputies: [] as { id: string; user_id: string | null }[],
   results: [] as { request_id: string; kind: string; emailed: boolean; created_at: string }[],
+  /** bw_rehearsal_date_to_tell: whom the admin writes to about one date. */
+  told: [] as Record<string, unknown>[],
+  rpcs: [] as { fn: string; args: unknown }[],
+  /** While set, the reads wait for it (the in-flight case). */
+  gate: null as Promise<void> | null,
 }));
 vi.mock('@/lib/supabase', () => {
   const answer = (table: string) =>
@@ -23,19 +29,37 @@ vi.mock('@/lib/supabase', () => {
         const q: any = new Proxy({}, { get: (_t, p) => (p === 'then' ? (r: (v: unknown) => void) => r(answer(table)) : p === 'maybeSingle' ? async () => answer(table) : () => q) });
         return q;
       },
-      rpc: async () => ({ data: db.results, error: null }),
+      rpc: async (fn: string, args: unknown) => {
+        db.rpcs.push({ fn, args });
+        if (db.gate) await db.gate;
+        return { data: fn === 'bw_rehearsal_date_to_tell' ? db.told : db.results, error: null };
+      },
     },
   };
 });
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 
-import { clearRehearsalTellForTests, closeRehearsalTell, currentRehearsalTell, tellSubsNotEmailed } from '@/lib/rehearsalTell';
+import { clearRehearsalTellForTests, closeRehearsalTell, currentRehearsalTell, restoreAndTell, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 
 const req = (id: string, event_id: string, deputy_id: string, name: string, status = 'available') => ({ id, event_id, deputy_id, deputy_name: name, token: `tok-${id}`, status });
 const result = (request_id: string, emailed: boolean, at: string, kind = 'rehearsal') => ({ request_id, kind, emailed, created_at: at });
-const skipped = () => tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', whenLabel: 'Tue, Jan 12' });
+const skip = (date = '2027-01-12', whenLabel = 'Tue, Jan 12') => tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date, whenLabel });
+/** The sheet waits for the notice with Undo to go. */
+const later = (ms = 9000) => vi.advanceTimersByTimeAsync(ms);
+const skipped = async () => {
+  const done = skip();
+  await later();
+  await done;
+};
+const restore = (error: Error | null = null) =>
+  restoreAndTell({ bandId: 'b1', eventId: 'reh-1', date: '2027-01-12' }, async () => ({ error }));
 const names = () => currentRehearsalTell()?.subs.map((s) => s.name) ?? [];
+const sam = { request_id: 'r-sam', deputy_id: 'd-sam', name: 'Sam Okafor', token: 'tok-r-sam' };
+function row(off: boolean, moved_to: Record<string, string> | null = null) {
+  return { request_id: 'r-sam', deputy_id: 'd-sam', name: 'Sam Okafor', token: 'tok-r-sam', off, moved_to };
+}
+const poll = () => tellSubsNotEmailed({ what: 'poll', bandId: 'b1', eventId: 'reh-1' });
 
 beforeEach(() => {
   Object.assign(db, {
@@ -43,54 +67,177 @@ beforeEach(() => {
     requestsError: null,
     deputies: [{ id: 'd-nina', user_id: 'u-nina' }, { id: 'd-sam', user_id: null }],
     results: [],
+    told: [row(true)],
+    rpcs: [],
+    gate: null,
   });
+  vi.useFakeTimers();
   toast.mockClear();
   clearRehearsalTellForTests();
 });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-describe('subs not emailed', () => {
-  it('no email for Sam: listed, with the rehearsal’s own link; Nina is on BandWith', async () => {
+describe('a date off', () => {
+  it('lists who the database says, with the rehearsal’s own link', async () => {
     await skipped();
-    expect(currentRehearsalTell()).toMatchObject({ what: 'skipped', gigTitle: 'Summer Wedding', whenLabel: 'Tue, Jan 12' });
+    expect(db.rpcs).toContainEqual({ fn: 'bw_rehearsal_date_to_tell', args: { p_event_id: 'reh-1', p_date: '2027-01-12' } });
+    expect(currentRehearsalTell()).toMatchObject({ what: 'skipped', gigTitle: 'Summer Wedding', whenLabel: 'Tue, Jan 12', subs: [sam] });
+  });
+
+  it('nobody to tell: no sheet', async () => {
+    db.told = [];
+    await skipped();
+    expect(currentRehearsalTell()).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('moved: the message says where to, and it does not wait for an Undo notice', async () => {
+    db.told = [row(true, { day: '2027-01-14', time: '18:30', place: 'Pier Sound, Hoboken' })];
+    await tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date: '2027-01-12', whenLabel: 'Tue, Jan 12', now: true });
+    expect(currentRehearsalTell()).toMatchObject({ what: 'moved', movedTo: 'Thu, Jan 14 · 6:30 PM · Pier Sound, Hoboken', subs: [sam] });
+  });
+
+  it('two changes: one sheet after the other', async () => {
+    await skipped();
+    const next = skip('2027-01-19', 'Tue, Jan 19');
+    await later();
+    await next;
+    expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 12');
+    closeRehearsalTell();
+    expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 19');
+  });
+});
+
+describe('a poll: subs not emailed', () => {
+  it('no email for Sam: listed; Nina is on BandWith', async () => {
+    await poll();
     expect(names()).toEqual(['Sam Okafor']);
     expect(currentRehearsalTell()?.subs[0].token).toBe('tok-r-sam');
   });
 
   it('emailed (counted on his request for the gig): nothing to do', async () => {
-    db.results = [result('g-sam', true, '2027-01-05T10:00:00Z')];
-    await skipped();
+    db.requests = [req('r-sam', 'reh-1', 'd-sam', 'Sam Okafor')];
+    db.results = [result('r-sam', true, '2027-01-05T10:00:00Z')];
+    await poll();
     expect(names()).toEqual([]);
   });
 
   it('an older email does not hide a refused one', async () => {
-    db.results = [result('g-sam', false, '2027-01-05T11:00:00Z'), result('g-sam', true, '2027-01-05T10:00:00Z')];
-    await skipped();
+    db.results = [result('r-sam', false, '2027-01-05T11:00:00Z'), result('r-sam', true, '2027-01-05T10:00:00Z')];
+    await poll();
     expect(names()).toEqual(['Sam Okafor']);
   });
 
   it('an email about something else is not this one', async () => {
-    db.results = [result('g-sam', true, '2027-01-05T10:00:00Z', 'changed')];
-    await skipped();
+    db.results = [result('r-sam', true, '2027-01-05T10:00:00Z', 'changed')];
+    await poll();
     expect(names()).toEqual(['Sam Okafor']);
   });
 
   it('who said no is not told', async () => {
     db.requests = [req('r-sam', 'reh-1', 'd-sam', 'Sam Okafor', 'unavailable')];
-    await skipped();
+    await poll();
     expect(names()).toEqual([]);
   });
 
   it('the subs cannot be read: said, never silent', async () => {
     db.requestsError = { message: 'Failed to fetch' };
-    await skipped();
+    await poll();
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('Couldn’t check if the subs were told'), 'error');
   });
+});
 
-  it('two changes: one sheet after the other', async () => {
-    await skipped();
-    await tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', whenLabel: 'Tue, Jan 19' });
-    expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 12');
-    closeRehearsalTell();
+describe('the sheet and Undo (8 s notice)', () => {
+  it('opens only once the notice with Undo has gone', async () => {
+    void skip();
+    await later(7900);
+    expect(currentRehearsalTell()).toBeNull();
+    await later(1000);
+    expect(names()).toEqual(['Sam Okafor']);
+  });
+
+  it('Undo while the notice is up: the sheet never opens, and nobody is listed as "on again"', async () => {
+    void skip();
+    await later(3000);
+    await restore();
+    await later(20000);
+    expect(currentRehearsalTell()).toBeNull();
+    // The skip's own read, none for the restore.
+    expect(db.rpcs.filter((r) => r.fn === 'bw_rehearsal_date_to_tell')).toHaveLength(1);
+  });
+
+  it('Undo while the reads are still running: the request is dropped', async () => {
+    let release = () => {};
+    db.gate = new Promise<void>((r) => (release = r));
+    void skip();
+    await later(100);
+    const undone = restore();
+    await later(100);
+    release();
+    await undone;
+    await later(20000);
+    expect(currentRehearsalTell()).toBeNull();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('a restore still being saved when the 8 s end: the sheet waits, then is dropped', async () => {
+    void skip();
+    await later(7900);
+    let saved = () => {};
+    const undone = restoreAndTell({ bandId: 'b1', eventId: 'reh-1', date: '2027-01-12' },
+      () => new Promise<{ error: null }>((r) => (saved = () => r({ error: null }))));
+    await later(2000);
+    expect(currentRehearsalTell()).toBeNull();
+    saved();
+    await undone;
+    await later();
+    expect(currentRehearsalTell()).toBeNull();
+  });
+
+  it('the restore fails: the date is still off, so the sheet still opens', async () => {
+    void skip();
+    await restore(new Error('nope'));
+    await later();
+    expect(names()).toEqual(['Sam Okafor']);
+  });
+
+  it('another date is not dropped by this restore', async () => {
+    void skip('2027-01-19', 'Tue, Jan 19');
+    await restore();
+    await later();
     expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 19');
+  });
+});
+
+describe('a date back on (restored later)', () => {
+  it('who the database says is listed, with the "on again" message', async () => {
+    await skipped();
+    closeRehearsalTell();
+    db.told = [row(false)];
+    db.rpcs = [];
+    await restore();
+    await later(100);
+    expect(db.rpcs).toContainEqual({ fn: 'bw_rehearsal_date_to_tell', args: { p_event_id: 'reh-1', p_date: '2027-01-12' } });
+    expect(currentRehearsalTell()).toMatchObject({ what: 'restored', gigTitle: 'Summer Wedding', whenLabel: 'Tue, Jan 12', subs: [sam] });
+  });
+
+  it('nobody to tell: no sheet', async () => {
+    db.told = [];
+    await restore();
+    await later(100);
+    expect(currentRehearsalTell()).toBeNull();
+  });
+
+  it('a "date is off" sheet still waiting its turn is taken back', async () => {
+    const other = skip('2027-01-19', 'Tue, Jan 19');
+    await later();
+    await other;
+    await skipped();
+    db.told = [];
+    await restore();
+    closeRehearsalTell();
+    expect(currentRehearsalTell()).toBeNull();
   });
 });

@@ -43,9 +43,11 @@ describe('rehearsal: subs who were not emailed', () => {
   it.each([
     ['skipped' as const, 'Tell them the date is off', 'no rehearsal on Tue, Jan 12'],
     ['poll' as const, 'Ask them for their dates yourself', 'rehearsal date for Rooftop Session'],
+    ['restored' as const, 'Tell them the date is on again', 'The rehearsal on Tue, Jan 12 · 7 PM is back on'],
+    ['moved' as const, 'Tell them the date moved', 'on Tue, Jan 12 · 7 PM moved to Thu, Jan 14'],
   ])('284 and 285: %s has its own message', async (what, said, sent) => {
     listDeputies.mockResolvedValue(sams);
-    render(<RehearsalSubsToTellSheet {...props} what={what} />);
+    render(<RehearsalSubsToTellSheet {...props} what={what} movedTo="Thu, Jan 14" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Email' }));
     expect(screen.getByText(new RegExp(said))).toBeTruthy();
     const url = decodeURIComponent(String(open.mock.calls[0][0]));

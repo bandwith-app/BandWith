@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Apri la prova.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
-            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti invitati a quella data che non hanno ricevuto l’email compaiono in un elenco, con il messaggio pronto da inviare.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono in un elenco, dopo che l’avviso con **Annulla** è sparito, con il messaggio pronto da inviare.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**.",
+          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
         },
         {
           type: "p",

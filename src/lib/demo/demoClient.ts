@@ -1688,6 +1688,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 291: a date off or back on; subs with no address are the admin's to tell.
+    case 'bw_rehearsal_date_to_tell': {
+      const rule = table('events').find((e) => e.id === args.p_event_id)?.recurrence_rule as { skip_dates?: string[] } | null | undefined;
+      const off = !!rule?.skip_dates?.includes(String(args.p_date));
+      data = table('deputy_requests')
+        .filter((r) => r.event_id === args.p_event_id && ['pending', 'available', 'maybe'].includes(String(r.status)))
+        .filter((r) => table('band_deputies').some((d) => d.id === r.deputy_id && !d.user_id && !d.email))
+        .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id, name: r.deputy_name, token: r.token, off, moved_to: null }));
+      break;
+    }
     // 292: whether our email goes to the sub of a withdrawn request (they have an address).
     case 'bw_sub_email_results':
       data = (args.p_request_ids as string[]).flatMap((rid) => {

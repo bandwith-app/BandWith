@@ -7,13 +7,13 @@ import type { RehearsalTell } from '@/lib/rehearsalTell';
 import { useT } from '@/lib/i18n';
 
 /**
- * After "Create and invite", a date taken off a repeating rehearsal or a new
- * poll: the subs with no account who were not emailed (292's gate said no, or
+ * After "Create and invite", a date of a repeating rehearsal taken off, moved
+ * or put back, or a new poll: the subs with no account who were not emailed (292's gate said no, or
  * there is no address). Never a silent miss: the message is ready, with the
  * sub's own reply link, for the admin to send.
  * Why it was not emailed is never said.
  */
-export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () => void }> = ({ what, bandId, bandName, gigTitle, whenLabel, subs: toTell, onClose }) => {
+export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () => void }> = ({ what, bandId, bandName, gigTitle, whenLabel, movedTo, subs: toTell, onClose }) => {
   const t = useT();
   const open = toTell.length > 0;
   const [deputies, setDeputies] = useState<Deputy[] | null>(null);
@@ -76,6 +76,16 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
                 said: t('{name} was not emailed. Tell them the date is off.', { name: sub.name }),
                 subject: t('{band}: no rehearsal on {date}', { band: bandName, date: whenLabel }),
                 text: t('There is no rehearsal on {date}. The other dates stay the same: {link}', { date: whenLabel, link }),
+              },
+              moved: {
+                said: t('{name} was not emailed. Tell them the date moved.', { name: sub.name }),
+                subject: t('{band}: rehearsal on {date} moved', { band: bandName, date: whenLabel }),
+                text: t('The rehearsal on {date} moved to {to}. Details here: {link}', { date: whenLabel, to: movedTo ?? '', link }),
+              },
+              restored: {
+                said: t('{name} was not emailed. Tell them the date is on again.', { name: sub.name }),
+                subject: t('{band}: rehearsal on {date} is back on', { band: bandName, date: whenLabel }),
+                text: t('The rehearsal on {date} is back on. Details here: {link}', { date: whenLabel, link }),
               },
               poll: {
                 said: t('{name} was not emailed. Ask them for their dates yourself.', { name: sub.name }),

@@ -273,20 +273,159 @@ nina = await toNina();
 ok(nina.some((n) => n.data?.kind === 'setlist'), `284: new setlist → push (${JSON.stringify(nina.map((n) => n.data?.kind))})`);
 // A repeating rehearsal: one date skipped.
 await db.exec(`UPDATE events SET is_recurring = true, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = '${REH}'`);
-await db.exec(`DELETE FROM notifications;`);
+await db.exec(`DELETE FROM notifications; DELETE FROM sub_email_outbox;`);
 await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1,"skip_dates":["2027-01-19"]}' WHERE id = '${REH}'`);
 nina = await toNina();
 ok(nina.some((n) => n.data?.kind === 'skipped'), '284: one date skipped → push');
-// A queued email, sent or waiting (the skipped date and the poll wait two minutes: an undo sends nothing).
-const queued = async () => q(`SELECT kind, request_id, dedupe, event_day::text AS day, payload, reason, send_after > now() + interval '1 minute' AS waits
-  FROM sub_email_outbox WHERE lower(email) = 'sam@example.com' AND payload ->> 'what' IS NOT NULL ORDER BY created_at`);
-let rows = await queued();
-ok(rows.length === 1 && rows[0].kind === 'rehearsal' && rows[0].payload.what === 'skipped' && rows[0].payload.day === '2027-01-19' && rows[0].reason === null && rows[0].waits,
-  `284: one date skipped → Sam (no account) gets an email, two minutes later (${JSON.stringify(rows)})`);
-await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = '${REH}'`);
-await db.exec(`UPDATE events SET recurrence_rule = '{"frequency":"weekly","interval":1,"skip_dates":["2027-01-19"]}' WHERE id = '${REH}'`);
-ok((await queued()).length === 1, '284: the same date skipped again is one email');
-await db.exec(`DELETE FROM sub_email_outbox;`);
+
+// 284 · a date off, moved or back on. 291 emails none of it (298 does). The
+// admin writes to a sub with no account only when no email waits and what the
+// sub last heard is not the new state.
+const rule = (days) => `'{"frequency":"weekly","interval":1,"skip_dates":${JSON.stringify(days)}}'`;
+const skips = (days) => db.exec(`UPDATE events SET recurrence_rule = ${rule(days)} WHERE id = '${REH}'`);
+// 195's own steps: a date put back, and "only this date" moved.
+const restore = (days = []) => db.exec(`SET bw.restore_skip = 'on'; UPDATE events SET recurrence_rule = ${rule(days)} WHERE id = '${REH}'; SET bw.restore_skip = '';`);
+const move = (days, to) => db.exec(`SET bw.skip_moved_to = '${to}'; ${`UPDATE events SET recurrence_rule = ${rule(days)} WHERE id = '${REH}'`}; SET bw.skip_moved_to = '';`);
+const pushes = async (kind) => (await toNina()).filter((n) => n.data?.kind === kind);
+const toTell = async (day) => (await tryRpc(`SELECT public.bw_rehearsal_date_to_tell($1, $2::date) AS v`, [REH, day])).rows?.[0]?.v ?? null;
+const listed = async (day) => (await toTell(day))?.map((x) => `${x.name}:${x.off ? 'off' : 'on'}`).join() ?? null;
+const samReq = (await q(`SELECT id FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [REH, SAM]))[0].id;
+// A 'changed' email naming the date, queued the way 298 does it.
+const email298 = async (day, k) => (await q(`SELECT public.bw_sub_email_gate($1, 'changed', NULL, $2::date, now() + interval '2 minutes', '{}',
+  jsonb_build_object('date', $2::text, 'dates', jsonb_build_object($2::text, jsonb_build_object('k', $3::text)))) AS r`, [samReq, day, k]))[0].r;
+const sent = (id) => db.exec(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = '${id}';
+  UPDATE sub_email_outbox SET sent_at = now() WHERE id = '${id}'`);
+const dropped = (id) => db.exec(`UPDATE sub_email_outbox SET replaced_at = now() WHERE id = '${id}'`);
+const own = async () => (await q(`SELECT count(*)::int AS n FROM sub_email_outbox`))[0].n;
+// Each story starts with every date on, nothing heard and nothing queued.
+const fresh = async () => {
+  await restore();
+  await db.exec(`DELETE FROM test_emails; DELETE FROM notifications; DELETE FROM sub_email_outbox;`);
+  await db.exec(`DO $$ BEGIN IF to_regclass('public.rehearsal_sub_dates') IS NOT NULL THEN DELETE FROM public.rehearsal_sub_dates; END IF; END $$;`);
+};
+const words = (await tryRpc(`SELECT array_agg(public.bw_sub_rehearsal_text(k || '.title', l, '{"day":"D"}') || '|' || public.bw_sub_rehearsal_text(k || '.body', l, '{"band":"B","title":"T","to":"X"}')) AS v
+  FROM unnest(ARRAY['en','it','es','fr','de','pt']) l CROSS JOIN unnest(ARRAY['restored','date_moved']) k`)).rows?.[0]?.v ?? [];
+ok(words.length === 12 && words.every((t) => t && /D/.test(t) && /B · T/.test(t) && !/\{/.test(t)) && new Set(words).size === 12,
+  `284: "back on" and "moved" are written in 6 languages (${JSON.stringify(words)})`);
+
+await fresh();
+await skips(['2027-02-02']);
+let list = await toTell('2027-02-02');
+ok((await own()) === 0, `284: 291 queues no email for a skipped date (${await own()})`);
+ok(list?.length === 1 && list[0].name === 'Sam Okafor' && list[0].off === true && list[0].deputy_id === SAM && !!list[0].token && list[0].request_id === samReq,
+  `284: no email waiting → the admin is offered the message for Sam (${JSON.stringify(list?.map((x) => x.name))})`);
+await restore();
+ok((await own()) === 0 && (await listed('2027-02-02')) === 'Sam Okafor:on' && (await pushes('restored')).length === 1,
+  `284: put back after the admin was offered it → offered "on again"; Nina by push (${await listed('2027-02-02')})`);
+ok((await pushes('restored'))[0]?.title === 'La prova mar 2 feb si fa' && (await pushes('restored'))[0]?.body === 'The Hudson Line · Rehearsal: è di nuovo in programma.',
+  `284: the push is in Nina's language (${JSON.stringify((await pushes('restored')).map((n) => [n.title, n.body]))})`);
+
+await fresh();
+let w = await email298('2027-02-09', 'off');
+await skips(['2027-02-09']);
+ok((await listed('2027-02-09')) === '', `284: 298's email waiting with this date → nobody for the admin (${await listed('2027-02-09')})`);
+ok((await own()) === 1, '284: and 291 adds no email of its own');
+// Put back within two minutes: 298 drops the waiting row.
+await dropped(w.id);
+await restore();
+ok((await listed('2027-02-09')) === '' && (await pushes('restored')).length === 1, `284: skip then put back before the email left → no email, no sheet (${await listed('2027-02-09')})`);
+
+await fresh();
+await email298('2027-03-02', 'off');
+await skips(['2027-02-16']);
+ok((await listed('2027-02-16')) === 'Sam Okafor:off', `284: a waiting email about another date does not count (${await listed('2027-02-16')})`);
+
+await fresh();
+w = await email298('2027-02-23', 'off');
+await skips(['2027-02-23']);
+await sent(w.id);
+w = await email298('2027-02-23', 'back');
+await restore();
+ok((await listed('2027-02-23')) === '', `284: put back after the "off" email left, "back on" waiting → no sheet (${await listed('2027-02-23')})`);
+await dropped(w.id);
+await skips(['2027-02-23']);
+ok((await listed('2027-02-23')) === '', `284: and skipped again within two minutes → they know it is off: no sheet (${await listed('2027-02-23')})`);
+await restore();
+ok((await listed('2027-02-23')) === 'Sam Okafor:on', `284: "off" email sent, put back and no email waiting → the sheet says on again (${await listed('2027-02-23')})`);
+
+// 292's caps refuse both, and do not write the same refusal twice.
+await fresh();
+await db.exec(`INSERT INTO sub_email_outbox (request_id, kind, email, address_key, sent_at, answered) SELECT '${samReq}', 'changed', 'sam@example.com', 'sam@example.com', now(), true FROM generate_series(1, 3)`);
+ok((await email298('2027-03-02', 'off')).reason === 'cap', '284: (292 refuses 298’s email)');
+await skips(['2027-03-02']);
+ok((await listed('2027-03-02')) === 'Sam Okafor:off', `284: a refusal → the sheet offers the message (${await listed('2027-03-02')})`);
+await email298('2027-03-02', 'back');
+await restore();
+ok((await listed('2027-03-02')) === 'Sam Okafor:on', `284: put back, refused again → offered "on again" (${await listed('2027-03-02')})`);
+await email298('2027-03-02', 'off');
+await skips(['2027-03-02']);
+ok((await q(`SELECT count(*)::int AS n FROM sub_email_outbox WHERE reason = 'cap'`))[0].n === 1 && (await listed('2027-03-02')) === 'Sam Okafor:off',
+  `284: skipped again within 10 minutes, no second refusal row → the sheet still offers it (${await listed('2027-03-02')})`);
+
+// A moved date says where it went.
+const ONE = id(60);
+await db.exec(`INSERT INTO events (id, band_id, title, event_type, event_date, date, start_time, end_time, venue_name, venue_city)
+  VALUES ('${ONE}', '${BAND}', 'Rehearsal', 'rehearsal', '2027-03-11', '2027-03-11', '18:30', '20:30', 'Pier Sound', 'Hoboken')`);
+await fresh();
+await move(['2027-03-09'], ONE);
+let movedPush = await pushes('date_moved');
+ok(movedPush.length === 1 && movedPush[0].title === 'La prova mar 9 mar è spostata' && movedPush[0].body === 'The Hudson Line · Rehearsal: ora gio 11 mar · 18:30 · Pier Sound, Hoboken.' && (await pushes('skipped')).length === 0,
+  `284: "only this date" moved → the push says where (${JSON.stringify(movedPush.map((n) => [n.title, n.body]))})`);
+list = await toTell('2027-03-09');
+ok(list?.[0]?.off === true && JSON.stringify(list[0].moved_to) === JSON.stringify({ day: '2027-03-11', time: '18:30', place: 'Pier Sound, Hoboken' }),
+  `284: and the admin's list carries it (${JSON.stringify(list?.[0]?.moved_to)})`);
+await db.exec(`UPDATE events SET venue_name = e.venue_name, venue_city = e.venue_city FROM events e WHERE events.id = '${ONE}' AND e.id = '${REH}'`);
+await fresh();
+await move(['2027-03-16'], ONE);
+movedPush = await pushes('date_moved');
+ok(movedPush[0]?.body === 'The Hudson Line · Rehearsal: ora gio 11 mar · 18:30.' && !('place' in ((await toTell('2027-03-16'))?.[0]?.moved_to ?? { place: 1 })),
+  `284: same place → the place is not said (${movedPush[0]?.body})`);
+
+// What 298 queues nothing for, 291 offers nothing for.
+await fresh();
+await skips(['2020-01-07']);
+ok((await toNina()).length === 0 && (await listed('2020-01-07')) === '', `284: a date already gone by: tell nobody (${(await toNina()).length})`);
+await restore();
+ok((await toNina()).length === 0 && (await listed('2020-01-07')) === '', '284: nor when it is put back');
+for (const status of ['completed', 'draft', 'cancelled']) {
+  await fresh();
+  await db.exec(`UPDATE events SET status = '${status}' WHERE id = '${REH}'`);
+  await db.exec(`DELETE FROM notifications;`);
+  await skips(['2027-04-06']);
+  ok((await toNina()).length === 0 && (await listed('2027-04-06')) === '', `284: a ${status} rehearsal: no date message (${await listed('2027-04-06')})`);
+  await db.exec(`UPDATE events SET status = 'confirmed', recurrence_rule = ${rule([])} WHERE id = '${REH}'`);
+}
+await fresh();
+await db.exec(`UPDATE events SET event_date = '2027-01-13', date = '2027-01-13', recurrence_rule = ${rule(['2027-04-14'])} WHERE id = '${REH}'`);
+ok((await pushes('skipped')).length === 0 && (await listed('2027-04-14')) === '', `284: a save that moves the series' own date is not a date off (${await listed('2027-04-14')})`);
+await db.exec(`UPDATE events SET event_date = '2027-01-12', date = '2027-01-12' WHERE id = '${REH}'`);
+await fresh();
+await skips(['2027-04-20']);
+await db.exec(`DELETE FROM notifications; UPDATE events SET is_recurring = false, recurrence_rule = null WHERE id = '${REH}'`);
+ok((await pushes('restored')).length === 0, '284: a rehearsal that stops repeating puts no date back');
+await db.exec(`UPDATE events SET is_recurring = true WHERE id = '${REH}'`);
+
+// Nothing heard = the date is on: a sub asked after the skip is not told "on again".
+await fresh();
+await skips(['2027-05-04']);
+const NOA = id(50);
+await db.exec(`INSERT INTO band_deputies (id, band_id, name, instrument, phone) VALUES ('${NOA}', '${BAND}', 'Noa Brooks', 'Drums', '555-0134');
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, role, status) VALUES ('${BAND}', '${REH}', '${NOA}', 'Noa Brooks', 'Drums', 'available');`);
+await restore();
+ok((await listed('2027-05-04')) === 'Sam Okafor:on', `284: Noa was never told it was off (${await listed('2027-05-04')})`);
+await as(MARTA);
+ok(!!(await tryRpc(`SELECT public.bw_rehearsal_date_to_tell($1, '2027-05-04') AS v`, [REH])).error, '284: admins only (the list has reply links)');
+await as(ADMIN);
+ok((await q(`SELECT has_function_privilege('anon', oid, 'EXECUTE') AS a FROM pg_proc WHERE proname = 'bw_rehearsal_date_to_tell'`)).every((r) => !r.a), '284: not for anon');
+await db.exec(`DELETE FROM deputy_requests WHERE deputy_id = '${NOA}'; DELETE FROM band_deputies WHERE id = '${NOA}';`);
+await fresh();
+await db.exec(`UPDATE events SET is_recurring = true, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = '${REH}'; DELETE FROM events WHERE id = '${ONE}';`);
+await db.exec(`DELETE FROM test_emails; DELETE FROM notifications; DELETE FROM sub_email_outbox;`);
+
+// A queued rehearsal email to Sam, sent or waiting (a poll waits two minutes).
+const queued = async () => q(`SELECT kind, request_id, dedupe, payload, reason, send_after > now() + interval '1 minute' AS waits
+  FROM sub_email_outbox WHERE lower(email) = 'sam@example.com' AND payload ->> 'what' IS NOT NULL AND replaced_at IS NULL ORDER BY created_at`);
+let rows;
 
 // 285 · a poll for the gig's rehearsal asks its subs too.
 await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
