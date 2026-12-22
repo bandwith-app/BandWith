@@ -7560,6 +7560,17 @@ const dict: Dictionary = {
   "Couldn’t read the subs on this rehearsal: tell them yourself.": "Não foi possível ler os substitutos deste ensaio: avise-os você.",
   "Couldn’t read the subs on this gig: tell them yourself.": "Não foi possível ler os substitutos deste show: avise-os você.",
   "Delete anyway": "Excluir mesmo assim",
+  // Audit of #754 (12-22): quotes not loaded, documents changed meanwhile, an email with no clear answer.
+  "Couldn’t load your quotes": "Não foi possível carregar seus orçamentos",
+  "This contract was signed meanwhile, so nothing was changed.": "Este contrato foi assinado nesse meio-tempo, então nada foi alterado.",
+  "This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.": "Este documento mudou nesse meio-tempo, então nada foi alterado. Agora ele aparece como está: confira e tente de novo.",
+  "This contract is signed, so it isn’t marked as sent.": "Este contrato está assinado, então não é marcado como enviado.",
+  "Couldn’t undo: the document changed since.": "Não foi possível desfazer: o documento mudou desde então.",
+  "The document changed since then. Here it is as saved.": "O documento mudou desde então. Aqui está ele como foi salvo.",
+  "This contract was signed while you were editing, so it can’t be changed. Your changes were not saved.": "Este contrato foi assinado enquanto você editava, então não pode mais ser alterado. Suas alterações não foram salvas.",
+  "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Outra pessoa alterou este documento enquanto você editava. Suas alterações continuam aqui, ainda não salvas.",
+  "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Carregue a versão mais recente para ver as alterações da outra pessoa (as suas ficam como rascunho), ou salve as suas por cima.",
+  "{email} may or may not have received it: check with them before you send it again.": "{email} pode ou não ter recebido: confirme com o cliente antes de enviar de novo.",
 };
 
 export default dict;

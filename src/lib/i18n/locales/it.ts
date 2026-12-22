@@ -7560,6 +7560,17 @@ const dict: Dictionary = {
   "Couldn’t read the subs on this rehearsal: tell them yourself.": "Non siamo riusciti a leggere i sostituti di queste prove: avvisali tu.",
   "Couldn’t read the subs on this gig: tell them yourself.": "Non siamo riusciti a leggere i sostituti di questo gig: avvisali tu.",
   "Delete anyway": "Elimina comunque",
+  // Audit of #754 (12-22): quotes not loaded, documents changed meanwhile, an email with no clear answer.
+  "Couldn’t load your quotes": "Impossibile caricare i tuoi preventivi",
+  "This contract was signed meanwhile, so nothing was changed.": "Questo contratto è stato firmato nel frattempo, quindi non è stato modificato nulla.",
+  "This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.": "Questo documento è cambiato nel frattempo, quindi non è stato modificato nulla. Ora lo vedi com’è adesso: controllalo e riprova.",
+  "This contract is signed, so it isn’t marked as sent.": "Questo contratto è firmato, quindi non viene segnato come inviato.",
+  "Couldn’t undo: the document changed since.": "Impossibile annullare: il documento è cambiato nel frattempo.",
+  "The document changed since then. Here it is as saved.": "Da allora il documento è cambiato. Qui lo vedi com’è salvato.",
+  "This contract was signed while you were editing, so it can’t be changed. Your changes were not saved.": "Questo contratto è stato firmato mentre lo stavi modificando, quindi non si può più cambiare. Le tue modifiche non sono state salvate.",
+  "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Qualcun altro ha modificato questo documento mentre lo stavi modificando. Le tue modifiche sono ancora qui, non ancora salvate.",
+  "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Carica l’ultima versione per vedere le sue modifiche (le tue restano come bozza), oppure salva le tue al posto delle sue.",
+  "{email} may or may not have received it: check with them before you send it again.": "{email} potrebbe averla ricevuta oppure no: chiedi al cliente prima di inviarla di nuovo.",
 };
 
 export default dict;

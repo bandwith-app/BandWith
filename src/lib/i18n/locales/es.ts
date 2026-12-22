@@ -7560,6 +7560,17 @@ const dict: Dictionary = {
   "Couldn’t read the subs on this rehearsal: tell them yourself.": "No pudimos leer los suplentes de este ensayo: avísales tú.",
   "Couldn’t read the subs on this gig: tell them yourself.": "No pudimos leer los suplentes de este concierto: avísales tú.",
   "Delete anyway": "Eliminar de todos modos",
+  // Audit of #754 (12-22): quotes not loaded, documents changed meanwhile, an email with no clear answer.
+  "Couldn’t load your quotes": "No se pudieron cargar tus presupuestos",
+  "This contract was signed meanwhile, so nothing was changed.": "Este contrato se firmó mientras tanto, así que no se cambió nada.",
+  "This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.": "Este documento cambió mientras tanto, así que no se cambió nada. Ahora se muestra como está: revísalo e inténtalo de nuevo.",
+  "This contract is signed, so it isn’t marked as sent.": "Este contrato está firmado, así que no se marca como enviado.",
+  "Couldn’t undo: the document changed since.": "No se pudo deshacer: el documento cambió desde entonces.",
+  "The document changed since then. Here it is as saved.": "El documento cambió desde entonces. Aquí está como quedó guardado.",
+  "This contract was signed while you were editing, so it can’t be changed. Your changes were not saved.": "Este contrato se firmó mientras lo editabas, así que ya no se puede cambiar. Tus cambios no se guardaron.",
+  "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Otra persona ha cambiado este documento mientras lo editabas. Tus cambios siguen aquí, aún sin guardar.",
+  "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Carga la última versión para ver sus cambios (los tuyos quedan como borrador), o guarda los tuyos encima de los suyos.",
+  "{email} may or may not have received it: check with them before you send it again.": "Puede que {email} lo haya recibido o no: consúltalo con el cliente antes de volver a enviarlo.",
 };
 
 export default dict;

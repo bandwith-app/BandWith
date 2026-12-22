@@ -7560,6 +7560,17 @@ const dict: Dictionary = {
   "Couldn’t read the subs on this rehearsal: tell them yourself.": "Impossible de lire les remplaçants de cette répétition : prévenez-les vous-même.",
   "Couldn’t read the subs on this gig: tell them yourself.": "Impossible de lire les remplaçants de ce concert : prévenez-les vous-même.",
   "Delete anyway": "Supprimer quand même",
+  // Audit of #754 (12-22): quotes not loaded, documents changed meanwhile, an email with no clear answer.
+  "Couldn’t load your quotes": "Impossible de charger tes devis",
+  "This contract was signed meanwhile, so nothing was changed.": "Ce contrat a été signé entre-temps : rien n’a été modifié.",
+  "This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.": "Ce document a changé entre-temps : rien n’a été modifié. Il s’affiche maintenant tel qu’il est : vérifie-le et réessaie.",
+  "This contract is signed, so it isn’t marked as sent.": "Ce contrat est signé : il n’est donc pas marqué comme envoyé.",
+  "Couldn’t undo: the document changed since.": "Impossible d’annuler : le document a changé depuis.",
+  "The document changed since then. Here it is as saved.": "Le document a changé depuis. Le voici tel qu’il est enregistré.",
+  "This contract was signed while you were editing, so it can’t be changed. Your changes were not saved.": "Ce contrat a été signé pendant que tu le modifiais : il ne peut plus être changé. Tes modifications n’ont pas été enregistrées.",
+  "Someone else changed this document while you were editing. Your changes are still here, not saved yet.": "Quelqu’un d’autre a modifié ce document pendant que tu le modifiais. Tes modifications sont toujours là, pas encore enregistrées.",
+  "Load the latest version to see their changes (yours stay as a draft), or save yours over theirs.": "Charge la dernière version pour voir ses modifications (les tiennes restent en brouillon), ou enregistre les tiennes à la place des siennes.",
+  "{email} may or may not have received it: check with them before you send it again.": "{email} l’a peut-être reçu, ou peut-être pas : vérifie auprès du client avant de le renvoyer.",
 };
 
 export default dict;
