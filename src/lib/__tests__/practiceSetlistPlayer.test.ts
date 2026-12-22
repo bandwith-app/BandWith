@@ -329,7 +329,8 @@ describe('the system’s media controls', () => {
     await arrives();
     closeLyrics();
     expect(media.metadata).toMatchObject({ title: 'Ferry Lights', artist: 'Hudson Line', album: 'Rooftop set' });
-    expect(media.metadata?.artwork.length).toBeGreaterThan(0);
+    // Our icon today, not the old logo (/images/app-icon.png), seen in Chrome's own player.
+    expect(media.metadata?.artwork.map((a) => a.src)).toEqual(['/apple-touch-icon.png', '/brand/app-icon.png']);
     expect(media.playbackState).toBe('playing');
     expect(media.handlers.previoustrack).toBeNull();
     expect(media.handlers.seekforward).toBeNull();

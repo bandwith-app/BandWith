@@ -25,7 +25,8 @@ type Handlers = Partial<Record<Action, MediaSessionActionHandler>>;
 
 const ARTWORK = [
   { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-  { src: '/images/app-icon.png', sizes: '512x512', type: 'image/png' },
+  // Not /images/app-icon.png: that one is the logo before the redesign.
+  { src: '/brand/app-icon.png', sizes: '1024x1024', type: 'image/png' },
 ];
 
 const media = (): MediaSession | null =>
