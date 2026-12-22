@@ -981,7 +981,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setOriginalTaskIds(data.map(t => t.id));
       rebaseEdit();
       setTasks(prev => [
-        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed })),
+        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, was: { title: t.title } })),
         ...prev.filter(t => !t.id),
       ]);
     });

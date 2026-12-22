@@ -6,8 +6,8 @@ import { UserError } from '@/lib/userError';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event tasks (table `rehearsal_tasks`, migration 008: despite the name it
- * holds the to-dos of any event, gigs included). Only the columns every
- * deployed schema has are read and written.
+ * holds the to-dos of any event, gigs included). A database before 291 has
+ * no `assignee_ids` and `required`: read and written without them.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export interface EventTask {
@@ -41,6 +41,12 @@ export interface EventTaskDraft {
   required?: boolean;
   notes?: string | null;
   /**
+   * What a saved task was when the form opened: only what was changed since
+   * is written, so another admin's rename is not undone. Absent (a queue item
+   * of an older build): everything the form knows is written.
+   */
+  was?: { title: string; assigneeIds?: string[] };
+  /**
    * A new task's id, chosen the first time it is sent and kept with the
    * draft (also in the offline queue), so a retry after a lost answer does
    * not add it twice (Codex #297).
@@ -67,11 +73,22 @@ export function withTaskClientIds<T extends EventTaskDraft>(drafts: T[]): T[] {
 }
 
 const COLUMNS = 'id, event_id, title, is_completed, due_date, assigned_to, assignee_ids, required, notes';
+/** Before 291. */
+const OLD_COLUMNS = 'id, event_id, title, is_completed, due_date, assigned_to, notes';
+
+type DbError = { code?: string; message?: string } | null;
+/** The database has no `assignee_ids` / `required` yet (291): Postgres 42703, PostgREST PGRST204. */
+const before291 = (error: DbError): boolean =>
+  !!error && (error.code === '42703' || error.code === 'PGRST204') && /assignee_ids|required/.test(error.message || '');
+/** The row for that database: `assigned_to` has the first person. */
+const withoutPeople = ({ assignee_ids: _people, required: _required, ...row }: Record<string, unknown>): Record<string, unknown> => row;
 
 const asError = (err: unknown, fallback: string) => {
   // An account deletion's refusal in the app's words (180, round 7).
   return new UserError(serverErrorText(err, fallback));
 };
+
+const notAllowed = () => new Error(t("This change wasn't saved: you can't edit this event's tasks."));
 
 /** Event date (YYYY-MM-DD) shifted by `offset` days; null when unknown. */
 export const dueDateFor = (eventDate: string | null | undefined, offset: number | undefined): string | null => {
@@ -89,10 +106,13 @@ const normalize = (row: any): EventTask => ({
   is_completed: !!row.is_completed,
   due_date: row.due_date ? String(row.due_date).slice(0, 10) : null,
   assigned_to: row.assigned_to ?? null,
-  assignee_ids: Array.isArray(row.assignee_ids) ? row.assignee_ids.filter(Boolean) : row.assigned_to ? [row.assigned_to] : [],
+  // Given before 291: only `assigned_to` (291 starts every list empty; whoever empties one empties both).
+  assignee_ids: row.assignee_ids?.some(Boolean) ? row.assignee_ids.filter(Boolean) : row.assigned_to ? [row.assigned_to] : [],
   required: !!row.required,
   notes: row.notes ?? null,
 });
+
+const samePeople = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** The people of a draft, or undefined when the form does not know them. */
 const draftAssignees = (t: EventTaskDraft): string[] | undefined =>
@@ -108,19 +128,19 @@ export function orderTasks<T extends Pick<EventTask, 'required' | 'is_completed'
 }
 
 export async function listEventTasks(eventId: string): Promise<{ data: EventTask[]; error: Error | null }> {
-  const { data, error } = await supabase
-    .from('rehearsal_tasks')
-    .select(COLUMNS)
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: true });
+  const read = (columns: string) =>
+    supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
+  let { data, error } = await read(COLUMNS);
+  if (before291(error)) ({ data, error } = await read(OLD_COLUMNS));
   if (error) return { data: [], error: asError(error, t('Could not load the tasks.')) };
   return { data: (data || []).map(normalize), error: null };
 }
 
 /**
- * Makes the event's saved tasks match the form: removes the ones taken out
- * (`originalIds` not in `drafts`), renames the kept ones, adds the new ones.
- * Blank titles are ignored.
+ * Saves what the form changed: removes the tasks taken out (`originalIds` not
+ * in `drafts`), writes the changed fields of the kept ones (`was`), adds the
+ * new ones. One another admin deleted meanwhile is skipped. Blank titles are
+ * ignored.
  */
 export async function syncEventTasks(
   eventId: string,
@@ -136,47 +156,73 @@ export async function syncEventTasks(
     .filter((t) => t.title);
   const keptIds = new Set(clean.filter((t) => t.id).map((t) => t.id as string));
   const removed = originalIds.filter((id) => !keptIds.has(id));
+  let gone = false;
 
   if (removed.length > 0) {
-    const { error } = await supabase.from('rehearsal_tasks').delete().in('id', removed);
+    const { data, error } = await supabase.from('rehearsal_tasks').delete().in('id', removed).select('id');
     if (error) return { error: asError(error, t('Could not remove the tasks.')) };
+    if ((data?.length ?? 0) < removed.length) {
+      // Not all removed: still there = refused; not there = someone else did it first.
+      const left = await supabase.from('rehearsal_tasks').select('id').in('id', removed);
+      if (left.error) return { error: asError(left.error, t('Could not remove the tasks.')) };
+      if (left.data && left.data.length > 0) return { error: notAllowed() };
+      gone = true;
+    }
   }
   for (const task of clean.filter((x) => x.id)) {
-    const patch: Record<string, unknown> = { title: task.title };
+    const id = task.id as string;
+    const patch: Record<string, unknown> = {};
+    if (task.title !== task.was?.title.trim()) patch.title = task.title;
     const people = draftAssignees(task);
-    if (people) {
+    if (people && !(task.was?.assigneeIds && samePeople(people, task.was.assigneeIds))) {
       patch.assignee_ids = people;
       patch.assigned_to = people[0] ?? null;
     }
     if (typeof task.required === 'boolean') patch.required = task.required;
-    const { data, error } = await supabase.from('rehearsal_tasks').update(patch).eq('id', task.id as string).select('id');
-    if (error) return { error: asError(error, t('Could not update the tasks.')) };
-    // 0 rows: refused (no right to edit, or gone), not saved.
-    if (!data || (Array.isArray(data) && data.length === 0)) {
-      return { error: new Error(t("This change wasn't saved: you can't edit this event's tasks.")) };
+    if (Object.keys(patch).length === 0) continue;
+    const write = (row: Record<string, unknown>) => supabase.from('rehearsal_tasks').update(row).eq('id', id).select('id');
+    let { data, error } = await write(patch);
+    if (before291(error)) {
+      const old = withoutPeople(patch);
+      if (Object.keys(old).length === 0) continue;
+      ({ data, error } = await write(old));
     }
+    if (error) return { error: asError(error, t('Could not update the tasks.')) };
+    if (data && data.length > 0) continue;
+    // 0 rows: still there = refused, not saved; not there = deleted by someone else.
+    const left = await supabase.from('rehearsal_tasks').select('id').eq('id', id);
+    if (left.error) return { error: asError(left.error, t('Could not update the tasks.')) };
+    if (left.data && left.data.length > 0) return { error: notAllowed() };
+    gone = true;
+  }
+  if (gone) {
+    // Out of the band every task reads as gone: only a list this person still reads can miss one.
+    const event = await supabase.from('events').select('id').eq('id', eventId);
+    if (event.error) return { error: asError(event.error, t('Could not update the tasks.')) };
+    if (!event.data || event.data.length === 0) return { error: notAllowed() };
   }
   const added = clean.filter((t) => !t.id);
   if (added.length > 0) {
     // Rows already saved by a try whose answer was lost are left as they are.
-    const { error } = await supabase.from('rehearsal_tasks').upsert(
-      added.map((t) => {
-        const people = draftAssignees(t) ?? [];
-        return {
-          id: t.clientId,
-          event_id: eventId,
-          title: t.title,
-          is_completed: false,
-          due_date: dueDateFor(eventDate, t.dueOffset),
-          // The server tells everyone newly given a task (291).
-          assignee_ids: people,
-          assigned_to: people[0] ?? null,
-          required: !!t.required,
-          notes: t.notes?.trim() || null,
-        };
-      }),
-      { onConflict: 'id', ignoreDuplicates: true },
-    );
+    const rows = added.map((t) => {
+      const people = draftAssignees(t) ?? [];
+      return {
+        id: t.clientId,
+        event_id: eventId,
+        title: t.title,
+        is_completed: false,
+        due_date: dueDateFor(eventDate, t.dueOffset),
+        // The server tells everyone newly given a task (291).
+        assignee_ids: people,
+        assigned_to: people[0] ?? null,
+        required: !!t.required,
+        notes: t.notes?.trim() || null,
+      };
+    });
+    const write = (list: Record<string, unknown>[]) =>
+      supabase.from('rehearsal_tasks').upsert(list, { onConflict: 'id', ignoreDuplicates: true });
+    let { error } = await write(rows);
+    if (before291(error)) ({ error } = await write(rows.map(withoutPeople)));
     if (error) return { error: asError(error, t('Could not save the tasks.')) };
   }
   return { error: null };

@@ -243,6 +243,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 305 (final audit A1): an older app's edit never puts a cancelled gig back on: its guard raises without 290.
     before('290', '305');
     expect(orderDoc).toMatch(/\*\*290 → 305\*\*, \*\*hard\*\*/);
+    // 306 (final audit S1) re-creates 071's guard; S2 is a line of 298's extras.
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_guard_rehearsal_task_update', '306', '071', /);
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_deputy_request_extras', '298', '253', 'JOIN public\.songs s ON s\.id = ss\.song_id AND s\.band_id = v_row\.band_id'\)/);
+    expect(orderDoc).toMatch(/\*\*071 → 306\*\*, soft \(no order to keep: 071 is live\)/);
     // 302 re-creates 183's deposit received: its guard raises without 183.
     before('183', '302');
     expect(orderDoc).toMatch(/\*\*183 → 302\*\*, \*\*hard\*\*/);
@@ -547,6 +551,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('302', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos\(src, '12-20 #118 \(302\)'\) > 0\)/);
     expect(markers.some((k) => k.m === '305' && k.fn === 'bw_trg_event_stays_cancelled')).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_0000_stays_cancelled' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
+    // Final audit: S1 (306 and 291), S2 (291), S5 (297).
+    for (const [m, fn, txt] of [['306', 'bw_guard_rehearsal_task_update', 'NEW.event_id'], ['291', 'bw_guard_task_people', 'NEW.event_id'], ['291', 'bw_deputy_request_rehearsal', 's.band_id = v_ev.band_id'], ['298', 'bw_deputy_request_extras', 's.band_id = v_row.band_id'], ['297', 'bw_contract_view', 'view_token_email <>'], ['297', 'bw_contract_share_link', 'v_emailed <> v_email']])
+      expect(markers.some((k) => k.m === m && k.fn === fn && k.txt.includes(txt)), `${m} ${fn}`).toBe(true);
     // 290 (Dec 20 feedback #74, #75): 178's event trigger and 298's subs trigger re-created.
     // Audit of #760: put back on another day, everyone is asked again.
     for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over', 'bw_trg_event_back_on']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);

@@ -263,6 +263,12 @@ ok(extra?.for_title === 'Rooftop Session' && extra?.songs?.length === 2 && extra
   `191: the rehearsal page shows "For Rooftop Session" and its songs with key (${JSON.stringify(extra)})`);
 const bad = (await tryRpc(`SELECT public.bw_deputy_request_rehearsal($1) AS v`, ['f'.repeat(64)])).rows?.[0]?.v;
 ok(bad == null, 'an unknown link shows nothing');
+// Audit of the release, S2: a rehearsal of another band pointed at this set list (its id once seen) shows none of its songs.
+await db.exec(`INSERT INTO events (id, band_id, title, event_type, event_date, date, setlist_id) VALUES ('${id(45)}', '${OTHER_BAND}', 'Reh', 'rehearsal', '2027-01-20', '2027-01-20', '${SETLIST}');
+INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, token) VALUES ('${OTHER_BAND}', '${id(45)}', '${OTHER_SUB}', 'Someone', 'available', '${'5'.repeat(64)}')`);
+const elsewhere = (await tryRpc(`SELECT public.bw_deputy_request_rehearsal($1) AS v`, ['5'.repeat(64)])).rows?.[0]?.v;
+ok(elsewhere?.songs?.length === 0, `S2: another band's rehearsal on this set list shows none of its songs (${JSON.stringify(elsewhere?.songs)})`);
+await db.exec(`DELETE FROM events WHERE id = '${id(45)}'`);
 
 // 284 · changes reach the subs on BandWith; change emails are 298's, not 291's.
 await db.exec(`DELETE FROM test_emails; DELETE FROM notifications;`);
@@ -532,6 +538,16 @@ const leoAssign = await tryRpc(`UPDATE rehearsal_tasks SET assignee_ids = '{${LE
 ok(!!leoAssign.error, '235: a member cannot change who does a task');
 const leoDone = await tryRpc(`UPDATE rehearsal_tasks SET is_completed = true WHERE id = '${TASK}' RETURNING id`);
 ok(!leoDone.error, '235: a member can still mark it done');
+// Audit of the release, S1: who runs another band moves a task of theirs into this band's gig, with people on it.
+await db.exec(`INSERT INTO band_members (band_id, user_id, role) VALUES ('${OTHER_BAND}', '${LEO}', 'admin');
+INSERT INTO events (id, band_id, title, event_type, event_date, date) VALUES ('${id(46)}', '${OTHER_BAND}', 'Reh', 'rehearsal', '2027-01-20', '2027-01-20');
+INSERT INTO rehearsal_tasks (id, event_id, title) VALUES ('${id(47)}', '${id(46)}', 'Own task'); DELETE FROM notifications;`);
+const leoMoves = await tryRpc(`UPDATE rehearsal_tasks SET event_id = '${GIG}', assignee_ids = '{${MARTA}}', required = true WHERE id = '${id(47)}' RETURNING id`);
+ok(!!leoMoves.error && (await q(`SELECT 1 FROM notifications WHERE type = 'task_assigned'`)).length === 0,
+  `S1: a member cannot bring in a task with people on it from a band they run, and nobody is told (${leoMoves.error ?? 'accepted'})`);
+const leoOwn = await tryRpc(`UPDATE rehearsal_tasks SET assignee_ids = '{${LEO}}', required = true WHERE id = '${id(47)}' RETURNING id`);
+ok(!leoOwn.error, 'S1: in the band they run it still works');
+await db.exec(`DELETE FROM events WHERE id = '${id(46)}'; DELETE FROM band_members WHERE band_id = '${OTHER_BAND}' AND user_id = '${LEO}'`);
 
 // The relay is closed (release blocker): a sub who never answered gets nothing,
 // whatever the admin does, and the caps outlive the band.

@@ -155,6 +155,8 @@
 -- save sent twice writes once: its table event_fee_saves; three lines of its new bw_save_event_fees),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
+-- 306 (final audit S1: a task is brought into an event only by who runs that event; a line of 071's guard, last here;
+-- and S7: 009's send_push_notification is only the server's),
 -- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
 -- received; a line of 183's deposit function it re-creates),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
@@ -419,6 +421,8 @@ marker(m, f, txt) AS (VALUES
   ('291', 'bw_trg_poll_gone_subs', 'PERFORM public.bw_sub_rehearsal_notify(r.id, ''poll_gone'', NULL, jsonb_build_object(''poll_id'', OLD.id));'),
   ('291', 'bw_poll_subs_to_tell', 'AND o.replaced_at IS NULL AND (o.reason <> ''obsolete'' OR o.told_at IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))'),
   ('291', 'bw_rehearsal_invite_subs', 'PERFORM pg_advisory_xact_lock(hashtextextended(''bw_rehearsal_invite:'' || p_event_id::text, 0));'),
+  ('291', 'bw_guard_task_people', '(public.bw_can_manage_event(OLD.event_id) AND public.bw_can_manage_event(NEW.event_id))'),
+  ('291', 'bw_deputy_request_rehearsal', 'JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_ev.band_id'),
   ('291', 'bw_trg_task_assignees_notify', 'AND (TG_OP = ''INSERT'' OR NOT (x = ANY (coalesce(OLD.assignee_ids, ''{}''::uuid[]))))'),
   ('291', 'bw_poll_subs_to_tell', 'OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
@@ -483,12 +487,17 @@ marker(m, f, txt) AS (VALUES
   ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
   ('295', 'bw_quote_link_send_failed', 'v_link.last_emailed_at >= v_act.created_at - interval ''5 seconds'' THEN'),
   ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
+  ('297', 'bw_contract_share_link', 'IF v_token IS NULL OR v_emailed <> v_email THEN'),
+  ('297', 'bw_contract_view', 'IF v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email, ''''))) THEN RETURN NULL; END IF;'),
   ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
   ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
   ('297', 'bw_contract_email_begin', 'ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap'),
   ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1 + v_inflight);'),
   ('297', 'bw_contract_email_begin', 'SELECT count(DISTINCT COALESCE(o.event_id::text, ''contract:'' || o.id::text))::integer INTO v_inflight'),
   ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
+  ('297', 'bw_contract_email_release', 'WHEN view_token = p_token THEN p_prev_token_email ELSE view_token_email END'),
+  ('297', 'bw_contract_view', 'AND c.view_token = p_token'),
+  ('297', 'bw_contract_view', 'AND (c.view_token_email IS NULL OR c.view_token_email = lower('),
   ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
   ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
   ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
@@ -530,6 +539,7 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_deputy_gig_changed', 'IF coalesce(OLD.status, '''') = ''cancelled'' OR (NEW.status IS DISTINCT FROM OLD.status AND public.bw_back_on_was_off(NEW.id)) THEN'),
   ('290', 'bw_trg_event_back_on', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('290', 'bw_trg_event_back_on', 'INSERT INTO event_off_dates (event_id, was) VALUES (NEW.id, v_was || jsonb_build_object(''rule'', OLD.recurrence_rule))'),
+  ('306', 'bw_guard_rehearsal_task_update', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -551,6 +561,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_b8_event_past', 'AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date'),
   ('298', 'bw_trg_event_b8_put_back', 'v_answer := nullif(v_answers -> r.user_id::text, ''null''::jsonb);'),
   ('298', 'bw_trg_event_b8_put_back', 'v_end := coalesce(v_end, b -> ''end_was'');'),
+  ('298', 'bw_deputy_request_extras', 'JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id'),
   ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
   ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
   ('301', 'bw_poll_gone_notify', 'SELECT p.created_by FROM public.rehearsal_polls p WHERE p.id = p_poll AND v_actor IS NOT NULL'),
@@ -634,7 +645,7 @@ source(m, pr) AS (VALUES
   ('273', '#718'),
   ('288', '#768'),
   ('293', '#756'),
-  ('291', '#768'),
+  ('291', '#769'),
   ('259', '#682'),
   ('260', '#684'),
   ('261', '#683'),
@@ -655,17 +666,18 @@ source(m, pr) AS (VALUES
   ('303', '#767'),
   ('294', '#754'),
   ('295', '#754'),
-  ('297', '#754'),
+  ('297', '#769'),
   ('282', '#769'),
   ('292', '#736'),
   ('284', '#765'),
   ('285', '#725'),
   ('304', '#765'),
-  ('298', '#767'),
+  ('298', '#769'),
   ('301', '#767'),
   ('290', '#768'),
   ('302', '#762'),
-  ('305', '#770')
+  ('305', '#770'),
+  ('306', '#769')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1261,6 +1273,12 @@ FROM (VALUES
   ('305', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_0000_stays_cancelled' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure('public.bw_trg_event_stays_cancelled()') AND NOT p.prosecdef),
           'trigger bw_event_0000_stays_cancelled on events; bw_trg_event_stays_cancelled runs as the caller'),
+  -- 306 (final audit S1): the proof is its line in 071's guard, whose trigger stays.
+  ('306', EXISTS (SELECT 1 FROM body WHERE n = 'bw_guard_rehearsal_task_update' AND strpos(src, '306: a task comes into an event only by who runs that event.') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_guard_rehearsal_task_update' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false),
+          'bw_guard_rehearsal_task_update: a task is moved into an event only by who runs it; its trigger on rehearsal_tasks; send_push_notification, if there, not callable by anon or signed-in users'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -87,7 +87,7 @@ CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid
   event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
   deputy_id uuid REFERENCES public.band_deputies(id) ON DELETE SET NULL, deputy_name text, status text NOT NULL DEFAULT 'pending',
   reply_note text, created_by uuid, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), closed_reason text, responded_at timestamptz);
-CREATE TABLE public.songs (id uuid PRIMARY KEY, title text, artist text, key text, bpm int);
+CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int);
 CREATE TABLE public.setlist_songs (setlist_id uuid, song_id uuid, position int, set_number int);
 -- 182's sub view, cut to what 253's extras reader reads: the status, open.
 CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb LANGUAGE sql STABLE AS $f$
@@ -306,6 +306,14 @@ const with290 = M290 !== '/dev/null';
   ok(kim[0]?.x?.notes === 'Wear all black, no logos', 'a sub who said maybe too');
   const ollie = await q('SELECT public.bw_deputy_request_extras($1) AS x', [await tok(OLLIE_D)]);
   ok(ollie[0]?.x && !('notes' in ollie[0].x), 'not a sub who hasn’t answered');
+  // Audit of the release, S2: only the band's own songs are on its subs' links, whatever set list the gig names.
+  const [list, own, theirs] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+  await db.exec(`INSERT INTO songs (id, band_id, title) SELECT '${own}', band_id, 'Valerie' FROM events WHERE id = '${ev}';
+    INSERT INTO songs (id, band_id, title) VALUES ('${theirs}', '${crypto.randomUUID()}', 'Another band''s song');
+    INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${list}', '${own}', 0, 1), ('${list}', '${theirs}', 1, 1);
+    UPDATE events SET setlist_id = '${list}' WHERE id = '${ev}'`);
+  const songs = (await q('SELECT public.bw_deputy_request_extras($1) AS x', [await tok(SAM_D)]))[0]?.x?.setlist?.map((s) => s.title);
+  ok(JSON.stringify(songs) === '["Valerie"]', `S2: a sub's link shows the band's songs only (${JSON.stringify(songs)})`);
 }
 
 // 281 + 300: cancelled, then a deleted one.

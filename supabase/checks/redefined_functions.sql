@@ -131,6 +131,8 @@ FROM (VALUES
   -- 303 re-creates 104's test of who may join a chat: with no creator left, only who is in it
   -- (104 is live, no order to keep).
   ('bw_can_add_chat_participant', '303', '104', 'coalesce(c.created_by = actor, false)'),
+  -- 306 re-creates 071's guard on a task's changes: moved into an event only by who runs that one (071 is live, no order to keep).
+  ('bw_guard_rehearsal_task_update', '306', '071', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
   -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
   -- bw_event_quote_private) and the subs trigger function (086 → 298 → 290: 290 goes after 298):
   -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced
@@ -215,6 +217,8 @@ FROM (VALUES
   -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
   -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
+  -- Final audit S2: the band's own songs only.
+  ('bw_deputy_request_extras', '298', '253', 'JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id'),
   -- 302 re-creates 183's deposit received: on a cancelled gig a deposit can come off (183 → 302, hard:
   -- its guard raises without 183); 183's lines stay, so the marker is 302's own.
   ('bw_quote_deposit_received', '302', '168, 183', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),

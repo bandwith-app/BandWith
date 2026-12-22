@@ -5310,6 +5310,8 @@ export default function AuthenticatedApp() {
             // A to-do list's Required stays on the task (239).
             required: typeof t.required === 'boolean' ? t.required : undefined,
             notes: typeof t.notes === 'string' ? t.notes : null,
+            // As the form read it: only what was changed is written.
+            was: t.id && originalTaskIds.includes(t.id) ? t.was : undefined,
           };
         });
       };
