@@ -8,6 +8,7 @@
  *  - the to-dos through syncEventTasks.
  * Offline, the change is queued like the Edit page's (update_event).
  */
+import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
@@ -170,16 +171,24 @@ export async function saveLineupEdit(
   ctx: LineupEditContext,
   wanted: LineupRow[],
   eventPatch: Record<string, unknown> | null,
-): Promise<EditSaveResult & { added: string[]; removed: string[] }> {
+): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean }> {
   const none = { added: [] as string[], removed: [] as string[] };
   const onlyNew = !!ctx.fees;
   const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
   const behind = await eventChangeWaiting(ctx.eventId, eventPatch && Object.keys(eventPatch).length > 0 ? ['lineup', 'row'] : ['lineup']);
-  const queued = (): QueuedEventExtras => ({
-    lineup: wanted,
-    ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
-    ...(onlyNew ? { lineupOnlyNew: true, lineupSheet: { title: ctx.title, symbol: ctx.fees?.symbol, names: ctx.fees?.lineup } } : {}),
-  });
+  const feesOf = (): Record<string, number> => Object.fromEntries(wanted.filter((r) => r.fee).map((r) => [r.user_id, Number(r.fee) || 0]));
+  // Queued, the invites go with the sync, to whoever this edit added (#742 R4).
+  const queued = (): QueuedEventExtras => {
+    const ids = ctx.loadedIds ? wanted.map((r) => r.user_id).filter((id) => id !== ctx.actorId && !ctx.loadedIds!.includes(id)) : [];
+    return {
+      lineup: wanted,
+      ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}),
+      ...(onlyNew ? { lineupOnlyNew: true, lineupSheet: { title: ctx.title, symbol: ctx.fees?.symbol, names: ctx.fees?.lineup } } : {}),
+      ...(ids.length > 0
+        ? { invite: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids, memberFees: feesOf(), feeTbd: !!ctx.feeTbd } }
+        : {}),
+    };
+  };
   if (ctx.fees && waiting && !madeOnWaiting(ctx.fees, waiting)) return { ...notOnWaiting(), ...none };
   const again = addedAgain(waiting, ctx.loadedIds, wanted.map((r) => ({ id: r.user_id, fee: r.fee, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name })));
   const members = [...(ctx.fees?.members ?? []), ...again];
@@ -225,33 +234,43 @@ export async function saveLineupEdit(
   const { error: upErr } = await saveEventLineup(ctx.eventId, rows);
   if (upErr) return { error: upErr, ...none, ...saved };
 
-  if (eventPatch && Object.keys(eventPatch).length > 0) {
-    const { error } = await updateEvent(ctx.eventId, eventPatch as any);
-    if (error) return { error, ...none, ...saved };
-  }
+  // The fee that follows the lineup. Refused, the people are saved all the
+  // same: they are told now, then the error goes back (#742 R1).
+  const patchError = eventPatch && Object.keys(eventPatch).length > 0 ? (await updateEvent(ctx.eventId, eventPatch as any)).error : null;
 
   // Told as on the Edit page: not the admin who edits, not who had declined.
-  const added = rows.map((r) => r.user_id).filter((id) => !statusOf.has(id) && id !== ctx.actorId);
+  // Someone this editor added who is already on the lineup with an unanswered
+  // invite was written by an earlier try of this same save that then failed
+  // (the fee, say) before anyone was told: they are told now (Dec 20 feedback 78).
+  const loaded = ctx.loadedIds ? new Set(ctx.loadedIds) : null;
+  const added = diff.rows
+    .map((r) => r.user_id)
+    .filter((id) => id !== ctx.actorId && (!statusOf.has(id) || (!!loaded && !loaded.has(id) && statusOf.get(id) === 'pending')));
   const removedTold = removed.filter((id) => id !== ctx.actorId && statusOf.get(id) !== 'declined');
+  let invitesFailed = false;
+  if (added.length > 0) {
+    const memberFees = feesOf();
+    // Refused: kept for the event's page, with Try again (Dec 20 feedback 78).
+    invitesFailed = !(await sendOrKeepInvites(
+      ctx.eventId,
+      added,
+      (ids, now) =>
+        notifyEventMembersCreated(ctx.bandId, ctx.eventId, now?.title ?? (ctx.title || 'Event'), now?.date ?? ctx.date, now ? now.time : ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, ids, {
+          venue: now ? now.venue : ctx.venue,
+          ...inviteFees(memberFees, !!ctx.feeTbd, now),
+          once: true,
+        }),
+      ctx.actorId,
+    ));
+  }
   try {
-    if (added.length > 0) {
-      const memberFees: Record<string, number> = {};
-      wanted.forEach((r) => {
-        if (r.fee) memberFees[r.user_id] = Number(r.fee) || 0;
-      });
-      await notifyEventMembersCreated(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, added, {
-        venue: ctx.venue,
-        memberFees,
-        feeTbd: !!ctx.feeTbd,
-      });
-    }
     if (removedTold.length > 0) {
       await notifyEventMembersRemoved(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.eventType, ctx.actorId, ctx.actorName, removedTold);
     }
   } catch (err) {
     console.error('Notify error:', err);
   }
-  return { error: null, added, removed };
+  return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}) };
 }
 
 /** The to-dos: renamed, removed and new ones (syncEventTasks). */

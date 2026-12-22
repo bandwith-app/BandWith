@@ -261,14 +261,6 @@
   bottom: calc(var(--bw-display-bottom-inset) + 12px) !important;
 }
 
-/* An error stays until it is closed (Dec 20 feedback 271): over a gig's
-   "Are you in?" bar it sits above Accept / Decline, never on them. How far
-   up the bar reaches is measured (useAnswerBarHeight): a residency's or a rehearsal's is
-   taller, and a tablet's menu lies under it. */
-:root:not([data-bw-posture="tabletop"]):has([data-testid="ed-answer-bar"]) .bw-toast {
-  bottom: max(calc(var(--content-bottom-clearance) + 8px), calc(var(--bw-answer-bar-h, 120px) + 8px)) !important;
-}
-
 /* Duo in Laptop pose: the rail lies along the Deck's bottom edge (DuoRail),
    so no layer keeps an empty rail column. Headers still clear the clock on
    the Display; sheets keep their last row above the bar. */
@@ -410,6 +402,12 @@
 /* The hero's own top bar stays on the Display (no pinned copy here). */
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-topbar {
   visibility: visible;
+}
+/* The rail floats along the Deck's bottom edge: the page's bottom bar keeps its buttons
+   above it (Dec 20 feedback 103: it lay over "I'm in for all nights"). */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar,
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-primary-bar {
+  padding-bottom: var(--content-bottom-clearance) !important;
 }
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-hero {
   position: absolute;
@@ -970,6 +968,13 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Messages sit above the tab bar, and above a bar of answers when the page has one
+   (hooks/useToastClear): an error stays until it is closed, and never covers Accept / Decline
+   (Dec 20 feedback 271). On .bw-toast, not :root: the clearance changes with the pose. */
+.bw-toast {
+  --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 8px);
 }
 
 /* Minimal toasts centre on the content area, whichever side the rail is on. */

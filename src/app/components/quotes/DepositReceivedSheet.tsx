@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
@@ -137,7 +138,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   }, [load.status === 'ready' ? load.data : null]);
 
   const received = !!gig?.deposit_paid;
-  const cancelled = (gig?.status || '').toLowerCase() === 'cancelled';
+  const cancelled = isCancelledStatus(gig?.status);
   // The whole fee counts as received, whatever the deposit says: the balance is undone first.
   const paidInFull = (gig?.payment_status || '').toLowerCase() === 'paid';
   const value = parseAmount(amount);

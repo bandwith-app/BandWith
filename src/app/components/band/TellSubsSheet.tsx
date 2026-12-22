@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -56,6 +56,13 @@ export async function subsToTell(
     else byEmail.push({ deputy, request });
   }
   return { data: out, linked, error: null, byEmail };
+}
+
+/** Called off already: the subs with no account our email did not go to. */
+export async function subsNotEmailed(subs: { data: SubToTell[]; byEmail?: SubToTell[] }): Promise<SubToTell[]> {
+  const byEmail = subs.byEmail ?? [];
+  const told = byEmail.length > 0 ? await emailedRequests(byEmail.map((s) => s.request.id)) : new Set<string>();
+  return [...subs.data, ...byEmail.filter((s) => !told.has(s.request.id))];
 }
 
 /**

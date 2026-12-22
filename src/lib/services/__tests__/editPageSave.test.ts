@@ -98,12 +98,12 @@ describe('the lineup of the Edit page', () => {
 
   it('someone another admin added meanwhile stays, with their yes, and is not told they are off', async () => {
     db.rows.push({ user_id: 'leo', status: 'confirmed', role: 'Bass', fee: 200 });
-    expect(await save(people, [ME, 'marta'])).toEqual({ added: [], removed: [], error: null });
+    expect(await save(people, [ME, 'marta'])).toMatchObject({ added: [], removed: [], kept: ['leo'], gone: [], error: null });
     expect(db.rows.find((r) => r.user_id === 'leo')).toMatchObject({ status: 'confirmed', fee: 200 });
   });
 
   it('someone another admin took off meanwhile is not put back', async () => {
-    expect(await save([...people, { id: 'leo', fee: '200' }], [ME, 'marta', 'leo'])).toEqual({ added: [], removed: [], error: null });
+    expect(await save([...people, { id: 'leo', fee: '200' }], [ME, 'marta', 'leo'])).toMatchObject({ added: [], removed: [], kept: [], gone: ['leo'], error: null });
     expect(db.rows.map((r) => r.user_id)).toEqual([ME, 'marta']);
   });
 
@@ -114,19 +114,20 @@ describe('the lineup of the Edit page', () => {
   });
 
   it('added and taken off on the page: saved and told', async () => {
-    expect(await save([people[0], { id: 'leo', fee: '200', role: 'Bass' }], [ME, 'marta'])).toEqual({ added: ['leo'], removed: ['marta'], error: null });
+    expect(await save([people[0], { id: 'leo', fee: '200', role: 'Bass' }], [ME, 'marta'])).toMatchObject({ added: ['leo'], removed: ['marta'], error: null });
     expect(db.lineupRpc).toEqual([[{ user_id: 'leo', fee: 200, role: 'Bass', status: 'pending' }]]);
   });
 
   it('not taken off before the update: taken off after it, told once', async () => {
     db.failDelete = true;
-    expect(await save([people[0]], [ME, 'marta'])).toEqual({ added: [], removed: ['marta'], error: null });
+    expect(await save([people[0]], [ME, 'marta'])).toMatchObject({ added: [], removed: ['marta'], error: null });
     expect(db.rows.map((r) => r.user_id)).toEqual([ME]);
   });
 
   it('who had declined, and the admin who edits, are not told', async () => {
     db.rows[1].status = 'declined';
-    expect((await save([], [ME, 'marta'])).removed).toEqual([]);
+    // Named all the same for Try again, which never puts them back.
+    expect(await save([], [ME, 'marta'])).toMatchObject({ removed: [], takenOff: [ME, 'marta'] });
     expect(db.rows).toEqual([]);
   });
 

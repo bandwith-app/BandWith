@@ -31,8 +31,12 @@ describe('sessionAudience', () => {
     expect(sessionAudience('rhythm', members)).toEqual(['k', 'd']);
   });
 
-  it('falls back to everyone when nobody fits or the type has no filter', () => {
-    expect(sessionAudience('acoustic', [{ id: 'd', role: 'Drums' }])).toEqual(['d']);
+  it('everyone when the type has no filter', () => {
     expect(sessionAudience('custom', members)).toEqual(['v', 'k', 'd']);
+  });
+
+  it('nobody when nobody fits, never the whole band without a word (Dec 20 feedback 106)', () => {
+    expect(sessionAudience('acoustic', [{ id: 'd', role: 'Drums' }])).toEqual([]);
+    expect(sessionAudience('vocals', [{ id: 'd', role: 'Drums' }, { id: 'b', role: 'Bass' }])).toEqual([]);
   });
 });

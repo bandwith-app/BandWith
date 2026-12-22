@@ -9,7 +9,7 @@
  * the lineup as a difference (lineupDiff).
  */
 import { supabase } from '@/lib/supabase';
-import { lineupDiff, takeOutRemoved, type QueuedEventExtras } from '@/lib/offline/eventExtras';
+import { lineupDiff, takeOutRemoved, type QueuedEventExtras, type TotalChange } from '@/lib/offline/eventExtras';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { newFeeSave, sameFee, type FeeSave, type MemberFeeEdit, type WaitingFees } from './eventFees';
 
@@ -37,6 +37,17 @@ export interface PageMoneyChange {
   /** The gig's columns that change (fee, payment_status). */
   fees: Record<string, unknown>;
   save: FeeSave;
+  /** The gig's fee in `fees` is the one on screen: worked out again from the server's as it is sent (settleTotal). */
+  total?: TotalChange;
+  /** What the gig's fee has moved by once this is saved (moneySavedHere). */
+  counted?: CountedOnCopy;
+}
+
+/** On a copy: what of the page's lineup the gig's fee has moved by already. */
+export interface CountedOnCopy {
+  extra: number;
+  added: Record<string, number>;
+  off: string[];
 }
 
 /** The fees changed on the page; null when the money was left alone: then none of it is written. */
@@ -49,6 +60,12 @@ export function pageMoneyChange(input: {
   symbol: string;
   /** Added in a change that still waits in the queue, and again here with another fee (addedAgain). */
   again?: MemberFeeEdit[];
+  /**
+   * The page worked on this phone's copy of the lineup (its read failed, #118): the gig's fee moves by
+   * what was changed on it. `extra`: the change to the extra band fee. `counted`: moved by an earlier
+   * save of this page, whose later step failed.
+   */
+  copy?: { loadedIds: readonly string[]; extra: number; counted?: CountedOnCopy };
 }): PageMoneyChange | null {
   const { opened } = input;
   const fees: Record<string, unknown> = {};
@@ -57,9 +74,12 @@ export function pageMoneyChange(input: {
   const members: MemberFeeEdit[] = input.members
     .filter((m) => m.id in opened.memberFees && !sameFee(amount(m.fee), amount(opened.memberFees[m.id])))
     .map((m) => ({ user_id: m.id, expected: amount(opened.memberFees[m.id]), fee: amount(m.fee), name: m.name }));
+  const total = input.copy ? totalChange(input.copy, input.members, members) : undefined;
+  // Nothing changed on the copy: the total on it is not one to write.
+  if (input.copy && !total) delete fees.fee;
   members.push(...(input.again ?? []));
   const gig = Object.keys(fees).length > 0;
-  if (!gig && members.length === 0) return null;
+  if (!gig && members.length === 0 && !total) return null;
   return {
     fees,
     save: newFeeSave({
@@ -69,6 +89,50 @@ export function pageMoneyChange(input: {
       symbol: input.symbol,
       lineup: lineupNames(input.members),
     }),
+    ...(total && input.copy ? { total, counted: countedOn(input.copy, input.members) } : {}),
+  };
+}
+
+const countedOn = (copy: { loadedIds: readonly string[]; extra: number }, members: PageMember[]): CountedOnCopy => ({
+  extra: copy.extra,
+  added: Object.fromEntries(members.filter((m) => !copy.loadedIds.includes(m.id)).map((m) => [m.id, amount(m.fee)])),
+  off: copy.loadedIds.filter((id) => !members.some((m) => m.id === id)),
+});
+
+/** What moves the gig's fee on a copy: who was added, taken off, or given another fee; undefined when nothing does. */
+function totalChange(copy: { loadedIds: readonly string[]; extra: number; counted?: CountedOnCopy }, members: PageMember[], changed: MemberFeeEdit[]): TotalChange | undefined {
+  const now = countedOn(copy, members);
+  const was = copy.counted ?? { extra: 0, added: {}, off: [] };
+  // Counted once already: only the difference from then.
+  const again = Object.entries(was.added).reduce((sum, [id, fee]) => sum + (now.added[id] ?? 0) - fee, 0);
+  const extra = now.extra - was.extra + again;
+  const added = Object.entries(now.added).filter(([id]) => !(id in was.added));
+  const off = now.off.filter((id) => !was.off.includes(id));
+  if (!extra && off.length === 0 && added.length === 0 && changed.length === 0) return undefined;
+  return {
+    extra,
+    lineup: [...added.map(([user_id, fee]) => ({ user_id, fee })), ...changed.map((m) => ({ user_id: m.user_id, fee: m.fee }))],
+    base: [...off, ...changed.map((m) => m.user_id)],
+  };
+}
+
+/** What the open page has saved of its money so far: when a later step fails, its next save starts from this. */
+export interface PageMoneySaved {
+  fee?: number;
+  feeTbd?: boolean;
+  members: Record<string, number>;
+  counted?: CountedOnCopy;
+}
+
+/** `pageFee`: the gig's fee as the page showed it. */
+export function moneySavedHere(before: PageMoneySaved | null, change: PageMoneyChange, pageFee: number): PageMoneySaved {
+  const { counted, fees, save } = change;
+  return {
+    ...before,
+    ...('fee' in fees || counted ? { fee: pageFee } : {}),
+    ...('payment_status' in fees ? { feeTbd: fees.payment_status === 'tbd' } : {}),
+    members: { ...before?.members, ...Object.fromEntries(save.members.map((m) => [m.user_id, m.fee])) },
+    ...(counted ? { counted } : {}),
   };
 }
 
@@ -105,30 +169,50 @@ export const queuedPageLineup = (
 });
 
 export interface PageLineupResult {
-  /** Told of the invitation (not the admin who edits). */
+  /** To be told of the invitation (not the admin who edits). Not saved: who it was to add. */
   added: string[];
   /** Told they are off the lineup (not the admin who edits, not who had declined). */
   removed: string[];
+  /** Everyone taken off, who had declined too. */
+  takenOff: string[];
+  /** Added by another admin while the page was open: they stay. */
+  kept: string[];
+  /** Taken off by another admin while the page was open: not put back. */
+  gone: string[];
   error: Error | null;
 }
 
 /** The page's lineup, saved in two steps: who was taken off leaves before the new date is written (final audit #14). */
 export function pageLineupSave(eventId: string, members: PageMember[], loadedIds: string[], editorId: string | null | undefined) {
   const wanted = rowsOf(members, editorId);
+  const ids = new Set(wanted.map((r) => r.user_id));
   const removed = new Set<string>();
+  const takenOff = new Set<string>();
   const takeOut = async (): Promise<void> => {
-    const { before, removed: gone } = await takeOutRemoved(eventId, wanted.map((r) => r.user_id), loadedIds);
+    const { before, removed: gone } = await takeOutRemoved(eventId, [...ids], loadedIds);
     const statusOf = new Map(before.map((r) => [r.user_id, r.status]));
-    for (const id of gone) if (id !== editorId && statusOf.get(id) !== 'declined') removed.add(id);
+    for (const id of gone) {
+      takenOff.add(id);
+      if (id !== editorId && statusOf.get(id) !== 'declined') removed.add(id);
+    }
   };
   return {
+    /** The lineup as the page has it. */
+    wanted,
     /** Before the event row. When it fails, `write` takes them off. */
     takeOut,
     /** Who has left so far and is to be told. */
-    takenOff: () => [...removed],
+    toldOff: () => [...removed],
     /** After the event row: who was not taken off yet, then who is new. Everyone else keeps their answer, role and fee. */
     write: async (): Promise<PageLineupResult> => {
-      const fail = (error: unknown): PageLineupResult => ({ added: [], removed: [...removed], error: error instanceof Error ? error : new Error(String((error as { message?: unknown } | null)?.message ?? error)) });
+      const fail = (error: unknown): PageLineupResult => ({
+        added: [...ids].filter((id) => id !== editorId && !loadedIds.includes(id)),
+        removed: [...removed],
+        takenOff: [...takenOff],
+        kept: [],
+        gone: [],
+        error: error instanceof Error ? error : new Error(String((error as { message?: unknown } | null)?.message ?? error)),
+      });
       try {
         await takeOut();
         const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
@@ -138,7 +222,14 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
         const rows = lineupDiff(existing, wanted, loadedIds).rows.filter((r) => !here.has(r.user_id));
         const { error: writeErr } = await saveEventLineup(eventId, rows);
         if (writeErr) return fail(writeErr);
-        return { added: rows.map((r) => r.user_id).filter((id) => id !== editorId), removed: [...removed], error: null };
+        return {
+          added: rows.map((r) => r.user_id).filter((id) => id !== editorId),
+          removed: [...removed],
+          takenOff: [...takenOff],
+          kept: existing.map((r) => r.user_id).filter((id) => !ids.has(id) && !loadedIds.includes(id)),
+          gone: [...ids].filter((id) => loadedIds.includes(id) && !here.has(id)),
+          error: null,
+        };
       } catch (err) {
         return fail(err);
       }

@@ -27,6 +27,7 @@ import {
   RecurrenceType,
 } from './types';
 import { useBand } from '@/lib/BandContext';
+import { CREATE_WIZARD_LAYOUT, REHEARSAL_STEPS, rehearsalStepOfDraft } from '@/lib/createWizardSteps';
 import { getSetlistSongIds, type Song, type Setlist } from '@/lib/services/songs';
 import { loadRehearsalLibrary } from '@/lib/rehearsalLibrary';
 import { supabase } from '@/lib/supabase';
@@ -51,10 +52,13 @@ import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented 
 import { useBandFreeDays, useBandFreeSlots } from '@/lib/bandAvailability';
 import { heatLevel, toMinutes } from '@/lib/freeSlots';
 import { FreeDots, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
-import { sessionAudience } from '@/lib/sessionRoster';
+import { fitsSession, sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
+import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { defaultSeriesEnd, readSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
@@ -101,11 +105,8 @@ function dbSetlistToTemplate(setlist: Setlist, songIds: string[]): SetlistTempla
 
 const DEFAULT_CHECKLIST = ['Instrument', 'Cables', 'Tuner', 'Power Supply', 'Spare Strings/Sticks', 'Earplugs'];
 
-const STEPS = [
-  { id: 'session', title: 'SESSION & ROSTER' },
-  { id: 'datetime', title: 'DATE & LOCATION' },
-  { id: 'review', title: 'REVIEW & CONFIRM' },
-];
+// Dec 20 feedback 96: src/lib/createWizardSteps.ts.
+const STEPS = REHEARSAL_STEPS;
 
 const TYPE_OPTIONS: {
   value: RehearsalType;
@@ -138,6 +139,9 @@ interface EditingEvent {
   eventType?: string;
   memberUserIds?: string[];
   memberFeeMap?: Record<string, string>;
+  /** false: the lineup could not be read as the form opened (#118). */
+  lineupKnown?: boolean;
+  lineupFromCopy?: boolean;
 }
 
 interface Props {
@@ -371,7 +375,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const isEditing = !!editingEvent;
   // A draft restores the wizard where it was left (creation only).
   const ds = (!editingEvent && draft?.state ? draft.state : null) as Record<string, any> | null;
-  const [step, setStep] = useState<number>(() => (typeof ds?.step === 'number' ? Math.min(Math.max(ds.step, 0), 2) : 0));
+  const [step, setStep] = useState<number>(() => rehearsalStepOfDraft(ds));
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -530,23 +534,69 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     title: data.title.trim() || undefined,
     location: data.location.trim() || undefined,
     notes: data.notes?.trim() || undefined,
-    date: data.date || undefined,
+    // Only a day picked (or seen on step 2): tomorrow's default is not a date the poll offers.
+    date: data.date && (data.date !== initialDateRef.current || step >= 1 || !!ds?.dated || !!initialDate) ? data.date : undefined,
     start: data.time || undefined,
     end: endTime || undefined,
+    // Dec 20 feedback 104: people, songs, tasks, the room, the repeat, the session.
+    audienceIds: !data.audienceNone && data.audienceIds.length > 0 && data.audienceIds.length < data.members.length ? data.audienceIds : undefined,
+    audienceNone: data.audienceNone || undefined,
+    setlist: data.setlist.length > 0 ? data.setlist : undefined,
+    tasks: data.tasks.length > 0 ? data.tasks : undefined,
+    cost: data.venueType === 'paid' ? { venueType: data.venueType, showCost: data.showCost, totalCost: data.totalCost, splitMethod: data.splitMethod } : undefined,
+    recurrence: data.recurrence !== 'once' ? data.recurrence : undefined,
+    seriesEnd: data.recurrence !== 'once' ? data.seriesEnd : undefined,
+    type: data.type !== 'full_band' ? data.type : undefined,
   });
+
+  // #118: the lineup could not be read as the form opened. It stays closed,
+  // and the save writes nothing on it, until "Try again" reads it.
+  const [reread, setReread] = useState<EditLineup | null>(null);
+  const [rereading, setRereading] = useState(false);
+  const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
+  // The read failed and this phone had a copy (see the gig form).
+  const opened = reread ?? editingEvent;
+  const fromCopy = isEditing && !!opened?.lineupFromCopy;
+  const changesOnCopy = () => {
+    const ids = data.audienceIds.length ? data.audienceIds : data.members.map(m => m.id);
+    return lineupChanges(
+      opened!,
+      ids.map(id => {
+        const m = data.members.find(x => x.id === id);
+        // No fee field here: who was on it keeps theirs.
+        return { id, role: m?.role, fee: opened?.memberUserIds?.includes(id) ? opened.memberFeeMap?.[id] : m?.fee };
+      }),
+      0,
+      currentUserId ?? undefined,
+    );
+  };
+  const retryLineup = async () => {
+    if (!editingEvent?.eventId) return;
+    setRereading(true);
+    const next = await readEditLineup(editingEvent.eventId);
+    setRereading(false);
+    if (!next.lineupKnown) return;
+    const mine = fromCopy ? changesOnCopy() : null;
+    const off = new Set(mine?.base);
+    const added = mine?.rows.map(r => r.user_id).filter(id => !next.memberUserIds.includes(id)) ?? [];
+    setData(prev => ({ ...prev, audienceIds: [...next.memberUserIds.filter(id => !off.has(id)), ...added] }));
+    setReread(next);
+  };
+  const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
 
   useEffect(() => {
     if (realMembers.length > 0) {
       let members = realMembers;
-      if (isEditing && editingEvent?.memberFeeMap) {
+      const feeMap = reread?.memberFeeMap ?? editingEvent?.memberFeeMap;
+      if (isEditing && feeMap) {
         members = realMembers.map(m => ({
           ...m,
-          fee: editingEvent.memberFeeMap?.[m.id] || m.fee,
+          fee: feeMap[m.id] || m.fee,
         }));
       }
       setData(prev => ({ ...prev, members }));
     }
-  }, [realMembers, isEditing, editingEvent]);
+  }, [realMembers, isEditing, editingEvent, reread]);
 
   useEffect(() => {
     if (data.time && endTime) {
@@ -578,6 +628,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // One request id per wizard: a retry of "Only this date" creates nothing more.
   const moveRequestRef = useRef<string>(newUuid()); // a real uuid on every browser (Codex #297 r7 M3)
 
+  const [accountError, setAccountError] = useState(false);
+  const accountErrorLine = accountError && (
+    <p role="alert" className="bw-body-sm text-destructive pb-3">
+      {t('Could not save the changes.')} {t('Check your connection and try again.')}
+    </p>
+  );
+
   // Navigation (the buttons pass their click event: only a scope string counts).
   const handleSubmit = async (scopeArg?: unknown) => {
     if (isSubmitting) return;
@@ -588,8 +645,17 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     }
     setIsSubmitting(true);
     const finalTitle = getEffectiveTitle();
+    // Nobody picked (106) before the account was read: an empty list would mean everyone.
+    const me = currentUserId || (data.audienceNone ? (await supabase.auth.getUser().catch(() => null))?.data?.user?.id : null);
+    setAccountError(!!data.audienceNone && !me);
+    if (data.audienceNone && !me) {
+      setIsSubmitting(false);
+      return;
+    }
     const submitData = {
       ...data,
+      // Nobody picked (106): only you are on it; an empty list would mean everyone.
+      ...(data.audienceNone ? { audienceIds: [me] } : {}),
       title: finalTitle,
       endTime,
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
@@ -598,14 +664,18 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         _editingEventId: editingEvent.eventId,
         _editingLocalId: editingEvent.id,
         _originalEventType: editingEvent.eventType || 'rehearsal',
-        // The lineup this edit started from: only the change from it is saved.
-        _loadedMemberIds: [...(editingEvent.memberUserIds ?? [])],
         // This page never loads the rehearsal's songs: it starts from an empty
         // list. Its songs may replace only that (the setlist it opened with,
         // still empty); a setlist with songs is never written over (233, L-A4).
         _setlistExpected: { id: editingEvent.setlistId ?? null, songs: [] },
+        // Who was on it as this page opened: only the change from it is saved.
+        _loadedMemberIds: [...(opened?.memberUserIds ?? [])],
+        _loadedMemberFees: { ...opened?.memberFeeMap },
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
+      // Unread: nothing about the lineup is sent (an empty pick would mean everyone).
+      ...(lineupUnread ? { members: [], audienceIds: [], _lineupKnown: false } : {}),
+      ...(fromCopy ? { _lineupChanges: changesOnCopy() } : {}),
     };
     let saved: boolean | void;
     try {
@@ -679,7 +749,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       date: dated ? data.date : undefined,
       venue: data.location || undefined,
       eventType: 'rehearsal',
-      state: { step, data, endTime, dated },
+      state: { step, wizard: CREATE_WIZARD_LAYOUT, data, endTime, dated },
     }) !== null;
   };
 
@@ -758,16 +828,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   }, [editingEvent, data.location, data.date, data.title, getEffectiveTitle]);
 
   const maxAccessibleStep = useMemo(() => {
-    if (isEditing) return 2;
+    if (isEditing) return STEPS.length - 1;
     if (!data.location.trim() || !data.date) return 1;
-    return 2;
+    return STEPS.length - 1;
   }, [isEditing, data.location, data.date]);
 
   const [expandedEditSections, setExpandedEditSections] = useState<Record<string, boolean>>(() => {
     return {
       basics: false,
       when_where: true,
-      roster: false,
+      roster: editingEvent?.lineupKnown === false,
       setlist: false,
       prep_tasks: false,
     };
@@ -781,7 +851,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     switch (step) {
       case 0: return true;
       case 1: return data.location.trim() !== '' && !!data.date;
-      case 2: return true;
       default: return true;
     }
   })();
@@ -818,18 +887,21 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     setData(prev => {
       // Focused sessions pick members by instrument (src/lib/sessionRoster.ts):
       // Rhythm is drums, bass and keys, as its card says.
+      // Nobody fits (no singer for Vocals): nobody is picked, and the roster
+      // says so, instead of the whole band (Dec 20 feedback 106).
       const newAudienceIds: string[] = newType === 'full_band' ? [] : sessionAudience(newType, prev.members);
-      return { ...prev, type: newType, audienceIds: newAudienceIds };
+      return { ...prev, type: newType, audienceIds: newAudienceIds, audienceNone: newType !== 'full_band' && newAudienceIds.length === 0 };
     });
   };
 
   const toggleAudienceMember = (memberId: string) => {
     setData(prev => {
-      const currentIds = prev.audienceIds.length === 0 ? prev.members.map(m => m.id) : prev.audienceIds;
+      const currentIds = prev.audienceNone ? [] : prev.audienceIds.length === 0 ? prev.members.map(m => m.id) : prev.audienceIds;
       const newIds = currentIds.includes(memberId)
         ? currentIds.filter(id => id !== memberId)
         : [...currentIds, memberId];
-      return { ...prev, audienceIds: newIds };
+      // The last one unticked leaves nobody picked (106), never the whole band again.
+      return { ...prev, audienceIds: newIds, audienceNone: newIds.length === 0 };
     });
   };
 
@@ -1071,9 +1143,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     custom: { label: t('Other'), subtitle: t('Custom lineup') },
   };
   const stepTitles: Record<string, string> = {
-    session: t('SESSION & ROSTER'),
-    datetime: t('DATE & LOCATION'),
-    review: t('REVIEW & CONFIRM'),
+    what: t('What'),
+    datetime: t('When and where'),
+    who: t('Who and fees'),
+    review: t('Check and create'),
   };
   const warningFieldText: Record<string, string> = {
     location: t('location'),
@@ -1088,11 +1161,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     other: t('other'),
   };
 
-  const audienceCount = data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
+  // Who comes: everyone (no picks), the people picked, or nobody yet (106).
+  const inAudience = (id: string) => !data.audienceNone && (data.audienceIds.length === 0 || data.audienceIds.includes(id));
+  const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
   const toldCount = data.members.filter(
-    m => m.id !== currentUserId && (data.audienceIds.length === 0 || data.audienceIds.includes(m.id))
+    m => m.id !== currentUserId && inAudience(m.id)
   ).length;
   const whoIsToldLine = toldCount === 0
     ? t('Only you are on this rehearsal: nobody else is told.')
@@ -1143,8 +1218,19 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     </div>
   );
 
+  // Nobody picked (106): the roster says why and what to do.
+  const audienceNote = data.audienceNone ? (
+    <p className="bw-body-sm text-muted-foreground py-1" role="status" data-testid="roster-nobody">
+      {data.type === 'vocals' && data.members.length > 0 && !data.members.some(m => fitsSession('vocals', m.role))
+        ? t('Nobody sings in this band yet. Pick people one by one.')
+        : data.type !== 'full_band' && data.type !== 'custom' && !data.members.some(m => fitsSession(data.type, m.role))
+          ? t('Nobody in this band fits this session yet. Pick people one by one.')
+          : t('Nobody picked yet: only you are on this rehearsal. Pick people one by one, or Select all.')}
+    </p>
+  ) : null;
+
   const renderMemberRow = (member: RehearsalMember) => {
-    const isSelected = data.audienceIds.length === 0 || data.audienceIds.includes(member.id);
+    const isSelected = inAudience(member.id);
     return (
       <li key={member.id}>
         <button
@@ -1285,12 +1371,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
   // ── STEP 0: SESSION & ROSTER ──────────────────────────────
 
+  // ── STEP 1: WHAT (96): how it is scheduled, its name and the session ──
   const renderSessionRosterStep = () => {
-    const selectedCount = audienceCount;
-    const totalAvailable = data.members.length;
-    const visibleMembers = isRosterExpanded ? data.members : data.members.slice(0, 4);
-    const hiddenCount = data.members.length - visibleMembers.length;
-
     return (
       <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
         {/* Scheduling Mode */}
@@ -1319,7 +1401,20 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         />
 
         {renderTypeTiles()}
+      </div>
+    );
+  };
 
+  // ── STEP 3: WHO AND FEES (96) ─────────────────────────────
+
+  const renderWhoStep = () => {
+    const selectedCount = audienceCount;
+    const totalAvailable = data.members.length;
+    const visibleMembers = isRosterExpanded ? data.members : data.members.slice(0, 4);
+    const hiddenCount = data.members.length - visibleMembers.length;
+
+    return (
+      <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
         {/* Band roster */}
         <Card className="gap-1">
           <div className="flex items-center justify-between gap-3 min-h-9">
@@ -1332,7 +1427,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               fullWidth={false}
               className="-mr-3"
               icon={<Check className="w-4 h-4" />}
-              onClick={() => setData(prev => ({ ...prev, audienceIds: [] }))}
+              onClick={() => setData(prev => ({ ...prev, audienceIds: [], audienceNone: false }))}
             >
               {t('Select all')}
             </PillButton>
@@ -1341,7 +1436,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           {data.members.length === 0 ? (
             <p className="bw-body-sm text-muted-foreground py-2">{t('No band members yet.')}</p>
           ) : (
-            <ul className="flex flex-col">{visibleMembers.map(renderMemberRow)}</ul>
+            <>
+              {audienceNote}
+              <ul className="flex flex-col">{visibleMembers.map(renderMemberRow)}</ul>
+            </>
           )}
 
           {hiddenCount > 0 && (
@@ -1363,11 +1461,41 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             </button>
           )}
         </Card>
+
+        {/* Venue cost (admin only) */}
+        {isAdmin && (
+          <div className="flex flex-col gap-2">
+            <span className="bw-label-sm text-muted-foreground">{t('Venue cost')}</span>
+            <Segmented
+              label={t('Venue cost')}
+              value={data.venueType}
+              options={[
+                { value: 'free', label: t('Free') },
+                { value: 'paid', label: t('Paid') },
+              ]}
+              onChange={(v) =>
+                setData(prev => (v === 'free' ? { ...prev, venueType: 'free', totalCost: '0' } : { ...prev, venueType: 'paid' }))
+              }
+            />
+            <AnimatePresence>
+              {data.venueType === 'paid' && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden pt-2"
+                >
+                  {renderCostCard()}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
     );
   };
 
-  // ── STEP 1: DATE & LOCATION ───────────────────────────────
+  // ── STEP 2: WHEN AND WHERE ────────────────────────────────
 
   const renderDateLocationStep = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
@@ -1390,36 +1518,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         />
       </div>
       {renderSeriesEnds()}
-
-      {/* Venue cost (admin only) */}
-      {isAdmin && (
-        <div className="flex flex-col gap-2">
-          <span className="bw-label-sm text-muted-foreground">{t('Venue cost')}</span>
-          <Segmented
-            label={t('Venue cost')}
-            value={data.venueType}
-            options={[
-              { value: 'free', label: t('Free') },
-              { value: 'paid', label: t('Paid') },
-            ]}
-            onChange={(v) =>
-              setData(prev => (v === 'free' ? { ...prev, venueType: 'free', totalCost: '0' } : { ...prev, venueType: 'paid' }))
-            }
-          />
-          <AnimatePresence>
-            {data.venueType === 'paid' && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden pt-2"
-              >
-                {renderCostCard()}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
     </div>
   );
 
@@ -1468,63 +1566,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
     return (
       <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-        {/* Summary */}
-        <Card className="gap-4">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Tag variant="rehearsal">{typeLabel}</Tag>
-              <Tag variant="subtle">{recurrenceLabel}</Tag>
-              <Tag variant="subtle" icon={isPaid ? <CurrencyIcon /> : undefined}>
-                {isPaid ? data.totalCost : t('Free studio')}
-              </Tag>
-            </div>
-            <h3 className="bw-h2 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <Calendar className="w-5 h-5 shrink-0" />
-            <div className="min-w-0 flex flex-col gap-0.5">
-              <span className="bw-body-lg">{data.date ? formatDate(data.date) : t('Date TBD')}</span>
-              <span className="bw-body-sm text-muted-foreground">
-                {clockRange(data.time, endTime)}{data.duration ? ` · ${data.duration}` : ''}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 shrink-0" />
-            <div className="min-w-0 flex flex-col gap-0.5">
-              <span className="bw-body-lg truncate">{data.location || t('Studio TBD')}</span>
-              {data.address && <span className="bw-body-sm text-muted-foreground truncate">{data.address}</span>}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Users className="w-5 h-5 shrink-0" />
-            <span className="flex-1 min-w-0 bw-body-lg truncate">
-              {t('{selected} of {total} members', { selected: selectedCount, total: totalAvailable })}
-            </span>
-            <div className="flex -space-x-1.5 shrink-0">
-              {data.members
-                .filter(m => data.audienceIds.length === 0 || data.audienceIds.includes(m.id))
-                .slice(0, 5)
-                .map(m => (
-                  <Initials key={m.id} initials={m.initials} title={m.name} />
-                ))}
-              {selectedCount > 5 && <Initials initials={`+${selectedCount - 5}`} />}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2 pt-1">
-            <PillButton variant="outline" size="sm" fullWidth={false} icon={<Edit3 className="w-4 h-4" />} onClick={() => setStep(0)}>
-              {t('Session & roster')}
-            </PillButton>
-            <PillButton variant="outline" size="sm" fullWidth={false} icon={<Edit3 className="w-4 h-4" />} onClick={() => setStep(1)}>
-              {t('Date & studio')}
-            </PillButton>
-          </div>
-        </Card>
-
         {/* Setlist (optional) */}
         <RehearsalAccordionCard
           isOpen={isSetlistExpanded}
@@ -1637,6 +1678,63 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             <p className="bw-body-sm text-muted-foreground">{t('Add action items for the band to prepare ahead of time.')}</p>
           )}
         </RehearsalAccordionCard>
+
+        {/* Summary, last (96): the rehearsal as it will be saved, right above Create. */}
+        <Card className="gap-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Tag variant="rehearsal">{typeLabel}</Tag>
+              <Tag variant="subtle">{recurrenceLabel}</Tag>
+              <Tag variant="subtle" icon={isPaid ? <CurrencyIcon /> : undefined}>
+                {isPaid ? data.totalCost : t('Free studio')}
+              </Tag>
+            </div>
+            <h3 className="bw-h2 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Calendar className="w-5 h-5 shrink-0" />
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <span className="bw-body-lg">{data.date ? formatDate(data.date) : t('Date TBD')}</span>
+              <span className="bw-body-sm text-muted-foreground">
+                {clockRange(data.time, endTime)}{data.duration ? ` · ${data.duration}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <MapPin className="w-5 h-5 shrink-0" />
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <span className="bw-body-lg truncate">{data.location || t('Studio TBD')}</span>
+              {data.address && <span className="bw-body-sm text-muted-foreground truncate">{data.address}</span>}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Users className="w-5 h-5 shrink-0" />
+            <span className="flex-1 min-w-0 bw-body-lg truncate">
+              {t('{selected} of {total} members', { selected: selectedCount, total: totalAvailable })}
+            </span>
+            <div className="flex -space-x-1.5 shrink-0">
+              {data.members
+                .filter(m => inAudience(m.id))
+                .slice(0, 5)
+                .map(m => (
+                  <Initials key={m.id} initials={m.initials} title={m.name} />
+                ))}
+              {selectedCount > 5 && <Initials initials={`+${selectedCount - 5}`} />}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <PillButton variant="outline" size="sm" fullWidth={false} icon={<Edit3 className="w-4 h-4" />} onClick={() => setStep(2)}>
+              {t('Band roster')}
+            </PillButton>
+            <PillButton variant="outline" size="sm" fullWidth={false} icon={<Edit3 className="w-4 h-4" />} onClick={() => setStep(1)}>
+              {t('Date & studio')}
+            </PillButton>
+          </div>
+        </Card>
       </div>
     );
   };
@@ -1648,7 +1746,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const hasQueue = queueIds.length > 0;
     const selectedCount = audienceCount;
     const totalAvailable = data.members.length;
-    const isAllSelected = data.audienceIds.length === 0 || data.audienceIds.length === data.members.length;
+    const isAllSelected = !data.audienceNone && (data.audienceIds.length === 0 || data.audienceIds.length === data.members.length);
 
     return (
       <div className="flex flex-col gap-4">
@@ -1754,17 +1852,23 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('roster')}
           stepNumber="03"
           title={t('Band roster')}
-          summary={t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          summary={lineupUnread ? t('Not loaded') : t('{selected} of {total} musicians selected', { selected: selectedCount, total: totalAvailable })}
+          hasWarning={lineupUnread}
         >
+          {lineupUnread ? (
+            <LoadFailed compact message={couldNotLoadLineup} onRetry={retryLineup} retrying={rereading} />
+          ) : (
+          <>
+          {fromCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={retryLineup} />}
           <div className="flex gap-2">
-            <Selector size="md" selected={isAllSelected} onClick={() => setData(prev => ({ ...prev, audienceIds: [] }))}>
+            <Selector size="md" selected={isAllSelected} onClick={() => setData(prev => ({ ...prev, audienceIds: [], audienceNone: false }))}>
               {t('Select all')} · {totalAvailable}
             </Selector>
             <Selector
               size="md"
               selected={!isAllSelected}
               onClick={() => {
-                if (data.audienceIds.length === 0) {
+                if (data.audienceIds.length === 0 && !data.audienceNone) {
                   setData(prev => ({ ...prev, audienceIds: prev.members.map(m => m.id) }));
                 }
               }}
@@ -1772,7 +1876,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               {t('Custom')}
             </Selector>
           </div>
+          {audienceNote}
           <ul className="flex flex-col">{data.members.map(renderMemberRow)}</ul>
+          </>
+          )}
         </RehearsalAccordionCard>
 
         {/* Section 4: Setlist */}
@@ -2162,7 +2269,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         {data.members.length === 0 ? (
           <p className="bw-body-sm text-muted-foreground">{t('No band members yet.')}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">{data.members.map(renderMemberRow)}</ul>
+          <>
+            {audienceNote}
+            <ul className="flex flex-col divide-y divide-border">{data.members.map(renderMemberRow)}</ul>
+          </>
         )}
       </ComposerCard>
     );
@@ -2416,7 +2526,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           <span className="bw-label-xs rounded-full px-2.5 py-1 bg-white text-accent-rehearsal">{t('Rehearsal')}</span>
           <span className="bw-label-xs">{typeText[data.type]?.label}</span>
         </div>
-        <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
+        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
         <div className="flex flex-col gap-1.5">
           <span className="bw-body-md flex items-center gap-2">
             <Calendar aria-hidden className="w-4 h-4 shrink-0" />
@@ -2438,11 +2548,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const rsvpCard = (
       <div className="rounded-[20px] bg-background p-4 flex flex-col gap-3">
         <span className="bw-label-xs text-muted-foreground">{t('Each member gets an RSVP')}</span>
-        <div className="grid grid-cols-3 gap-2" aria-hidden>
+        {/* The two answers the band really gets (EventRSVPSheet, RsvpChoiceCard): no Maybe (case 310). */}
+        <div className="grid grid-cols-2 gap-2" data-testid="rehearsal-preview-answers">
           {[
-            { icon: <Check className="w-4 h-4" />, label: t('Going') },
-            { icon: <Clock className="w-4 h-4" />, label: t('Maybe') },
-            { icon: <X className="w-4 h-4" />, label: t("Can't") },
+            { icon: <Check className="w-4 h-4" aria-hidden />, label: t('Going') },
+            { icon: <X className="w-4 h-4" aria-hidden />, label: t("Can't make it") },
           ].map(x => (
             <span key={x.label} className="h-10 rounded-full bg-foreground/[0.06] flex items-center justify-center gap-1.5 bw-label-sm truncate px-2">
               {x.icon}
@@ -2472,7 +2582,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         label={t('Live preview')}
         caption={t('As the band sees it')}
         className={landscape ? 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]' : undefined}
-        footer={createButton}
+        footer={<>{accountErrorLine}{createButton}</>}
       >
         {previewCard}
         {rsvpCard}
@@ -2593,6 +2703,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
           {/* CTA bar */}
           <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            {accountErrorLine}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
               <PillButton variant="outline" onClick={requestEditClose}>
                 {t('Cancel')}
@@ -2656,7 +2767,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           {step === 0 && renderSessionRosterStep()}
           {step === 1 && renderDateLocationStep()}
-          {step === 2 && renderReviewExtrasStep()}
+          {step === 2 && renderWhoStep()}
+          {step === 3 && renderReviewExtrasStep()}
         </PeekingScrollContainer>
 
         {/* CTA bar */}
@@ -2664,6 +2776,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           {step === STEPS.length - 1 && (
             <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>
           )}
+          {accountErrorLine}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <PillButton variant="outline" onClick={step > 0 ? handleBack : requestClose}>
               {step > 0 ? t('Back') : t('Cancel')}

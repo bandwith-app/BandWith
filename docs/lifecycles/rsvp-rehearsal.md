@@ -31,7 +31,7 @@ stateDiagram-v2
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
 | `invited` | "Your RSVP · Are you coming?" with GOING and CAN'T (neither chosen), the "Answer by" line, no Maybe. *(RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp)* |
 | `maybePrompt` | "Your answer was Maybe. Choose GOING or CAN'T." with GOING and CAN'T, neither chosen, no Maybe. *(RsvpChoiceCard.tsx)* |
-| `going` | The rehearsal closes with "You're confirmed!", stays on the calendar, and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
+| `going` | The rehearsal stays open with "You're going" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | The RSVP is one line: "Your RSVP · Going" with Change. *(RsvpChoiceCard.tsx (answered))* |
 | `changing` | GOING (chosen) and CAN'T again. *(RsvpChoiceCard.tsx (editing))* |
 | `out` | The rehearsal closes with "You dropped out of this event.", leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |

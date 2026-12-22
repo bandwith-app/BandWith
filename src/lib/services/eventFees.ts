@@ -132,6 +132,8 @@ async function saveUnchecked(eventId: string, save: FeeSave, fees: Record<string
 
 /** `fees`: the gig's new values (splitFeePatch). */
 export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<string, unknown>): Promise<FeeSaveOutcome> {
+  // A total that came out the same as the server's, and nothing else.
+  if (Object.keys(fees).length === 0 && save.members.length === 0) return { kind: 'saved' };
   const { data, error, status } = await supabase.rpc('bw_save_event_fees', {
     p_event_id: eventId,
     p_request: save.requestId,

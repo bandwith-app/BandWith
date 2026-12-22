@@ -1140,8 +1140,8 @@ const basics: AreaText = {
           title: "Den Gig erstellen (etwa 4 Minuten)",
           items: [
             "Tippe auf **+** in der Mitte der Tab-Leiste und dann auf **Neuer Gig** ([[create-a-gig]]).",
-            "Lege bei **Wann & wo** Datum, Zeiten und **Name der Location** fest.",
-            "Tippe bei **Wer spielt** unter **Anpassen** die Musiker an, die spielen, und gib für jeden die **Gage** ein, oder öffne **Gagen** und hak **Gage noch offen** an ([[gig-lineup-and-fees]]).",
+            "Lege bei **Wann und wo** Datum, Zeiten und **Name der Location** fest.",
+            "Tippe bei **Wer und Gagen** unter **Anpassen** die Musiker an, die spielen, und gib für jeden die **Gage** ein, oder öffne **Gagen** und hak **Gage noch offen** an ([[gig-lineup-and-fees]]).",
             "Füge unter **Setlist & Songs** Songs hinzu ([[build-a-setlist]]) und tippe auf **Gig erstellen**.",
           ],
         },
@@ -1307,7 +1307,7 @@ const basics: AreaText = {
           head: ["Bildschirm", "Display (obere Hälfte)", "Deck (untere Hälfte)"],
           rows: [
             ["Start: Band-Pult", "Der nächste Gig als Plakat (die nächste Probe, wenn kein Gig bestätigt ist)", "Du bist dran, wie auf Start (Abstimmungen, Auszahlungen, Zusagen), Erstellen-Buttons, Statistiken ansehen (Admins), Tabs"],
-            ["Kalender: Planer", "Der Monat mit einem Punkt pro Terminart und den Zahlen des Monats", "Die Agenda des gewählten Tages, **+ Gig** / **+ Probe**"],
+            ["Kalender: Planer", "Der Monat mit einem Punkt pro Terminart und den Zahlen des Monats", "Die Agenda des gewählten Tages, **+ Gig** / **+ Probe** (Mitglieder: **Privater Gig** / **Probe vorschlagen**), **An dem Tag kann ich nicht**, **Wer Zeit hat**"],
             ["Probenumfrage: Termin finden", "Mitglieder × mögliche Tage, der beste Tag hervorgehoben, wie viele abgestimmt haben", "Deine eigenen Tagesfelder, dann Festlegen (Admin) oder Fertig (Mitglied)"],
             ["Live: Bühnenmonitor", "Songzähler, Titel, Tonart, BPM, nächster Song, verstrichene Zeit auf Schwarz", "Große Felder ZURÜCK / WEITER und der Fortschritt des Sets"],
             ["Angebot: Angebots-Pult", "Das Angebot, wie der Kunde es liest", "Positionen mit Mengenreglern, Rabatt, MwSt. und Senden"],

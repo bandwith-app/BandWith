@@ -33,7 +33,7 @@ export const ChatEventContextPane: React.FC<{
   variant?: 'duo' | 'tablet';
 }> = ({ context, lineup, onlineCount, onOpen, variant = 'duo' }) => {
   const t = useT();
-  const kind = eventKindOf({ eventType: context.eventType });
+  const kind = eventKindOf({ eventType: context.eventType, cancelled: context.cancelled });
   const d = context.details;
   const kindLabel = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Quote'), personal: t('Personal'), past: t('Past event') }[kind] ?? t('Gig');
   const statusLabel = context.cancelled ? t('Cancelled') : d.status === 'confirmed' ? t('Confirmed') : d.status === 'tentative' ? t('Tentative') : null;

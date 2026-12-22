@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, settleTotal, type QueuedEventExtras, type TotalChange } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { refusedEventChange, refusedReason } from './droppedEventChange';
@@ -97,6 +97,8 @@ export interface QueuedRsvp {
   invitedAt?: string;
   /** The series as the member saw it (265: another cadence or first date since is 'moved'). */
   series?: SeriesSeen;
+  /** Case 116: the note written with the answer offline, saved on the row once the answer is. */
+  note?: string;
 }
 
 export interface SyncResult {
@@ -478,6 +480,11 @@ export const enqueueMutation = async (
       // The answer the server had before the first of them, not the one shown since (rev4 #5): what
       // shows again if this one is never written.
       if (same.length > 0) newMutation.payload = { ...newMutation.payload, previousStatus: same[0].payload?.previousStatus };
+      // The same answer again, with no new note: the one written before still goes with it (case 116).
+      const last = same[same.length - 1]?.payload;
+      if (last?.note && !newMutation.payload?.note && last.status === payload?.status) {
+        newMutation.payload = { ...newMutation.payload, note: last.note };
+      }
       const replaced = (m: OfflineMutation) =>
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));
@@ -782,6 +789,16 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
   return real ? { id: real, orphaned: false } : { id: eventId, orphaned: true };
 };
 
+/** Stores the total worked out for a queued edit, so a later try (or start) never moves it twice. */
+const keepTotal = (mutation: OfflineMutation, owner: string | null) =>
+  withQueueLock(async () => {
+    const key = getOfflineQueueKey(owner);
+    const stored = await readQueue(key);
+    if (!stored) return;
+    const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, total: mutation.payload.total } } : m));
+    if (!(await setOfflineItem(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
+  });
+
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
@@ -820,10 +837,16 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
         const newerHere = async () =>
           (await ownAnswerRequests(eventId, owner)).some((id) => id !== p.requestId && !(p.own || []).includes(id));
         const newerOther = () => newerOtherAnswer(eventId, p.own || [], p.requestId!, status, owner);
+        // Case 116: the note given with the answer goes with it. Not written (no signal): the answer
+        // is sent again as itself (same reply) and the note with it, never one without the other.
+        if ((result === 'saved' || result === 'unchanged') && p.note && owner) {
+          const w = await eventsService.saveOwnAnswerNote(eventId, owner, p.note);
+          if (w.error && isTransientSyncError(w.error)) return { ok: false, error: w.error };
+        }
         // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
         if (result === 'saved') return (await newerOther()) ? { ok: true, quiet: true, row } : { ok: true, previous: r.data?.previous ?? null, row };
-        // Already the answer: nothing to tell.
-        if (result === 'unchanged') return { ok: true, quiet: true, row };
+        // Already the answer: nothing to tell, unless a note came with it (case 116).
+        if (result === 'unchanged') return p.note && !(await newerOther()) ? { ok: true, previous: status, row } : { ok: true, quiet: true, row };
         if (result === 'moved') return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true, row };
         // A newer answer given on this phone after this one stands (rev3 #4): nothing to say.
         if (result === 'stale' && (await newerHere())) {
@@ -857,7 +880,14 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       rowId = row.data.id;
     }
     const { data, error } = await eventsService.respondToEventInvite(rowId, status);
-    if (!error && data) return { ok: true };
+    if (!error && data) {
+      // Case 116: the note goes with the answer (on a network failure both go again).
+      if (p.note && eventId && owner) {
+        const w = await eventsService.saveOwnAnswerNote(eventId, owner, p.note);
+        if (w.error && isTransientSyncError(w.error)) return { ok: false, error: w.error };
+      }
+      return { ok: true };
+    }
     // No row came back: the member is no longer on the event (or it was deleted).
     return { ok: false, error: error || new Error('BW_RSVP_REFUSED'), refused: !error || !isTransientSyncError(error) };
   }
@@ -971,7 +1001,19 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     const feeSave = mutation.payload?.feeSave as FeeSave | undefined;
     if (feeSave) {
       const { fees, rest } = splitFeePatch(cleanUpdates);
-      const out = await sendFeeSave(target.id, feeSave, fees);
+      let send = { fees, save: feeSave };
+      // Made on this phone's copy of the lineup (#118): the total moves by what was changed, from the
+      // server's rows (this entry goes before the lineup's, so before anyone is taken off).
+      const total = mutation.payload.total as TotalChange | undefined;
+      if (total) {
+        try {
+          send = await settleTotal(target.id, fees, feeSave, total);
+          await keepTotal(mutation, owner);
+        } catch (error) {
+          return { ok: false, error };
+        }
+      }
+      const out = await sendFeeSave(target.id, send.save, send.fees);
       if (out.kind === 'stale') {
         return { ok: false, refused: true, error: Object.assign(new Error(t('Changed elsewhere. Reload to see the latest.')), { code: FEE_CHANGED }) };
       }
@@ -1307,7 +1349,7 @@ export const processSyncQueue = async (
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
-        const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => k.startsWith('lineup') === ofLineup)) as QueuedEventExtras;
+        const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => (k.startsWith('lineup') || k === 'invite') === ofLineup)) as QueuedEventExtras;
         const rest = left?.lineup && Object.keys(part(false)).length > 0 ? part(false) : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, extras: part(true) } } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };

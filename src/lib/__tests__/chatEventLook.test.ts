@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { chatEventLook, eventTileStyle } from '../chatEventLook';
+import { eventKindOf } from '@/app/components/bw/EventMark';
 
 const TODAY = '2026-11-28';
 
@@ -71,5 +72,18 @@ describe('eventTileStyle', () => {
     expect(String(s.backgroundColor)).toContain('var(--accent-rehearsal)');
     expect(String(s.backgroundColor)).toContain('var(--accent-past)');
     expect(s.backgroundColor).not.toBe('var(--accent-rehearsal)');
+  });
+});
+
+// #731 re-review 2, L4: the chat list and header show a cancelled gig as the rest of the app does.
+describe('a cancelled gig’s chat', () => {
+  it('has the neutral look, not the gig colour, upcoming or past', () => {
+    for (const date of ['2026-12-05', '2026-11-01']) {
+      const look = chatEventLook({ event_type: 'wedding', status: 'cancelled', event_date: date }, TODAY);
+      expect(look.kind).toBe('past');
+      expect(eventTileStyle(look).backgroundColor).not.toContain('gig');
+      // The chat list and header read the kind back from the chat item.
+      expect(eventKindOf({ eventType: look.kind })).toBe('past');
+    }
   });
 });

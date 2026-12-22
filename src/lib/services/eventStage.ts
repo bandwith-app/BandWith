@@ -121,13 +121,20 @@ export async function listEventStages(bandId: string, eventIds: string[]): Promi
  * carries them, so a save from a screen that never loaded them does not wipe
  * them; on a database without those columns the save goes through without.
  */
-export async function saveEventStage(eventId: string, bandId: string, stage: StageData): Promise<{ error: Error | null }> {
+export async function saveEventStage(
+  eventId: string,
+  bandId: string,
+  stage: StageData,
+  /** Try again: written while the gig has none, or only the band rider's copy (208); one saved since stays. */
+  options: { onlyIfNone?: boolean } = {},
+): Promise<{ error: Error | null }> {
   const { input_details: details, plot_extras, show_info, ...stageRow } = toStageRow(stage);
   const row: Record<string, unknown> = { event_id: eventId, band_id: bandId, ...stageRow };
   if (stage.inputDetails !== undefined) row.input_details = details ?? {};
   if (plot_extras !== undefined) row.plot_extras = plot_extras;
   if (show_info !== undefined) row.show_info = show_info;
-  const upsert = (r: Record<string, unknown>) => supabase.from('event_stage').upsert(r, { onConflict: 'event_id' }).select('event_id');
+  const upsert = (r: Record<string, unknown>) =>
+    supabase.from('event_stage').upsert(r, { onConflict: 'event_id', ignoreDuplicates: !!options.onlyIfNone }).select('event_id');
   let { data, error } = await upsert(row);
   for (let drop = dropAfter(error); drop && drop.some((c) => c in row); drop = dropAfter(error)) {
     for (const c of drop) delete row[c];
@@ -135,6 +142,11 @@ export async function saveEventStage(eventId: string, bandId: string, stage: Sta
   }
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
+    if (options.onlyIfNone) {
+      const now = await getEventStage(eventId);
+      if (now.error) return { error: now.error };
+      if (now.data?.saved) return overCopy(eventId, now.data.updatedAt, row);
+    }
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
   }
   return { error: null };
@@ -221,6 +233,27 @@ export async function newRiderVersion(rider: EventRider): Promise<Result<EventRi
     return { data: null, error: new Error(t("This change wasn't saved: only band admins can manage contracts and riders.")) };
   }
   return { data: { ...rider, version, status: 'draft', sentAt: null, viewedAt: null, answer: null }, error: null };
+}
+
+/**
+ * The gig has a stage already. A new gig starts with a copy of the band's
+ * rider, made by its own insert (208), so the copy has the gig's creation
+ * time until someone saves it: that one is replaced (checked by the write
+ * itself), any other was saved since and stays.
+ */
+async function overCopy(eventId: string, stageAt: string | null, row: Record<string, unknown>): Promise<{ error: Error | null }> {
+  const { data: gig, error } = await supabase.from('events').select('created_at').eq('id', eventId).maybeSingle();
+  if (error || !gig) return { error: new Error(error?.message ?? t('Not saved. Check your connection and try again.')) };
+  const madeAt = (gig as { created_at?: string | null }).created_at;
+  if (!stageAt || !madeAt || stageAt !== madeAt) return { error: null };
+  const { event_id: _event, band_id: _band, ...values } = row;
+  const { data, error: failed } = await supabase.from('event_stage').update(values).eq('event_id', eventId).eq('updated_at', stageAt).select('event_id');
+  if (failed) return { error: new Error(failed.message) };
+  if (Array.isArray(data) && data.length > 0) return { error: null };
+  // Nothing written: saved by someone just now, or not allowed.
+  const again = await getEventStage(eventId);
+  if (!again.error && again.data?.saved && again.data.updatedAt !== stageAt) return { error: null };
+  return { error: again.error ?? new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
 }
 
 /**
