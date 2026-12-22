@@ -2195,7 +2195,10 @@ export default function AuthenticatedApp() {
   // menu), the next time starts from the list.
   const [contractForEvent, setContractForEvent] = useState<string | null>(null);
   useEffect(() => {
-    if (!showContracts) setContractForEvent(null);
+    if (showContracts) return;
+    setContractForEvent(null);
+    // A quote's client never waits for the next opening, maybe in another band.
+    setContractPrefill(null);
   }, [showContracts]);
   // The calendar's search stays under a gig opened from it, and under
   // Contracts & docs opened from that gig: Back closes those first.

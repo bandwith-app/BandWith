@@ -45,4 +45,9 @@ describe('an edit returns to what was edited', () => {
     // Somewhere else by then (a notification tapped over the form): not taken back.
     expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\} \$\{topOf\(nav\.now\(\)\)\.tab\}/);
   });
+
+  it('Contracts left any way: the quote it was opened from does not wait for the next opening', () => {
+    const left = block(app, 'const [contractForEvent, setContractForEvent]', 'const calendarCovered');
+    expect(left).toMatch(/if \(showContracts\) return;\s*setContractForEvent\(null\);[\s\S]*setContractPrefill\(null\);\s*\}, \[showContracts\]\)/);
+  });
 });

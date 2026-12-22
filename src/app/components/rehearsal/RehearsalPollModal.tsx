@@ -579,6 +579,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     if (publishErr && !initialProposal?.id && published?.id) publishRequestId.current = published.id;
     if (publishErr) {
       const code = (publishErr as { code?: string }).code;
+      // The poll is saved: leaving loses nothing of what was typed so far.
+      if (code === 'poll_notify_failed') setBaseline(typedSnapshot);
       setPublishError(
         code === 'poll_notify_failed'
           ? { message: t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
