@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { installStaleBuildReload, isReloadingForNewBuild, LEAVING_SLOWLY_MS, LEAVING_WAIT_MS, RELOAD_REFUSED_AFTER_MS, STALE_RELOAD_KEY } from '../staleBuildReload';
+import { installStaleBuildReload, isReloadingForNewBuild, loadOrWaitForReload, LEAVING_SLOWLY_MS, LEAVING_WAIT_MS, RELOAD_REFUSED_AFTER_MS, STALE_RELOAD_KEY } from '../staleBuildReload';
 
 /**
  * client_errors id 2 (2026-12-05, web, build 202611262018): a tab opened
@@ -188,15 +188,29 @@ describe('a tab left open across a web release', () => {
     expect(reloads).toBe(1);
   });
 
-  it('the signal goes during the wait: the reload waits for it to be back', () => {
+  it('the signal goes during the wait: no reload, then or later, and the screen that waited shows its error', async () => {
     install();
+    const failed: string[] = [];
     preloadError();
+    const say = (e: Error) => { failed.push(e.message); };
+    void loadOrWaitForReload(async () => undefined).catch(say);
+    void loadOrWaitForReload(async () => { throw new Error('no such file'); }).catch(say);
+    await vi.advanceTimersByTimeAsync(LEAVING_WAIT_MS - 1);
+    expect(failed).toEqual([]);
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    wait();
+    await vi.advanceTimersByTimeAsync(1);
     expect(reloads).toBe(0);
-    expect(isReloadingForNewBuild()).toBe(true);
+    expect(isReloadingForNewBuild()).toBe(false);
+    expect(failed).toHaveLength(2);
+    expect(failed).toContain('no such file');
+    expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBeNull();
     online.mockReturnValue(true);
     window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(LEAVING_SLOWLY_MS);
+    expect(reloads).toBe(0);
+    // A file missing once the signal is back is a release: it still gets its reload.
+    preloadError();
+    wait();
     expect(reloads).toBe(1);
     online.mockRestore();
   });

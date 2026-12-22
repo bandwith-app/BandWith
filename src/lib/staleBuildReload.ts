@@ -29,6 +29,8 @@ export const LEAVING_WAIT_MS = 400;
 export const LEAVING_SLOWLY_MS = 10_000;
 
 let reloading = false;
+/** The screens waiting for the reload: they show their error if it is given up. */
+const held = new Set<() => void>();
 
 /** True once the page is reloading onto the new build: nothing to show or report meanwhile. */
 export function isReloadingForNewBuild(): boolean {
@@ -44,13 +46,13 @@ export function isReloadingForNewBuild(): boolean {
  * under way the result, or the error, goes through untouched.
  */
 export async function loadOrWaitForReload<T>(load: () => Promise<T>): Promise<T> {
-  const untilReload = () => new Promise<never>(() => {});
+  const untilReload = (err: unknown) => new Promise<never>((_, fail) => { held.add(() => fail(err)); });
   try {
     const part = await load();
-    return part === undefined && reloading ? await untilReload() : part;
+    return part === undefined && reloading ? await untilReload(new Error('A file of the app did not load')) : part;
   } catch (err) {
     // `.then((m) => ({ default: m.X }))` fails on that `undefined` before we see it.
-    if (reloading) return untilReload();
+    if (reloading) return untilReload(err);
     throw err;
   }
 }
@@ -71,11 +73,21 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   let asked: ReturnType<typeof setTimeout> | undefined;
   let leavingSince: number | null = null;
 
+  const unmark = () => {
+    try {
+      sessionStorage.removeItem(STALE_RELOAD_KEY);
+    } catch {
+      /* no storage: nothing was written */
+    }
+  };
   const goNow = () => {
     asked = undefined;
-    // The signal went meanwhile: a reload would only show the browser's offline page.
+    // The signal went meanwhile: it was that, not a release. No reload, and what waited for it shows its error.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      window.addEventListener('online', goNow, { once: true });
+      reloading = false;
+      unmark();
+      held.forEach((fail) => fail());
+      held.clear();
       return;
     }
     try {
@@ -126,12 +138,7 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
   };
   // It was being left, not old: a real release right after still gets its reload.
   const onLeave = () => {
-    if (asked === undefined) return;
-    try {
-      sessionStorage.removeItem(STALE_RELOAD_KEY);
-    } catch {
-      /* no storage: nothing was written */
-    }
+    if (asked !== undefined) unmark();
   };
 
   // Told not to throw, the loader gives `undefined` instead of the file. Ours
@@ -153,9 +160,9 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     window.removeEventListener('unhandledrejection', onRejection);
     window.removeEventListener('beforeunload', onLeaving);
     window.removeEventListener('pagehide', onLeave);
-    window.removeEventListener('online', goNow);
     clearTimeout(asked);
     clearTimeout(refused);
     reloading = false;
+    held.clear();
   };
 }
