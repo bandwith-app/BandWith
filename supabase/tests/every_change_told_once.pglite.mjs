@@ -115,6 +115,9 @@ await db.exec(`
 CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();
 CREATE TRIGGER bw_event_deleted_notify BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();`);
 await db.exec(readFileSync(`${REPO}/supabase/migrations/258_date_change_reask.sql`, 'utf8'));
+// 259's two re-ask functions ("today" where the band is), the live ones since 12-19.
+await db.exec(fnFrom('259_band_today_former_members.sql', 'bw_trg_event_reask'));
+await db.exec(fnFrom('259_band_today_former_members.sql', 'bw_trg_event_reask_moved'));
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_deputy_notify'));
 await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_gig_changed'));
 await db.exec(fnFrom('253_subs_first_yes_booked.sql', 'bw_deputy_request_extras'));
