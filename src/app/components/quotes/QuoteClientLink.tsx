@@ -714,8 +714,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       )}
 
       {status === 'accepted' && (
-        // The spot is on the wrapper: its outline takes the page's ink, not the dark card's.
-        <div className="rounded-[24px]" {...spotAt('accepted', answer)}>
+        // The spot is on the wrapper, its outline around it in the page's ink: inside, dark on the dark card, it could not be seen.
+        <div className="rounded-[24px]" data-spot-around="" {...spotAt('accepted', answer)}>
         <Card className="dark bg-sheet text-sheet-foreground">
           <p className="bw-body-md">
             {answeredInApp
