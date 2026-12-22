@@ -684,7 +684,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vê todos os itens, inclusive o contrato e **Sinal pago**. Tocar numa linha abre a formação, a setlist (também pela linha das letras), o rider ou **Contratos e docs**. **Ainda não há contrato** abre um contrato novo já preenchido para este show: título, evento, cliente, e-mail e data. Confira e toque em **Criar contrato**. O Voltar, também o do celular e o da barra lateral do celular de duas telas, retorna ao show." },
+            { role: "admin", text: "Vê todos os itens, inclusive o contrato e **Sinal pago**. Tocar numa linha abre a formação, a setlist (também pela linha das letras), o rider ou **Contratos e docs**. **Ainda não há contrato** abre um contrato novo já preenchido para este show: título, evento, cliente, e-mail e data. Leia e toque em **Enviar**. O Voltar, também o do celular e o da barra lateral do celular de duas telas, retorna ao show." },
             { role: "member", text: "Vê os mesmos itens sem o contrato e o sinal, que são assunto da banda." },
           ],
         },

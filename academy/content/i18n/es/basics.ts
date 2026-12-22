@@ -1307,7 +1307,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Monitor de suelo: canción, tonalidad, BPM y siguiente canción sobre negro, grandes botones Anterior / Siguiente abajo." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Mesa de presupuestos: el presupuesto tal como lo lee el cliente arriba, el formulario abajo." },
         { type: "p", text: "Las hojas, los menús y el teclado se abren en el Deck; los mensajes cortos (avisos) aparecen en el Display. La barra lateral va a lo largo del borde inferior del Deck." },
-        { type: "p", text: "Los formularios dejan la cabecera en el Display y todos los campos en el Deck: **Entrar**, la creación de la cuenta, **¿Qué te trae por aquí?**, **Bolos como sustituto**, los formularios de conciertos, ensayos y encuestas, **Crear contrato** y el buzón. Mientras escribes, el campo en el que estás sigue a la vista: justo encima del teclado o, cuando el teclado tapa todo el Deck, entero en el Display, justo encima del pliegue." },
+        { type: "p", text: "Los formularios dejan la cabecera en el Display y todos los campos en el Deck: **Entrar**, la creación de la cuenta, **¿Qué te trae por aquí?**, **Bolos como sustituto**, los formularios de conciertos, ensayos y encuestas, **Nuevo contrato** y el buzón. Mientras escribes, el campo en el que estás sigue a la vista: justo encima del teclado o, cuando el teclado tapa todo el Deck, entero en el Display, justo encima del pliegue." },
         { type: "p", text: "La tarjeta del tour guiado se queda en la mitad de abajo, nunca a caballo del pliegue ([[welcome-tour]])." },
         {
           type: "steps",

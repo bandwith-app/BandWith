@@ -47,6 +47,7 @@ import { ContractGigPicker, type UnfinishedDraft } from '@/app/components/contra
 import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
 import { quoteTermsByGig } from '@/lib/services/contractStart';
 import { useFocusTrap } from '@/lib/focusTrap';
+import { usePaneFocus } from '@/lib/paneFocus';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import { getBandStage } from '@/lib/services/bandStage';
@@ -231,7 +232,8 @@ const NEW_SLOT = /^(new|nogig|rider|other|quote-.+|rider-.+)$/;
 const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
 const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 /** The draft on the device, with the form it was typed over: a document that changed since is never replaced by it unasked (audit of #754, M5). */
-type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft };
+/** `terms`: what the accepted quote agreed, when the document starts from one. */
+type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft; terms?: QuoteTerms | null };
 type OfferedDraft = { value: DocDraft; savedAt: string };
 /** `front` with the draft that waited before it kept behind it: a new one never takes an older one away. */
 const inFront = (front: DocDraft, older: OfferedDraft | null | undefined): DocDraft =>
@@ -266,7 +268,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
   const statusLabel = (status: ContractStatus, c?: Contract | null) =>
-    c && changedAfterSending(c) ? t('Changed after sending') : c && isRider(c) ? riderStatusLabel(status) : docStatusLabel(status);
+    c && changedAfterSending(c) ? t('Changed since you sent it') : c && isRider(c) ? riderStatusLabel(status) : docStatusLabel(status);
   const tabLabel = (tab: typeof TABS[number]) => (tab === 'All' ? t('All') : tab === 'Contracts' ? t('Contracts') : t('Riders'));
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
@@ -298,6 +300,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [writing, setWriting] = useState(false);
   const [missingShown, setMissingShown] = useState(false);
+  /** Opened from a gig whose quotes could not be read: said, with Try again (the gig's id). */
+  const [quoteUnread, setQuoteUnread] = useState<string | null>(null);
+  const [rereading, setRereading] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   // Create form state
@@ -378,6 +383,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setDetailsOpen(false);
     setWriting(false);
     setMissingShown(false);
+    setQuoteUnread(null);
   };
 
   // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
@@ -414,12 +420,22 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setShowCreateModal(true);
   };
 
-  const openCreate = () => {
+  const startPicking = () => {
     // An open document sheet would cover the new document's screen.
     setViewingId(null);
     setMenuOpenId(null);
     setPickedId(null);
     setPicking(selectedTab === 'Riders' ? 'rider' : 'contract');
+  };
+  const openCreate = () => {
+    if (preparing) stopPreparing.current();
+    // Two pages side by side: the list can be tapped with a document still being written.
+    if (showCreateModal)
+      formGuard.leave(() => {
+        closeForm();
+        startPicking();
+      });
+    else startPicking();
   };
 
   const kindTitle = (type: DocForm['type']) => (type === 'rider' ? t('Technical rider') : t('Performance agreement'));
@@ -455,10 +471,22 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
   /** A document typed and left: it opens as it was, over what it was typed on. */
   const pickDraft = (slot: string) => {
-    const draft = readFormDraft<DocDraft>(draftKeyFor(slot));
-    if (!draft) return;
+    const key = draftKeyFor(slot);
+    const olderKey = olderDraftKeyFor(slot);
+    let draft = readFormDraft<DocDraft>(key);
+    if (!draft) {
+      // Only one put aside is left: it takes its place back, and the one behind it waits there instead.
+      const older = readFormDraft<DocDraft>(olderKey);
+      if (!older || !key) return;
+      const { behind = null, ...value } = older.value;
+      clearFormDraft(olderKey);
+      writeFormDraft(key, value, older.savedAt);
+      if (behind) writeFormDraft(olderKey, behind.value, behind.savedAt);
+      draft = { value, savedAt: older.savedAt };
+    }
     setPickedId(slot);
     resetForm();
+    setQuoteTerms(draft.value.terms ?? null);
     const base = { ...EMPTY_FORM, ...(draft.value.base ?? {}) };
     setGigFilled({ eventName: base.eventName, eventDate: base.eventDate, clientName: base.clientName, clientEmail: base.clientEmail, title: base.title });
     setWriting(!draft.value.notes?.trim());
@@ -467,6 +495,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   const openEdit = (contract: Contract) => {
     setMenuOpenId(null);
+    setPicking(null);
     setViewingId(null);
     resetForm();
     editDocument(contract);
@@ -490,6 +519,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   useEffect(() => {
     if (!prefill) return;
     let alive = true;
+    setPicking(null);
     const open = (terms: QuoteTerms | null, text?: string) => {
       const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
       const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: prefill.clientName, clientEmail: prefill.clientEmail, title };
@@ -511,7 +541,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       .then(
         (terms) => () => open(terms[prefill.eventId!] ?? null),
         // Not read: no terms are written for it, the text starts empty ("Use standard terms" is there).
-        () => () => open(null, ''),
+        () => () => {
+          open(null, '');
+          setQuoteUnread(prefill.eventId);
+        },
       )
       .then((go) => {
         if (!alive) return;
@@ -524,6 +557,34 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
+
+  /** The quote's terms, asked again: they go in the text only while nothing is written there. */
+  const written = React.useRef('');
+  written.current = formNotes;
+  const unreadNow = React.useRef<string | null>(null);
+  unreadNow.current = quoteUnread;
+  const rereadQuote = () => {
+    const gig = quoteUnread;
+    if (!gig || rereading) return;
+    setRereading(true);
+    quoteTermsByGig(bandId)
+      .then((all) => {
+        // Another document meanwhile: not its quote.
+        if (unreadNow.current !== gig) return;
+        const terms = all[gig] ?? null;
+        setQuoteUnread(null);
+        setQuoteTerms(terms);
+        if (written.current.trim()) return;
+        const notes = terms?.notes ?? standardTerms('contract', getLocale(), stageUnits);
+        setFormNotes(notes);
+        setFormBase((b) => ({ ...b, notes }));
+        setWriting(false);
+      })
+      .catch(() => {
+        /* still said, with Try again */
+      })
+      .finally(() => setRereading(false));
+  };
 
   /**
    * Picking a band event fills what the document needs from it. 12-20 #162:
@@ -548,15 +609,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   // The gigs to choose from, with the picker or the form. The picker reads their accepted quotes too, and shows
   // none until both are in: a contract never says "standard terms" for a gig whose quote wasn't read.
-  const needGigs = !!picking || showCreateModal;
-  const withQuotes = React.useRef(false);
-  withQuotes.current = !!picking;
+  // 'picker' starts a read of its own: the form's gigs (an open document's) came without their quotes.
+  const gigsFor = picking ? 'picker' : showCreateModal ? 'form' : null;
   useEffect(() => {
-    if (!needGigs) return;
+    if (!gigsFor) return;
     let alive = true;
     setEventsFailed(false);
     setEventsLoaded(false);
-    Promise.all([listLinkableEvents(bandId), withQuotes.current ? quoteTermsByGig(bandId) : Promise.resolve({})]).then(
+    Promise.all([listLinkableEvents(bandId), gigsFor === 'picker' ? quoteTermsByGig(bandId) : Promise.resolve({})]).then(
       ([rows, terms]) => {
         if (!alive) return;
         setLinkableEvents(rows);
@@ -570,7 +630,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return () => {
       alive = false;
     };
-  }, [needGigs, bandId, eventsAttempt]);
+  }, [gigsFor, bandId, eventsAttempt]);
 
   useEffect(() => {
     if (!notice) return;
@@ -613,7 +673,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [refused, setRefused] = useState(false);
   const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
-  const draftValue: DocDraft = { ...formValue, base: formBase };
+  const draftValue: DocDraft = { ...formValue, base: formBase, terms: quoteTerms };
   const formDraft = useFormDraft(draftKey, draftValue, formDirty);
 
   const writeDocument = async () => {
@@ -866,6 +926,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   const handleView = (contract: Contract) => {
     setActionError(null);
+    setPicking(null);
     setViewingId(contract.id);
     setMenuOpenId(null);
   };
@@ -1252,10 +1313,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const { twoPane } = useRailLayout();
   const formRef = React.useRef<HTMLDivElement | null>(null);
   const editTextRef = React.useRef<HTMLButtonElement | null>(null);
+  const docRef = React.useRef<HTMLDivElement | null>(null);
   useFocusTrap(formRef, showCreateModal && !twoPane);
+  usePaneFocus(formRef, showCreateModal && twoPane);
   // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
   const hubShell = useHubShell();
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
+  usePaneFocus(docRef, !!hubShell && !!viewingContract);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
@@ -1498,7 +1562,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         aria-haspopup="menu"
                         aria-controls={menuOpenId === contract.id ? menuId : undefined}
                         disabled={rowBusy}
-                        className={cn('relative z-10 -m-3 p-3', !open && 'text-foreground')}
+                        className={cn('relative z-10 -m-[13px] p-[13px]', !open && 'text-foreground')}
                       >
                         {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
                       </button>
@@ -1613,11 +1677,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the drafts are read again each time the picker opens
     [pickerOpen, picking, linkableEvents, contracts, gigTerms],
   );
-  /** The drafts no gig in the list stands for (no gig, a blank document, a gig that has passed). */
+  /** The drafts no gig in the list opens (no gig, a blank document, a gig that has passed or got its document since). */
   const unfinished = useMemo<UnfinishedDraft[]>(() => {
     const prefix = draftKeyFor('-')?.slice(0, -1);
     if (!pickerOpen || !prefix) return [];
-    const listed = new Set(pickable.map((g) => slotOfGig(picking ?? 'contract', g.id)));
+    const listed = new Set(pickable.filter((g) => !g.has).map((g) => slotOfGig(picking ?? 'contract', g.id)));
     const slots = new Set(
       listFormDraftKeys('contract')
         .filter((k) => k.startsWith(prefix))
@@ -1933,6 +1997,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
               {standard && !editingId && <p className="bw-body-md" data-testid="standard-terms">{t('These are the standard terms: they don’t say your fee. Add it before you send.')}</p>}
 
+              {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} />}
               {editingId ? detailsRow : docText}
               {editingId ? docText : detailsRow}
               </fieldset>
@@ -2074,8 +2139,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-            className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            ref={docRef}
+            tabIndex={-1}
             role="dialog"
             aria-label={viewingContract.title}
             data-testid="doc-detail"

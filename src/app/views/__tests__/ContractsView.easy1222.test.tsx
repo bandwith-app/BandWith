@@ -24,6 +24,11 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
 }));
 vi.mock('@/lib/services/contractStart', () => ({ quoteTermsByGig: h.terms }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+const twoPane = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => ({ ...real.useRailLayout(), ...(twoPane.on ? { twoPane: true } : {}) }) };
+});
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 globalThis.ResizeObserver = class {
   observe() {}
@@ -44,6 +49,7 @@ const TERMS = { fee: '$3,600', deposit: '30% · $1,080', whenWhere: 'Jan 16 · G
 
 beforeEach(() => {
   localStorage.clear();
+  twoPane.on = false;
   h.rows = [doc()];
   h.gigs.mockReset().mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-plain', 'Rooftop Session', { client_name: null, client_email: null }), gig('g-has', 'Year-end Gala')]);
   h.terms.mockReset().mockResolvedValue({ 'g-quoted': TERMS });
@@ -230,5 +236,87 @@ describe('Where a contract stands, in words, and one thing to do next', () => {
     fireEvent.click(await screen.findByText('Wedding agreement'));
     const paper = await screen.findByTestId('contract-paper');
     expect([...paper.querySelectorAll('p')].some((p) => p.textContent === content)).toBe(true);
+  });
+});
+
+describe('After the review', () => {
+  const draftKey = (slot: string, older = false) => `bw:form-draft:v1:contract:me:b-1:${slot}${older ? ':older' : ''}`;
+  const typed = (over: Record<string, unknown>) => ({ type: 'contract', title: 'Festival agreement', eventName: 'Red Hook Block Party', clientName: 'Red Hook Council', clientEmail: '', eventDate: '', validUntil: '', notes: 'Our own text.', eventId: null, ...over });
+  const keep = (slot: string, value: Record<string, unknown>, older = false) => localStorage.setItem(draftKey(slot, older), JSON.stringify({ savedAt: '2026-12-20T15:00:00.000Z', value }));
+
+  it('two pages: with a document being edited, New contract asks to leave it, then reads the quotes for the gigs', async () => {
+    twoPane.on = true;
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByTestId('contract-form');
+    await waitFor(() => expect(h.gigs).toHaveBeenCalled());
+    expect(h.terms).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'New contract' })[0]);
+    const picker = await screen.findByTestId('contract-gig-picker');
+    fireEvent.click(await within(picker).findByRole('button', { name: /Hudson Valley Wedding.*From the quote/ }));
+    await waitFor(() => expect(screen.getByTestId('contract-form').textContent).toContain('the fee is $3,600'));
+    expect(screen.queryByTestId('standard-terms')).toBeNull();
+  });
+
+  it('two pages: the focus goes into the gigs, then the document, and back to New contract', async () => {
+    twoPane.on = true;
+    show();
+    const opener = await screen.findByRole('button', { name: 'New contract' });
+    opener.focus();
+    fireEvent.click(opener);
+    const picker = await screen.findByTestId('contract-gig-picker');
+    await waitFor(() => expect(document.activeElement).toBe(picker));
+    const row = await within(picker).findByRole('button', { name: /Hudson Valley/ });
+    row.focus();
+    fireEvent.click(row);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('contract-form')));
+    fireEvent.click(within(screen.getByTestId('contract-form')).getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Hudson Valley/ })));
+    fireEvent.click(within(screen.getByTestId('contract-gig-picker')).getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('a draft that was put aside opens from Not finished', async () => {
+    keep('nogig', typed({ base: { ...typed({}), clientName: '', notes: '' } }), true);
+    show();
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: /Festival agreement/ }));
+    expect((await screen.findByTestId('contract-paper')).textContent).toContain('Our own text.');
+    expect(localStorage.getItem(draftKey('nogig'))).not.toBeNull();
+  });
+
+  it('a draft started from a quote keeps what the quote agreed', async () => {
+    keep('quote-none', typed({ base: { ...typed({}), clientName: '' }, terms: TERMS }));
+    show();
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: /Festival agreement/ }));
+    expect((await screen.findByTestId('from-quote')).textContent).toContain('$3,600');
+  });
+
+  it('typed for a gig that got its contract since: still under Not finished', async () => {
+    keep('quote-g-has', typed({ title: 'Gala agreement', eventId: 'g-has', base: { ...typed({}), eventId: 'g-has' } }));
+    show();
+    await openPicker();
+    await screen.findByRole('button', { name: /Year-end Gala.*Has a contract/ });
+    expect(within(screen.getByRole('region', { name: 'Not finished' })).getByRole('button', { name: /Gala agreement/ })).toBeTruthy();
+  });
+
+  it('from a gig, its quote not read: said, and Try again brings its money in', async () => {
+    h.terms.mockRejectedValueOnce(new Error('offline'));
+    show({ prefill: { eventId: 'g-quoted', eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: '', eventDate: '2027-01-16' } });
+    const form = await screen.findByTestId('contract-form');
+    expect(await within(form).findByText('Couldn’t load the quote')).toBeTruthy();
+    fireEvent.click(within(form).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(within(form).getByTestId('contract-paper').textContent).toContain('the fee is $3,600'));
+    expect(within(form).queryByText('Couldn’t load the quote')).toBeNull();
+    expect(within(form).getByTestId('from-quote')).toBeTruthy();
+  });
+
+  it('a rider says when it was sent', async () => {
+    h.rows = [doc({ type: 'rider', title: 'Stage rider' })];
+    show();
+    fireEvent.click(await screen.findByText('Stage rider'));
+    expect((await screen.findByTestId('contract-next')).textContent).toBe('Sent Nov 10');
   });
 });

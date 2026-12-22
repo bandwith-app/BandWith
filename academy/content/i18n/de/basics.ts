@@ -1318,7 +1318,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Bühnenmonitor: Song, Tonart, BPM und nächster Song auf Schwarz, unten große Felder Zurück / Weiter." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Angebots-Pult: oben das Angebot, wie der Kunde es liest, unten das Angebotsformular." },
         { type: "p", text: "Fenster, Menüs und die Tastatur öffnen sich auf dem Deck; kurze Meldungen (Toasts) erscheinen auf dem Display. Die Leiste liegt am unteren Rand des Decks." },
-        { type: "p", text: "Formulare behalten ihre Kopfzeile auf dem Display und alle Felder auf dem Deck: **Anmelden**, das Erstellen des Kontos, **Was führt dich her?**, **Vertretungs-Gigs**, die Formulare für Gigs, Proben und Umfragen, **Vertrag erstellen** und der Posteingang. Beim Tippen bleibt das Feld, in dem du schreibst, sichtbar: direkt über der Tastatur oder, wenn die Tastatur das ganze Deck verdeckt, vollständig auf dem Display direkt über dem Falz." },
+        { type: "p", text: "Formulare behalten ihre Kopfzeile auf dem Display und alle Felder auf dem Deck: **Anmelden**, das Erstellen des Kontos, **Was führt dich her?**, **Vertretungs-Gigs**, die Formulare für Gigs, Proben und Umfragen, **Neuer Vertrag** und der Posteingang. Beim Tippen bleibt das Feld, in dem du schreibst, sichtbar: direkt über der Tastatur oder, wenn die Tastatur das ganze Deck verdeckt, vollständig auf dem Display direkt über dem Falz." },
         { type: "p", text: "Die Karte der geführten Tour sitzt auf der unteren Hälfte, nie quer über dem Falz ([[welcome-tour]])." },
         {
           type: "steps",

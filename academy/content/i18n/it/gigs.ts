@@ -684,7 +684,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede tutti i controlli, compresi il contratto e **Acconto pagato**. Toccando una riga si aprono la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Controllalo e tocca **Crea contratto**. Indietro, anche quello del telefono e della barra laterale del doppio schermo, torna al gig." },
+            { role: "admin", text: "Vede tutti i controlli, compresi il contratto e **Acconto pagato**. Toccando una riga si aprono la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Leggilo e tocca **Invia**. Indietro, anche quello del telefono e della barra laterale del doppio schermo, torna al gig." },
             { role: "member", text: "Vede gli stessi controlli senza contratto e acconto, che sono affari della band." },
           ],
         },

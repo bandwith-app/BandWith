@@ -684,7 +684,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht alle Prüfpunkte, auch den Vertrag und **Anzahlung bezahlt**. Ein Tipp auf eine Zeile öffnet Besetzung, Setlist (auch von der Zeile für Texte), Rider oder **Verträge & Docs**. **Noch kein Vertrag** öffnet einen neuen Vertrag, schon für diesen Gig ausgefüllt: Titel, Event, Kunde, E-Mail und Datum. Prüf ihn und tippe auf **Vertrag erstellen**. Zurück, auch das des Handys und das der Leiste am Dual-Screen-Handy, führt zurück zum Gig." },
+            { role: "admin", text: "Sieht alle Prüfpunkte, auch den Vertrag und **Anzahlung bezahlt**. Ein Tipp auf eine Zeile öffnet Besetzung, Setlist (auch von der Zeile für Texte), Rider oder **Verträge & Docs**. **Noch kein Vertrag** öffnet einen neuen Vertrag, schon für diesen Gig ausgefüllt: Titel, Event, Kunde, E-Mail und Datum. Lies ihn und tippe auf **Senden**. Zurück, auch das des Handys und das der Leiste am Dual-Screen-Handy, führt zurück zum Gig." },
             { role: "member", text: "Sieht dieselben Prüfpunkte ohne Vertrag und Anzahlung, denn die sind Sache der Band." },
           ],
         },

@@ -35,7 +35,7 @@ export const statusWords = (c: Contract, today: string, t: T): string => {
     // falls through
     default: {
       const on = day(c.sent_at);
-      const sent = on ? t('Sent {date}', { date: on }) : t('Sent');
+      const sent = on ? t('Sent {date}', { date: on, context: rider ? 'rider' : 'contract' }) : t('Sent');
       return rider ? sent : `${sent} · ${t('not opened yet')}`;
     }
   }
@@ -54,7 +54,8 @@ export const nextStep = (c: Contract, today: string): NextStep => {
 /** Sent, viewed, signed with their dates, and one sentence on what comes next. Contracts only. */
 export const ContractProgress: React.FC<{ contract: Contract; today: string; light: boolean }> = ({ contract: c, today, light }) => {
   const t = useT();
-  if (isRider(c)) return null;
+  // A rider goes out and that's it: when it was sent, in words.
+  if (isRider(c)) return <p className="bw-body-lg pb-2 [overflow-wrap:anywhere]" data-testid="contract-next">{statusWords(c, today, t)}</p>;
   const s = effectiveStatus(c, today);
   const signed = s === 'signed';
   const client = c.client_name?.trim() || t('Client');

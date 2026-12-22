@@ -684,7 +684,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit tous les points, y compris le contrat et **Acompte payé**. Toucher une ligne ouvre le line-up, la setlist (aussi depuis la ligne des paroles), la fiche technique ou **Contrats & docs**. **Pas encore de contrat** ouvre un nouveau contrat déjà rempli pour ce concert : titre, événement, client, e-mail et date. Vérifie-le et touche **Créer un contrat**. Retour, y compris celui du téléphone et celui du rail du double écran, ramène au concert." },
+            { role: "admin", text: "Voit tous les points, y compris le contrat et **Acompte payé**. Toucher une ligne ouvre le line-up, la setlist (aussi depuis la ligne des paroles), la fiche technique ou **Contrats & docs**. **Pas encore de contrat** ouvre un nouveau contrat déjà rempli pour ce concert : titre, événement, client, e-mail et date. Relis-le et touche **Envoyer**. Retour, y compris celui du téléphone et celui du rail du double écran, ramène au concert." },
             { role: "member", text: "Voit les mêmes points sans le contrat ni l’acompte, qui sont l’affaire du groupe." },
           ],
         },

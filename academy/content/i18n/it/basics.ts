@@ -1318,7 +1318,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Spia da palco: brano, tonalità, BPM e brano successivo su sfondo nero, grandi tasti Prev / Next in basso." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Banco preventivi: il preventivo come lo legge il cliente in alto, il modulo del preventivo in basso." },
         { type: "p", text: "Fogli, menu e tastiera si aprono sul Deck; i messaggi brevi (toast) compaiono sul Display. La barra laterale si trova lungo il bordo inferiore del Deck." },
-        { type: "p", text: "I moduli tengono l’intestazione sul Display e tutti i campi sul Deck: **Accedi**, la creazione dell’account, **Cosa ti porta qui?**, **Date da sostituto**, i moduli di gig, prove e sondaggi, **Crea contratto** e le notifiche. Mentre scrivi, il campo in cui sei resta in vista: subito sopra la tastiera oppure, quando la tastiera copre tutto il Deck, intero sul Display appena sopra la piega." },
+        { type: "p", text: "I moduli tengono l’intestazione sul Display e tutti i campi sul Deck: **Accedi**, la creazione dell’account, **Cosa ti porta qui?**, **Date da sostituto**, i moduli di gig, prove e sondaggi, **Nuovo contratto** e le notifiche. Mentre scrivi, il campo in cui sei resta in vista: subito sopra la tastiera oppure, quando la tastiera copre tutto il Deck, intero sul Display appena sopra la piega." },
         { type: "p", text: "La scheda del tour guidato sta nella metà bassa, mai a cavallo della piega ([[welcome-tour]])." },
         {
           type: "steps",

@@ -5,6 +5,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useFocusTrap } from '@/lib/focusTrap';
+import { usePaneFocus } from '@/lib/paneFocus';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
 import { formatContractDate, type LinkableEvent } from '@/lib/services/contracts';
 
@@ -74,6 +75,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
   const { twoPane } = useRailLayout();
   const pageRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(pageRef, !twoPane);
+  usePaneFocus(pageRef, twoPane);
 
   // Once the rows are there: back where the person was.
   const returned = useRef(false);
@@ -156,7 +158,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
 
       <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full flex flex-wrap gap-2">
-          <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} onClick={onNoGig}>
+          <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} data-pick={rider ? 'rider' : 'nogig'} onClick={onNoGig}>
             {t('No gig')}
           </PillButton>
           {!rider && (
@@ -164,7 +166,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
               <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} icon={<ScrollText className="w-4 h-4 shrink-0" />} onClick={onRider}>
                 {t('Rider')}
               </PillButton>
-              <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} icon={<FileText className="w-4 h-4 shrink-0" />} onClick={onBlank}>
+              <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} data-pick="other" icon={<FileText className="w-4 h-4 shrink-0" />} onClick={onBlank}>
                 {t('Blank document')}
               </PillButton>
             </>
