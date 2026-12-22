@@ -17,6 +17,9 @@ vi.mock('@/lib/services/deputies', () => ({
   revokeDeputyLinks: vi.fn(),
   saveDeputy: (...a: unknown[]) => save(...a),
   deleteDeputy: (...a: unknown[]) => del(...a),
+  // No gigs to come: the plain "Delete sub?" (193).
+  listDeputyLiveGigs: async () => ({ data: [], error: null }),
+  emailedRequests: async () => new Set<string>(),
   deputiesUnavailable: () => false,
 }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
@@ -94,7 +97,7 @@ describe('deleting a sub that fails (198)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Nina Park/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
     const confirm = screen.getByRole('dialog', { name: 'Delete sub?' });
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(await within(confirm).findByRole('button', { name: 'Delete' }));
     const alert = await within(confirm).findByRole('alert');
     expect(alert.textContent).toContain('Not deleted. Check your connection and try again.');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));

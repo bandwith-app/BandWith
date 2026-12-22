@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
 import { requireWritten } from '@/lib/saveAction';
+import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
 
 /**
@@ -250,11 +251,78 @@ export async function listCoveredMembers(eventId: string): Promise<string[]> {
   return error ? [] : coveredByDeputies((data || []) as Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]);
 }
 
+/**
+ * 292 (case 196): a sub's request moved to another musician's spot of the same
+ * gig in one step. The server withdraws the old one and opens the new one in
+ * one transaction: when it fails, the first request is still there as it was.
+ */
+export async function moveDeputyRequest(o: { requestId: string; replacesUserId: string; role?: string | null; fee?: number | null }) {
+  const { data, error } = await supabase.rpc('bw_deputy_request_move', {
+    p_request_id: o.requestId,
+    p_replaces_user_id: o.replacesUserId,
+    p_role: o.role ?? null,
+    p_fee: o.fee ?? null,
+  });
+  const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string; status: DeputyRequestStatus } | null;
+  return { data: row, error };
+}
+
+/** A sub's request still live for a gig to come (case 193): what deleting them withdraws. */
+export interface DeputyLiveGig {
+  requestId: string;
+  eventId: string;
+  title: string;
+  date: string | null;
+  status: DeputyRequestStatus;
+}
+
+const isoDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** The gigs still to come a sub is asked or booked for, soonest first. */
+export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: DeputyLiveGig[]; error: unknown }> {
+  try {
+    const { data, error } = await supabase
+      .from('deputy_requests')
+      .select('id, event_id, status, events(title, event_date, is_recurring, recurrence_rule)')
+      .eq('deputy_id', deputyId)
+      .in('status', ['pending', 'maybe', 'available']);
+    if (error) return { data: [], error };
+    const today = isoDay();
+    const rows = ((data || []) as any[])
+      .map((r) => ({
+        requestId: String(r.id),
+        eventId: String(r.event_id),
+        title: String(r.events?.title || t('Gig')),
+        // A gig that repeats counts by its next date, as 292 does.
+        date: nextDayOf(r.events, today) || null,
+        status: r.status as DeputyRequestStatus,
+      }))
+      .filter((g) => !g.date || g.date.slice(0, 10) >= today)
+      .sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')));
+    return { data: rows, error: null };
+  } catch (e) {
+    return { data: [], error: e };
+  }
+}
+
+/** A sub with no account told by message that they're no longer needed (cases 193, 195). */
+export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string }[] }): string {
+  const list = o.gigs.map((g) => `"${g.title}" (${g.dateLabel})`).join(', ');
+  return [
+    t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
+    t("Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!", { gigs: list }),
+  ].join('\n');
+}
+
 export async function cancelDeputyRequest(id: string) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('deputy_requests')
     .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
+  // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
+  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not cancelled', code: 'not_written' } };
   return { error };
 }
 
@@ -463,3 +531,26 @@ export const smsUrl = (phone: string, text: string) =>
   `sms:${phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`;
 export const emailUrl = (email: string, subject: string, text: string) =>
   `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+
+/**
+ * 292 (review of #736, M3): of these withdrawn requests, those whose sub our
+ * email goes to. The server never says why it does not (a limit, a changed
+ * address, stopped). A failed read counts as "not emailed": the admin then
+ * writes to them.
+ */
+export async function emailedRequests(requestIds: string[]): Promise<Set<string>> {
+  if (requestIds.length === 0) return new Set();
+  try {
+    const { data, error } = await supabase.rpc('bw_sub_email_results', { p_request_ids: requestIds });
+    if (error) return new Set();
+    const latest = new Map<string, { at: string; emailed: boolean }>();
+    for (const r of (data ?? []) as { request_id: string; kind: string; emailed: boolean; created_at: string }[]) {
+      if (r.kind !== 'withdrawn' && r.kind !== 'cancelled') continue;
+      const seen = latest.get(r.request_id);
+      if (!seen || r.created_at > seen.at) latest.set(r.request_id, { at: r.created_at, emailed: r.emailed });
+    }
+    return new Set([...latest].filter(([, v]) => v.emailed).map(([id]) => id));
+  } catch {
+    return new Set();
+  }
+}

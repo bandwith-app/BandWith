@@ -31,7 +31,7 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 178 → 292, 270 → 292.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -55,7 +55,11 @@ FROM (VALUES
   -- (233 → 253, soft: 233's lock-then-read lines stay). 270 re-creates 253's: only a sub who
   -- still exists holds a spot (253 → 270, hard: its guard raises without 253); 253's lines stay,
   -- so the marker is 270's own.
-  ('bw_deputy_request_reply', '270', '084, 233, 253', 'WHERE r.id <> v_row.id AND r.status = ''available'' AND r.deputy_id IS NOT NULL'),
+  -- 292 re-creates 270's reply with one more line: the only writer of an answer (responded_at),
+  -- guarded by bw_trg_deputy_answer_guard (270 → 292, hard: 270's lines stay, so the marker is 292's own).
+  ('bw_deputy_request_reply', '292', '084, 233, 253, 270', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
+  -- 292 re-creates 270's delete trigger with one line changed (270 → 292, hard).
+  ('bw_trg_deputy_deleted_free_spots', '292', '270', '292 (re-review M2): a gig that repeats counts by its next date.'),
   -- 270 re-creates 086's cancel push trigger: quiet while a sub is being deleted (one notice
   -- instead). 086 is on main: applied again after 270 it would send one push per request.
   ('bw_trg_deputy_request_cancelled', '270', '086', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
@@ -116,6 +120,9 @@ FROM (VALUES
   -- 300 re-creates 210's venue answer: the same answer again counts after the stage changed
   -- (210 → 300, hard: its guard raises without 210).
   ('bw_rider_answer', '300', '210', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  -- 292 re-creates 178's request open: a sub's yes keeps its fee, part and spot (178 → 292, hard:
+  -- its guard raises without 178's bw_event_deputy_hidden); 178's lines stay, so the marker is 292's own.
+  ('bw_deputy_request_open', '292', '084, 086, 178', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
   -- 263 re-creates 261's currency trigger function: only a missing currency is filled (261 → 263, hard).
   ('bw_trg_event_band_currency', '263', '261', 'NEW.currency := CASE WHEN v_cur ~ ''^[A-Z]{3}$'' THEN v_cur ELSE ''EUR'' END;'),
   -- 267 re-creates 197's suggestion review: a details suggestion handled with '{}' writes no notes

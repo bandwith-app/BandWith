@@ -135,6 +135,8 @@
 -- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
 -- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
 -- re-creates; its two columns and two triggers),
+-- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
+-- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
 -- of bw_copy_song_to_band and its grant to authenticated, and one only the final version has, so
 -- an earlier round of the file reads as not in),
@@ -398,6 +400,28 @@ marker(m, f, txt) AS (VALUES
   ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
   ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
   ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
+  ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
+  ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
+  ('292', 'bw_trg_deputy_withdrawn_email', 'IF NOT (NEW.status = ''cancelled'' AND OLD.status IN (''pending'', ''maybe'', ''available'')) THEN RETURN NULL; END IF;'),
+  ('292', 'bw_sub_email_gate', 'PERFORM pg_advisory_xact_lock(hashtext(''bw_sub_email_outbox''));'),
+  ('292', 'bw_event_next_day', 'THEN coalesce(public.bw_calendar_next_occurrence(p_rule, p_first, p_today), p_first)'),
+  ('292', 'bw_sub_email_gate', 'The gig''s own day decides if it is past, never a date in the payload.'),
+  ('292', 'bw_sub_email_claim', 'IF v_reason <> ''obsolete'' OR v.kind IN (''cancelled'', ''withdrawn'') THEN'),
+  ('292', 'bw_sub_email_gate', 'they heard since that the gig is on (re-review L2, L3).'),
+  ('292', 'bw_sub_email_moot', 'AND (q.status = ''available'' OR (v.kind = ''rehearsal'' AND q.status = ''maybe''))))'),
+  ('292', 'bw_sub_email_unsent', 'Ids only (re-review L1): the sub''s address and phone stay in the notice.'),
+  ('292', 'bw_trg_deputy_withdrawn_email', 'Sent to an address corrected since: they didn''t hear it (re-review L3).'),
+  ('292', 'bw_trg_deputy_deleted_free_spots', '292 (re-review M2): a gig that repeats counts by its next date.'),
+  ('292', 'bw_sub_email_flush', 'DELETE FROM public.sub_email_outbox WHERE greatest(created_at, send_after) < now() - interval ''30 days'';'),
+  ('292', 'bw_sub_email_moot', 'SELECT v.kind NOT IN (''cancelled'', ''withdrawn'') AND ('),
+  ('292', 'bw_sub_email_results', 'AND public.bw_is_band_admin(o.band_id)'),
+  ('292', 'bw_sub_email_stop', 'SET stopped_at = CASE WHEN coalesce(p_stop, true) THEN coalesce(stopped_at, now()) END'),
+  ('292', 'bw_sub_email_text', 'v := regexp_replace(v, ''([^[:space:].])\.(?=[[:alpha:]]{2})'', ''\1. '', ''g'');'),
+  ('292', 'bw_sub_email_withdrawn', 'PERFORM public.bw_sub_email_reserve_gig(v_req.id, ''withdrawn'','),
+  ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
+  ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
+  ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
   ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
   ('285', 'bw_trg_song_updated_by', 'NEW.updated_by := auth.uid();'),
@@ -495,6 +519,7 @@ source(m, pr) AS (VALUES
   ('281', '#720'),
   ('299', '#726'),
   ('300', '#726'),
+  ('292', '#736'),
   ('284', '#725'),
   ('285', '#725')
 ),
@@ -967,6 +992,26 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'event_stage_version' AND tg.tgrelid = to_regclass('public.event_stage'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_unmark' AND tg.tgrelid = to_regclass('public.contracts')),
           'columns event_stage.revision and agreed_reset_at, trigger event_stage_version on event_stage, trigger bw_contracts_rider_version_unmark on contracts, function bw_save_event_stage'),
+  -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
+  -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
+  -- and 178's request open with its line, markers above).
+  ('292', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_left_spots' AND tg.tgrelid = to_regclass('public.band_members'))
+          AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'notifications_select_own' AND pl.polrelid = to_regclass('public.notifications')
+                      AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'sub_not_emailed') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_answer_guard' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND to_regclass('public.sub_email_outbox') IS NOT NULL
+          AND to_regclass('public.sub_email_stops') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'deputy_requests' AND c.column_name = 'answered_email')
+          AND (SELECT count(DISTINCT n) FROM fn WHERE n IN ('bw_sub_email_reserve', 'bw_sub_email_update', 'bw_sub_email_drop', 'bw_sub_email_flush', 'bw_sub_email_claim',
+                 'bw_sub_email_sent', 'bw_sub_email_release', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_stop_state', 'bw_sub_email_text', 'bw_sub_email_unsent',
+                 'bw_sub_email_gate', 'bw_sub_email_reserve_gig', 'bw_sub_email_waiting', 'bw_sub_email_drop_gig', 'bw_sub_email_last_day')) = 17
+          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
   -- 284 (Dec 20 feedback case 55): Copy to my bands, an admin of both bands (the proof is its line, markers above,
   -- and its grant to authenticated).
   ('284', EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'Copy to my bands (case 55)') > 0)

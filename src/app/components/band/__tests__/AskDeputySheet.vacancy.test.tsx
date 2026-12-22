@@ -12,6 +12,7 @@ const listRequests = vi.fn();
 const open = vi.fn();
 const ping = vi.fn();
 const cancelReq = vi.fn();
+const moveReq = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -19,6 +20,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   openDeputyRequest: (...a: unknown[]) => open(...a),
   pingDeputyRequest: (...a: unknown[]) => ping(...a),
   cancelDeputyRequest: (...a: unknown[]) => cancelReq(...a),
+  moveDeputyRequest: (...a: unknown[]) => moveReq(...a),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
   getEventCurrency: async () => ({ data: 'USD', error: null }),
@@ -56,6 +58,7 @@ beforeEach(() => {
   open.mockReset().mockResolvedValue({ data: { id: 'r1', token: 't'.repeat(64), status: 'pending' }, error: null });
   ping.mockReset().mockResolvedValue({ data: 'sent', error: null });
   cancelReq.mockReset().mockResolvedValue({ error: null });
+  moveReq.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'n'.repeat(64), status: 'pending' }, error: null });
   opened.urls.length = 0;
 });
 
@@ -75,8 +78,10 @@ describe('Find a sub for a second spot (final total audit #10)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask for this spot instead' }));
     });
-    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    expect(open.mock.calls[0][0]).toMatchObject({ eventId: 'e1', deputyId: 'd1', replacesUserId: 'm2', role: 'Guitar' });
+    // 292 (case 196): one server call moves it; nothing is cancelled or opened apart.
+    await waitFor(() => expect(moveReq).toHaveBeenCalledTimes(1));
+    expect(moveReq.mock.calls[0][0]).toMatchObject({ requestId: 'r1', replacesUserId: 'm2', role: 'Guitar' });
+    expect(open).not.toHaveBeenCalled();
     // Moved here: the usual buttons are back for this spot.
     await screen.findByRole('button', { name: /in the app/ });
     expect(screen.queryByText('Asked for another musician’s spot on this gig.')).toBeNull();
@@ -101,11 +106,9 @@ describe('Find a sub for a second spot (final total audit #10)', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  // Codex final F1/F4: the request moved here never keeps the other spot's $350 or part.
+  // Codex final F1/F4: the request moved here never keeps the other spot's $350 or part
+  // (292: the server opens a fresh request for this spot with what is sent here).
   it('moving here starts a fresh request: the other spot’s fee and part are not carried over', async () => {
-    const order: string[] = [];
-    cancelReq.mockImplementation(async () => { order.push('cancel'); return { error: null }; });
-    open.mockImplementation(async () => { order.push('open'); return { data: { id: 'r2', token: 'n'.repeat(64), status: 'pending' }, error: null }; });
     const patNoUsual = { ...pat, default_fee: null };
     list.mockResolvedValue({ data: [patNoUsual], error: null });
     listRequests.mockResolvedValue({ data: [request({ fee_offered: 350 })], error: null });
@@ -114,14 +117,14 @@ describe('Find a sub for a second spot (final total audit #10)', () => {
     await act(async () => {
       fireEvent.click(move);
     });
-    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    expect(cancelReq).toHaveBeenCalledWith('r1');
-    expect(order).toEqual(['cancel', 'open']);
-    expect(open.mock.calls[0][0]).toMatchObject({ replacesUserId: 'm2', role: null, fee: null });
+    await waitFor(() => expect(moveReq).toHaveBeenCalledTimes(1));
+    expect(moveReq.mock.calls[0][0]).toMatchObject({ requestId: 'r1', replacesUserId: 'm2', role: null, fee: null });
+    expect(cancelReq).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
   });
 
-  it('the old request cannot be cancelled: nothing is moved', async () => {
-    cancelReq.mockResolvedValue({ error: new Error('offline') });
+  it('the move fails: nothing is moved, the first request stays', async () => {
+    moveReq.mockResolvedValue({ data: null, error: new Error('offline') });
     listRequests.mockResolvedValue({ data: [request({})], error: null });
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={second} />);
     const move = await screen.findByRole('button', { name: 'Ask for this spot instead' });
@@ -129,6 +132,7 @@ describe('Find a sub for a second spot (final total audit #10)', () => {
       fireEvent.click(move);
     });
     expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(cancelReq).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
 });

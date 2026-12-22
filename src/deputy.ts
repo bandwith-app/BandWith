@@ -5,6 +5,7 @@
 // available: address, map and calendar (one-off .ics, Google Calendar,
 // or a subscription that follows changes). If the band changes the gig
 // after the answer, the page shows what changed and asks "Still OK?".
+// With ?stop=<token> instead: the sub's "Stop these emails" page (292).
 
 import { deputyCalendarUrl, googleCalendarUrl } from './lib/deputyCalendar';
 import { addressWithoutCity } from './lib/eventAddress';
@@ -367,6 +368,78 @@ function render() {
   app.append(appCard(v));
 }
 
+// ---------------------------------------------------------------- stop
+// ?stop=<token>, from "Stop these emails" in an email to a sub (292). Opening
+// it changes nothing (mail scanners follow links): only the button does. The
+// page names no address and no band.
+
+const stopToken = params.get('stop')?.toLowerCase() ?? null;
+let demoStopped = false;
+
+interface StopState {
+  found: boolean;
+  stopped: boolean;
+}
+
+/** `stop` absent: read; true / false: stop, or turn back on. */
+async function stopRpc(stop?: boolean): Promise<StopState> {
+  if (import.meta.env.DEV && stopToken === 'demo') {
+    if (stop !== undefined) demoStopped = stop;
+    return { found: true, stopped: demoStopped };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(stopToken ?? '') || !SUPABASE_URL || !PUBLISHABLE_KEY) {
+    return { found: false, stopped: false };
+  }
+  return stop === undefined
+    ? rpc<StopState>('bw_sub_email_stop_state', { p_token: stopToken })
+    : rpc<StopState>('bw_sub_email_stop', { p_token: stopToken, p_stop: stop });
+}
+
+function renderStop(state: StopState | null, error = false, waiting = false) {
+  app.replaceChildren();
+  const card = h('section', { class: 'card' }, h('div', { class: 'kicker' }, 'BandWith'));
+  if (!state) {
+    card.append(
+      h('h2', { style: 'margin-top:12px' }, S.offlineTitle),
+      h('p', {}, S.offlineBody),
+      h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void loadStop() }, S.retry, arrow())),
+    );
+  } else if (!state.found) {
+    card.append(h('h2', { style: 'margin-top:12px' }, S.stopTitle), h('p', {}, S.stopInvalid));
+  } else {
+    const press = async () => {
+      renderStop(state, false, true);
+      try {
+        renderStop(await stopRpc(!state.stopped));
+      } catch {
+        renderStop(state, true);
+      }
+      app.querySelector<HTMLElement>('[data-focus]')?.focus();
+    };
+    card.append(
+      h('h2', { style: 'margin-top:12px', 'data-focus': true, tabindex: '-1' }, S.stopTitle),
+      h('p', {}, state.stopped ? S.stopOffBody : S.stopOnBody),
+      h(
+        'div',
+        { class: 'stack' },
+        h('button', { class: `btn ${state.stopped ? 'light' : ''}`, type: 'button', disabled: waiting, onclick: () => void press() }, state.stopped ? S.stopResume : S.stopButton, arrow()),
+      ),
+    );
+    if (error) card.append(h('p', { class: 'mute', role: 'alert' }, S.error));
+  }
+  app.append(card);
+}
+
+async function loadStop() {
+  document.title = 'BandWith';
+  app.replaceChildren(simpleCard('BandWith', S.loading, '', false));
+  try {
+    renderStop(await stopRpc());
+  } catch {
+    renderStop(null);
+  }
+}
+
 async function load() {
   if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
     render();
@@ -389,4 +462,4 @@ async function load() {
   render();
 }
 
-void load();
+void (stopToken === null ? load() : loadStop());
