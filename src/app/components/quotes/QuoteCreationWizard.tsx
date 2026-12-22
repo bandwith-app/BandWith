@@ -1377,10 +1377,12 @@ const QuoteWizardForm: React.FC<
     [selectedMusicians, externalMusicians]
   );
   // The band's size as the client will read it. Which package a saved quote was sold with isn't kept,
-  // only its size: that stays the quote's own, until a lineup paid by the musician changes.
+  // only its size. It stays while the lineup is as it was; with packages, also after a change when it
+  // was larger than the names (one no larger may be just their number: the names count then).
   const flatPackages = pricingSettings.pricing_mode === 'flat_packages';
   const sizePackage = flatPackages ? pricingSettings.lineup_packages?.find(p => p.id === selectedPackageId) : undefined;
-  const keepsSavedSize = flatPackages || allMusicians.length === (initialData?.musicians?.length ?? 0);
+  const openedNames = initialData?.musicians?.length ?? 0;
+  const keepsSavedSize = allMusicians.length === openedNames || (flatPackages && (initialData?.musicianCount ?? 0) > openedNames);
   const bandSize = quoteBandSize(
     { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (keepsSavedSize ? initialData?.musicianCount : undefined) },
     pricingSettings.core_members_count,

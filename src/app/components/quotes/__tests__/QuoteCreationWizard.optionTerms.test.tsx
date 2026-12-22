@@ -60,9 +60,9 @@ const quote = (options: QuotePackageOption[], more: Record<string, unknown> = {}
 });
 
 /** Edit the client's name, then Back → Save (the editor's save path). */
-const saveEdited = async (options: QuotePackageOption[], more: Record<string, unknown> = {}, edit?: () => void) => {
+const saveEdited = async (options: QuotePackageOption[], more: Record<string, unknown> = {}, edit?: () => void, bandMembers?: unknown[]) => {
   const onCreate = vi.fn();
-  render(<QuoteCreationWizard initialData={quote(options, more) as never} onClose={vi.fn()} onCreate={onCreate} />);
+  render(<QuoteCreationWizard initialData={quote(options, more) as never} bandMembers={bandMembers as never} onClose={vi.fn()} onCreate={onCreate} />);
   await screen.findByText('Editing', undefined, { timeout: 10_000 });
   fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
   if (edit) {
@@ -148,5 +148,30 @@ describe('the band size and the sets saved are the ones the client reads (Dec 22
     const saved = onCreate.mock.calls[0][0] as { musicianCount: number; musicians: unknown[] };
     expect(saved.musicianCount).toBe(size);
     expect(saved.musicians).toHaveLength(names);
+  }, 20_000);
+
+  // Two people taken out while editing.
+  it.each([
+    ['packages, sold as five with four named: still five', 'flat_packages', 5, 4, 5],
+    ['packages now, but the five were the names: the three left', 'flat_packages', 5, 5, 3],
+    ['paid by the musician: the two left', 'per_musician', 5, 4, 2],
+  ])('people taken out: %s', async (_, mode, count, names, size) => {
+    const { DEFAULT_BAND_PRICING } = await import('@/lib/services/pricing');
+    // One object, as the app keeps it: the mocked band is new on every render, so its list is asked again each time.
+    const settings = { ...DEFAULT_BAND_PRICING, pricing_mode: mode };
+    pricing.load = async () => settings;
+    try {
+      const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 2500)], { musicianCount: count, musicians: named(names), baseFee: 2000 }, () => {
+        if (!screen.queryByText('Customize')) fireEvent.click(screen.getByText('Lineup & extra sets'));
+        fireEvent.click(screen.getAllByText('Customize')[0]);
+        for (const who of ['Player 0', 'Player 1']) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(who) }));
+      }, named(6).map((m) => ({ ...m, user_id: m.id })));
+      await waitFor(() => expect(onCreate).toHaveBeenCalled());
+      const saved = onCreate.mock.calls[0][0] as { musicianCount: number; musicians: unknown[] };
+      expect(saved.musicians).toHaveLength(names - 2);
+      expect(saved.musicianCount).toBe(size);
+    } finally {
+      pricing.load = null;
+    }
   }, 20_000);
 });
