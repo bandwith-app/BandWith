@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Vê **Adicionar música** no pé da lista de músicas e **Nova setlist** no pé da lista de setlists. **Opções** (•••), no alto, tem **Importar lista de músicas**. Pode editar, mudar o status e excluir todas as músicas." },
             { role: "member", text: "Lê todas as músicas e setlists. O botão no pé da lista de músicas é **Sugerir uma música**; na lista de setlists não há botão." },
-            { role: "deputy", text: "Um substituto não é membro da banda e não tem Repertório. Os substitutos só veem os shows para os quais foram chamados (veja [[deputy-gigs]])." },
+            { role: "deputy", text: "Um substituto não é membro da banda e não tem Repertório. Os substitutos só veem os shows para os quais foram chamados e, depois de reservados, os ensaios deles (veja [[deputy-gigs]])." },
           ],
         },
         {
@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
             ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet, em uma nova aba no computador.", "Todos"],
-            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos e as notas da banda são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**.", "Admins que também são admin de outra banda"],
+            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos, as notas da banda e quem canta o quê (para os cantores que também estão naquela banda) são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**. **Tentar de novo** nunca cria uma segunda cópia.", "Admins que também são admin de outra banda"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "No editor de acordes sozinho, **Salvar acordes** fica sempre visível. Depois de salvar, ele diz “Acordes salvos” e continua aberto; se não der para salvar, o erro aparece logo acima de **Salvar acordes** com **Tentar de novo**. Sair com alterações não salvas pergunta “Salvar as alterações?”, com **Salvar alterações**, **Descartar** e **Continuar editando**. Se outra pessoa salvou a mesma letra enquanto você editava, o editor avisa e mantém as suas alterações: toque em **Carregar a versão mais recente** para ver as dela (as suas se perdem) ou em **Salvar a minha** para salvar as suas por cima.",
+          text: "No editor de acordes sozinho, **Salvar acordes** fica sempre visível. Depois de salvar, ele diz “Acordes salvos” e continua aberto; se não der para salvar, o erro aparece logo acima de **Salvar acordes** com **Tentar de novo**. Sair com alterações não salvas pergunta “Salvar as alterações?”, com **Salvar**, **Descartar** e **Continuar editando**. Se outra pessoa salvou a mesma letra enquanto você editava, o editor avisa e mantém as suas alterações: toque em **Carregar a versão mais recente** para ver as dela (as suas se perdem) ou em **Salvar a minha** para salvar as suas por cima.",
         },
         {
           type: "roles",
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Opções** (•••) no alto e depois em **Importar lista de músicas**. Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
             "Escolha um arquivo .csv, .tsv ou .txt de até 2 MB.",
-            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada. Se a adição falhar, a prévia continua com as suas marcas, diz que não foi possível importar e oferece **Tentar de novo**.",
+            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada. Se a adição falhar, a prévia continua com as suas marcas, diz que não foi possível importar e oferece **Tentar de novo**. **Tentar de novo** nunca adiciona as mesmas músicas duas vezes.",
             "Mudou de ideia? Toque em **Desfazer** na linha que confirma a importação: ela remove as músicas que você acabou de adicionar.",
           ],
         },
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e depois em **Tocar** na linha da gravação, em **Arquivos**.",
             "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** em **Arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele. Parar volta ao início e o player fica; o X o fecha.",
-            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox ou do Google Drive toca como um arquivo enviado; um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
+            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox toca como um arquivo enviado, e um do Google Drive também nos apps de celular e tablet (não no navegador); um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
             "Para ver a partitura, toque na música e escolha a vista **Arquivo de partitura**: uma foto aparece na página, um PDF mostra o nome com **Abrir a partitura**. **Abrir** na linha da partitura, em **Arquivos**, faz o mesmo. Abre uma partitura enviada ou um link de partitura.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música.",
+          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música. Se a música mudou desde então, a janela avisa e mostra o rascunho, com **Usar meu rascunho** ou **Excluir o rascunho**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "O membro recebe um push com o resultado e o seu motivo.",
-            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual.",
+            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual. Se alguém salvou a música depois que você abriu a sugestão, ao aceitar uma mudança na letra ou nos acordes nada é aceito: **A música mudou nesse meio-tempo** mostra as duas versões. Toque em **Manter a música como está** (a sugestão continua esperando) ou em **Usar a sugestão** (**Usar a sua versão** se você estava aceitando com alterações).",
             "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "No Repertório, toque em **Setlists** e depois em **Nova setlist**. Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
             "Digite um **Nome da setlist \\***, por exemplo Noite de jazz 1º set, e toque em **Criar setlist**.",
             "A nova setlist abre, com a escolha de músicas por cima.",
-            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, toque em **Adicionar músicas**.",
+            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, abra a setlist, toque em **Editar** e depois em **Adicionar músicas**.",
             "Para um segundo set, toque em **Novo set**: o Set 2 é criado e **Adicionar músicas** abre para ele. A partir daí cada set tem o seu próprio **Adicionar músicas ao Set …** embaixo das músicas dele.",
             "Para mover uma música, toque e segure e arraste-a dentro do set dela. Para passá-la a outro set, toque em :move: na linha dela e escolha o set. Toque no X de uma linha para removê-la.",
             "Mude o **Nome da setlist** no alto se quiser.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
+        { type: "p", text: "Para passar tudo, abra a setlist e toque em **Ensaiar a setlist**: as músicas abrem no leitor na ordem da setlist (veja [[read-a-song]]). Qualquer pessoa da banda pode fazer isso." },
         {
           type: "note",
           tone: "tip",
-          text: "Sair do editor com alterações não salvas pergunta “Salvar as alterações da setlist?”, com **Salvar alterações**, **Descartar** e **Continuar editando**.",
+          text: "Sair do editor com alterações não salvas pergunta “Salvar as alterações da setlist?”, com **Salvar**, **Descartar** e **Continuar editando**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita, renomeia e exclui setlists." },
-            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets e a duração, e **Exportar setlist em PDF**. Sem campo de nome, sem Adicionar músicas, sem opções de set, sem Salvar." },
+            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets e a duração, **Ensaiar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar, sem Salvar." },
           ],
         },
         {
@@ -1459,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Um substituto não é membro da banda: sem Repertório, sem setlists e sem o Live. Os shows como substituto mostram a data, os horários, o local, a função e o cachê oferecido." },
+            { role: "deputy", text: "Um substituto não é membro da banda: sem Repertório e sem o Live. Os shows como substituto mostram a data, os horários, o local, a função e o cachê oferecido e, depois de reservado, a setlist do show e as músicas dos ensaios dele." },
           ],
         },
       ],
@@ -1590,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Conduz: começa cada música com **Play**, muda a música atual da banda, reordena a setlist segurando e arrastando uma música, tira músicas por hoje e inicia o clique da banda. Veja [[lead-stage-mode]]." },
             { role: "member", text: "Segue o líder, espia outra música por um momento ou fica por conta própria. Veja [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Sem o Live: os substitutos não têm as setlists da banda." },
+            { role: "deputy", text: "Sem o Live para os substitutos: depois de reservados, eles só leem a setlist desse show e as músicas dos ensaios dele." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "A setlist no Live no dia do show: roteiro, setlist e Anterior / Próximo." },
@@ -2116,7 +2117,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Recebe a mesma pergunta na primeira vez, e também vê quem na banda está pronto: veja [[offline-members-ready]]." },
             { role: "member", text: "Diz sim uma vez; depois as setlists são baixadas sozinhas." },
-            { role: "deputy", text: "Os substitutos não recebem as setlists da banda, então nada é guardado para eles." },
+            { role: "deputy", text: "Nada é guardado para os substitutos: quem está confirmado lê a setlist do show com conexão." },
           ],
         },
         {
@@ -2219,7 +2220,7 @@ const music: AreaText = {
           title: "O que você vê",
           items: [
             "Uma barra no alto conta tudo o que espera neste celular, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · dados em cache** quando não dá para saber. Ela aparece também por cima do Live.",
-            "A barra conta essas mudanças junto com shows e ensaios criados, alterados ou excluídos sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
+            "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do Live e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste celular** e depois **Salvo** quando chega à setlist da banda.",
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",

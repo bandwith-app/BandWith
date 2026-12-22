@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "Eine Vertretung steht nicht im Bandkalender. Ihre Gigs liegen unter **Vertretungs-Gigs**. Siehe [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Ist nichts geplant, zeigt die Liste **Nichts geplant**. Admins bekommen dort die Buttons **Gig**, **Probe** und **Angebot**, Mitglieder **Probe vorschlagen**. Ist ein Filter aktiv, setzt **Alle Termine zeigen** ihn zurück." },
+        { type: "p", text: "Ist nichts geplant, zeigt die Liste **Nichts geplant**. Admins bekommen dort die Buttons **Gig**, **Probe** und **Angebot**, Mitglieder **Probe vorschlagen**. Ist ein Filter aktiv, setzt **Alle Termine zeigen** ihn zurück. Lassen sich die Termine nicht laden und sind auf diesem Gerät keine gespeichert, steht dort **Dein Kalender konnte nicht geladen werden** mit **Erneut versuchen**, damit der Kalender nie einfach leer aussieht." },
       ],
     },
     {
@@ -272,7 +272,7 @@ const gigs: AreaText = {
             "Stehst du in der Besetzung, bist du bestätigt. Alle anderen Musiker sind offen und bekommen eine Einladung, nur mit ihrer eigenen Gage. Siehe [[gig-notifications]].",
             "Du bekommst im Posteingang einen Hinweis, dass der Gig auf die Bestätigung der anderen wartet.",
             "Schlägt das Speichern fehl, bleibt der Assistent mit deinen Eingaben offen, und der Gig wird außerdem in deinen Entwürfen gesichert.",
-            "Ohne Verbindung wird der Gig auf dem Gerät gespeichert: **Offline gespeichert • Wird bei Verbindung synchronisiert**.",
+            "Ohne Verbindung wird der Gig auf dem Gerät gespeichert: **Offline gespeichert · Wird bei Verbindung synchronisiert**.",
           ],
         },
         { type: "note", tone: "tip", text: "Schließt du den Assistenten, nachdem du etwas eingegeben hast, fragt er **Diesen Gig als Entwurf speichern?**. Siehe [[gig-drafts]]." },
@@ -342,7 +342,7 @@ const gigs: AreaText = {
           title: "Zeiten",
           items: [
             "**Beginn** und **Ende** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
-            "Auf seiner eigenen Seite bleibt ein Gig anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet. Die Liste im Kalender und das Archiv vergangener Termine richten sich nach dem Datum: Dort wandert der Gig in die Vergangenheit, wenn sein Tag vorbei ist.",
+            "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Das Archiv vergangener Termine richtet sich nach dem Datum.",
             "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **LOAD-IN** und **SOUNDCHECK**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
           ],
         },
@@ -418,7 +418,7 @@ const gigs: AreaText = {
           title: "Einen Entwurf speichern",
           items: [
             "Schließ den Gig-Assistenten mit dem X (**Gig-Assistent schließen**), **Abbrechen** oder Zurück, nachdem du etwas eingegeben hast.",
-            "Tippe bei **Diesen Gig als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, **Weiter bearbeiten** führt zurück.",
+            "Tippe bei **Diesen Gig als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, :x: (**Weiter bearbeiten**) führt zurück.",
           ],
         },
         {
@@ -438,6 +438,7 @@ const gigs: AreaText = {
           items: [
             "Entwürfe liegen auf dem Gerät (sie funktionieren offline) und werden mit deinen anderen Geräten synchronisiert.",
             "Ein Entwurf ohne Datum steht nur unter **Entwürfe** auf Start.",
+            "Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf: Schließt sich die App oder lädt die Seite neu, findest du ihn unter **Entwürfe**.",
             "Schlägt das Speichern fehl, wird der Gig automatisch als Entwurf gesichert. Sobald der Gig erstellt ist, wird sein Entwurf entfernt.",
             "Öffnest du einen Entwurf erneut und wählst im Verlassen-Fenster **Entwurf löschen**, verschwindet er auch aus den Entwürfen.",
           ],
@@ -459,7 +460,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig. Admins ändern ihn direkt auf seiner Seite: **Optionen** (der …-Button oben), der Stift neben der Location, die Zeit-Kacheln und **ÄNDERN** neben einem Bereich.",
             "Ein Fenster öffnet sich nur mit diesem Teil, zum Beispiel **Titel, Datum & Zeiten**, **Location & Adresse** oder **Besetzung**.",
-            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
+            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
             "Die Setlist hat ihren eigenen Editor: Tippe neben **SETLIST** auf **ÄNDERN**. Er hat ein eigenes **Speichern** (siehe [[edit-a-gig-setlist]]).",
           ],
         },
@@ -469,7 +470,7 @@ const gigs: AreaText = {
           items: [
             "**Titel, Datum & Zeiten** (**Optionen** › **Titel, Datum und Zeiten bearbeiten** oder eine Zeit-Kachel): Titel, Eventtyp, Datum, Beginn und Ende, Load-in und Soundcheck.",
             "**Location & Adresse** (der Stift neben der Location, oder die Location, wenn dort **Offen** steht): Name der Location, Adresse, Stadt und **Ort**.",
-            "**Besetzung** (**ÄNDERN** neben **BESETZUNG**, oder **MUSIKER HINZUFÜGEN**): eine **Besetzungsvorlage** oder wer spielt, und die Gagen. Der Stift auf der Gagen-Karte (**Gage bearbeiten**): die Gagen, **Gage noch offen** und der Band-Zuschlag.",
+            "**Besetzung** (**ÄNDERN** neben **BESETZUNG**, oder **MUSIKER HINZUFÜGEN**): eine **Besetzungsvorlage** oder wer spielt, und die Gagen. Der Stift auf der Gagen-Karte (**Gage bearbeiten**): die Gagen, **Gage noch offen** und der Band-Zuschlag. Einen Musiker hinzuzufügen oder herauszunehmen lässt die Gage des Gigs, wie sie ist, und ändert nur den Anteil der Band; was der Kunde zahlt, änderst du mit **Gage bearbeiten**.",
             "**AUFGABEN** und **KUNDE & NOTIZEN**: **ÄNDERN**, um Aufgaben hinzuzufügen, umzubenennen oder zu löschen (oder **To-do-Liste laden**), und um Kunde, Gäste, Dauer, Dresscode, Telefon und E-Mail des Kunden und **Notizen für die Band** zu ändern.",
           ],
         },
@@ -625,7 +626,7 @@ const gigs: AreaText = {
             "**SETLIST** mit der Zahl der Songs. Siehe [[gig-setlist]].",
             "**AUFGABEN** mit **{done} von {total} erledigt**: Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**KUNDE & NOTIZEN** (Admins) oder **NOTIZEN**: Tippe darauf für **Logistik & Notizen** (Location, Adresse kopieren, Kundenkontakte, Dresscode, Ort, Gäste und Notizen). Mitglieder haben **DETAILS** neben dem Titel; Admins haben **ÄNDERN**, das Kunde, Gäste, Dauer, Dresscode, Telefon und E-Mail des Kunden und Notizen ändert.",
-            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
+            "Die Aktionen. Unten: **EVENT-CHAT**. In **Optionen** (…): Admins haben **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender hinzufügen**, **Zurück zum Angebot** (nicht bei einem vergangenen Gig), **Gig absagen** (bei einem abgesagten Gig **Gig wieder ansetzen**) und **Diesen Gig löschen** und ändern alles andere im jeweiligen Bereich ([[edit-a-gig]]); Mitglieder haben **Zum Kalender hinzufügen** und **Aus diesem Gig aussteigen**. Siehe [[event-and-rehearsal-chats]].",
           ],
         },
         {
@@ -702,7 +703,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "shot", id: "gig-setlist-preview", caption: "Der Bereich SETLIST eines Gigs: eine schreibgeschützte Vorschau der ersten Songs, mit ÄNDERN für Admins." },
-        { type: "p", text: "Beim Speichern bekommt die Besetzung eine Mitteilung mit dem, was sich geändert hat, etwa „2 Songs verschoben, 1 hinzugefügt“. Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App **Änderungen an der Setlist speichern?**." },
+        { type: "p", text: "Beim Speichern bekommt die Besetzung eine Mitteilung mit dem, was sich geändert hat, etwa „2 Songs verschoben, 1 hinzugefügt“. Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App **Änderungen an der Setlist speichern?**. Hat jemand anderes die Setlist geändert, während du sie bearbeitet hast, wird nichts überschrieben: Die App sagt es, und deine Änderungen bleiben auf dem Bildschirm." },
         {
           type: "list",
           title: "Was der Abschnitt zeigt",
@@ -1178,6 +1179,7 @@ const gigs: AreaText = {
             "Die Antwort bleibt auf der Seite der Location, mit Name, Funktion und Tag.",
             "Die Location kann bis zum Tag nach dem Gig auf **Antwort ändern** tippen. Danach sind Antworten geschlossen.",
             "Teilst du eine neue Version des Riders, fragt die Seite erneut und sagt der Location, dass sich der Rider seit ihrer Antwort geändert hat.",
+            "Aktualisiert die Band den Rider, während die Location antwortet, zeigt die Seite die neue Version und bittet, die Antwort noch einmal zu senden. Was schon eingegeben war, bleibt.",
           ],
         },
         {
@@ -1291,6 +1293,7 @@ const gigs: AreaText = {
             "Das Fenster listet die Ausgaben des Gigs mit ihrer Summe, jede mit Art und Betrag; Fahrtkosten zeigen Strecke und Satz, etwa 120 mi × 0.76.",
             "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau.",
             "Sind die Kosten höher als das, was übrig ist, steht in der Zeile **Bandkasse · Verlust**.",
+            "Um eine zu ändern, tippe sie an: **Ausgabe bearbeiten** öffnet sich.",
             "Um eine zu entfernen, tippe auf das × daneben und bestätige **Diese Ausgabe löschen?**.",
           ],
         },
@@ -1436,7 +1439,7 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],
@@ -1625,13 +1628,13 @@ const gigs: AreaText = {
           type: "list",
           title: "Im privaten Gig",
           items: [
-            "Pinker Kopfbereich mit **PRIVAT** und **NUR DU** sowie die Kacheln **TREFFEN**, **START** und **ENDE**.",
+            "Pinker Kopfbereich mit **PRIVAT** und **NUR DU** sowie die Kacheln **START** und **ENDE**. Fehlt der Ort noch, öffnet **Ort hinzufügen** das Formular.",
             "Liegt ein Gig oder eine Probe einer Band am selben Datum, erscheint **TERMINKONFLIKT**. Tippe auf **ADMIN VON {band} BENACHRICHTIGEN**, um die Admins dieser Band zu warnen; danach steht dort **ADMIN BENACHRICHTIGT**.",
             "**EINNAHMEN**: **Meine Gage** und ein Schalter **Bezahlt**. Die Gage bleibt beim Gig: Im Archiv vergangener Termine zählt sie zu **{year} erhalten**, sobald **Bezahlt** an ist, sonst zu **Noch offen**.",
             "**Optionen** (…): **Ändern**, **Zum Kalender hinzufügen** und **Diesen Gig löschen** (dann **Ja, löschen**).",
           ],
         },
-        { type: "p", text: "Private Gigs haben keine Besetzung, Setlist, keinen Rider und keinen Chat. Willst du ihn mit Bandkollegen spielen, bietet das Formular **Erstelle eine kostenlose Band** an." },
+        { type: "p", text: "Private Gigs haben keine Besetzung, Setlist, keinen Rider und keinen Chat. Willst du ihn mit Bandkollegen spielen, bietet das Formular **Erstelle eine kostenlose Band** an. Schließt du das Formular, nachdem du etwas eingegeben hast, fragt es **Als Entwurf speichern?**: Der Entwurf bleibt auf diesem Gerät, und das Formular öffnet sich beim nächsten Mal damit." },
       ],
     },
     {
@@ -1661,7 +1664,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Ein Gig, der in einer anderen Währung als der der Band gespeichert ist, wird nie zu diesen Zahlen addiert: Eine Zeile darunter zeigt, was in jeder anderen Währung eingegangen und noch offen ist." },
-        { type: "p", text: "Im Kalender und in diesem Archiv wird ein Gig zu einem vergangenen, wenn sein Tag vorbei ist. Eine Show, die nach Mitternacht endet, bleibt auf ihrer eigenen Seite als anstehend offen, bis sie wirklich endet." },
+        { type: "p", text: "Ein Gig wird zu einem vergangenen, wenn sein Tag vorbei ist. Dieses Archiv richtet sich nach dem Datum: Eine Show, die nach Mitternacht endet, bleibt auf Start, in der Liste im Kalender und auf ihrer eigenen Seite anstehend, bis sie wirklich endet." },
       ],
     },
     {
@@ -1676,7 +1679,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "Die Karte **Als Nächstes** zeigt den nächsten Gig oder die nächste Probe: Datum und Zeiten, den Ort und den Load-in. Bei einem Gig sehen Admins auch, wer dabei ist, und **Bereit {done}/{total}**; Mitglieder sehen **Deine Gage {amount}** und **Treffpunkt {time}**.",
+            "Die Karte **Als Nächstes** zeigt den nächsten Gig oder die nächste Probe: Datum und Zeiten, den Ort und den Load-in. Bei einem Gig sehen Admins auch, wer dabei ist, und **Bereit {done}/{total}**; Mitglieder sehen **Deine Gage {amount}** und **Treffpunkt {time}**. Eine Show über Mitternacht bleibt hier, mit **Bis {time}**, bis sie endet.",
             "Am Tag des Gigs ist der große Button der Karte **Live**, der den Gig direkt in Live öffnet. An anderen Tagen öffnet **Öffnen** den Gig, ebenso ein Tipp irgendwo sonst auf die Karte.",
             "**Du bist dran** listet **Offene Auszahlungen** für Admins oder **Dir stehen {amount} zu** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
             "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
@@ -1707,9 +1710,9 @@ const gigs: AreaText = {
             ["Ein Gig wird erstellt", "Jeder Musiker in der Besetzung", "Eine Gig-Einladung mit Datum, Uhrzeit, Location und der eigenen Gage oder „Gage: noch offen“. Push."],
             ["Ein Gig wird erstellt", "Der Admin, der ihn erstellt hat", "Der Gig wartet darauf, dass {count} Mitglieder bestätigen. Posteingang."],
             ["Beim Bearbeiten wird ein Musiker hinzugefügt", "Dieser Musiker", "Eine Gig-Einladung. Push."],
-            ["Ein Musiker sagt zu", "Wer den Gig erstellt hat", "Gig von diesem Musiker bestätigt."],
-            ["Ein Musiker lehnt eine Einladung ab, die er nie angenommen hat", "Alle aktiven Admins der Band und wer den Gig erstellt hat", "**Abgelehnt**: Er kann nicht, mit Datum und seiner Notiz."],
-            ["Ein Musiker, der Dabei gewählt hatte, steigt aus", "Alle aktiven Admins der Band und wer den Gig erstellt hat", "Er ist ausgestiegen; Ersatz wird gebraucht. Push."],
+            ["Ein Musiker sagt zu", "Alle aktiven Admins der Band", "Gig von diesem Musiker bestätigt."],
+            ["Ein Musiker lehnt eine Einladung ab, die er nie angenommen hat", "Alle aktiven Admins der Band", "**Abgelehnt**: Er kann nicht, mit Datum und seiner Notiz."],
+            ["Ein Musiker, der Dabei gewählt hatte, steigt aus", "Alle aktiven Admins der Band", "Er ist ausgestiegen; Ersatz wird gebraucht. Push."],
             ["Das Datum ändert sich", "Wer in der Besetzung zugesagt oder vielleicht gesagt hat (nicht du)", "„Neuer Termin“: Bist du noch dabei? Die Antwort steht wieder auf „keine Antwort“. Push."],
             ["Nur der Beginn verschiebt sich, am selben Tag", "Wer in der Besetzung zugesagt oder vielleicht gesagt hat (nicht du)", "„Neue Uhrzeit: Rooftop Session“, mit „War 20:00 · jetzt 21:00“. Die Frage nennt die alte Uhrzeit: Bist du noch dabei? Die Antwort steht wieder auf „keine Antwort“. Push."],
             ["Datum oder Beginn ändern sich", "Wer abgesagt hat", "Der neue Termin, und der Band Bescheid zu sagen, wenn er jetzt passt. Push."],
@@ -1729,7 +1732,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Gagen in Mitteilungen sind immer die eigenen des Empfängers. Entwürfe benachrichtigen nie jemanden." },
-        { type: "p", text: "Welche Mitteilungen dich erreichen, legst du fest wie in [[notifications-inbox]] beschrieben." },
+        { type: "p", text: "Welche Mitteilungen dich erreichen, legst du fest wie in [[notifications-inbox]] beschrieben. Öffnest du eine zu einem Gig, aus dem dich ein Admin genommen hat, steht dort **Du bist nicht mehr bei diesem Gig dabei**." },
       ],
     },
     {
@@ -1754,9 +1757,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Einen Gig offline zu erstellen oder zu bearbeiten speichert ihn auf dem Gerät mit **Offline gespeichert • Wird bei Verbindung synchronisiert**. Seine Karte zeigt **Sync**, bis er den Server erreicht, zusammen mit Setlist, Aufgaben, Besetzung und Rider.",
+            "Einen Gig offline zu erstellen oder zu bearbeiten speichert ihn auf dem Gerät mit **Offline gespeichert · Wird bei Verbindung synchronisiert**. Seine Karte zeigt **Sync**, bis er den Server erreicht, zusammen mit Setlist, Aufgaben, Besetzung und Rider.",
             "Gig-Entwürfe liegen auf dem Gerät und funktionieren offline.",
             "Die Setlist eines Gigs, den du schon einmal geöffnet hast, bleibt auf dem Handy, damit Live auch in einer Location ohne Empfang funktioniert.",
+            "Hat inzwischen jemand anderes die Gagen oder die Setlist des Gigs geändert, überschreibt deine Offline-Änderung sie nicht. Du findest sie unter **Einstellungen & Konto** › **Offline & live**.",
             "Einen Gig zu löschen braucht eine Verbindung.",
           ],
         },
@@ -1789,7 +1793,7 @@ const gigs: AreaText = {
     { q: "Warum kann ich keinen Gig erstellen?", a: "Nur Band-Admins erstellen Gigs. Als Mitglied kannst du über **Erstellen** einen privaten Gig eintragen oder eine Probe vorschlagen.", roles: ["member"] },
     { q: "Sehen Mitglieder, was die Band bekommt?", a: "Nein. Mitglieder sehen nur ihre eigene Gage. Band-Gage, Kunde, Anzahlung und die Gagen anderer Musiker erreichen ihre App nie.", roles: ["admin", "member"] },
     { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Du hast abgesagt oder bist ausgestiegen, ein Admin hat dich aus der Besetzung genommen, oder der Gig wurde gelöscht. Auch ein Gig, der wieder zum Angebot wurde, verschwindet aus den Kalendern der Mitglieder.", roles: ["member"] },
-    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Auf der eigenen Seite des Gigs nicht: Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt dort anstehend, bis die Show endet. Die Liste im Kalender und das Archiv richten sich nach dem Datum." },
+    { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt auf Start, in der Liste im Kalender und auf seiner eigenen Seite anstehend, bis die Show endet. Nur das Archiv vergangener Termine richtet sich nach dem Datum." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Schalte im Assistenten **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen legst du später mit dem Stift auf der Gagen-Karte fest (**Gage bearbeiten**).", roles: ["admin"] },
     { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben über **To-do-Liste laden**.", roles: ["admin"] },
     { q: "Wie sage ich einen Gig ab?", a: "Öffne den Gig, tippe auf **Optionen** und dann auf **Gig absagen**. Die Besetzung wird informiert, und der Gig behält Geld und Notizen; **Rückgängig** oder **Gig wieder ansetzen** setzt ihn wieder an. **Diesen Gig löschen** entfernt ihn dagegen mit allem. Geht er zurück in die Verhandlung, nutze **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },

@@ -245,15 +245,15 @@ export const plansArticles: Article[] = [
   {
     id: "founding-band",
     title: "Founding bands",
-    summary: "Bands that played or rehearsed during the beta get Pro for a while and keep a lower price.",
+    summary: "Bands that planned a rehearsal or a gig before the plans started get Pro for a while and keep a lower price.",
     roles: ["admin"],
     kind: "reference",
-    keywords: ["founding", "founder", "beta", "early", "discount", "founding price"],
+    keywords: ["founding", "founder", "early", "discount", "founding price"],
     related: ["plans-overview", "choose-a-plan"],
     body: [
       {
         type: "p",
-        text: "A band that created at least one rehearsal or gig during the beta is a founding band. When the plans start it is on Pro for free for a few months, and its admins see the **Founding band** card in **Plan** with the end date.",
+        text: "A band that created at least one rehearsal or gig before the plans started is a founding band. From the day they start it is on Pro for free for a few months, and its admins see the **Founding band** card in **Plan** with the end date.",
       },
       {
         type: "list",

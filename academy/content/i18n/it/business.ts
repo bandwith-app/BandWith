@@ -73,7 +73,7 @@ const business: AreaText = {
           type: "table",
           head: ["Voce", "Dove la imposti nel preventivo"],
           rows: [
-            ["Base della formazione", "Passo 1, **Pacchetto formazione**. Con i pacchetti fissi scegli **Solo**, **Duo**, **Trio**, **Band al completo** o uno dei tuoi pacchetti. Con il prezzo a musicista, tocca **Modifica** per aggiungere o togliere musicisti e scrivi ogni **Compenso di {name}**."],
+            ["Base della formazione", "Passo 1, **Pacchetto formazione**. Con i pacchetti fissi scegli **Solo**, **Duo**, **Trio**, **Band al completo** o uno dei tuoi pacchetti. Con il prezzo a musicista, tocca **Modifica** per aggiungere o togliere musicisti e scrivi ogni **Compenso di {name}**. Un prezzo scritto da te resta anche se cambi la formazione: una riga dice quanto fa con la nuova formazione, e **Ricalcola** usa quel prezzo."],
             ["Compenso base manuale", "Pannello **Fatturazione, sconti, IVA e acconto**, campo **Compenso base manuale**: sostituisce la base della formazione calcolata."],
             ["Set extra e aggiunte", "Etichette del passo 1 prese dal tuo catalogo. Le voci a persona seguono il numero di musicisti; quelle a km seguono la distanza del viaggio."],
             ["Voci personalizzate", "Passo 1, **Richiesta personalizzata** sotto **Set extra e aggiunte**: scrivi **Nome della richiesta**, **Prezzo** e **Quantità** e tocca **Aggiungi**; tocca la nuova etichetta per cambiarla o **Rimuovi**. Oppure nel pannello **Produzione e viaggio**, **Set scelti e voci personalizzate**: tocca **Aggiungi voce**. La nuova riga parte vuota, senza nome e con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Controlla che il preventivo abbia un’**Email del cliente** (altrimenti modifica il preventivo).",
             "Apri la schermata di condivisione e scegli la **Lingua del cliente**.",
-            "Sotto **Invia al cliente**, tocca **Email** (“A {email}, con il PDF”).",
+            "Nella schermata di invio (**Invia a {name}**), tocca **Email** (“A {email}, con il PDF”).",
           ],
         },
         {
@@ -441,7 +441,7 @@ const business: AreaText = {
             "Sotto **Il cliente ha risposto al telefono o di persona?**, tocca **Accettato** o **Rifiutato**.",
           ],
         },
-        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig. Ogni passaggio dice il suo esito: “Preventivo accettato. Il gig è confermato.” solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra **Gig: Non ancora confermato** con **Riprova**. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. Tu non ricevi notifiche, perché l’hai fatto tu; gli altri admin ricevono **Preventivo accettato** e, quando il gig è confermato, la sua formazione riceve **Gig confermato** e gli altri membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente): un avviso a testa. Toccato quello sbagliato? Il messaggio ha **Annulla**, e anche il preventivo finché mostra quella risposta. Un preventivo con risposta non si modifica: “Per cambiarlo, annulla o fanne una copia.” **Fai una copia** apre un nuovo preventivo con gli stessi dati." },
+        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig. Ogni passaggio dice il suo esito: “Preventivo accettato. Il gig è confermato.” solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra **Gig: Non ancora confermato** con **Riprova**. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. Tu non ricevi notifiche, perché l’hai fatto tu; gli altri admin ricevono **Preventivo accettato** e, quando il gig è confermato, la sua formazione riceve **Gig confermato** e gli altri membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente): un avviso a testa. Toccato quello sbagliato? Il messaggio ha **Annulla**, e anche il preventivo, per 10 minuti, finché non esci dai Preventivi. Un preventivo con risposta non si modifica: “Per cambiarlo, annulla o fanne una copia.” **Fai una copia** apre un nuovo preventivo con gli stessi dati." },
         { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla, e **Annulla** nel messaggio che segue lo riporta a bozza." },
       ],
     },
@@ -621,12 +621,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplicare",
-          items: ["Apri il preventivo e tocca **Duplica** in fondo. La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data e locale** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
+          items: ["Apri il preventivo e tocca **Duplica** in fondo (su un preventivo accettato o rifiutato, **Fai una copia**). La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data e locale** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
         },
         {
           type: "steps",
           title: "Eliminare",
-          items: ["Apri il preventivo, tocca **Elimina questo preventivo** e conferma “Eliminare {label}? Non si può annullare.”"],
+          items: ["Apri il preventivo e tocca **Elimina questo preventivo**. La domanda dice cosa se ne va con lui: tocca **Elimina preventivo** per confermare."],
         },
         { type: "note", tone: "warning", text: "Eliminare un preventivo non si può annullare. Il suo link per il cliente smette di funzionare e anche la sua data provvisoria esce dal calendario. Un gig già confermato a partire da quel preventivo resta." },
       ],
@@ -825,7 +825,7 @@ const business: AreaText = {
     {
       id: "contract-statuses",
       title: "Gli stati di contratti e rider",
-      summary: "Bozza, Inviato, Firmato e Scaduto.",
+      summary: "Bozza, Inviato, Visualizzato, Firmato e Scaduto.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["stato del contratto", "contratto scaduto", "in attesa", "firmato"],
@@ -837,6 +837,7 @@ const business: AreaText = {
           rows: [
             ["**Bozza**", "Creato, non ancora inviato."],
             ["**Inviato**", "Condiviso con il cliente."],
+            ["**Visualizzato**", "Il cliente ha aperto il link del contratto. Solo per i contratti: un rider resta su **Inviato**."],
             ["**Firmato**", "Hai toccato **Segna come firmato**. Definitivo: si può vedere, scaricare o eliminare, non modificare."],
             ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato."],
           ],
@@ -892,7 +893,7 @@ const business: AreaText = {
             "Tocca **Aggiungi entrata** o **Aggiungi spesa**.",
           ],
         },
-        { type: "p", text: "I totali e **Attività recenti** si aggiornano subito. Ogni entrata che aggiungi manda agli admin della band una notifica “Pagamento ricevuto”. I musicisti di quel gig vedono “Il cliente ha pagato” il gig, con **Apri il gig**: il loro compenso lo salda comunque l’admin." },
+        { type: "p", text: "I totali e **Attività recenti** si aggiornano subito. Ogni entrata che aggiungi manda agli admin della band una notifica “Pagamento ricevuto”. I musicisti di quel gig vedono “Il cliente ha pagato” il gig, con **Apri il gig**: il loro compenso lo salda comunque l’admin. C’è un errore in un movimento? Toccalo in **Attività recenti** per aprire **Modifica movimento** e correggerlo. Lì **Elimina** chiede prima conferma." },
       ],
     },
     {
@@ -916,7 +917,7 @@ const business: AreaText = {
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Il foglio Compensi e pagamenti: il compenso della band, i pagamenti da fare e Paga per ogni musicista ancora da pagare." },
-        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma." },
+        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma. Nelle Statistiche, **Segna tutti come inviati** mostra prima chi riceve cosa e chiede come e quando: **Conferma e avvisali** lo registra, e il messaggio che segue ha **Annulla**." },
         {
           type: "roles",
           rows: [
@@ -1005,7 +1006,7 @@ const business: AreaText = {
           items: [
             "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
             "**PAGATO**, **DA RICEVERE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON CONFERMATO** finché un pagamento aspetta la tua conferma.",
-            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica.",
+            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica. Hai toccato **Ricevuto** per sbaglio? Il messaggio che segue ha **Annulla**.",
             "**COME VENGO PAGATO**: il metodo e il recapito che gli admin vedono quando ti pagano. Tocca **Aggiungi** (o **Cambia**) per impostarlo.",
             "Le due etichette in alto passano da quest’anno all’anno scorso.",
           ],
@@ -1305,6 +1306,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Anche un’attività rimasta nel campo quando salvi viene salvata. Per cambiare una lista, tocca **⋯** > **Modifica** (oppure aprila e tocca **Modifica**): tocca il testo di un’attività per correggerlo, tieni premuta un’attività e trascinala per cambiare l’ordine (oppure seleziona la sua maniglia e usa le frecce), poi **Salva modifiche**. **⋯** > **Duplica** la copia." },
         { type: "note", tone: "warning", text: "**Elimina** cancella la lista per tutta la band. “Gli eventi già creati mantengono le loro attività.”" },
+        { type: "p", text: "Chiudere una lista con modifiche non salvate chiede prima: **Salvare questa lista?** se è nuova, **Salvare le modifiche?** se la stai modificando." },
       ],
     },
     {

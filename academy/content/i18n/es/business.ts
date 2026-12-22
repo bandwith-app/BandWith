@@ -72,7 +72,7 @@ const business: AreaText = {
           type: "table",
           head: ["Línea", "Dónde se fija en el presupuesto"],
           rows: [
-            ["Base de la formación", "Paso 1, **Paquete de formación**. Con paquetes fijos eliges **Solo**, **Dúo**, **Trío**, **Banda completa** o uno de tus paquetes. Con precio por músico, toca **Ajustar** para añadir o quitar músicos y escribe cada **Caché de {name}**."],
+            ["Base de la formación", "Paso 1, **Paquete de formación**. Con paquetes fijos eliges **Solo**, **Dúo**, **Trío**, **Banda completa** o uno de tus paquetes. Con precio por músico, toca **Ajustar** para añadir o quitar músicos y escribe cada **Caché de {name}**. Un precio que escribiste tú se mantiene al cambiar la formación: una línea dice cuánto sale la nueva, y **Recalcular** usa ese precio."],
             ["Caché base manual", "Apartado **Facturación, descuentos, IVA y anticipo**, campo **Caché base manual**: sustituye la base calculada de la formación."],
             ["Sets extra y extras", "Los botones del paso 1, de tu catálogo. Los conceptos por persona siguen el tamaño de la formación; los conceptos por km siguen la distancia del viaje."],
             ["Conceptos personalizados", "Paso 1, **Petición personalizada** bajo **Sets extra y extras**: escribe el **Nombre de la petición**, el **Precio** y la **Cantidad** y toca **Añadir**; toca el nuevo botón para cambiarlo o **Quitar**. O en el apartado **Producción y viaje**, **Sets elegidos y conceptos personalizados**: toca **Añadir concepto**. La línea nueva empieza vacía, sin nombre y con precio 0: escribe el **Nombre del concepto**, la **Cantidad** y el **Precio**. **Quitar concepto** lo elimina."],
@@ -331,7 +331,7 @@ const business: AreaText = {
           items: [
             "Comprueba que el presupuesto tiene un **Email del cliente** (si no, edita el presupuesto).",
             "Abre la pantalla de compartir y elige el **Idioma del cliente**.",
-            "En **Enviar al cliente**, toca **Email** («A {email}, con el PDF»).",
+            "En la pantalla de envío (**Enviar a {name}**), toca **Email** («A {email}, con el PDF»).",
           ],
         },
         {
@@ -440,7 +440,7 @@ const business: AreaText = {
             "En **¿El cliente respondió por teléfono o en persona?**, toca **Aceptado** o **Rechazado**.",
           ],
         },
-        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra **Concierto: Aún sin confirmar** con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también mientras muestra esa respuesta. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
+        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra **Concierto: Aún sin confirmar** con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también, durante 10 minutos, hasta que sales de Presupuestos. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
         { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que aparece lo devuelve a borrador." },
       ],
     },
@@ -620,12 +620,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Duplicar",
-          items: ["Abre el presupuesto y toca **Duplicar** abajo. La copia es un **Borrador** nuevo con su propio número («Presupuesto duplicado como {number}»), llamado «{name} (copia)». Aún no tiene enlace para el cliente.", "La copia se abre al momento en el editor, sin fecha: elige una en **Fecha y sala** y toca **Guardar** (la banda recibe la petición de reservarla). Es válida desde hoy, durante la validez del presupuesto."],
+          items: ["Abre el presupuesto y toca **Duplicar** abajo (en un presupuesto aceptado o rechazado, **Hacer una copia**). La copia es un **Borrador** nuevo con su propio número («Presupuesto duplicado como {number}»), llamado «{name} (copia)». Aún no tiene enlace para el cliente.", "La copia se abre al momento en el editor, sin fecha: elige una en **Fecha y sala** y toca **Guardar** (la banda recibe la petición de reservarla). Es válida desde hoy, durante la validez del presupuesto."],
         },
         {
           type: "steps",
           title: "Eliminar",
-          items: ["Abre el presupuesto, toca **Eliminar este presupuesto** y confirma «¿Eliminar {label}? No se puede deshacer.»"],
+          items: ["Abre el presupuesto y toca **Eliminar este presupuesto**. La pregunta dice qué se elimina con él: toca **Eliminar presupuesto** para confirmar."],
         },
         { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer. Su enlace para el cliente deja de funcionar y su fecha provisional también sale del calendario. Un concierto ya confirmado a partir de él se queda." },
       ],
@@ -822,7 +822,7 @@ const business: AreaText = {
     {
       id: "contract-statuses",
       title: "Estados de los contratos y riders",
-      summary: "Borrador, Enviado, Firmado y Caducado.",
+      summary: "Borrador, Enviado, Visto, Firmado y Caducado.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["estado del contrato", "contrato caducado", "pendiente", "firmado"],
@@ -834,6 +834,7 @@ const business: AreaText = {
           rows: [
             ["**Borrador**", "Creado, aún sin enviar."],
             ["**Enviado**", "Compartido con el cliente."],
+            ["**Visto**", "El cliente abrió el enlace del contrato. Solo en contratos: un rider se queda en **Enviado**."],
             ["**Firmado**", "Has tocado **Marcar como firmado**. Definitivo: se puede ver, descargar o eliminar, pero no editar."],
             ["**Caducado**", "Aparece cuando ha pasado la fecha **Válido hasta**, o cuando ha pasado la fecha del evento sin que estuviera firmado. No cambia nada en el documento; es solo cómo se muestra."],
           ],
@@ -887,7 +888,7 @@ const business: AreaText = {
             "Toca **Añadir ingreso** o **Añadir gasto**.",
           ],
         },
-        { type: "p", text: "Los totales y la **Actividad reciente** se actualizan al momento. Cada ingreso que añades envía a los admins de la banda una notificación de cobro recibido. Los músicos de ese concierto ven «El cliente pagó» el concierto, con **Abrir el concierto**: su propio pago lo sigue saldando el admin." },
+        { type: "p", text: "Los totales y la **Actividad reciente** se actualizan al momento. Cada ingreso que añades envía a los admins de la banda una notificación de cobro recibido. Los músicos de ese concierto ven «El cliente pagó» el concierto, con **Abrir el concierto**: su propio pago lo sigue saldando el admin. ¿Hay un error en un movimiento? Tócalo en **Actividad reciente** para abrir **Editar movimiento** y corregirlo. Ahí, **Eliminar** pregunta antes." },
       ],
     },
     {
@@ -911,7 +912,7 @@ const business: AreaText = {
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "La hoja Caché y pagos: el caché de la banda, los pagos pendientes y Pagar para cada músico al que aún se le debe." },
-        { type: "p", text: "Las estadísticas tienen la misma lista, con **Marcar todos como enviados** por concierto; consulta [[analytics]]. Un músico al que has pagado sale de la lista al momento; en Inicio, **1 pago sin confirmar** sigue en Te toca hasta que lo confirme." },
+        { type: "p", text: "Las estadísticas tienen la misma lista, con **Marcar todos como enviados** por concierto; consulta [[analytics]]. Un músico al que has pagado sale de la lista al momento; en Inicio, **1 pago sin confirmar** sigue en Te toca hasta que lo confirme. En Estadísticas, **Marcar todos como enviados** muestra antes quién recibe qué y pregunta cómo y cuándo: **Confirmar y avisarles** lo registra, y el mensaje que aparece tiene **Deshacer**." },
         {
           type: "roles",
           rows: [
@@ -1000,7 +1001,7 @@ const business: AreaText = {
           items: [
             "**CONCIERTOS TOCADOS · {year}**: el total de tus cachés de los conciertos ya tocados ese año.",
             "**PAGADO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan. También aparece **SIN CONFIRMAR** mientras un pago espera tu confirmación.",
-            "Cada concierto con su fecha y tu caché. Un pago que el admin ha registrado dice quién lo envió, cómo y cuándo, por ejemplo Enviado por Mike · Zelle · 14 nov, con la nota que escribió el admin y un botón **Recibido**: tócalo cuando haya llegado el dinero y la línea pasa a Pagado. ¿No ha llegado nada? Toca **No lo he recibido**: los admins de la banda reciben una notificación.",
+            "Cada concierto con su fecha y tu caché. Un pago que el admin ha registrado dice quién lo envió, cómo y cuándo, por ejemplo Enviado por Mike · Zelle · 14 nov, con la nota que escribió el admin y un botón **Recibido**: tócalo cuando haya llegado el dinero y la línea pasa a Pagado. ¿No ha llegado nada? Toca **No lo he recibido**: los admins de la banda reciben una notificación. ¿Tocaste **Recibido** sin querer? El mensaje que aparece tiene **Deshacer**.",
             "**CÓMO ME PAGAN**: el método y el identificador que ven los admins cuando te pagan. Toca **Añadir** (o **Cambiar**) para fijarlo.",
             "Las dos etiquetas de arriba cambian entre este año y el año pasado.",
           ],
@@ -1296,6 +1297,7 @@ const business: AreaText = {
         },
         { type: "p", text: "Una tarea que siga en el campo al guardar también se guarda. Para cambiar una lista, toca **⋯** > **Editar** (o ábrela y toca **Editar**): toca el texto de una tarea para corregirlo, mantén pulsada una tarea y arrástrala para cambiar el orden (o enfoca su asa y usa las flechas) y luego **Guardar cambios**. **⋯** > **Duplicar** la copia." },
         { type: "note", tone: "warning", text: "**Eliminar** quita la lista para toda la banda. «Los eventos ya creados conservan sus tareas.»" },
+        { type: "p", text: "Cerrar una lista con cambios sin guardar pregunta antes: **¿Guardar esta lista?** si es nueva, **¿Guardar los cambios?** si la estás editando." },
       ],
     },
     {

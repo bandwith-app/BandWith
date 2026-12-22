@@ -404,7 +404,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe auf **Beitreten**. Die App zeigt **Du bist … beigetreten** mit dem Namen der Band und wechselt zu ihr.",
-            "Oder tippe auf **Ablehnen**. Die Karte verschwindet. Es wird keine Mitteilung gesendet: Der Admin sieht die Einladung in der Einladungsliste der Band als abgelehnt.",
+            "Oder tippe auf **Ablehnen** und dann auf **Einladung ablehnen** (**Einladung behalten** geht zurück). Der Admin, der dich eingeladen hat, erfährt es. Um später beizutreten, brauchst du eine neue Einladung.",
             "Oder tippe auf den Schließen-Button (**Später entscheiden**). Die Karte erscheint beim nächsten App-Start wieder.",
           ],
         },
@@ -576,7 +576,7 @@ const basics: AreaText = {
           title: "Was du antippen kannst",
           items: [
             "**Kalender** neben **Als Nächstes** öffnet den Kalender.",
-            "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App.",
+            "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App. Eine Show über Mitternacht bleibt dort, mit **Bis {time}**, bis sie endet.",
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. **OFFENE ANGEBOTE** und **EINNAHMEN** (Admins) öffnen die Karten zu Angeboten und Finanzen.",
@@ -654,7 +654,7 @@ const basics: AreaText = {
             "Auf Start, wenn nichts offen ist: Android zeigt **Zum Beenden erneut tippen**; ein zweites Zurück schließt die App.",
           ],
         },
-        { type: "p", text: "Bei ungespeicherten Änderungen fragt die App, bevor sie verworfen werden. Ein Assistent, den du schließt, behält deine Eingaben als Entwurf ([[drafts]])." },
+        { type: "p", text: "Bei ungespeicherten Änderungen fragt die App, bevor sie verworfen werden. Der Assistent für Gig, Probe oder Angebot fragt, ob er deine Eingaben als Entwurf behalten soll ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["Entwurf", "unfertig", "fortsetzen", "weiter bearbeiten", "gespeicherter Assistent"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Schließt du einen Gig- oder Proben-Assistenten, bevor du fertig bist, wird das Eingegebene als Entwurf gespeichert. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Angebot · Entwurf** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
+        { type: "p", text: "Schließt du einen Gig- oder Proben-Assistenten, bevor du fertig bist, fragt die App: **Entwurf speichern** behält deine Eingaben, **Verwerfen** verwirft sie, :x: (**Weiter bearbeiten**) geht zurück. In einem wieder geöffneten Entwurf steht statt **Verwerfen** dann **Entwurf löschen**. Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Angebot · Entwurf** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
         {
           type: "steps",
           items: [
@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe auf **Löschen** und dann **Alle löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und die Liste sagt, was passiert ist, zum Beispiel **Gelöscht: 3. 2 warten noch auf deine Antwort.**",
           ],
         },
-        { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei** oder **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
+        { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei**, um mit einem Tipp zu antworten (hast du am selben Tag einen anderen Termin, öffnet sich zuerst das Antwortfenster), auf **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
         { type: "note", tone: "warning", text: "**Alle Benachrichtigungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
@@ -767,14 +767,16 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**. Sobald die App einmal mit Verbindung geladen hat, steht dort stattdessen, wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). Kommt der Empfang zurück, aktualisiert sich alles von selbst." },
-        { type: "p", text: "Einen Gig oder eine Probe erstellen, bearbeiten oder löschen klappt auch offline. Die App meldet **Offline gespeichert • Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**. Eine offline geschriebene Chatnachricht wartet in ihrem Chat als **Warte auf Verbindung** und wird von selbst gesendet, sobald der Empfang zurück ist." },
+        { type: "p", text: "Einen Gig oder eine Probe erstellen oder bearbeiten klappt auch offline. Die App meldet **Offline gespeichert · Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**. Eine offline geschriebene Chatnachricht wartet in ihrem Chat als **Warte auf Verbindung** und wird von selbst gesendet, sobald der Empfang zurück ist." },
+        { type: "p", text: "Auch Songs und Setlists gehen offline: Ein neuer Song, eine neue Setlist oder eine geänderte Setlist bleibt als **Wartet auf Senden** auf diesem Gerät und geht von selbst raus, sobald das Signal zurück ist. Auf Start, Kalender, Statistiken, Finanzen und Band-Dateien zeigt ein Bildschirm, der sich nicht aktualisieren lässt, die hier gespeicherte Kopie und sagt, von wann sie ist, mit **Erneut versuchen**." },
         { type: "p", text: "Kommt die Verbindung zurück, werden die Änderungen von selbst gesendet. Der Streifen zeigt **Wieder online · wird gesendet: 2 Änderungen** mit einem Button **Jetzt senden** und danach **Wieder online · alles aktuell**. Zum Live siehe [[live-mode-offline]]." },
         {
           type: "list",
           title: "Braucht eine Verbindung",
           items: [
             "Ein Angebot speichern: Offline wird nichts gespeichert, und die App sagt dir, dass du es noch mal versuchen sollst, wenn du wieder online bist.",
-            "Auf Einladungen antworten und einer Band beitreten.",
+            "Einen Gig oder eine Probe löschen und eine Datei zu einem Song hinzufügen.",
+            "Einer Band beitreten oder ihre Einladung ablehnen.",
             "Die erste Anmeldung auf einem Gerät.",
           ],
         },
@@ -1099,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Alles: Gigs, Proben und Angebote erstellen und bearbeiten, Gagen und Auszahlungen festlegen, Setlists bearbeiten, Songs importieren, Mitglieder einladen und entfernen, Verträge, Preise, Statistiken, Banddetails", "-"],
             ["**Mitglied**", "Bandkalender und Gig-Logistik sehen, auf Gig-Einladungen antworten, in Umfragen abstimmen, Proben vorschlagen, chatten, Setlists und Repertoire ansehen, eigenes Equipment und eigene Notizen pflegen, private Gigs eintragen", "Gagen anderer, Angebotssummen, Bandfinanzen, Verträge"],
-            ["**Vertretung**", "Auf Anfragen von Bands antworten, die sie anfragen, die eigenen Gigs sehen (Datum, Zeiten, Location, eigene Gage) und in den eigenen Kalender holen", "Alles andere der Band"],
+            ["**Vertretung**", "Auf Anfragen von Bands antworten, die sie anfragen, die eigenen Gigs (Datum, Zeiten, Location, eigene Gage) und die dafür angesetzten Proben sehen und die Gigs in den eigenen Kalender holen", "Alles andere der Band"],
           ],
         },
         { type: "roles", rows: [
@@ -1236,7 +1238,7 @@ const basics: AreaText = {
             "Die Tabs sind angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter.",
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Das Menü, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
-            "**Bandmitglieder**, **Verträge & Docs** und **Equipment & Kits** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt.",
+            "**Bandmitglieder**, **Verträge & Docs** und **Equipment & Kits** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt. Im Querformat klappt die linke Spalte weg, solange etwas geöffnet ist.",
             "Neuer Gig, neue Probe und neues Angebot öffnen sich als Editoren auf einem Bildschirm: alle Schritte in nummerierten Karten, daneben eine Live-Vorschau. Gespeichert wird genau wie im Schritt-für-Schritt-Assistenten.",
             "Event-Chats zeigen im Querformat drei Spalten: die Chatliste, den Verlauf und die Details des Termins.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene.",
@@ -1408,13 +1410,13 @@ const basics: AreaText = {
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },
     { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, übergib die Band zuerst an eines davon: Die App bietet es dir vor dem Löschen an. Siehe [[delete-your-account]].", roles: ["admin"] },
-    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Änderungen an Gigs und Proben, die du offline machst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
+    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Gigs und Proben, die du offline hinzufügst oder änderst, neue Songs sowie Setlists, die du offline hinzufügst oder änderst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
   ],
 
   glossary: [
     { term: "Admin", definition: "Eine Person, die eine Band leitet: erstellt Gigs und Angebote, legt Gagen fest, bearbeitet Setlists und verwaltet Mitglieder. Eine Band kann mehrere haben.", see: "roles-overview" },
     { term: "Mitglied", definition: "Ein Musiker der Band. Sieht den Kalender, die Logistik und die eigene Gage, antwortet auf Einladungen und stimmt in Umfragen ab.", see: "roles-overview" },
-    { term: "Vertretung", definition: "Ein externer Musiker, den eine Band für einen einzelnen Gig anfragt. Sieht nur die Gigs, für die er angefragt wird, und die eigene Gage.", see: "roles-overview" },
+    { term: "Vertretung", definition: "Ein externer Musiker, den eine Band für einen einzelnen Gig anfragt. Sieht nur die Gigs, für die er angefragt wird, die eigene Gage und, sobald er gebucht ist, die Setlist und die Proben des Gigs.", see: "roles-overview" },
     { term: "Solo-Kalender", definition: "BandWith allein nutzen, als persönlichen Kalender, ohne Band.", see: "solo-and-band-mode" },
     { term: "Einladungscode", definition: "Ein Code oder Link von einem Band-Admin, mit dem du dieser Band beitrittst.", see: "join-with-an-invite" },
     { term: "Schnellanmeldung", definition: "Anmelden mit Face ID, Touch ID oder Fingerabdruck statt mit dem Passwort. Ein Konto pro Gerät.", see: "quick-sign-in" },

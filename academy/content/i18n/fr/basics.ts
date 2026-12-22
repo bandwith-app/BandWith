@@ -404,7 +404,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Touche **Rejoindre**. L’app affiche **Tu as rejoint** avec le nom du groupe et bascule dessus.",
-            "Ou touche **Refuser**. La carte disparaît. Aucune notification n’est envoyée : l’admin voit l’invitation comme refusée dans la liste des invitations du groupe.",
+            "Ou touche **Refuser**, puis **Refuser l’invitation** (**Garder l’invitation** revient en arrière). L’admin qui t’a invité est prévenu. Pour rejoindre le groupe plus tard, il te faut une nouvelle invitation.",
             "Ou touche le bouton de fermeture (**Décider plus tard**). La carte revient au prochain démarrage de l’app.",
           ],
         },
@@ -576,7 +576,7 @@ const basics: AreaText = {
           title: "Ce que tu peux toucher",
           items: [
             "**Calendrier** à côté de **À suivre** ouvre le calendrier.",
-            "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes.",
+            "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes. Un concert qui dépasse minuit y reste, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. **DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
@@ -654,7 +654,7 @@ const basics: AreaText = {
             "Sur l’accueil sans rien d’ouvert : Android affiche **Touche encore pour quitter** ; un deuxième Retour ferme l’app.",
           ],
         },
-        { type: "p", text: "Les modifications non enregistrées demandent confirmation avant d’être abandonnées. Un assistant que tu fermes garde ce que tu as saisi comme brouillon ([[drafts]])." },
+        { type: "p", text: "Les modifications non enregistrées demandent confirmation avant d’être abandonnées. L’assistant d’un concert, d’une répétition ou d’un devis demande s’il faut garder ce que tu as saisi comme brouillon ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["brouillon", "inachevé", "reprendre", "continuer la modification", "assistant enregistré"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si tu fermes un assistant de concert ou de répétition avant la fin, ce que tu as saisi est enregistré comme brouillon. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
+        { type: "p", text: "Si tu fermes un assistant de concert ou de répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
         {
           type: "steps",
           items: [
@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer**, puis **Tout effacer** : tout part sauf les invitations à des concerts et les sondages qui attendent encore ta réponse, et la liste dit ce qu’elle a fait, par exemple **Supprimées : 3. 2 attendent encore ta réponse.**",
           ],
         },
-        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** ou **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer), ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
+        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** pour répondre en un geste (si tu as un autre événement le même jour, la feuille de réponse s’ouvre d’abord), **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer) ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
         { type: "note", tone: "warning", text: "**Effacer toutes les notifications ?** les retire définitivement de ta liste. C’est irréversible. Les invitations et sondages auxquels tu dois encore répondre restent." },
         { type: "note", tone: "privacy", text: "Une invitation de concert montre seulement ton propre cachet et qui d’autre fait partie du line-up, jamais leurs cachets." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
@@ -767,14 +767,16 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Tes groupes, concerts et setlists restent disponibles sans connexion : l’app montre ce qu’elle a chargé en dernier sur cet appareil. Un bandeau sous la barre d’état indique **Hors ligne · données en cache**. Dès que l’app a chargé avec une connexion, il indique quand : **Hors ligne · mis à jour 19:05** (ou **hier 19:05**, ou la date). Quand le réseau revient, tout se met à jour tout seul." },
-        { type: "p", text: "Créer, modifier ou supprimer un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne • Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**. Un message de chat écrit hors ligne attend dans sa discussion avec **En attente de connexion** et part tout seul quand le réseau revient." },
+        { type: "p", text: "Créer ou modifier un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne · Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**. Un message de chat écrit hors ligne attend dans sa discussion avec **En attente de connexion** et part tout seul quand le réseau revient." },
+        { type: "p", text: "Les morceaux et les setlists marchent aussi hors ligne : un nouveau morceau, une nouvelle setlist ou une setlist modifiée reste sur cet appareil avec **En attente d’envoi** et part tout seul quand le réseau revient. Sur Accueil, Calendrier, Statistiques, Finances et Fichiers du groupe, un écran qui ne peut pas se mettre à jour montre la copie gardée ici et dit de quand elle date, avec **Réessayer**." },
         { type: "p", text: "Quand la connexion revient, les modifications partent d’elles-mêmes. Le bandeau affiche **De retour en ligne · envoi de 2 modifications** avec un bouton **Envoyer maintenant**, puis **De retour en ligne · tout est à jour**. Pour le Live, voir [[live-mode-offline]]." },
         {
           type: "list",
           title: "Il faut une connexion pour",
           items: [
             "Enregistrer un devis : hors ligne, rien n’est enregistré et l’app te dit de réessayer une fois de retour en ligne.",
-            "Répondre aux invitations et rejoindre un groupe.",
+            "Supprimer un concert ou une répétition, et ajouter un fichier à un morceau.",
+            "Rejoindre un groupe ou refuser son invitation.",
             "Se connecter pour la première fois sur un appareil.",
           ],
         },
@@ -1099,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Tout : créer et modifier concerts, répétitions et devis, fixer cachets et paiements, modifier les setlists, importer des morceaux, inviter et retirer des membres, contrats, tarifs, statistiques, infos du groupe", "-"],
             ["**Membre**", "Voir le calendrier du groupe et la logistique des concerts, répondre aux invitations, voter aux sondages, proposer des répétitions, discuter, consulter les setlists et le répertoire, gérer son propre matériel et ses notes, ajouter des concerts perso", "Les cachets des autres, les totaux des devis, les finances du groupe, les contrats"],
-            ["**Remplaçant**", "Répondre aux demandes des groupes qui l’appellent, voir les concerts qu’il joue (date, horaires, lieu, son cachet), les ajouter à son calendrier", "Tout le reste du groupe"],
+            ["**Remplaçant**", "Répondre aux demandes des groupes qui l’appellent, voir les concerts qu’il joue (date, horaires, lieu, son cachet) et les répétitions prévues pour eux, ajouter les concerts à son calendrier", "Tout le reste du groupe"],
           ],
         },
         { type: "roles", rows: [
@@ -1236,7 +1238,7 @@ const basics: AreaText = {
             "Les onglets sont fixés, avec icônes et libellés : une barre le long du bord gauche en paysage, une barre en bas en portrait. Rien ne passe dessous.",
             "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage.",
             "Le menu, les alertes et les autres hubs occupent toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; ils se replient alors dans la colonne de liste.",
-            "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** partagent la même mise en page. En paysage : une colonne à gauche avec le titre, la recherche, les onglets avec leur compteur et un seul bouton principal en bas, puis la liste, puis l’élément ouvert. En portrait : les onglets sont en haut, la liste prend toute la largeur et l’élément ouvert glisse par-dessus depuis la droite, la liste assombrie derrière.",
+            "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** partagent la même mise en page. En paysage : une colonne à gauche avec le titre, la recherche, les onglets avec leur compteur et un seul bouton principal en bas, puis la liste, puis l’élément ouvert. En portrait : les onglets sont en haut, la liste prend toute la largeur et l’élément ouvert glisse par-dessus depuis la droite, la liste assombrie derrière. En paysage, la colonne de gauche se replie tant qu’un élément est ouvert.",
             "Nouveau concert, nouvelle répétition et nouveau devis s’ouvrent dans des éditeurs sur un seul écran : chaque étape dans des cartes numérotées, avec un aperçu en direct à côté. L’enregistrement fonctionne exactement comme dans l’assistant pas à pas.",
             "Les chats d’événement en paysage montrent trois colonnes : la liste des discussions, le fil et les détails de l’événement.",
             "Avec un clavier physique, Échap ferme la couche du dessus.",
@@ -1408,13 +1410,13 @@ const basics: AreaText = {
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },
     { q: "Puis-je supprimer mon compte si je dirige un groupe ?", a: "Oui. Si tu es le seul admin d’un groupe qui a d’autres membres, confie d’abord le groupe à l’un d’eux : l’app te le propose avant la suppression. Voir [[delete-your-account]].", roles: ["admin"] },
-    { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les modifications de concerts et de répétitions faites hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
+    { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les concerts et répétitions ajoutés ou modifiés, les nouveaux morceaux et les setlists ajoutées ou modifiées hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
   ],
 
   glossary: [
     { term: "Admin", definition: "Une personne qui dirige un groupe : crée les concerts et les devis, fixe les cachets, modifie les setlists et gère les membres. Un groupe peut en avoir plusieurs.", see: "roles-overview" },
     { term: "Membre", definition: "Un musicien du groupe. Voit le calendrier, la logistique et son propre cachet, répond aux invitations et vote aux sondages.", see: "roles-overview" },
-    { term: "Remplaçant", definition: "Un musicien extérieur qu’un groupe appelle pour un seul concert. Ne voit que les concerts qu’on lui demande de jouer et son propre cachet.", see: "roles-overview" },
+    { term: "Remplaçant", definition: "Un musicien extérieur qu’un groupe appelle pour un seul concert. Ne voit que les concerts qu’on lui demande de jouer, son propre cachet et, une fois engagé, la setlist et les répétitions du concert.", see: "roles-overview" },
     { term: "Agenda solo", definition: "Utiliser BandWith seul, comme calendrier personnel, sans groupe.", see: "solo-and-band-mode" },
     { term: "Code d’invitation", definition: "Un code ou un lien envoyé par un admin de groupe qui te permet de rejoindre ce groupe.", see: "join-with-an-invite" },
     { term: "Connexion rapide", definition: "Se connecter avec Face ID, Touch ID ou une empreinte au lieu du mot de passe. Un compte par appareil.", see: "quick-sign-in" },
