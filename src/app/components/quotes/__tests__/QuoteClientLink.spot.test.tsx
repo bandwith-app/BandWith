@@ -173,8 +173,10 @@ describe('a quote notification lights what it is about', () => {
     const view = show();
     await wait(300);
     const other = { ...quote, id: '00000000-0000-0000-0000-000000000077' };
-    // As AuthenticatedApp asks: no quote named.
-    act(() => askSpot({ kind: 'quote', id: 'message' }));
+    // As AuthenticatedApp asks: the quote that opens is named while the old one is still here.
+    ask('message', other.id);
+    await wait(300);
+    expect(lit()).toEqual([]);
     view.rerender(<div {...spotScope(other.id)}><QuoteClientLink quote={other} onSend={() => {}} /></div>);
     await wait(600);
     expect(lit()[0]).toMatch(/Can you do two sets\?/);
