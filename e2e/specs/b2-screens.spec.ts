@@ -551,7 +551,7 @@ test('@smoke 303: an old copy of the calendar says from when, with Try again', a
 test('@smoke 304: suggestions that didn’t load show only the error', async ({ app }) => {
   await setReadFaults(app, { song_suggestions: 'fail' });
   const view = await openSuggestions(app);
-  const box = loadFailed(app, 'Could not load the suggestions.', view);
+  const box = loadFailed(app, 'Couldn’t load the suggestions.', view);
   await expect(box).toBeVisible();
   await expect(button(app, 'Try again', box)).toBeVisible();
   await expect(view.getByText(/Nothing to review|No reviewed suggestions/)).toHaveCount(0);
