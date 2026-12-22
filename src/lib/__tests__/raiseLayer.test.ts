@@ -54,6 +54,16 @@ describe('a page opened while another pane is on its way', () => {
     expect(z(files.el)).toBe(74);
   });
 
+  it('a pane opened with a tap in those first moments stays on top too', async () => {
+    const files = pane(74);
+    const stop = raiseAsPanesArrive(files.probe);
+    document.body.click();
+    pane(100);
+    await drawn();
+    expect(z(files.el)).toBe(74);
+    stop();
+  });
+
   it('Band files and To practice both do', () => {
     for (const src of [bandFiles, toPractise]) expect(src).toMatch(/useEffect\(\(\) => raiseAsPanesArrive\(probe\.current\), \[\]\);/);
   });
