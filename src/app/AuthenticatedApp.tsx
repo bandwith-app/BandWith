@@ -4533,7 +4533,10 @@ export default function AuthenticatedApp() {
   };
   /** The user's answer to a gig, for its page. */
   const readPageAnswer = async (eventId: string, me: string, known: PageAnswer | undefined): Promise<PageAnswer> => {
+    // Taken as this read begins: what the lineup says after it is newer than it.
+    const lineupNews = lineupNewsRef.current.delete(eventId);
     const fetched = await getUserEventMembership(eventId, me);
+    if (fetched.error && lineupNews) lineupNewsRef.current.add(eventId);
     // An answer given with no signal still waiting: it is the answer shown,
     // with a line saying it goes out on reconnect (C-14).
     // (An answer from the inbox has no row id yet: it is the event's.)
@@ -4541,7 +4544,6 @@ export default function AuthenticatedApp() {
     const pending = fetched.data || fetched.error ? await pendingRsvps().catch(() => [] as QueuedRsvp[]) : [];
     // No membership: null, which hides the answers.
     const { membership, waiting } = openedMembership(eventId, me, fetched, eventMembersMapRef.current[eventId], pending, known?.membership, lineupNewsRef.current.has(eventId));
-    if (!fetched.error) lineupNewsRef.current.delete(eventId);
     return { membership, waiting: waiting ? waiting.status : null };
   };
   handleEventCardClickRef.current = handleEventCardClick;
@@ -5037,7 +5039,7 @@ export default function AuthenticatedApp() {
         markOpenEvent(null);
       }
       // Still open beneath its chat or another gig: on the answer given.
-      pageAnswers.change(eventIdToHide, (a) => ({ ...a, membership: a.membership && { ...a.membership, status: 'declined' } }));
+      showOwnAnswer(eventIdToHide, 'declined');
     };
 
     // ═══════════════════════════════════════════════════════════════

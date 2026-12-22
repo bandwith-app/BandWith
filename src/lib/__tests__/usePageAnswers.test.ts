@@ -85,11 +85,14 @@ describe('usePageAnswers', () => {
 
   it('a read of the page closed never lands on the page opened again', async () => {
     const p = pages(['A']);
+    await p.asked[0].reply(answer('A', 'pending'));
+    p.show(['A', 'B']);
+    p.show(['A']); // its second read, slow
     p.show([]);
     p.show(['A']);
-    await p.asked[0].reply(answer('A', 'pending'));
-    expect(p.status(), 'the old read').toBeUndefined();
-    await p.asked[1].reply(answer('A', 'confirmed'));
+    await p.asked[3].reply(answer('A', 'pending'));
+    act(() => p.hook.result.current.change('A', () => answer('A', 'confirmed')));
+    await p.asked[2].reply(answer('A', 'pending'));
     expect(p.status()).toBe('confirmed');
   });
 
