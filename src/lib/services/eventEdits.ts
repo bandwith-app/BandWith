@@ -271,7 +271,7 @@ export async function saveLineupEdit(
     // Nobody was asked to leave: it was the lineup that could not be read.
     if (isOfflineError(err) && !leavers.unsettled()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), undefined, undefined, ctx.editedAs)), ...none };
     // Refused, they are still on it. No answer, they may have left.
-    await tellLeft(isOfflineError(err));
+    await tellLeft(isOfflineError(err) || isNoAnswer(err));
     return { error: new Error((err as { message?: string } | null)?.message), ...none, ...saved };
   }
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));

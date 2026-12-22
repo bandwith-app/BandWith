@@ -52,7 +52,7 @@ import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { ChatEventContextPane } from '@/app/components/chat/ChatEventContextPane';
 import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
-import { isOfflineError } from '@/lib/offline/networkErrors';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
 import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
@@ -1148,7 +1148,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
       let outcome: 'sent' | 'queued' | 'failed' = 'sent';
       if (error) {
-        const offline = (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineError(error);
+        const offline = (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineError(error) || isNoAnswer(error);
         const refused = chatErrorMessage(error, '');
         if (offline && !kept) {
           outcome = 'failed';
