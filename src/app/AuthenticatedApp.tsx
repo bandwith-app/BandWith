@@ -7155,7 +7155,7 @@ export default function AuthenticatedApp() {
             canRespond={!!selectedEventMembership}
             allEvents={events}
             onNotifyConflict={handleNotifyConflict}
-            onEventUpdated={() => { refetchEvents(); if (refetchDashboard) refetchDashboard().catch(() => {}); }}
+            onEventUpdated={() => Promise.all([refetchEvents(), refetchDashboard?.().catch(() => {})])}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
