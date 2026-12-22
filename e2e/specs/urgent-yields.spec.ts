@@ -5,7 +5,8 @@ import { tabScreenUp } from '../support/tabs';
 /**
  * The urgent pop-up (an unanswered gig invitation) never draws over an open
  * sheet, modal or Stage mode: it steps aside while one is open and comes back
- * when it closes, on every device and Duo posture.
+ * when it closes, on every device and Duo posture. So it does for a page a
+ * notification opened, until the person leaves it.
  */
 
 // (#298 makes the pop-up a modal alert dialog: role alertdialog.)
@@ -30,7 +31,16 @@ async function gigId(app: App): Promise<string> {
   return ev.id;
 }
 
-test('@smoke the urgent pop-up steps aside for an open sheet and comes back when it closes', async ({ app }) => {
+/** A page opened from a notification: the pop-up never comes over it, only once the person leaves it. */
+async function backFromTheGig(app: App) {
+  await app.settle();
+  await app.page.waitForTimeout(1000);
+  await expect(urgent(app)).toHaveCount(0);
+  await systemBack(app);
+  await expect(urgent(app)).toBeVisible({ timeout: 10_000 });
+}
+
+test('@smoke the urgent pop-up steps aside for an open sheet and the gig a push opened, and comes back after', async ({ app }) => {
   await waitingInvite(app);
 
   // A sheet opens on its own (the "setlist ready without signal" push).
@@ -43,10 +53,10 @@ test('@smoke the urgent pop-up steps aside for an open sheet and comes back when
   await expect(urgent(app)).toHaveCount(0);
   await app.check('sheet open, urgent pop-up out of the way');
 
-  // Closed: the pop-up is back.
+  // Closed: the gig the push opened is not covered either. Left: the pop-up is back.
   await sheet.getByRole('button', { name: app.t('Not now'), exact: true }).click();
   await expect(sheet).toBeHidden();
-  await expect(urgent(app)).toBeVisible({ timeout: 10_000 });
+  await backFromTheGig(app);
 });
 
 test('@smoke system Back with the pop-up waiting closes the sheet, not the hidden pop-up', async ({ app }) => {
@@ -198,5 +208,5 @@ test('Stage mode keeps the stage: the urgent pop-up waits until Stage closes', a
 
   await app.page.keyboard.press('Escape');
   await expect(stage).toHaveCount(0);
-  await expect(urgent(app)).toBeVisible({ timeout: 10_000 });
+  await backFromTheGig(app);
 });
