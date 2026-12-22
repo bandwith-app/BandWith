@@ -56,4 +56,9 @@ describe('QuoteDetailModal: the band size the client reads', () => {
     expect(await screen.findByText('6-piece band')).toBeTruthy();
     expect(musicians()).toBe('Musicians6');
   });
+  it('a package for five with one person named', async () => {
+    render(<QuoteDetailModal quote={{ ...quote, musicianCount: 5, musicians: [{ id: 'm1', name: 'Ava Chen', instrument: 'Vocals', fee: 0 }] }} onClose={() => {}} />);
+    expect(await screen.findByText('5-piece band')).toBeTruthy();
+    expect(musicians()).toBe('Musicians5');
+  });
 });

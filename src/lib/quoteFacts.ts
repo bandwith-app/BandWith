@@ -17,11 +17,12 @@ export const chosenOption = (quote: Q): QuotePackageOption | undefined =>
 
 /**
  * How many musicians play: the option's (the one shown, or the one chosen),
- * else those named on the quote, else the count saved with it (a package, or
- * nobody named yet), else the band's usual size, else 6.
+ * else the count saved with the quote or those named on it, whichever is more
+ * (a package for five with one person named is five, never "Solo"), else the
+ * band's usual size, else 6.
  */
 export const quoteBandSize = (quote: Q, usualSize?: number | null, option: QuotePackageOption | undefined = chosenOption(quote)): number =>
-  Number(option?.musiciansCount) || quote.musicians?.length || quote.musicianCount || usualSize || 6;
+  Number(option?.musiciansCount) || Math.max(quote.musicians?.length || 0, Number(quote.musicianCount) || 0) || usualSize || 6;
 
 /** That size in words. An option's own words win, unless they are the app's "6 Musicians" (never translated). */
 export const quoteLineupText = (quote: Q, lang: Locale, usualSize?: number | null, option: QuotePackageOption | undefined = chosenOption(quote)): string => {

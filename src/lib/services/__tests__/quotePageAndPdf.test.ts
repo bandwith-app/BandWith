@@ -52,7 +52,10 @@ describe('the page and the PDF say the same band size', () => {
   it.each([
     ['a count saved', { musicianCount: 6 }, '6-piece band'],
     ['a package, nobody named yet', { musicianCount: 8, musicians: [] }, '8-piece band'],
-    ['named musicians', { musicianCount: 6, musicians: people(5) }, '5-piece band'],
+    ['a package larger than the names: never "Solo"', { musicianCount: 5, musicians: people(1) }, '5-piece band'],
+    ['a package as large as the names', { musicianCount: 5, musicians: people(5) }, '5-piece band'],
+    ['a package smaller than the names: the names', { musicianCount: 4, musicians: people(5) }, '5-piece band'],
+    ['named musicians, no package', { musicians: people(5) }, '5-piece band'],
     ['nothing saved: the band’s usual size', {}, '4-piece band'],
   ] as [string, Partial<Quote>, string][])('%s', async (_, q, size) => {
     const { page, pdf } = await both({ ...base, ...q });
@@ -82,6 +85,16 @@ describe('the page and the PDF say the same band size', () => {
     expect(pdf).toContain('6-piece band');
     expect(page.sets).toBe('Includes 2 sets of 60 minutes or equivalent');
     expect(pdf).toContain(page.sets);
+  });
+
+  // The key of the commit before (#771), where the names alone made the size.
+  it('a package larger than the names is not a new version of a quote already sent', () => {
+    const q = { ...base, musicians: people(1), mealsIncluded: false, mealsFee: 120 };
+    const sent = buildClientQuoteSnapshot(q, 'en', band);
+    const again = buildClientQuoteSnapshot({ ...q, musicianCount: 5 }, 'en', band);
+    expect(sent.lineup).toBe('Solo');
+    expect(again.lineup).toBe('5-piece band');
+    expect([again.contentKey, again.keyBase]).toEqual([sent.contentKey, sent.keyBase]);
   });
 
   it('that size is not a new version of the page for the client', () => {

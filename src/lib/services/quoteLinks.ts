@@ -257,7 +257,8 @@ const withoutConditionsKey = (keyed: ClientQuoteSnapshot): ClientQuoteSnapshot =
 export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteSnapshot {
   const brand = quoteBrandOf(defaults);
   // The chosen option's size and sets are no new version either: the client chose them.
-  const keyed = snapshotIn({ ...quote, acceptedOptionId: undefined }, 'en', { ...defaults, country: undefined }, true);
+  // Nor is a package larger than the names: the key counts the names, as before that rule.
+  const keyed = snapshotIn({ ...quote, acceptedOptionId: undefined, musicianCount: quote.musicians?.length ? undefined : quote.musicianCount }, 'en', { ...defaults, country: undefined }, true);
   return {
     ...snapshotIn(quote, lang, defaults),
     // The country only changes the tax wording ("Sales tax" in the US): kept

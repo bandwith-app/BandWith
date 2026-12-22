@@ -136,4 +136,17 @@ describe('the band size and the sets saved are the ones the client reads (Dec 22
       [8, '5th Avenue set', '5 Musicians and a DJ'],
     ]);
   }, 20_000);
+
+  const named = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, name: `Player ${i}`, instrument: 'Trumpet', fee: 0 }));
+  it.each([
+    ['larger than the names', 5, 1, 5],
+    ['as large as the names', 5, 5, 5],
+    ['smaller than the names', 4, 5, 5],
+  ])('an edit keeps the size sold with the package: %s', async (_, count, names, size) => {
+    const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 2500)], { musicianCount: count, musicians: named(names), baseFee: 2000 });
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = onCreate.mock.calls[0][0] as { musicianCount: number; musicians: unknown[] };
+    expect(saved.musicianCount).toBe(size);
+    expect(saved.musicians).toHaveLength(names);
+  }, 20_000);
 });

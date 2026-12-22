@@ -1376,10 +1376,13 @@ const QuoteWizardForm: React.FC<
     () => [...selectedMusicians, ...externalMusicians],
     [selectedMusicians, externalMusicians]
   );
-  /** The band's size as the client will read it. A count saved with nobody named stays the quote's own. */
-  const sizePackage = pricingSettings.pricing_mode === 'flat_packages' ? pricingSettings.lineup_packages?.find(p => p.id === selectedPackageId) : undefined;
+  // The band's size as the client will read it. Which package a saved quote was sold with isn't kept,
+  // only its size: that stays the quote's own, until a lineup paid by the musician changes.
+  const flatPackages = pricingSettings.pricing_mode === 'flat_packages';
+  const sizePackage = flatPackages ? pricingSettings.lineup_packages?.find(p => p.id === selectedPackageId) : undefined;
+  const keepsSavedSize = flatPackages || allMusicians.length === (initialData?.musicians?.length ?? 0);
   const bandSize = quoteBandSize(
-    { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (initialData?.musicians?.length ? undefined : initialData?.musicianCount) },
+    { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (keepsSavedSize ? initialData?.musicianCount : undefined) },
     pricingSettings.core_members_count,
   );
 
@@ -2262,13 +2265,6 @@ const QuoteWizardForm: React.FC<
     const finalEventName = getEffectiveTitle();
     const finalClientName = clientName.trim() || 'Client';
 
-    const activePkg =
-      pricingSettings.pricing_mode === 'flat_packages'
-        ? pricingSettings.lineup_packages.find(p => p.id === selectedPackageId)
-        : undefined;
-
-    const finalMusicianCount = activePkg?.musiciansCount || bandSize;
-
     const depositAmt = depositRequired ? calculateDepositAmount(totals.total, depositPercentage) : 0;
 
     const quoteData: Partial<Quote> = {
@@ -2300,7 +2296,7 @@ const QuoteWizardForm: React.FC<
       numberOfSets,
       breakDuration,
       musicians: allMusicians,
-      musicianCount: finalMusicianCount,
+      musicianCount: bandSize,
       genres: selectedGenres,
       specialRequests: specialRequests || undefined,
       billingCountry,
