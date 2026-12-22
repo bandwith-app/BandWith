@@ -697,7 +697,7 @@ const basics: AreaText = {
             "Toca la campana arriba a la derecha en Inicio. Se abre el buzón (**Buzón**, **Actividad y novedades**).",
             "Cambia entre **Todo** y **No leídas**. Las no leídas tienen un punto rojo. Abrir la campana no marca nada como leído: al abrir una notificación, deja de contar en el número.",
             "Las invitaciones a conciertos y los sondeos de ensayo que aún no has respondido se quedan arriba, en **Pendiente de respuesta**, hasta que respondas, aunque ya las hayas abierto.",
-            "Toca una notificación. Una invitación a un concierto abre primero su página de detalle; la mayoría de las demás abren directamente su pantalla (un chat, un evento, un sondeo, un presupuesto). La notificación se queda en la campana, pero ya no aparece como no leída.",
+            "Toca una notificación. Una invitación a un concierto abre primero su página de detalle; la mayoría de las demás abren directamente su pantalla (un chat, un evento, un sondeo, un presupuesto). Si trata de algo concreto (una tarea, una canción, una respuesta), ese punto se ilumina unos dos segundos. La notificación se queda en la campana, pero ya no aparece como no leída.",
             "Desliza una notificación hacia la izquierda y toca **Eliminar** para quitarla.",
             "Toca **Marcar todas leídas** para marcarlo todo como leído, salvo lo que aún espera tu respuesta. O toca **Borrar** y luego **Borrar todo**: se va todo menos las invitaciones a conciertos y los sondeos que aún esperan tu respuesta, y el buzón dice qué hizo, por ejemplo **Eliminadas: 3. 2 aún esperan tu respuesta.**",
           ],

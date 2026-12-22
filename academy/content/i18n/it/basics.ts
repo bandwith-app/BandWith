@@ -700,7 +700,7 @@ const basics: AreaText = {
             "Tocca la campanella in alto a destra nella Home. Si aprono le notifiche (**In arrivo**, **Attività e aggiornamenti**).",
             "Passa da **Tutto** a **Non lette**. Le notifiche non lette hanno un pallino rosso. Aprire la campanella non segna nulla come letto: quando apri una notifica, esce dal numero.",
             "Gli inviti ai gig e i sondaggi sulle prove a cui non hai ancora risposto restano in cima sotto **Da rispondere** finché non rispondi, anche se li hai già aperti.",
-            "Tocca una notifica. Un invito a un gig apre prima la sua pagina di dettaglio; quasi tutte le altre aprono direttamente la loro schermata (una chat, un evento, un sondaggio, un preventivo). La notifica resta nella campanella, ma non più come non letta.",
+            "Tocca una notifica. Un invito a un gig apre prima la sua pagina di dettaglio; quasi tutte le altre aprono direttamente la loro schermata (una chat, un evento, un sondaggio, un preventivo). Se riguarda una cosa precisa (un’attività, un brano, una risposta da dare), quel punto si illumina per circa due secondi. La notifica resta nella campanella, ma non più come non letta.",
             "Scorri una notifica verso sinistra e tocca **Elimina** per rimuoverla.",
             "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** e poi **Svuota**: va via tutto tranne gli inviti ai gig e i sondaggi che aspettano ancora la tua risposta, e l’elenco dice cosa ha fatto, per esempio **Eliminate: 3. 2 aspettano ancora la tua risposta.**",
           ],
